@@ -1,0 +1,10 @@
+[package]
+name = "kente-canvas"
+description = "2D game renderer: sprite batching, text atlas, particles."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

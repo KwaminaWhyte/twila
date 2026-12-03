@@ -1,0 +1,10 @@
+[package]
+name = "kente-syntax"
+description = "Lexer and error-recovering parser producing a lossless concrete syntax tree."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

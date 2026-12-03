@@ -1,0 +1,10 @@
+[package]
+name = "kente-hir"
+description = "Name resolution, desugaring (`$x`, trailing blocks, `it`) and the module graph."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
