@@ -940,8 +940,10 @@ fn misindented_close(p: &Parser) -> Option<Diagnostic> {
                 let close_span = p.span_at_index(i);
                 let open_indent = p.indent_of(open_span.start);
                 let close_indent = p.indent_of(close_span.start);
-                let close_line_start = close_span.start - close_indent.len() as u32;
-                let first_on_line = p.text[close_line_start as usize..close_span.start as usize]
+                let close_line_start = p.text[..close_span.start as usize]
+                    .rfind('\n')
+                    .map_or(0, |i| i + 1);
+                let first_on_line = p.text[close_line_start..close_span.start as usize]
                     .trim()
                     .is_empty();
                 if first_on_line && close_indent.len() < open_indent.len() {
@@ -962,7 +964,7 @@ fn misindented_close(p: &Parser) -> Option<Diagnostic> {
                         .with_fix(
                             Fix::insert(
                                 "add the `}`",
-                                close_line_start,
+                                close_line_start as u32,
                                 format!("{open_indent}}}\n"),
                             )
                             .medium(),

@@ -250,6 +250,13 @@ impl<'p> Checker<'p> {
         &text[span.start as usize..span.end as usize]
     }
 
+    /// The last character of `span` (which may be more than one byte).
+    fn last_char(&self, span: Span) -> Span {
+        let text = &self.p.files[self.ctx.file.index()].text[..span.end as usize];
+        let len = text.chars().next_back().map_or(0, char::len_utf8) as u32;
+        Span::new(span.end - len.min(span.end - span.start), span.end)
+    }
+
     fn report(&mut self, d: Diagnostic) {
         self.diags[self.ctx.file.index()].push(d);
     }
@@ -790,7 +797,7 @@ impl<'p> Checker<'p> {
             return;
         }
         let span = self.span(body);
-        let end = Span::new(span.end.saturating_sub(1), span.end);
+        let end = self.last_char(span);
         let what = self.ctx.body.what.clone();
         let want = self.describe(want);
         self.report(
@@ -844,9 +851,9 @@ impl<'p> Checker<'p> {
                 }
                 // Add the missing fields before the closing `}`.
                 let fields: Vec<&(String, String, bool)> = missing.iter().filter(|m| m.2).collect();
-                if fields.len() == missing.len() {
-                    let item_span = self.item(d).span;
-                    let text = &self.p.files[file.index()].text;
+                let item_span = self.item(d).span;
+                let text = &self.p.files[file.index()].text;
+                if fields.len() == missing.len() && text[..item_span.end as usize].ends_with('}') {
                     let close = item_span.end - 1;
                     let line_start = text[..close as usize]
                         .rfind('\n')
@@ -3228,7 +3235,11 @@ impl<'p> Checker<'p> {
                     format!("this `match` doesn't handle {}", join_and(&shown))
                 };
                 let src = &self.p.files[file.index()].text;
-                let close = span.end - 1;
+                let close = if src[..span.end as usize].ends_with('}') {
+                    span.end - 1
+                } else {
+                    span.end
+                };
                 let line_start = src[..close as usize]
                     .rfind('\n')
                     .map(|i| i as u32 + 1)

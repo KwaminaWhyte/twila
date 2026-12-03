@@ -143,3 +143,13 @@ fn every_way_of_breaking_the_counter_gives_one_error() {
         assert!(errs[0].starts_with(code), "{to}: {errs:#?}");
     }
 }
+
+/// Inputs the fuzzer once crashed on must check without panicking.
+#[test]
+fn fuzz_finds_stay_fixed() {
+    let dir = examples().join("../crates/kente-syntax/test_data/fuzz");
+    for e in std::fs::read_dir(dir).unwrap() {
+        let bytes = std::fs::read(e.unwrap().path()).unwrap();
+        crate::check_single(&String::from_utf8_lossy(&bytes));
+    }
+}

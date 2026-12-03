@@ -198,7 +198,7 @@ impl<'t> Parser<'t> {
     /// Leading spaces of the line containing `offset`.
     pub fn indent_of(&self, offset: u32) -> &'t str {
         let line = self.lines.line_text(self.lines.line(offset));
-        &line[..line.len() - line.trim_start().len()]
+        &line[..line.len() - line.trim_start_matches([' ', '\t']).len()]
     }
 
     // ---- consuming tokens ----

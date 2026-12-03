@@ -192,10 +192,17 @@ fn deep_nesting_parses() {
             crate::parse(&text);
         }
     }
-    for case in [
-        &include_bytes!("../test_data/fuzz/deep_braces.kn")[..],
-        &include_bytes!("../test_data/fuzz/deep_brackets.kn")[..],
-    ] {
-        crate::parse(&String::from_utf8_lossy(case));
+}
+
+/// Inputs the fuzzer once crashed on (`test_data/fuzz/`): parsing and
+/// formatting them must not panic.
+#[test]
+fn fuzz_finds_stay_fixed() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("test_data/fuzz");
+    for e in std::fs::read_dir(dir).unwrap() {
+        let bytes = std::fs::read(e.unwrap().path()).unwrap();
+        let text = String::from_utf8_lossy(&bytes);
+        crate::parse(&text);
+        crate::fmt::format(&text);
     }
 }
