@@ -24,7 +24,7 @@ Read `README.md`, then `docs/07-roadmap.md` to find the current phase. Only work
 ```
 cargo test --workspace          # all Rust tests
 cargo insta review              # review diagnostic snapshots
-cd fuzz && cargo +nightly fuzz run parser -- -max_total_time=600   # targets: lexer parser check fmt
+cd fuzz && cargo +nightly fuzz run parser -- -max_total_time=600   # targets: lexer parser check fmt ui_proto
 kente check examples/           # must pass on every commit (rule 3)
 kente fmt --check examples/     # examples stay formatted
 cargo run -p kente-syntax --example dump -- file.kn   # print a syntax tree

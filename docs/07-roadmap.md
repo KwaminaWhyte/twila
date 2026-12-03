@@ -74,7 +74,7 @@
 
 - [x] MIR lowering; bytecode compiler; `kente-vm`
 - [ ] `kente-runtime`: reactive cells, end-of-event flush, navigation stack, screen lifecycle
-- [ ] `kente-ui-proto`: mount-op buffer format, versioned and fuzzed
+- [x] `kente-ui-proto`: mount-op buffer format, versioned and fuzzed
 - [ ] `kente-layout` with `taffy`
 - [ ] Headless host: `kente run --headless` renders to a UI tree
 - [ ] `kente drive` v0: `launch`, `tree`, `tap`, `type`, `wait`, `state`

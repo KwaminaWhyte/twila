@@ -1,1 +1,588 @@
-//! The mount-op buffer: a compact binary list of create, set, insert, remove and move operations.
+//! The mount-op buffer (docs/03 §2): how the runtime tells a host what to
+//! change in its native views. A frame's changes are one buffer:
+//! `K`, the format version, then ops.
+//!
+//! Every number is little-endian; a string is a `u32` byte length and UTF-8.
+//! [`decode`] checks everything and never panics on bad input (it's fuzzed),
+//! and [`Tree`] is a host that applies ops to plain memory, used by the
+//! headless host, the driver and tests.
+
+use std::collections::BTreeMap;
+use std::fmt::Write;
+
+/// Bump when the encoding changes; hosts refuse other versions.
+pub const VERSION: u8 = 1;
+
+pub type NodeId = u32;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Prop {
+    Str(String),
+    Num(f64),
+    Bool(bool),
+    /// `#0B6E4F`
+    Color(String),
+    /// A theme token or built-in case: `title`, `center`.
+    Token(String),
+    Point(f64, f64),
+}
+
+impl std::fmt::Display for Prop {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Prop::Str(s) => write!(f, "{s:?}"),
+            Prop::Num(n) => {
+                if n.fract() == 0.0 && n.abs() < 1e15 {
+                    write!(f, "{}", *n as i64)
+                } else {
+                    write!(f, "{n}")
+                }
+            }
+            Prop::Bool(b) => write!(f, "{b}"),
+            Prop::Color(c) => f.write_str(c),
+            Prop::Token(t) => write!(f, ".{t}"),
+            Prop::Point(x, y) => write!(f, "({x}, {y})"),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Op {
+    /// A new, detached node.
+    Create {
+        id: NodeId,
+        kind: String,
+    },
+    Set {
+        id: NodeId,
+        name: String,
+        value: Prop,
+    },
+    Unset {
+        id: NodeId,
+        name: String,
+    },
+    /// Attach a detached node as `parent`'s child at `index`.
+    Insert {
+        parent: NodeId,
+        index: u32,
+        child: NodeId,
+    },
+    /// Detach `child` from `parent` and destroy it and everything inside.
+    Remove {
+        parent: NodeId,
+        child: NodeId,
+    },
+    /// Move an attached child to `index` among its siblings.
+    Move {
+        parent: NodeId,
+        child: NodeId,
+        index: u32,
+    },
+    /// Show this node as the whole screen.
+    Root {
+        id: NodeId,
+    },
+}
+
+pub fn encode(ops: &[Op]) -> Vec<u8> {
+    let mut out = vec![b'K', VERSION];
+    let u32_ = |out: &mut Vec<u8>, n: u32| out.extend_from_slice(&n.to_le_bytes());
+    let str_ = |out: &mut Vec<u8>, s: &str| {
+        out.extend_from_slice(&(s.len() as u32).to_le_bytes());
+        out.extend_from_slice(s.as_bytes());
+    };
+    for op in ops {
+        match op {
+            Op::Create { id, kind } => {
+                out.push(1);
+                u32_(&mut out, *id);
+                str_(&mut out, kind);
+            }
+            Op::Set { id, name, value } => {
+                out.push(2);
+                u32_(&mut out, *id);
+                str_(&mut out, name);
+                match value {
+                    Prop::Str(s) => {
+                        out.push(1);
+                        str_(&mut out, s);
+                    }
+                    Prop::Num(n) => {
+                        out.push(2);
+                        out.extend_from_slice(&n.to_le_bytes());
+                    }
+                    Prop::Bool(b) => {
+                        out.push(3);
+                        out.push(*b as u8);
+                    }
+                    Prop::Color(c) => {
+                        out.push(4);
+                        str_(&mut out, c);
+                    }
+                    Prop::Token(t) => {
+                        out.push(5);
+                        str_(&mut out, t);
+                    }
+                    Prop::Point(x, y) => {
+                        out.push(6);
+                        out.extend_from_slice(&x.to_le_bytes());
+                        out.extend_from_slice(&y.to_le_bytes());
+                    }
+                }
+            }
+            Op::Unset { id, name } => {
+                out.push(3);
+                u32_(&mut out, *id);
+                str_(&mut out, name);
+            }
+            Op::Insert {
+                parent,
+                index,
+                child,
+            } => {
+                out.push(4);
+                u32_(&mut out, *parent);
+                u32_(&mut out, *index);
+                u32_(&mut out, *child);
+            }
+            Op::Remove { parent, child } => {
+                out.push(5);
+                u32_(&mut out, *parent);
+                u32_(&mut out, *child);
+            }
+            Op::Move {
+                parent,
+                child,
+                index,
+            } => {
+                out.push(6);
+                u32_(&mut out, *parent);
+                u32_(&mut out, *child);
+                u32_(&mut out, *index);
+            }
+            Op::Root { id } => {
+                out.push(7);
+                u32_(&mut out, *id);
+            }
+        }
+    }
+    out
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DecodeError {
+    NotAnOpBuffer,
+    /// Made by a different version of Kente.
+    Version(u8),
+    /// The buffer ends in the middle of an op.
+    Truncated,
+    BadTag(u8),
+    BadText,
+}
+
+impl std::fmt::Display for DecodeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            DecodeError::NotAnOpBuffer => f.write_str("not a Kente op buffer"),
+            DecodeError::Version(v) => {
+                write!(f, "op buffer version {v}, but this host reads {VERSION}")
+            }
+            DecodeError::Truncated => f.write_str("the op buffer ends too early"),
+            DecodeError::BadTag(t) => write!(f, "unknown op tag {t}"),
+            DecodeError::BadText => f.write_str("text in the op buffer isn't UTF-8"),
+        }
+    }
+}
+
+struct Reader<'a> {
+    b: &'a [u8],
+    i: usize,
+}
+
+impl Reader<'_> {
+    fn take(&mut self, n: usize) -> Result<&[u8], DecodeError> {
+        let end = self.i.checked_add(n).ok_or(DecodeError::Truncated)?;
+        let s = self.b.get(self.i..end).ok_or(DecodeError::Truncated)?;
+        self.i = end;
+        Ok(s)
+    }
+    fn u8(&mut self) -> Result<u8, DecodeError> {
+        Ok(self.take(1)?[0])
+    }
+    fn u32(&mut self) -> Result<u32, DecodeError> {
+        let s = self.take(4)?;
+        Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    }
+    fn f64(&mut self) -> Result<f64, DecodeError> {
+        let s = self.take(8)?;
+        let mut a = [0; 8];
+        a.copy_from_slice(s);
+        Ok(f64::from_le_bytes(a))
+    }
+    fn str(&mut self) -> Result<String, DecodeError> {
+        let n = self.u32()? as usize;
+        let s = self.take(n)?;
+        String::from_utf8(s.to_vec()).map_err(|_| DecodeError::BadText)
+    }
+}
+
+pub fn decode(bytes: &[u8]) -> Result<Vec<Op>, DecodeError> {
+    match bytes {
+        [b'K', VERSION, ..] => {}
+        [b'K', v, ..] => return Err(DecodeError::Version(*v)),
+        _ => return Err(DecodeError::NotAnOpBuffer),
+    }
+    let mut r = Reader { b: bytes, i: 2 };
+    let mut ops = Vec::new();
+    while r.i < bytes.len() {
+        let op = match r.u8()? {
+            1 => Op::Create {
+                id: r.u32()?,
+                kind: r.str()?,
+            },
+            2 => {
+                let id = r.u32()?;
+                let name = r.str()?;
+                let value = match r.u8()? {
+                    1 => Prop::Str(r.str()?),
+                    2 => Prop::Num(r.f64()?),
+                    3 => match r.u8()? {
+                        0 => Prop::Bool(false),
+                        1 => Prop::Bool(true),
+                        b => return Err(DecodeError::BadTag(b)),
+                    },
+                    4 => Prop::Color(r.str()?),
+                    5 => Prop::Token(r.str()?),
+                    6 => Prop::Point(r.f64()?, r.f64()?),
+                    t => return Err(DecodeError::BadTag(t)),
+                };
+                Op::Set { id, name, value }
+            }
+            3 => Op::Unset {
+                id: r.u32()?,
+                name: r.str()?,
+            },
+            4 => Op::Insert {
+                parent: r.u32()?,
+                index: r.u32()?,
+                child: r.u32()?,
+            },
+            5 => Op::Remove {
+                parent: r.u32()?,
+                child: r.u32()?,
+            },
+            6 => Op::Move {
+                parent: r.u32()?,
+                child: r.u32()?,
+                index: r.u32()?,
+            },
+            7 => Op::Root { id: r.u32()? },
+            t => return Err(DecodeError::BadTag(t)),
+        };
+        ops.push(op);
+    }
+    Ok(ops)
+}
+
+// ------------------------------------------------------------------ tree
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Node {
+    pub kind: String,
+    pub props: BTreeMap<String, Prop>,
+    pub children: Vec<NodeId>,
+    pub parent: Option<NodeId>,
+}
+
+/// A host that keeps the views in memory.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Tree {
+    pub nodes: BTreeMap<NodeId, Node>,
+    pub root: Option<NodeId>,
+}
+
+/// An op that doesn't fit the tree: a bug in the runtime.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ApplyError(pub String);
+
+impl Tree {
+    pub fn apply_all(&mut self, ops: &[Op]) -> Result<(), ApplyError> {
+        ops.iter().try_for_each(|op| self.apply(op))
+    }
+
+    pub fn apply(&mut self, op: &Op) -> Result<(), ApplyError> {
+        let err = |m: String| Err(ApplyError(m));
+        match op {
+            Op::Create { id, kind } => {
+                if self.nodes.contains_key(id) {
+                    return err(format!("node {id} already exists"));
+                }
+                self.nodes.insert(
+                    *id,
+                    Node {
+                        kind: kind.clone(),
+                        props: BTreeMap::new(),
+                        children: Vec::new(),
+                        parent: None,
+                    },
+                );
+            }
+            Op::Set { id, name, value } => match self.nodes.get_mut(id) {
+                Some(n) => {
+                    n.props.insert(name.clone(), value.clone());
+                }
+                None => return err(format!("no node {id}")),
+            },
+            Op::Unset { id, name } => match self.nodes.get_mut(id) {
+                Some(n) => {
+                    n.props.remove(name);
+                }
+                None => return err(format!("no node {id}")),
+            },
+            Op::Insert {
+                parent,
+                index,
+                child,
+            } => {
+                if parent == child || self.is_inside(*parent, *child) {
+                    return err(format!("node {child} can't go inside itself"));
+                }
+                match self.nodes.get(child) {
+                    None => return err(format!("no node {child}")),
+                    Some(c) if c.parent.is_some() || self.root == Some(*child) => {
+                        return err(format!("node {child} is already attached"));
+                    }
+                    _ => {}
+                }
+                let Some(p) = self.nodes.get_mut(parent) else {
+                    return err(format!("no node {parent}"));
+                };
+                let i = *index as usize;
+                if i > p.children.len() {
+                    return err(format!("index {i} is past node {parent}'s children"));
+                }
+                p.children.insert(i, *child);
+                if let Some(c) = self.nodes.get_mut(child) {
+                    c.parent = Some(*parent);
+                }
+            }
+            Op::Remove { parent, child } => {
+                let Some(p) = self.nodes.get_mut(parent) else {
+                    return err(format!("no node {parent}"));
+                };
+                let Some(i) = p.children.iter().position(|c| c == child) else {
+                    return err(format!("node {child} isn't in node {parent}"));
+                };
+                p.children.remove(i);
+                self.destroy(*child);
+            }
+            Op::Move {
+                parent,
+                child,
+                index,
+            } => {
+                let Some(p) = self.nodes.get_mut(parent) else {
+                    return err(format!("no node {parent}"));
+                };
+                let Some(i) = p.children.iter().position(|c| c == child) else {
+                    return err(format!("node {child} isn't in node {parent}"));
+                };
+                let to = *index as usize;
+                if to >= p.children.len() {
+                    return err(format!("index {to} is past node {parent}'s children"));
+                }
+                let c = p.children.remove(i);
+                p.children.insert(to, c);
+            }
+            Op::Root { id } => {
+                match self.nodes.get(id) {
+                    None => return err(format!("no node {id}")),
+                    Some(n) if n.parent.is_some() => {
+                        return err(format!("node {id} is inside another node"));
+                    }
+                    _ => {}
+                }
+                if let Some(old) = self.root
+                    && old != *id
+                {
+                    self.destroy(old);
+                }
+                self.root = Some(*id);
+            }
+        }
+        Ok(())
+    }
+
+    /// `node` is `ancestor` or inside it.
+    fn is_inside(&self, node: NodeId, ancestor: NodeId) -> bool {
+        let mut at = Some(node);
+        let mut steps = 0;
+        while let Some(n) = at {
+            if n == ancestor {
+                return true;
+            }
+            at = self.nodes.get(&n).and_then(|n| n.parent);
+            steps += 1;
+            if steps > self.nodes.len() {
+                return false;
+            }
+        }
+        false
+    }
+
+    fn destroy(&mut self, id: NodeId) {
+        let mut stack = vec![id];
+        while let Some(n) = stack.pop() {
+            if let Some(node) = self.nodes.remove(&n) {
+                stack.extend(node.children);
+            }
+        }
+        if self.root == Some(id) {
+            self.root = None;
+        }
+    }
+
+    /// One line per node, indented: `Button #4 label="Tap me"`.
+    pub fn dump(&self) -> String {
+        let mut out = String::new();
+        if let Some(r) = self.root {
+            self.dump_node(r, 0, &mut out);
+        }
+        out
+    }
+
+    fn dump_node(&self, id: NodeId, depth: usize, out: &mut String) {
+        let Some(n) = self.nodes.get(&id) else {
+            return;
+        };
+        let _ = write!(out, "{}{} #{id}", "  ".repeat(depth), n.kind);
+        for (k, v) in &n.props {
+            let _ = write!(out, " {k}={v}");
+        }
+        out.push('\n');
+        for c in &n.children {
+            self.dump_node(*c, depth + 1, out);
+        }
+    }
+
+    /// Nodes in depth-first order from the root.
+    pub fn walk(&self) -> Vec<NodeId> {
+        let mut out = Vec::new();
+        let mut stack: Vec<NodeId> = self.root.into_iter().collect();
+        while let Some(n) = stack.pop() {
+            out.push(n);
+            if let Some(node) = self.nodes.get(&n) {
+                stack.extend(node.children.iter().rev());
+            }
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample() -> Vec<Op> {
+        vec![
+            Op::Create {
+                id: 1,
+                kind: "Column".into(),
+            },
+            Op::Set {
+                id: 1,
+                name: "gap".into(),
+                value: Prop::Num(16.0),
+            },
+            Op::Create {
+                id: 2,
+                kind: "Text".into(),
+            },
+            Op::Set {
+                id: 2,
+                name: "value".into(),
+                value: Prop::Str("Tapped 0 times".into()),
+            },
+            Op::Create {
+                id: 3,
+                kind: "Button".into(),
+            },
+            Op::Set {
+                id: 3,
+                name: "label".into(),
+                value: Prop::Str("Tap me".into()),
+            },
+            Op::Insert {
+                parent: 1,
+                index: 0,
+                child: 2,
+            },
+            Op::Insert {
+                parent: 1,
+                index: 1,
+                child: 3,
+            },
+            Op::Root { id: 1 },
+        ]
+    }
+
+    #[test]
+    fn round_trips() {
+        let ops = sample();
+        assert_eq!(decode(&encode(&ops)), Ok(ops));
+    }
+
+    #[test]
+    fn applies_to_a_tree() {
+        let mut t = Tree::default();
+        t.apply_all(&sample()).unwrap();
+        assert_eq!(
+            t.dump(),
+            "Column #1 gap=16\n  Text #2 value=\"Tapped 0 times\"\n  Button #3 label=\"Tap me\"\n"
+        );
+        t.apply(&Op::Move {
+            parent: 1,
+            child: 3,
+            index: 0,
+        })
+        .unwrap();
+        t.apply(&Op::Remove {
+            parent: 1,
+            child: 2,
+        })
+        .unwrap();
+        assert_eq!(t.dump(), "Column #1 gap=16\n  Button #3 label=\"Tap me\"\n");
+        assert!(!t.nodes.contains_key(&2));
+    }
+
+    #[test]
+    fn refuses_bad_buffers_and_ops() {
+        assert_eq!(decode(b"xx"), Err(DecodeError::NotAnOpBuffer));
+        assert_eq!(decode(&[b'K', 99]), Err(DecodeError::Version(99)));
+        let mut b = encode(&sample());
+        b.truncate(b.len() - 2);
+        assert_eq!(decode(&b), Err(DecodeError::Truncated));
+        // Found by fuzzing: a Bool byte other than 0 or 1 wouldn't re-encode
+        // to the same buffer.
+        let bad_bool = [b'K', 1, 2, 0, 0, 0, 0, 1, 0, 0, 0, b'x', 3, 9];
+        assert_eq!(decode(&bad_bool), Err(DecodeError::BadTag(9)));
+        let mut t = Tree::default();
+        t.apply_all(&sample()).unwrap();
+        assert!(
+            t.apply(&Op::Insert {
+                parent: 2,
+                index: 0,
+                child: 1
+            })
+            .is_err()
+        );
+        assert!(
+            t.apply(&Op::Create {
+                id: 1,
+                kind: "X".into()
+            })
+            .is_err()
+        );
+    }
+}
