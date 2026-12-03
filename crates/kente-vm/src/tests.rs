@@ -1,0 +1,141 @@
+use kente_bytecode::mir::{Nav, UiId};
+
+use crate::{Crash, Host, InstanceId, Outcome, Result, Value, Vm};
+
+/// A host with no screens: enough for plain functions.
+struct NoScreens;
+
+impl Host for NoScreens {
+    fn member(&mut self, _: &Vm, _: InstanceId, _: u32) -> Result<Value> {
+        Err(Crash::new("no screens"))
+    }
+    fn set_member(&mut self, _: &Vm, _: InstanceId, _: u32, _: Value) -> Result<()> {
+        Err(Crash::new("no screens"))
+    }
+    fn ui_param(&mut self, _: InstanceId, _: u32) -> Result<Value> {
+        Err(Crash::new("no screens"))
+    }
+    fn app(&mut self) -> Result<Value> {
+        Err(Crash::new("no app"))
+    }
+    fn nav(&mut self, _: Nav, _: Option<Value>) -> Result<()> {
+        Ok(())
+    }
+    fn back_to(&mut self, _: UiId) -> Result<()> {
+        Ok(())
+    }
+    fn draw(&mut self, _: Value) -> Result<()> {
+        Ok(())
+    }
+    fn global(&mut self, _: &str) -> Option<Value> {
+        None
+    }
+    fn call(&mut self, _: &Vm, _: &str, _: &str, _: &[Value]) -> Option<Result<Value>> {
+        None
+    }
+}
+
+fn vm(src: &str) -> Vm {
+    let c = kente_types::check_single(src);
+    let errors: Vec<String> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .map(|d| format!("{}: {}", d.code, d.message))
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    Vm::new(kente_bytecode::compile(kente_mir::lower(&c)))
+}
+
+/// Call the top-level function `name` with no arguments.
+fn run(src: &str, name: &str) -> std::result::Result<Value, Crash> {
+    let vm = vm(src);
+    let f = vm
+        .module
+        .program
+        .fns
+        .iter()
+        .position(|f| f.name == name)
+        .expect("no such function");
+    match vm.start_fn(
+        kente_bytecode::mir::FnId(f as u32),
+        Vec::new(),
+        &mut NoScreens,
+    )? {
+        Outcome::Done(v) => Ok(v),
+        Outcome::Waiting(..) => panic!("waiting"),
+    }
+}
+
+fn show(src: &str) -> String {
+    match run(src, "main") {
+        Ok(v) => v.to_string(),
+        Err(c) => format!("crash: {c}"),
+    }
+}
+
+#[test]
+fn arithmetic_and_strings() {
+    assert_eq!(show("fn main() -> Int {\n  1 + 2 * 3\n}\n"), "7");
+    assert_eq!(
+        show("fn main() -> String {\n  let n = 3\n  \"{n} apples, {n * 2} pears\"\n}\n"),
+        "3 apples, 6 pears"
+    );
+    assert_eq!(
+        show("fn main() -> Float {\n  let x: Float = 2\n  x / 4\n}\n"),
+        "0.5"
+    );
+}
+
+#[test]
+fn defaults_and_named_arguments() {
+    let src = "fn greet(name: String, excited: Bool = false) -> String {\n  if excited { \"Hello, {name}!\" } else { \"Hello, {name}.\" }\n}\nfn main() -> String {\n  greet(\"Kofi\") + \" \" + greet(\"Ama\", excited: true)\n}\n";
+    assert_eq!(show(src), "Hello, Kofi. Hello, Ama!");
+}
+
+#[test]
+fn lists_and_closures() {
+    let src = "fn main() -> Int {\n  let xs = [1, 2, 3, 4]\n  xs.filter { it % 2 == 0 }.map { x in x * 10 }.sum { it }\n}\n";
+    assert_eq!(show(src), "60");
+    let src = "fn main() -> Int {\n  var n = 0\n  let add = { n += 1 }\n  add()\n  add()\n  n\n}\n";
+    assert_eq!(show(src), "2");
+}
+
+#[test]
+fn loops_break_and_continue() {
+    let src = "fn main() -> Int {\n  var total = 0\n  for i in 0..<10 {\n    if i == 7 { break }\n    if i % 2 == 0 { continue }\n    total += i\n  }\n  total\n}\n";
+    assert_eq!(show(src), "9");
+    let src = "fn main() -> Int {\n  var n = 1\n  while n < 100 { n *= 3 }\n  n\n}\n";
+    assert_eq!(show(src), "243");
+}
+
+#[test]
+fn types_enums_and_match() {
+    let src = "type User {\n  name: String\n  email: String?\n\n  fn contact() -> String {\n    email ?? name\n  }\n}\n\nenum Status {\n  idle\n  failed(message: String)\n}\n\nfn describe(s: Status) -> String {\n  match s {\n    .idle => \"idle\"\n    .failed(m) => \"failed: {m}\"\n  }\n}\n\nfn main() -> String {\n  let a = User(name: \"Ama\", email: none)\n  let b = User(name: \"Kofi\", email: \"k@example.com\")\n  \"{a.contact()} {b.contact()} {describe(.idle)} {describe(.failed(message: \"no network\"))}\"\n}\n";
+    assert_eq!(show(src), "Ama k@example.com idle failed: no network");
+}
+
+#[test]
+fn value_semantics_for_types() {
+    let src = "type P {\n  x: Int\n}\n\nfn main() -> String {\n  var a = P(x: 1)\n  let b = a\n  a.x = 5\n  \"{a.x} {b.x}\"\n}\n";
+    assert_eq!(show(src), "5 1");
+}
+
+#[test]
+fn errors_are_values() {
+    let src = "fn main() -> Int {\n  let a = Int.parse(\"12\") catch { 0 }\n  let b = Int.parse(\"twelve\") catch { -1 }\n  a + b\n}\n";
+    assert_eq!(show(src), "11");
+    let src = "fn twice(text: String) -> Int ! ParseError {\n  let n = try Int.parse(text)\n  n * 2\n}\nfn main() -> String {\n  let e = twice(\"x\") catch e {\n    return e.message\n  }\n  \"{e}\"\n}\n";
+    assert_eq!(show(src), "\"x\" isn't a whole number");
+}
+
+#[test]
+fn bugs_crash_with_a_trace() {
+    let src = "fn get(xs: List<Int>) -> Int {\n  xs[5]\n}\nfn main() -> Int {\n  get([1, 2])\n}\n";
+    let out = show(src);
+    assert!(
+        out.contains("index 5 is outside the list (it has 2 items)"),
+        "{out}"
+    );
+    assert!(out.contains("in get") && out.contains("in main"), "{out}");
+    assert!(show("fn main() -> Int {\n  9223372036854775807 + 1\n}\n").contains("overflow"));
+}

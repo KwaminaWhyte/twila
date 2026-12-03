@@ -8,3 +8,9 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+kente-mir.workspace = true
+
+[dev-dependencies]
+kente-types.workspace = true

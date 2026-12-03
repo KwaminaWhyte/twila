@@ -1,1 +1,1005 @@
-//! Bytecode interpreter for dev builds only; never shipped in release.
+//! Bytecode interpreter for dev builds only; never shipped in release
+//! (docs/03 §2, ADR-003).
+//!
+//! Code runs on a [`Fiber`]: its own frames and value stack, so an `await`
+//! can park a handler halfway and resume it when the host has the result.
+//! Everything the VM can't do alone (screen state, navigation, network,
+//! drawing) goes through the [`Host`], which `kente-runtime` implements.
+
+mod builtins;
+
+pub use builtins::seed;
+pub mod value;
+
+#[cfg(test)]
+mod tests;
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use kente_bytecode::mir::{BinOp, ConstId, FnId, Nav, TypeKind, UiId, UnOp};
+use kente_bytecode::{Module, Op};
+
+pub use kente_bytecode::{self as bytecode, mir};
+pub use value::{Binding, Closure, InstanceId, Object, Root, Seg, UiRef, Value, ViewNode};
+
+/// A bug in the running program (`fail(...)`, a list index out of range,
+/// overflow, ...). The runtime's crash boundary shows it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Crash {
+    pub message: String,
+    /// The functions that were running, innermost first.
+    pub trace: Vec<String>,
+}
+
+impl Crash {
+    pub fn new(message: impl Into<String>) -> Crash {
+        Crash {
+            message: message.into(),
+            trace: Vec::new(),
+        }
+    }
+}
+
+impl std::fmt::Display for Crash {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)?;
+        for t in &self.trace {
+            write!(f, "\n  in {t}")?;
+        }
+        Ok(())
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Crash>;
+
+/// What the VM asks of the runtime.
+pub trait Host {
+    /// A `state`, `derived` or `let` of an instance.
+    fn member(&mut self, vm: &Vm, inst: InstanceId, k: u32) -> Result<Value>;
+    fn set_member(&mut self, vm: &Vm, inst: InstanceId, k: u32, v: Value) -> Result<()>;
+    fn ui_param(&mut self, inst: InstanceId, k: u32) -> Result<Value>;
+    /// The app's instance.
+    fn app(&mut self) -> Result<Value>;
+    fn nav(&mut self, nav: Nav, target: Option<Value>) -> Result<()>;
+    fn back_to(&mut self, ui: UiId) -> Result<()>;
+    fn draw(&mut self, v: Value) -> Result<()>;
+    /// A built-in value only the host knows, like `input`.
+    fn global(&mut self, name: &str) -> Option<Value>;
+    /// A standard-library function the host provides (`http`, `storage`,
+    /// `time`, `sound`, ...). `None` if it doesn't. Async ones give
+    /// `Value::Pending` and finish later through [`Vm::resume`].
+    fn call(&mut self, vm: &Vm, module: &str, name: &str, args: &[Value]) -> Option<Result<Value>>;
+}
+
+pub struct Vm {
+    pub module: Rc<Module>,
+    consts: RefCell<Vec<Option<Value>>>,
+}
+
+/// A paused or finished run.
+pub enum Outcome {
+    Done(Value),
+    /// Waiting for the host to finish `Pending(id)`.
+    Waiting(Fiber, u64),
+}
+
+struct Frame {
+    func: FnId,
+    pc: usize,
+    /// Where slot 0 is on the stack.
+    base: usize,
+    /// Stack heights at each enclosing loop's start.
+    loops: Vec<usize>,
+}
+
+/// A run of code with its own frames, which can be paused at an `await`.
+pub struct Fiber {
+    frames: Vec<Frame>,
+    stack: Vec<Value>,
+}
+
+impl Vm {
+    pub fn new(module: Module) -> Vm {
+        let n = module.program.consts.len();
+        Vm {
+            module: Rc::new(module),
+            consts: RefCell::new(vec![None; n]),
+        }
+    }
+
+    /// Start calling `f` (a function value or a `FnId` as `Value::Bound`...).
+    pub fn start(&self, f: &Value, args: Vec<Value>, host: &mut dyn Host) -> Result<Outcome> {
+        let mut fiber = Fiber {
+            frames: Vec::new(),
+            stack: Vec::new(),
+        };
+        if let Some(v) = self.enter_value(&mut fiber, f, args, host)? {
+            return Ok(Outcome::Done(v));
+        }
+        self.run(fiber, host)
+    }
+
+    /// Start calling the function `f` directly.
+    pub fn start_fn(&self, f: FnId, args: Vec<Value>, host: &mut dyn Host) -> Result<Outcome> {
+        let mut fiber = Fiber {
+            frames: Vec::new(),
+            stack: Vec::new(),
+        };
+        self.enter(&mut fiber, f, args, Vec::new(), host)?;
+        self.run(fiber, host)
+    }
+
+    /// Continue a fiber that was waiting, with the result it waited for.
+    pub fn resume(&self, mut fiber: Fiber, result: Value, host: &mut dyn Host) -> Result<Outcome> {
+        fiber.stack.push(result);
+        self.run(fiber, host)
+    }
+
+    /// Call and finish now; waiting isn't allowed (closures given to
+    /// `map`, `filter`, ..., defaults, `derived`).
+    pub fn call(&self, f: &Value, args: Vec<Value>, host: &mut dyn Host) -> Result<Value> {
+        match self.start(f, args, host)? {
+            Outcome::Done(v) => Ok(v),
+            Outcome::Waiting(..) => Err(Crash::new("this code can't wait for a result here")),
+        }
+    }
+
+    pub fn call_fn(&self, f: FnId, args: Vec<Value>, host: &mut dyn Host) -> Result<Value> {
+        match self.start_fn(f, args, host)? {
+            Outcome::Done(v) => Ok(v),
+            Outcome::Waiting(..) => Err(Crash::new("this code can't wait for a result here")),
+        }
+    }
+
+    pub fn constant(&self, c: ConstId, host: &mut dyn Host) -> Result<Value> {
+        if let Some(v) = &self.consts.borrow()[c.index()] {
+            return Ok(v.clone());
+        }
+        let init = self.module.program.consts[c.index()].init;
+        let v = self.call_fn(init, Vec::new(), host)?;
+        self.consts.borrow_mut()[c.index()] = Some(v.clone());
+        Ok(v)
+    }
+
+    /// Push a frame for `f`. Arguments left out get their defaults.
+    fn enter(
+        &self,
+        fiber: &mut Fiber,
+        f: FnId,
+        mut args: Vec<Value>,
+        captures: Vec<Value>,
+        host: &mut dyn Host,
+    ) -> Result<()> {
+        let code = self.module.code(f);
+        let params = &self.module.program.func(f).params;
+        args.resize(code.n_params as usize, Value::Missing);
+        for (a, p) in args.iter_mut().zip(params) {
+            if matches!(a, Value::Missing)
+                && let Some(d) = p.default
+            {
+                *a = self.call_fn(d, Vec::new(), host)?;
+            }
+        }
+        if fiber.frames.len() > 2000 {
+            return Err(Crash::new(format!(
+                "`{}` calls itself too deeply",
+                self.module.code(f).name
+            )));
+        }
+        let base = fiber.stack.len();
+        fiber.stack.extend(args);
+        fiber.stack.extend(captures);
+        fiber
+            .stack
+            .resize(base + code.n_slots as usize, Value::Unit);
+        fiber.frames.push(Frame {
+            func: f,
+            pc: 0,
+            base,
+            loops: Vec::new(),
+        });
+        Ok(())
+    }
+
+    /// Enter a function value. Built-ins finish at once: gives their result.
+    fn enter_value(
+        &self,
+        fiber: &mut Fiber,
+        f: &Value,
+        mut args: Vec<Value>,
+        host: &mut dyn Host,
+    ) -> Result<Option<Value>> {
+        match f {
+            Value::Closure(c) => {
+                self.enter(fiber, c.func, args, c.captures.clone(), host)?;
+                Ok(None)
+            }
+            Value::Bound(func, recv) => {
+                args.insert(0, (**recv).clone());
+                self.enter(fiber, *func, args, Vec::new(), host)?;
+                Ok(None)
+            }
+            Value::KeyPath(name) => {
+                let v = args.into_iter().next().unwrap_or_default();
+                Ok(Some(self.field(&v, name, host)?))
+            }
+            Value::BuiltinFn(m, n) => Ok(Some(self.builtin(m, n, args, host)?)),
+            Value::None => Ok(Some(Value::Unit)),
+            v => Err(Crash::new(format!("{} can't be called", v.kind()))),
+        }
+    }
+
+    fn run(&self, mut fiber: Fiber, host: &mut dyn Host) -> Result<Outcome> {
+        match self.exec(&mut fiber, host) {
+            Ok(Some(v)) => Ok(Outcome::Done(v)),
+            Ok(None) => {
+                let Some(Value::Pending(id)) = fiber.stack.last() else {
+                    unreachable!("paused without a pending value")
+                };
+                let id = *id;
+                fiber.stack.pop();
+                Ok(Outcome::Waiting(fiber, id))
+            }
+            Err(mut c) => {
+                if c.trace.is_empty() {
+                    c.trace = fiber
+                        .frames
+                        .iter()
+                        .rev()
+                        .map(|f| self.module.code(f.func).name.clone())
+                        .collect();
+                }
+                Err(c)
+            }
+        }
+    }
+
+    /// Run until the fiber finishes (`Some(result)`) or waits (`None`, with
+    /// the pending value on top of the stack).
+    fn exec(&self, fb: &mut Fiber, host: &mut dyn Host) -> Result<Option<Value>> {
+        let m = &*self.module;
+        loop {
+            let frame = fb.frames.last_mut().expect("a running frame");
+            let code = m.code(frame.func);
+            let op = code.ops[frame.pc];
+            frame.pc += 1;
+            let base = frame.base;
+            let s = &mut fb.stack;
+            macro_rules! pop {
+                () => {
+                    s.pop().expect("stack underflow")
+                };
+            }
+            match op {
+                Op::Unit => s.push(Value::Unit),
+                Op::Missing => s.push(Value::Missing),
+                Op::None => s.push(Value::None),
+                Op::Bool(b) => s.push(Value::Bool(b)),
+                Op::Int(n) => s.push(Value::Int(n)),
+                Op::Float(x) => s.push(Value::Float(x)),
+                Op::Str(n) => s.push(Value::Str(m.name(n).into())),
+                Op::Color(n) => s.push(Value::Color(m.name(n).into())),
+                Op::Token(n) => s.push(Value::Token(m.name(n).into())),
+                Op::KeyPath(n) => s.push(Value::KeyPath(m.name(n).into())),
+                Op::Load(slot) => {
+                    let v = s[base + slot as usize].clone();
+                    s.push(v);
+                }
+                Op::Store(slot) => {
+                    let v = pop!();
+                    s[base + slot as usize] = v;
+                }
+                Op::LoadBox(slot) => {
+                    let v = match &s[base + slot as usize] {
+                        Value::Box(b) => b.borrow().clone(),
+                        v => v.clone(),
+                    };
+                    s.push(v);
+                }
+                Op::StoreBox(slot) => {
+                    let v = pop!();
+                    match &s[base + slot as usize] {
+                        Value::Box(b) => *b.borrow_mut() = v,
+                        _ => s[base + slot as usize] = Value::Box(Rc::new(RefCell::new(v))),
+                    }
+                }
+                Op::NewBox(slot) => {
+                    let v = pop!();
+                    s[base + slot as usize] = Value::Box(Rc::new(RefCell::new(v)));
+                }
+                Op::Pop => {
+                    pop!();
+                }
+                Op::Dup => {
+                    let v = s.last().expect("stack underflow").clone();
+                    s.push(v);
+                }
+                Op::Swap => {
+                    let n = s.len();
+                    s.swap(n - 1, n - 2);
+                }
+                Op::Deref => {
+                    let v = pop!();
+                    let v = self.deref(v, host)?;
+                    fb.stack.push(v);
+                }
+                Op::FnRef(f) => s.push(Value::Closure(Rc::new(Closure {
+                    func: f,
+                    captures: Vec::new(),
+                }))),
+                Op::Bound(f) => {
+                    let recv = pop!();
+                    s.push(Value::Bound(f, Rc::new(recv)));
+                }
+                Op::BuiltinFn(a, b) => s.push(Value::BuiltinFn(m.name(a).into(), m.name(b).into())),
+                Op::Global(n) => {
+                    let name = m.name(n);
+                    let v = host
+                        .global(name)
+                        .ok_or_else(|| Crash::new(format!("`{name}` isn't available here")))?;
+                    fb.stack.push(v);
+                }
+                Op::Const(c) => {
+                    let v = self.constant(c, host)?;
+                    fb.stack.push(v);
+                }
+                Op::App => {
+                    let v = host.app()?;
+                    fb.stack.push(v);
+                }
+                Op::Member(k) => {
+                    let inst = instance(pop!())?;
+                    let v = host.member(self, inst, k)?;
+                    fb.stack.push(v);
+                }
+                Op::SetMember(k) => {
+                    let v = pop!();
+                    let inst = instance(pop!())?;
+                    host.set_member(self, inst, k, v)?;
+                }
+                Op::UiParam(k) => {
+                    let inst = instance(pop!())?;
+                    let v = host.ui_param(inst, k)?;
+                    fb.stack.push(v);
+                }
+                Op::Field(n) => {
+                    let v = pop!();
+                    let v = self.field(&v, m.name(n), host)?;
+                    fb.stack.push(v);
+                }
+                Op::OptField(n) => {
+                    let v = pop!();
+                    let v = if v.is_none() {
+                        Value::None
+                    } else {
+                        self.field(&v, m.name(n), host)?
+                    };
+                    fb.stack.push(v);
+                }
+                Op::SetField(n) => {
+                    let v = pop!();
+                    let c = pop!();
+                    let c = self.set_field(c, m.name(n), v)?;
+                    fb.stack.push(c);
+                }
+                Op::Index => {
+                    let i = pop!();
+                    let c = pop!();
+                    s.push(index(&c, &i)?);
+                }
+                Op::SetIndex => {
+                    let i = pop!();
+                    let v = pop!();
+                    let c = pop!();
+                    s.push(set_index(c, &i, v)?);
+                }
+                Op::SetBinding => {
+                    let v = pop!();
+                    let b = pop!();
+                    self.set_binding(&b, v, host)?;
+                }
+                Op::BindMember(k) => {
+                    let inst = instance(pop!())?;
+                    s.push(Value::Binding(Rc::new(Binding {
+                        root: Root::Member(inst, k),
+                        path: Vec::new(),
+                    })));
+                }
+                Op::BindBox(slot) => {
+                    let b = match &s[base + slot as usize] {
+                        Value::Box(b) => b.clone(),
+                        _ => return Err(Crash::new("binding to a local that isn't shared")),
+                    };
+                    s.push(Value::Binding(Rc::new(Binding {
+                        root: Root::Box(b),
+                        path: Vec::new(),
+                    })));
+                }
+                Op::BindField(n) => {
+                    let b = pop!();
+                    s.push(extend(b, Seg::Field(m.name(n).into())));
+                }
+                Op::BindIndex => {
+                    let i = pop!();
+                    let b = pop!();
+                    s.push(extend(b, Seg::Index(i)));
+                }
+                Op::BindValue => {
+                    let v = pop!();
+                    s.push(Value::Binding(Rc::new(Binding {
+                        root: Root::Value(v),
+                        path: Vec::new(),
+                    })));
+                }
+                Op::Call(f, n) => {
+                    let args = s.split_off(s.len() - n as usize);
+                    self.enter(fb, f, args, Vec::new(), host)?;
+                }
+                Op::CallValue(n) => {
+                    let args = s.split_off(s.len() - n as usize);
+                    let f = pop!();
+                    if let Some(v) = self.enter_value(fb, &f, args, host)? {
+                        fb.stack.push(v);
+                    }
+                }
+                Op::CallMethod(name, n) => {
+                    let mut args = s.split_off(s.len() - n as usize);
+                    let recv = self.deref(args[0].clone(), host)?;
+                    args[0] = recv.clone();
+                    let name = m.name(name);
+                    let user = match &recv {
+                        Value::Record(t, _) | Value::Entity(t, _) | Value::Case(t, ..) => {
+                            m.program.ty(*t).method(name)
+                        }
+                        _ => None,
+                    };
+                    match user {
+                        Some(f) => self.enter(fb, f, args, Vec::new(), host)?,
+                        None => {
+                            let v = self.method(name, args, host)?;
+                            fb.stack.push(v);
+                        }
+                    }
+                }
+                Op::CallBuiltin(md, name, n) => {
+                    let args = s.split_off(s.len() - n as usize);
+                    let v = self.builtin(m.name(md), m.name(name), args, host)?;
+                    fb.stack.push(v);
+                }
+                Op::Ctor(t, n) => {
+                    let args = s.split_off(s.len() - n as usize);
+                    let v = self.construct(t, args, host)?;
+                    fb.stack.push(v);
+                }
+                Op::MakeUi(u, n) => {
+                    let mut args = s.split_off(s.len() - n as usize);
+                    for (a, p) in args.iter_mut().zip(&m.program.ui(u).params) {
+                        if matches!(a, Value::Missing)
+                            && let Some(d) = p.default
+                        {
+                            *a = self.call_fn(d, Vec::new(), host)?;
+                        }
+                    }
+                    fb.stack.push(Value::Ui(Rc::new(UiRef { ui: u, args })));
+                }
+                Op::MakeView(name, list, n, extra) => {
+                    let vals = s.split_off(s.len() - (n as usize + extra as usize));
+                    let names = m.list(list);
+                    let props = names
+                        .iter()
+                        .zip(vals)
+                        .filter(|(_, v)| !matches!(v, Value::Missing))
+                        .map(|(k, v)| (Rc::from(m.name(*k)), v))
+                        .collect();
+                    s.push(Value::View(Rc::new(ViewNode {
+                        kind: m.name(name).into(),
+                        props,
+                    })));
+                }
+                Op::Mutate(name, n) => {
+                    let args = s.split_off(s.len() - n as usize);
+                    let c = pop!();
+                    let (c, r) = self.mutate(m.name(name), c, args, host)?;
+                    fb.stack.push(c);
+                    fb.stack.push(r);
+                }
+                Op::Case(t, k, n) => {
+                    let args = s.split_off(s.len() - n as usize);
+                    s.push(Value::Case(t, k, Rc::new(args)));
+                }
+                Op::Binary(op) => {
+                    let b = pop!();
+                    let a = pop!();
+                    s.push(binary(op, a, b)?);
+                }
+                Op::Unary(op) => {
+                    let a = pop!();
+                    s.push(match (op, a) {
+                        (UnOp::Not, Value::Bool(b)) => Value::Bool(!b),
+                        (UnOp::Neg, Value::Int(n)) => Value::Int(
+                            n.checked_neg()
+                                .ok_or_else(|| Crash::new("this number is too big"))?,
+                        ),
+                        (UnOp::Neg, Value::Float(x)) => Value::Float(-x),
+                        (UnOp::Neg, Value::Money(x, c)) => Value::Money(-x, c),
+                        (_, v) => return Err(Crash::new(format!("can't negate {}", v.kind()))),
+                    });
+                }
+                Op::Range(inc) => {
+                    let hi = pop!();
+                    let lo = pop!();
+                    s.push(Value::Range(Rc::new((lo, hi)), inc));
+                }
+                Op::Concat(n) => {
+                    let parts = s.split_off(s.len() - n as usize);
+                    let mut out = String::new();
+                    for p in parts {
+                        let p = self.deref(p, host)?;
+                        out.push_str(&p.to_string());
+                    }
+                    fb.stack.push(Value::Str(out.into()));
+                }
+                Op::List(n) => {
+                    let items = s.split_off(s.len() - n as usize);
+                    s.push(Value::List(Rc::new(items)));
+                }
+                Op::Map(n) => {
+                    let flat = s.split_off(s.len() - 2 * n as usize);
+                    let mut kv: Vec<(Value, Value)> = Vec::new();
+                    let mut it = flat.into_iter();
+                    while let (Some(k), Some(v)) = (it.next(), it.next()) {
+                        match kv.iter_mut().find(|e| e.0 == k) {
+                            Some(e) => e.1 = v,
+                            None => kv.push((k, v)),
+                        }
+                    }
+                    s.push(Value::Map(Rc::new(kv)));
+                }
+                Op::Point => {
+                    let y = pop!();
+                    let x = pop!();
+                    s.push(Value::Point(
+                        x.as_f64().unwrap_or(0.0),
+                        y.as_f64().unwrap_or(0.0),
+                    ));
+                }
+                Op::Fragment(n) => {
+                    let items = s.split_off(s.len() - n as usize);
+                    let mut out = Vec::new();
+                    flatten(items, &mut out);
+                    s.push(Value::Fragment(Rc::new(out)));
+                }
+                Op::Closure(f, n) => {
+                    let captures = s.split_off(s.len() - n as usize);
+                    s.push(Value::Closure(Rc::new(Closure { func: f, captures })));
+                }
+                Op::Jump(a) => frame.pc = a as usize,
+                Op::JumpIfFalse(a) => {
+                    if !pop!().truthy() {
+                        frame.pc = a as usize;
+                    }
+                }
+                Op::JumpIfNone(a) => {
+                    if s.last().is_some_and(Value::is_none) {
+                        s.pop();
+                        frame.pc = a as usize;
+                    }
+                }
+                Op::JumpIfSome(a) => {
+                    if s.last().is_some_and(|v| !v.is_none()) {
+                        frame.pc = a as usize;
+                    } else {
+                        s.pop();
+                    }
+                }
+                Op::IterStart => {
+                    let v = pop!();
+                    let v = self.deref(v, host)?;
+                    let it = builtins::iter(v)?;
+                    fb.stack.push(it);
+                }
+                Op::IterNext(slot, a) => {
+                    let next = match &s[base + slot as usize] {
+                        Value::Iter(it) => builtins::next(&mut it.borrow_mut()),
+                        _ => None,
+                    };
+                    match next {
+                        Some(v) => s.push(v),
+                        None => frame.pc = a as usize,
+                    }
+                }
+                Op::LoopEnter => frame.loops.push(s.len()),
+                Op::LoopExit => {
+                    frame.loops.pop();
+                }
+                Op::BreakTo(a) => {
+                    if let Some(h) = frame.loops.last() {
+                        s.truncate(*h);
+                    }
+                    frame.pc = a as usize;
+                }
+                Op::IsCase(k) => {
+                    let v = pop!();
+                    s.push(Value::Bool(matches!(v, Value::Case(_, c, _) if c == k)));
+                }
+                Op::IsToken(n) => {
+                    let v = pop!();
+                    s.push(Value::Bool(v.as_str() == Some(m.name(n))));
+                }
+                Op::CaseField(i) => {
+                    let v = pop!();
+                    let f = match v {
+                        Value::Case(_, _, fields) => fields.get(i as usize).cloned(),
+                        _ => None,
+                    };
+                    s.push(f.unwrap_or_default());
+                }
+                Op::Return => {
+                    let v = pop!();
+                    let f = fb.frames.pop().expect("a frame");
+                    fb.stack.truncate(f.base);
+                    if fb.frames.is_empty() {
+                        return Ok(Some(v));
+                    }
+                    fb.stack.push(v);
+                }
+                Op::Try => {
+                    if matches!(s.last(), Some(Value::Err(_))) {
+                        let v = pop!();
+                        let f = fb.frames.pop().expect("a frame");
+                        fb.stack.truncate(f.base);
+                        if fb.frames.is_empty() {
+                            return Ok(Some(v));
+                        }
+                        fb.stack.push(v);
+                    }
+                }
+                Op::CatchJump(a) => match s.last() {
+                    Some(Value::Err(e)) => {
+                        let e = (**e).clone();
+                        s.pop();
+                        s.push(e);
+                    }
+                    _ => frame.pc = a as usize,
+                },
+                Op::Await => {
+                    if matches!(s.last(), Some(Value::Pending(_))) {
+                        return Ok(None);
+                    }
+                }
+                Op::Fail(n) => {
+                    let parts = s.split_off(s.len() - n as usize);
+                    let msg: Vec<String> = parts.iter().map(|p| p.to_string()).collect();
+                    return Err(Crash::new(format!("fail: {}", msg.join(" "))));
+                }
+                Op::Nav(kind, has) => {
+                    let target = if has { Some(pop!()) } else { None };
+                    host.nav(kind, target)?;
+                }
+                Op::BackTo(u) => host.back_to(u)?,
+                Op::Draw => {
+                    let v = pop!();
+                    let v = self.deref(v, host)?;
+                    host.draw(v)?;
+                }
+                Op::Trap(n) => return Err(Crash::new(m.name(n))),
+            }
+        }
+    }
+
+    /// Read through bindings and boxes.
+    pub fn deref(&self, v: Value, host: &mut dyn Host) -> Result<Value> {
+        match v {
+            Value::Binding(b) => self.get_binding(&b, host),
+            Value::Box(b) => Ok(b.borrow().clone()),
+            v => Ok(v),
+        }
+    }
+
+    pub fn get_binding(&self, b: &Binding, host: &mut dyn Host) -> Result<Value> {
+        let mut v = match &b.root {
+            Root::Member(i, k) => host.member(self, *i, *k)?,
+            Root::Box(bx) => bx.borrow().clone(),
+            Root::Value(v) => v.clone(),
+        };
+        for seg in &b.path {
+            v = match seg {
+                Seg::Field(n) => self.field(&v, n, host)?,
+                Seg::Index(i) => index(&v, i)?,
+            };
+        }
+        Ok(v)
+    }
+
+    /// Write through a binding to the place it names.
+    pub fn set_binding(&self, b: &Value, v: Value, host: &mut dyn Host) -> Result<()> {
+        let Value::Binding(b) = b else {
+            return Err(Crash::new(format!("{} isn't a binding", b.kind())));
+        };
+        let root = match &b.root {
+            Root::Member(i, k) => host.member(self, *i, *k)?,
+            Root::Box(bx) => bx.borrow().clone(),
+            Root::Value(_) => return Err(Crash::new("this binding can't be changed")),
+        };
+        let root = self.set_path(root, &b.path, v, host)?;
+        match &b.root {
+            Root::Member(i, k) => host.set_member(self, *i, *k, root),
+            Root::Box(bx) => {
+                *bx.borrow_mut() = root;
+                Ok(())
+            }
+            Root::Value(_) => unreachable!(),
+        }
+    }
+
+    fn set_path(&self, c: Value, path: &[Seg], v: Value, host: &mut dyn Host) -> Result<Value> {
+        let Some((first, rest)) = path.split_first() else {
+            return Ok(v);
+        };
+        match first {
+            Seg::Field(n) => {
+                let inner = self.field(&c, n, host)?;
+                let inner = self.set_path(inner, rest, v, host)?;
+                self.set_field(c, n, inner)
+            }
+            Seg::Index(i) => {
+                let inner = index(&c, i)?;
+                let inner = self.set_path(inner, rest, v, host)?;
+                set_index(c, i, inner)
+            }
+        }
+    }
+
+    /// `v.name`
+    pub fn field(&self, v: &Value, name: &str, host: &mut dyn Host) -> Result<Value> {
+        let p = &self.module.program;
+        let found = match v {
+            Value::Binding(_) | Value::Box(_) => {
+                let v = self.deref(v.clone(), host)?;
+                return self.field(&v, name, host);
+            }
+            Value::Record(t, fields) => p.ty(*t).field(name).map(|i| fields[i].clone()),
+            Value::Entity(t, fields) => p.ty(*t).field(name).map(|i| fields.borrow()[i].clone()),
+            Value::Case(t, k, fields) => p.ty(*t).cases[*k as usize]
+                .fields
+                .iter()
+                .position(|f| f == name)
+                .map(|i| fields[i].clone()),
+            Value::Object(o) => o.borrow().get(name).cloned(),
+            Value::Map(kv) => Some(
+                kv.iter()
+                    .find(|(k, _)| k.as_str() == Some(name))
+                    .map(|(_, v)| v.clone())
+                    .unwrap_or(Value::None),
+            ),
+            v => builtins::field(v, name),
+        };
+        found.ok_or_else(|| Crash::new(format!("{} has no `{name}`", v.kind())))
+    }
+
+    /// `c.name = v`: the changed value (the same one, for shared values).
+    pub fn set_field(&self, c: Value, name: &str, v: Value) -> Result<Value> {
+        let p = &self.module.program;
+        match c {
+            Value::Record(t, mut fields) => {
+                let i = p
+                    .ty(t)
+                    .field(name)
+                    .ok_or_else(|| Crash::new(format!("no field `{name}`")))?;
+                Rc::make_mut(&mut fields)[i] = v;
+                Ok(Value::Record(t, fields))
+            }
+            Value::Entity(t, fields) => {
+                let i = p
+                    .ty(t)
+                    .field(name)
+                    .ok_or_else(|| Crash::new(format!("no field `{name}`")))?;
+                fields.borrow_mut()[i] = v;
+                Ok(Value::Entity(t, fields))
+            }
+            Value::Object(o) => {
+                if !o.borrow_mut().set(name, v) {
+                    return Err(Crash::new(format!("`{name}` can't be changed")));
+                }
+                Ok(Value::Object(o))
+            }
+            Value::Point(x, y) => match name {
+                "x" => Ok(Value::Point(v.as_f64().unwrap_or(x), y)),
+                "y" => Ok(Value::Point(x, v.as_f64().unwrap_or(y))),
+                _ => Err(Crash::new(format!("a Point has no `{name}`"))),
+            },
+            c => Err(Crash::new(format!(
+                "{} has no `{name}` to change",
+                c.kind()
+            ))),
+        }
+    }
+
+    fn construct(
+        &self,
+        t: mir::TypeId,
+        mut args: Vec<Value>,
+        host: &mut dyn Host,
+    ) -> Result<Value> {
+        let td = self.module.program.ty(t);
+        args.resize(td.fields.len(), Value::Missing);
+        for (a, f) in args.iter_mut().zip(&td.fields) {
+            if matches!(a, Value::Missing) {
+                *a = match f.default {
+                    Some(d) => self.call_fn(d, Vec::new(), host)?,
+                    None => Value::None,
+                };
+            }
+        }
+        Ok(match td.kind {
+            TypeKind::Entity => Value::Entity(t, Rc::new(RefCell::new(args))),
+            _ => Value::Record(t, Rc::new(args)),
+        })
+    }
+}
+
+fn instance(v: Value) -> Result<InstanceId> {
+    match v {
+        Value::Instance(i) => Ok(i),
+        v => Err(Crash::new(format!("expected a screen, found {}", v.kind()))),
+    }
+}
+
+fn extend(b: Value, seg: Seg) -> Value {
+    match b {
+        Value::Binding(b) => {
+            let mut b = (*b).clone();
+            b.path.push(seg);
+            Value::Binding(Rc::new(b))
+        }
+        v => Value::Binding(Rc::new(Binding {
+            root: Root::Value(v),
+            path: vec![seg],
+        })),
+    }
+}
+
+fn flatten(items: Vec<Value>, out: &mut Vec<Value>) {
+    for v in items {
+        match v {
+            Value::Unit | Value::None => {}
+            Value::Fragment(inner) => flatten(inner.to_vec(), out),
+            v => out.push(v),
+        }
+    }
+}
+
+pub fn index(c: &Value, i: &Value) -> Result<Value> {
+    match c {
+        Value::List(items) => {
+            let n = i
+                .as_int()
+                .ok_or_else(|| Crash::new("a list index must be an Int"))?;
+            usize::try_from(n)
+                .ok()
+                .and_then(|n| items.get(n))
+                .cloned()
+                .ok_or_else(|| {
+                    Crash::new(format!(
+                        "index {n} is outside the list (it has {} items)",
+                        items.len()
+                    ))
+                })
+        }
+        Value::Map(kv) => Ok(kv
+            .iter()
+            .find(|(k, _)| k == i)
+            .map(|(_, v)| v.clone())
+            .unwrap_or(Value::None)),
+        c => Err(Crash::new(format!("{} can't be indexed", c.kind()))),
+    }
+}
+
+pub fn set_index(c: Value, i: &Value, v: Value) -> Result<Value> {
+    match c {
+        Value::List(mut items) => {
+            let n = i.as_int().unwrap_or(-1);
+            let len = items.len();
+            let slot = usize::try_from(n)
+                .ok()
+                .and_then(|n| Rc::make_mut(&mut items).get_mut(n))
+                .ok_or_else(|| {
+                    Crash::new(format!(
+                        "index {n} is outside the list (it has {len} items)"
+                    ))
+                })?;
+            *slot = v;
+            Ok(Value::List(items))
+        }
+        Value::Map(mut kv) => {
+            let m = Rc::make_mut(&mut kv);
+            match m.iter_mut().find(|(k, _)| k == i) {
+                Some(e) => e.1 = v,
+                None => m.push((i.clone(), v)),
+            }
+            Ok(Value::Map(kv))
+        }
+        c => Err(Crash::new(format!("{} can't be indexed", c.kind()))),
+    }
+}
+
+pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
+    use Value::*;
+    let overflow = || Crash::new("this number is too big (Int overflow)");
+    Ok(match (op, a, b) {
+        (BinOp::Eq, a, b) => Bool(a == b),
+        (BinOp::Ne, a, b) => Bool(a != b),
+        (BinOp::Add, Int(x), Int(y)) => Int(x.checked_add(y).ok_or_else(overflow)?),
+        (BinOp::Sub, Int(x), Int(y)) => Int(x.checked_sub(y).ok_or_else(overflow)?),
+        (BinOp::Mul, Int(x), Int(y)) => Int(x.checked_mul(y).ok_or_else(overflow)?),
+        (BinOp::Div, Int(x), Int(y)) => {
+            if y == 0 {
+                return std::result::Result::Err(Crash::new("division by zero"));
+            }
+            Int(x.checked_div(y).ok_or_else(overflow)?)
+        }
+        (BinOp::Rem, Int(x), Int(y)) => {
+            if y == 0 {
+                return std::result::Result::Err(Crash::new("division by zero"));
+            }
+            Int(x.checked_rem(y).ok_or_else(overflow)?)
+        }
+        (BinOp::Add, Str(x), Str(y)) => Str(format!("{x}{y}").into()),
+        (BinOp::Add, Money(x, c), Money(y, d)) if c == d => Money(x + y, c),
+        (BinOp::Sub, Money(x, c), Money(y, d)) if c == d => Money(x - y, c),
+        (BinOp::Mul, Money(x, c), n) | (BinOp::Mul, n, Money(x, c)) if n.as_f64().is_some() => {
+            Money(x * n.as_f64().unwrap_or(0.0), c)
+        }
+        (BinOp::Add, Point(a, b), Point(c, d)) => Point(a + c, b + d),
+        (BinOp::Sub, Point(a, b), Point(c, d)) => Point(a - c, b - d),
+        (BinOp::Mul, Point(a, b), n) if n.as_f64().is_some() => {
+            let n = n.as_f64().unwrap_or(0.0);
+            Point(a * n, b * n)
+        }
+        (BinOp::Add, Date(t), Duration(d)) => Date(t + d),
+        (BinOp::Sub, Date(t), Date(u)) => Duration(t - u),
+        (BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge, a, b) => {
+            let ord = compare(&a, &b).ok_or_else(|| {
+                Crash::new(format!("can't compare {} with {}", a.kind(), b.kind()))
+            })?;
+            Bool(match op {
+                BinOp::Lt => ord.is_lt(),
+                BinOp::Le => ord.is_le(),
+                BinOp::Gt => ord.is_gt(),
+                _ => ord.is_ge(),
+            })
+        }
+        (op, a, b) if a.as_f64().is_some() && b.as_f64().is_some() => {
+            let (x, y) = (a.as_f64().unwrap_or(0.0), b.as_f64().unwrap_or(0.0));
+            Float(match op {
+                BinOp::Add => x + y,
+                BinOp::Sub => x - y,
+                BinOp::Mul => x * y,
+                BinOp::Div => x / y,
+                BinOp::Rem => x % y,
+                _ => return std::result::Result::Err(Crash::new("unexpected operator")),
+            })
+        }
+        (op, a, b) => {
+            return std::result::Result::Err(Crash::new(format!(
+                "can't use `{op:?}` on {} and {}",
+                a.kind(),
+                b.kind()
+            )));
+        }
+    })
+}
+
+/// Order for `<`, `sorted`, `min` and `max`.
+pub fn compare(a: &Value, b: &Value) -> Option<std::cmp::Ordering> {
+    use Value::*;
+    match (a, b) {
+        (Int(x), Int(y)) => Some(x.cmp(y)),
+        (Str(x), Str(y)) | (Id(x), Id(y)) => Some(x.cmp(y)),
+        (Date(x), Date(y)) | (Duration(x), Duration(y)) => x.partial_cmp(y),
+        (Money(x, c), Money(y, d)) if c == d => x.partial_cmp(y),
+        (Bool(x), Bool(y)) => Some(x.cmp(y)),
+        (x, y) => x.as_f64()?.partial_cmp(&y.as_f64()?),
+    }
+}

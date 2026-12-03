@@ -59,6 +59,9 @@ struct Lower<'c> {
 
 const TOP: u32 = u32::MAX;
 
+/// Methods that change the collection they're called on (docs/02 §1).
+const MUTATING: &[&str] = &["append", "insert", "remove", "removeWhere", "clear", "set"];
+
 /// Common view arguments, by name.
 type Extra = Vec<(String, Expr)>;
 
@@ -478,12 +481,12 @@ impl<'c> Lower<'c> {
                 self.stack[found].locals[slot as usize].boxed = true;
             }
         }
-        let name = self.stack[found].locals[slot as usize].name.clone();
+        // Capture slots share the box, so they read through it too.
+        let outer = self.stack[found].locals[slot as usize].clone();
         for i in found + 1..depth {
             let cx = &mut self.stack[i];
             let s = cx.locals.len() as Slot;
-            let name = name.clone();
-            cx.locals.push(LocalInfo { name, boxed: false });
+            cx.locals.push(outer.clone());
             cx.captures.push((key, slot));
             cx.map.insert(key, s);
             slot = s;
@@ -937,7 +940,8 @@ impl<'c> Lower<'c> {
                 }
                 Res::Builtin(b) => {
                     if b.is_view() && self.ty(e).is_some_and(|t| self.is_std(t, "View")) {
-                        Callee::View(b.name.into())
+                        let params = self.c.call_args[&(self.file, e)].params.clone();
+                        Callee::View(b.name.into(), params)
                     } else if b.kind == kente_hir::prelude::BuiltinKind::Function {
                         Callee::Builtin("global".into(), b.name.into())
                     } else if let Some(md) = kente_hir::prelude::STD
@@ -978,6 +982,10 @@ impl<'c> Lower<'c> {
                             .expect("checked above");
                         return Expr::Case(t, k, args.into_iter().flatten().collect());
                     }
+                    _ if MUTATING.contains(&name.text.as_str()) && self.is_collection(base) => {
+                        let place = self.with_builder(false, |l| l.place(base));
+                        return Expr::Mutate(place, name.text.clone(), args);
+                    }
                     _ => {
                         let recv = self.with_builder(false, |l| l.expr(base));
                         if self.has_method(base, &name.text) {
@@ -1008,6 +1016,21 @@ impl<'c> Lower<'c> {
             args,
             extra,
         }
+    }
+
+    /// `base` is a `List`, `Map` or `Set` (or a binding to one).
+    fn is_collection(&self, base: ExprId) -> bool {
+        let Some(t) = self.ty(base) else {
+            return false;
+        };
+        let t = match t {
+            Ty::Named(_, args) if self.is_std(t, "Binding") => match args.first() {
+                Some(t) => t,
+                None => return false,
+            },
+            t => t,
+        };
+        ["List", "Map", "Set"].iter().any(|n| self.is_std(t, n))
     }
 
     /// Calling `.name(...)` on `base` calls a method (not a function-valued field).
@@ -1366,6 +1389,13 @@ fn renumber(e: Expr, new_of: &[Slot]) -> Expr {
         ),
         Expr::Assign(p, op, v) => Expr::Assign(renumber_place(p, new_of), op, r(v)),
         Expr::Binding(p) => Expr::Binding(renumber_place(p, new_of)),
+        Expr::Mutate(p, n, args) => Expr::Mutate(
+            renumber_place(p, new_of),
+            n,
+            args.into_iter()
+                .map(|a| a.map(|a| renumber(a, new_of)))
+                .collect(),
+        ),
         Expr::Deref(x) => Expr::Deref(r(x)),
         Expr::Bound(f, x) => Expr::Bound(f, r(x)),
         Expr::Member(x, k) => Expr::Member(r(x), k),

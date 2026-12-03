@@ -47,7 +47,7 @@ fn counter_has_its_state_and_view() {
     assert_eq!(app.member("count"), Some(0));
     let view = p.func(app.view.unwrap());
     let shown = format!("{:?}", view.body);
-    assert!(shown.contains("View(\"Button\")"), "{shown}");
+    assert!(shown.contains("View(\"Button\""), "{shown}");
     // The action is a closure capturing the instance (slot 0).
     assert!(shown.contains("Closure("), "{shown}");
 }

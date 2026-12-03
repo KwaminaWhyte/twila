@@ -2958,6 +2958,7 @@ impl<'p> Checker<'p> {
             },
             _ => None,
         });
+        let inferred = expected.is_none();
         let f = match expected {
             Some(f) => f,
             None => FnTy {
@@ -3012,6 +3013,10 @@ impl<'p> Checker<'p> {
             fn_span: None,
         };
         let got = self.with_ctx(ctx, |this| {
+            if inferred {
+                // No expected type: the body's own type is the result.
+                return this.expr(body, None);
+            }
             let t = this.expr(body, Some(&ret));
             this.missing_result(body, &t, &ret);
             t

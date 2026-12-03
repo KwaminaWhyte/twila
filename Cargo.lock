@@ -215,6 +215,10 @@ dependencies = [
 [[package]]
 name = "kente-bytecode"
 version = "0.0.0"
+dependencies = [
+ "kente-mir",
+ "kente-types",
+]
 
 [[package]]
 name = "kente-canvas"
@@ -320,6 +324,11 @@ version = "0.0.0"
 [[package]]
 name = "kente-vm"
 version = "0.0.0"
+dependencies = [
+ "kente-bytecode",
+ "kente-mir",
+ "kente-types",
+]
 
 [[package]]
 name = "libc"

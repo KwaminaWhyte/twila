@@ -8,3 +8,10 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+kente-bytecode = { path = "../kente-bytecode" }
+
+[dev-dependencies]
+kente-types.workspace = true
+kente-mir.workspace = true

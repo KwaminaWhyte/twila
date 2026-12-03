@@ -351,6 +351,9 @@ pub enum Expr {
     /// `fail("reason")`: a bug.
     Fail(Vec<Expr>),
     Assign(Place, AssignOp, Box<Expr>),
+    /// A method that changes a collection in place: `todos.append(todo)`.
+    /// The changed collection is written back to the place.
+    Mutate(Place, String, Vec<Option<Expr>>),
     Binding(Place),
     /// `go`, `replace`: the screen to show; `back`: the screen to go back
     /// to, if any.
@@ -374,8 +377,8 @@ pub enum Callee {
     Ctor(TypeId),
     /// Make a screen or component: a view, or the target of `go`.
     Ui(UiId),
-    /// A built-in view: `Column`, `Text`, ...
-    View(String),
+    /// A built-in view: `Column`, `Text`, ..., with its parameter names.
+    View(String, Vec<String>),
     /// A function value.
     Value(Box<Expr>),
 }
@@ -495,6 +498,10 @@ impl Expr {
                 go(v);
             }
             Expr::Binding(p) => p.walk(&mut go),
+            Expr::Mutate(p, _, args) => {
+                p.walk(&mut go);
+                args.iter().flatten().for_each(go);
+            }
             Expr::Nav(_, e) => e.iter().for_each(|e| go(e)),
         }
     }
