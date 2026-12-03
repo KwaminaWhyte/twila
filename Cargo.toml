@@ -12,6 +12,7 @@ publish = false
 # Versions pinned here; crates opt in with `name.workspace = true`.
 logos = "0.16.1"     # lexer generator (docs/03 §1)
 rowan = "0.17.0"     # lossless syntax trees (docs/03 §1)
+salsa = "0.28.0"     # incremental queries for kente-driver (docs/03 §1). Locked at 0.28.0: 0.28.7 needs Rust 1.95, above our rust-version
 insta = "1.49.0"     # snapshot tests for diagnostics (docs/06 §6)
 kente-diagnostics = { path = "crates/kente-diagnostics" }
 kente-syntax = { path = "crates/kente-syntax" }

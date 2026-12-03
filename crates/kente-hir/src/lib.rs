@@ -69,6 +69,17 @@ impl Program {
         read: &dyn Fn(&Path) -> Option<String>,
         list: &dyn Fn(&Path) -> Vec<PathBuf>,
     ) -> Program {
+        Program::load_parsed(roots, read, list, &|_, text| kente_syntax::parse(text))
+    }
+
+    /// Like [`Program::load_with`], with `parse` giving each file's tree, so
+    /// an incremental driver can reuse trees of files that didn't change.
+    pub fn load_parsed(
+        roots: &[PathBuf],
+        read: &dyn Fn(&Path) -> Option<String>,
+        list: &dyn Fn(&Path) -> Vec<PathBuf>,
+        parse: &dyn Fn(&Path, &str) -> Parse,
+    ) -> Program {
         let mut listings: HashMap<PathBuf, Vec<String>> = HashMap::new();
         let mut paths: Vec<PathBuf> = Vec::new();
         let mut texts: Vec<String> = Vec::new();
@@ -91,7 +102,7 @@ impl Program {
                 });
                 continue;
             };
-            let parse = kente_syntax::parse(&text);
+            let parse = parse(&path, &text);
             for import in file_imports(&parse.syntax()) {
                 queue.push_back(import_path(&path, &import));
             }

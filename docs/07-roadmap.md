@@ -50,7 +50,7 @@
 - [x] Thread-safety check for `background {}`
 - [x] `kente-diagnostics`: human renderer + JSON + fix-its
 - [x] `kente fmt` (idempotent, no options)
-- [ ] Salsa-based incremental driver
+- [x] Salsa-based incremental driver
 - [ ] Fuzz targets for lexer and parser
 
 **Exit criteria**

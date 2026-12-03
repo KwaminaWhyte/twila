@@ -70,10 +70,22 @@ pub fn check_with(
     read: &dyn Fn(&Path) -> Option<String>,
     list: &dyn Fn(&Path) -> Vec<PathBuf>,
 ) -> Checked {
+    check_parsed(roots, read, list, &|_, text| kente_syntax::parse(text))
+}
+
+/// Like [`check_with`], with `parse` giving each file's tree (see
+/// [`Program::load_parsed`]). `std/core.kn` is parsed through it too, at
+/// [`STD_PATH`].
+pub fn check_parsed(
+    roots: &[PathBuf],
+    read: &dyn Fn(&Path) -> Option<String>,
+    list: &dyn Fn(&Path) -> Vec<PathBuf>,
+    parse: &dyn Fn(&Path, &str) -> kente_syntax::Parse,
+) -> Checked {
     let std_path = PathBuf::from(STD_PATH);
     let mut all = roots.to_vec();
     all.push(std_path.clone());
-    let program = Program::load_with(
+    let program = Program::load_parsed(
         &all,
         &|p| {
             if p == std_path {
@@ -83,6 +95,7 @@ pub fn check_with(
             }
         },
         list,
+        parse,
     );
     let std = program
         .files

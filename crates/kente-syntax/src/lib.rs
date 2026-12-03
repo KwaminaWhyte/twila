@@ -24,6 +24,7 @@ pub type SyntaxToken = rowan::SyntaxToken<KenteLang>;
 pub type SyntaxElement = rowan::SyntaxElement<KenteLang>;
 
 /// The result of parsing one file: always a tree, plus any errors.
+#[derive(Clone, PartialEq, Eq)]
 pub struct Parse {
     green: GreenNode,
     errors: Vec<Diagnostic>,
