@@ -31,8 +31,21 @@ pub struct Checked {
     pub std: FileId,
     /// Type errors, by file.
     errors: Vec<Vec<Diagnostic>>,
-    /// The type of every checked expression.
+    /// The type of every checked expression, with inference finished.
     pub expr_tys: HashMap<(FileId, ExprId), Ty>,
+    /// Which argument went to which parameter, at each call.
+    pub call_args: HashMap<(FileId, ExprId), CallArgs>,
+}
+
+/// How a call's arguments map to its callee's parameters.
+#[derive(Clone, Debug)]
+pub struct CallArgs {
+    /// The parameter names, in order (`#0`, `#1`, ... for a function value).
+    pub params: Vec<String>,
+    /// The argument given for each parameter, or `None` for its default.
+    pub given: Vec<Option<ExprId>>,
+    /// Common view arguments (`gap:`, `padding:`, ...), in source order.
+    pub extras: Vec<(String, ExprId)>,
 }
 
 impl Checked {
@@ -106,13 +119,15 @@ pub fn check_parsed(
     let mut c = check::Checker::new(&program, std);
     c.run();
     let errors = std::mem::take(&mut c.diags);
-    let expr_tys = std::mem::take(&mut c.expr_tys);
+    let expr_tys = c.finished_types();
+    let call_args = std::mem::take(&mut c.call_args);
     drop(c);
     Checked {
         program,
         std,
         errors,
         expr_tys,
+        call_args,
     }
 }
 

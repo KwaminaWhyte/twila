@@ -272,6 +272,10 @@ version = "0.0.0"
 [[package]]
 name = "kente-mir"
 version = "0.0.0"
+dependencies = [
+ "kente-hir",
+ "kente-types",
+]
 
 [[package]]
 name = "kente-reactive"

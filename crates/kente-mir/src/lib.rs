@@ -1,1 +1,515 @@
-//! Lowered, optimizable IR with reference-count insertion and elision.
+//! MIR: the checked program, lowered for the backends (docs/03 §1).
+//!
+//! It is structured (blocks, `if`, `match` and loops stay trees, so the Rust
+//! backend can print them back as Rust) and fully resolved:
+//! - every local is a numbered slot in its function; closures are separate
+//!   functions that list the slots they capture
+//! - named arguments are in parameter order; a left-out one is `None`, and
+//!   the callee fills in its default
+//! - string interpolation is `Concat`, `$x` is `Binding(place)`, a builder
+//!   block in a `view` is `Views`, and `.idle` is the case it names
+//!
+//! [`lower`] builds it from a [`kente_types::Checked`] program with no errors.
+
+mod lower;
+
+#[cfg(test)]
+mod tests;
+
+pub use lower::lower;
+
+macro_rules! id {
+    ($($name:ident),*) => {$(
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub struct $name(pub u32);
+        impl $name {
+            pub fn index(self) -> usize {
+                self.0 as usize
+            }
+        }
+    )*};
+}
+
+id!(FnId, TypeId, UiId, ConstId);
+
+/// A local's number within its function. Parameters come first, then
+/// captured values, then everything declared in the body.
+pub type Slot = u32;
+
+#[derive(Debug, Default)]
+pub struct Program {
+    pub fns: Vec<Func>,
+    pub types: Vec<TypeDef>,
+    pub uis: Vec<UiDef>,
+    pub consts: Vec<ConstDef>,
+    pub tests: Vec<TestDef>,
+    /// The `app`, if there is one.
+    pub app: Option<UiId>,
+}
+
+impl Program {
+    pub fn func(&self, f: FnId) -> &Func {
+        &self.fns[f.index()]
+    }
+    pub fn ty(&self, t: TypeId) -> &TypeDef {
+        &self.types[t.index()]
+    }
+    pub fn ui(&self, u: UiId) -> &UiDef {
+        &self.uis[u.index()]
+    }
+    pub fn ui_named(&self, name: &str) -> Option<UiId> {
+        self.uis
+            .iter()
+            .position(|u| u.name == name)
+            .map(|i| UiId(i as u32))
+    }
+}
+
+#[derive(Debug)]
+pub struct Func {
+    /// For stack traces: `pay`, `Checkout.submit`, `Counter.view`.
+    pub name: String,
+    pub params: Vec<Param>,
+    /// Slots `params.len()..params.len() + captures` hold captured values.
+    pub captures: u32,
+    pub locals: Vec<LocalInfo>,
+    pub is_async: bool,
+    pub body: Expr,
+}
+
+#[derive(Debug, Clone)]
+pub struct Param {
+    pub name: String,
+    /// Computes the default when the caller leaves this one out.
+    pub default: Option<FnId>,
+    /// `bind todo: Todo`: the caller passes a binding.
+    pub bind: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct LocalInfo {
+    pub name: String,
+    /// A `var` that a closure captures: it lives in a shared box so both
+    /// see every change.
+    pub boxed: bool,
+}
+
+#[derive(Debug)]
+pub struct TypeDef {
+    pub name: String,
+    pub kind: TypeKind,
+    pub fields: Vec<FieldDef>,
+    pub cases: Vec<CaseDef>,
+    /// Methods take the value as parameter 0.
+    pub methods: Vec<(String, FnId)>,
+}
+
+impl TypeDef {
+    pub fn method(&self, name: &str) -> Option<FnId> {
+        self.methods.iter().find(|m| m.0 == name).map(|m| m.1)
+    }
+    pub fn field(&self, name: &str) -> Option<usize> {
+        self.fields.iter().position(|f| f.name == name)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TypeKind {
+    Type,
+    Entity,
+    Enum,
+}
+
+#[derive(Debug)]
+pub struct FieldDef {
+    pub name: String,
+    pub default: Option<FnId>,
+}
+
+#[derive(Debug)]
+pub struct CaseDef {
+    pub name: String,
+    pub fields: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiKind {
+    App,
+    Screen,
+    Component,
+    Game,
+}
+
+#[derive(Debug)]
+pub struct UiDef {
+    pub name: String,
+    pub kind: UiKind,
+    pub params: Vec<Param>,
+    /// In declaration order, so a member's index is the HIR's.
+    pub members: Vec<UiMember>,
+    /// Functions of the instance (parameter 0).
+    pub view: Option<FnId>,
+    pub on: Vec<(String, FnId)>,
+    /// `start Checkout(cart: sampleCart)`: gives the first screen.
+    pub start: Option<FnId>,
+    /// `canvas(width: 360, ...)`: gives the canvas settings.
+    pub canvas: Option<FnId>,
+}
+
+impl UiDef {
+    pub fn member(&self, name: &str) -> Option<u32> {
+        self.members
+            .iter()
+            .position(|m| m.name() == Some(name))
+            .map(|i| i as u32)
+    }
+    pub fn handler(&self, event: &str) -> Option<FnId> {
+        self.on.iter().find(|h| h.0 == event).map(|h| h.1)
+    }
+}
+
+#[derive(Debug)]
+pub enum UiMember {
+    /// `init` takes the instance and gives the first value.
+    State {
+        name: String,
+        stored: bool,
+        init: Option<FnId>,
+    },
+    Derived {
+        name: String,
+        compute: FnId,
+    },
+    Let {
+        name: String,
+        init: FnId,
+    },
+    Fn {
+        name: String,
+        func: FnId,
+    },
+    /// A `view`, `on`, `start` or `canvas` (see [`UiDef`]).
+    Other,
+}
+
+impl UiMember {
+    pub fn name(&self) -> Option<&str> {
+        match self {
+            UiMember::State { name, .. }
+            | UiMember::Derived { name, .. }
+            | UiMember::Let { name, .. }
+            | UiMember::Fn { name, .. } => Some(name),
+            UiMember::Other => None,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct ConstDef {
+    pub name: String,
+    pub init: FnId,
+}
+
+#[derive(Debug)]
+pub struct TestDef {
+    pub name: String,
+    pub func: FnId,
+}
+
+// ------------------------------------------------------------------ code
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Lit {
+    Unit,
+    Int(i64),
+    Float(f64),
+    Bool(bool),
+    Str(String),
+    None,
+    /// `#0B6E4F`
+    Color(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BinOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Rem,
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    And,
+    Or,
+    Coalesce,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnOp {
+    Neg,
+    Not,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AssignOp {
+    Set,
+    Add,
+    Sub,
+    Mul,
+    Div,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Nav {
+    Go,
+    Replace,
+    Back,
+}
+
+#[derive(Clone, Debug)]
+pub enum Expr {
+    Lit(Lit),
+    Local(Slot),
+    /// Read through the binding in a slot (`todo` for `$todo in`).
+    Deref(Box<Expr>),
+    Let(Slot, Box<Expr>),
+    /// A top-level `fn` as a value.
+    FnRef(FnId),
+    /// A method with its receiver, as a value.
+    Bound(FnId, Box<Expr>),
+    /// A standard-library function as a value: `http.get`.
+    BuiltinFn(String, String),
+    /// A built-in value like `input`.
+    Global(String),
+    Const(ConstId),
+    /// The running app's instance (`app.best`).
+    App,
+    /// A `state`, `derived` or `let` of an app, screen, component or game.
+    Member(Box<Expr>, u32),
+    /// A parameter of an app, screen, component or game.
+    UiParam(Box<Expr>, u32),
+    Field {
+        base: Box<Expr>,
+        name: String,
+        /// `a?.b`: `none` stays `none`.
+        optional: bool,
+    },
+    Index(Box<Expr>, Box<Expr>),
+    Call {
+        callee: Callee,
+        args: Vec<Option<Expr>>,
+        /// Common view arguments (`gap:`, `padding:`, ...).
+        extra: Vec<(String, Expr)>,
+    },
+    /// An enum case: `.paid(receipt: r)`, `PayStatus.idle`.
+    Case(TypeId, u32, Vec<Expr>),
+    /// A built-in enum case or theme token: `.center`, `.title`.
+    Token(String),
+    /// `.price` used as a function.
+    KeyPath(String),
+    Binary(BinOp, Box<Expr>, Box<Expr>),
+    Unary(UnOp, Box<Expr>),
+    Range {
+        lo: Box<Expr>,
+        hi: Box<Expr>,
+        inclusive: bool,
+    },
+    /// String interpolation: each part is shown and joined.
+    Concat(Vec<Expr>),
+    List(Vec<Expr>),
+    Map(Vec<(Expr, Expr)>),
+    Point(Box<Expr>, Box<Expr>),
+    /// A closure: the function, and the slots (of this function) it captures.
+    Closure(FnId, Vec<Slot>),
+    /// Statements, then the value of the last one (`Unit` if empty).
+    Block(Vec<Expr>),
+    /// The children a builder block draws, flattened.
+    Views(Vec<Expr>),
+    If(Box<Expr>, Box<Expr>, Box<Expr>),
+    /// `if let slot = value { then } else { else_ }`
+    IfLet(Slot, Box<Expr>, Box<Expr>, Box<Expr>),
+    Match(Box<Expr>, Vec<Arm>),
+    While(Box<Expr>, Box<Expr>),
+    For(Slot, Box<Expr>, Box<Expr>),
+    Break,
+    Continue,
+    Return(Box<Expr>),
+    /// The call failed: pass the failure up.
+    Try(Box<Expr>),
+    Catch {
+        expr: Box<Expr>,
+        slot: Option<Slot>,
+        handler: Box<Expr>,
+    },
+    Await(Box<Expr>),
+    /// Run the closure on a worker and give its result.
+    Background(Box<Expr>),
+    /// `fail("reason")`: a bug.
+    Fail(Vec<Expr>),
+    Assign(Place, AssignOp, Box<Expr>),
+    Binding(Place),
+    /// `go`, `replace`: the screen to show; `back`: the screen to go back
+    /// to, if any.
+    Nav(Nav, Option<Box<Expr>>),
+    /// `back to Menu`
+    BackTo(UiId),
+    Draw(Box<Expr>),
+    /// Code the checker rejected or the lowering doesn't support yet. Runs as
+    /// a crash with this message.
+    Trap(String),
+}
+
+#[derive(Clone, Debug)]
+pub enum Callee {
+    Fn(FnId),
+    /// A method looked up at run time on the receiver (the first argument).
+    Method(String),
+    /// A standard-library function: (module, name). Constructors are `init`.
+    Builtin(String, String),
+    /// Make a `type` or `entity`.
+    Ctor(TypeId),
+    /// Make a screen or component: a view, or the target of `go`.
+    Ui(UiId),
+    /// A built-in view: `Column`, `Text`, ...
+    View(String),
+    /// A function value.
+    Value(Box<Expr>),
+}
+
+#[derive(Clone, Debug)]
+pub struct Arm {
+    pub pats: Vec<Pat>,
+    pub body: Expr,
+}
+
+#[derive(Clone, Debug)]
+pub enum Pat {
+    Wild,
+    /// A case, and the slot each of its fields binds to (by position).
+    Case(u32, Vec<Option<Slot>>),
+    /// A built-in enum's case: `.center`.
+    Token(String),
+    Lit(Lit),
+}
+
+/// Something that can be assigned to or bound with `$`.
+#[derive(Clone, Debug)]
+pub enum Place {
+    Local(Slot),
+    /// Through the binding in a slot: `todo.done = true` for `$todo in`.
+    Deref(Slot),
+    Member(Box<Expr>, u32),
+    /// A `bind` parameter: writes go to the caller's place.
+    UiParam(Box<Expr>, u32),
+    Field(Box<Place>, String),
+    Index(Box<Place>, Box<Expr>),
+    /// A field of a value that isn't a place (an entity: `makeRock().y = 0`).
+    Value(Box<Expr>),
+}
+
+impl Expr {
+    pub fn unit() -> Expr {
+        Expr::Lit(Lit::Unit)
+    }
+
+    /// Visit this expression and every expression inside it.
+    pub fn walk(&self, f: &mut dyn FnMut(&Expr)) {
+        f(self);
+        let mut go = |e: &Expr| e.walk(f);
+        match self {
+            Expr::Lit(_)
+            | Expr::Local(_)
+            | Expr::FnRef(_)
+            | Expr::BuiltinFn(..)
+            | Expr::Global(_)
+            | Expr::Const(_)
+            | Expr::App
+            | Expr::Token(_)
+            | Expr::KeyPath(_)
+            | Expr::Closure(..)
+            | Expr::Break
+            | Expr::Continue
+            | Expr::BackTo(_)
+            | Expr::Trap(_) => {}
+            Expr::Deref(e)
+            | Expr::Let(_, e)
+            | Expr::Bound(_, e)
+            | Expr::Member(e, _)
+            | Expr::UiParam(e, _)
+            | Expr::Field { base: e, .. }
+            | Expr::Unary(_, e)
+            | Expr::Return(e)
+            | Expr::Try(e)
+            | Expr::Await(e)
+            | Expr::Background(e)
+            | Expr::Draw(e) => go(e),
+            Expr::Index(a, b)
+            | Expr::Binary(_, a, b)
+            | Expr::Range { lo: a, hi: b, .. }
+            | Expr::Point(a, b)
+            | Expr::While(a, b)
+            | Expr::For(_, a, b) => {
+                go(a);
+                go(b);
+            }
+            Expr::Call {
+                callee,
+                args,
+                extra,
+            } => {
+                if let Callee::Value(v) = callee {
+                    go(v);
+                }
+                args.iter().flatten().for_each(&mut go);
+                extra.iter().for_each(|(_, e)| go(e));
+            }
+            Expr::Case(_, _, es)
+            | Expr::Concat(es)
+            | Expr::List(es)
+            | Expr::Block(es)
+            | Expr::Views(es)
+            | Expr::Fail(es) => es.iter().for_each(go),
+            Expr::Map(kv) => kv.iter().for_each(|(k, v)| {
+                go(k);
+                go(v);
+            }),
+            Expr::If(a, b, c) | Expr::IfLet(_, a, b, c) => {
+                go(a);
+                go(b);
+                go(c);
+            }
+            Expr::Match(s, arms) => {
+                go(s);
+                arms.iter().for_each(|a| go(&a.body));
+            }
+            Expr::Catch { expr, handler, .. } => {
+                go(expr);
+                go(handler);
+            }
+            Expr::Assign(p, _, v) => {
+                p.walk(&mut go);
+                go(v);
+            }
+            Expr::Binding(p) => p.walk(&mut go),
+            Expr::Nav(_, e) => e.iter().for_each(|e| go(e)),
+        }
+    }
+}
+
+impl Place {
+    fn walk(&self, f: &mut dyn FnMut(&Expr)) {
+        match self {
+            Place::Local(_) | Place::Deref(_) => {}
+            Place::Member(e, _) | Place::UiParam(e, _) | Place::Value(e) => f(e),
+            Place::Field(p, _) => p.walk(f),
+            Place::Index(p, i) => {
+                p.walk(f);
+                f(i);
+            }
+        }
+    }
+}

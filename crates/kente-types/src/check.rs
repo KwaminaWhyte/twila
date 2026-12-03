@@ -126,6 +126,10 @@ pub(crate) struct Checker<'p> {
     t: Table,
     pub diags: Vec<Vec<Diagnostic>>,
     pub expr_tys: HashMap<(FileId, ExprId), Ty>,
+    /// Which argument went to which parameter, at each call.
+    pub call_args: HashMap<(FileId, ExprId), crate::CallArgs>,
+    /// Filled by `call_args`, taken by `call`.
+    last_args: Option<crate::CallArgs>,
     locals: HashMap<(FileId, LocalId), Ty>,
     members: HashMap<(Def, u32), Ty>,
     consts: HashMap<Def, Ty>,
@@ -178,6 +182,8 @@ impl<'p> Checker<'p> {
             t: Table::default(),
             diags: p.files.iter().map(|_| Vec::new()).collect(),
             expr_tys: HashMap::new(),
+            call_args: HashMap::new(),
+            last_args: None,
             locals: HashMap::new(),
             members: HashMap::new(),
             consts: HashMap::new(),
@@ -685,6 +691,14 @@ impl<'p> Checker<'p> {
     }
 
     // -------------------------------------------------------------- declarations
+
+    /// Every expression's type, with solved inference variables filled in.
+    pub fn finished_types(&mut self) -> HashMap<(FileId, ExprId), Ty> {
+        std::mem::take(&mut self.expr_tys)
+            .into_iter()
+            .map(|(k, t)| (k, self.t.resolve(&t)))
+            .collect()
+    }
 
     pub fn run(&mut self) {
         for f in 0..self.p.files.len() {
@@ -3545,7 +3559,7 @@ impl<'p> Checker<'p> {
                 self.fn_value_sig(callee, &t, "this")
             }
         };
-        let Some(mut sig) = sig else {
+        let Some(sig) = sig else {
             for a in args {
                 self.infer(a.value);
             }
@@ -3589,7 +3603,6 @@ impl<'p> Checker<'p> {
                 self.t.try_unify(&sig.ret, &inner);
             }
         }
-        sig.what = sig.what.clone();
         let ret = self.call_args(
             sig.clone(),
             args,
@@ -3597,6 +3610,9 @@ impl<'p> Checker<'p> {
             callee_span,
             trailing.is_none().then_some(span.end),
         );
+        if let Some(a) = self.last_args.take() {
+            self.call_args.insert((file, e), a);
+        }
         self.effects(&sig, pending, span);
         // Generic bounds: `total<T: Priced>(items)` needs a `Priced` T.
         for (v, bounds) in &sig.bounds {
@@ -3886,10 +3902,25 @@ impl<'p> Checker<'p> {
                 }
             }
         }
+        let mut extra_names = Vec::new();
         for (v, ty) in extras {
             let t = self.expr(v, Some(&ty));
             self.coerce(v, &t, &ty, None);
+            if let Some(a) = args.iter().find(|a| a.value == v)
+                && let Some(n) = &a.name
+            {
+                extra_names.push((n.text.clone(), v));
+            }
         }
+        self.last_args = Some(crate::CallArgs {
+            params: sig
+                .params
+                .iter()
+                .map(|p| strip(&p.name).to_string())
+                .collect(),
+            given: given.clone(),
+            extras: extra_names,
+        });
         let missing: Vec<String> = sig
             .params
             .iter()

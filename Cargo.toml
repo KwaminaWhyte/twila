@@ -18,6 +18,7 @@ kente-diagnostics = { path = "crates/kente-diagnostics" }
 kente-syntax = { path = "crates/kente-syntax" }
 kente-hir = { path = "crates/kente-hir" }
 kente-types = { path = "crates/kente-types" }
+kente-mir = { path = "crates/kente-mir" }
 
 [workspace.lints.rust]
 # AGENTS.md rule 2: no `unsafe` outside the FFI modules. FFI crates opt out with
