@@ -1,0 +1,107 @@
+use std::path::PathBuf;
+
+use crate::check_files;
+
+fn examples() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples")
+}
+
+#[test]
+fn std_has_only_the_expected_name_error() {
+    let c = crate::check_single("");
+    let std = &c.program.files[c.std.index()];
+    let codes: Vec<&str> = std.diagnostics().iter().map(|d| d.code).collect();
+    assert!(codes.iter().all(|c| *c == "E0104"), "{codes:?}");
+}
+
+#[test]
+fn examples_type_check() {
+    for entry in std::fs::read_dir(examples()).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "kn") {
+            continue;
+        }
+        let c = check_files(std::slice::from_ref(&path));
+        let mut msgs = Vec::new();
+        for (id, f) in c.user_files() {
+            for d in c.diagnostics(id) {
+                msgs.push(kente_diagnostics::render(
+                    d,
+                    &f.path.to_string_lossy(),
+                    &f.text,
+                    Default::default(),
+                ));
+            }
+        }
+        assert!(msgs.is_empty(), "{}:\n{}", path.display(), msgs.join("\n"));
+    }
+}
+
+fn broken_versions(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    // Every third character deleted (all of them takes 40 s in debug builds;
+    // the parser's own test and the fuzzer cover the rest).
+    let chars = text.char_indices().filter(|(_, c)| !c.is_whitespace());
+    for (i, ch) in chars.step_by(3) {
+        let mut broken = text.to_string();
+        broken.replace_range(i..i + ch.len_utf8(), "");
+        out.push(broken);
+    }
+    // Every line deleted.
+    let lines: Vec<&str> = text.lines().collect();
+    for i in 0..lines.len() {
+        let mut l = lines.clone();
+        l.remove(i);
+        out.push(l.join("\n"));
+    }
+    out
+}
+
+/// The checker must never crash on broken code.
+#[test]
+fn survives_broken_examples() {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(examples())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "kn"))
+        .collect();
+    files.push(examples().join("../crates/kente-syntax/test_data/tour.kn"));
+    for f in files {
+        let text = std::fs::read_to_string(&f).unwrap();
+        for broken in broken_versions(&text) {
+            crate::check_single(&broken);
+        }
+    }
+}
+
+fn errors_in(text: &str) -> Vec<String> {
+    let c = crate::check_single(text);
+    c.user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .map(|d| format!("{}: {}", d.code, d.message))
+        .collect()
+}
+
+#[test]
+fn valid_programs_have_no_errors() {
+    let programs = [
+        // Generics with a bound, and key paths.
+        "interface Priced {\n  price: Float\n}\ntype Item: Priced {\n  price: Float\n}\nfn total<T: Priced>(items: List<T>) -> Float {\n  items.sum(.price)\n}\nfn main() -> Float {\n  total([Item(price: 2)])\n}\n",
+        // Optionals: `??`, `?.`, `if let`, `none`.
+        "type User {\n  name: String\n}\nfn name(user: User?) -> String {\n  if let u = user {\n    return u.name\n  }\n  user?.name ?? \"nobody\"\n}\nfn none_user() -> User? {\n  none\n}\n",
+        // Closures infer from the list; `it`; `map` gives a new element type.
+        "fn f(xs: List<Int>) -> List<String> {\n  xs.filter { it > 1 }.map { x in \"{x}\" }\n}\n",
+        // Matching with values, and exhaustiveness through `_`.
+        "enum Shape {\n  circle(radius: Float)\n  square(side: Float)\n}\nfn area(s: Shape) -> Float {\n  match s {\n    .circle(r) => r * r * 3.14\n    .square(side) => side * side\n  }\n}\nfn name(n: Int) -> String {\n  match n {\n    1 => \"one\"\n    _ => \"many\"\n  }\n}\n",
+        // `catch` with a fallback, and `try` in a fn that fails the same way.
+        "fn parse(text: String) -> Int ! ParseError {\n  try Int.parse(text)\n}\nfn safe(text: String) -> Int {\n  parse(text) catch { 0 }\n}\n",
+        // `with` on a type, `var` changes, entity fields.
+        "type Todo {\n  title: String\n  done: Bool = false\n}\nentity Player {\n  var score: Int = 0\n}\nfn f(todo: Todo, p: Player) -> Todo {\n  var t = todo\n  t = t.with(done: true)\n  p.score += 1\n  t\n}\n",
+        // Bindings, components, and views with common arguments.
+        "component TodoRow(title: String, bind done: Bool) {\n  view {\n    Row {\n      Checkbox(checked: $done)\n      Text(title, strike: done, padding: 8)\n    }\n  }\n}\nscreen Home {\n  state done = false\n  view {\n    TodoRow(title: \"Milk\", done: $done)\n  }\n}\n",
+    ];
+    for p in programs {
+        let errs = errors_in(p);
+        assert!(errs.is_empty(), "{p}\n{errs:#?}");
+    }
+}

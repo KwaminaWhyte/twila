@@ -1,0 +1,18 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0204]: `count` is a number, but this adds text to it
+
+   ┌─ E0204_adds_text.kn:8:18
+   │
+ 2 │   state count = 0
+   │         ───── `count` is an Int (declared here)
+   ·
+ 8 │         count += "1"
+   │                  ^^^ this is a String
+   │
+help: remove the quotes to add the number 1
+   │
+ 8 │         count += 1
+   │
+   = more: kente explain E0204

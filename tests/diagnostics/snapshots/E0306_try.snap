@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0306]: `try` isn't needed: nothing here can fail
+
+   ┌─ E0306_try.kn:6:14
+   │
+ 6 │   let four = try double(2)
+   │              ^^^^ `try` goes before a call that can fail
+   │
+help: remove `try`
+   │
+ 6 │   let four = double(2)
+   │
+   = more: kente explain E0306

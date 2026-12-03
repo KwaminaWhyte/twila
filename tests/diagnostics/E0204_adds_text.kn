@@ -1,0 +1,12 @@
+screen Counter {
+  state count = 0
+
+  view {
+    Column {
+      Text("{count}")
+      Button("Tap me") {
+        count += "1"
+      }
+    }
+  }
+}

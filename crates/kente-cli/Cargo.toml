@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 kente-syntax.workspace = true
-kente-hir.workspace = true
+kente-types.workspace = true
 kente-diagnostics.workspace = true
 
 [lints]

@@ -1,0 +1,7 @@
+fn double(n: Int) -> Int {
+  n * 2
+}
+
+fn main() {
+  let four = try double(2)
+}

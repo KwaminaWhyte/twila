@@ -209,6 +209,437 @@ Right:
 The keywords are listed in docs/02 §15.",
     },
     Entry {
+        code: "E0201",
+        title: "this value has the wrong type",
+        body: "\
+Every value has a type: `Int`, `String`, `Todo`, `List<Todo>`. A value
+has to match the type the place it goes into expects: a parameter, a field,
+a variable declared with a type, or a function's result.
+
+Wrong:
+
+    fn greet(name: String) -> String { \"Hello {name}\" }
+    greet(30)
+
+Right:
+
+    greet(\"{30}\")
+
+Numbers don't change type on their own: an `Int` becomes a `Float` with
+`.toFloat()`, and a `Float` becomes an `Int` with `.round()`, `.floor()`
+or `.ceil()`.",
+    },
+    Entry {
+        code: "E0202",
+        title: "the arguments don't match",
+        body: "\
+A call has to give every argument that has no default, use the names the
+function declares, and give each one once. Only the first argument may go
+without a name; the rest are written `name: value`.
+
+Wrong:
+
+    add(1, 2)
+    Text(\"Milk\", strik: true)
+    Button(\"Save\")
+
+Right:
+
+    add(1, b: 2)
+    Text(\"Milk\", strike: true)
+    Button(\"Save\") { save() }
+
+A `{ }` block right after a call is its last function argument, like a
+button's action.",
+    },
+    Entry {
+        code: "E0203",
+        title: "that value has no such field or method",
+        body: "\
+`value.name` reads a field or calls a method of the value's type. The type
+doesn't have one with this name, usually because of a typo.
+
+Wrong:
+
+    type Todo { title: String }
+    todo.titel
+
+Right:
+
+    todo.title
+
+Built-in types list their fields and methods in docs/02.",
+    },
+    Entry {
+        code: "E0204",
+        title: "this operator doesn't work on these types",
+        body: "\
+`+ - * / %` work on two numbers of the same type, and `+` also joins two
+pieces of text. `Money` adds to `Money` and multiplies by a number.
+`< <= > >=` compare numbers, text, money and dates. `==` compares two
+values of the same type.
+
+Wrong:
+
+    state count = 0
+    count += \"1\"
+
+Right:
+
+    count += 1
+
+To put a number into text, use `\"{count} items\"`.",
+    },
+    Entry {
+        code: "E0205",
+        title: "Kente can't work out the type",
+        body: "\
+Kente works out most types from the value, but some values don't say:
+an empty list `[]`, an empty map `[:]`, `none`, or a value that depends on
+itself. Write the type where the value is declared.
+
+Wrong:
+
+    let names = []
+
+Right:
+
+    let names: List<String> = []",
+    },
+    Entry {
+        code: "E0206",
+        title: "this might be `none`",
+        body: "\
+A type ending in `?` might hold `none` instead of a value. Before using
+it as a value, say what happens when it's `none`.
+
+Wrong:
+
+    fn greeting(email: String?) -> String {
+      email
+    }
+
+Right:
+
+    fn greeting(email: String?) -> String {
+      email ?? \"no email\"
+    }
+
+`?.` reads a field only if there's a value (`user?.name`), and
+`if let e = email { ... }` runs only when there is one. `none` only fits a
+type with `?`.",
+    },
+    Entry {
+        code: "E0207",
+        title: "this can't be called or indexed",
+        body: "\
+`name(...)` calls a function, a view, or makes a value of a type. `x[i]`
+reads from a list or a map. This value is neither.
+
+Wrong:
+
+    let count = 5
+    count()
+
+Right:
+
+    let next = count + 1
+
+An `enum` isn't made with `( )`: use one of its cases, like `Status.idle`.",
+    },
+    Entry {
+        code: "E0208",
+        title: "this can't be changed",
+        body: "\
+Only some things can change: `var` variables, `state`, `bind` parameters,
+`var` fields of an `entity`, and fields of any of those. `let` values,
+parameters, and `derived` values can't.
+
+Wrong:
+
+    let total = 0
+    total = 10
+
+Right:
+
+    var total = 0
+    total = 10
+
+A `derived` value is worked out from other state: change that state
+instead. A method of a `type` can't change its fields; return a changed copy
+with `.with(name: ...)`.",
+    },
+    Entry {
+        code: "E0209",
+        title: "this `match` doesn't handle every case",
+        body: "\
+A `match` must handle every possible value, so adding a case to an enum
+shows you every place that needs updating.
+
+Wrong:
+
+    enum Status { idle  loading  failed(message: String) }
+
+    match status {
+      .idle => \"Ready\"
+    }
+
+Right:
+
+    match status {
+      .idle => \"Ready\"
+      .loading => \"Loading...\"
+      .failed(message) => message
+    }
+
+`_ => ...` handles everything not listed; use it sparingly, since it also
+hides cases added later. A `match` on numbers or text always needs a `_`.",
+    },
+    Entry {
+        code: "E0210",
+        title: "that case doesn't exist",
+        body: "\
+`.name` in a pattern or where an enum is expected has to be one of the
+enum's cases, and a case's values have to use the names it declares.
+
+Wrong:
+
+    enum Status { idle  loading }
+    match status {
+      .lodaing => \"Loading\"
+    }
+
+Right:
+
+    match status {
+      .loading => \"Loading\"
+    }
+
+Only enums have cases. Theme tokens like `style: .title` are the exception:
+any name is allowed there.",
+    },
+    Entry {
+        code: "E0211",
+        title: "this type doesn't have what the interface needs",
+        body: "\
+`type Product: Priced` promises that `Product` has every field and method
+`Priced` lists, with the same types. Generic functions like
+`fn total<T: Priced>(...)` only accept types that have them.
+
+Wrong:
+
+    interface Priced { price: Float }
+    type Product: Priced { name: String }
+
+Right:
+
+    type Product: Priced {
+      name: String
+      price: Float
+    }",
+    },
+    Entry {
+        code: "E0212",
+        title: "this should give a value but doesn't",
+        body: "\
+A function with `-> Type` gives a value: the last expression of its body,
+or `return value`. An `if` used as a value needs an `else`.
+
+Wrong:
+
+    fn double(n: Int) -> Int {
+      let result = n * 2
+    }
+
+Right:
+
+    fn double(n: Int) -> Int {
+      n * 2
+    }",
+    },
+    Entry {
+        code: "E0301",
+        title: "this takes time, so it needs `await`",
+        body: "\
+An `async` function, like `http.get`, takes time. `await` waits for it
+without freezing the screen. Kente makes the waiting visible, so you always
+know where your code pauses.
+
+Wrong:
+
+    fn pause() {
+      time.sleep(1)
+    }
+
+Right:
+
+    fn pause() async {
+      await time.sleep(1)
+    }
+
+Handlers (`on appear`, a button's `{ }`) can always `await`.",
+    },
+    Entry {
+        code: "E0302",
+        title: "this can fail, and nothing handles it",
+        body: "\
+A function marked `! Error` can fail. Every call to it has to say what
+happens then: handle it on the spot with `catch`, or pass it up to the
+caller with `try` (the function you're in must then be marked `! Error`
+too).
+
+Wrong:
+
+    let res = await http.get(url)
+
+Right, handled here:
+
+    let res = await http.get(url) catch e {
+      status = .failed(e.message)
+      return
+    }
+
+Right, passed up:
+
+    fn load() async -> Response ! HttpError {
+      try await http.get(url)
+    }",
+    },
+    Entry {
+        code: "E0303",
+        title: "`try` needs a function that can fail",
+        body: "\
+`try` passes a failure up to whoever called this function. That only works
+if this function is marked as failing, with `! Error` after its result.
+
+Wrong:
+
+    fn parse(text: String) -> Int {
+      try Int.parse(text)
+    }
+
+Right:
+
+    fn parse(text: String) -> Int ! ParseError {
+      try Int.parse(text)
+    }
+
+In a handler there's no caller to pass it to: use `catch` instead.",
+    },
+    Entry {
+        code: "E0304",
+        title: "`await` outside an `async` function",
+        body: "\
+`await` waits for something that takes time. Only an `async` function or a
+handler (`on appear`, a button's `{ }`) can wait.
+
+Wrong:
+
+    fn pause() {
+      await time.sleep(1)
+    }
+
+Right:
+
+    fn pause() async {
+      await time.sleep(1)
+    }",
+    },
+    Entry {
+        code: "E0305",
+        title: "the failure types don't match",
+        body: "\
+`try` passes a failure up unchanged, so the call's error type has to be the
+one this function is marked with.
+
+Wrong:
+
+    fn parse(text: String) -> Int ! HttpError {
+      try Int.parse(text)
+    }
+
+Right:
+
+    fn parse(text: String) -> Int ! ParseError {
+      try Int.parse(text)
+    }
+
+Or handle it with `catch` and fail with your own error.",
+    },
+    Entry {
+        code: "E0306",
+        title: "`try`, `await` or `catch` isn't needed",
+        body: "\
+`try` and `catch` go with calls that can fail (`! Error`), and `await`
+with calls that take time (`async`). On anything else they do nothing, and
+they'd mislead the next reader.
+
+Wrong:
+
+    fn double(n: Int) -> Int { n * 2 }
+    let four = try double(2)
+
+Right:
+
+    let four = double(2)",
+    },
+    Entry {
+        code: "E0401",
+        title: "this needs a binding",
+        body: "\
+Views that change a value, like `TextField` or `Toggle`, take a binding:
+`$name` instead of `name`. The `$` lets the view write back to your state.
+
+Wrong:
+
+    state name = \"\"
+    TextField(\"Name\", text: name)
+
+Right:
+
+    TextField(\"Name\", text: $name)",
+    },
+    Entry {
+        code: "E0402",
+        title: "this can't be bound",
+        body: "\
+`$name` lets a view change `name`, so `name` has to be something that can
+change: `state`, a `bind` parameter, a `var`, or a field of one of those.
+
+Wrong:
+
+    let dark = false
+    Toggle(\"Dark mode\", on: $dark)
+
+Right:
+
+    state dark = false
+    Toggle(\"Dark mode\", on: $dark)",
+    },
+    Entry {
+        code: "E0411",
+        title: "views can't change state while drawing",
+        body: "\
+A `view` runs every time the screen redraws. If drawing changed state,
+the change would trigger another redraw, forever. Change state in response
+to something instead: a button's `{ }`, or `on appear { }`.
+
+Wrong:
+
+    view {
+      count += 1
+      Text(\"{count}\")
+    }
+
+Right:
+
+    on appear { count += 1 }
+
+    view {
+      Text(\"{count}\")
+    }",
+    },
+    Entry {
         code: "E0601",
         title: "there's no module with that name",
         body: "\

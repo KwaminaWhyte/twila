@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0411]: views can't change state while drawing
+
+   ┌─ E0411_state_in_view.kn:5:5
+   │
+ 5 │     count += 1
+   │     ^^^^^^^^^^ this would run every time the screen redraws, and loop forever
+   │
+   = change state in an event instead: a button's `{ }`, or `on appear { }`
+   = more: kente explain E0411

@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0302]: `http.get("https://api.example.com/cart")` can fail with `HttpError`, but nothing handles that
+
+   ┌─ E0302_unhandled.kn:7:21
+   │
+ 7 │     let res = await http.get("https://api.example.com/cart")
+   │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ can fail with HttpError
+   │
+help: handle it here and stop
+   │
+ 7 │     let res = await http.get("https://api.example.com/cart") catch { return }
+   │
+   = more: kente explain E0302

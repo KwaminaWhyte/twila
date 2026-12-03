@@ -1,0 +1,7 @@
+screen Settings {
+  let dark = false
+
+  view {
+    Toggle("Dark mode", on: $dark)
+  }
+}

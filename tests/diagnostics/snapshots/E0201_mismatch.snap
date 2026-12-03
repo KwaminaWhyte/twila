@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0201]: `greet` needs text (`String`), but this is a number (`Int`)
+
+   ┌─ E0201_mismatch.kn:7:23
+   │
+ 7 │   let message = greet(age)
+   │                       ^^^ this is a number (`Int`)
+   │
+help: put it in text
+   │
+ 7 │   let message = greet("{age}")
+   │
+   = more: kente explain E0201

@@ -1,0 +1,3 @@
+fn label(done: Bool) {
+  let text = if done { "Done" } else { 0 }
+}

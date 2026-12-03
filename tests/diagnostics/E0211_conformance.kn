@@ -1,0 +1,7 @@
+interface Priced {
+  price: Float
+}
+
+type Product: Priced {
+  name: String
+}

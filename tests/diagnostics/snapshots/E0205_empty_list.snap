@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0205]: Kente can't tell what this empty list will hold
+
+   ┌─ E0205_empty_list.kn:2:15
+   │
+ 2 │   let names = []
+   │               ^^ a list of what?
+   │
+   = give it a type, like `let names: List<String> = []`
+   = more: kente explain E0205

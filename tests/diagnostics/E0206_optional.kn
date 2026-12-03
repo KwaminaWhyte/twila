@@ -1,0 +1,3 @@
+fn greeting(email: String?) -> String {
+  email
+}

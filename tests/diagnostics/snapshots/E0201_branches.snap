@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0201]: the two branches give different types: text (`String`) and a number (`Int`)
+
+   ┌─ E0201_branches.kn:2:38
+   │
+ 2 │   let text = if done { "Done" } else { 0 }
+   │                      ────────── this gives text (`String`)
+   │                                      ^^^^^ this gives a number (`Int`)
+   │
+   = more: kente explain E0201

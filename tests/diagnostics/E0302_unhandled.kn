@@ -1,0 +1,14 @@
+use http
+
+screen Checkout {
+  state status = "idle"
+
+  on appear {
+    let res = await http.get("https://api.example.com/cart")
+    status = "loaded"
+  }
+
+  view {
+    Text(status)
+  }
+}

@@ -1,0 +1,11 @@
+enum Status {
+  idle
+  loading
+  failed(message: String)
+}
+
+fn label(status: Status) -> String {
+  match status {
+    .idle => "Ready"
+  }
+}

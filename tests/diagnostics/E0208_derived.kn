@@ -1,0 +1,10 @@
+screen Cart {
+  state items: List<Int> = []
+  derived count = items.count
+
+  view {
+    Button("Clear") {
+      count = 0
+    }
+  }
+}

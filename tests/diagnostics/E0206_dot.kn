@@ -1,0 +1,7 @@
+type User {
+  name: String
+}
+
+fn main(user: User?) {
+  let name = user.name
+}

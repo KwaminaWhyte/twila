@@ -1,4 +1,4 @@
 fn ping() async -> String {
-  let res = try await http.get("/ping")
+  let res = await http.get("/ping") catch { return "offline" }
   "pong"
 }

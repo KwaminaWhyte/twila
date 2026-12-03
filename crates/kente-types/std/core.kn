@@ -1,0 +1,407 @@
+// The built-in types, functions and views, as the type checker sees them.
+// The runtime implements them (kente-std, kente-runtime).
+//
+// Conventions:
+// - A built-in type is an `interface`: its fields and methods.
+// - The statics of type `X` live in `extern module x` (lowercase), and
+//   `fn init` there is the constructor `X(...)`.
+// - `extern module views` holds the built-in views. Every view also takes
+//   the arguments of `ViewArgs` (docs/02 §12).
+// - A trailing `_` lets a parameter or field use a keyword as its name:
+//   `on_` is the `on:` argument.
+// - `count` is both a field and a method of `List`: `todos.count` and
+//   `todos.count { it.done }`.
+
+// ------------------------------------------------------------ docs/02 §1
+
+interface Int {
+  fn format() -> String
+  fn toFloat() -> Float
+  fn clamp(range: Range<Int>) -> Int
+  fn abs() -> Int
+  fn min(other: Int) -> Int
+  fn max(other: Int) -> Int
+}
+
+extern module int {
+  fn parse(text: String) -> Int ! ParseError
+}
+
+interface Float {
+  fn format() -> String
+  fn floor() -> Int
+  fn ceil() -> Int
+  fn round() -> Int
+  fn clamp(range: Range<Float>) -> Float
+  fn abs() -> Float
+  fn min(other: Float) -> Float
+  fn max(other: Float) -> Float
+}
+
+extern module float {
+  fn parse(text: String) -> Float ! ParseError
+}
+
+interface Bool {
+}
+
+interface String {
+  count: Int
+  isEmpty: Bool
+  fn trim() -> String
+  fn lowercase() -> String
+  fn uppercase() -> String
+  fn contains(text: String) -> Bool
+  fn startsWith(text: String) -> Bool
+  fn split(separator: String) -> List<String>
+  fn replacing(text: String, with: String) -> String
+}
+
+interface Id {
+}
+
+extern module id {
+  fn init(value: String) -> Id
+  fn new() -> Id
+}
+
+interface Date {
+  fn format() -> String
+  fn adding(duration: Duration) -> Date
+}
+
+extern module date {
+  fn now() -> Date
+}
+
+interface Duration {
+  seconds: Float
+}
+
+interface Money {
+  amount: Float
+  currency: String
+  fn format() -> String
+}
+
+interface Color {
+}
+
+extern module color {
+  fn rgb(red: Int, green: Int, blue: Int) -> Color
+}
+
+interface Point {
+  x: Float
+  y: Float
+  fn offset(by: Float) -> Point
+}
+
+interface Range<T> {
+  start: T
+  end: T
+}
+
+interface List<T> {
+  count: Int
+  isEmpty: Bool
+  first: T?
+  last: T?
+  fn get(index: Int) -> T?
+  fn map<U>(transform: fn(T) -> U) -> List<U>
+  fn filter(keep: fn(T) -> Bool) -> List<T>
+  fn find(test_: fn(T) -> Bool) -> T?
+  fn sum<U>(value: fn(T) -> U) -> U
+  fn count(test_: fn(T) -> Bool) -> Int
+  fn any(test_: fn(T) -> Bool) -> Bool
+  fn all(test_: fn(T) -> Bool) -> Bool
+  fn contains(item: T) -> Bool
+  fn sorted<K>(by: fn(T) -> K) -> List<T>
+  fn append(item: T)
+  fn insert(item: T, at: Int)
+  fn remove(at: Int) -> T
+  fn removeWhere(test_: fn(T) -> Bool)
+  fn clear()
+}
+
+interface Map<K, V> {
+  count: Int
+  isEmpty: Bool
+  keys: List<K>
+  values: List<V>
+  fn get(key: K) -> V?
+  fn set(key: K, value: V)
+  fn remove(key: K)
+}
+
+interface Set<T> {
+  count: Int
+  isEmpty: Bool
+  fn contains(item: T) -> Bool
+  fn insert(item: T)
+  fn remove(item: T)
+}
+
+interface ParseError {
+  message: String
+}
+
+// ------------------------------------------------------------ standard library modules
+
+interface HttpError {
+  message: String
+  status: Int
+}
+
+interface Response {
+  status: Int
+  fn json<T>() -> T ! HttpError
+  fn text() -> String
+}
+
+interface Request {
+  url: String
+}
+
+extern module http {
+  fn get(url: String) async -> Response ! HttpError
+  fn post<B>(url: String, json: B) async -> Response ! HttpError
+  fn put<B>(url: String, json: B) async -> Response ! HttpError
+  fn delete(url: String) async -> Response ! HttpError
+}
+
+interface Json {
+}
+
+interface JsonError {
+  message: String
+}
+
+extern module json {
+  fn encode<T>(value: T) -> String
+  fn decode<T>(text: String) -> T ! JsonError
+}
+
+interface StorageError {
+  message: String
+}
+
+extern module storage {
+  fn clear() async ! StorageError
+}
+
+interface File {
+  name: String
+}
+
+interface FileError {
+  message: String
+}
+
+extern module files {
+  fn read(path: String) async -> String ! FileError
+  fn write(path: String, text: String) async ! FileError
+}
+
+interface Clock {
+}
+
+extern module time {
+  fn sleep(seconds: Float) async
+}
+
+extern module money {
+  fn GHS(amount: Float) -> Money
+  fn NGN(amount: Float) -> Money
+  fn KES(amount: Float) -> Money
+  fn ZAR(amount: Float) -> Money
+  fn XOF(amount: Float) -> Money
+  fn USD(amount: Float) -> Money
+  fn EUR(amount: Float) -> Money
+  fn GBP(amount: Float) -> Money
+}
+
+interface Hash {
+  hex: String
+}
+
+extern module crypto {
+  fn sha256(text: String) -> Hash
+}
+
+interface DeviceInfo {
+  model: String
+  os: String
+}
+
+extern module device {
+  fn info() -> DeviceInfo
+}
+
+// ------------------------------------------------------------ docs/02 §12 views
+
+interface View {
+}
+
+interface Binding<T> {
+}
+
+// Theme tokens. Any `.name` is accepted: unset tokens fall back to the
+// platform's defaults (docs/02 §12).
+interface TextStyle {
+}
+
+interface ButtonStyle {
+}
+
+enum Align {
+  start
+  center
+  end
+  stretch
+}
+
+enum Justify {
+  start
+  center
+  end
+  spaceBetween
+}
+
+enum BannerKind {
+  info
+  success
+  warning
+  error
+}
+
+interface ViewArgs {
+  gap: Float
+  padding: Float
+  align: Align
+  justify: Justify
+  width: Float
+  height: Float
+  grow: Float
+  color: Color
+  background_: Color
+  radius: Float
+  border: Color
+  shadow: Float
+  style: TextStyle
+}
+
+extern module views {
+  fn Column(content: fn() -> View) -> View
+  fn Row(content: fn() -> View) -> View
+  fn Stack(content: fn() -> View) -> View
+  fn Grid(columns: Int = 2, content: fn() -> View) -> View
+  fn Scroll(content: fn() -> View) -> View
+  fn List<T>(items: List<T>, swipeToDelete: Bool = false, row: fn(T) -> View) -> View
+  fn Spacer() -> View
+  fn Divider() -> View
+  fn Text(value: String, strike: Bool = false, at: Point? = none) -> View
+  fn Image(source: String) -> View
+  fn Icon(name: String, size: Float = 24) -> View
+  fn Spinner(label: String? = none) -> View
+  fn Progress(value: Float) -> View
+  fn Banner(message: String, kind: BannerKind = .info, actions: (fn() -> View)? = none) -> View
+  fn Button(label: String, style: ButtonStyle = .standard, enabled: Bool = true, action: fn() async) -> View
+  fn TextField(placeholder: String, text: Binding<String>) -> View
+  fn TextArea(placeholder: String, text: Binding<String>) -> View
+  fn Toggle(label: String, on_: Binding<Bool>) -> View
+  fn Checkbox(checked: Binding<Bool>) -> View
+  fn Slider(value: Binding<Float>, range: Range<Float> = 0..1) -> View
+  fn Picker<T>(label: String, selection: Binding<T>, options: List<T>) -> View
+  fn DatePicker(label: String, date: Binding<Date>) -> View
+  fn Screen(title: String, subtitle: String? = none, content: fn() -> View) -> View
+  fn Tabs(content: fn() -> View) -> View
+  fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
+  fn Alert(title: String, message: String = "", isPresented: Binding<Bool>) -> View
+  fn Menu(label: String, content: fn() -> View) -> View
+  fn Canvas<G>(game_: G) -> View
+  fn Background(image: String) -> View
+}
+
+// ------------------------------------------------------------ docs/02 §13 games
+
+enum Fit {
+  contain
+  cover
+  fill
+}
+
+// `canvas(...)` in a `game` (`game` is a keyword, so the module is `stage`).
+extern module stage {
+  fn canvas(width: Float, height: Float, fit: Fit = .contain, tick: Int = 60)
+}
+
+interface Sprite {
+  x: Float
+  y: Float
+  width: Float
+  height: Float
+  position: Point
+  fn hits(other: Sprite) -> Bool
+  fn move(by: Point)
+}
+
+extern module sprite {
+  fn init(image: String, at: Point) -> Sprite
+}
+
+interface Shape {
+  x: Float
+  y: Float
+  fn hits(other: Sprite) -> Bool
+}
+
+extern module shape {
+  fn circle(radius: Float, at: Point) -> Shape
+  fn rect(width: Float, height: Float, at: Point) -> Shape
+}
+
+interface Particles {
+  x: Float
+  y: Float
+}
+
+extern module particles {
+  fn init(image: String, at: Point) -> Particles
+}
+
+interface Timer {
+  fn fire(dt: Float) -> Bool
+}
+
+extern module timer {
+  fn init(every: Float) -> Timer
+}
+
+interface Sound {
+}
+
+extern module sound {
+  fn play(file: String)
+}
+
+interface Touch {
+  position: Point
+}
+
+interface Input {
+  tilt: Point
+  touches: List<Touch>
+}
+
+// ------------------------------------------------------------ functions
+
+interface TestApp {
+  fn tap(label: String)
+  fn sees(text: String) -> Bool
+}
+
+extern module global {
+  fn random<T>(range: Range<T>) -> T
+  fn launch<S>(screen_: S) -> TestApp
+}

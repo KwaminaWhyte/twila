@@ -11,8 +11,5 @@ kente-syntax.workspace = true
 kente-diagnostics.workspace = true
 rowan.workspace = true
 
-[dev-dependencies]
-insta.workspace = true
-
 [lints]
 workspace = true

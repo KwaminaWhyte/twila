@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0209]: this `match` doesn't handle `.loading` and `.failed`
+
+    ┌─ E0209_match.kn:8:9
+    │
+  8 │   match status {
+    │         ^^^^^^ some cases not handled
+    │
+help: add the missing cases
+    │
+ 10 │     .loading => fail("not handled yet")
+ 11 │     .failed(_) => fail("not handled yet")
+    │
+    = more: kente explain E0209

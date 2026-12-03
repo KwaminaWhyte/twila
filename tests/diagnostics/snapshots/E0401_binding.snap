@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0401]: this needs a binding, so it can change `name`
+
+   ┌─ E0401_binding.kn:5:29
+   │
+ 5 │     TextField("Name", text: name)
+   │                             ^^^^ write `$name` to pass a binding
+   │
+help: use `$name`
+   │
+ 5 │     TextField("Name", text: $name)
+   │
+   = more: kente explain E0401

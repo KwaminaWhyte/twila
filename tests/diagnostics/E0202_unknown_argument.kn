@@ -1,0 +1,5 @@
+screen Home {
+  view {
+    Text("Milk", strik: true)
+  }
+}

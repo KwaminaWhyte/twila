@@ -1,0 +1,5 @@
+use http
+
+fn parse(text: String) -> Int ! HttpError {
+  try Int.parse(text)
+}

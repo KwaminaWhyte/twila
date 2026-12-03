@@ -1,5 +1,5 @@
 //! `kente check`: reports every error in `.kn` files and the files they
-//! import. For now that's syntax and names; types come next in Phase 1.
+//! import: syntax, names and types.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -46,10 +46,12 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             return ExitCode::FAILURE;
         }
     }
-    let program = kente_hir::Program::load_files(&files);
-    for file in &program.files {
+    let checked = kente_types::check_files(&files);
+    let mut n = 0;
+    for (id, file) in checked.user_files() {
+        n += 1;
         let shown = file.path.to_string_lossy();
-        let found = file.diagnostics();
+        let found = checked.diagnostics(id);
         if !found.is_empty() {
             bad_files += 1;
         }
@@ -64,7 +66,6 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         }
     }
 
-    let n = program.files.len();
     let files_word = if n == 1 { "file" } else { "files" };
     if json {
         println!(

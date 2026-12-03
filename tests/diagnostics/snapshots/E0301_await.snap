@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0301]: `time.sleep(1)` takes time, so it needs `await`
+
+   ┌─ E0301_await.kn:4:3
+   │
+ 4 │   time.sleep(1)
+   │   ^^^^^^^^^^^^^ this is `async`
+   │
+help: add `await`
+   │
+ 3 │ fn pause() async {
+ 4 │   await time.sleep(1)
+   │
+   = more: kente explain E0301

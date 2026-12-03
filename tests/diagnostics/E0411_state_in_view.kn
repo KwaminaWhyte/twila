@@ -1,0 +1,8 @@
+screen Counter {
+  state count = 0
+
+  view {
+    count += 1
+    Text("{count}")
+  }
+}

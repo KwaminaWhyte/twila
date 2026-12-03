@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0201]: this should be a `Float`, but it's an `Int`
+
+   ┌─ E0201_int_to_float.kn:3:22
+   │
+ 3 │   let share: Float = count
+   │                      ^^^^^ this is an `Int`
+   │
+help: convert it with `.toFloat()`
+   │
+ 3 │   let share: Float = count.toFloat()
+   │
+   = more: kente explain E0201

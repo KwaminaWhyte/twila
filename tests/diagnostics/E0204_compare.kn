@@ -1,0 +1,7 @@
+type Todo {
+  title: String
+}
+
+fn same(todo: Todo, count: Int) -> Bool {
+  todo == count
+}

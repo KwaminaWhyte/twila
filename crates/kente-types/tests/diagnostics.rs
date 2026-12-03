@@ -1,4 +1,4 @@
-//! Every diagnostic from the front end has an input in `tests/diagnostics/`:
+//! Every diagnostic from the front end (syntax, names, types) has an input in `tests/diagnostics/`:
 //! a file `CODE_what.kn`, or a folder `CODE_what/` whose `main.kn` imports
 //! the other files. For each one this checks (AGENTS.md rule 1, docs/04 §2):
 //! - every diagnostic has the code in the name (one root cause, one error)
@@ -10,7 +10,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use kente_diagnostics::{Diagnostic, Style, apply_edits, explain, render};
-use kente_hir::Program;
+use kente_hir::hir::FileId;
+use kente_types::Checked;
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/diagnostics")
@@ -36,9 +37,9 @@ fn case_files(path: &Path) -> HashMap<String, String> {
         .collect()
 }
 
-fn load(files: &HashMap<String, String>, root: &str) -> Program {
+fn load(files: &HashMap<String, String>, root: &str) -> Checked {
     let names: Vec<PathBuf> = files.keys().map(PathBuf::from).collect();
-    Program::load_with(
+    kente_types::check_with(
         &[PathBuf::from(root)],
         &|p| files.get(&p.to_string_lossy().into_owned()).cloned(),
         &|_| names.clone(),
@@ -46,12 +47,11 @@ fn load(files: &HashMap<String, String>, root: &str) -> Program {
 }
 
 /// (file name, text, diagnostic) for every diagnostic in the program.
-fn errors(p: &Program) -> Vec<(String, &str, &Diagnostic)> {
-    p.files
-        .iter()
-        .flat_map(|f| {
+fn errors(c: &Checked) -> Vec<(String, &str, &Diagnostic)> {
+    c.user_files()
+        .flat_map(|(id, f): (FileId, _)| {
             let name = f.path.to_string_lossy().into_owned();
-            f.diagnostics()
+            c.diagnostics(id)
                 .into_iter()
                 .map(move |d| (name.clone(), f.text.as_str(), d))
         })
@@ -65,8 +65,7 @@ fn every_diagnostic_has_a_snapshot_and_a_working_fix() {
         .map(|e| e.unwrap().path())
         .filter(|p| {
             let name = p.file_name().unwrap().to_string_lossy();
-            (name.starts_with("E01") || name.starts_with("E06"))
-                && (p.is_dir() || name.ends_with(".kn"))
+            name.starts_with('E') && (p.is_dir() || name.ends_with(".kn"))
         })
         .collect();
     cases.sort();

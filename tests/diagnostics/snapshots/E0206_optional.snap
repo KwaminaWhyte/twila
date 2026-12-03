@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0206]: `email` might be `none`, but a value is needed here
+
+   ┌─ E0206_optional.kn:2:3
+   │
+ 2 │   email
+   │   ^^^^^ this is an optional `String?`
+   │
+help: use `?? ""` as a fallback
+   │
+ 2 │   email ?? ""
+   │
+   = `??` gives a fallback; `if let` checks it first
+   = more: kente explain E0206

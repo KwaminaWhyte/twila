@@ -1,0 +1,7 @@
+screen Profile {
+  state name = ""
+
+  view {
+    TextField("Name", text: name)
+  }
+}

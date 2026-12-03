@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0402]: `$dark` needs something that can change
+
+   ┌─ E0402_cant_bind.kn:5:30
+   │
+ 5 │     Toggle("Dark mode", on: $dark)
+   │                              ^^^^ `dark` is a constant (`let`)
+   │
+   = a binding writes back to `state`, a `bind` parameter, or a field of one
+   = more: kente explain E0402

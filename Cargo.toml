@@ -16,6 +16,7 @@ insta = "1.49.0"     # snapshot tests for diagnostics (docs/06 §6)
 kente-diagnostics = { path = "crates/kente-diagnostics" }
 kente-syntax = { path = "crates/kente-syntax" }
 kente-hir = { path = "crates/kente-hir" }
+kente-types = { path = "crates/kente-types" }
 
 [workspace.lints.rust]
 # AGENTS.md rule 2: no `unsafe` outside the FFI modules. FFI crates opt out with

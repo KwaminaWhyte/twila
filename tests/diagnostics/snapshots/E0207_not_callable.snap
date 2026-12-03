@@ -1,0 +1,11 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0207]: `count` is a number (`Int`), not a function
+
+   ┌─ E0207_not_callable.kn:3:14
+   │
+ 3 │   let next = count()
+   │              ^^^^^ this can't be called with `( )`
+   │
+   = more: kente explain E0207

@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0303]: `try` passes the failure up, but `fn parse` can't fail
+
+   ┌─ E0303_try.kn:2:7
+   │
+ 2 │   try Int.parse(text)
+   │       ^^^^^^^^^^^^^^^ this can fail with `ParseError`
+   │
+help: mark `fn parse` as failing with `ParseError`
+   │
+ 1 │ fn parse(text: String) -> Int ! ParseError {
+   │
+   = more: kente explain E0303

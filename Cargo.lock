@@ -116,8 +116,8 @@ name = "kente-cli"
 version = "0.0.0"
 dependencies = [
  "kente-diagnostics",
- "kente-hir",
  "kente-syntax",
+ "kente-types",
 ]
 
 [[package]]
@@ -136,7 +136,6 @@ version = "0.0.0"
 name = "kente-hir"
 version = "0.0.0"
 dependencies = [
- "insta",
  "kente-diagnostics",
  "kente-syntax",
  "rowan",
@@ -187,6 +186,12 @@ version = "0.0.0"
 [[package]]
 name = "kente-types"
 version = "0.0.0"
+dependencies = [
+ "insta",
+ "kente-diagnostics",
+ "kente-hir",
+ "kente-syntax",
+]
 
 [[package]]
 name = "kente-ui-proto"
