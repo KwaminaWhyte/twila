@@ -80,6 +80,9 @@ struct Instance {
     components: HashMap<String, InstanceId>,
 }
 
+/// A `state` kept across a reload: name, type, value as tagged JSON.
+type Saved = (String, String, String);
+
 struct Task {
     fiber: Fiber,
     screen: InstanceId,
@@ -354,6 +357,108 @@ impl Runtime {
         }
     }
 
+    // ------------------------------------------------------------ hot reload
+
+    /// Swap in a new build of the program, keeping what the user sees: the
+    /// app's and each screen's `state` stay when they keep their name and
+    /// type, the navigation stack is rebuilt by screen name, and the host
+    /// gets only the ops for what the new code draws differently.
+    pub fn reload(self, module: Module) -> Runtime {
+        let old = &self.vm.module.program;
+        // Values move between builds as tagged JSON, so types are matched
+        // by name, not by their (changed) numbers.
+        let states = |rt: &Runtime, inst: InstanceId| -> Vec<Saved> {
+            let Some(i) = rt.instances.get(&inst) else {
+                return Vec::new();
+            };
+            old.ui(i.ui)
+                .members
+                .iter()
+                .zip(&i.slots)
+                .filter_map(|(m, s)| match (m, s) {
+                    (UiMember::State { name, ty, .. }, Slot::Value(v)) => {
+                        Some((name.clone(), ty.clone(), persist::encode(old, v)))
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+        let app_state = self.app.map(|a| states(&self, a)).unwrap_or_default();
+        let screens: Vec<(String, Vec<String>, Vec<Saved>)> = self
+            .screens
+            .iter()
+            .filter_map(|s| {
+                let i = self.instances.get(s)?;
+                Some((
+                    old.ui(i.ui).name.clone(),
+                    i.params.iter().map(|p| persist::encode(old, p)).collect(),
+                    states(&self, *s),
+                ))
+            })
+            .collect();
+
+        let mut new = Runtime::new(module, self.storage);
+        new.mocks = self.mocks;
+        new.now = self.now;
+        new.log = self.log;
+        new.log.push("reloaded".into());
+        new.next_node = self.next_node;
+        new.mounted = self.mounted;
+        let vm = new.vm.clone();
+        let program = &vm.module.program;
+        let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
+            let ui = rt.instances[&inst].ui;
+            for (k, m) in program.ui(ui).members.iter().enumerate() {
+                if let UiMember::State { name, ty, .. } = m
+                    && let Some((_, old_ty, text)) = saved.iter().find(|s| s.0 == *name)
+                    && old_ty == ty
+                    && let Some(v) = persist::decode(program, text)
+                    && let Some(i) = rt.instances.get_mut(&inst)
+                {
+                    i.slots[k] = Slot::Value(v);
+                }
+            }
+        };
+        if let Some(app) = program.app {
+            let id = new.create(app, Vec::new(), None);
+            new.app = Some(id);
+            restore(&mut new, id, &app_state);
+        }
+        for (name, params, saved) in &screens {
+            let Some(ui) = program.ui_named(name) else {
+                break;
+            };
+            if program.ui(ui).params.len() != params.len() {
+                break;
+            }
+            let Some(args) = params
+                .iter()
+                .map(|p| persist::decode(program, p))
+                .collect::<Option<Vec<Value>>>()
+            else {
+                break;
+            };
+            let id = new.create(ui, args, None);
+            new.screens.push(id);
+            restore(&mut new, id, saved);
+        }
+        if new.screens.is_empty() && !screens.is_empty() {
+            // The screens changed too much: start over from the app.
+            let start = program.app.and_then(|a| program.ui(a).start);
+            if let (Some(start), Some(app)) = (start, new.app)
+                && let Some(Value::Ui(r)) =
+                    new.guard(|rt| rt.vm.clone().call_fn(start, vec![Value::Instance(app)], rt))
+            {
+                let id = new.create(r.ui, r.args.clone(), None);
+                new.screens.push(id);
+                new.appear(id);
+            }
+        }
+        new.dirty = true;
+        new.end_event();
+        new
+    }
+
     // ------------------------------------------------------------ events
 
     /// Tap a node: its `tap` handler runs.
@@ -388,6 +493,15 @@ impl Runtime {
         }
         self.end_event();
         Ok(())
+    }
+
+    /// The platform's back gesture or button.
+    pub fn back(&mut self) {
+        self.crash = None;
+        if let Err(c) = self.nav(Nav::Back, None) {
+            self.crash = Some(c);
+        }
+        self.end_event();
     }
 
     /// The node's handler for `event`, if it has one.

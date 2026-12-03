@@ -278,8 +278,13 @@ impl<'c> Lower<'c> {
                         self.body(f, this(), false, false, |l| l.expr(v));
                         f
                     });
+                    let ty = value
+                        .and_then(|v| self.c.expr_tys.get(&(self.file, v)))
+                        .map(|t| self.c.show(t))
+                        .unwrap_or_default();
                     UiMember::State {
                         name: n.text.clone(),
+                        ty,
                         stored: *stored,
                         init,
                     }

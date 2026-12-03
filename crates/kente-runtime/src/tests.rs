@@ -136,3 +136,45 @@ fn print_trees() {
     h.wait_for("HTTP", 5.0);
     println!("{}\n{:?}", h.dump(), h.rt.log);
 }
+
+#[test]
+fn hot_reload_keeps_state() {
+    let src = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/counter.kn"),
+    )
+    .unwrap();
+    let build = |text: &str| {
+        let c = kente_types::check_single(text);
+        kente_vm::bytecode::compile(kente_mir::lower(&c))
+    };
+    let mut h = Headless::new(build(&src), Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    h.tap("Tap me").unwrap();
+    h.tap("Tap me").unwrap();
+    assert!(h.sees("Tapped 2 times"));
+
+    // Change the label: the count stays, and only the label's text changes.
+    let edited = src.replace("Tapped {count} times", "Count: {count}");
+    let rt = std::mem::replace(
+        &mut h.rt,
+        crate::Runtime::new(build(""), Box::new(MemoryStorage::default())),
+    );
+    h.rt = rt.reload(build(&edited));
+    let ops = h.rt.take_ops();
+    h.tree.apply_all(&ops).unwrap();
+    assert!(h.sees("Count: 2"), "{}", h.dump());
+    assert_eq!(ops.len(), 1, "{ops:#?}");
+    // Handlers work after the reload.
+    h.tap("Tap me").unwrap();
+    assert!(h.sees("Count: 3"), "{}", h.dump());
+
+    // A state whose type changes starts over.
+    let retyped = edited.replace("state count = 0", "state count = 0.5");
+    let rt = std::mem::replace(
+        &mut h.rt,
+        crate::Runtime::new(build(""), Box::new(MemoryStorage::default())),
+    );
+    h.rt = rt.reload(build(&retyped));
+    h.sync();
+    assert!(h.sees("Count: 0.5"), "{}", h.dump());
+}

@@ -1,10 +1,13 @@
 //! The `kente` command-line tool.
 
+mod build;
 mod check;
 mod doctor;
 mod fmt;
 mod probe;
 mod render;
+mod run;
+mod session;
 
 #[cfg(test)]
 mod tests;
@@ -22,6 +25,9 @@ Usage: kente <command>
 Commands:
   check [paths] [--json]  Check .kn files for errors (default: the current folder)
   fmt [paths] [--check]   Format .kn files (`--check` only reports)
+  run --headless <app.kn> [--mocks m.json]  Run the app without a screen and print what it shows
+  dev --web <app.kn> [--port 7700]          Preview in the browser; edits show on save, state kept
+  drive <command>         Drive a running app like a user: `kente drive help`
   doctor [--json]   Check the tools needed to build for Android and iOS
   explain <code>    Explain an error code, e.g. `kente explain E0702`
   --version         Print the version";
@@ -41,6 +47,9 @@ fn main() -> ExitCode {
         ["doctor", rest @ ..] => doctor(rest),
         ["check", rest @ ..] => check::run(rest, color()),
         ["fmt", rest @ ..] => fmt::run(rest),
+        ["run", rest @ ..] => run::run(rest, color()),
+        ["dev", rest @ ..] => run::dev(rest),
+        ["drive", rest @ ..] => run::drive(rest, color()),
         ["explain", code] => explain(code),
         ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),
         [other, ..] => usage_error(

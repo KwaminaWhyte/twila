@@ -59,6 +59,17 @@ impl Checked {
             .filter(|(id, _)| *id != self.std)
     }
 
+    /// A type as messages write it: `List<Todo>`, `String?`.
+    pub fn show(&self, t: &Ty) -> String {
+        ty::show(t, &|d: Def| {
+            self.program.files[d.file.index()].module.items[d.item.index()]
+                .name
+                .as_ref()
+                .map(|n| n.text.clone())
+                .unwrap_or_default()
+        })
+    }
+
     /// Syntax and name errors, then type errors on lines that have neither
     /// (those are usually knock-on effects), in source order.
     pub fn diagnostics(&self, file: FileId) -> Vec<&Diagnostic> {

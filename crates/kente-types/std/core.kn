@@ -396,9 +396,14 @@ interface Input {
 
 // ------------------------------------------------------------ functions
 
+// What `launch(...)` gives a test (docs/05 §4). A test fails when it
+// crashes: a `tap` or `enter` that finds nothing, a `waitFor` that times
+// out, or `fail(...)`.
 interface TestApp {
   fn tap(label: String)
+  fn enter(text: String, into: String)
   fn sees(text: String) -> Bool
+  fn waitFor(text: String, timeout: Float = 5)
 }
 
 extern module global {

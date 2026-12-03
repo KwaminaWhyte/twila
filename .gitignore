@@ -13,3 +13,4 @@ DerivedData/
 fuzz/artifacts/
 fuzz/corpus/
 fuzz/target/
+.playwright-mcp/

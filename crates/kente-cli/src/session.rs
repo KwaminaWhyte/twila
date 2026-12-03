@@ -1,0 +1,419 @@
+//! A running app on the headless host, served over HTTP on localhost:
+//! the web preview (`kente dev --web`) and the driver (`kente drive`)
+//! talk to it. It watches the source files and hot-reloads on save,
+//! keeping state.
+//!
+//! - `GET /` the preview page; `GET /events` mount ops as server-sent events
+//! - `POST /tap {"id": 4}`, `POST /change {"id": 5, "value": "milk"}`
+//! - `POST /drive ["tap", "Add"]` a driver command; the answer is text
+
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::time::{Duration, Instant, SystemTime};
+
+use kente_runtime::headless::Headless;
+use kente_runtime::{MemoryStorage, Mock};
+use kente_ui_proto::{Op, Prop};
+use kente_vm::Value;
+
+use crate::build::{build, quote};
+
+pub struct Session {
+    path: PathBuf,
+    files: Vec<(PathBuf, Option<SystemTime>)>,
+    pub h: Headless,
+    /// The build error after a save that doesn't compile.
+    error: Option<String>,
+    /// Open `/events` streams.
+    clients: Vec<TcpStream>,
+    /// Log lines already given to `kente drive logs`.
+    log_seen: usize,
+    stop: bool,
+}
+
+fn stamp(p: &PathBuf) -> Option<SystemTime> {
+    std::fs::metadata(p).and_then(|m| m.modified()).ok()
+}
+
+impl Session {
+    pub fn start(path: PathBuf, mocks: Vec<Mock>) -> Result<Session, String> {
+        let b = build(&path, false)?;
+        let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), mocks);
+        h.launch();
+        h.take_applied();
+        Ok(Session {
+            files: b
+                .files
+                .into_iter()
+                .map(|f| (f.clone(), stamp(&f)))
+                .collect(),
+            path,
+            h,
+            error: None,
+            clients: Vec::new(),
+            log_seen: 0,
+            stop: false,
+        })
+    }
+
+    /// Rebuild if a file changed; gives the time it took.
+    pub fn watch(&mut self) -> Option<Duration> {
+        let changed = self.files.iter().any(|(p, s)| stamp(p) != *s);
+        if !changed {
+            return None;
+        }
+        let t = Instant::now();
+        match build(&self.path, false) {
+            Ok(b) => {
+                self.files = b
+                    .files
+                    .into_iter()
+                    .map(|f| (f.clone(), stamp(&f)))
+                    .collect();
+                self.h.reload(b.module);
+                if self.error.take().is_some() {
+                    self.broadcast("{\"error\":null}");
+                }
+            }
+            Err(e) => {
+                for (p, s) in &mut self.files {
+                    *s = stamp(p);
+                }
+                let msg = format!("{{\"error\":{}}}", quote(&e));
+                self.error = Some(e);
+                self.broadcast(&msg);
+            }
+        }
+        self.push_ops();
+        Some(t.elapsed())
+    }
+
+    fn broadcast(&mut self, data: &str) {
+        let msg = format!("data: {data}\n\n");
+        self.clients
+            .retain_mut(|c| c.write_all(msg.as_bytes()).and_then(|_| c.flush()).is_ok());
+    }
+
+    /// Send what changed to every preview.
+    fn push_ops(&mut self) {
+        let ops = self.h.take_applied();
+        if !ops.is_empty() {
+            let msg = format!("{{\"ops\":{}}}", ops_json(&ops));
+            self.broadcast(&msg);
+        }
+    }
+
+    /// Serve until `kente drive stop`. `tick` runs the virtual clock at
+    /// the wall clock's pace (the web preview), else time only moves when
+    /// the driver waits.
+    pub fn serve(&mut self, listener: TcpListener, tick: bool) {
+        let _ = listener.set_nonblocking(true);
+        let mut last = Instant::now();
+        let mut last_watch = Instant::now();
+        while !self.stop {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    let _ = stream.set_nonblocking(false);
+                    self.handle(stream);
+                    self.push_ops();
+                }
+                Err(_) => std::thread::sleep(Duration::from_millis(5)),
+            }
+            if tick {
+                let dt = last.elapsed().as_secs_f64();
+                last = Instant::now();
+                if self.h.rt.busy() {
+                    self.h.rt.advance(dt);
+                    self.h.sync();
+                    self.push_ops();
+                }
+            }
+            if last_watch.elapsed() >= Duration::from_millis(50) {
+                last_watch = Instant::now();
+                if let Some(took) = self.watch() {
+                    eprintln!("reloaded in {} ms", took.as_millis());
+                }
+            }
+        }
+    }
+
+    fn handle(&mut self, mut stream: TcpStream) {
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+        let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
+        let Some((method, path, body)) = read_request(&mut stream) else {
+            return;
+        };
+        let reply = |stream: &mut TcpStream, status: &str, kind: &str, body: &str| {
+            let head = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = stream.write_all(head.as_bytes());
+            let _ = stream.write_all(body.as_bytes());
+        };
+        match (method.as_str(), path.as_str()) {
+            ("GET", "/") => {
+                let name = self
+                    .path
+                    .file_stem()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                let page = include_str!("web.html").replace("{{name}}", &name);
+                reply(&mut stream, "200 OK", "text/html; charset=utf-8", &page);
+            }
+            ("GET", "/events") => {
+                let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: keep-alive\r\n\r\n";
+                let mut first = format!(
+                    "data: {{\"reset\":true,\"ops\":{}}}\n\n",
+                    ops_json(&self.h.snapshot())
+                );
+                if let Some(e) = &self.error {
+                    first.push_str(&format!("data: {{\"error\":{}}}\n\n", quote(e)));
+                }
+                if stream.write_all(head.as_bytes()).is_ok()
+                    && stream.write_all(first.as_bytes()).is_ok()
+                {
+                    self.clients.push(stream);
+                }
+            }
+            ("POST", "/tap" | "/change") => {
+                let v = kente_vm::json::parse(&body);
+                let get = |k: &str| match &v {
+                    Some(Value::Map(kv)) => kv
+                        .iter()
+                        .find(|e| e.0.as_str() == Some(k))
+                        .map(|e| e.1.clone()),
+                    _ => None,
+                };
+                let id = get("id").and_then(|v| v.as_int()).unwrap_or(-1) as u32;
+                let r = if path == "/tap" {
+                    self.h.rt.tap(id)
+                } else {
+                    let value = match get("value") {
+                        Some(Value::Str(s)) => Prop::Str(s.to_string()),
+                        Some(Value::Bool(b)) => Prop::Bool(b),
+                        Some(v) => Prop::Num(v.as_f64().unwrap_or(0.0)),
+                        None => Prop::Str(String::new()),
+                    };
+                    self.h.rt.change(id, value)
+                };
+                self.h.sync();
+                match r {
+                    Ok(()) => reply(&mut stream, "200 OK", "text/plain", "ok"),
+                    Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
+                }
+            }
+            ("POST", "/back") => {
+                self.h.rt.back();
+                self.h.sync();
+                reply(&mut stream, "200 OK", "text/plain", "ok");
+            }
+            ("POST", "/drive") => {
+                let args: Vec<String> = match kente_vm::json::parse(&body) {
+                    Some(Value::List(items)) => items.iter().map(|v| v.to_string()).collect(),
+                    _ => Vec::new(),
+                };
+                match self.drive(&args) {
+                    Ok(out) => reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &out),
+                    Err(e) => reply(
+                        &mut stream,
+                        "400 Bad Request",
+                        "text/plain; charset=utf-8",
+                        &e,
+                    ),
+                }
+            }
+            ("GET", "/favicon.ico") => reply(&mut stream, "204 No Content", "text/plain", ""),
+            _ => reply(&mut stream, "404 Not Found", "text/plain", "not found"),
+        }
+    }
+
+    /// One `kente drive` command.
+    pub fn drive(&mut self, args: &[String]) -> Result<String, String> {
+        let a: Vec<&str> = args.iter().map(String::as_str).collect();
+        if let Some(e) = &self.error
+            && !matches!(a.as_slice(), ["stop"] | ["logs"])
+        {
+            return Err(format!("the app doesn't build:\n{e}"));
+        }
+        match a.as_slice() {
+            ["tree"] => Ok(self.h.dump()),
+            ["tap", q] => {
+                let id = match self.h.find(q, "tap") {
+                    Ok(id) => id,
+                    Err(e) => self.h.find(q, "change").map_err(|_| e)?,
+                };
+                let what = self.h.describe(id);
+                self.h.tap(q)?;
+                Ok(format!("tapped {what}\n"))
+            }
+            ["type", q, text] => {
+                let id = self.h.find(q, "change")?;
+                let what = self.h.describe(id);
+                self.h.set(q, Prop::Str(text.to_string()))?;
+                Ok(format!("typed into {what}\n"))
+            }
+            ["wait", text] => self.wait(text, 5.0),
+            ["wait", text, secs] => {
+                let s: f64 = secs
+                    .trim_end_matches('s')
+                    .parse()
+                    .map_err(|_| format!("`{secs}` isn't a number of seconds"))?;
+                self.wait(text, s)
+            }
+            ["state"] => {
+                let mut out = String::new();
+                let mut insts = Vec::new();
+                if let Some(s) = self.h.rt.screen() {
+                    insts.push(s);
+                }
+                for inst in insts {
+                    let name = self.h.rt.ui_name(inst).unwrap_or("?").to_string();
+                    out.push_str(&format!("{name}\n"));
+                    for (k, v) in self.h.rt.state_of(inst) {
+                        out.push_str(&format!("  {k} = {v}\n"));
+                    }
+                }
+                Ok(out)
+            }
+            ["logs"] => {
+                let lines = &self.h.rt.log[self.log_seen.min(self.h.rt.log.len())..];
+                let out: String = lines.iter().map(|l| format!("{l}\n")).collect();
+                self.log_seen = self.h.rt.log.len();
+                Ok(out)
+            }
+            ["stop"] => {
+                self.stop = true;
+                Ok("stopped\n".into())
+            }
+            [] => Err("no command".into()),
+            [cmd, ..] => Err(format!("`kente drive` doesn't understand `{cmd}` here")),
+        }
+    }
+
+    fn wait(&mut self, text: &str, secs: f64) -> Result<String, String> {
+        if self.h.wait_for(text, secs) {
+            Ok(format!("saw \"{text}\"\n"))
+        } else {
+            Err(format!(
+                "\"{text}\" didn't show within {secs} s. The screen shows:\n{}",
+                self.h.dump()
+            ))
+        }
+    }
+}
+
+/// Method, path and body of one HTTP request.
+fn read_request(stream: &mut TcpStream) -> Option<(String, String, String)> {
+    let mut buf = Vec::new();
+    let mut chunk = [0u8; 4096];
+    let head_end = loop {
+        let n = stream.read(&mut chunk).ok()?;
+        if n == 0 {
+            return None;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+        if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            break i + 4;
+        }
+        if buf.len() > 64 * 1024 {
+            return None;
+        }
+    };
+    let head = String::from_utf8_lossy(&buf[..head_end]).to_string();
+    let mut lines = head.lines();
+    let mut first = lines.next()?.split_whitespace();
+    let method = first.next()?.to_string();
+    let path = first.next()?.to_string();
+    let len: usize = lines
+        .filter_map(|l| l.split_once(':'))
+        .find(|(k, _)| k.eq_ignore_ascii_case("content-length"))
+        .and_then(|(_, v)| v.trim().parse().ok())
+        .unwrap_or(0)
+        .min(1 << 20);
+    let mut body = buf[head_end..].to_vec();
+    while body.len() < len {
+        let n = stream.read(&mut chunk).ok()?;
+        if n == 0 {
+            break;
+        }
+        body.extend_from_slice(&chunk[..n]);
+    }
+    Some((method, path, String::from_utf8_lossy(&body).to_string()))
+}
+
+/// Ops as JSON for the web preview.
+pub fn ops_json(ops: &[Op]) -> String {
+    let prop = |p: &Prop| match p {
+        Prop::Str(s) => quote(s),
+        Prop::Num(n) => {
+            if n.is_finite() {
+                format!("{n}")
+            } else {
+                "0".into()
+            }
+        }
+        Prop::Bool(b) => b.to_string(),
+        Prop::Color(c) => format!("{{\"color\":{}}}", quote(c)),
+        Prop::Token(t) => format!("{{\"token\":{}}}", quote(t)),
+        Prop::Point(x, y) => format!("{{\"point\":[{x},{y}]}}"),
+    };
+    let parts: Vec<String> = ops
+        .iter()
+        .map(|op| match op {
+            Op::Create { id, kind } => {
+                format!("{{\"op\":\"create\",\"id\":{id},\"kind\":{}}}", quote(kind))
+            }
+            Op::Set { id, name, value } => format!(
+                "{{\"op\":\"set\",\"id\":{id},\"name\":{},\"value\":{}}}",
+                quote(name),
+                prop(value)
+            ),
+            Op::Unset { id, name } => {
+                format!("{{\"op\":\"unset\",\"id\":{id},\"name\":{}}}", quote(name))
+            }
+            Op::Insert {
+                parent,
+                index,
+                child,
+            } => format!(
+                "{{\"op\":\"insert\",\"parent\":{parent},\"index\":{index},\"child\":{child}}}"
+            ),
+            Op::Remove { parent, child } => {
+                format!("{{\"op\":\"remove\",\"parent\":{parent},\"child\":{child}}}")
+            }
+            Op::Move {
+                parent,
+                child,
+                index,
+            } => format!(
+                "{{\"op\":\"move\",\"parent\":{parent},\"child\":{child},\"index\":{index}}}"
+            ),
+            Op::Root { id } => format!("{{\"op\":\"root\",\"id\":{id}}}"),
+        })
+        .collect();
+    format!("[{}]", parts.join(","))
+}
+
+/// Send one driver command to a running session; gives (ok, text).
+pub fn request(port: u16, args: &[&str]) -> Result<(bool, String), String> {
+    let body = format!(
+        "[{}]",
+        args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(",")
+    );
+    let mut s = TcpStream::connect(("127.0.0.1", port))
+        .map_err(|_| "no app is running: start one with `kente drive launch app.kn`".to_string())?;
+    let _ = s.set_read_timeout(Some(Duration::from_secs(120)));
+    let req = format!(
+        "POST /drive HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    s.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    s.read_to_end(&mut out).map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&out).to_string();
+    let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
+    let ok = head.starts_with("HTTP/1.1 200");
+    Ok((ok, body.to_string()))
+}

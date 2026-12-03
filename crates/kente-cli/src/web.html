@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{name}} · Kente preview</title>
+<style>
+  :root {
+    --bg: #f2f1ee; --phone: #ffffff; --ink: #1d1d1b; --muted: #6b6a66;
+    --line: #e4e2dc; --primary: #0b6e4f; --danger: #b3261e; --ok: #1e7a46;
+    --warn: #8a5a00; --radius: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; }
+  .bar { width: 100%; padding: 10px 16px; font-size: 13px; color: var(--muted);
+         display: flex; justify-content: space-between; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+         background: #bbb; margin-right: 6px; vertical-align: middle; }
+  .dot.live { background: var(--ok); }
+  .phone { width: 390px; max-width: 100vw; min-height: 760px; background: var(--phone);
+           border-radius: 36px; box-shadow: 0 20px 60px rgba(0,0,0,.12), 0 0 0 1px var(--line);
+           overflow: hidden; display: flex; flex-direction: column; margin-bottom: 24px; }
+  #root { flex: 1; display: flex; flex-direction: column; overflow: auto; }
+  .col { display: flex; flex-direction: column; }
+  .row { display: flex; flex-direction: row; align-items: center; }
+  .stack { display: grid; } .stack > * { grid-area: 1 / 1; }
+  .screen-head { padding: 52px 20px 12px; border-bottom: 1px solid var(--line); }
+  .screen-head h1 { margin: 0; font-size: 28px; }
+  .screen-head p { margin: 4px 0 0; color: var(--muted); }
+  .screen-head .back { border: 0; background: none; color: var(--primary); font-size: 16px;
+                       padding: 0; margin-bottom: 6px; cursor: pointer; }
+  .screen-body { display: flex; flex-direction: column; flex: 1; }
+  .k-Text { white-space: pre-wrap; }
+  .t-title { font-size: 28px; font-weight: 700; }
+  .t-headline { font-size: 18px; font-weight: 600; }
+  .t-muted { color: var(--muted); }
+  .t-caption { font-size: 12px; color: var(--muted); }
+  .strike { text-decoration: line-through; color: var(--muted); }
+  button.k-Button { font: inherit; font-size: 16px; padding: 10px 16px; border-radius: var(--radius);
+                    border: 1px solid var(--line); background: #f7f6f3; color: var(--ink); cursor: pointer; }
+  button.k-Button.b-primary { background: var(--primary); color: white; border-color: var(--primary); }
+  button.k-Button.b-plain { background: none; border-color: transparent; color: var(--primary); }
+  button.k-Button.b-destructive { background: var(--danger); color: white; border-color: var(--danger); }
+  button.k-Button:disabled { opacity: .45; cursor: default; }
+  input.k-TextField, textarea.k-TextArea { font: inherit; font-size: 16px; padding: 10px 12px;
+                    border-radius: var(--radius); border: 1px solid var(--line); min-width: 0; }
+  input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--primary); }
+  .k-List { display: flex; flex-direction: column; }
+  .k-Cell { border-bottom: 1px solid var(--line); }
+  .k-Spacer { flex: 1; }
+  .k-Divider { border: 0; border-top: 1px solid var(--line); margin: 0; align-self: stretch; }
+  .k-Banner { margin: 12px 16px; padding: 12px 14px; border-radius: var(--radius); display: flex;
+              flex-direction: column; gap: 8px; background: #eef4ff; }
+  .k-Banner.kind-error { background: #fdecea; color: var(--danger); }
+  .k-Banner.kind-success { background: #e6f4ea; color: var(--ok); }
+  .k-Banner.kind-warning { background: #fff4e0; color: var(--warn); }
+  .k-Spinner { display: flex; align-items: center; gap: 10px; padding: 16px; color: var(--muted); }
+  .spin { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--primary);
+          border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .k-Icon { display: inline-flex; align-items: center; justify-content: center; }
+  .k-Crash { margin: 16px; padding: 14px; border-radius: var(--radius); background: #fdecea;
+             color: var(--danger); font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .tappable { cursor: pointer; }
+  #error { display: none; position: fixed; inset: auto 16px 16px 16px; max-height: 45vh; overflow: auto;
+           background: #1d1d1b; color: #ffd7d2; padding: 14px 16px; border-radius: 12px;
+           font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="bar"><span><span class="dot" id="dot"></span>{{name}}.kn</span><span id="status">connecting</span></div>
+<div class="phone"><div id="root"></div></div>
+<pre id="error"></pre>
+<script>
+"use strict";
+const nodes = new Map();
+const root = document.getElementById("root");
+const send = (path, body) =>
+  fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+const ICONS = { "checkmark.circle": "✅", "xmark.circle": "❌", "star": "★", "heart": "♥",
+                "plus": "+", "trash": "🗑", "gear": "⚙", "person": "👤", "cart": "🛒" };
+
+function make(id, kind) {
+  let el, slot;
+  const n = { id, kind, props: {} };
+  switch (kind) {
+    case "Button":
+      el = document.createElement("button");
+      el.onclick = () => send("/tap", { id });
+      break;
+    case "TextField":
+      el = document.createElement("input");
+      el.oninput = () => send("/change", { id, value: el.value });
+      break;
+    case "TextArea":
+      el = document.createElement("textarea");
+      el.oninput = () => send("/change", { id, value: el.value });
+      break;
+    case "Checkbox": case "Toggle":
+      el = document.createElement("label"); el.className = "row";
+      n.box = document.createElement("input"); n.box.type = "checkbox";
+      n.box.onchange = () => send("/change", { id, value: n.box.checked });
+      n.text = document.createElement("span");
+      el.append(n.box, n.text);
+      break;
+    case "Slider":
+      el = document.createElement("input"); el.type = "range"; el.step = "any";
+      el.min = 0; el.max = 1;
+      el.oninput = () => send("/change", { id, value: parseFloat(el.value) });
+      break;
+    case "Divider": el = document.createElement("hr"); break;
+    case "Image": el = document.createElement("img"); break;
+    case "Progress": el = document.createElement("progress"); el.max = 1; break;
+    case "Spinner":
+      el = document.createElement("div");
+      el.append(Object.assign(document.createElement("span"), { className: "spin" }));
+      n.text = document.createElement("span"); el.append(n.text);
+      break;
+    case "Screen": {
+      el = document.createElement("div"); el.className = "col";
+      const head = document.createElement("div"); head.className = "screen-head";
+      n.back = Object.assign(document.createElement("button"), { className: "back", textContent: "‹ Back" });
+      n.back.style.display = "none";
+      n.back.onclick = () => send("/back", {});
+      n.title = document.createElement("h1"); n.sub = document.createElement("p");
+      head.append(n.back, n.title, n.sub);
+      slot = document.createElement("div"); slot.className = "screen-body";
+      el.append(head, slot);
+      break;
+    }
+    case "Banner":
+      el = document.createElement("div");
+      n.text = document.createElement("div"); el.append(n.text);
+      slot = document.createElement("div"); slot.className = "row"; slot.style.gap = "8px";
+      el.append(slot);
+      break;
+    case "Crash":
+      el = document.createElement("div");
+      break;
+    case "Row": el = document.createElement("div"); el.className = "row"; break;
+    case "Stack": el = document.createElement("div"); el.className = "stack"; break;
+    case "Text": case "Icon": el = document.createElement("span"); break;
+    default: el = document.createElement("div"); el.className = "col";
+  }
+  el.classList.add("k-" + kind);
+  el.dataset.id = id;
+  n.el = el; n.slot = slot || el;
+  nodes.set(id, n);
+  return n;
+}
+
+const px = v => typeof v === "number" ? v + "px" : "";
+const tok = v => v && v.token;
+const color = v => v && v.color ? v.color : (tok(v) ? `var(--${tok(v)}, ${tok(v)})` : "");
+const ALIGN = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
+const JUSTIFY = { start: "flex-start", center: "center", end: "flex-end", spaceBetween: "space-between" };
+
+function set(n, name, v) {
+  n.props[name] = v;
+  const el = n.el, s = el.style;
+  switch (name) {
+    case "gap": s.gap = px(v); return;
+    case "padding": s.padding = px(v); return;
+    case "width": s.width = px(v); return;
+    case "height": s.height = px(v); return;
+    case "grow": s.flexGrow = v; s.minWidth = "0"; return;
+    case "radius": s.borderRadius = px(v); return;
+    case "shadow": s.boxShadow = v ? `0 ${v}px ${v * 3}px rgba(0,0,0,.15)` : ""; return;
+    case "align": s.alignItems = ALIGN[tok(v)] || ""; return;
+    case "justify": s.justifyContent = JUSTIFY[tok(v)] || ""; return;
+    case "background": s.background = color(v); return;
+    case "color": s.color = color(v); return;
+    case "border": s.border = "1px solid " + color(v); return;
+    case "style":
+      [...el.classList].filter(c => c.startsWith("t-") || c.startsWith("b-")).forEach(c => el.classList.remove(c));
+      if (tok(v)) el.classList.add((n.kind === "Button" ? "b-" : "t-") + tok(v));
+      return;
+  }
+  switch (n.kind) {
+    case "Text":
+      if (name === "value") el.textContent = v;
+      if (name === "strike") el.classList.toggle("strike", !!v);
+      return;
+    case "Button":
+      if (name === "label") el.textContent = v;
+      if (name === "enabled") el.disabled = v === false;
+      return;
+    case "TextField": case "TextArea":
+      if (name === "placeholder") el.placeholder = v;
+      if (name === "text" && el.value !== v) el.value = v;
+      return;
+    case "Checkbox": case "Toggle":
+      if (name === "checked" || name === "on") n.box.checked = !!v;
+      if (name === "label") n.text.textContent = v;
+      return;
+    case "Slider": if (name === "value") el.value = v; return;
+    case "Progress": if (name === "value") el.value = v; return;
+    case "Image": if (name === "source") el.src = v; return;
+    case "Icon":
+      if (name === "name") el.textContent = ICONS[v] || "◆";
+      if (name === "size") s.fontSize = px(v);
+      return;
+    case "Spinner": if (name === "label") n.text.textContent = v; return;
+    case "Screen":
+      if (name === "title") n.title.textContent = v;
+      if (name === "subtitle") n.sub.textContent = v;
+      return;
+    case "Banner":
+      if (name === "message") n.text.textContent = v;
+      if (name === "kind") el.className = "k-Banner kind-" + tok(v);
+      return;
+    case "Crash":
+      if (name === "message") el.textContent = "Crash: " + v;
+      if (name === "trace") el.title = v;
+      return;
+  }
+  if (name === "depth") document.querySelectorAll(".back").forEach(b => b.style.display = v > 1 ? "" : "none");
+}
+
+function apply(op) {
+  const n = nodes.get(op.id);
+  switch (op.op) {
+    case "create": make(op.id, op.kind); break;
+    case "set": if (n) set(n, op.name, op.value); break;
+    case "unset": if (n) { delete n.props[op.name]; set(n, op.name, ""); } break;
+    case "insert": {
+      const p = nodes.get(op.parent), c = nodes.get(op.child);
+      if (p && c) p.slot.insertBefore(c.el, p.slot.children[op.index] || null);
+      break;
+    }
+    case "remove": {
+      const c = nodes.get(op.child);
+      if (c) { c.el.remove(); forget(c.el); }
+      break;
+    }
+    case "move": {
+      const p = nodes.get(op.parent), c = nodes.get(op.child);
+      if (p && c) { c.el.remove(); p.slot.insertBefore(c.el, p.slot.children[op.index] || null); }
+      break;
+    }
+    case "root": {
+      const c = nodes.get(op.id);
+      root.replaceChildren(c ? c.el : "");
+      break;
+    }
+  }
+}
+
+function forget(el) {
+  if (el.dataset && el.dataset.id) nodes.delete(Number(el.dataset.id));
+  for (const c of el.children) forget(c);
+}
+
+const error = document.getElementById("error");
+const status = document.getElementById("status");
+function connect() {
+  const es = new EventSource("/events");
+  es.onopen = () => { document.getElementById("dot").classList.add("live"); status.textContent = "live: edits show on save"; };
+  es.onerror = () => { document.getElementById("dot").classList.remove("live"); status.textContent = "reconnecting…"; };
+  es.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.reset) { nodes.clear(); root.replaceChildren(); }
+    if (msg.ops) msg.ops.forEach(apply);
+    if ("error" in msg) {
+      error.textContent = msg.error || "";
+      error.style.display = msg.error ? "block" : "none";
+    }
+  };
+}
+connect();
+</script>
+</body>
+</html>

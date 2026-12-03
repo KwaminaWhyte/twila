@@ -173,6 +173,9 @@ pub enum UiMember {
     /// `init` takes the instance and gives the first value.
     State {
         name: String,
+        /// Its type as written (`List<Todo>`): hot reload keeps the value
+        /// only if this stays the same.
+        ty: String,
         stored: bool,
         init: Option<FnId>,
     },

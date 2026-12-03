@@ -10,6 +10,9 @@ use crate::{Mock, Runtime, Storage};
 pub struct Headless {
     pub rt: Runtime,
     pub tree: Tree,
+    /// Ops applied since the last `take_applied`, for hosts that mirror
+    /// the tree (the web preview).
+    applied: Vec<kente_ui_proto::Op>,
 }
 
 /// The props that hold what a node shows.
@@ -32,6 +35,7 @@ impl Headless {
         Headless {
             rt,
             tree: Tree::default(),
+            applied: Vec::new(),
         }
     }
 
@@ -46,6 +50,55 @@ impl Headless {
         if let Err(e) = self.tree.apply_all(&ops) {
             self.rt.log.push(format!("host: {}", e.0));
         }
+        self.applied.extend(ops);
+    }
+
+    /// The ops applied since the last call.
+    pub fn take_applied(&mut self) -> Vec<kente_ui_proto::Op> {
+        std::mem::take(&mut self.applied)
+    }
+
+    /// Ops that build the current tree from nothing.
+    pub fn snapshot(&self) -> Vec<kente_ui_proto::Op> {
+        use kente_ui_proto::Op;
+        let mut ops = Vec::new();
+        for (id, n) in &self.tree.nodes {
+            ops.push(Op::Create {
+                id: *id,
+                kind: n.kind.clone(),
+            });
+            for (k, v) in &n.props {
+                ops.push(Op::Set {
+                    id: *id,
+                    name: k.clone(),
+                    value: v.clone(),
+                });
+            }
+        }
+        for (id, n) in &self.tree.nodes {
+            for (i, c) in n.children.iter().enumerate() {
+                ops.push(Op::Insert {
+                    parent: *id,
+                    index: i as u32,
+                    child: *c,
+                });
+            }
+        }
+        if let Some(r) = self.tree.root {
+            ops.push(Op::Root { id: r });
+        }
+        ops
+    }
+
+    /// Swap in a new build, keeping state (see [`Runtime::reload`]).
+    pub fn reload(&mut self, module: Module) {
+        let placeholder = Runtime::new(
+            kente_vm::bytecode::compile(Default::default()),
+            Box::new(crate::MemoryStorage::default()),
+        );
+        let old = std::mem::replace(&mut self.rt, placeholder);
+        self.rt = old.reload(module);
+        self.sync();
     }
 
     pub fn dump(&self) -> String {
@@ -106,10 +159,34 @@ impl Headless {
     }
 
     pub fn tap(&mut self, query: &str) -> Result<(), String> {
+        // A checkbox or toggle: tapping flips it.
+        if let Ok(id) = self.find(query, "change")
+            && let Some(on) = self.tree.nodes[&id].props.values().find_map(|p| match p {
+                Prop::Bool(b) => Some(*b),
+                _ => None,
+            })
+            && matches!(self.tree.nodes[&id].kind.as_str(), "Checkbox" | "Toggle")
+        {
+            self.rt.change(id, Prop::Bool(!on))?;
+            self.sync();
+            return Ok(());
+        }
         let id = self.find(query, "tap")?;
         self.rt.tap(id)?;
         self.sync();
         Ok(())
+    }
+
+    /// What the node `query` names: `Button #6 "Add"`.
+    pub fn describe(&self, id: NodeId) -> String {
+        let Some(n) = self.tree.nodes.get(&id) else {
+            return format!("#{id}");
+        };
+        let shown = SHOWN.iter().find_map(|k| match n.props.get(*k) {
+            Some(Prop::Str(s)) => Some(format!(" \"{s}\"")),
+            _ => None,
+        });
+        format!("{} #{id}{}", n.kind, shown.unwrap_or_default())
     }
 
     /// Type into a text field, or set a control's value.

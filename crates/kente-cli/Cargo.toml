@@ -14,6 +14,10 @@ path = "src/main.rs"
 kente-syntax.workspace = true
 kente-types.workspace = true
 kente-diagnostics.workspace = true
+kente-mir.workspace = true
+kente-vm = { path = "../kente-vm" }
+kente-runtime = { path = "../kente-runtime" }
+kente-ui-proto = { path = "../kente-ui-proto" }
 
 [lints]
 workspace = true

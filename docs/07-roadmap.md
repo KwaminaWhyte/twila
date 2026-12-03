@@ -76,10 +76,10 @@
 - [x] `kente-runtime`: reactive cells, end-of-event flush, navigation stack, screen lifecycle
 - [x] `kente-ui-proto`: mount-op buffer format, versioned and fuzzed
 - [ ] `kente-layout` with `taffy`
-- [ ] Headless host: `kente run --headless` renders to a UI tree
-- [ ] `kente drive` v0: `launch`, `tree`, `tap`, `type`, `wait`, `state`
-- [ ] Web preview host: `kente dev --web` applies ops to HTML in the browser
-- [ ] Hot reload with state preservation
+- [x] Headless host: `kente run --headless` renders to a UI tree
+- [x] `kente drive` v0: `launch`, `tree`, `tap`, `type`, `wait`, `state`
+- [x] Web preview host: `kente dev --web` applies ops to HTML in the browser
+- [x] Hot reload with state preservation
 - [ ] `kente test` with UI tests on the headless host
 
 **Exit criteria**
