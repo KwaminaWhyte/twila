@@ -53,9 +53,9 @@ The same API powers `kente test` UI tests. A test an agent writes is a test a hu
 
 ```kn
 test "paying shows a receipt" {
-  let app = launch(Checkout(cart: [sampleProduct]))
-  app.tap("Pay with MoMo")
-  app.waitFor(text: "Paid ✓")
+  let shop = launch(Checkout(cart: [sampleProduct]))
+  shop.tap("Pay with MoMo")
+  shop.waitFor(text: "Paid ✓")
 }
 ```
 

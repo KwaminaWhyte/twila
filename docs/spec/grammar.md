@@ -131,7 +131,7 @@ Longest match wins.
 Kente has no semicolons; a line break ends a statement, member, field, enum case or match arm. The lexer **drops** a line break (it doesn't become `NL`) when:
 
 1. it's inside `( )` or `[ ]`, and not inside a `{ }` opened within them (multi-line argument lists and list literals, checkout.kn:35-38);
-2. the last token on the line can't end a statement: a binary or assignment operator, `,`, `.`, `?.`, `(`, `[`, `{`, `->`, `=>`, `:`, `in`, `!`, `try`, `await`, `catch`;
+2. the last token on the line can't end a statement: a binary or assignment operator (except `<` and `>`, see erratum 1), `,`, `.`, `?.`, `(`, `[`, `{`, `->`, `=>`, `:`, `in`, `!`, `try`, `await`, `catch`;
 3. the next token is `else`, `catch`, `}`, `)` or `]`.
 
 Several line breaks in a row become one `NL`. `NL` right after `{` or right before `}` is ignored by every block rule below.
@@ -416,7 +416,7 @@ let names = users
   .map(.name)
 ```
 
-Not inside a `match` arm list: there a line starting with `.` is the next arm. To continue a chain in an arm, use a block arm. Like in Swift, a line that is only `.case` after another statement continues it; write `return .idle` instead. The formatter puts chain breaks before the dot.
+Not inside a `match` arm list: there a line starting with `.` is the next arm. Not in the head of an `if`, `while`, `for` or `match` either, so a missing `{` there can't turn the next line into part of the condition. To continue a chain in an arm, use a block arm. Like in Swift, a line that is only `.case` after another statement continues it; write `return .idle` instead. The formatter puts chain breaks before the dot.
 
 ---
 
@@ -523,5 +523,13 @@ Made on 3 Dec 2026 after the first review. Each one is reflected in the rules ab
 | Q20 | Unicode names | Allowed (Unicode XID rules, NFC). Mixed-script and confusable names get a warning later. |
 | Q21 | comments | `//` and `///` doc comments. No block comments (one way to do it). |
 | - | `e.userMessage` vs `e.message` | `e.message` everywhere; checkout.kn:84 changed. |
+
+### Errata (found while building the parser)
+
+These keep the frozen grammar's intent and every example unchanged; they fix cases the text got wrong.
+
+1. **§3 rule 2:** `<` and `>` at the end of a line don't continue it, because `>` also closes type arguments: `items: List<Id>` (checkout.kn:13) is a complete line.
+2. **D7:** leading-dot chains don't apply in the head of an `if`, `while`, `for` or `match`, so a missing `{` there can't swallow the next line (`match status` followed by `.idle => ...`).
+3. **docs/05 §4:** the test example used `let app = ...`, but `app` is a keyword. It now uses `let shop = ...`.
 
 Still open, on purpose: the six questions in docs/02 §17 (name, Int overflow, localization syntax, bindings into nested collections, `Money` literals, minimum OS).

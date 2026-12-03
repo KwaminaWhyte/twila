@@ -42,13 +42,13 @@
 
 **Goal:** `kente check` understands the whole v0 language and explains every mistake beautifully.
 
-- [ ] Lexer (`logos`) with string interpolation and good errors for unclosed strings and braces
-- [ ] Error-recovering parser to a lossless CST (`rowan`)
+- [x] Lexer (`logos`) with string interpolation and good errors for unclosed strings and braces
+- [x] Error-recovering parser to a lossless CST (`rowan`)
 - [ ] AST/HIR lowering; name resolution; module graph
 - [ ] Type checker: inference, generics, optionals, enums, exhaustive `match`, `!` errors, `async`
 - [ ] View checking: known views, argument names and types, bindings, E0411
 - [ ] Thread-safety check for `background {}`
-- [ ] `kente-diagnostics`: human renderer + JSON + fix-its
+- [x] `kente-diagnostics`: human renderer + JSON + fix-its
 - [ ] `kente fmt` (idempotent, no options)
 - [ ] Salsa-based incremental driver
 - [ ] Fuzz targets for lexer and parser
