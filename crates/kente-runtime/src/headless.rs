@@ -15,6 +15,8 @@ pub struct Headless {
     /// Ops applied since the last `take_applied`, for hosts that mirror
     /// the tree (the web preview).
     applied: Vec<kente_ui_proto::Op>,
+    /// Where each view is, on a 390 by 844 point phone screen.
+    pub layout: kente_layout::Layout,
 }
 
 /// The props that hold what a node shows.
@@ -42,6 +44,7 @@ impl Headless {
             rt,
             tree: Tree::default(),
             applied: Vec::new(),
+            layout: kente_layout::Layout::default(),
         }
     }
 
@@ -61,6 +64,7 @@ impl Headless {
         if let Err(e) = self.tree.apply_all(&ops) {
             self.rt.log.push(format!("host: {}", e.0));
         }
+        self.layout.apply(&ops);
         self.applied.extend(ops);
     }
 
@@ -114,6 +118,16 @@ impl Headless {
 
     pub fn dump(&self) -> String {
         self.tree.dump()
+    }
+
+    /// The tree with each view's frame: `Button #6 @310,16 64x40 ...`.
+    pub fn dump_frames(&mut self) -> String {
+        self.layout.compute(&mut kente_layout::Approx);
+        let layout = &self.layout;
+        self.tree.dump_with(&|id| match layout.frame(id) {
+            Some(f) => format!(" {f}"),
+            None => String::new(),
+        })
     }
 
     fn shows(n: &Node, text: &str, exact: bool) -> bool {

@@ -75,7 +75,7 @@
 - [x] MIR lowering; bytecode compiler; `kente-vm`
 - [x] `kente-runtime`: reactive cells, end-of-event flush, navigation stack, screen lifecycle
 - [x] `kente-ui-proto`: mount-op buffer format, versioned and fuzzed
-- [ ] `kente-layout` with `taffy`
+- [x] `kente-layout` with `taffy`
 - [x] Headless host: `kente run --headless` renders to a UI tree
 - [x] `kente drive` v0: `launch`, `tree`, `tap`, `type`, `wait`, `state`
 - [x] Web preview host: `kente dev --web` applies ops to HTML in the browser
@@ -88,6 +88,13 @@
 - Save → web preview updated in ≤ 300 ms, state preserved
 
 **Demo:** edit Todos live in the browser while an agent drives it with `kente drive`.
+
+**Exit check (done):**
+- `kente run --headless` and `kente dev --web` run Counter, Todos and Checkout; Checkout pays through a mock (`--mocks`, or `checkout.mocks.json` beside the app). Checked in a browser: typing, adding, ticking and paying all work
+- `kente test examples/`: one UI test per app, 3 passed; `cargo test` runs them too
+- Save to browser: 15 ms on Todos (rebuild and reload 8 ms) with the list, draft and navigation kept; `kente dev --web` takes `kente drive` commands on the same session
+- `kente-layout` computes frames with taffy (`kente run --headless --frames`); text is measured through a `Measure` the host provides, cached per string. Headless runs use a fixed-width estimate
+- Known gaps for later phases: games don't draw yet, `?.` method calls stop the VM, `res.json<T>()` gives a map
 
 ## Phase 3: Android vertical slice (weeks 11–15) · GO/NO-GO
 

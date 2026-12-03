@@ -1,0 +1,166 @@
+use kente_ui_proto::{Op, Prop};
+
+use super::*;
+
+fn create(id: u32, kind: &str) -> Op {
+    Op::Create {
+        id,
+        kind: kind.into(),
+    }
+}
+
+fn set(id: u32, name: &str, value: Prop) -> Op {
+    Op::Set {
+        id,
+        name: name.into(),
+        value,
+    }
+}
+
+fn insert(parent: u32, index: u32, child: u32) -> Op {
+    Op::Insert {
+        parent,
+        index,
+        child,
+    }
+}
+
+/// Counts what the host is asked to measure.
+struct Counting(usize);
+
+impl Measure for Counting {
+    fn text(&mut self, text: &str, font: f32, max: Option<f32>) -> (f32, f32) {
+        self.0 += 1;
+        Approx.text(text, font, max)
+    }
+}
+
+/// Column(padding: 16, gap: 8) { Text("Hello"); Row { Text("Total"); Spacer(); Text("GHS 5") } }
+fn screen() -> Vec<Op> {
+    vec![
+        create(1, "Column"),
+        set(1, "padding", Prop::Num(16.0)),
+        set(1, "gap", Prop::Num(8.0)),
+        create(2, "Text"),
+        set(2, "value", Prop::Str("Hello".into())),
+        create(3, "Row"),
+        create(4, "Text"),
+        set(4, "value", Prop::Str("Total".into())),
+        create(5, "Spacer"),
+        create(6, "Text"),
+        set(6, "value", Prop::Str("GHS 5".into())),
+        insert(3, 0, 4),
+        insert(3, 1, 5),
+        insert(3, 2, 6),
+        insert(1, 0, 2),
+        insert(1, 1, 3),
+        Op::Root { id: 1 },
+    ]
+}
+
+#[test]
+fn columns_rows_and_spacers() {
+    let mut l = Layout::new(390.0, 844.0);
+    l.apply(&screen());
+    l.compute(&mut Approx);
+    let f = |id| l.frame(id).unwrap();
+    // The root fills the screen.
+    assert_eq!(
+        f(1),
+        Frame {
+            x: 0.0,
+            y: 0.0,
+            width: 390.0,
+            height: 844.0
+        }
+    );
+    // Padding, then text, gap, the row.
+    assert_eq!((f(2).x, f(2).y), (16.0, 16.0));
+    assert_eq!(f(3).y, 16.0 + f(2).height + 8.0);
+    assert_eq!(f(3).width, 390.0 - 32.0);
+    // The spacer pushes the price to the right edge.
+    let price = f(6);
+    assert_eq!(price.x + price.width, 390.0 - 16.0);
+    assert!(f(5).width > 200.0, "{:?}", f(5));
+}
+
+#[test]
+fn text_wraps_to_the_width() {
+    let mut l = Layout::new(120.0, 400.0);
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "Text"),
+        set(
+            2,
+            "value",
+            Prop::Str("Nothing yet. Add your first task above.".into()),
+        ),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let t = l.frame(2).unwrap();
+    assert!(t.width <= 120.0, "{t:?}");
+    assert!(t.height > 21.0 * 2.0, "wraps to several lines: {t:?}");
+}
+
+#[test]
+fn changes_are_measured_once() {
+    let mut l = Layout::default();
+    let mut m = Counting(0);
+    l.apply(&screen());
+    l.compute(&mut m);
+    let first = m.0;
+    assert!(first >= 3);
+
+    // Nothing changed: nothing is measured.
+    l.compute(&mut m);
+    assert_eq!(m.0, first);
+
+    // One text changes: only it is measured, and the row moves the price.
+    let before = l.frame(6).unwrap();
+    l.apply(&[set(2, "value", Prop::Str("Hello again".into()))]);
+    l.compute(&mut m);
+    assert!(m.0 - first <= 2, "measured {} more", m.0 - first);
+    assert_eq!(l.frame(6), Some(before));
+
+    // A removed subtree is gone.
+    l.apply(&[Op::Remove {
+        parent: 1,
+        child: 3,
+    }]);
+    l.compute(&mut m);
+    assert_eq!(l.frame(6), None);
+    assert_eq!(l.frame(3), None);
+}
+
+#[test]
+fn buttons_and_fields_have_room_to_tap() {
+    let mut l = Layout::default();
+    l.apply(&[
+        create(1, "Row"),
+        set(1, "gap", Prop::Num(8.0)),
+        set(1, "padding", Prop::Num(16.0)),
+        create(2, "TextField"),
+        set(2, "placeholder", Prop::Str("What needs doing?".into())),
+        set(2, "grow", Prop::Num(1.0)),
+        create(3, "Button"),
+        set(3, "label", Prop::Str("Add".into())),
+        insert(1, 0, 2),
+        insert(1, 1, 3),
+        create(4, "Column"),
+        insert(4, 0, 1),
+        Op::Root { id: 4 },
+    ]);
+    l.compute(&mut Approx);
+    let field = l.frame(2).unwrap();
+    let button = l.frame(3).unwrap();
+    assert!(
+        button.height >= 40.0 && field.height >= 40.0,
+        "{field:?} {button:?}"
+    );
+    // The field takes what the button leaves.
+    assert_eq!(field.x, 16.0);
+    assert_eq!(button.x + button.width, 390.0 - 16.0);
+    assert_eq!(field.x + field.width + 8.0, button.x);
+}

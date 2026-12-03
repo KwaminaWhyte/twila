@@ -61,7 +61,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     if args.contains(&"--serve") {
         return serve_drive(args);
     }
-    let (file, ms) = match app_args("run", args, &["--headless"]) {
+    let (file, ms) = match app_args("run", args, &["--headless", "--frames"]) {
         Ok(v) => v,
         Err(e) => return fail(&e),
     };
@@ -81,7 +81,11 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         h.sync();
         waited += 0.1;
     }
-    print!("{}", h.dump());
+    if args.contains(&"--frames") {
+        print!("{}", h.dump_frames());
+    } else {
+        print!("{}", h.dump());
+    }
     if let Some(c) = &h.rt.crash {
         eprintln!("crash: {c}");
         return ExitCode::FAILURE;
@@ -116,9 +120,14 @@ pub fn dev(args: &[&str]) -> ExitCode {
         return fail(&format!("ports {port}-{} are all busy", port + 19));
     };
     let port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
+    // `kente drive` commands go to this session too, so an agent can
+    // drive what the browser shows.
+    let _ = std::fs::create_dir_all(".kente");
+    let _ = std::fs::write(session_file(), port.to_string());
     println!("Previewing {} at http://localhost:{port}", file.display());
-    println!("Edits show on save, state kept. Ctrl-C to stop.");
+    println!("Edits show on save, state kept. `kente drive` drives it too. Ctrl-C to stop.");
     s.serve(listener, true);
+    let _ = std::fs::remove_file(session_file());
     ExitCode::SUCCESS
 }
 
@@ -166,7 +175,7 @@ const DRIVE_USAGE: &str = "\
 Usage: kente drive <command>
 
   launch app.kn [--mocks m.json]  Start the app headless (stops any running one)
-  tree                            The screen as a tree of views
+  tree [--frames]                 The screen as a tree of views (with where each is)
   tap <text|#id>                  Tap what shows this text (a button, a row, a checkbox)
   type <text|#id> <value>         Type into the field with this placeholder
   wait <text> [seconds]           Wait until this text shows (default 5 s)

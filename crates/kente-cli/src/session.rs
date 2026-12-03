@@ -239,6 +239,7 @@ impl Session {
         }
         match a.as_slice() {
             ["tree"] => Ok(self.h.dump()),
+            ["tree", "--frames"] => Ok(self.h.dump_frames()),
             ["tap", q] => {
                 let id = match self.h.find(q, "tap") {
                     Ok(id) => id,

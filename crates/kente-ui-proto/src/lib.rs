@@ -445,24 +445,35 @@ impl Tree {
 
     /// One line per node, indented: `Button #4 label="Tap me"`.
     pub fn dump(&self) -> String {
+        self.dump_with(&|_| String::new())
+    }
+
+    /// The tree as text, with `extra(id)` after each node's name.
+    pub fn dump_with(&self, extra: &dyn Fn(NodeId) -> String) -> String {
         let mut out = String::new();
         if let Some(r) = self.root {
-            self.dump_node(r, 0, &mut out);
+            self.dump_node(r, 0, extra, &mut out);
         }
         out
     }
 
-    fn dump_node(&self, id: NodeId, depth: usize, out: &mut String) {
+    fn dump_node(
+        &self,
+        id: NodeId,
+        depth: usize,
+        extra: &dyn Fn(NodeId) -> String,
+        out: &mut String,
+    ) {
         let Some(n) = self.nodes.get(&id) else {
             return;
         };
-        let _ = write!(out, "{}{} #{id}", "  ".repeat(depth), n.kind);
+        let _ = write!(out, "{}{} #{id}{}", "  ".repeat(depth), n.kind, extra(id));
         for (k, v) in &n.props {
             let _ = write!(out, " {k}={v}");
         }
         out.push('\n');
         for c in &n.children {
-            self.dump_node(*c, depth + 1, out);
+            self.dump_node(*c, depth + 1, extra, out);
         }
     }
 

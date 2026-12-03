@@ -1,1 +1,482 @@
 //! Incremental flexbox and grid layout; text is measured by the native host.
+//!
+//! [`Layout`] mirrors the host's view tree from the same mount ops the host
+//! applies, so a change only dirties the nodes it touches and `taffy`
+//! recomputes just those (ADR-008). Text sizes come from a [`Measure`]: the
+//! native host's text engine on a device (so layout matches what the OS
+//! draws), [`Approx`] when there's no screen. Answers are cached by text,
+//! font size and width, so the host is asked about each string once.
+
+use std::collections::{BTreeMap, HashMap};
+
+use kente_ui_proto::{NodeId, Op, Prop};
+use taffy::prelude::*;
+
+/// Where a node is, in points from the top-left of the screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Frame {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl std::fmt::Display for Frame {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(
+            f,
+            "@{},{} {}x{}",
+            self.x.round(),
+            self.y.round(),
+            self.width.round(),
+            self.height.round()
+        )
+    }
+}
+
+/// Text measurement, done by the host.
+pub trait Measure {
+    /// The size of `text` at `font` points, wrapped to `max_width` if given.
+    fn text(&mut self, text: &str, font: f32, max_width: Option<f32>) -> (f32, f32);
+}
+
+/// A stand-in for the platform's text engine: fixed-width glyphs, greedy
+/// word wrap. For headless runs and tests, where only rough sizes matter.
+pub struct Approx;
+
+impl Measure for Approx {
+    fn text(&mut self, text: &str, font: f32, max_width: Option<f32>) -> (f32, f32) {
+        let glyph = font * 0.55;
+        let line = (font * 1.3).round();
+        let mut widest: f32 = 0.0;
+        let mut lines = 0;
+        for para in text.split('\n') {
+            lines += 1;
+            let mut w = 0.0;
+            for word in para.split(' ') {
+                let ww = word.chars().count() as f32 * glyph;
+                let add = if w > 0.0 { glyph + ww } else { ww };
+                match max_width {
+                    Some(max) if w > 0.0 && w + add > max => {
+                        widest = widest.max(w);
+                        lines += 1;
+                        w = ww;
+                    }
+                    _ => w += add,
+                }
+            }
+            widest = widest.max(w);
+        }
+        (widest.ceil(), line * lines as f32)
+    }
+}
+
+/// What a leaf holds: text plus fixed room for a control beside it.
+#[derive(Clone, Debug, PartialEq)]
+struct Content {
+    text: String,
+    font: f32,
+    /// Extra width (a checkbox's box) and the least height.
+    extra: (f32, f32),
+}
+
+struct Node {
+    kind: String,
+    props: BTreeMap<String, Prop>,
+    t: taffy::NodeId,
+}
+
+pub struct Layout {
+    taffy: TaffyTree<Content>,
+    nodes: HashMap<NodeId, Node>,
+    /// The screen: the root view fills it.
+    viewport: taffy::NodeId,
+    root: Option<NodeId>,
+    size: (f32, f32),
+    cache: HashMap<(String, u32, u32), (f32, f32)>,
+    /// Host measurements asked for, for budgets and tests.
+    pub measured: usize,
+}
+
+impl Default for Layout {
+    fn default() -> Self {
+        Layout::new(390.0, 844.0)
+    }
+}
+
+impl Layout {
+    /// A screen of `width` by `height` points.
+    pub fn new(width: f32, height: f32) -> Layout {
+        let mut taffy = TaffyTree::new();
+        let viewport = taffy
+            .new_leaf(viewport_style(width, height))
+            .expect("taffy can always make a node");
+        Layout {
+            taffy,
+            nodes: HashMap::new(),
+            viewport,
+            root: None,
+            size: (width, height),
+            cache: HashMap::new(),
+            measured: 0,
+        }
+    }
+
+    pub fn resize(&mut self, width: f32, height: f32) {
+        if self.size != (width, height) {
+            self.size = (width, height);
+            let _ = self
+                .taffy
+                .set_style(self.viewport, viewport_style(width, height));
+        }
+    }
+
+    /// Follow the host's tree. Ops the host would reject are skipped.
+    pub fn apply(&mut self, ops: &[Op]) {
+        for op in ops {
+            self.apply_one(op);
+        }
+    }
+
+    fn apply_one(&mut self, op: &Op) {
+        match op {
+            Op::Create { id, kind } => {
+                let props = BTreeMap::new();
+                let Ok(t) = self.taffy.new_leaf(style(kind, &props)) else {
+                    return;
+                };
+                if let Some(c) = content(kind, &props) {
+                    let _ = self.taffy.set_node_context(t, Some(c));
+                }
+                self.nodes.insert(
+                    *id,
+                    Node {
+                        kind: kind.clone(),
+                        props,
+                        t,
+                    },
+                );
+            }
+            Op::Set { id, name, value } => {
+                if let Some(n) = self.nodes.get_mut(id) {
+                    n.props.insert(name.clone(), value.clone());
+                    self.restyle(*id);
+                }
+            }
+            Op::Unset { id, name } => {
+                if let Some(n) = self.nodes.get_mut(id) {
+                    n.props.remove(name);
+                    self.restyle(*id);
+                }
+            }
+            Op::Insert {
+                parent,
+                index,
+                child,
+            } => {
+                if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
+                    let at = (*index as usize).min(self.taffy.child_count(p));
+                    let _ = self.taffy.insert_child_at_index(p, at, c);
+                }
+            }
+            Op::Remove { parent, child } => {
+                if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
+                    let _ = self.taffy.remove_child(p, c);
+                }
+                self.destroy(*child);
+            }
+            Op::Move {
+                parent,
+                child,
+                index,
+            } => {
+                if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
+                    let _ = self.taffy.remove_child(p, c);
+                    let at = (*index as usize).min(self.taffy.child_count(p));
+                    let _ = self.taffy.insert_child_at_index(p, at, c);
+                }
+            }
+            Op::Root { id } => {
+                if let Some(t) = self.t(*id) {
+                    let _ = self.taffy.set_children(self.viewport, &[t]);
+                    let old = self.root.replace(*id);
+                    if let Some(old) = old {
+                        self.restyle(old);
+                    }
+                    self.restyle(*id);
+                }
+            }
+        }
+    }
+
+    fn t(&self, id: NodeId) -> Option<taffy::NodeId> {
+        self.nodes.get(&id).map(|n| n.t)
+    }
+
+    fn restyle(&mut self, id: NodeId) {
+        let Some(n) = self.nodes.get(&id) else { return };
+        let mut st = style(&n.kind, &n.props);
+        if self.root == Some(id) {
+            // The root view fills the screen.
+            st.flex_grow = 1.0;
+        }
+        let _ = self.taffy.set_style(n.t, st);
+        let c = content(&n.kind, &n.props);
+        if self.taffy.get_node_context(n.t) != c.as_ref() {
+            let _ = self.taffy.set_node_context(n.t, c);
+        }
+    }
+
+    /// Drop `id` and everything inside it.
+    fn destroy(&mut self, id: NodeId) {
+        let Some(n) = self.nodes.remove(&id) else {
+            return;
+        };
+        let mut stack = vec![n.t];
+        let mut gone = Vec::new();
+        while let Some(t) = stack.pop() {
+            stack.extend(self.taffy.children(t).unwrap_or_default());
+            gone.push(t);
+        }
+        self.nodes.retain(|_, n| !gone.contains(&n.t));
+        for t in gone {
+            let _ = self.taffy.remove(t);
+        }
+    }
+
+    /// Lay out what changed since the last call.
+    pub fn compute(&mut self, m: &mut dyn Measure) {
+        let (w, h) = self.size;
+        let cache = &mut self.cache;
+        let measured = &mut self.measured;
+        let _ = self.taffy.compute_layout_with_measure(
+            self.viewport,
+            Size {
+                width: AvailableSpace::Definite(w),
+                height: AvailableSpace::Definite(h),
+            },
+            |inputs, _, ctx, style| {
+                taffy::compute_leaf_layout(
+                    inputs,
+                    style,
+                    |_, _| 0.0,
+                    |known, avail| {
+                        let Some(c) = ctx.as_deref() else {
+                            return Size::ZERO;
+                        };
+                        let max = known.width.or(match avail.width {
+                            AvailableSpace::Definite(w) => Some(w),
+                            _ => None,
+                        });
+                        let (tw, th) = if c.text.is_empty() {
+                            (0.0, 0.0)
+                        } else {
+                            let max = max.map(|m| (m - c.extra.0).max(0.0));
+                            let key = (
+                                c.text.clone(),
+                                c.font.to_bits(),
+                                max.unwrap_or(-1.0).to_bits(),
+                            );
+                            *cache.entry(key).or_insert_with(|| {
+                                *measured += 1;
+                                m.text(&c.text, c.font, max)
+                            })
+                        };
+                        Size {
+                            width: known.width.unwrap_or(tw + c.extra.0),
+                            height: known.height.unwrap_or(th.max(c.extra.1)),
+                        }
+                    },
+                )
+            },
+        );
+    }
+
+    /// Where `id` is on screen, as of the last [`Layout::compute`].
+    pub fn frame(&self, id: NodeId) -> Option<Frame> {
+        let mut t = self.t(id)?;
+        let l = self.taffy.layout(t).ok()?;
+        let (mut x, mut y) = (l.location.x, l.location.y);
+        let (width, height) = (l.size.width, l.size.height);
+        while let Some(p) = self.taffy.parent(t) {
+            let pl = self.taffy.layout(p).ok()?;
+            x += pl.location.x;
+            y += pl.location.y;
+            t = p;
+        }
+        Some(Frame {
+            x,
+            y,
+            width,
+            height,
+        })
+    }
+}
+
+fn viewport_style(width: f32, height: f32) -> Style {
+    Style {
+        display: Display::Flex,
+        flex_direction: FlexDirection::Column,
+        align_items: AlignItems::STRETCH,
+        size: Size {
+            width: length(width),
+            height: length(height),
+        },
+        ..Default::default()
+    }
+}
+
+fn num(props: &BTreeMap<String, Prop>, k: &str) -> Option<f32> {
+    match props.get(k) {
+        Some(Prop::Num(n)) if n.is_finite() => Some(*n as f32),
+        _ => None,
+    }
+}
+
+fn token<'a>(props: &'a BTreeMap<String, Prop>, k: &str) -> Option<&'a str> {
+    match props.get(k) {
+        Some(Prop::Token(t)) => Some(t),
+        _ => None,
+    }
+}
+
+fn text<'a>(props: &'a BTreeMap<String, Prop>, k: &str) -> &'a str {
+    match props.get(k) {
+        Some(Prop::Str(s)) => s,
+        _ => "",
+    }
+}
+
+/// The font size a text style is drawn at.
+fn font(props: &BTreeMap<String, Prop>) -> f32 {
+    match token(props, "style") {
+        Some("display") => 40.0,
+        Some("title") => 28.0,
+        Some("score") => 24.0,
+        Some("headline") => 18.0,
+        Some("caption") => 12.0,
+        _ => 16.0,
+    }
+}
+
+/// What a kind of view measures, if it's a leaf.
+fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
+    let c = |text: &str, font: f32, extra: (f32, f32)| {
+        Some(Content {
+            text: text.to_string(),
+            font,
+            extra,
+        })
+    };
+    match kind {
+        "Text" => c(text(props, "value"), font(props), (0.0, 0.0)),
+        "Button" => c(text(props, "label"), 16.0, (0.0, 20.0)),
+        "TextField" | "TextArea" => {
+            let shown = match text(props, "text") {
+                "" => text(props, "placeholder"),
+                t => t,
+            };
+            c(shown, 16.0, (0.0, 22.0))
+        }
+        "Checkbox" | "Toggle" => {
+            let label = text(props, "label");
+            let control = if kind == "Toggle" { 51.0 } else { 22.0 };
+            let gap = if label.is_empty() { 0.0 } else { 8.0 };
+            c(
+                label,
+                16.0,
+                (control + gap, if kind == "Toggle" { 31.0 } else { 22.0 }),
+            )
+        }
+        "Spinner" => c(text(props, "label"), 16.0, (28.0, 20.0)),
+        "Icon" => {
+            let s = num(props, "size").unwrap_or(24.0);
+            c("", 16.0, (s, s))
+        }
+        "Slider" | "Progress" => c("", 16.0, (0.0, 24.0)),
+        "Image" => c("", 16.0, (100.0, 100.0)),
+        "Divider" => c("", 16.0, (0.0, 1.0)),
+        _ => None,
+    }
+}
+
+/// How a kind of view lays out its children, with its props applied.
+fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
+    let mut s = Style {
+        display: Display::Flex,
+        flex_direction: FlexDirection::Column,
+        flex_shrink: 1.0,
+        ..Default::default()
+    };
+    match kind {
+        "Row" => {
+            s.flex_direction = FlexDirection::Row;
+            s.align_items = AlignItems::CENTER;
+        }
+        "Stack" => {
+            // Children on top of each other, in one grid cell.
+            s.display = Display::Grid;
+        }
+        "Spacer" => s.flex_grow = 1.0,
+        "Divider" => s.align_self = Some(AlignSelf::STRETCH),
+        "Button" => s.padding = pad(16.0, 10.0),
+        "TextField" | "TextArea" => {
+            s.padding = pad(12.0, 10.0);
+            s.min_size.width = length(80.0);
+        }
+        "Banner" => s.padding = pad(14.0, 12.0),
+        "Spinner" => s.padding = pad(16.0, 16.0),
+        _ => {}
+    }
+    // A screen, and the native `Screen` inside it, fill the phone.
+    if kind == "Screen" || props.contains_key("depth") {
+        s.flex_grow = 1.0;
+    }
+    if let Some(g) = num(props, "gap") {
+        s.gap = Size {
+            width: length(g),
+            height: length(g),
+        };
+    }
+    if let Some(p) = num(props, "padding") {
+        s.padding = pad(p, p);
+    }
+    if let Some(w) = num(props, "width") {
+        s.size.width = length(w);
+    }
+    if let Some(h) = num(props, "height") {
+        s.size.height = length(h);
+    }
+    if let Some(g) = num(props, "grow") {
+        s.flex_grow = g;
+        s.flex_basis = length(0.0);
+        s.min_size.width = length(0.0);
+    }
+    match token(props, "align") {
+        Some("start") => s.align_items = AlignItems::FLEX_START,
+        Some("center") => s.align_items = AlignItems::CENTER,
+        Some("end") => s.align_items = AlignItems::FLEX_END,
+        Some("stretch") => s.align_items = AlignItems::STRETCH,
+        _ => {}
+    }
+    match token(props, "justify") {
+        Some("start") => s.justify_content = JustifyContent::FLEX_START,
+        Some("center") => s.justify_content = JustifyContent::CENTER,
+        Some("end") => s.justify_content = JustifyContent::FLEX_END,
+        Some("spaceBetween") => s.justify_content = JustifyContent::SPACE_BETWEEN,
+        _ => {}
+    }
+    s
+}
+
+fn pad(h: f32, v: f32) -> taffy::Rect<LengthPercentage> {
+    taffy::Rect {
+        left: length(h),
+        right: length(h),
+        top: length(v),
+        bottom: length(v),
+    }
+}
+
+#[cfg(test)]
+mod tests;

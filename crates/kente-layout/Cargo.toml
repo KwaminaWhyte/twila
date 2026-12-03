@@ -8,3 +8,8 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+# ADR-008: layout is computed in Rust with taffy. Flexbox and grid only.
+taffy = { version = "0.16.1", default-features = false, features = ["std", "flexbox", "grid", "taffy_tree", "content_size"] }
+kente-ui-proto = { path = "../kente-ui-proto" }

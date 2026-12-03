@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+kente-layout = { path = "../kente-layout" }
 kente-vm = { path = "../kente-vm" }
 kente-ui-proto = { path = "../kente-ui-proto" }
 
