@@ -24,7 +24,7 @@
 |---|---|---|
 | `kente-syntax` | Lexer; parser producing a **lossless** concrete syntax tree; recovers from errors so one typo never hides the rest | `rowan`, `logos` |
 | `kente-hir` | Name resolution, desugaring (`$x`, trailing blocks, `it`), module graph | |
-| `kente-types` | Bidirectional type inference, exhaustiveness, `!` error checking, thread-safety (what may enter `background {}`) | `ena` (unification) |
+| `kente-types` | Bidirectional type inference, exhaustiveness, `!` error checking, thread-safety (what may enter `background {}`). Built-ins are declared in `std/core.kn` (ADR-014) | none (own unification table) |
 | `kente-reactive` | Finds which view spots read which `state`; emits **update plans** (direct "set label 7 text" code, no diffing) | |
 | `kente-mir` | Lowered, optimizable IR; reference-count insertion and elision (Perceus-style) | |
 | `kente-codegen-rust` | **Release backend:** MIR → readable Rust source → `rustc` (LLVM) for each target | `prettyplease` |
