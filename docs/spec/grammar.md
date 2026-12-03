@@ -1,6 +1,6 @@
 # Kente grammar (v0)
 
-**Status:** decisions applied on 3 Dec 2026 (see §12). Ready to freeze. Until it's frozen, anything can still change freely; after that, a change needs an ADR (ADR-013).
+**Status:** frozen (v0) on 3 Dec 2026. Decisions in §12. A change from here needs an ADR (ADR-013).
 
 **Scope:** every construct used in `examples/*.kn` and in `docs/02-language.md`. Where a decision added something the docs didn't have, docs/02 was updated in the same commit.
 
