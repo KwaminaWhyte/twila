@@ -1,0 +1,33 @@
+kente 0.0.0 doctor: checking the tools for Android and iOS builds
+
+Rust
+  ✓ rustc 1.99.0
+  ✓ cargo 1.99.0
+  ✓ rustup 1.29.1
+  ✗ Android targets
+      error[E0702]: Rust can't build for Android phones yet
+      Missing: armv7-linux-androideabi.
+      help: add the targets for 64-bit and 32-bit ARM phones
+        │ rustup target add armv7-linux-androideabi
+      = more: kente explain E0702
+
+Android
+  ✗ JDK
+      error[E0704]: Java 11 is too old to build Android apps
+      The Android build tools need JDK 17 or newer.
+      help: install JDK 17 and point `JAVA_HOME` at it
+        │ sudo apt install openjdk-17-jdk
+      = more: kente explain E0704
+  ✓ Android SDK /opt/android (from ANDROID_HOME)
+  ✗ Android NDK
+      error[E0706]: `ANDROID_NDK_HOME` doesn't point to an Android NDK
+      `ANDROID_NDK_HOME` is `/opt/ndk-missing`, but there's no NDK there.
+      help: unset `ANDROID_NDK_HOME` so Kente uses the newest NDK in your SDK, or point it at one
+        │ unset ANDROID_NDK_HOME
+      = more: kente explain E0706
+  ✓ cargo-ndk 4.1.2
+
+iOS
+  - Xcode: skipped, iOS builds need a Mac
+
+✗ 3 problems. Run the commands under each ✗, then `kente doctor` again.

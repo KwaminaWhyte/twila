@@ -1,0 +1,39 @@
+kente 0.0.0 doctor: checking the tools for Android and iOS builds
+
+Rust
+  ✓ rustc 1.99.0
+  ✓ cargo 1.99.0
+  ✓ rustup 1.29.1
+  ✓ Android targets aarch64-linux-android, armv7-linux-androideabi
+  ✓ iOS targets aarch64-apple-ios, aarch64-apple-ios-sim
+
+Android
+  ✗ JDK
+      error[E0704]: `JAVA_HOME` points to a folder with no Java in it
+      `JAVA_HOME` is `/Library/Java/gone`, but `/Library/Java/gone/bin/java` doesn't exist.
+      help: point `JAVA_HOME` at a JDK 17 or newer, or install one
+        │ brew install --cask zulu@17
+        │ export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+      = more: kente explain E0704
+  ✗ Android SDK
+      error[E0705]: the Android SDK is missing platform-tools
+      Kente needs `adb` from platform-tools to install apps on a phone.
+      help: install platform-tools with the SDK manager
+        │ ~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager --install platform-tools
+      = more: kente explain E0705
+  ✗ Android NDK
+      error[E0706]: Kente can't find the Android NDK
+      It compiles your app's native code for Android phones.
+      help: install it with the SDK manager
+        │ ~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager --install "ndk;27.1.12297006"
+      = more: kente explain E0706
+  ✓ cargo-ndk 4.1.2
+
+iOS
+  ✗ Xcode
+      error[E0707]: the Xcode license hasn't been accepted
+      help: accept it once
+        │ sudo xcodebuild -license accept
+      = more: kente explain E0707
+
+✗ 4 problems. Run the commands under each ✗, then `kente doctor` again.

@@ -1,21 +1,97 @@
 //! The `kente` command-line tool.
 
+mod doctor;
+mod explain;
+mod probe;
+mod render;
+
+#[cfg(test)]
+mod tests;
+
+use std::io::IsTerminal;
 use std::process::ExitCode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+const USAGE: &str = "\
+Usage: kente <command>
+
+Commands:
+  doctor [--json]   Check the tools needed to build for Android and iOS
+  explain <code>    Explain an error code, e.g. `kente explain E0702`
+  --version         Print the version";
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.first().map(String::as_str) {
-        None | Some("--version" | "-V" | "version") => {
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    match args.as_slice() {
+        [] | ["--version" | "-V" | "version"] => {
             println!("kente {VERSION}");
             ExitCode::SUCCESS
         }
-        Some(other) => {
-            eprintln!("error: `kente` doesn't have a command called `{other}` yet");
+        ["help" | "--help" | "-h"] => {
+            println!("{USAGE}");
+            ExitCode::SUCCESS
+        }
+        ["doctor", rest @ ..] => doctor(rest),
+        ["explain", code] => explain(code),
+        ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),
+        [other, ..] => usage_error(
+            &format!("`kente` doesn't have a command called `{other}`"),
+            "kente help",
+        ),
+    }
+}
+
+fn doctor(flags: &[&str]) -> ExitCode {
+    let json = match flags {
+        [] => false,
+        ["--json"] => true,
+        [flag, ..] => {
+            return usage_error(
+                &format!("`kente doctor` doesn't take `{flag}`"),
+                "kente doctor --json",
+            );
+        }
+    };
+    let checks = doctor::run_checks(&probe::System);
+    if json {
+        print!("{}", render::json(&checks, VERSION));
+    } else {
+        let style = render::Style {
+            color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
+        };
+        print!("{}", render::text(&checks, VERSION, style));
+    }
+    if checks.iter().any(doctor::Check::is_fail) {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn explain(code: &str) -> ExitCode {
+    match explain::lookup(code) {
+        Some(entry) => {
+            print!("{}", explain::render(entry));
+            ExitCode::SUCCESS
+        }
+        None => {
+            let known: Vec<&str> = explain::ENTRIES.iter().map(|e| e.code).collect();
+            eprintln!("error: there's no explanation for `{code}` yet");
             eprintln!();
-            eprintln!("help: run `kente --version` to see which version you have");
+            eprintln!("Codes with explanations so far: {}", known.join(", "));
             ExitCode::FAILURE
         }
     }
+}
+
+fn usage_error(headline: &str, example: &str) -> ExitCode {
+    eprintln!("error: {headline}");
+    eprintln!();
+    eprintln!("help: for example");
+    eprintln!("  │ {example}");
+    eprintln!();
+    eprintln!("{USAGE}");
+    ExitCode::FAILURE
 }

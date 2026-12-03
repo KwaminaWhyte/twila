@@ -1,0 +1,19 @@
+kente 0.0.0 doctor: checking the tools for Android and iOS builds
+
+Rust
+  ✓ rustc 1.99.0
+  ✓ cargo 1.99.0
+  ✓ rustup 1.29.1
+  ✓ Android targets aarch64-linux-android, armv7-linux-androideabi
+  ✓ iOS targets aarch64-apple-ios, aarch64-apple-ios-sim
+
+Android
+  ✓ JDK 17 (from JAVA_HOME)
+  ✓ Android SDK ~/Library/Android/sdk (from ANDROID_HOME)
+  ✓ Android NDK 27.1.12297006 (newest in ~/Library/Android/sdk/ndk; `ANDROID_NDK_HOME` isn't set)
+  ✓ cargo-ndk 4.1.2
+
+iOS
+  ✓ Xcode 27.2 (27B52)
+
+✓ Everything Kente needs is installed.

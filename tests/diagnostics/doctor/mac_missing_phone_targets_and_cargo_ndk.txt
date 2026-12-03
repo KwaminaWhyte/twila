@@ -1,0 +1,34 @@
+kente 0.0.0 doctor: checking the tools for Android and iOS builds
+
+Rust
+  ✓ rustc 1.99.0
+  ✓ cargo 1.99.0
+  ✓ rustup 1.29.1
+  ✗ Android targets
+      error[E0702]: Rust can't build for Android phones yet
+      Missing: aarch64-linux-android, armv7-linux-androideabi.
+      help: add the targets for 64-bit and 32-bit ARM phones
+        │ rustup target add aarch64-linux-android armv7-linux-androideabi
+      = more: kente explain E0702
+  ✗ iOS targets
+      error[E0702]: Rust can't build for iPhones yet
+      Missing: aarch64-apple-ios, aarch64-apple-ios-sim.
+      help: add the targets for iPhones and the iOS simulator
+        │ rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      = more: kente explain E0702
+
+Android
+  ✓ JDK 17 (from JAVA_HOME)
+  ✓ Android SDK ~/Library/Android/sdk (from ANDROID_HOME)
+  ✓ Android NDK 27.1.12297006 (newest in ~/Library/Android/sdk/ndk; `ANDROID_NDK_HOME` isn't set)
+  ✗ cargo-ndk
+      error[E0703]: cargo-ndk isn't installed
+      Kente uses it to build your app's native code for Android.
+      help: install it with cargo
+        │ cargo install cargo-ndk
+      = more: kente explain E0703
+
+iOS
+  ✓ Xcode 27.2 (27B52)
+
+✗ 3 problems. Run the commands under each ✗, then `kente doctor` again.
