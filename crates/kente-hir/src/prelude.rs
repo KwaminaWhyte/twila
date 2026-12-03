@@ -50,6 +50,7 @@ builtins! {
     "Int" Type Everywhere, "Float" Type Everywhere, "Bool" Type Everywhere,
     "String" Type Everywhere, "Id" Type Everywhere, "Date" Type Everywhere,
     "Duration" Type Everywhere, "Money" Type Everywhere, "Color" Type Everywhere,
+    "ParseError" Type Everywhere,
     "Point" Type Everywhere, "Range" Type Everywhere, "List" TypeAndView Everywhere,
     "Map" Type Everywhere, "Set" Type Everywhere,
     // docs/02 §12 built-in views

@@ -316,6 +316,8 @@ pub enum MemberKind {
     Fn(Method),
     Start(ScreenRef),
     Canvas(Vec<Arg>),
+    /// A member too broken to lower (already reported by the parser).
+    Missing,
 }
 
 impl MemberKind {

@@ -936,11 +936,10 @@ impl<'a> Lowerer<'a> {
         // Members and parameters can be used anywhere in the declaration.
         let mut names = HashMap::new();
         let mut all_names: Vec<Name> = Vec::new();
-        for (i, p) in param_nodes.iter().enumerate() {
-            if let Some(n) = name_of(p) {
-                names.insert(n.text.clone(), MemberRef::Param(i as u32));
-                all_names.push(n);
-            }
+        // `lower_params` skips parameters with no name, so count named ones.
+        for (i, n) in param_nodes.iter().filter_map(name_of).enumerate() {
+            names.insert(n.text.clone(), MemberRef::Param(i as u32));
+            all_names.push(n);
         }
         for (i, m) in members.iter().enumerate() {
             if matches!(m.kind(), STATE_DECL | DERIVED_DECL | LET_DECL | FN_DECL)
@@ -976,78 +975,89 @@ impl<'a> Lowerer<'a> {
         let mut events: HashMap<String, Span> = HashMap::new();
         for m in &members {
             let span = span_of(m);
-            let lowered = match m.kind() {
-                STATE_DECL => {
-                    let Some(name) = name_of(m) else { continue };
-                    let (ty, value) = self.typed_value(m);
-                    MemberKind::State {
-                        stored: token(m, STORED_KW).is_some(),
-                        name,
-                        ty,
-                        value,
+            // A broken member stays as `Missing`, so `MemberRef::Member(i)`
+            // still indexes the right one.
+            let lowered = 'member: {
+                match m.kind() {
+                    STATE_DECL => {
+                        let Some(name) = name_of(m) else {
+                            break 'member MemberKind::Missing;
+                        };
+                        let (ty, value) = self.typed_value(m);
+                        MemberKind::State {
+                            stored: token(m, STORED_KW).is_some(),
+                            name,
+                            ty,
+                            value,
+                        }
                     }
-                }
-                DERIVED_DECL => {
-                    let Some(name) = name_of(m) else { continue };
-                    let (ty, value) = self.typed_value(m);
-                    MemberKind::Derived { name, ty, value }
-                }
-                LET_DECL => {
-                    let Some(name) = name_of(m) else { continue };
-                    let (ty, value) = self.typed_value(m);
-                    MemberKind::Let { name, ty, value }
-                }
-                VIEW_DECL => {
-                    let keyword = token(m, VIEW_KW).map(|t| tok_span(&t)).unwrap_or(span);
-                    if let Some(first) = view {
-                        self.duplicate("view", keyword, first);
+                    DERIVED_DECL => {
+                        let Some(name) = name_of(m) else {
+                            break 'member MemberKind::Missing;
+                        };
+                        let (ty, value) = self.typed_value(m);
+                        MemberKind::Derived { name, ty, value }
                     }
-                    view.get_or_insert(keyword);
-                    self.scopes = vec![Vec::new()];
-                    self.in_view = true;
-                    let body = match child(m, BLOCK) {
-                        Some(b) => self.lower_block(&b),
-                        None => self.alloc_expr(Expr::Missing, span),
-                    };
-                    self.in_view = false;
-                    self.scopes.clear();
-                    MemberKind::View(body)
-                }
-                ON_DECL => {
-                    let Some(event) = name_of(m) else { continue };
-                    let param_names: Vec<Name> = child(m, EVENT_PARAMS)
-                        .map(|e| e.children().filter_map(|c| to_name(&c)).collect())
-                        .unwrap_or_default();
-                    self.check_event(kind, &event, &param_names, m);
-                    if let Some(first) = events.get(&event.text) {
-                        let first = *first;
-                        self.duplicate(&format!("on {}", event.text), event.span, first);
+                    LET_DECL => {
+                        let Some(name) = name_of(m) else {
+                            break 'member MemberKind::Missing;
+                        };
+                        let (ty, value) = self.typed_value(m);
+                        MemberKind::Let { name, ty, value }
                     }
-                    events.entry(event.text.clone()).or_insert(event.span);
-                    self.scopes = vec![Vec::new()];
-                    let params = param_names
-                        .into_iter()
-                        .map(|n| self.declare(n, false, false))
-                        .collect();
-                    let body = match child(m, BLOCK) {
-                        Some(b) => self.lower_block(&b),
-                        None => self.alloc_expr(Expr::Missing, span),
-                    };
-                    self.scopes.clear();
-                    MemberKind::On {
-                        event,
-                        params,
-                        body,
+                    VIEW_DECL => {
+                        let keyword = token(m, VIEW_KW).map(|t| tok_span(&t)).unwrap_or(span);
+                        if let Some(first) = view {
+                            self.duplicate("view", keyword, first);
+                        }
+                        view.get_or_insert(keyword);
+                        self.scopes = vec![Vec::new()];
+                        self.in_view = true;
+                        let body = match child(m, BLOCK) {
+                            Some(b) => self.lower_block(&b),
+                            None => self.alloc_expr(Expr::Missing, span),
+                        };
+                        self.in_view = false;
+                        self.scopes.clear();
+                        MemberKind::View(body)
                     }
-                }
-                FN_DECL => match self.lower_method(m) {
-                    Some(method) => MemberKind::Fn(method),
-                    None => continue,
-                },
-                START_DECL => {
-                    let keyword = word_token(m, "start").map(|t| tok_span(&t)).unwrap_or(span);
-                    if kind != UiKind::App {
-                        self.report(
+                    ON_DECL => {
+                        let Some(event) = name_of(m) else {
+                            break 'member MemberKind::Missing;
+                        };
+                        let param_names: Vec<Name> = child(m, EVENT_PARAMS)
+                            .map(|e| e.children().filter_map(|c| to_name(&c)).collect())
+                            .unwrap_or_default();
+                        self.check_event(kind, &event, &param_names, m);
+                        if let Some(first) = events.get(&event.text) {
+                            let first = *first;
+                            self.duplicate(&format!("on {}", event.text), event.span, first);
+                        }
+                        events.entry(event.text.clone()).or_insert(event.span);
+                        self.scopes = vec![Vec::new()];
+                        let params = param_names
+                            .into_iter()
+                            .map(|n| self.declare(n, false, false))
+                            .collect();
+                        let body = match child(m, BLOCK) {
+                            Some(b) => self.lower_block(&b),
+                            None => self.alloc_expr(Expr::Missing, span),
+                        };
+                        self.scopes.clear();
+                        MemberKind::On {
+                            event,
+                            params,
+                            body,
+                        }
+                    }
+                    FN_DECL => match self.lower_method(m) {
+                        Some(method) => MemberKind::Fn(method),
+                        None => break 'member MemberKind::Missing,
+                    },
+                    START_DECL => {
+                        let keyword = word_token(m, "start").map(|t| tok_span(&t)).unwrap_or(span);
+                        if kind != UiKind::App {
+                            self.report(
                             Diagnostic::error(
                                 "E0108",
                                 format!("only the `app` has a `start` screen, not a `{}`", kind.keyword()),
@@ -1056,25 +1066,25 @@ impl<'a> Lowerer<'a> {
                             .with_label("`start` picks the first screen when the app opens")
                             .with_note("to move to another screen from here, use `go` or `replace` in a handler"),
                         );
+                        }
+                        start.get_or_insert(keyword);
+                        let Some(target) = child(m, SCREEN_TARGET) else {
+                            break 'member MemberKind::Missing;
+                        };
+                        self.scopes = vec![Vec::new()];
+                        let r = self.lower_screen_target(&target);
+                        self.scopes.clear();
+                        match r {
+                            Some(r) => MemberKind::Start(r),
+                            None => break 'member MemberKind::Missing,
+                        }
                     }
-                    start.get_or_insert(keyword);
-                    let Some(target) = child(m, SCREEN_TARGET) else {
-                        continue;
-                    };
-                    self.scopes = vec![Vec::new()];
-                    let r = self.lower_screen_target(&target);
-                    self.scopes.clear();
-                    match r {
-                        Some(r) => MemberKind::Start(r),
-                        None => continue,
-                    }
-                }
-                CANVAS_DECL => {
-                    let keyword = word_token(m, "canvas")
-                        .map(|t| tok_span(&t))
-                        .unwrap_or(span);
-                    if kind != UiKind::Game {
-                        self.report(
+                    CANVAS_DECL => {
+                        let keyword = word_token(m, "canvas")
+                            .map(|t| tok_span(&t))
+                            .unwrap_or(span);
+                        if kind != UiKind::Game {
+                            self.report(
                             Diagnostic::error(
                                 "E0108",
                                 format!("only a `game` has a `canvas`, not a `{}`", kind.keyword()),
@@ -1083,15 +1093,16 @@ impl<'a> Lowerer<'a> {
                             .with_label("`canvas(...)` sets the size of a game's drawing area")
                             .with_note("to show a game inside other UI, write `Canvas(MyGame())` in a `view`"),
                         );
+                        }
+                        self.scopes = vec![Vec::new()];
+                        let args = child(m, ARG_LIST)
+                            .map(|a| self.lower_args(&a))
+                            .unwrap_or_default();
+                        self.scopes.clear();
+                        MemberKind::Canvas(args)
                     }
-                    self.scopes = vec![Vec::new()];
-                    let args = child(m, ARG_LIST)
-                        .map(|a| self.lower_args(&a))
-                        .unwrap_or_default();
-                    self.scopes.clear();
-                    MemberKind::Canvas(args)
+                    _ => break 'member MemberKind::Missing,
                 }
-                _ => continue,
             };
             out.push(Member {
                 span,
