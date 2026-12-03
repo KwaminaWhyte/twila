@@ -28,6 +28,7 @@ Commands:
   fmt [paths] [--check]   Format .kn files (`--check` only reports)
   run --headless <app.kn> [--mocks m.json]  Run the app without a screen and print what it shows
   dev --web <app.kn> [--port 7700]          Preview in the browser; edits show on save, state kept
+  dev --android <app.kn>                    Run on a phone or emulator (dev host app); edits show on save
   test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
   drive <command>         Drive a running app like a user: `kente drive help`
   doctor [--json]   Check the tools needed to build for Android and iOS

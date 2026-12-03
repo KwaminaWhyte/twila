@@ -30,6 +30,12 @@ pub struct Session {
     /// Log lines already given to `kente drive logs`.
     log_seen: usize,
     stop: bool,
+    /// Bumped on each successful rebuild; device hosts poll it.
+    version: u64,
+    /// The mocks as JSON, for device hosts.
+    mocks_json: String,
+    /// Device hosts waiting (`GET /next?v=N`) for a version after N.
+    waiting: Vec<(TcpStream, u64)>,
 }
 
 fn stamp(p: &PathBuf) -> Option<SystemTime> {
@@ -37,7 +43,7 @@ fn stamp(p: &PathBuf) -> Option<SystemTime> {
 }
 
 impl Session {
-    pub fn start(path: PathBuf, mocks: Vec<Mock>) -> Result<Session, String> {
+    pub fn start(path: PathBuf, mocks: Vec<Mock>, mocks_json: String) -> Result<Session, String> {
         let b = build(&path, false)?;
         let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), mocks);
         h.launch();
@@ -54,6 +60,9 @@ impl Session {
             clients: Vec::new(),
             log_seen: 0,
             stop: false,
+            version: 1,
+            mocks_json,
+            waiting: Vec::new(),
         })
     }
 
@@ -72,6 +81,8 @@ impl Session {
                     .map(|f| (f.clone(), stamp(&f)))
                     .collect();
                 self.h.reload(b.module);
+                self.version += 1;
+                self.answer_waiting();
                 if self.error.take().is_some() {
                     self.broadcast("{\"error\":null}");
                 }
@@ -87,6 +98,24 @@ impl Session {
         }
         self.push_ops();
         Some(t.elapsed())
+    }
+
+    /// Give device hosts waiting for a newer version the new source:
+    /// `<version>\n<source>`.
+    fn answer_waiting(&mut self) {
+        let Ok(src) = std::fs::read_to_string(&self.path) else {
+            return;
+        };
+        let body = format!("{}\n{src}", self.version);
+        let version = self.version;
+        for (mut s, _) in self.waiting.drain(..).filter(|(_, v)| *v < version) {
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = s.write_all(head.as_bytes());
+            let _ = s.write_all(body.as_bytes());
+        }
     }
 
     fn broadcast(&mut self, data: &str) {
@@ -152,6 +181,18 @@ impl Session {
             let _ = stream.write_all(head.as_bytes());
             let _ = stream.write_all(body.as_bytes());
         };
+        // `GET /next?v=N`: answered at once if newer code exists, else held
+        // until the next successful rebuild.
+        if method == "GET"
+            && let Some(v) = path.strip_prefix("/next?v=")
+        {
+            let v = v.parse().unwrap_or(0);
+            self.waiting.push((stream, v));
+            if v < self.version {
+                self.answer_waiting();
+            }
+            return;
+        }
         match (method.as_str(), path.as_str()) {
             ("GET", "/") => {
                 let name = self
@@ -224,6 +265,25 @@ impl Session {
                     ),
                 }
             }
+            // Device dev hosts run the VM themselves: they fetch the source
+            // and refetch it when the version changes.
+            ("GET", "/version") => {
+                let v = self.version.to_string();
+                reply(&mut stream, "200 OK", "text/plain", &v);
+            }
+            ("GET", "/mocks") => {
+                let m = self.mocks_json.clone();
+                reply(&mut stream, "200 OK", "application/json", &m);
+            }
+            ("GET", "/source") => match std::fs::read_to_string(&self.path) {
+                Ok(src) => reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &src),
+                Err(e) => reply(
+                    &mut stream,
+                    "500 Internal Server Error",
+                    "text/plain",
+                    &e.to_string(),
+                ),
+            },
             ("GET", "/favicon.ico") => reply(&mut stream, "204 No Content", "text/plain", ""),
             _ => reply(&mut stream, "404 Not Found", "text/plain", "not found"),
         }
@@ -392,7 +452,10 @@ pub fn ops_json(ops: &[Op]) -> String {
                 "{{\"op\":\"move\",\"parent\":{parent},\"child\":{child},\"index\":{index}}}"
             ),
             Op::Root { id } => format!("{{\"op\":\"root\",\"id\":{id}}}"),
+            // The browser lays out with CSS.
+            Op::Frame { .. } => String::new(),
         })
+        .filter(|s: &String| !s.is_empty())
         .collect();
     format!("[{}]", parts.join(","))
 }

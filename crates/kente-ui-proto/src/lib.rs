@@ -11,7 +11,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 /// Bump when the encoding changes; hosts refuse other versions.
-pub const VERSION: u8 = 1;
+/// 2 added [`Op::Frame`].
+pub const VERSION: u8 = 2;
 
 pub type NodeId = u32;
 
@@ -82,6 +83,16 @@ pub enum Op {
     /// Show this node as the whole screen.
     Root {
         id: NodeId,
+    },
+    /// Where the node goes, in points, relative to its parent. Hosts that
+    /// lay out with `kente-layout` get one after any change that moves or
+    /// resizes the node.
+    Frame {
+        id: NodeId,
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
     },
 }
 
@@ -165,6 +176,19 @@ pub fn encode(ops: &[Op]) -> Vec<u8> {
                 out.push(7);
                 u32_(&mut out, *id);
             }
+            Op::Frame {
+                id,
+                x,
+                y,
+                width,
+                height,
+            } => {
+                out.push(8);
+                u32_(&mut out, *id);
+                for v in [x, y, width, height] {
+                    out.extend_from_slice(&v.to_le_bytes());
+                }
+            }
         }
     }
     out
@@ -213,6 +237,10 @@ impl Reader<'_> {
     fn u32(&mut self) -> Result<u32, DecodeError> {
         let s = self.take(4)?;
         Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    }
+    fn f32(&mut self) -> Result<f32, DecodeError> {
+        let s = self.take(4)?;
+        Ok(f32::from_le_bytes([s[0], s[1], s[2], s[3]]))
     }
     fn f64(&mut self) -> Result<f64, DecodeError> {
         let s = self.take(8)?;
@@ -278,6 +306,13 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<Op>, DecodeError> {
                 index: r.u32()?,
             },
             7 => Op::Root { id: r.u32()? },
+            8 => Op::Frame {
+                id: r.u32()?,
+                x: r.f32()?,
+                y: r.f32()?,
+                width: r.f32()?,
+                height: r.f32()?,
+            },
             t => return Err(DecodeError::BadTag(t)),
         };
         ops.push(op);
@@ -293,6 +328,8 @@ pub struct Node {
     pub props: BTreeMap<String, Prop>,
     pub children: Vec<NodeId>,
     pub parent: Option<NodeId>,
+    /// x, y, width, height from the last [`Op::Frame`].
+    pub frame: Option<[f32; 4]>,
 }
 
 /// A host that keeps the views in memory.
@@ -325,6 +362,7 @@ impl Tree {
                         props: BTreeMap::new(),
                         children: Vec::new(),
                         parent: None,
+                        frame: None,
                     },
                 );
             }
@@ -395,6 +433,16 @@ impl Tree {
                 let c = p.children.remove(i);
                 p.children.insert(to, c);
             }
+            Op::Frame {
+                id,
+                x,
+                y,
+                width,
+                height,
+            } => match self.nodes.get_mut(id) {
+                Some(n) => n.frame = Some([*x, *y, *width, *height]),
+                None => return err(format!("no node {id}")),
+            },
             Op::Root { id } => {
                 match self.nodes.get(id) {
                     None => return err(format!("no node {id}")),
@@ -535,6 +583,13 @@ mod tests {
                 child: 3,
             },
             Op::Root { id: 1 },
+            Op::Frame {
+                id: 1,
+                x: 0.0,
+                y: 8.5,
+                width: 390.0,
+                height: 44.0,
+            },
         ]
     }
 
@@ -576,7 +631,7 @@ mod tests {
         assert_eq!(decode(&b), Err(DecodeError::Truncated));
         // Found by fuzzing: a Bool byte other than 0 or 1 wouldn't re-encode
         // to the same buffer.
-        let bad_bool = [b'K', 1, 2, 0, 0, 0, 0, 1, 0, 0, 0, b'x', 3, 9];
+        let bad_bool = [b'K', VERSION, 2, 0, 0, 0, 0, 1, 0, 0, 0, b'x', 3, 9];
         assert_eq!(decode(&bad_bool), Err(DecodeError::BadTag(9)));
         let mut t = Tree::default();
         t.apply_all(&sample()).unwrap();

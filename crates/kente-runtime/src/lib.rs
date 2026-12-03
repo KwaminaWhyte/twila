@@ -9,6 +9,7 @@
 //! virtual clock, so headless runs and tests are repeatable.
 
 pub mod headless;
+mod mock;
 mod persist;
 mod render;
 pub mod testing;
@@ -203,23 +204,7 @@ impl Runtime {
         }
         let first = match at {
             Some(v) => Some(v),
-            None => match app_ui.and_then(|a| program.ui(a).start) {
-                Some(start) => {
-                    let app = Value::Instance(self.app.expect("an app"));
-                    self.guard(|rt| rt.vm.clone().call_fn(start, vec![app], rt))
-                }
-                None if app_ui.is_none() => program
-                    .uis
-                    .iter()
-                    .position(|u| u.kind == UiKind::Screen)
-                    .map(|i| {
-                        Value::Ui(Rc::new(UiRef {
-                            ui: UiId(i as u32),
-                            args: Vec::new(),
-                        }))
-                    }),
-                None => None,
-            },
+            None => self.first_screen(),
         };
         if let Some(Value::Ui(r)) = first {
             let id = self.create(r.ui, r.args.clone(), None);
@@ -227,6 +212,30 @@ impl Runtime {
             self.appear(id);
         }
         self.end_event();
+    }
+
+    /// The screen an app starts on: its `start`, or with no `app`, the
+    /// first `screen`. None for an app that is its own view.
+    fn first_screen(&mut self) -> Option<Value> {
+        let vm = self.vm.clone();
+        let program = &vm.module.program;
+        match program.app.and_then(|a| program.ui(a).start) {
+            Some(start) => {
+                let app = Value::Instance(self.app?);
+                self.guard(|rt| rt.vm.clone().call_fn(start, vec![app], rt))
+            }
+            None if program.app.is_none() => program
+                .uis
+                .iter()
+                .position(|u| u.kind == UiKind::Screen)
+                .map(|i| {
+                    Value::Ui(Rc::new(UiRef {
+                        ui: UiId(i as u32),
+                        args: Vec::new(),
+                    }))
+                }),
+            None => None,
+        }
     }
 
     fn create(
@@ -443,13 +452,10 @@ impl Runtime {
             new.screens.push(id);
             restore(&mut new, id, saved);
         }
-        if new.screens.is_empty() && !screens.is_empty() {
-            // The screens changed too much: start over from the app.
-            let start = program.app.and_then(|a| program.ui(a).start);
-            if let (Some(start), Some(app)) = (start, new.app)
-                && let Some(Value::Ui(r)) =
-                    new.guard(|rt| rt.vm.clone().call_fn(start, vec![Value::Instance(app)], rt))
-            {
+        if new.screens.is_empty() {
+            // No screen carried over (the screens changed too much, or the
+            // old app was its own view): start where the app starts.
+            if let Some(Value::Ui(r)) = new.first_screen() {
                 let id = new.create(r.ui, r.args.clone(), None);
                 new.screens.push(id);
                 new.appear(id);
@@ -494,6 +500,11 @@ impl Runtime {
         }
         self.end_event();
         Ok(())
+    }
+
+    /// How many screens are on the navigation stack.
+    pub fn depth(&self) -> usize {
+        self.screens.len()
     }
 
     /// The platform's back gesture or button.

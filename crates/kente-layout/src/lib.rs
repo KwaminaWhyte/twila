@@ -84,6 +84,8 @@ struct Node {
     kind: String,
     props: BTreeMap<String, Prop>,
     t: taffy::NodeId,
+    /// The frame last given to the host.
+    sent: Option<[f32; 4]>,
 }
 
 pub struct Layout {
@@ -154,6 +156,7 @@ impl Layout {
                         kind: kind.clone(),
                         props,
                         t,
+                        sent: None,
                     },
                 );
             }
@@ -196,6 +199,7 @@ impl Layout {
                     let _ = self.taffy.insert_child_at_index(p, at, c);
                 }
             }
+            Op::Frame { .. } => {}
             Op::Root { id } => {
                 if let Some(t) = self.t(*id) {
                     let _ = self.taffy.set_children(self.viewport, &[t]);
@@ -292,6 +296,34 @@ impl Layout {
         );
     }
 
+    /// `Frame` ops (relative to the parent) for every node that moved or
+    /// resized since the last call, for hosts that place views themselves.
+    pub fn frame_ops(&mut self) -> Vec<Op> {
+        let mut ops = Vec::new();
+        for (id, n) in &mut self.nodes {
+            let Ok(l) = self.taffy.layout(n.t) else {
+                continue;
+            };
+            let f = [l.location.x, l.location.y, l.size.width, l.size.height];
+            if n.sent != Some(f) {
+                n.sent = Some(f);
+                ops.push(Op::Frame {
+                    id: *id,
+                    x: f[0],
+                    y: f[1],
+                    width: f[2],
+                    height: f[3],
+                });
+            }
+        }
+        // Parents first, so hosts see a stable order.
+        ops.sort_by_key(|op| match op {
+            Op::Frame { id, .. } => *id,
+            _ => 0,
+        });
+        ops
+    }
+
     /// Where `id` is on screen, as of the last [`Layout::compute`].
     pub fn frame(&self, id: NodeId) -> Option<Frame> {
         let mut t = self.t(id)?;
@@ -380,12 +412,13 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
         }
         "Checkbox" | "Toggle" => {
             let label = text(props, "label");
-            let control = if kind == "Toggle" { 51.0 } else { 22.0 };
+            // The platform control's own size (Android's checkbox is 32 dp).
+            let control = if kind == "Toggle" { 51.0 } else { 32.0 };
             let gap = if label.is_empty() { 0.0 } else { 8.0 };
             c(
                 label,
                 16.0,
-                (control + gap, if kind == "Toggle" { 31.0 } else { 22.0 }),
+                (control + gap, if kind == "Toggle" { 31.0 } else { 32.0 }),
             )
         }
         "Spinner" => c(text(props, "label"), 16.0, (28.0, 20.0)),
@@ -425,6 +458,11 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             s.min_size.width = length(80.0);
         }
         "Banner" => s.padding = pad(14.0, 12.0),
+        // Native screens draw a toolbar with the title above the content.
+        "Screen" => {
+            let tall = props.contains_key("subtitle");
+            s.padding.top = length(if tall { 72.0 } else { 56.0 });
+        }
         "Spinner" => s.padding = pad(16.0, 16.0),
         _ => {}
     }

@@ -101,10 +101,10 @@
 **Goal:** prove "truly native, fast on cheap phones" for real.
 
 - [ ] Android host library: `KenteActivity`, `ViewRenderer`, single JNI call per frame
-- [ ] Native text measurement + cache
+- [x] Native text measurement + cache
 - [ ] View mappings: Text, Button, TextField, Image, Column/Row/Stack, Scroll, Toggle, Checkbox, Screen (toolbar)
 - [ ] `List` via `RecyclerView` with synchronous cell binding
-- [ ] Dev mode on device: VM in a dev host app, `adb reverse`, hot reload
+- [x] Dev mode on device: VM in a dev host app, `adb reverse`, hot reload
 - [ ] **Release backend:** `kente-codegen-rust` → `cargo-ndk` → generated Gradle project → APK/AAB with R8
 - [ ] `kente build android` + size report
 - [ ] arm64 + armv7 builds

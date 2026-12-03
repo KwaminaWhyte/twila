@@ -164,3 +164,26 @@ fn buttons_and_fields_have_room_to_tap() {
     assert_eq!(button.x + button.width, 390.0 - 16.0);
     assert_eq!(field.x + field.width + 8.0, button.x);
 }
+
+#[test]
+fn frame_ops_only_for_what_moved() {
+    let mut l = Layout::default();
+    l.apply(&screen());
+    l.compute(&mut Approx);
+    let first = l.frame_ops();
+    assert_eq!(first.len(), 6, "every node once: {first:#?}");
+    assert!(l.frame_ops().is_empty());
+
+    // Longer price text: the price and the spacer change, nothing else.
+    l.apply(&[set(6, "value", Prop::Str("GHS 5,000.00".into()))]);
+    l.compute(&mut Approx);
+    let ids: Vec<u32> = l
+        .frame_ops()
+        .iter()
+        .map(|op| match op {
+            Op::Frame { id, .. } => *id,
+            _ => 0,
+        })
+        .collect();
+    assert_eq!(ids, vec![5, 6]);
+}

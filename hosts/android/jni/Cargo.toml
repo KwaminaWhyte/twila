@@ -1,0 +1,23 @@
+[package]
+name = "kente-android"
+description = "JNI glue between the Kente runtime and the Android host library."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# docs/03 §8: `jni` is how the Android host calls Rust and Rust measures text.
+jni = "0.21.1"
+kente-types.workspace = true
+kente-mir.workspace = true
+kente-vm = { path = "../../../crates/kente-vm" }
+kente-runtime = { path = "../../../crates/kente-runtime" }
+kente-layout = { path = "../../../crates/kente-layout" }
+kente-ui-proto = { path = "../../../crates/kente-ui-proto" }
+
+[lints]
+workspace = true

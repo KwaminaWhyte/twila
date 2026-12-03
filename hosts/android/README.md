@@ -1,0 +1,19 @@
+# Android host
+
+- `jni/`: the Rust side (`kente-android`), a `cdylib` with the runtime, layout and (in dev builds) the compiler.
+- `kente/`: the Kotlin library: `KenteActivity`, `ViewRenderer`, `KenteBox`, `TextMeasurer`.
+- `devhost/`: the dev host app. It runs the VM on the phone and takes code from `kente dev --android`.
+
+## Build the dev host
+
+```
+export ANDROID_NDK_HOME=$HOME/Library/Android/sdk/ndk/27.1.12297006
+cargo ndk -t arm64-v8a -t armeabi-v7a -P 24 -o hosts/android/devhost/src/main/jniLibs build -p kente-android --release
+cd hosts/android && ./gradlew :devhost:installDebug
+```
+
+Then `kente dev --android app.kn` with a phone or emulator connected: it runs `adb reverse tcp:7700 tcp:7700` and starts the dev host. Saves show on the device with state kept; `<app>.mocks.json` beside the app answers HTTP requests.
+
+## How a frame works
+
+One JNI call per event or frame (`KenteNative.tap`, `tick`, ...): Rust runs the handler, re-renders, lays out with taffy and returns the mount ops, `Frame`s included, in a direct `ByteBuffer`. Rust calls `TextMeasurer.measure` (`StaticLayout`) only for text it hasn't measured before.

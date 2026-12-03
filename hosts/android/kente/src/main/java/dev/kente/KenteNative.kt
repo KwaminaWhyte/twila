@@ -1,0 +1,33 @@
+package dev.kente
+
+import java.nio.ByteBuffer
+
+/**
+ * The Rust runtime (`hosts/android/jni`). Each call runs one event or frame
+ * and returns the mount ops to apply, or null when nothing changed. The
+ * buffer is only valid until the next call: apply it first.
+ */
+object KenteNative {
+    init {
+        System.loadLibrary("kente_android")
+    }
+
+    /** Build `source` (dev mode) and launch it on a [width] x [height] dp screen. */
+    external fun start(source: String, mocks: String, width: Float, height: Float): ByteBuffer?
+    /** New code, same state. */
+    external fun reload(source: String): ByteBuffer?
+    external fun tap(node: Int): ByteBuffer?
+    external fun changeText(node: Int, text: String): ByteBuffer?
+    external fun changeBool(node: Int, on: Boolean): ByteBuffer?
+    external fun changeNumber(node: Int, value: Double): ByteBuffer?
+    /** Null when there's no screen to go back to. */
+    external fun back(): ByteBuffer?
+    /** Time passed, in seconds; null when nothing is waiting. */
+    external fun tick(seconds: Double): ByteBuffer?
+    external fun resize(width: Float, height: Float): ByteBuffer?
+    external fun busy(): Boolean
+    /** Runtime log lines since the last call. */
+    external fun logs(): String?
+    /** A build error or crash to show. */
+    external fun error(): String?
+}

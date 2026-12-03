@@ -1,0 +1,41 @@
+package dev.kente
+
+import android.content.res.Resources
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import kotlin.math.ceil
+
+/**
+ * Measures text the way [android.widget.TextView] draws it (ADR-008).
+ * Rust calls [measure] only for text it hasn't measured before.
+ */
+object TextMeasurer {
+    private val density = Resources.getSystem().displayMetrics.density
+    private val scaled = Resources.getSystem().displayMetrics.scaledDensity
+    private val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
+
+    /** Size in dp, packed: width's float bits high, height's low. */
+    @JvmStatic
+    fun measure(text: String, font: Float, maxWidth: Float): Long {
+        paint.textSize = font * scaled
+        paint.typeface = if (font >= 18f) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        val limit = if (maxWidth > 0f) (maxWidth * density).toInt() else Int.MAX_VALUE / 2
+        val natural = ceil(Layout.getDesiredWidth(text, paint)).toInt()
+        val width = maxOf(1, minOf(natural, limit))
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+            .setIncludePad(true)
+            .build()
+        var widest = 0f
+        for (i in 0 until layout.lineCount) widest = maxOf(widest, layout.getLineWidth(i))
+        // One spare pixel: TextView wraps text that is a fraction too wide.
+        val w = (ceil(widest) + 1f) / density
+        val h = layout.height / density
+        return (java.lang.Float.floatToRawIntBits(w).toLong() shl 32) or
+            (java.lang.Float.floatToRawIntBits(h).toLong() and 0xffffffffL)
+    }
+
+    /** The typeface [measure] assumed for this size, for views to match. */
+    fun typeface(font: Float): Typeface = if (font >= 18f) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+}

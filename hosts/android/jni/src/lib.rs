@@ -1,0 +1,319 @@
+//! The Android host's way into the runtime.
+//!
+//! Kotlin's `dev.kente.KenteNative` makes one call per event or frame
+//! (`tap`, `changeText`, `tick`, ...). Each runs the handler, re-renders,
+//! lays out (asking `dev.kente.TextMeasurer` only about text it hasn't
+//! measured before) and gives back the mount ops, `Frame`s included, as a
+//! direct `ByteBuffer` over Rust's own buffer: no copy, valid until the
+//! next call. Everything runs on the main thread (ADR-006).
+
+#![allow(unsafe_code)]
+
+use std::cell::RefCell;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+use jni::JNIEnv;
+use jni::objects::{JClass, JString, JValue};
+use jni::sys::{jboolean, jdouble, jfloat, jint, jobject};
+use kente_layout::Measure;
+
+use kente_ui_proto::Prop;
+use kente_vm::bytecode::Module;
+
+mod app;
+pub use app::App;
+
+thread_local! {
+    static APP: RefCell<Option<App>> = const { RefCell::new(None) };
+    /// The last ops given to Kotlin; Kotlin reads them before calling again.
+    static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    /// A build error or crash for Kotlin to show.
+    static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// Measures with Android's `StaticLayout`, through `TextMeasurer.measure`.
+struct Jni<'a, 'l> {
+    env: &'a mut JNIEnv<'l>,
+}
+
+impl Measure for Jni<'_, '_> {
+    fn text(&mut self, text: &str, font: f32, max_width: Option<f32>) -> (f32, f32) {
+        let r = (|| {
+            let s = self.env.new_string(text).ok()?;
+            let packed = self
+                .env
+                .call_static_method(
+                    "dev/kente/TextMeasurer",
+                    "measure",
+                    "(Ljava/lang/String;FF)J",
+                    &[
+                        JValue::Object(&s),
+                        JValue::Float(font),
+                        JValue::Float(max_width.unwrap_or(-1.0)),
+                    ],
+                )
+                .ok()?
+                .j()
+                .ok()?;
+            let _ = self.env.delete_local_ref(s);
+            // Two f32s: width in the high half, height in the low.
+            let w = f32::from_bits((packed >> 32) as u32);
+            let h = f32::from_bits(packed as u32);
+            Some((w, h))
+        })();
+        match r {
+            Some(size) => size,
+            None => {
+                // A Java exception: clear it and fall back to an estimate.
+                let _ = self.env.exception_clear();
+                kente_layout::Approx.text(text, font, max_width)
+            }
+        }
+    }
+}
+
+/// Run `f` on the app, lay out, and give Kotlin the ops.
+fn frame(env: &mut JNIEnv, f: impl FnOnce(&mut App)) -> jobject {
+    let r = catch_unwind(AssertUnwindSafe(|| {
+        APP.with_borrow_mut(|app| {
+            let app = app.as_mut()?;
+            f(app);
+            Some(app.flush(&mut Jni { env }))
+        })
+    }));
+    let bytes = match r {
+        Ok(Some(b)) => b,
+        Ok(None) => return std::ptr::null_mut(),
+        Err(p) => {
+            let msg = p
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
+                .unwrap_or_else(|| "the runtime stopped".into());
+            ERROR.set(Some(format!("Kente runtime bug: {msg}")));
+            return std::ptr::null_mut();
+        }
+    };
+    give(env, bytes)
+}
+
+fn give(env: &mut JNIEnv, bytes: Vec<u8>) -> jobject {
+    OUT.with_borrow_mut(|out| {
+        *out = bytes;
+        // SAFETY: the buffer points into OUT, which isn't touched until the
+        // next call into this library; Kotlin reads the ops before making
+        // one, on the same (main) thread.
+        match unsafe { env.new_direct_byte_buffer(out.as_mut_ptr(), out.len()) } {
+            Ok(b) => b.into_raw(),
+            Err(_) => std::ptr::null_mut(),
+        }
+    })
+}
+
+fn string(env: &mut JNIEnv, s: &JString) -> String {
+    env.get_string(s).map(Into::into).unwrap_or_default()
+}
+
+/// Check and compile a dev build on the device.
+fn compile(source: &str) -> Result<Module, String> {
+    let checked = kente_types::check_single(source);
+    let mut errors = String::new();
+    for (id, file) in checked.user_files() {
+        for d in checked.diagnostics(id) {
+            let line = file.text[..d.span.start as usize].matches('\n').count() + 1;
+            errors.push_str(&format!("{}:{line}: {}\n", d.code, d.message));
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    Ok(kente_vm::bytecode::compile(kente_mir::lower(&checked)))
+}
+
+// ------------------------------------------------------------ entry points
+
+/// `start(source, mocksJson, width, height)`: build and launch, answering
+/// HTTP requests from the mocks (dev builds have no network yet). Null if it doesn't
+/// build; `error()` says why.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    source: JString<'l>,
+    mocks: JString<'l>,
+    width: jfloat,
+    height: jfloat,
+) -> jobject {
+    let source = string(&mut env, &source);
+    let mocks = string(&mut env, &mocks);
+    match compile(&source) {
+        Ok(module) => {
+            ERROR.set(None);
+            let mut app = App::new(module, width, height);
+            for m in kente_runtime::Mock::parse_list(&mocks).unwrap_or_default() {
+                app.rt.add_mock(m);
+            }
+            app.launch();
+            APP.set(Some(app));
+            frame(&mut env, |_| {})
+        }
+        Err(e) => {
+            ERROR.set(Some(e));
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// `reload(source)`: swap in new code, keeping state.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_reload<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    source: JString<'l>,
+) -> jobject {
+    let source = string(&mut env, &source);
+    match compile(&source) {
+        Ok(module) => {
+            ERROR.set(None);
+            frame(&mut env, |app| app.reload(module))
+        }
+        Err(e) => {
+            ERROR.set(Some(e));
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_tap<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    node: jint,
+) -> jobject {
+    frame(&mut env, |app| app.event(|rt| rt.tap(node as u32)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_changeText<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    node: jint,
+    text: JString<'l>,
+) -> jobject {
+    let text = string(&mut env, &text);
+    frame(&mut env, |app| {
+        app.event(|rt| rt.change(node as u32, Prop::Str(text)))
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_changeBool<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    node: jint,
+    on: jboolean,
+) -> jobject {
+    frame(&mut env, |app| {
+        app.event(|rt| rt.change(node as u32, Prop::Bool(on != 0)))
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_changeNumber<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    node: jint,
+    value: jdouble,
+) -> jobject {
+    frame(&mut env, |app| {
+        app.event(|rt| rt.change(node as u32, Prop::Num(value)))
+    })
+}
+
+/// `back()`: null when there's nothing to go back to, so Android leaves.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_back<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    let can = APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.depth() > 1));
+    if !can {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| app.rt.back())
+}
+
+/// `tick(seconds)`: time passed; finishes waits and timers. Null when
+/// nothing changed.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_tick<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    seconds: jdouble,
+) -> jobject {
+    let busy = APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.busy()));
+    if !busy {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| app.rt.advance(seconds))
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_resize<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    width: jfloat,
+    height: jfloat,
+) -> jobject {
+    frame(&mut env, |app| app.layout.resize(width, height))
+}
+
+/// Whether async work or timers are pending, so Kotlin keeps ticking.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_busy<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jboolean {
+    APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.busy())) as jboolean
+}
+
+/// The build error or crash to show, if any.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_error<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    let msg = ERROR.with_borrow(|e| e.clone()).or_else(|| {
+        APP.with_borrow(|a| {
+            a.as_ref()
+                .and_then(|a| a.rt.crash.as_ref().map(|c| c.to_string()))
+        })
+    });
+    match msg {
+        Some(m) => env
+            .new_string(m)
+            .map(|s| s.into_raw())
+            .unwrap_or(std::ptr::null_mut()),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Runtime log lines since the last call (requests, failed events,
+/// reloads), one per line; null when there are none.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_logs<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    let lines = APP.with_borrow_mut(|a| {
+        a.as_mut()
+            .map(|a| std::mem::take(&mut a.rt.log))
+            .unwrap_or_default()
+    });
+    if lines.is_empty() {
+        return std::ptr::null_mut();
+    }
+    env.new_string(lines.join("\n"))
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}

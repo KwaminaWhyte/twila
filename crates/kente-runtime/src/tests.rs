@@ -202,3 +202,20 @@ fn examples_ui_tests_pass() {
     }
     assert_eq!(ran, 3);
 }
+
+#[test]
+fn reload_into_a_different_app_starts_it() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let build = |name: &str| {
+        let c = kente_types::check_files(&[dir.join(name)]);
+        kente_vm::bytecode::compile(kente_mir::lower(&c))
+    };
+    let mut h = Headless::new(
+        build("todos.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.reload(build("checkout.kn"));
+    assert!(h.sees("Kente stole"), "{}", h.dump());
+}

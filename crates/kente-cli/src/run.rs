@@ -1,7 +1,7 @@
 //! `kente run --headless`, `kente dev --web` and `kente drive`.
 
 use std::net::TcpListener;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{ExitCode, Stdio};
 use std::time::{Duration, Instant};
 
@@ -11,10 +11,21 @@ use kente_runtime::{MemoryStorage, Mock};
 use crate::build::{build, mocks};
 use crate::session::{Session, request};
 
-/// The app file and `--mocks file.json` from the arguments.
+/// The app file from the arguments, and its mocks: `--mocks file.json`,
+/// else `<app>.mocks.json` beside it.
 fn app_args(cmd: &str, args: &[&str], extra: &[&str]) -> Result<(PathBuf, Vec<Mock>), String> {
+    let (file, ms, _) = app_args_json(cmd, args, extra)?;
+    Ok((file, ms))
+}
+
+/// [`app_args`], with the mocks' JSON text for device hosts.
+fn app_args_json(
+    cmd: &str,
+    args: &[&str],
+    extra: &[&str],
+) -> Result<(PathBuf, Vec<Mock>, String), String> {
     let mut file = None;
-    let mut ms = Vec::new();
+    let mut mock_file = None;
     let mut i = 0;
     while i < args.len() {
         match args[i] {
@@ -22,7 +33,7 @@ fn app_args(cmd: &str, args: &[&str], extra: &[&str]) -> Result<(PathBuf, Vec<Mo
                 let f = args
                     .get(i + 1)
                     .ok_or("`--mocks` needs a file: `--mocks mocks.json`")?;
-                ms = mocks(Path::new(f))?;
+                mock_file = Some(PathBuf::from(f));
                 i += 1;
             }
             a if extra.contains(&a) => {}
@@ -43,7 +54,13 @@ fn app_args(cmd: &str, args: &[&str], extra: &[&str]) -> Result<(PathBuf, Vec<Mo
     if !file.exists() {
         return Err(format!("`{}` doesn't exist", file.display()));
     }
-    Ok((file, ms))
+    let beside = file.with_extension("mocks.json");
+    let mock_file = mock_file.or(beside.exists().then_some(beside));
+    let (ms, text) = match mock_file {
+        Some(f) => (mocks(&f)?, std::fs::read_to_string(&f).unwrap_or_default()),
+        None => (Vec::new(), "[]".to_string()),
+    };
+    Ok((file, ms, text))
 }
 
 fn fail(msg: &str) -> ExitCode {
@@ -95,12 +112,13 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
 
 /// `kente dev --web app.kn`: a browser preview that reloads on save.
 pub fn dev(args: &[&str]) -> ExitCode {
-    if !args.contains(&"--web") {
+    let android = args.contains(&"--android");
+    if !args.contains(&"--web") && !android {
         return fail(
-            "`kente dev` needs `--web` until the device hosts land (Phase 3); try `kente dev --web app.kn`",
+            "`kente dev` needs a target: `kente dev --web app.kn` (browser) or `kente dev --android app.kn` (phone or emulator)",
         );
     }
-    let (file, ms) = match app_args("dev", args, &["--web"]) {
+    let (file, ms, ms_json) = match app_args_json("dev", args, &["--web", "--android"]) {
         Ok(v) => v,
         Err(e) => return fail(&e),
     };
@@ -108,7 +126,7 @@ pub fn dev(args: &[&str]) -> ExitCode {
         Ok(p) => p.unwrap_or(7700),
         Err(e) => return fail(&e),
     };
-    let mut s = match Session::start(file.clone(), ms) {
+    let mut s = match Session::start(file.clone(), ms, ms_json) {
         Ok(s) => s,
         Err(e) => {
             eprint!("{e}");
@@ -120,6 +138,15 @@ pub fn dev(args: &[&str]) -> ExitCode {
         return fail(&format!("ports {port}-{} are all busy", port + 19));
     };
     let port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
+    if android {
+        if let Err(e) = android_dev(port) {
+            return fail(&e);
+        }
+        println!(
+            "Running {} on the device: edits show on save, state kept.",
+            file.display()
+        );
+    }
     // `kente drive` commands go to this session too, so an agent can
     // drive what the browser shows.
     let _ = std::fs::create_dir_all(".kente");
@@ -129,6 +156,43 @@ pub fn dev(args: &[&str]) -> ExitCode {
     s.serve(listener, true);
     let _ = std::fs::remove_file(session_file());
     ExitCode::SUCCESS
+}
+
+/// Point the device's dev host at this session and start it.
+fn android_dev(port: u16) -> Result<(), String> {
+    if port != 7700 {
+        return Err(format!(
+            "the Android dev host connects to port 7700, which is busy (got {port}); stop the other `kente dev`"
+        ));
+    }
+    let adb = |args: &[&str]| {
+        std::process::Command::new("adb")
+            .args(args)
+            .output()
+            .map_err(|_| "`adb` isn't installed or on PATH: install Android platform-tools (`kente doctor` checks)".to_string())
+    };
+    let devices = adb(&["devices"])?;
+    let list = String::from_utf8_lossy(&devices.stdout);
+    if !list.lines().skip(1).any(|l| l.ends_with("\tdevice")) {
+        return Err("no Android device or emulator is connected (`adb devices` lists none)".into());
+    }
+    adb(&["reverse", "tcp:7700", "tcp:7700"])?;
+    let out = adb(&[
+        "shell",
+        "am",
+        "start",
+        "-S",
+        "-n",
+        "dev.kente.devhost/.DevActivity",
+    ])?;
+    let text =
+        String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
+    if text.contains("Error") {
+        return Err(
+            "the Kente dev host isn't installed on the device: build and install it from hosts/android (see its README)".into(),
+        );
+    }
+    Ok(())
 }
 
 fn port_arg(args: &[&str]) -> Result<Option<u16>, String> {
@@ -149,11 +213,11 @@ fn session_file() -> PathBuf {
 
 /// The background half of `kente drive launch`.
 fn serve_drive(args: &[&str]) -> ExitCode {
-    let (file, ms) = match app_args("run", args, &["--headless", "--serve"]) {
+    let (file, ms, ms_json) = match app_args_json("run", args, &["--headless", "--serve"]) {
         Ok(v) => v,
         Err(e) => return fail(&e),
     };
-    let Ok(mut s) = Session::start(file, ms) else {
+    let Ok(mut s) = Session::start(file, ms, ms_json) else {
         return ExitCode::FAILURE;
     };
     let Ok(listener) = TcpListener::bind(("127.0.0.1", 0)) else {
