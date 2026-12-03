@@ -1,0 +1,14 @@
+screen Photos {
+  state count = 0
+  state total = 0
+
+  on appear {
+    total = await background {
+      count * 2
+    }
+  }
+
+  view {
+    Text("{total}")
+  }
+}

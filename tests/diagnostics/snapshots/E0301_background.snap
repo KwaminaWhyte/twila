@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0301]: `background { }` takes time, so it needs `await`
+
+   ┌─ E0301_background.kn:3:15
+   │
+ 3 │     let sum = background {
+   │               ^^^^^^^^^^^^ this is `async`
+   │
+help: add `await`
+   │
+ 3 │     let sum = await background {
+   │
+   = more: kente explain E0301

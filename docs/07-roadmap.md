@@ -47,7 +47,7 @@
 - [x] AST/HIR lowering; name resolution; module graph
 - [x] Type checker: inference, generics, optionals, enums, exhaustive `match`, `!` errors, `async`
 - [x] View checking: known views, argument names and types, bindings, E0411
-- [ ] Thread-safety check for `background {}`
+- [x] Thread-safety check for `background {}`
 - [x] `kente-diagnostics`: human renderer + JSON + fix-its
 - [ ] `kente fmt` (idempotent, no options)
 - [ ] Salsa-based incremental driver

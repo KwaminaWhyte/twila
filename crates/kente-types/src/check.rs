@@ -87,6 +87,12 @@ struct Pending {
     catch: bool,
 }
 
+/// Why something used inside `background { }` can't go there.
+enum Capture {
+    State(&'static str),
+    NotValue(Ty),
+}
+
 pub(crate) struct Std {
     pub file: FileId,
     pub types: HashMap<String, Def>,
@@ -1128,6 +1134,7 @@ impl<'p> Checker<'p> {
                 | Expr::Await(_)
                 | Expr::Catch { .. }
                 | Expr::Field { .. }
+                | Expr::Background(_)
         ) {
             // `try`, `await` and `catch` apply to the call right after them.
             self.pending = Pending::default();
@@ -1417,7 +1424,7 @@ impl<'p> Checker<'p> {
                 self.named(self.std.point)
             }
             Expr::Binding(place) => self.binding(*place),
-            Expr::Background(body) => self.expr(*body, exp),
+            Expr::Background(body) => self.background(e, *body, exp),
             Expr::Fail(args) => {
                 let s = self.string();
                 if let Some(a) = args.first() {
@@ -2444,6 +2451,308 @@ impl<'p> Checker<'p> {
     }
 
     // -------------------------------------------------------------- blocks
+
+    // -------------------------------------------------------------- threads
+
+    /// `await background { ... }`: runs on a worker thread, so only values
+    /// may go in or come out (docs/02 §8, E05xx).
+    fn background(&mut self, e: ExprId, body: ExprId, exp: Option<&Ty>) -> Ty {
+        let span = self.span(e);
+        let awaited = self.pending.await_.take();
+        self.pending = Pending::default();
+        let outer = self.ctx.body.clone();
+        let keyword = Span::new(span.start, span.start + "background".len() as u32);
+        match awaited {
+            None => self.missing_await(span, "`background { }`", &outer),
+            Some(_) if !outer.can_await => self.await_outside(span, &outer),
+            Some(_) => {}
+        }
+        let ret = exp.cloned().unwrap_or_else(|| self.t.fresh());
+        let mut ctx = self.ctx.clone();
+        ctx.body = Body {
+            kind: BodyKind::Closure,
+            ret: ret.clone(),
+            err: None,
+            can_await: false,
+            what: "the `background` block".into(),
+            fn_span: None,
+        };
+        let t = self.with_ctx(ctx, |this| {
+            let t = this.expr(body, Some(&ret));
+            this.missing_result(body, &t, &ret);
+            t
+        });
+        let t = match exp {
+            Some(x) => x.clone(),
+            None => {
+                self.t.unify(&ret, &t);
+                self.t.resolve(&ret)
+            }
+        };
+        if !self.sendable(&t) {
+            let what = self.describe(&t);
+            self.report(
+                Diagnostic::error("E0502", format!("`background` must give back a value, not {what}"), keyword)
+                    .with_label("its result goes back to the main thread")
+                    .with_note("give back plain data (numbers, text, a `type` or an `enum`) and build the rest after `await`"),
+            );
+        }
+        self.captures(e, body);
+        t
+    }
+
+    /// Can a value of type `t` cross to another thread? Values can; entities,
+    /// bindings, views and functions (which might use screen state) can't.
+    fn sendable(&self, t: &Ty) -> bool {
+        match self.t.shallow(t) {
+            Ty::Named(d, args) => {
+                d != self.std.view
+                    && d != self.std.binding
+                    && d != self.std.input
+                    && !self.is_entity(&Ty::Named(d, Vec::new()))
+                    && args.iter().all(|a| self.sendable(a))
+            }
+            Ty::Optional(inner) => self.sendable(&inner),
+            Ty::Fn(_) => false,
+            _ => true,
+        }
+    }
+
+    /// Report everything from outside `body` that it uses but can't take
+    /// to another thread: screen state (E0501) and non-values (E0503).
+    fn captures(&mut self, bg: ExprId, body: ExprId) {
+        let file = self.ctx.file;
+        let m = self.m(file);
+        // Every expression inside, and the locals declared inside.
+        let mut all = Vec::new();
+        let mut stack = vec![body];
+        let mut inside: HashSet<LocalId> = HashSet::new();
+        while let Some(x) = stack.pop() {
+            all.push(x);
+            inside.extend(m.expr(x).declares(m));
+            stack.extend(m.expr(x).children());
+        }
+        all.sort_by_key(|x| self.span(*x).start);
+
+        // name -> (first use, every use span, kind)
+        let mut seen: Vec<String> = Vec::new();
+        for x in &all {
+            let (name, uses_span, problem) = match m.expr(*x) {
+                Expr::Name { name, res } => {
+                    let p = match res {
+                        Res::Local(l) if !inside.contains(l) => {
+                            let t = self.locals.get(&(file, *l)).cloned().unwrap_or(Ty::Error);
+                            if self.is(&t, self.std.binding) {
+                                Some(Capture::State("is bound to screen state"))
+                            } else if !self.sendable(&t) {
+                                Some(Capture::NotValue(t))
+                            } else {
+                                None
+                            }
+                        }
+                        Res::UiMember(f, i, r) => self.ui_capture(Def { file: *f, item: *i }, r),
+                        Res::AdtMember(f, i, _) => {
+                            let d = Def { file: *f, item: *i };
+                            self.is_entity(&Ty::Named(d, Vec::new()))
+                                .then(|| Capture::NotValue(Ty::Named(d, Vec::new())))
+                        }
+                        _ => None,
+                    };
+                    (name.text.clone(), name.span, p)
+                }
+                Expr::SelfRef => {
+                    let p = self
+                        .ctx
+                        .adt
+                        .filter(|d| self.is_entity(&Ty::Named(*d, Vec::new())))
+                        .map(|d| Capture::NotValue(Ty::Named(d, Vec::new())));
+                    ("self".to_string(), self.span(*x), p)
+                }
+                Expr::Field { base, name, .. } if matches!(m.expr(*base), Expr::AppRef) => (
+                    format!("app.{}", name.text),
+                    self.span(*x),
+                    Some(Capture::State("is app state")),
+                ),
+                _ => continue,
+            };
+            let Some(problem) = problem else { continue };
+            if seen.contains(&name) {
+                continue;
+            }
+            seen.push(name.clone());
+            match problem {
+                Capture::State(why) => self.state_capture(bg, &all, &name, uses_span, why),
+                Capture::NotValue(t) => self.value_capture(bg, &all, &name, uses_span, &t),
+            }
+        }
+    }
+
+    fn ui_capture(&self, ui: Def, r: &MemberRef) -> Option<Capture> {
+        let ItemKind::Ui(u) = &self.item(ui).kind else {
+            return None;
+        };
+        match r {
+            MemberRef::Param(k) => {
+                let p = u.params.get(*k as usize)?;
+                p.bind.then_some(Capture::State("is bound to screen state"))
+            }
+            MemberRef::Member(k) => match &u.members.get(*k as usize)?.kind {
+                MemberKind::State { .. } => Some(Capture::State("is screen state")),
+                MemberKind::Derived { .. } => {
+                    Some(Capture::State("is worked out from screen state"))
+                }
+                MemberKind::Fn(_) => Some(Capture::State(
+                    "is a function of the screen, so it can use its state",
+                )),
+                _ => None,
+            },
+        }
+    }
+
+    /// Where a copy made before the `background` statement goes: the start of
+    /// its line, after the indentation.
+    fn line_start(&self, at: u32) -> (u32, String) {
+        let src = &self.p.files[self.ctx.file.index()].text;
+        let ls = src[..at as usize].rfind('\n').map(|i| i + 1).unwrap_or(0);
+        let indent: String = src[ls..].chars().take_while(|c| *c == ' ').collect();
+        ((ls + indent.len()) as u32, indent)
+    }
+
+    /// E0501: screen or app state used on a worker thread.
+    fn state_capture(&mut self, bg: ExprId, all: &[ExprId], name: &str, at: Span, why: &str) {
+        let m = self.m(self.ctx.file);
+        let shown = name.strip_prefix("app.").unwrap_or(name);
+        let mut d = Diagnostic::error(
+            "E0501",
+            format!("`{name}` {why}, so a background thread can't use it"),
+            at,
+        )
+        .with_label("the screen could change it at the same time");
+        // Reads only: copy it into a `let` first.
+        let mut uses = Vec::new();
+        let mut written = false;
+        for x in all {
+            let this = match m.expr(*x) {
+                Expr::Name { name: n, .. } => n.text == name,
+                Expr::Field { base, name: n, .. } => {
+                    matches!(m.expr(*base), Expr::AppRef) && format!("app.{}", n.text) == name
+                }
+                _ => false,
+            };
+            if this {
+                uses.push(self.span(*x));
+            }
+            if let Expr::Assign { target, .. } = m.expr(*x)
+                && uses.contains(&self.span(*target))
+            {
+                written = true;
+            }
+            if let Expr::Binding(inner) = m.expr(*x)
+                && uses.contains(&self.span(*inner))
+            {
+                written = true;
+            }
+        }
+        if written {
+            d = d.with_note("change state after `await background { }` returns, using its result");
+        } else {
+            let copy = format!("{shown}Now");
+            let (at, indent) = self.line_start(self.span(bg).start);
+            let mut edits = vec![Edit {
+                span: Span::at(at),
+                insert: format!("let {copy} = {name}\n{indent}"),
+            }];
+            edits.extend(uses.iter().map(|u| Edit {
+                span: *u,
+                insert: copy.clone(),
+            }));
+            d = d.with_fix(Fix {
+                title: format!("copy `{name}` before the background work"),
+                confidence: Confidence::High,
+                edits,
+            });
+        }
+        self.report(d);
+    }
+
+    /// E0503: an entity, binding, view or function used on a worker thread.
+    fn value_capture(&mut self, bg: ExprId, all: &[ExprId], name: &str, at: Span, t: &Ty) {
+        let m = self.m(self.ctx.file);
+        let type_name = self.show(t);
+        let (title, label) = match self.t.shallow(t) {
+            Ty::Fn(_) => (
+                format!(
+                    "`{name}` is a function, and functions can't be sent to a background thread"
+                ),
+                "it might use screen state".to_string(),
+            ),
+            _ if self.is_entity(t) => (
+                format!("`{type_name}` can't be sent to a background thread"),
+                format!("`{name}` is an entity; other code could change it at the same time"),
+            ),
+            _ => (
+                format!("`{type_name}` can't be sent to a background thread"),
+                format!("`{name}` isn't plain data"),
+            ),
+        };
+        let mut d = Diagnostic::error("E0503", title, at).with_label(label);
+        // Every use is `name.field` of the same value field: copy that field.
+        let mut fields: Vec<(Span, String)> = Vec::new();
+        let mut other = false;
+        for x in all {
+            match m.expr(*x) {
+                Expr::Field { base, name: f, .. } if self.is_use_of(*base, name) => {
+                    fields.push((self.span(*x), f.text.clone()));
+                }
+                Expr::Name { name: n, .. } if n.text == name => {}
+                Expr::SelfRef if name == "self" => {}
+                _ => continue,
+            }
+            let span = self.span(*x);
+            if !matches!(m.expr(*x), Expr::Field { .. })
+                && !fields.iter().any(|(s, _)| s.start == span.start)
+            {
+                other = true;
+            }
+        }
+        let field_ty = fields.first().and_then(|(s, _)| {
+            all.iter()
+                .find(|x| self.span(**x) == *s)
+                .and_then(|x| self.expr_tys.get(&(self.ctx.file, *x)).cloned())
+        });
+        let one_field = !other
+            && !fields.is_empty()
+            && fields.iter().all(|(_, f)| *f == fields[0].1)
+            && field_ty.is_some_and(|t| self.sendable(&t));
+        if one_field {
+            let f = fields[0].1.clone();
+            let (at, indent) = self.line_start(self.span(bg).start);
+            let mut edits = vec![Edit {
+                span: Span::at(at),
+                insert: format!("let {f} = {name}.{f}\n{indent}"),
+            }];
+            edits.extend(fields.iter().map(|(s, _)| Edit {
+                span: *s,
+                insert: f.clone(),
+            }));
+            d = d.with_fix(Fix {
+                title: "copy the values you need first".into(),
+                confidence: Confidence::Medium,
+                edits,
+            });
+        } else {
+            d = d.with_note("copy the values you need into `let`s first, and use those inside");
+        }
+        self.report(d);
+    }
+
+    fn is_use_of(&self, e: ExprId, name: &str) -> bool {
+        match self.m(self.ctx.file).expr(e) {
+            Expr::Name { name: n, .. } => n.text == name,
+            Expr::SelfRef => name == "self",
+            _ => false,
+        }
+    }
 
     fn is_statement(&self, e: ExprId) -> bool {
         matches!(
@@ -3626,31 +3935,36 @@ impl<'p> Checker<'p> {
         if need_handle {
             self.unhandled(sig, span, need_await, &body);
         } else if need_await {
-            let text = self.snippet(span).to_string();
-            let mut fix = Fix::insert("add `await`", span.start, "await ");
-            if !body.can_await {
-                match self.sig_edit(&body, true, None) {
-                    Some(edit) => fix.edits.push(edit),
-                    None => {
-                        self.report(
-                            Diagnostic::error("E0301", format!("`{text}` takes time, so it needs `await`"), span)
-                                .with_label("this is `async`")
-                                .with_note(format!("{} can't wait; call it from a handler like `on appear` or a button", body.what)),
-                        );
-                        return;
-                    }
+            let text = format!("`{}`", self.snippet(span));
+            self.missing_await(span, &text, &body);
+        }
+    }
+
+    /// E0301: `what` takes time but isn't awaited.
+    fn missing_await(&mut self, span: Span, what: &str, body: &Body) {
+        let message = format!("{what} takes time, so it needs `await`");
+        let mut fix = Fix::insert("add `await`", span.start, "await ");
+        if !body.can_await {
+            match self.sig_edit(body, true, None) {
+                Some(edit) => fix.edits.push(edit),
+                None => {
+                    self.report(
+                        Diagnostic::error("E0301", message, span)
+                            .with_label("this is `async`")
+                            .with_note(format!(
+                                "{} can't wait; call it from a handler like `on appear` or a button",
+                                body.what
+                            )),
+                    );
+                    return;
                 }
             }
-            self.report(
-                Diagnostic::error(
-                    "E0301",
-                    format!("`{text}` takes time, so it needs `await`"),
-                    span,
-                )
+        }
+        self.report(
+            Diagnostic::error("E0301", message, span)
                 .with_label("this is `async`")
                 .with_fix(fix),
-            );
-        }
+        );
     }
 
     /// An edit to the current `fn`'s signature adding `async` and/or `! err`.

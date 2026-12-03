@@ -640,6 +640,62 @@ Right:
     }",
     },
     Entry {
+        code: "E0501",
+        title: "screen state can't be used on a background thread",
+        body: "\
+`background { }` runs on another thread while the screen keeps going. If it
+read `state`, the screen could change that state at the same moment. Copy
+what you need into a `let` first; the copy is yours alone.
+
+Wrong:
+
+    state count = 0
+    total = await background { count * 2 }
+
+Right:
+
+    let countNow = count
+    total = await background { countNow * 2 }
+
+To change state, use the result after `await`, back on the main thread.",
+    },
+    Entry {
+        code: "E0502",
+        title: "`background` must give back a value",
+        body: "\
+The result of `background { }` goes back to the main thread, so it has to
+be plain data: numbers, text, lists, a `type` or an `enum`. An `entity`, a
+view or a function could still be shared with the worker.
+
+Wrong:
+
+    let player = await background { Player() }
+
+Right:
+
+    let score = await background { bestScore(history) }
+    let player = Player(score: score)",
+    },
+    Entry {
+        code: "E0503",
+        title: "this can't be sent to a background thread",
+        body: "\
+Only values cross threads. An `entity` is shared: other code holds the
+same one and could change it while the worker reads it. Bindings, views and
+functions can reach screen state. Copy the values you need first.
+
+Wrong:
+
+    let doubled = await background { player.score * 2 }
+
+Right:
+
+    let score = player.score
+    let doubled = await background { score * 2 }
+
+This is how Kente makes data races impossible (docs/02 §8).",
+    },
+    Entry {
         code: "E0601",
         title: "there's no module with that name",
         body: "\

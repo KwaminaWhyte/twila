@@ -552,3 +552,96 @@ pub struct SubPat {
     /// `None` for `_`.
     pub local: Option<LocalId>,
 }
+
+impl Expr {
+    /// The expressions directly inside this one, in source order.
+    pub fn children(&self) -> Vec<ExprId> {
+        let args = |a: &[Arg]| a.iter().map(|a| a.value).collect::<Vec<_>>();
+        match self {
+            Expr::Missing
+            | Expr::Literal(_)
+            | Expr::Name { .. }
+            | Expr::SelfRef
+            | Expr::AppRef
+            | Expr::ImplicitMember(_)
+            | Expr::Break
+            | Expr::Continue
+            | Expr::Back(None) => Vec::new(),
+            Expr::Str(parts) => parts
+                .iter()
+                .filter_map(|p| match p {
+                    StrPart::Expr(e) => Some(*e),
+                    StrPart::Text(_) => None,
+                })
+                .collect(),
+            Expr::Field { base, .. } => vec![*base],
+            Expr::Call {
+                callee,
+                args: a,
+                trailing,
+                ..
+            } => {
+                let mut out = vec![*callee];
+                out.extend(args(a));
+                out.extend(*trailing);
+                out
+            }
+            Expr::Index { base, index } => vec![*base, *index],
+            Expr::Binary { lhs, rhs, .. } | Expr::Range { lhs, rhs, .. } => vec![*lhs, *rhs],
+            Expr::Unary { expr, .. } => vec![*expr],
+            Expr::Try(e)
+            | Expr::Await(e)
+            | Expr::Binding(e)
+            | Expr::Background(e)
+            | Expr::Draw(e) => vec![*e],
+            Expr::Catch { expr, handler, .. } => vec![*expr, *handler],
+            Expr::Closure { body, .. } => vec![*body],
+            Expr::Block(items) | Expr::List(items) => items.clone(),
+            Expr::If { cond, then, else_ } => {
+                let mut out = vec![match cond {
+                    Cond::Expr(e) => *e,
+                    Cond::Let { value, .. } => *value,
+                }];
+                out.push(*then);
+                out.extend(*else_);
+                out
+            }
+            Expr::Match { scrutinee, arms } => {
+                let mut out = vec![*scrutinee];
+                out.extend(arms.iter().map(|a| a.body));
+                out
+            }
+            Expr::Map(entries) => entries.iter().flat_map(|(k, v)| [*k, *v]).collect(),
+            Expr::Point(x, y) => vec![*x, *y],
+            Expr::Fail(a) => args(a),
+            Expr::Let { value, .. } => value.iter().copied().collect(),
+            Expr::Assign { target, value, .. } => vec![*target, *value],
+            Expr::For { iter, body, .. } => vec![*iter, *body],
+            Expr::While { cond, body } => vec![*cond, *body],
+            Expr::Return(e) => e.iter().copied().collect(),
+            Expr::Go(r) | Expr::Replace(r) | Expr::Back(Some(r)) => args(&r.args),
+        }
+    }
+
+    /// The locals this expression declares itself (not those of its children).
+    pub fn declares(&self, m: &Module) -> Vec<LocalId> {
+        match self {
+            Expr::Let { local, .. } | Expr::For { local, .. } => vec![*local],
+            Expr::Closure { params, .. } => params.clone(),
+            Expr::Catch { binding, .. } => binding.iter().copied().collect(),
+            Expr::If {
+                cond: Cond::Let { local, .. },
+                ..
+            } => vec![*local],
+            Expr::Match { arms, .. } => arms
+                .iter()
+                .flat_map(|a| &a.pats)
+                .flat_map(|p| match m.pat(*p) {
+                    Pat::Case { subs, .. } => subs.iter().filter_map(|s| s.local).collect(),
+                    _ => Vec::new(),
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+}

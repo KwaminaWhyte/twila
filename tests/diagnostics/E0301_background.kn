@@ -1,0 +1,11 @@
+screen Stats {
+  on appear {
+    let sum = background {
+      1 + 2
+    }
+  }
+
+  view {
+    Text("Ready")
+  }
+}

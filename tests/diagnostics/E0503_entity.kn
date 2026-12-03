@@ -1,0 +1,16 @@
+entity Player {
+  var score: Int = 0
+}
+
+screen Game {
+  on appear {
+    let player = Player()
+    let doubled = await background {
+      player.score * 2
+    }
+  }
+
+  view {
+    Text("Ready")
+  }
+}
