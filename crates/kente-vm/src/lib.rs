@@ -100,10 +100,11 @@ pub struct Fiber {
 }
 
 impl Vm {
-    pub fn new(module: Module) -> Vm {
+    pub fn new(module: impl Into<Rc<Module>>) -> Vm {
+        let module = module.into();
         let n = module.program.consts.len();
         Vm {
-            module: Rc::new(module),
+            module,
             consts: RefCell::new(vec![None; n]),
         }
     }

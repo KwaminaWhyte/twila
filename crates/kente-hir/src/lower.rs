@@ -552,7 +552,16 @@ impl<'a> Lowerer<'a> {
                 };
                 self.scopes.clear();
                 self.in_test = false;
-                ItemKind::Test(body)
+                let title = child(node, STRING)
+                    .map(|s| {
+                        s.children_with_tokens()
+                            .filter_map(|t| t.into_token())
+                            .filter(|t| t.kind() == STRING_TEXT)
+                            .map(|t| t.text().to_string())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                ItemKind::Test(body, title)
             }
             APP_DECL | SCREEN_DECL | COMPONENT_DECL | GAME_DECL => {
                 let id = ItemId(self.m.items.len() as u32);

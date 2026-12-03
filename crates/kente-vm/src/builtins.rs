@@ -214,7 +214,7 @@ impl Vm {
         o: &Rc<RefCell<Object>>,
         name: &str,
         a: &[Value],
-        _host: &mut dyn Host,
+        host: &mut dyn Host,
     ) -> Result<Value> {
         let kind = o.borrow().kind;
         match (kind, name) {
@@ -271,7 +271,15 @@ impl Vm {
                 }
                 Ok(Value::Unit)
             }
-            _ => Err(Crash::new(format!("a {kind} has no `{name}`"))),
+            _ => {
+                // An object the host made, like a test's `TestApp`.
+                let mut args = vec![Value::Object(o.clone())];
+                args.extend(a.iter().cloned());
+                match host.call(self, kind, name, &args) {
+                    Some(r) => r,
+                    None => Err(Crash::new(format!("a {kind} has no `{name}`"))),
+                }
+            }
         }
     }
 

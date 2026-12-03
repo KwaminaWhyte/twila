@@ -43,3 +43,12 @@ component TodoRow(bind todo: Todo) {
     }
   }
 }
+
+test "adding and finishing a task" {
+  let todos = launch(Todos())
+  todos.enter("Buy plantain", into: "What needs doing?")
+  todos.tap("Add")
+  todos.waitFor(text: "1 left")
+  todos.tap("Buy plantain")
+  todos.waitFor(text: "0 left")
+}

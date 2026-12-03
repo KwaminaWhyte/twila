@@ -117,7 +117,8 @@ pub enum ItemKind {
     Interface(Interface),
     Extern(Extern),
     Theme(Vec<ThemeToken>),
-    Test(ExprId),
+    /// `test "title" { ... }`: the body and the title.
+    Test(ExprId, String),
     Ui(Ui),
 }
 
@@ -136,7 +137,7 @@ impl ItemKind {
             ItemKind::Interface(_) => "an interface",
             ItemKind::Extern(_) => "an extern module",
             ItemKind::Theme(_) => "the theme",
-            ItemKind::Test(_) => "a test",
+            ItemKind::Test(..) => "a test",
             ItemKind::Ui(u) => match u.kind {
                 UiKind::App => "the app",
                 UiKind::Screen => "a screen",

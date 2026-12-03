@@ -737,7 +737,7 @@ impl<'p> Checker<'p> {
                 self.with_ctx(ctx, |this| this.check_fn(func, &name, item.span));
             }
             ItemKind::Adt(a) => self.with_ctx(ctx, |this| this.check_adt(d, a)),
-            ItemKind::Test(body) => {
+            ItemKind::Test(body, _) => {
                 let mut ctx = ctx;
                 ctx.body = Body {
                     kind: BodyKind::Test,

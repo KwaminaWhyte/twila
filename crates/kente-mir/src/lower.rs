@@ -197,8 +197,9 @@ impl<'c> Lower<'c> {
                 }
                 ItemKind::Adt(a) => self.adt(d, a, &name),
                 ItemKind::Ui(u) => self.ui(d, u, &name),
-                ItemKind::Test(body) => {
-                    let f = self.reserve(format!("test {name}"));
+                ItemKind::Test(body, title) => {
+                    let name = title.clone();
+                    let f = self.reserve(format!("test \"{name}\""));
                     let body = *body;
                     self.body(f, Vec::new(), true, false, |l| l.expr(body));
                     self.out.tests.push(TestDef { name, func: f });

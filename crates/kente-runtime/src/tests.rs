@@ -178,3 +178,27 @@ fn hot_reload_keeps_state() {
     h.sync();
     assert!(h.sees("Count: 0.5"), "{}", h.dump());
 }
+
+#[test]
+fn examples_ui_tests_pass() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let pay = crate::Mock {
+        method: "POST".into(),
+        url: "https://api.example.com/pay".into(),
+        status: 200,
+        body: r#"{"id": "r-123", "total": "GHS 295.00"}"#.into(),
+        delay: 1.5,
+    };
+    let mut ran = 0;
+    for name in ["counter", "todos", "checkout"] {
+        let c = kente_types::check_files(&[dir.join(format!("{name}.kn"))]);
+        let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        for r in
+            crate::testing::run_tests(std::rc::Rc::new(module), std::slice::from_ref(&pay), None)
+        {
+            assert!(r.failure.is_none(), "{name}: {}: {:?}", r.name, r.failure);
+            ran += 1;
+        }
+    }
+    assert_eq!(ran, 3);
+}

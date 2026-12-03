@@ -5,6 +5,8 @@
 use kente_ui_proto::{Node, NodeId, Prop, Tree};
 use kente_vm::bytecode::Module;
 
+use kente_vm::Value;
+
 use crate::{Mock, Runtime, Storage};
 
 pub struct Headless {
@@ -27,7 +29,11 @@ const SHOWN: &[&str] = &[
 ];
 
 impl Headless {
-    pub fn new(module: Module, storage: Box<dyn Storage>, mocks: Vec<Mock>) -> Headless {
+    pub fn new(
+        module: impl Into<std::rc::Rc<Module>>,
+        storage: Box<dyn Storage>,
+        mocks: Vec<Mock>,
+    ) -> Headless {
         let mut rt = Runtime::new(module, storage);
         for m in mocks {
             rt.add_mock(m);
@@ -40,7 +46,12 @@ impl Headless {
     }
 
     pub fn launch(&mut self) {
-        self.rt.launch(None);
+        self.launch_at(None);
+    }
+
+    /// Start at a screen (`Checkout(cart: [...])`) instead of the app's first.
+    pub fn launch_at(&mut self, at: Option<Value>) {
+        self.rt.launch(at);
         self.sync();
     }
 
@@ -154,11 +165,58 @@ impl Headless {
                 }
             }
         }
+        // Text that labels a control: the nearest group around it that
+        // holds exactly one control (a checkbox's title).
+        for exact in [true, false] {
+            if event != "change" {
+                break;
+            }
+            for id in &order {
+                let n = &self.tree.nodes[id];
+                if !Self::shows(n, query, exact) || self.rt.handler(*id, "tap").is_some() {
+                    continue;
+                }
+                let mut at = n.parent;
+                while let Some(a) = at {
+                    let mut found = Vec::new();
+                    self.handling(a, event, &mut found);
+                    match found.len() {
+                        0 => at = self.tree.nodes.get(&a).and_then(|n| n.parent),
+                        1 => return Ok(found[0]),
+                        _ => break,
+                    }
+                }
+            }
+        }
         let verb = if event == "tap" { "tap" } else { "type into" };
         Err(format!("nothing to {verb} shows \"{query}\""))
     }
 
+    /// Nodes under `id` that handle `event`.
+    fn handling(&self, id: NodeId, event: &str, out: &mut Vec<NodeId>) {
+        for c in self
+            .tree
+            .nodes
+            .get(&id)
+            .map(|n| &n.children[..])
+            .unwrap_or(&[])
+        {
+            if self.rt.handler(*c, event).is_some() {
+                out.push(*c);
+            }
+            self.handling(*c, event, out);
+        }
+    }
+
     pub fn tap(&mut self, query: &str) -> Result<(), String> {
+        if let Ok(id) = self.find(query, "tap") {
+            if self.tree.nodes[&id].props.get("enabled") == Some(&Prop::Bool(false)) {
+                return Err(format!("{} is disabled", self.describe(id)));
+            }
+            self.rt.tap(id)?;
+            self.sync();
+            return Ok(());
+        }
         // A checkbox or toggle: tapping flips it.
         if let Ok(id) = self.find(query, "change")
             && let Some(on) = self.tree.nodes[&id].props.values().find_map(|p| match p {

@@ -1,0 +1,188 @@
+//! `kente test`: runs each `test` block. `launch(...)` starts the app on
+//! the headless host and gives a `TestApp`; a test passes when it ends
+//! without crashing.
+
+use std::rc::Rc;
+use std::time::Instant;
+
+use kente_vm::bytecode::Module;
+use kente_vm::mir::{Nav, UiId};
+use kente_vm::{Crash, Host, InstanceId, Object, Outcome, Value, Vm};
+
+use crate::headless::Headless;
+use crate::{MemoryStorage, Mock};
+
+pub struct TestResult {
+    pub name: String,
+    /// Why it failed.
+    pub failure: Option<String>,
+    pub ms: u128,
+}
+
+/// Run every test in the program, each with fresh apps and storage.
+pub fn run_tests(module: Rc<Module>, mocks: &[Mock], only: Option<&str>) -> Vec<TestResult> {
+    let vm = Vm::new(module.clone());
+    let mut out = Vec::new();
+    for t in &module.program.tests {
+        if only.is_some_and(|f| !t.name.contains(f)) {
+            continue;
+        }
+        let start = Instant::now();
+        let mut host = TestHost {
+            module: module.clone(),
+            mocks: mocks.to_vec(),
+            apps: Vec::new(),
+        };
+        let failure = match vm.start_fn(t.func, Vec::new(), &mut host) {
+            Ok(Outcome::Done(Value::Err(e))) => Some(format!("it failed: {}", Value::Err(e))),
+            Ok(Outcome::Done(_)) => None,
+            Ok(Outcome::Waiting(..)) => {
+                Some("a test can't `await`; use `app.waitFor(text:)`".to_string())
+            }
+            Err(c) => Some(show_crash(&c)),
+        };
+        out.push(TestResult {
+            name: t.name.clone(),
+            failure,
+            ms: start.elapsed().as_millis(),
+        });
+    }
+    out
+}
+
+fn show_crash(c: &Crash) -> String {
+    let mut s = c.message.clone();
+    for f in c.trace.iter().take(5) {
+        s.push_str(&format!("\n    in {f}"));
+    }
+    s
+}
+
+struct TestHost {
+    module: Rc<Module>,
+    mocks: Vec<Mock>,
+    apps: Vec<Headless>,
+}
+
+impl TestHost {
+    fn app(&mut self, recv: &Value) -> kente_vm::Result<&mut Headless> {
+        let Value::Object(o) = recv else {
+            return Err(Crash::new("not a launched app"));
+        };
+        let i = o.borrow().get("app").and_then(Value::as_int).unwrap_or(-1);
+        self.apps
+            .get_mut(i as usize)
+            .ok_or_else(|| Crash::new("not a launched app"))
+    }
+
+    fn test_app(&mut self, name: &str, args: &[Value]) -> kente_vm::Result<Value> {
+        let text = |i: usize| match args.get(i) {
+            Some(Value::Str(s)) => s.to_string(),
+            Some(v) => v.to_string(),
+            None => String::new(),
+        };
+        let h = self.app(&args[0])?;
+        let crashed = |h: &Headless| -> kente_vm::Result<()> {
+            match &h.rt.crash {
+                Some(c) => Err(Crash::new(format!("the app crashed: {c}"))),
+                None => Ok(()),
+            }
+        };
+        match name {
+            "tap" => {
+                h.tap(&text(1)).map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "enter" => {
+                h.set(&text(2), kente_ui_proto::Prop::Str(text(1)))
+                    .map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "sees" => Ok(Value::Bool(h.sees(&text(1)))),
+            "waitFor" => {
+                let secs = args.get(2).and_then(Value::as_f64).unwrap_or(5.0);
+                let what = text(1);
+                if h.wait_for(&what, secs) {
+                    crashed(h)?;
+                    Ok(Value::Unit)
+                } else {
+                    crashed(h)?;
+                    Err(shown(h, format!("\"{what}\" didn't show within {secs} s")))
+                }
+            }
+            _ => Err(Crash::new(format!("a TestApp has no `{name}`"))),
+        }
+    }
+}
+
+/// A failure with the screen it happened on.
+fn shown(h: &Headless, msg: String) -> Crash {
+    let tree: String = h.dump().lines().map(|l| format!("\n      {l}")).collect();
+    Crash::new(format!("{msg}\n    the screen shows:{tree}"))
+}
+
+const NOT_HERE: &str = "a test can only reach the app through `launch(...)`";
+
+impl Host for TestHost {
+    fn member(&mut self, _: &Vm, _: InstanceId, _: u32) -> kente_vm::Result<Value> {
+        Err(Crash::new(NOT_HERE))
+    }
+    fn set_member(&mut self, _: &Vm, _: InstanceId, _: u32, _: Value) -> kente_vm::Result<()> {
+        Err(Crash::new(NOT_HERE))
+    }
+    fn ui_param(&mut self, _: InstanceId, _: u32) -> kente_vm::Result<Value> {
+        Err(Crash::new(NOT_HERE))
+    }
+    fn app(&mut self) -> kente_vm::Result<Value> {
+        Err(Crash::new(NOT_HERE))
+    }
+    fn nav(&mut self, _: Nav, _: Option<Value>) -> kente_vm::Result<()> {
+        Err(Crash::new(NOT_HERE))
+    }
+    fn back_to(&mut self, _: UiId) -> kente_vm::Result<()> {
+        Err(Crash::new(NOT_HERE))
+    }
+    fn draw(&mut self, _: Value) -> kente_vm::Result<()> {
+        Ok(())
+    }
+    fn global(&mut self, _: &str) -> Option<Value> {
+        None
+    }
+    fn call(
+        &mut self,
+        _: &Vm,
+        module: &str,
+        name: &str,
+        args: &[Value],
+    ) -> Option<kente_vm::Result<Value>> {
+        match (module, name) {
+            ("global", "launch") => {
+                let mut h = Headless::new(
+                    self.module.clone(),
+                    Box::new(MemoryStorage::default()),
+                    self.mocks.clone(),
+                );
+                let at = match args.first() {
+                    // `launch(Shop())`, the app itself, starts it as usual.
+                    Some(Value::Ui(r)) if Some(r.ui) == self.module.program.app => None,
+                    Some(v @ Value::Ui(_)) => Some(v.clone()),
+                    _ => None,
+                };
+                h.launch_at(at);
+                let crash = h.rt.crash.as_ref().map(|c| c.to_string());
+                self.apps.push(h);
+                if let Some(c) = crash {
+                    return Some(Err(Crash::new(format!("the app crashed at launch: {c}"))));
+                }
+                Some(Ok(Object::value(
+                    "TestApp",
+                    vec![("app", Value::Int(self.apps.len() as i64 - 1))],
+                )))
+            }
+            ("TestApp", _) => Some(self.test_app(name, args)),
+            _ => None,
+        }
+    }
+}

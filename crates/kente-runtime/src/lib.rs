@@ -11,6 +11,7 @@
 pub mod headless;
 mod persist;
 mod render;
+pub mod testing;
 
 #[cfg(test)]
 mod tests;
@@ -127,7 +128,7 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    pub fn new(module: Module, storage: Box<dyn Storage>) -> Runtime {
+    pub fn new(module: impl Into<Rc<Module>>, storage: Box<dyn Storage>) -> Runtime {
         Runtime {
             vm: Rc::new(Vm::new(module)),
             instances: HashMap::new(),

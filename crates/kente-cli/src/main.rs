@@ -8,6 +8,7 @@ mod probe;
 mod render;
 mod run;
 mod session;
+mod test;
 
 #[cfg(test)]
 mod tests;
@@ -27,6 +28,7 @@ Commands:
   fmt [paths] [--check]   Format .kn files (`--check` only reports)
   run --headless <app.kn> [--mocks m.json]  Run the app without a screen and print what it shows
   dev --web <app.kn> [--port 7700]          Preview in the browser; edits show on save, state kept
+  test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
   drive <command>         Drive a running app like a user: `kente drive help`
   doctor [--json]   Check the tools needed to build for Android and iOS
   explain <code>    Explain an error code, e.g. `kente explain E0702`
@@ -49,6 +51,7 @@ fn main() -> ExitCode {
         ["fmt", rest @ ..] => fmt::run(rest),
         ["run", rest @ ..] => run::run(rest, color()),
         ["dev", rest @ ..] => run::dev(rest),
+        ["test", rest @ ..] => test::run(rest, color()),
         ["drive", rest @ ..] => run::drive(rest, color()),
         ["explain", code] => explain(code),
         ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),

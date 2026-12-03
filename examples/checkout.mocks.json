@@ -1,0 +1,9 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.example.com/pay",
+    "status": 200,
+    "body": { "id": "r-123", "total": "GHS 295.00" },
+    "delay": 1.5
+  }
+]

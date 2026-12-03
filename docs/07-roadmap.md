@@ -80,7 +80,7 @@
 - [x] `kente drive` v0: `launch`, `tree`, `tap`, `type`, `wait`, `state`
 - [x] Web preview host: `kente dev --web` applies ops to HTML in the browser
 - [x] Hot reload with state preservation
-- [ ] `kente test` with UI tests on the headless host
+- [x] `kente test` with UI tests on the headless host
 
 **Exit criteria**
 - Counter, Todos and Checkout (with mocked `http`) run headless and in the web preview
