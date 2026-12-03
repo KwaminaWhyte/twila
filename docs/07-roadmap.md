@@ -51,7 +51,7 @@
 - [x] `kente-diagnostics`: human renderer + JSON + fix-its
 - [x] `kente fmt` (idempotent, no options)
 - [x] Salsa-based incremental driver
-- [ ] Fuzz targets for lexer and parser
+- [x] Fuzz targets for lexer and parser (also the type checker and `kente fmt`)
 
 **Exit criteria**
 - All examples type-check; 40+ diagnostics have snapshot tests with working fix-its
@@ -60,6 +60,13 @@
 - `kente check` on 10k generated lines: < 1 s cold, < 300 ms incremental
 
 **Demo:** break the counter example 10 different ways; every error is clear and fixable.
+
+**Exit check (done):**
+- All 4 examples type-check; 83 diagnostic cases, each with a snapshot and an explain entry; every first fix-it is applied and re-checked by the tests
+- `kente fmt` leaves the examples and test corpus unchanged, and formats scrambled copies back to the original
+- 1 hour per fuzz target with no crash: lexer (120M runs), parser (6.6M), checker (430k), fmt (9.3M). Earlier rounds found 5 crashes; all fixed, all kept in `crates/kente-syntax/test_data/fuzz/`
+- 13,500 lines (release): 55 ms cold, 44 ms incremental (`cargo run --release -p kente-driver --example bench -- folder/`)
+- Demo: 12 ways of breaking the counter each give exactly one error (a test in `kente-types`)
 
 ## Phase 2: Runtime, VM and preview (weeks 7–10)
 

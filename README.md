@@ -49,9 +49,9 @@ Kente is **done end-to-end** when a developer (or an AI agent) can:
 
 ## Current status
 
-- **Phase:** 1 (Compiler front end) started; Phase 0 grammar frozen, non-engineering Phase 0 tasks still open. See [docs/07-roadmap.md](docs/07-roadmap.md)
+- **Phase:** 1 (Compiler front end) done: `kente check` parses, resolves and type-checks the whole v0 language, and `kente fmt` formats it. Phase 2 is next; non-engineering Phase 0 tasks are still open. See [docs/07-roadmap.md](docs/07-roadmap.md)
 - **Started:** 3 Dec 2026
-- **Next milestone:** `kente check` parses every example with no errors, then names and types
+- **Next milestone:** Phase 2 (see the roadmap)
 
 ## North-star numbers
 
