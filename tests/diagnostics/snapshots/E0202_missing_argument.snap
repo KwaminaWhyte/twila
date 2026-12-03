@@ -8,4 +8,9 @@ error[E0202]: `Button` is missing `action:`
  3 │     Button("Save")
    │     ^^^^^^ needs `action:` too
    │
+help: add an empty `{ }` block
+   │
+ 3 │     Button("Save") { }
+   │
+   = a `{ }` block after the `( )` gives it
    = more: kente explain E0202

@@ -107,3 +107,39 @@ fn valid_programs_have_no_errors() {
         assert!(errs.is_empty(), "{p}\n{errs:#?}");
     }
 }
+
+/// The Phase 1 demo (docs/07): break the counter example many ways; each
+/// gives exactly one error.
+#[test]
+fn every_way_of_breaking_the_counter_gives_one_error() {
+    let src = std::fs::read_to_string(examples().join("counter.kn")).unwrap();
+    let breaks = [
+        ("Button(\"Tap me\")", "Buton(\"Tap me\")", "E0101"),
+        ("{ count += 1 }", "{ cout += 1 }", "E0102"),
+        ("count += 1", "count += \"1\"", "E0204"),
+        (
+            "      Text(\"Tapped",
+            "      count += 1\n      Text(\"Tapped",
+            "E0411",
+        ),
+        ("      }\n    }\n  }\n}", "      }\n    }\n}", "E0124"),
+        ("gap: 16", "gapp: 16", "E0202"),
+        (".center", ".centre", "E0210"),
+        ("Text(\"Tapped {count} times\"", "Text(count", "E0201"),
+        ("state count = 0", "let count = 0", "E0208"),
+        ("count > 0", "count > \"0\"", "E0204"),
+        (
+            "Button(\"Reset\", style: .plain) { count = 0 }",
+            "Button(\"Reset\", style: .plain)",
+            "E0202",
+        ),
+        ("state count", "sate count", "E0109"),
+    ];
+    for (from, to, code) in breaks {
+        assert!(src.contains(from), "{from}");
+        let broken = src.replacen(from, to, 1);
+        let errs = errors_in(&broken);
+        assert_eq!(errs.len(), 1, "{to}: {errs:#?}");
+        assert!(errs[0].starts_with(code), "{to}: {errs:#?}");
+    }
+}

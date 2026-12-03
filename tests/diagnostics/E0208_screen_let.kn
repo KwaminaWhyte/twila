@@ -1,0 +1,8 @@
+screen Counter {
+  let count = 0
+
+  view {
+    Button("Tap me") { count += 1 }
+    Button("Reset") { count = 0 }
+  }
+}

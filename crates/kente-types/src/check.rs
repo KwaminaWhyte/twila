@@ -132,6 +132,8 @@ pub(crate) struct Checker<'p> {
     in_progress: HashSet<(Def, u32)>,
     ctx: Ctx,
     pending: Pending,
+    /// Declarations already reported as E0208, by (file, offset).
+    unchangeable: HashSet<(FileId, u32)>,
     /// The error type of the last call a `catch` applied to.
     caught: Option<Ty>,
 }
@@ -189,6 +191,7 @@ impl<'p> Checker<'p> {
                 body,
             },
             pending: Pending::default(),
+            unchangeable: HashSet::new(),
             caught: None,
         }
     }
@@ -960,7 +963,7 @@ impl<'p> Checker<'p> {
                     self.with_ctx(ctx, |this| {
                         if let Some(sig) = this.std_fn("stage", "canvas") {
                             let span = m.span;
-                            this.call_args(sig, args, None, span);
+                            this.call_args(sig, args, None, span, None);
                         }
                     });
                 }
@@ -2422,7 +2425,32 @@ impl<'p> Checker<'p> {
                         ));
                 }
             }
-            self.report(d);
+            // A screen's `let`: it should be `state`.
+            if let Some(decl) = self.declared_at(target)
+                && let Expr::Name {
+                    res: Res::UiMember(..),
+                    ..
+                } = self.m(self.ctx.file).expr(target)
+            {
+                let src = &self.p.files[self.ctx.file.index()].text;
+                if src[..decl.start as usize].ends_with("let ") {
+                    let at = decl.start - 4;
+                    let line = src[..at as usize].matches('\n').count() + 1;
+                    d = d
+                        .with_secondary(decl, format!("declared with `let` on line {line}"))
+                        .with_fix(replace(
+                            "make it `state`",
+                            Span::new(at, at + 3),
+                            "state",
+                            Confidence::High,
+                        ));
+                }
+            }
+            // One error per thing that can't change, however often it's set.
+            let key = self.declared_at(target).unwrap_or(tspan);
+            if self.unchangeable.insert((self.ctx.file, key.start)) {
+                self.report(d);
+            }
             self.infer(value);
             return;
         }
@@ -3260,7 +3288,7 @@ impl<'p> Checker<'p> {
         let d = Def { file: f, item: i };
         let Some(sig) = self.ctor(d) else { return };
         let span = r.name.span;
-        self.call_args(sig, &r.args, None, span);
+        self.call_args(sig, &r.args, None, span, None);
     }
 
     /// The constructor of a type, entity, component, screen or game.
@@ -3551,7 +3579,13 @@ impl<'p> Checker<'p> {
             }
         }
         sig.what = sig.what.clone();
-        let ret = self.call_args(sig.clone(), args, trailing, callee_span);
+        let ret = self.call_args(
+            sig.clone(),
+            args,
+            trailing,
+            callee_span,
+            trailing.is_none().then_some(span.end),
+        );
         self.effects(&sig, pending, span);
         // Generic bounds: `total<T: Priced>(items)` needs a `Priced` T.
         for (v, bounds) in &sig.bounds {
@@ -3648,6 +3682,7 @@ impl<'p> Checker<'p> {
         args: &[Arg],
         trailing: Option<ExprId>,
         callee_span: Span,
+        call_end: Option<u32>,
     ) -> Ty {
         let positional_only =
             sig.params.iter().all(|p| p.name.starts_with('#')) && !sig.params.is_empty();
@@ -3862,12 +3897,19 @@ impl<'p> Checker<'p> {
                     }
                 })
                 .collect();
-            let fn_like =
-                matches!(self.t.shallow(&sig.params[0].ty), Ty::Fn(_)) && sig.params.len() == 1;
-            let note = if fn_like {
-                Some("give it a `{ }` block after the `( )`")
-            } else {
-                None
+            // A missing action, like `Button("Save")`: add an empty block.
+            let block_fix = match (missing.as_slice(), call_end) {
+                ([only], Some(end)) => sig
+                    .params
+                    .iter()
+                    .find(|p| p.name == *only)
+                    .and_then(|p| match self.t.shallow(&p.ty) {
+                        Ty::Fn(f) if f.params.is_empty() => Some(f.ret),
+                        _ => None,
+                    })
+                    .filter(|ret| *ret == Ty::Unit || self.is(ret, self.std.view))
+                    .map(|_| end),
+                _ => None,
             };
             let mut d = Diagnostic::error(
                 "E0202",
@@ -3875,8 +3917,10 @@ impl<'p> Checker<'p> {
                 callee_span,
             )
             .with_label(format!("needs {} too", join_and(&shown)));
-            if let Some(n) = note {
-                d = d.with_note(n);
+            if let Some(end) = block_fix {
+                d = d
+                    .with_note("a `{ }` block after the `( )` gives it")
+                    .with_fix(Fix::insert("add an empty `{ }` block", end, " { }").medium());
             }
             self.report(d);
         }
