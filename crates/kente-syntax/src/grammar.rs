@@ -675,6 +675,9 @@ fn screen_target(p: &mut Parser, after: &str) {
 // ---------------------------------------------------------------- §6 types
 
 pub(crate) fn ty(p: &mut Parser) {
+    if p.too_deep() {
+        return;
+    }
     let lhs = match p.current() {
         FN_KW => {
             let m = p.start();
@@ -1041,6 +1044,9 @@ fn stray_closer(p: &mut Parser) {
 }
 
 pub(crate) fn stmt(p: &mut Parser) {
+    if p.too_deep() {
+        return;
+    }
     let m = p.start();
     if !p.at_word("draw") && !misspelled_keyword(p, STMT_NAME_KEYWORDS, true) {
         misspelled_keyword(p, STMT_KEYWORDS, false);
@@ -1153,6 +1159,9 @@ fn cond_expr(p: &mut Parser) -> Option<CompletedMarker> {
 }
 
 fn expr_r(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
+    if p.too_deep() {
+        return None;
+    }
     let lhs = binary(p, 0, r)?;
     if p.at(CATCH_KW) {
         let m = lhs.precede(p);
@@ -1233,6 +1242,9 @@ fn binary(p: &mut Parser, min: u8, r: Restrictions) -> Option<CompletedMarker> {
 }
 
 fn prefix(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
+    if p.too_deep() {
+        return None;
+    }
     if matches!(p.current(), BANG | MINUS | TRY_KW | AWAIT_KW) {
         let m = p.start();
         p.bump();
@@ -1715,6 +1727,9 @@ fn arm(p: &mut Parser) {
 }
 
 fn pattern(p: &mut Parser) {
+    if p.too_deep() {
+        return;
+    }
     let m = p.start();
     let kind = match p.current() {
         DOT if is_name_like(p.nth(1)) => {

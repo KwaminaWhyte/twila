@@ -209,6 +209,24 @@ Right:
 The keywords are listed in docs/02 §15.",
     },
     Entry {
+        code: "E0130",
+        title: "nested too deeply",
+        body: "\
+Kente stops reading a file when brackets, blocks or expressions are nested
+more than about 250 levels deep, so the compiler can't run out of stack.
+Real code never gets close; this usually means generated code, or a stray
+run of `(` or `{`.
+
+Wrong:
+
+    let x = ((((((((((((((((( ... 1 ... )))))))))))))))))
+
+Right: give the inner parts names.
+
+    let inner = compute()
+    let x = inner * 2",
+    },
+    Entry {
         code: "E0201",
         title: "this value has the wrong type",
         body: "\

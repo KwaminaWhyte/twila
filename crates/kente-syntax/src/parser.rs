@@ -36,6 +36,11 @@ pub(crate) struct Parser<'t> {
     lines: LineIndex<'t>,
     error_lines: HashSet<usize>,
     fuel: Cell<u32>,
+    /// Nodes started and not yet finished: each one may look at the
+    /// current token again while unwinding, so the fuel allows for them.
+    open: u32,
+    /// E0130 was reported and the rest of the file skipped: no more errors.
+    gave_up: bool,
     pub blocks: Vec<OpenBlock>,
     pub eof_reported: bool,
     /// Directly inside a `match` arm list: a line starting with `.` is the
@@ -48,6 +53,8 @@ pub(crate) struct Parser<'t> {
 }
 
 const FUEL: u32 = 256;
+/// Unfinished nodes allowed before E0130 (about 60 levels of brackets).
+const MAX_OPEN: u32 = 256;
 
 impl<'t> Parser<'t> {
     pub fn new(
@@ -68,6 +75,8 @@ impl<'t> Parser<'t> {
             lines,
             error_lines,
             fuel: Cell::new(FUEL),
+            open: 0,
+            gave_up: false,
             blocks: Vec::new(),
             eof_reported: false,
             in_arms: false,
@@ -201,7 +210,7 @@ impl<'t> Parser<'t> {
         if self.at(IDENT) {
             self.last_name = self.nth_text(0);
         }
-        self.fuel.set(FUEL);
+        self.fuel.set(FUEL + 16 * self.open);
         self.pos += 1;
         self.events.push(Event::Token);
     }
@@ -221,12 +230,36 @@ impl<'t> Parser<'t> {
         }
     }
 
+    /// E0130: past [`MAX_OPEN`] unfinished nodes the rest of the file
+    /// becomes one error node, so deeply nested input can't overflow the
+    /// stack. Callers return right away when this is true.
+    pub fn too_deep(&mut self) -> bool {
+        if self.open < MAX_OPEN {
+            return false;
+        }
+        if !self.at(EOF) {
+            let span = self.current_span();
+            self.report(
+                Diagnostic::error("E0130", "this is nested too deeply", span)
+                    .with_label("Kente stops reading the file here")
+                    .with_note("split the inner part into a `let`, a `fn` or a `component`"),
+            );
+            self.gave_up = true;
+            let m = self.start();
+            while !self.at(EOF) {
+                self.bump();
+            }
+            m.complete(self, ERROR);
+        }
+        true
+    }
+
     // ---- errors ----
 
     /// Records an error unless its line already has one (one root cause, one error).
     pub fn report(&mut self, d: Diagnostic) {
         let line = self.lines.line(d.span.start);
-        if self.error_lines.insert(line) {
+        if !self.gave_up && self.error_lines.insert(line) {
             self.errors.push(d);
         }
     }
@@ -286,6 +319,8 @@ impl<'t> Parser<'t> {
     pub fn start(&mut self) -> Marker {
         let pos = self.events.len() as u32;
         self.events.push(Event::Tombstone);
+        self.open += 1;
+        self.fuel.set(self.fuel.get() + 16);
         Marker { pos }
     }
 
@@ -319,10 +354,12 @@ impl Marker {
             forward_parent: None,
         };
         p.events.push(Event::Finish);
+        p.open = p.open.saturating_sub(1);
         CompletedMarker { pos: self.pos }
     }
 
     pub fn abandon(self, p: &mut Parser) {
+        p.open = p.open.saturating_sub(1);
         if self.pos as usize == p.events.len() - 1 {
             p.events.pop();
         }

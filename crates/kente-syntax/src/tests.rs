@@ -177,3 +177,25 @@ fn survives_every_truncation() {
         }
     }
 }
+
+/// Found by the fuzzer: deep nesting used up the parser's stuck-guard
+/// while unwinding, and must not overflow the stack either.
+#[test]
+fn deep_nesting_parses() {
+    for open in ["{", "(", "[", "if x {", "f(", "-"] {
+        for n in [150, 2000] {
+            let text = format!(
+                "screen Home {{\n  on tick(dt{} {}\n}}\n",
+                open.repeat(n),
+                "}".repeat(3)
+            );
+            crate::parse(&text);
+        }
+    }
+    for case in [
+        &include_bytes!("../test_data/fuzz/deep_braces.kn")[..],
+        &include_bytes!("../test_data/fuzz/deep_brackets.kn")[..],
+    ] {
+        crate::parse(&String::from_utf8_lossy(case));
+    }
+}
