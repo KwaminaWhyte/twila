@@ -1,0 +1,69 @@
+# Kente
+
+> **One language for native mobile apps and games.** Beautiful to write, kind when you make mistakes, built for AI agents, and fast on a cheap Android phone.
+
+*Kente is a working name (after the woven cloth: apps and games woven from the same threads). It can be renamed at any time before the alpha. Files use the `.kn` extension. The CLI is `kente`.*
+
+```kn
+app Counter {
+  state count = 0
+
+  view {
+    Column(gap: 16, align: .center) {
+      Text("Tapped {count} times", style: .title)
+      Button("Tap me") { count += 1 }
+    }
+  }
+}
+```
+
+That code becomes a real `UILabel`/`UIButton` on iPhone and a real `TextView`/`MaterialButton` on Android. It's compiled ahead of time to native machine code. There's no JavaScript, no virtual DOM and no WebView.
+
+---
+
+## What "done" means
+
+Kente is **done end-to-end** when a developer (or an AI agent) can:
+
+1. `kente new shop` → `kente dev` and see the app on a real phone in under 60 seconds
+2. Build screens with **real native UI** and a **game scene** in the same language
+3. Call an API, store data offline, and handle every error the compiler points out
+4. `kente build android` / `kente build ios` → a release build ready for the Play Store and App Store
+5. Beat React Native, Nitro UI, Expo Exact, Flutter and KMP on our public benchmark (launch, size, memory, CPU, scrolling, cost-for-agents-to-build)
+
+## How to read this plan
+
+| # | Document | What it settles |
+|---|----------|-----------------|
+| 1 | [docs/01-vision.md](docs/01-vision.md) | Why Kente exists, who it's for, principles, what we beat and how |
+| 2 | [docs/02-language.md](docs/02-language.md) | The language: syntax, types, errors, async, UI, games |
+| 3 | [docs/03-architecture.md](docs/03-architecture.md) | Compiler, runtime, native hosts, threading, builds, repo layout |
+| 4 | [docs/04-errors-and-dx.md](docs/04-errors-and-dx.md) | Error messages, CLI, hot reload, editor tooling |
+| 5 | [docs/05-ai-native.md](docs/05-ai-native.md) | What makes Kente the best language for AI agents |
+| 6 | [docs/06-performance-and-reliability.md](docs/06-performance-and-reliability.md) | Budgets, benchmark method, reliability guarantees, testing |
+| 7 | [docs/07-roadmap.md](docs/07-roadmap.md) | **The plan we follow**: phases, tasks, exit criteria |
+| 8 | [docs/08-decisions.md](docs/08-decisions.md) | Architecture decision records (ADRs) |
+| 9 | [docs/09-risks.md](docs/09-risks.md) | Risks, mitigations, go/no-go checkpoints |
+| — | [examples/](examples/) | Target programs the language must compile exactly as written |
+| — | [AGENTS.md](AGENTS.md) | Rules for any AI agent working in this repo |
+
+## Current status
+
+- **Phase:** 0 (Spec and foundations). See [docs/07-roadmap.md](docs/07-roadmap.md)
+- **Started:** 3 Dec 2026
+- **Next milestone:** Grammar frozen and all `examples/` reviewed (end of week 2)
+
+## North-star numbers
+
+| Metric | Best in the Nitro UI vs Exact vs RN video | Kente target |
+|---|---|---|
+| Time to content, iPhone | 112 ms (Nitro UI) | **≤ 90 ms** |
+| Time to content, Pixel 8a | 83 ms (Exact) | **≤ 70 ms** |
+| Chat app size, iPhone / Android | 26 MB / 27 MB | **≤ 15 MB / ≤ 12 MB** |
+| Memory after 60 s, iPhone / Pixel | 22 MB / 141 MB (Exact) | **≤ 20 MB / ≤ 110 MB** |
+| Idle CPU, iPhone | 1.5 % (Nitro UI) | **≤ 1.5 %** |
+| Blank rows while scrolling | some in RN | **zero, always** |
+| Robot fling stress test | only Exact reached the top every run | **reach the top every run** |
+| Cost for an agent to build the app | $13 (React Native) | **lowest of all** |
+
+Full method in [docs/06-performance-and-reliability.md](docs/06-performance-and-reliability.md).

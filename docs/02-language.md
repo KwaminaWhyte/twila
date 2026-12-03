@@ -1,0 +1,309 @@
+# 02 — Language Design
+
+## Design rules
+
+1. **Reads like a description of the app.** `state`, `view`, `on tap`, `go Checkout`.
+2. **One obvious way.** If two features overlap, one goes.
+3. **Familiar first.** Borrow from Swift, Kotlin, TypeScript and Rust where it helps (humans and AI models already know them). Invent only where it buys real clarity.
+4. **No surprises.** No null, no exceptions, no implicit conversions, no inheritance, no macros, no global mutable state.
+5. **The compiler can always explain itself.** Types are explicit at boundaries (function signatures, component params, `pub` items), inferred everywhere else.
+6. **Braces, not indentation.** Copy-paste safe, AI-safe, formatter-friendly (see ADR-007).
+
+---
+
+## 1. The basics
+
+```kn
+let name = "Ama"            // immutable; type inferred as String
+var taps = 0                // mutable Int
+let ratio: Float = 0.75     // explicit type
+let big = 1_000_000
+
+let greeting = "Hello, {name}! You tapped {taps} times."
+let poem = """
+  Multi-line strings
+  strip the shared indentation
+  """
+```
+
+- Types: `Int` (64-bit, overflow traps), `Float` (64-bit), `Bool`, `String` (UTF-8, grapheme-aware), `Id`, `Date`, `Duration`, `Money`, `Color`, `List<T>`, `Map<K, V>`, `Set<T>`
+- No implicit conversions: `taps.toFloat()`, `ratio.round()`. Number *literals* adapt to the expected type (`let x: Float = 2` is fine); variables never convert silently.
+- No semicolons. One statement per line.
+
+## 2. Types (values)
+
+```kn
+type User {
+  id: Id
+  name: String
+  email: String?              // optional: may be missing
+  joined: Date = Date.now()   // default value
+}
+
+let ama = User(id: Id.new(), name: "Ama", email: none)
+let renamed = ama.with(name: "Ama K.")   // copy with one change
+```
+
+`type`s have **value semantics**: assignment copies (cheaply, copy-on-write). No one can change your copy behind your back.
+
+## 3. Enums (tagged unions)
+
+```kn
+enum Status {
+  idle
+  loading
+  loaded(items: List<Item>)
+  failed(message: String)
+}
+```
+
+## 4. Optionals: no null, ever
+
+```kn
+let email = user.email ?? "no email"
+if let e = user.email { send(to: e) }
+let lower = user.email?.lowercase()
+```
+
+## 5. Match (always exhaustive)
+
+```kn
+match status {
+  .idle, .loading => Spinner()
+  .loaded(items)  => ItemList(items)
+  .failed(msg)    => ErrorBanner(msg)
+}
+```
+
+Forget a case and the compiler lists the missing ones and offers to add them.
+
+## 6. Functions and calls
+
+```kn
+fn greet(name: String, excited: Bool = false) -> String {
+  if excited { "Hello, {name}!" } else { "Hello, {name}." }
+}
+
+greet("Kofi", excited: true)
+```
+
+- **Call rule:** the first argument may be positional; every other argument is named. (One rule, no exceptions, easy for humans and models.)
+- The last expression is the result; `return` is for early exit.
+- **Trailing block:** a final closure argument goes after the call: `Button("Save") { save() }`
+- **Closures:** `{ x in x * 2 }`, or `it` for a single parameter: `todos.filter { it.done }`
+- **Key-path shorthand:** `users.map(.name)`, `cart.sum(.price)`, `List(todos, sort: .created)`
+
+## 7. Errors: typed, visible, impossible to ignore
+
+```kn
+fn loadUser(id: Id) async -> User ! HttpError {
+  let res = try await http.get("/users/{id}")
+  try res.json<User>()
+}
+```
+
+- `T ! E` means "gives a `T` or fails with an `E`"
+- `try` passes the failure up to the caller
+- `catch` handles it on the spot:
+
+```kn
+let user = await loadUser(id) catch e {
+  status = .failed(e.message)
+  return
+}
+```
+
+- Calling something that can fail without `try` or `catch` is a **compile error** (E0302)
+- Bugs and impossible states use `fail("reason")`. In release builds, a crash boundary around each screen shows a recovery UI instead of killing the app.
+
+## 8. Async and threads, safe by construction
+
+```kn
+on tap {
+  let user = await loadUser(id) catch e { return }   // handlers may await directly
+  name = user.name
+}
+
+let thumbs = await background {                       // runs on a worker thread
+  photos.map { it.resize(to: 200) }
+}
+```
+
+- **Tasks belong to the screen that started them.** Leave the screen and they're cancelled. A finished request can never update a screen that's gone.
+- **`background { }`** is the only way onto another thread. Only values (`type`, `enum`, primitives) can go in or come out. `entity` and UI state can't, and the compiler enforces it. **Data races are impossible.**
+- UI code runs on the main thread, compiled, in the same frame as the event.
+
+## 9. Interfaces and generics
+
+```kn
+interface Priced {
+  price: Money
+}
+
+fn total<T: Priced>(items: List<T>) -> Money {
+  items.sum(.price)
+}
+```
+
+No inheritance. Types conform to interfaces structurally or with `type Product: Priced { ... }`.
+
+## 10. Entities (reference types, use sparingly)
+
+```kn
+entity Player {
+  var x: Float
+  var y: Float
+  var hp: Int = 3
+}
+```
+
+An `entity` has identity and shared mutation. Use one for game objects and live shared models. Default to `type`.
+
+## 11. Modules and packages
+
+```kn
+use http                       // standard library
+use charts                     // package from kente.toml
+use "./models" { User, Order } // local file
+```
+
+- One file = one module. `pub` makes something visible outside it.
+- `kente add charts` adds a package. Lockfile is always committed.
+
+---
+
+## 12. Building UI
+
+### Building blocks
+
+| Keyword | What it is |
+|---|---|
+| `app` | The root. Has its own `view`, or `start SomeScreen` |
+| `screen` | A navigable page with typed parameters. `go Checkout(cart: cart)` pushes, `replace GameOver(score: 3)` swaps the current screen, `back` pops, `back to Menu` pops to a screen |
+| `component` | A reusable piece of UI |
+| `game` | A canvas scene with a tick loop |
+| `state` | Reactive value owned by this screen/component |
+| `stored state` | Like `state`, but saved on the device automatically and restored on launch |
+| `derived` | Cached value computed from other state; recomputed only when its inputs change |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume`, `on background`, `on tick(dt)` |
+| `fn` inside a screen | A method that can read and change that screen's state |
+
+State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
+
+### Built-in views (all map to real native controls)
+
+Layout: `Column`, `Row`, `Stack`, `Grid`, `Scroll`, `List` (virtualized via `RecyclerView` / `UICollectionView`), `Spacer`, `Divider`
+Content: `Text`, `Image`, `Icon`, `Spinner`, `Progress`, `Banner`
+Input: `Button`, `TextField`, `TextArea`, `Toggle`, `Checkbox`, `Slider`, `Picker`, `DatePicker`
+Structure: `Screen` (native nav bar), `Tabs` (native tab bar), `Sheet`, `Alert`, `Menu`
+Games: `Canvas` (embeds a `game` inside any UI)
+
+Layout args: `gap`, `padding`, `align`, `justify`, `width`, `height`, `grow`
+Style args: `color`, `background`, `radius`, `border`, `shadow`, `style` (theme token)
+
+Controls are **platform-adaptive**: `Button` is a `UIButton` on iOS and a Material button on Android, `Tabs` is the native tab bar, `Screen(title:)` is the native navigation bar.
+
+### Bindings
+
+`$name` makes a two-way binding:
+
+```kn
+TextField("Your name", text: $name)
+Toggle("Notifications", on: $settings.notify)
+
+component TodoRow(bind todo: Todo) {
+  view {
+    Row(gap: 12) {
+      Checkbox(checked: $todo.done)
+      Text(todo.title, strike: todo.done)
+    }
+  }
+}
+
+List($todos) { $todo in TodoRow($todo) }   // rows get bindings; items with an `id` are keyed automatically
+```
+
+### Theming
+
+```kn
+theme {
+  color primary = #0B6E4F / #3DDC97   // light / dark
+  color danger  = #C62828
+  text  title   = 28 bold
+  text  body    = 16
+  radius card   = 16
+}
+```
+
+Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults.
+
+### Reactivity: the rules you never have to think about
+
+- Reading a `state` inside a `view` subscribes **that exact spot**. Changing it updates only that spot: no whole-screen re-render, no virtual DOM diff. The compiler works out these updates ahead of time.
+- Views describe; they never change state. `count += 1` inside `view` is error E0411 ("views can't change state while drawing").
+- Changes happen in handlers (`Button { }`, `on …`) and are applied together at the end of the event.
+
+---
+
+## 13. Games
+
+```kn
+game Dodge {
+  canvas(width: 360, height: 640, fit: .contain)
+  state ship = Sprite("ship.png", at: (180, 560))
+  state rocks: List<Sprite> = []
+  state score = 0.0
+
+  on tick(dt) {
+    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20, 340)
+    for rock in rocks { rock.y += 260 * dt }
+    score += dt
+    if rocks.any { it.hits(ship) } { replace GameOver(score: score.floor()) }
+  }
+
+  view {
+    Background("space.png")
+    draw ship
+    draw rocks
+  }
+}
+```
+
+- Fixed-step `tick` (60 Hz default, `tick: 120` to change); rendering is interpolated
+- `Sprite` and other scene objects are `entity`s, so `for rock in rocks { rock.y += … }` moves the real rock
+- `Sprite`, `Shape`, `Text`, `Particles`, `Timer`, `Sound`, `input.touches`, `input.tilt`, `hits` (AABB/circle)
+- A `game` can be a whole screen or embedded in UI with `Canvas(Dodge())`
+- `go`, `state` and `stored state` work exactly as in apps (high scores are just `stored state`)
+
+## 14. Native escape hatch (Phase 6+)
+
+When you need a platform API Kente doesn't wrap yet, write a native module in Swift, Kotlin or Rust with a `.kn` interface file. Kente generates the bindings:
+
+```kn
+// haptics.kn
+extern module Haptics {
+  fn vibrate(ms: Int)
+  fn impact(style: ImpactStyle)
+}
+```
+
+SwiftUI-only or Compose-only views can be wrapped the same way as `extern component`.
+
+---
+
+## 15. Keywords (complete v0 list)
+
+`app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while return try catch async await background go replace back fail true false none it self`
+
+## 16. Deliberately left out
+
+Classes and inheritance · null · exceptions · implicit conversions · operator overloading (except numeric, `Money`, vectors) · macros · reflection · global variables · semicolons · formatter options
+
+## 17. Open questions (settle in Phase 0)
+
+- [ ] Final name and file extension (`.kn` availability, trademark search)
+- [ ] Int overflow: trap everywhere (leaning yes) vs wrap in release
+- [ ] Localization syntax: `t"Hello {name}"` with extraction tool?
+- [ ] Exact rules for bindings into nested collections
+- [ ] `Money` literal syntax: `GHS(12.50)` vs `12.50 GHS`
+- [ ] Minimum OS: Android API 24 + iOS 16 (proposed)

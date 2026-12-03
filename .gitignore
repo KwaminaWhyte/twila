@@ -1,0 +1,14 @@
+/target/
+**/*.rs.bk
+.kente/
+.DS_Store
+*.apk
+*.aab
+*.ipa
+*.xcframework/
+local.properties
+.gradle/
+build/
+DerivedData/
+fuzz/artifacts/
+fuzz/corpus/

@@ -1,0 +1,15 @@
+// The smallest Kente app: one piece of state, one native label, one native button.
+
+app Counter {
+  state count = 0
+
+  view {
+    Column(gap: 16, align: .center) {
+      Text("Tapped {count} times", style: .title)
+      Button("Tap me") { count += 1 }
+      if count > 0 {
+        Button("Reset", style: .plain) { count = 0 }
+      }
+    }
+  }
+}

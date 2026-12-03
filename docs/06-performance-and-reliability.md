@@ -1,0 +1,103 @@
+# 06 — Performance and Reliability
+
+Rule: **if it isn't measured on a real cheap phone, it isn't done.**
+
+## 1. Reference devices
+
+| Tier | Device | Why |
+|---|---|---|
+| Low-end Android | An Android Go-class phone with 2 GB RAM (e.g. a Tecno/Itel/Samsung A0x model sold in Ghana); ideally one 32-bit `armeabi-v7a` device too | Our core users. If it's smooth here, it's smooth everywhere |
+| Mid Android | Pixel 8a | Same phone as the video's benchmark, so numbers compare directly |
+| iPhone | Your iPhone (and the oldest iPhone running the minimum iOS we support) | Same comparison for iOS |
+
+Buy the low-end phone in Phase 0. It sits on the desk from day one.
+
+## 2. Budgets
+
+### Benchmark targets (chat-style app, same method as the video)
+
+| Metric | Best in video | Kente target |
+|---|---|---|
+| Time to content (cold), iPhone | 112 ms, Nitro UI | ≤ 90 ms |
+| Time to content (cold), Pixel 8a | 83 ms, Exact | ≤ 70 ms |
+| Install size, iPhone | 26 MB, Nitro UI | ≤ 15 MB |
+| Install size, Android | 27 MB, Exact | ≤ 12 MB |
+| Memory after 60 s, 1 msg/s, iPhone | 22 MB, Exact | ≤ 20 MB |
+| Memory after 60 s, 1 msg/s, Pixel | 141 MB, Exact | ≤ 110 MB |
+| CPU over the same 60 s, iPhone | 1.5 %, Nitro UI | ≤ 1.5 % |
+| Manual scroll to first message | 8 s, Nitro UI | ≤ 8 s |
+| Robot fling stress (8 flings/s) | only Exact reached the top every run | reach the top **every** run |
+| Blank rows during fling | seen in React Native | **0** |
+
+### Always-on budgets (CI fails if exceeded)
+
+| Budget | Limit |
+|---|---|
+| Hello-world release APK (per ABI) | ≤ 4 MB |
+| Hello-world cold start, low-end Android | ≤ 400 ms to content |
+| Main-thread time per state update, low-end Android | ≤ 2 ms (p95) |
+| Frames on time while scrolling a 10k-row list, low-end Android | ≥ 99 % at 60 Hz |
+| Game: Dodge example, low-end Android | steady 60 fps, ≤ 60 MB memory |
+| Hot reload (save → visible on device) | ≤ 300 ms |
+| `kente check`, 10k lines, incremental | ≤ 300 ms |
+| Release build, small app, warm cache | ≤ 90 s |
+
+## 3. Where the speed comes from
+
+1. **AOT native code:** no JS engine, no interpreter warm-up, no bridge
+2. **Compile-time reactivity:** a state change runs pre-generated "set this label's text" code; no virtual DOM, no diffing
+3. **Same-frame updates:** events, handlers, layout and native view updates all finish inside one frame on the main thread
+4. **Synchronous list cells:** the native list asks Rust to fill each recycled cell before drawing it
+5. **One JNI crossing per frame** on Android (batched op buffer)
+6. **No GC:** reference counting with compiler-removed counts; copy-on-write values; per-frame scratch arena
+7. **Images decoded at display size,** with a bounded cache scaled to the device's memory class
+8. **Small binaries:** R8 on, dead-code elimination across Kente + runtime, LTO, `opt-level = "s"` for the runtime, assets compressed and deduplicated
+9. **Lazy screens:** code for screens not yet visited isn't initialized until needed
+
+## 4. Benchmark method
+
+Matches the video so results are comparable, then goes further.
+
+- Release builds only, on real devices, airplane mode on, phone rested and cool
+- **Launch:** 10 cold launches; measure until messages are actually on screen (not the first, possibly blank, frame); report the median
+- **Size:** installed size from the OS settings, plus download size
+- **Memory and CPU:** app left open 60 s with one message arriving per second; Android via `dumpsys meminfo` (PSS) and `top`; iOS via Instruments
+- **Scrolling:** manual fling-to-top timing, plus the robot stress test (8 flings/s); frame stats via `dumpsys gfxinfo` / Instruments
+- **Agent cost:** same prompt, same model, track tokens and dollars until UI tests pass
+- Competitors: React Native, Nitro UI, Expo Exact, Flutter, KMP (Compose Multiplatform). Use the open-source chat benchmark from the video where possible; write the Kente version to the same spec.
+- `kente bench` automates all of the above on connected devices and writes `bench/results/<date>.md`
+- **Regression gate:** any metric more than 5 % worse than `main` blocks the merge
+
+## 5. Reliability guarantees
+
+**From the language**
+- No null; exhaustive `match`
+- Every failure is typed and must be handled (`!`, `try`, `catch`)
+- No data races: only values cross threads
+- Tasks are cancelled when their screen closes, so no updates to dead screens
+- Int overflow traps instead of silently wrapping
+
+**From the runtime**
+- Written in Rust; `unsafe` allowed only in the FFI modules (`hosts` glue), each block documented and covered by Miri where possible
+- Crash boundary per screen in release builds; the app survives a screen's failure
+- Stored state writes are atomic (SQLite transactions); a crash mid-write never corrupts data
+- Network: timeouts, retries with backoff and offline detection are on by default in `http`
+
+**From the process**
+- Parser, type checker and op-buffer decoder fuzzed continuously (`cargo-fuzz`)
+- Property tests for the reactive runtime (any sequence of state changes yields the same UI as a fresh render)
+- Snapshot test for every diagnostic; every fix-it applied and recompiled in CI
+- Device CI: examples + benchmark app run on real Android devices (Firebase Test Lab or your own phones via a runner) and iOS simulators on every merge to `main`
+- Target: **≥ 99.95 % crash-free sessions** across showcase apps
+
+## 6. Testing pyramid
+
+| Layer | Tool | Runs |
+|---|---|---|
+| Compiler unit tests | `cargo test` | every commit |
+| Diagnostics snapshots | `insta` | every commit |
+| Kente programs, headless | `kente test` | every commit |
+| UI tests with the driver | `kente test --device` | every merge to `main` |
+| Benchmarks | `kente bench` | nightly + before releases |
+| Fuzzing | `cargo-fuzz` | nightly, 1 h per target |
+| Agent evals | `bench/agent-evals` | monthly |

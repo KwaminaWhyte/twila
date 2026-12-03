@@ -1,0 +1,184 @@
+# 04 — Error Messages and Developer Experience
+
+The bar: **the best error messages of any language** (Elm and Rust are the ones to beat). If a beginner reads an error and doesn't know what to type next, that's a bug in Kente.
+
+## 1. Anatomy of every error
+
+1. **Headline in plain words:** what went wrong, not compiler jargon
+2. **Where:** the exact code, underlined, with related spots labelled (e.g. where a variable was declared)
+3. **Why:** one sentence, only if it isn't obvious
+4. **How to fix:** concrete code, ready to apply (a "fix-it")
+5. **Code + link:** `E0204` and `kente explain E0204` for a longer explanation with examples
+
+### Examples (the quality bar, verbatim)
+
+```
+error[E0204]: `count` is a number, but this adds text to it
+
+   ┌─ counter.kn:7:16
+   │
+ 3 │   state count = 0
+   │         ───── `count` is an Int (declared here)
+   ·
+ 7 │       count += "1"
+   │                ─── this is a String
+   │
+help: remove the quotes to add the number 1
+   │
+ 7 │       count += 1
+   │
+   = more: kente explain E0204
+```
+
+```
+error[E0411]: views can't change state while drawing
+
+   ┌─ counter.kn:9:7
+   │
+ 9 │       count += 1
+   │       ^^^^^^^^^^ this would run every time the screen redraws, and loop forever
+   │
+help: change state in an event instead
+   │
+ 9 │       Button("Tap me") { count += 1 }
+   │
+   = or run it once when the screen opens:  on appear { count += 1 }
+```
+
+```
+error[E0302]: `api.pay(cart)` can fail with `HttpError`, but nothing handles that
+
+    ┌─ checkout.kn:21:22
+    │
+ 21 │     let receipt = await api.pay(cart)
+    │                         ^^^^^^^^^^^^^ can fail with HttpError
+    │
+help: handle it here
+    │
+ 21 │     let receipt = await api.pay(cart) catch e {
+ 22 │       status = .failed(e.message)
+ 23 │       return
+ 24 │     }
+    │
+help: or pass it to the caller: mark `pay` as `-> Receipt ! HttpError` and write `try await api.pay(cart)`
+```
+
+```
+error[E0101]: there's no view called `Buton`
+
+   ┌─ home.kn:12:7
+   │
+12 │       Buton("Save") { save() }
+   │       ^^^^^ did you mean `Button`?
+```
+
+```
+error[E0503]: `Sprite` can't be sent to a background thread
+
+   ┌─ game.kn:30:31
+   │
+30 │   let moved = await background { ship.move(by: 10) }
+   │                                  ^^^^ `ship` is an entity; other code could change it at the same time
+   │
+help: copy the values you need first
+   │
+30 │   let pos = ship.position
+31 │   let moved = await background { pos.offset(by: 10) }
+```
+
+## 2. Rules for writing errors (checked in code review)
+
+- [ ] Uses the user's names and types, never internal IDs
+- [ ] Says what to do, not only what's wrong
+- [ ] Fix-it compiles when applied (tested automatically)
+- [ ] **One root cause → one error.** Cascading errors from the same mistake are suppressed
+- [ ] No "unexpected token". Say what was expected *in context*: "a `}` to close the `view` that started on line 4"
+- [ ] Beginner wording: "a number" before "Int" when it helps; the type name still appears
+- [ ] ≤ 2 lines of prose before the code snippet
+
+## 3. Error code ranges
+
+| Range | Area |
+|---|---|
+| E01xx | Syntax and names (typos, missing braces, unknown identifiers) |
+| E02xx | Types (mismatch, missing fields, wrong arguments) |
+| E03xx | Errors and async (unhandled `!`, `await` outside async, cancelled tasks) |
+| E04xx | Views and reactivity (state in views, bindings, keys) |
+| E05xx | Threads and safety (what may cross into `background {}`) |
+| E06xx | Modules and packages |
+| E07xx | Platform and build (permissions, signing, missing SDK) |
+| W0xxx | Warnings (performance hints, unused code) |
+
+Every code has: a snapshot test, an `explain` page with a wrong/right example, and at least one fix-it where a fix is possible.
+
+## 4. Machine-readable output
+
+Every command supports `--json`. Diagnostics follow one schema, shared with the LSP:
+
+```json
+{
+  "code": "E0204",
+  "severity": "error",
+  "message": "`count` is a number, but this adds text to it",
+  "file": "src/counter.kn",
+  "span": { "start": [7, 16], "end": [7, 19] },
+  "labels": [
+    { "span": { "start": [3, 9], "end": [3, 14] }, "text": "`count` is an Int (declared here)" }
+  ],
+  "fixes": [
+    {
+      "title": "remove the quotes to add the number 1",
+      "confidence": "high",
+      "edits": [{ "span": { "start": [7, 16], "end": [7, 19] }, "insert": "1" }]
+    }
+  ],
+  "explain": "kente explain E0204"
+}
+```
+
+`kente fix` applies every `high` confidence fix; `kente fix --all` also applies `medium` ones, showing a diff first.
+
+## 5. Runtime errors
+
+- **Dev builds:** a full-screen overlay on the phone with the Kente source location, the values involved, and buttons: *Open in editor* · *Reload* · *Copy for AI*
+- **Release builds:** a crash boundary around each screen shows a friendly "Something went wrong. Try again" view and logs a symbolicated report with `.kn` file and line. The app keeps running.
+- Panics inside Rust runtime code are bugs in Kente; they're caught at the FFI boundary and reported with full context.
+
+## 6. The `kente` CLI
+
+| Command | Does |
+|---|---|
+| `kente new <name> [--template app\|game\|tabs]` | New project with `AGENTS.md`, tests and CI config |
+| `kente doctor` | Checks JDK, Android SDK/NDK, Xcode, Rust targets, signing; offers to fix each |
+| `kente dev [android\|ios\|web]` | Dev host + hot reload |
+| `kente check` | Type-check only (fast; what agents run in a loop) |
+| `kente fmt` | The one formatter; no options |
+| `kente fix` | Apply suggested fixes |
+| `kente test` | Unit tests + headless UI tests |
+| `kente run --headless` | Run the app with no screen, for tests and agents |
+| `kente drive` | Control a running app (see 05-ai-native.md) |
+| `kente build android\|ios` | Release build + size report |
+| `kente explain E0204` | Long-form explanation |
+| `kente docs [--llm]` | Open the docs, or print the full compact reference for AI |
+| `kente bench` | Run the benchmark suite on connected devices |
+| `kente add <pkg>` | Add a package |
+| `kente mcp` | Start the MCP server for AI tools |
+
+## 7. Editor support (Phase 7)
+
+Language server (`kente-lsp`) on the same incremental engine as the compiler:
+- errors as you type (< 100 ms after a keystroke), with quick fixes
+- completion that knows view arguments, theme tokens and state names
+- hover docs, go to definition, rename, find references
+- inline previews of colors and images
+- formatting on save
+
+VS Code extension first, then Zed and JetBrains via LSP.
+
+## 8. Docs that teach
+
+- **Tour** (30 min): from `kente new` to an app on your phone
+- **Guides:** lists, forms, networking, offline storage, navigation, games, publishing
+- **Reference:** every view, every stdlib function, with runnable examples
+- **Error index:** every `explain` page, searchable
+- Every code sample in the docs is compiled in CI; a broken example fails the build.

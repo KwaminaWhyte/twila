@@ -1,0 +1,63 @@
+# 08 — Architecture Decision Records
+
+Each record: **Context → Decision → Consequences.** Change a decision by adding a new ADR that supersedes the old one; never edit history.
+
+---
+
+### ADR-001: Real native views for app UI, a GPU canvas for games
+- **Context:** Flutter-style self-drawn UI is consistent but not truly native (accessibility, text input, platform look). Native views can be slower for games.
+- **Decision:** App UI renders to UIKit and Android Views. Games render to a `wgpu` canvas, which is itself one native view.
+- **Consequences:** Platform-correct controls and accessibility come free. We maintain two view mappings. Pixel-identical cross-platform UI is a non-goal.
+
+### ADR-002: Compiler and runtime written in Rust
+- **Context:** We need speed, memory safety, every mobile target, and a strong ecosystem (`taffy`, `wgpu`, `salsa`, `rowan`).
+- **Decision:** Rust for everything except the thin Kotlin/Swift hosts.
+- **Consequences:** One language for the core; slower compile times for us; Kwamina's Rust learning pays off directly.
+
+### ADR-003: Release backend emits Rust; dev backend is a bytecode VM
+- **Context:** Writing a native code generator is months of work. Hot reload needs something interpretable.
+- **Decision:** Release: Kente → Rust source → `rustc`/LLVM. Dev: Kente → bytecode → VM in the dev host app.
+- **Consequences:** LLVM optimization and all targets on day one. Two backends must behave identically, so the same test suite runs on both. Revisit Cranelift after alpha for faster release builds.
+
+### ADR-004: Reference counting with compiler elision, no tracing GC
+- **Context:** GC pauses cause dropped frames; manual ownership is too hard for our audience.
+- **Decision:** Perceus-style RC inserted and optimized by the compiler; `type`s are copy-on-write values; `entity` is the only shared-mutable type; cycles broken with `weak` (rare: UI state is mostly a tree).
+- **Consequences:** Predictable memory and no pauses. Leaks are possible with entity cycles, so we add a dev-mode cycle detector.
+
+### ADR-005: Compile-time fine-grained reactivity, no virtual DOM
+- **Context:** Virtual DOM diffing costs CPU and memory on every update.
+- **Decision:** The compiler maps each `state` read in a `view` to the exact native property it affects and generates update code.
+- **Consequences:** Minimal work per update. The compiler is more complex, so the dev VM uses simple runtime tracking until Phase 4.
+
+### ADR-006: UI work on the main thread, same frame; heavy work only via `background {}`
+- **Context:** The video shows the trade-off: RN's separate JS thread gives blank rows; Nitro UI's main-thread JS gives dropped frames under load.
+- **Decision:** Compiled UI code runs on the main thread synchronously. Off-main-thread work is explicit and type-checked (values only).
+- **Consequences:** No blank rows and no data races. We must keep main-thread work cheap: W0420 performance warnings plus CI budgets.
+
+### ADR-007: Brace syntax, not significant indentation
+- **Context:** Indentation-sensitive code breaks under copy-paste and AI partial edits.
+- **Decision:** Braces + a mandatory formatter.
+- **Consequences:** Slightly more punctuation; far more robust edits.
+
+### ADR-008: Layout in Rust (`taffy`), text measured natively
+- **Context:** Layout must be identical across platforms and fast; text metrics must match what the OS draws.
+- **Decision:** `taffy` computes layout; hosts measure text via StaticLayout/TextKit with caching.
+- **Consequences:** Predictable layout everywhere; measurement calls cross the FFI, so they're batched.
+
+### ADR-009: Generated native projects
+- **Context:** Hand-maintained Xcode/Gradle projects are a top source of pain.
+- **Decision:** Generate them from `kente.toml` into `.kente/` on every build; `kente eject` for those who need control.
+- **Consequences:** Clean repos and painless upgrades. Advanced native config needs `kente.toml` options or plugins.
+
+### ADR-010: Android first, including 32-bit ARM
+- **Context:** Our users are mostly on budget Android phones; Exact and Nitro UI are weakest on Android.
+- **Decision:** Android ships first (Phase 3); iOS follows (Phase 5). Build `armeabi-v7a` as well as `arm64-v8a`.
+- **Consequences:** Strongest differentiation where competitors are weak; iOS developers wait a few months.
+
+### ADR-011: Typed errors, no exceptions
+- **Decision:** `T ! E`, `try`, `catch`; unhandled failure is a compile error; `fail()` for bugs with crash boundaries.
+- **Consequences:** Reliable apps; slightly more code at call sites, offset by fix-its.
+
+### ADR-012: One formatter, zero options
+- **Decision:** `kente fmt` has no configuration.
+- **Consequences:** No style debates; consistent code for humans and models.

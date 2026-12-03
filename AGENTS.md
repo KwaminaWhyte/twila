@@ -1,0 +1,29 @@
+# AGENTS.md: rules for AI agents working on Kente
+
+Read `README.md`, then `docs/07-roadmap.md` to find the current phase. Only work on tasks in the current phase unless asked.
+
+## Source of truth
+
+- Language behaviour: `docs/02-language.md` + `examples/` (examples win if they disagree; then fix the doc)
+- Architecture: `docs/03-architecture.md` and `docs/08-decisions.md`. Don't contradict an ADR; propose a new one instead
+- Error message style: `docs/04-errors-and-dx.md` §1–2
+
+## Rules
+
+1. **Every new diagnostic** needs: an error code, a snapshot test in `tests/diagnostics/`, a fix-it where possible, and an `explain` entry.
+2. **No `unsafe`** outside the FFI modules. Each `unsafe` block needs a `// SAFETY:` comment.
+3. **Keep examples compiling.** `examples/*.kn` must pass `kente check` on every commit (from Phase 1).
+4. **Performance budgets** in `docs/06-performance-and-reliability.md` are CI gates. Don't raise a limit without an ADR.
+5. **Both backends** (VM and Rust codegen) must pass `tests/run/`. A feature isn't done until it works on both.
+6. Rust: edition 2024, `cargo fmt`, `cargo clippy -- -D warnings`, no new dependency without saying why in the PR.
+7. Small commits; tick the roadmap checkbox in the same PR that completes a task.
+8. When unsure about language design, **ask**. Don't invent syntax.
+
+## Commands
+
+```
+cargo test --workspace          # all Rust tests
+cargo insta review              # review diagnostic snapshots
+cargo fuzz run parser -- -max_total_time=600
+kente check examples/           # once the CLI exists
+```

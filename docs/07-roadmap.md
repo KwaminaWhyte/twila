@@ -1,0 +1,210 @@
+# 07 — Roadmap: the plan we follow
+
+**Assumptions:** one developer (Kwamina) working with Claude, about 25 hours a week. Week 1 starts **Monday 7 Dec 2026**. Dates slip; **exit criteria don't**. A phase ends when its exit criteria pass, not when the calendar says so.
+
+**Strategy:** vertical slices. Something runs on a real phone by Phase 3, and every phase after that ends with a demo.
+
+| Phase | Weeks | Dates (approx.) | Outcome |
+|---|---|---|---|
+| 0 Spec and foundations | 1–2 | 7 – 20 Dec 2026 | Grammar frozen, repo + CI ready |
+| 1 Compiler front end | 3–6 | 21 Dec – 17 Jan 2027 | `kente check` with great errors |
+| 2 Runtime, VM, preview | 7–10 | 18 Jan – 14 Feb | Apps run headless and in a browser preview, with hot reload |
+| 3 Android vertical slice | 11–15 | 15 Feb – 21 Mar | **Real native app on a cheap Android phone** · GO/NO-GO |
+| 4 Real apps on Android | 16–19 | 22 Mar – 18 Apr | Async, stdlib, offline storage, chat benchmark on Android |
+| 5 iOS | 20–24 | 19 Apr – 23 May | Everything on iPhone |
+| 6 Games + native modules | 25–29 | 24 May – 27 Jun | Game canvas, escape hatch to Swift/Kotlin |
+| 7 Tooling and AI | 30–34 | 28 Jun – 1 Aug | LSP, VS Code, MCP, agent evals |
+| 8 Benchmark and optimize | 35–38 | 2 – 29 Aug | Public scorecard; targets met |
+| 9 Alpha release | 39–42 | 30 Aug – 26 Sep | Docs, templates, showcase apps, launch |
+
+---
+
+## Phase 0: Spec and foundations (weeks 1–2)
+
+**Goal:** know exactly what we're building before writing the compiler.
+
+- [ ] Review `docs/02-language.md` together; settle the open questions in §17
+- [ ] Write 10 target programs in `examples/` (4 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
+- [ ] Write the grammar (EBNF) in `docs/spec/grammar.md`
+- [ ] Draft the first 30 error messages (text + fix-it) in `docs/spec/errors.md`, using the format in 04
+- [ ] Name check: domain, GitHub org, trademark search; reserve `kente` on crates.io (or pick a new name)
+- [ ] Scaffold the Cargo workspace from `03-architecture.md` §7; CI on GitHub Actions (fmt, clippy, test)
+- [ ] `kente doctor` skeleton: detect Rust, JDK, Android SDK/NDK, Xcode
+- [ ] Buy the low-end reference Android phone
+- [ ] Set up the comparison baseline: clone the video's open-source chat benchmark and run React Native on the Pixel/your phones
+
+**Exit criteria**
+- Grammar covers every example; examples reviewed and frozen (v0)
+- `cargo test` green in CI on an empty workspace
+- Baseline React Native numbers recorded in `bench/results/`
+
+## Phase 1: Compiler front end (weeks 3–6)
+
+**Goal:** `kente check` understands the whole v0 language and explains every mistake beautifully.
+
+- [ ] Lexer (`logos`) with string interpolation and good errors for unclosed strings and braces
+- [ ] Error-recovering parser to a lossless CST (`rowan`)
+- [ ] AST/HIR lowering; name resolution; module graph
+- [ ] Type checker: inference, generics, optionals, enums, exhaustive `match`, `!` errors, `async`
+- [ ] View checking: known views, argument names and types, bindings, E0411
+- [ ] Thread-safety check for `background {}`
+- [ ] `kente-diagnostics`: human renderer + JSON + fix-its
+- [ ] `kente fmt` (idempotent, no options)
+- [ ] Salsa-based incremental driver
+- [ ] Fuzz targets for lexer and parser
+
+**Exit criteria**
+- All examples type-check; 40+ diagnostics have snapshot tests with working fix-its
+- `kente fmt` is idempotent on all examples and the test corpus
+- 1 hour of fuzzing finds no crash
+- `kente check` on 10k generated lines: < 1 s cold, < 300 ms incremental
+
+**Demo:** break the counter example 10 different ways; every error is clear and fixable.
+
+## Phase 2: Runtime, VM and preview (weeks 7–10)
+
+**Goal:** Kente programs actually run, with hot reload, before touching native code.
+
+- [ ] MIR lowering; bytecode compiler; `kente-vm`
+- [ ] `kente-runtime`: reactive cells, end-of-event flush, navigation stack, screen lifecycle
+- [ ] `kente-ui-proto`: mount-op buffer format, versioned and fuzzed
+- [ ] `kente-layout` with `taffy`
+- [ ] Headless host: `kente run --headless` renders to a UI tree
+- [ ] `kente drive` v0: `launch`, `tree`, `tap`, `type`, `wait`, `state`
+- [ ] Web preview host: `kente dev --web` applies ops to HTML in the browser
+- [ ] Hot reload with state preservation
+- [ ] `kente test` with UI tests on the headless host
+
+**Exit criteria**
+- Counter, Todos and Checkout (with mocked `http`) run headless and in the web preview
+- UI tests for all three pass via the driver
+- Save → web preview updated in ≤ 300 ms, state preserved
+
+**Demo:** edit Todos live in the browser while an agent drives it with `kente drive`.
+
+## Phase 3: Android vertical slice (weeks 11–15) · GO/NO-GO
+
+**Goal:** prove "truly native, fast on cheap phones" for real.
+
+- [ ] Android host library: `KenteActivity`, `ViewRenderer`, single JNI call per frame
+- [ ] Native text measurement + cache
+- [ ] View mappings: Text, Button, TextField, Image, Column/Row/Stack, Scroll, Toggle, Checkbox, Screen (toolbar)
+- [ ] `List` via `RecyclerView` with synchronous cell binding
+- [ ] Dev mode on device: VM in a dev host app, `adb reverse`, hot reload
+- [ ] **Release backend:** `kente-codegen-rust` → `cargo-ndk` → generated Gradle project → APK/AAB with R8
+- [ ] `kente build android` + size report
+- [ ] arm64 + armv7 builds
+
+**Exit criteria (GO/NO-GO)**
+- Todos app as a release APK on the **low-end phone**: cold start ≤ 600 ms, hello-world APK ≤ 4 MB/ABI
+- 10k-row list fling on the low-end phone: **0 blank rows**, ≥ 97 % frames on time
+- Main-thread update p95 ≤ 3 ms
+- If any of these miss by more than 1.5×, **stop and revisit the architecture** (see 09-risks.md) before going on
+
+**Demo:** the same Todos app running natively on a budget Android phone, hot-reloading from VS Code.
+
+## Phase 4: Real apps on Android (weeks 16–19)
+
+**Goal:** build real apps, not demos.
+
+- [ ] Compile-time reactivity (update plans) replaces runtime tracking in release builds
+- [ ] `derived` values
+- [ ] Structured async: tasks per screen, cancellation, `background {}` worker pool
+- [ ] `kente-std`: `http` (timeouts, retries, offline detection), `json` (typed decode), `storage` (SQLite), `files`, `time`, `money`
+- [ ] `stored state` with atomic persistence and schema migration warnings
+- [ ] More views: Tabs, Sheet, Alert, Picker, DatePicker, Slider, Grid, Image loading + caching
+- [ ] Theming + dark mode
+- [ ] Crash boundaries + release crash reports
+- [ ] Build the **chat benchmark app** in Kente
+
+**Exit criteria**
+- Checkout example works against a real test server, including the failure UI
+- Chat benchmark on Pixel 8a meets the Android targets in 06 within 1.2×
+- Kill the app mid-write 100 times: stored data never corrupts
+
+**Demo:** offline-first app: add items with no data, reconnect, it syncs.
+
+## Phase 5: iOS (weeks 20–24)
+
+- [ ] iOS host: `KenteViewController`, `UIKitRenderer`, C ABI
+- [ ] TextKit measurement; `UICollectionView` lists with synchronous cells
+- [ ] All view mappings from Phases 3–4
+- [ ] `.xcframework` build; generated Xcode project; signing checks in `kente doctor`
+- [ ] Dev mode on simulator and device with hot reload
+- [ ] `kente build ios` → `.ipa`
+
+**Exit criteria**
+- All examples run on iPhone with identical UI tests passing on both platforms
+- Chat benchmark meets the iOS targets within 1.2×
+- TestFlight build uploaded successfully
+
+## Phase 6: Games and native modules (weeks 25–29)
+
+- [ ] `kente-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
+- [ ] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits`
+- [ ] Audio (evaluate `kira` / `cpal` on Android and iOS)
+- [ ] `Canvas(...)` embedding a game inside native UI; navigation between game and screens
+- [ ] `extern module` / `extern component` with generated Swift and Kotlin bindings
+- [ ] First native modules: haptics, camera, share sheet, notifications
+
+**Exit criteria**
+- Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone
+- A SwiftUI-only view and a Compose-only view embedded via `extern component`
+
+**Demo:** a game with a native menu, native store screen and saved high scores, all in one `.kn` project.
+
+## Phase 7: Tooling and AI (weeks 30–34)
+
+- [ ] `kente-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format
+- [ ] VS Code extension (syntax highlighting, LSP client, run/debug buttons)
+- [ ] `kente mcp` with the tools from 05
+- [ ] `kente docs --llm` ≤ 25k tokens; `llms.txt`
+- [ ] Agent eval suite: 50 tasks in Kente + the same tasks in RN, Flutter, Nitro UI, Exact
+- [ ] `AGENTS.md` template in `kente new`
+
+**Exit criteria**
+- LSP errors appear < 100 ms after a keystroke on a 10k-line project
+- Agent evals: ≥ 85 % first-try compile (target 90 % by alpha)
+
+## Phase 8: Benchmark and optimize (weeks 35–38)
+
+- [ ] `kente bench` automation on real devices
+- [ ] Full comparison vs React Native, Nitro UI, Exact, Flutter, KMP
+- [ ] Profile and optimize until every README target is met
+- [ ] Publish `bench/results/scorecard.md` with methods and raw data
+
+**Exit criteria**
+- Kente wins at least 6 of the 8 benchmark categories on both platforms
+- All results reproducible from the repo with one command
+
+## Phase 9: Alpha release (weeks 39–42)
+
+- [ ] Docs site: tour, guides, reference, error index
+- [ ] Templates: `app`, `tabs`, `game`, `offline-first`
+- [ ] Install script (`curl … | sh`) and Homebrew formula
+- [ ] 3 showcase apps on the Play Store (one offline-first app for the Ghanaian market, one game, one MoMo-style checkout flow)
+- [ ] Launch: blog post with the scorecard, demo video, GitHub release, community channel
+- [ ] Invite 10 developers; collect feedback in a structured form
+
+**Exit criteria:** everything in "What done means" in the README.
+
+---
+
+## Week 1 (starts Mon 7 Dec 2026): concrete tasks
+
+1. Read all docs in this folder; mark anything you disagree with
+2. Decide the name and the open questions in 02 §17
+3. `cargo new --lib` workspace with empty crates from 03 §7; push to GitHub (`KwaminaWhyte/kente`?)
+4. CI: fmt + clippy + test on Linux and macOS
+5. Write 3 more example programs
+6. Start the grammar file
+
+## Cut list (if we fall behind, cut in this order)
+
+1. Web preview host (use the Android emulator instead)
+2. `extern component` for SwiftUI/Compose views (keep `extern module`)
+3. Audio in games
+4. JetBrains/Zed support
+5. KMP and Flutter in the benchmark (keep RN, Nitro UI, Exact)
+
+Never cut: error message quality, the low-end Android budgets, the driver API, fuzzing.
