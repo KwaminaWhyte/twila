@@ -8,7 +8,7 @@
 
 mod builtins;
 
-pub use builtins::seed;
+pub use builtins::{json, seed};
 pub mod value;
 
 #[cfg(test)]

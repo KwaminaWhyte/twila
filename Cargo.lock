@@ -288,6 +288,12 @@ version = "0.0.0"
 [[package]]
 name = "kente-runtime"
 version = "0.0.0"
+dependencies = [
+ "kente-mir",
+ "kente-types",
+ "kente-ui-proto",
+ "kente-vm",
+]
 
 [[package]]
 name = "kente-std"

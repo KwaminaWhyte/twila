@@ -596,7 +596,7 @@ pub(crate) fn next(it: &mut Iter) -> Option<Value> {
 
 /// Just enough JSON for the dev VM: decoded objects are maps with string
 /// keys, so `receipt.id` works on them.
-pub(crate) mod json {
+pub mod json {
     use std::rc::Rc;
 
     use crate::Vm;

@@ -8,3 +8,11 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+kente-vm = { path = "../kente-vm" }
+kente-ui-proto = { path = "../kente-ui-proto" }
+
+[dev-dependencies]
+kente-types.workspace = true
+kente-mir.workspace = true

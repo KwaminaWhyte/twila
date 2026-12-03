@@ -73,7 +73,7 @@
 **Goal:** Kente programs actually run, with hot reload, before touching native code.
 
 - [x] MIR lowering; bytecode compiler; `kente-vm`
-- [ ] `kente-runtime`: reactive cells, end-of-event flush, navigation stack, screen lifecycle
+- [x] `kente-runtime`: reactive cells, end-of-event flush, navigation stack, screen lifecycle
 - [x] `kente-ui-proto`: mount-op buffer format, versioned and fuzzed
 - [ ] `kente-layout` with `taffy`
 - [ ] Headless host: `kente run --headless` renders to a UI tree

@@ -96,6 +96,7 @@ version = "0.0.0"
 dependencies = [
  "kente-syntax",
  "kente-types",
+ "kente-ui-proto",
  "libfuzzer-sys",
 ]
 
@@ -125,6 +126,10 @@ dependencies = [
  "kente-hir",
  "kente-syntax",
 ]
+
+[[package]]
+name = "kente-ui-proto"
+version = "0.0.0"
 
 [[package]]
 name = "libc"

@@ -1,0 +1,320 @@
+//! `stored state` on disk: values as JSON, tagged so they come back as the
+//! same types (`["rec", "Todo", {...}]`). Fields are matched by name, so
+//! adding a field to a type keeps old data (the new field reads `none`).
+
+use std::fmt::Write;
+use std::rc::Rc;
+
+use kente_vm::mir::{Program, TypeKind};
+use kente_vm::{Value, json};
+
+pub fn encode(p: &Program, v: &Value) -> String {
+    let mut out = String::new();
+    enc(p, v, &mut out);
+    out
+}
+
+fn quote(s: &str, out: &mut String) {
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            c if (c as u32) < 0x20 => {
+                let _ = write!(out, "\\u{:04x}", c as u32);
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
+fn num(x: f64, out: &mut String) {
+    if x.is_finite() {
+        let _ = write!(out, "{x:?}");
+    } else {
+        out.push('0');
+    }
+}
+
+fn tagged(tag: &str, out: &mut String) {
+    out.push('[');
+    quote(tag, out);
+    out.push(',');
+}
+
+fn fields(p: &Program, names: &[String], vals: &[Value], out: &mut String) {
+    out.push('{');
+    for (i, (n, v)) in names.iter().zip(vals).enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        quote(n, out);
+        out.push(':');
+        enc(p, v, out);
+    }
+    out.push('}');
+}
+
+fn enc(p: &Program, v: &Value, out: &mut String) {
+    match v {
+        Value::Bool(b) => {
+            let _ = write!(out, "{b}");
+        }
+        Value::Int(n) => {
+            tagged("i", out);
+            let _ = write!(out, "{n}]");
+        }
+        Value::Float(x) => {
+            tagged("f", out);
+            num(*x, out);
+            out.push(']');
+        }
+        Value::Str(s) => quote(s, out),
+        Value::Id(s) | Value::Color(s) | Value::Token(s) => {
+            tagged(
+                match v {
+                    Value::Id(_) => "id",
+                    Value::Color(_) => "color",
+                    _ => "tok",
+                },
+                out,
+            );
+            quote(s, out);
+            out.push(']');
+        }
+        Value::Date(t) | Value::Duration(t) => {
+            tagged(
+                if matches!(v, Value::Date(_)) {
+                    "date"
+                } else {
+                    "dur"
+                },
+                out,
+            );
+            num(*t, out);
+            out.push(']');
+        }
+        Value::Money(a, c) => {
+            tagged("money", out);
+            num(*a, out);
+            out.push(',');
+            quote(c, out);
+            out.push(']');
+        }
+        Value::Point(x, y) => {
+            tagged("pt", out);
+            num(*x, out);
+            out.push(',');
+            num(*y, out);
+            out.push(']');
+        }
+        Value::List(items) | Value::Set(items) => {
+            tagged(
+                if matches!(v, Value::List(_)) {
+                    "list"
+                } else {
+                    "set"
+                },
+                out,
+            );
+            out.push('[');
+            for (i, x) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                enc(p, x, out);
+            }
+            out.push_str("]]");
+        }
+        Value::Map(kv) => {
+            tagged("map", out);
+            out.push('[');
+            for (i, (k, x)) in kv.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                out.push('[');
+                enc(p, k, out);
+                out.push(',');
+                enc(p, x, out);
+                out.push(']');
+            }
+            out.push_str("]]");
+        }
+        Value::Record(t, vals) => {
+            let td = p.ty(*t);
+            tagged("rec", out);
+            quote(&td.name, out);
+            out.push(',');
+            let names: Vec<String> = td.fields.iter().map(|f| f.name.clone()).collect();
+            fields(p, &names, vals, out);
+            out.push(']');
+        }
+        Value::Entity(t, vals) => {
+            let td = p.ty(*t);
+            tagged("ent", out);
+            quote(&td.name, out);
+            out.push(',');
+            let names: Vec<String> = td.fields.iter().map(|f| f.name.clone()).collect();
+            fields(p, &names, &vals.borrow(), out);
+            out.push(']');
+        }
+        Value::Case(t, k, vals) => {
+            let td = p.ty(*t);
+            let case = &td.cases[*k as usize];
+            tagged("case", out);
+            quote(&td.name, out);
+            out.push(',');
+            quote(&case.name, out);
+            out.push(',');
+            fields(p, &case.fields, vals, out);
+            out.push(']');
+        }
+        _ => out.push_str("null"),
+    }
+}
+
+pub fn decode(p: &Program, text: &str) -> Option<Value> {
+    dec(p, &json::parse(text)?)
+}
+
+fn dec(p: &Program, v: &Value) -> Option<Value> {
+    Some(match v {
+        Value::None => Value::None,
+        Value::Bool(b) => Value::Bool(*b),
+        Value::Str(s) => Value::Str(s.clone()),
+        Value::List(parts) => {
+            let tag = parts.first()?.as_str()?;
+            let at = |i: usize| parts.get(i);
+            let f = |i: usize| at(i).and_then(Value::as_f64);
+            match tag {
+                "i" => Value::Int(at(1)?.as_int()?),
+                "f" => Value::Float(f(1)?),
+                "id" => Value::Id(at(1)?.as_str()?.into()),
+                "color" => Value::Color(at(1)?.as_str()?.into()),
+                "tok" => Value::Token(at(1)?.as_str()?.into()),
+                "date" => Value::Date(f(1)?),
+                "dur" => Value::Duration(f(1)?),
+                "money" => Value::Money(f(1)?, at(2)?.as_str()?.into()),
+                "pt" => Value::Point(f(1)?, f(2)?),
+                "list" | "set" => {
+                    let Value::List(items) = at(1)? else {
+                        return None;
+                    };
+                    let items: Option<Vec<Value>> = items.iter().map(|x| dec(p, x)).collect();
+                    let items = Rc::new(items?);
+                    if tag == "list" {
+                        Value::List(items)
+                    } else {
+                        Value::Set(items)
+                    }
+                }
+                "map" => {
+                    let Value::List(items) = at(1)? else {
+                        return None;
+                    };
+                    let mut kv = Vec::new();
+                    for e in items.iter() {
+                        let Value::List(pair) = e else { return None };
+                        kv.push((dec(p, pair.first()?)?, dec(p, pair.get(1)?)?));
+                    }
+                    Value::Map(Rc::new(kv))
+                }
+                "rec" | "ent" => {
+                    let name = at(1)?.as_str()?;
+                    let t = p.types.iter().position(|t| t.name == name)?;
+                    let td = &p.types[t];
+                    let t = kente_vm::mir::TypeId(t as u32);
+                    let Value::Map(kv) = at(2)? else { return None };
+                    let mut vals = Vec::new();
+                    for f in &td.fields {
+                        let v = kv
+                            .iter()
+                            .find(|(k, _)| k.as_str() == Some(&f.name))
+                            .map(|(_, v)| dec(p, v))
+                            .unwrap_or(Some(Value::None))?;
+                        vals.push(v);
+                    }
+                    if td.kind == TypeKind::Entity {
+                        Value::Entity(t, Rc::new(std::cell::RefCell::new(vals)))
+                    } else {
+                        Value::Record(t, Rc::new(vals))
+                    }
+                }
+                "case" => {
+                    let name = at(1)?.as_str()?;
+                    let t = p.types.iter().position(|t| t.name == name)?;
+                    let td = &p.types[t];
+                    let case = at(2)?.as_str()?;
+                    let k = td.cases.iter().position(|c| c.name == case)?;
+                    let Value::Map(kv) = at(3)? else { return None };
+                    let mut vals = Vec::new();
+                    for f in &td.cases[k].fields {
+                        let v = kv
+                            .iter()
+                            .find(|(key, _)| key.as_str() == Some(f))
+                            .map(|(_, v)| dec(p, v))
+                            .unwrap_or(Some(Value::None))?;
+                        vals.push(v);
+                    }
+                    Value::Case(kente_vm::mir::TypeId(t as u32), k as u32, Rc::new(vals))
+                }
+                _ => return None,
+            }
+        }
+        _ => return None,
+    })
+}
+
+/// A value as Kente code would write it, for `kente drive state`.
+pub fn show(p: &Program, v: &Value) -> String {
+    match v {
+        Value::Str(s) => format!("{s:?}"),
+        Value::Record(t, vals) => {
+            let td = p.ty(*t);
+            let parts: Vec<String> = td
+                .fields
+                .iter()
+                .zip(vals.iter())
+                .map(|(f, v)| format!("{}: {}", f.name, show(p, v)))
+                .collect();
+            format!("{}({})", td.name, parts.join(", "))
+        }
+        Value::Entity(t, vals) => {
+            let td = p.ty(*t);
+            let parts: Vec<String> = td
+                .fields
+                .iter()
+                .zip(vals.borrow().iter())
+                .map(|(f, v)| format!("{}: {}", f.name, show(p, v)))
+                .collect();
+            format!("{}({})", td.name, parts.join(", "))
+        }
+        Value::Case(t, k, vals) => {
+            let case = &p.ty(*t).cases[*k as usize];
+            if vals.is_empty() {
+                format!(".{}", case.name)
+            } else {
+                let parts: Vec<String> = case
+                    .fields
+                    .iter()
+                    .zip(vals.iter())
+                    .map(|(f, v)| format!("{f}: {}", show(p, v)))
+                    .collect();
+                format!(".{}({})", case.name, parts.join(", "))
+            }
+        }
+        Value::List(items) => {
+            let parts: Vec<String> = items.iter().map(|x| show(p, x)).collect();
+            format!("[{}]", parts.join(", "))
+        }
+        Value::Token(t) => format!(".{t}"),
+        Value::Float(x) => {
+            let s = kente_vm::value::float(*x);
+            if s.contains('.') { s } else { format!("{s}.0") }
+        }
+        v => v.to_string(),
+    }
+}

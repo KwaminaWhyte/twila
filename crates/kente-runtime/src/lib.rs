@@ -1,1 +1,1021 @@
-//! Reactive cells, end-of-event flush, navigation stack, screen lifecycle and crash boundaries.
+//! Reactive cells, end-of-event flush, navigation stack, screen lifecycle
+//! and crash boundaries (docs/03 §2), on the dev VM.
+//!
+//! A [`Runtime`] owns the instances of the app and its screens and
+//! components. Events come in ([`Runtime::tap`], [`Runtime::change`],
+//! [`Runtime::advance`]); handlers run on the VM; when they changed state,
+//! the end of the event re-renders and queues mount ops for the host
+//! ([`Runtime::take_ops`]). Async work (`http`, `time.sleep`) runs on a
+//! virtual clock, so headless runs and tests are repeatable.
+
+pub mod headless;
+mod persist;
+mod render;
+
+#[cfg(test)]
+mod tests;
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
+
+use kente_ui_proto::{NodeId, Op, Prop};
+use kente_vm::bytecode::Module;
+use kente_vm::mir::{FnId, Nav, UiId, UiKind, UiMember};
+use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Seg, UiRef, Value, Vm};
+
+pub use render::Mounted;
+use render::{Differ, RNode};
+
+/// Where `stored state` lives between launches.
+pub trait Storage {
+    fn get(&self, key: &str) -> Option<String>;
+    fn set(&mut self, key: &str, value: String);
+    fn clear(&mut self);
+}
+
+/// Storage in memory (tests, headless runs).
+#[derive(Default, Clone)]
+pub struct MemoryStorage(pub BTreeMap<String, String>);
+
+impl Storage for MemoryStorage {
+    fn get(&self, key: &str) -> Option<String> {
+        self.0.get(key).cloned()
+    }
+    fn set(&mut self, key: &str, value: String) {
+        self.0.insert(key.into(), value);
+    }
+    fn clear(&mut self) {
+        self.0.clear();
+    }
+}
+
+/// A canned HTTP response for headless runs: the first mock whose method
+/// and URL match answers, after `delay` seconds of virtual time.
+#[derive(Clone, Debug)]
+pub struct Mock {
+    pub method: String,
+    pub url: String,
+    pub status: i64,
+    pub body: String,
+    pub delay: f64,
+}
+
+#[derive(Debug)]
+enum Slot {
+    /// Not computed yet: `state` and `let` start on first use.
+    Fresh,
+    Value(Value),
+    /// A `derived` with its cached value (cleared when state changes).
+    Derived(Option<Value>),
+    None,
+}
+
+struct Instance {
+    ui: UiId,
+    params: Vec<Value>,
+    slots: Vec<Slot>,
+    /// The screen it belongs to (itself, for screens).
+    screen: InstanceId,
+    /// Components inside it, by where they are in its view.
+    components: HashMap<String, InstanceId>,
+}
+
+struct Task {
+    fiber: Fiber,
+    screen: InstanceId,
+}
+
+enum Timer {
+    Http { status: i64, body: String },
+    Sleep,
+}
+
+pub struct Runtime {
+    vm: Rc<Vm>,
+    instances: HashMap<InstanceId, Instance>,
+    next_instance: u32,
+    app: Option<InstanceId>,
+    /// The navigation stack; the last one is showing.
+    screens: Vec<InstanceId>,
+    /// `stored state` and their keys, saved at the end of each event.
+    storage: Box<dyn Storage>,
+    unsaved: HashSet<(InstanceId, u32)>,
+    mocks: Vec<Mock>,
+    /// Virtual seconds since launch.
+    now: f64,
+    next_pending: u64,
+    timers: BTreeMap<u64, (f64, Timer)>,
+    tasks: HashMap<u64, Task>,
+    /// Derived values being computed, to catch cycles.
+    computing: HashSet<(InstanceId, u32)>,
+    dirty: bool,
+    /// Handlers to run once the current one returns (`on appear`).
+    queued: Vec<(InstanceId, FnId, Vec<Value>)>,
+    // Rendering
+    mounted: Option<Mounted>,
+    handlers: HashMap<NodeId, Vec<(&'static str, Value)>>,
+    next_node: NodeId,
+    ops: Vec<Op>,
+    seen_components: HashSet<InstanceId>,
+    /// The last crash, shown in place of the screen until the next event.
+    pub crash: Option<Crash>,
+    /// Lines for `kente drive logs`.
+    pub log: Vec<String>,
+}
+
+impl Runtime {
+    pub fn new(module: Module, storage: Box<dyn Storage>) -> Runtime {
+        Runtime {
+            vm: Rc::new(Vm::new(module)),
+            instances: HashMap::new(),
+            next_instance: 0,
+            app: None,
+            screens: Vec::new(),
+            storage,
+            unsaved: HashSet::new(),
+            mocks: Vec::new(),
+            now: 0.0,
+            next_pending: 0,
+            timers: BTreeMap::new(),
+            tasks: HashMap::new(),
+            computing: HashSet::new(),
+            dirty: true,
+            queued: Vec::new(),
+            mounted: None,
+            handlers: HashMap::new(),
+            next_node: 0,
+            ops: Vec::new(),
+            seen_components: HashSet::new(),
+            crash: None,
+            log: Vec::new(),
+        }
+    }
+
+    /// A copy of what's in storage (for tests that restart the app).
+    pub fn storage_snapshot(&self) -> MemoryStorage {
+        let mut m = MemoryStorage::default();
+        for key in self.stored_keys() {
+            if let Some(v) = self.storage.get(&key) {
+                m.set(&key, v);
+            }
+        }
+        m
+    }
+
+    /// Every key `stored state` can use.
+    fn stored_keys(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for u in &self.vm.module.program.uis {
+            for m in &u.members {
+                if let UiMember::State {
+                    stored: true, name, ..
+                } = m
+                {
+                    out.push(format!("{}.{name}", u.name));
+                }
+            }
+        }
+        out
+    }
+
+    pub fn module(&self) -> &Module {
+        &self.vm.module
+    }
+
+    pub fn add_mock(&mut self, m: Mock) {
+        self.mocks.push(m);
+    }
+
+    /// Start the app: its own view, or the screen its `start` names. With
+    /// `at`, start at that screen instead (`launch(Checkout(cart: c))`).
+    pub fn launch(&mut self, at: Option<Value>) {
+        let vm = self.vm.clone();
+        let program = &vm.module.program;
+        let app_ui = program.app;
+        if let Some(app) = app_ui {
+            let id = self.create(app, Vec::new(), None);
+            self.app = Some(id);
+            self.appear(id);
+        }
+        let first = match at {
+            Some(v) => Some(v),
+            None => match app_ui.and_then(|a| program.ui(a).start) {
+                Some(start) => {
+                    let app = Value::Instance(self.app.expect("an app"));
+                    self.guard(|rt| rt.vm.clone().call_fn(start, vec![app], rt))
+                }
+                None if app_ui.is_none() => program
+                    .uis
+                    .iter()
+                    .position(|u| u.kind == UiKind::Screen)
+                    .map(|i| {
+                        Value::Ui(Rc::new(UiRef {
+                            ui: UiId(i as u32),
+                            args: Vec::new(),
+                        }))
+                    }),
+                None => None,
+            },
+        };
+        if let Some(Value::Ui(r)) = first {
+            let id = self.create(r.ui, r.args.clone(), None);
+            self.screens.push(id);
+            self.appear(id);
+        }
+        self.end_event();
+    }
+
+    fn create(
+        &mut self,
+        ui: UiId,
+        mut params: Vec<Value>,
+        screen: Option<InstanceId>,
+    ) -> InstanceId {
+        let id = InstanceId(self.next_instance);
+        self.next_instance += 1;
+        let def = self.vm.module.program.ui(ui);
+        params.resize(def.params.len(), Value::None);
+        let slots = def
+            .members
+            .iter()
+            .map(|m| match m {
+                UiMember::State { .. } | UiMember::Let { .. } => Slot::Fresh,
+                UiMember::Derived { .. } => Slot::Derived(None),
+                _ => Slot::None,
+            })
+            .collect();
+        self.instances.insert(
+            id,
+            Instance {
+                ui,
+                params,
+                slots,
+                screen: screen.unwrap_or(id),
+                components: HashMap::new(),
+            },
+        );
+        id
+    }
+
+    fn appear(&mut self, id: InstanceId) {
+        let ui = self.instances[&id].ui;
+        if let Some(h) = self.vm.module.program.ui(ui).handler("appear") {
+            self.queued.push((id, h, Vec::new()));
+        }
+    }
+
+    /// Run `f`, turning a crash into the crash screen.
+    fn guard(&mut self, f: impl FnOnce(&mut Runtime) -> kente_vm::Result<Value>) -> Option<Value> {
+        match f(self) {
+            Ok(v) => Some(v),
+            Err(c) => {
+                self.log.push(format!("crash: {c}"));
+                self.crash = Some(c);
+                self.dirty = true;
+                None
+            }
+        }
+    }
+
+    /// Run a handler (a function value with its arguments) as a task of
+    /// the showing screen.
+    fn run_handler(&mut self, f: Value, args: Vec<Value>) {
+        let vm = self.vm.clone();
+        let screen = self.screens.last().copied().or(self.app);
+        match vm.start(&f, args, self) {
+            Ok(Outcome::Done(_)) => {}
+            Ok(Outcome::Waiting(fiber, id)) => {
+                if let Some(screen) = screen {
+                    self.tasks.insert(id, Task { fiber, screen });
+                }
+            }
+            Err(c) => {
+                self.log.push(format!("crash: {c}"));
+                self.crash = Some(c);
+                self.dirty = true;
+            }
+        }
+    }
+
+    fn run_queued(&mut self) {
+        let mut rounds = 0;
+        while !self.queued.is_empty() && rounds < 100 {
+            rounds += 1;
+            for (inst, f, args) in std::mem::take(&mut self.queued) {
+                if !self.instances.contains_key(&inst) {
+                    continue;
+                }
+                let mut all = vec![Value::Instance(inst)];
+                all.extend(args);
+                let vm = self.vm.clone();
+                match vm.start_fn(f, all, self) {
+                    Ok(Outcome::Done(_)) => {}
+                    Ok(Outcome::Waiting(fiber, id)) => {
+                        let screen = self.instances[&inst].screen;
+                        self.tasks.insert(id, Task { fiber, screen });
+                    }
+                    Err(c) => {
+                        self.log.push(format!("crash: {c}"));
+                        self.crash = Some(c);
+                        self.dirty = true;
+                    }
+                }
+            }
+        }
+    }
+
+    /// The end of an event: run what's queued, save stored state, and if
+    /// anything changed, render.
+    fn end_event(&mut self) {
+        self.run_queued();
+        for (inst, k) in std::mem::take(&mut self.unsaved) {
+            if let Some(key) = self.stored_key(inst, k)
+                && let Some(Slot::Value(v)) =
+                    self.instances.get(&inst).map(|i| &i.slots[k as usize])
+            {
+                let text = persist::encode(&self.vm.module.program, v);
+                self.storage.set(&key, text);
+            }
+        }
+        if self.dirty {
+            self.dirty = false;
+            self.render();
+        }
+    }
+
+    fn stored_key(&self, inst: InstanceId, k: u32) -> Option<String> {
+        let i = self.instances.get(&inst)?;
+        let def = self.vm.module.program.ui(i.ui);
+        match &def.members[k as usize] {
+            UiMember::State {
+                stored: true, name, ..
+            } => Some(format!("{}.{name}", def.name)),
+            _ => None,
+        }
+    }
+
+    // ------------------------------------------------------------ events
+
+    /// Tap a node: its `tap` handler runs.
+    pub fn tap(&mut self, node: NodeId) -> Result<(), String> {
+        let f = self
+            .handler(node, "tap")
+            .ok_or_else(|| format!("node {node} can't be tapped"))?;
+        self.crash = None;
+        self.run_handler(f, Vec::new());
+        self.end_event();
+        Ok(())
+    }
+
+    /// The user changed a control's value (typed, toggled, picked).
+    pub fn change(&mut self, node: NodeId, value: Prop) -> Result<(), String> {
+        let b = self
+            .handler(node, "change")
+            .ok_or_else(|| format!("node {node} can't be changed"))?;
+        let v = match value {
+            Prop::Str(s) => Value::str(&s),
+            Prop::Num(n) => Value::Float(n),
+            Prop::Bool(b) => Value::Bool(b),
+            Prop::Color(c) => Value::Color(c.into()),
+            Prop::Token(t) => Value::Token(t.into()),
+            Prop::Point(x, y) => Value::Point(x, y),
+        };
+        self.crash = None;
+        let vm = self.vm.clone();
+        if let Err(c) = vm.set_binding(&b, v, self) {
+            self.crash = Some(c);
+            self.dirty = true;
+        }
+        self.end_event();
+        Ok(())
+    }
+
+    /// The node's handler for `event`, if it has one.
+    pub fn handler(&self, node: NodeId, event: &str) -> Option<Value> {
+        self.handlers
+            .get(&node)?
+            .iter()
+            .find(|h| h.0 == event)
+            .map(|h| h.1.clone())
+    }
+
+    /// Let `seconds` of virtual time pass: finished requests and sleeps
+    /// resume their tasks.
+    pub fn advance(&mut self, seconds: f64) {
+        let until = self.now + seconds.max(0.0);
+        loop {
+            let next = self
+                .timers
+                .iter()
+                .filter(|(_, (at, _))| *at <= until)
+                .min_by(|a, b| a.1.0.total_cmp(&b.1.0))
+                .map(|(id, (at, _))| (*id, *at));
+            let Some((id, at)) = next else { break };
+            self.now = self.now.max(at);
+            let (_, timer) = self.timers.remove(&id).expect("listed above");
+            let result = match timer {
+                Timer::Sleep => Value::Unit,
+                Timer::Http { status, body } if status < 400 => Object::value(
+                    "Response",
+                    vec![("status", Value::Int(status)), ("body", Value::str(&body))],
+                ),
+                Timer::Http { status, body } => Value::Err(Rc::new(Object::value(
+                    "HttpError",
+                    vec![
+                        ("message", Value::str(&http_message(status, &body))),
+                        ("status", Value::Int(status)),
+                    ],
+                ))),
+            };
+            self.complete(id, result);
+        }
+        self.now = until;
+        self.end_event();
+    }
+
+    /// Something is still waiting (a request, a sleep).
+    pub fn busy(&self) -> bool {
+        !self.tasks.is_empty()
+    }
+
+    fn complete(&mut self, id: u64, result: Value) {
+        let Some(task) = self.tasks.remove(&id) else {
+            return;
+        };
+        // Tasks belong to their screen: a screen that's gone gets nothing.
+        if !self.instances.contains_key(&task.screen) {
+            return;
+        }
+        let vm = self.vm.clone();
+        match vm.resume(task.fiber, result, self) {
+            Ok(Outcome::Done(_)) => {}
+            Ok(Outcome::Waiting(fiber, next)) => {
+                self.tasks.insert(
+                    next,
+                    Task {
+                        fiber,
+                        screen: task.screen,
+                    },
+                );
+            }
+            Err(c) => {
+                self.log.push(format!("crash: {c}"));
+                self.crash = Some(c);
+                self.dirty = true;
+            }
+        }
+    }
+
+    fn pending(&mut self, delay: f64, t: Timer) -> Value {
+        self.next_pending += 1;
+        let id = self.next_pending;
+        self.timers.insert(id, (self.now + delay, t));
+        Value::Pending(id)
+    }
+
+    // ------------------------------------------------------------ queries
+
+    /// The showing screen's instance.
+    pub fn screen(&self) -> Option<InstanceId> {
+        self.screens.last().copied().or(self.app)
+    }
+
+    /// The names and values of an instance's `state` (for `kente drive state`).
+    pub fn state_of(&mut self, inst: InstanceId) -> Vec<(String, String)> {
+        let Some(i) = self.instances.get(&inst) else {
+            return Vec::new();
+        };
+        let def = self.vm.module.program.ui(i.ui);
+        let names: Vec<(u32, String)> = def
+            .members
+            .iter()
+            .enumerate()
+            .filter_map(|(k, m)| match m {
+                UiMember::State { name, .. } | UiMember::Derived { name, .. } => {
+                    Some((k as u32, name.clone()))
+                }
+                _ => None,
+            })
+            .collect();
+        let vm = self.vm.clone();
+        names
+            .into_iter()
+            .map(|(k, n)| {
+                let shown = match self.member(&vm, inst, k) {
+                    Ok(v) => persist::show(&vm.module.program, &v),
+                    Err(c) => format!("<crash: {}>", c.message),
+                };
+                (n, shown)
+            })
+            .collect()
+    }
+
+    pub fn ui_name(&self, inst: InstanceId) -> Option<&str> {
+        let i = self.instances.get(&inst)?;
+        Some(&self.vm.module.program.ui(i.ui).name)
+    }
+
+    /// The mount ops since the last call.
+    pub fn take_ops(&mut self) -> Vec<Op> {
+        std::mem::take(&mut self.ops)
+    }
+
+    pub fn mounted(&self) -> Option<&Mounted> {
+        self.mounted.as_ref()
+    }
+
+    // ------------------------------------------------------------ rendering
+
+    fn render(&mut self) {
+        self.seen_components.clear();
+        let mut root = RNode::new("App", "app".into());
+        if let Some(c) = &self.crash {
+            let mut n = RNode::new("Crash", "crash".into());
+            n.props
+                .insert("message".into(), Prop::Str(c.message.clone()));
+            n.props
+                .insert("trace".into(), Prop::Str(c.trace.join(" < ")));
+            root.children.push(n);
+        } else if let Some(screen) = self.screen() {
+            let name = self.ui_name(screen).unwrap_or("Screen").to_string();
+            let mut n = RNode::new(name, format!("screen{}", screen.0));
+            n.props
+                .insert("depth".into(), Prop::Num(self.screens.len() as f64));
+            self.render_instance(screen, &mut n);
+            root.children.push(n);
+        }
+        // Components that weren't drawn are gone.
+        let gone: Vec<InstanceId> = self
+            .instances
+            .iter()
+            .filter(|(id, i)| {
+                let def = self.vm.module.program.ui(i.ui);
+                def.kind == UiKind::Component && !self.seen_components.contains(id)
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        for g in gone {
+            self.instances.remove(&g);
+        }
+        for i in self.instances.values_mut() {
+            i.components.retain(|_, c| self.seen_components.contains(c));
+        }
+
+        let mut ops = Vec::new();
+        let mut d = Differ {
+            next_id: &mut self.next_node,
+            ops: &mut ops,
+            handlers: &mut self.handlers,
+        };
+        let mounted = match self.mounted.take() {
+            Some(old) if old.kind == root.kind => d.patch(old, root),
+            _ => {
+                let m = d.mount(root);
+                ops.push(Op::Root { id: m.id });
+                m
+            }
+        };
+        self.mounted = Some(mounted);
+        self.ops.extend(ops);
+    }
+
+    /// Run an instance's `view` into `into.children`.
+    fn render_instance(&mut self, inst: InstanceId, into: &mut RNode) {
+        let ui = self.instances[&inst].ui;
+        let Some(view) = self.vm.module.program.ui(ui).view else {
+            return;
+        };
+        let vm = self.vm.clone();
+        match vm.call_fn(view, vec![Value::Instance(inst)], self) {
+            Ok(v) => self.expand(v, inst, "", &mut into.children),
+            Err(c) => {
+                self.log.push(format!("crash: {c}"));
+                let mut n = RNode::new("Crash", "crash".into());
+                n.props
+                    .insert("message".into(), Prop::Str(c.message.clone()));
+                into.children.push(n);
+            }
+        }
+    }
+
+    /// Turn a view value into nodes. `owner` is the instance whose view
+    /// this is; `path` names the spot, for component identity.
+    fn expand(&mut self, v: Value, owner: InstanceId, path: &str, out: &mut Vec<RNode>) {
+        match v {
+            Value::Fragment(items) => {
+                for (i, item) in items.iter().enumerate() {
+                    self.expand(item.clone(), owner, &format!("{path}.{i}"), out);
+                }
+            }
+            Value::View(node) => {
+                let key = format!("{}{path}", node.kind);
+                let mut n = RNode::new(&*node.kind, key);
+                let vm = self.vm.clone();
+                let mut items: Option<Value> = None;
+                let mut row: Option<Value> = None;
+                for (name, val) in &node.props {
+                    match (&**name, val) {
+                        ("content" | "actions", f) if is_fn(f) => {
+                            match vm.call(f, Vec::new(), self) {
+                                Ok(c) => self.expand(
+                                    c,
+                                    owner,
+                                    &format!("{path}/{name}"),
+                                    &mut n.children,
+                                ),
+                                Err(c) => self.inline_crash(c, &mut n.children),
+                            }
+                        }
+                        ("row", f) if is_fn(f) => row = Some(f.clone()),
+                        ("items", v) => items = Some(v.clone()),
+                        ("action", f) if is_fn(f) => n.handlers.push(("tap", f.clone())),
+                        (_, Value::Binding(_)) => {
+                            match vm.deref(val.clone(), self) {
+                                Ok(v) => {
+                                    if let Some(p) = prop(&v) {
+                                        n.props.insert(name.to_string(), p);
+                                    }
+                                }
+                                Err(c) => self.inline_crash(c, &mut n.children),
+                            }
+                            n.handlers.push(("change", val.clone()));
+                        }
+                        (_, v) => {
+                            if let Some(p) = prop(v) {
+                                n.props.insert(name.to_string(), p);
+                            }
+                        }
+                    }
+                }
+                if let (Some(items), Some(row)) = (items, row) {
+                    self.list_rows(items, row, owner, path, &mut n);
+                }
+                out.push(n);
+            }
+            Value::Ui(r) => {
+                let def = self.vm.module.program.ui(r.ui);
+                let name = def.name.clone();
+                let key = format!("{path}:{name}");
+                let existing = self.instances[&owner].components.get(&key).copied();
+                let inst = match existing {
+                    Some(c) if self.instances.get(&c).is_some_and(|i| i.ui == r.ui) => {
+                        let i = self.instances.get_mut(&c).expect("checked above");
+                        if i.params != r.args {
+                            i.params = r.args.clone();
+                            invalidate(&mut self.instances);
+                        }
+                        c
+                    }
+                    _ => {
+                        let screen = self.instances[&owner].screen;
+                        let c = self.create(r.ui, r.args.clone(), Some(screen));
+                        self.instances
+                            .get_mut(&owner)
+                            .expect("rendering it")
+                            .components
+                            .insert(key.clone(), c);
+                        self.appear(c);
+                        c
+                    }
+                };
+                self.seen_components.insert(inst);
+                let mut n = RNode::new(name, format!("{path}:c"));
+                if let Some(h) = self.vm.module.program.ui(r.ui).handler("tap") {
+                    let _ = h;
+                    n.handlers
+                        .push(("tap", Value::Bound(h, Rc::new(Value::Instance(inst)))));
+                }
+                self.render_instance(inst, &mut n);
+                out.push(n);
+            }
+            Value::Unit | Value::None => {}
+            other => {
+                let mut n = RNode::new("Text", format!("text{path}"));
+                n.props.insert("value".into(), Prop::Str(other.to_string()));
+                out.push(n);
+            }
+        }
+    }
+
+    fn list_rows(
+        &mut self,
+        items: Value,
+        row: Value,
+        owner: InstanceId,
+        path: &str,
+        n: &mut RNode,
+    ) {
+        let vm = self.vm.clone();
+        let list = match vm.deref(items.clone(), self) {
+            Ok(Value::List(l)) => l,
+            Ok(_) => return,
+            Err(c) => return self.inline_crash(c, &mut n.children),
+        };
+        let binding = matches!(items, Value::Binding(_));
+        for (i, item) in list.iter().enumerate() {
+            let key = row_key(&vm, item).unwrap_or_else(|| i.to_string());
+            let arg = if binding {
+                match &items {
+                    Value::Binding(b) => {
+                        let mut b = (**b).clone();
+                        b.path.push(Seg::Index(Value::Int(i as i64)));
+                        Value::Binding(Rc::new(b))
+                    }
+                    _ => unreachable!(),
+                }
+            } else {
+                item.clone()
+            };
+            let mut cell = RNode::new("Cell", format!("row:{key}"));
+            match vm.call(&row, vec![arg], self) {
+                Ok(v) => self.expand(v, owner, &format!("{path}/row:{key}"), &mut cell.children),
+                Err(c) => self.inline_crash(c, &mut cell.children),
+            }
+            n.children.push(cell);
+        }
+    }
+
+    fn inline_crash(&mut self, c: Crash, out: &mut Vec<RNode>) {
+        self.log.push(format!("crash: {c}"));
+        let mut n = RNode::new("Crash", "crash".into());
+        n.props.insert("message".into(), Prop::Str(c.message));
+        out.push(n);
+    }
+
+    // ------------------------------------------------------------ navigation
+
+    fn leave(&mut self, screen: InstanceId) {
+        let ui = self.instances.get(&screen).map(|i| i.ui);
+        if let Some(h) = ui.and_then(|u| self.vm.module.program.ui(u).handler("disappear")) {
+            let vm = self.vm.clone();
+            if let Err(c) = vm.call_fn(h, vec![Value::Instance(screen)], self) {
+                self.log.push(format!("crash: {c}"));
+            }
+        }
+        // The screen and everything it owns goes, and so do its tasks.
+        self.instances.retain(|_, i| i.screen != screen);
+        self.tasks.retain(|_, t| t.screen != screen);
+    }
+}
+
+fn is_fn(v: &Value) -> bool {
+    matches!(
+        v,
+        Value::Closure(_) | Value::Bound(..) | Value::KeyPath(_) | Value::BuiltinFn(..)
+    )
+}
+
+/// A list row's identity: its `id` field, if it has one.
+fn row_key(vm: &Vm, item: &Value) -> Option<String> {
+    match item {
+        Value::Record(t, fields) | Value::Case(t, _, fields) => {
+            let i = vm.module.program.ty(*t).field("id")?;
+            Some(fields.get(i)?.to_string())
+        }
+        Value::Entity(t, fields) => {
+            let i = vm.module.program.ty(*t).field("id")?;
+            Some(fields.borrow().get(i)?.to_string())
+        }
+        _ => None,
+    }
+}
+
+/// What a host can show of a value.
+fn prop(v: &Value) -> Option<Prop> {
+    Some(match v {
+        Value::Str(s) | Value::Id(s) => Prop::Str(s.to_string()),
+        Value::Int(n) => Prop::Num(*n as f64),
+        Value::Float(x) => Prop::Num(*x),
+        Value::Bool(b) => Prop::Bool(*b),
+        Value::Color(c) => Prop::Color(c.to_string()),
+        Value::Token(t) => Prop::Token(t.to_string()),
+        Value::Point(x, y) => Prop::Point(*x, *y),
+        Value::Money(..) | Value::Date(_) | Value::Duration(_) => Prop::Str(v.to_string()),
+        Value::Range(..) => Prop::Str(v.to_string()),
+        _ => return None,
+    })
+}
+
+fn http_message(status: i64, body: &str) -> String {
+    let reason = match status {
+        400 => "bad request",
+        401 => "not signed in",
+        403 => "not allowed",
+        404 => "not found",
+        408 => "timed out",
+        429 => "too many requests",
+        500 => "server error",
+        502..=504 => "server unavailable",
+        _ => "request failed",
+    };
+    if body.trim().is_empty() || body.len() > 200 {
+        format!("HTTP {status}: {reason}")
+    } else {
+        format!("HTTP {status}: {}", body.trim())
+    }
+}
+
+/// State changed: every `derived` recomputes on its next read.
+fn invalidate(instances: &mut HashMap<InstanceId, Instance>) {
+    for i in instances.values_mut() {
+        for s in &mut i.slots {
+            if let Slot::Derived(c) = s {
+                *c = None;
+            }
+        }
+    }
+}
+
+impl Host for Runtime {
+    fn member(&mut self, vm: &Vm, inst: InstanceId, k: u32) -> kente_vm::Result<Value> {
+        let i = self
+            .instances
+            .get(&inst)
+            .ok_or_else(|| Crash::new("this screen is gone"))?;
+        let def = vm.module.program.ui(i.ui);
+        match (&i.slots[k as usize], &def.members[k as usize]) {
+            (Slot::Value(v), _) => Ok(v.clone()),
+            (Slot::Derived(Some(v)), _) => Ok(v.clone()),
+            (Slot::Derived(None), UiMember::Derived { compute, name }) => {
+                if !self.computing.insert((inst, k)) {
+                    return Err(Crash::new(format!("`{name}` depends on itself")));
+                }
+                let compute = *compute;
+                let r = vm.call_fn(compute, vec![Value::Instance(inst)], self);
+                self.computing.remove(&(inst, k));
+                let v = r?;
+                if let Some(i) = self.instances.get_mut(&inst) {
+                    i.slots[k as usize] = Slot::Derived(Some(v.clone()));
+                }
+                Ok(v)
+            }
+            (Slot::Fresh, member) => {
+                let (init, stored_key) = match member {
+                    UiMember::State {
+                        init, stored, name, ..
+                    } => (*init, stored.then(|| format!("{}.{name}", def.name))),
+                    UiMember::Let { init, .. } => (Some(*init), None),
+                    _ => (None, None),
+                };
+                let restored = stored_key
+                    .and_then(|key| self.storage.get(&key))
+                    .and_then(|text| persist::decode(&vm.module.program, &text));
+                let v = match (restored, init) {
+                    (Some(v), _) => v,
+                    (None, Some(f)) => vm.call_fn(f, vec![Value::Instance(inst)], self)?,
+                    (None, None) => Value::None,
+                };
+                if let Some(i) = self.instances.get_mut(&inst) {
+                    i.slots[k as usize] = Slot::Value(v.clone());
+                }
+                Ok(v)
+            }
+            _ => Err(Crash::new("not a value")),
+        }
+    }
+
+    fn set_member(&mut self, vm: &Vm, inst: InstanceId, k: u32, v: Value) -> kente_vm::Result<()> {
+        // Make sure it has its first value (and stored state is restored).
+        let old = self.member(vm, inst, k)?;
+        if old == v && !matches!(v, Value::Entity(..) | Value::Object(_)) {
+            return Ok(());
+        }
+        let i = self
+            .instances
+            .get_mut(&inst)
+            .ok_or_else(|| Crash::new("this screen is gone"))?;
+        i.slots[k as usize] = Slot::Value(v);
+        if self.stored_key(inst, k).is_some() {
+            self.unsaved.insert((inst, k));
+        }
+        invalidate(&mut self.instances);
+        self.dirty = true;
+        Ok(())
+    }
+
+    fn ui_param(&mut self, inst: InstanceId, k: u32) -> kente_vm::Result<Value> {
+        self.instances
+            .get(&inst)
+            .and_then(|i| i.params.get(k as usize).cloned())
+            .ok_or_else(|| Crash::new("this screen is gone"))
+    }
+
+    fn app(&mut self) -> kente_vm::Result<Value> {
+        self.app
+            .map(Value::Instance)
+            .ok_or_else(|| Crash::new("there's no app"))
+    }
+
+    fn nav(&mut self, nav: Nav, target: Option<Value>) -> kente_vm::Result<()> {
+        let target = match target {
+            Some(Value::Ui(r)) => Some(r),
+            Some(v) => return Err(Crash::new(format!("can't go to {}", v.kind()))),
+            None => None,
+        };
+        match nav {
+            Nav::Go => {
+                let r = target.ok_or_else(|| Crash::new("`go` needs a screen"))?;
+                let id = self.create(r.ui, r.args.clone(), None);
+                self.screens.push(id);
+                self.appear(id);
+            }
+            Nav::Replace => {
+                let r = target.ok_or_else(|| Crash::new("`replace` needs a screen"))?;
+                if let Some(old) = self.screens.pop() {
+                    self.leave(old);
+                }
+                let id = self.create(r.ui, r.args.clone(), None);
+                self.screens.push(id);
+                self.appear(id);
+            }
+            Nav::Back => {
+                if self.screens.len() > 1
+                    && let Some(old) = self.screens.pop()
+                {
+                    self.leave(old);
+                }
+            }
+        }
+        self.dirty = true;
+        Ok(())
+    }
+
+    fn back_to(&mut self, ui: UiId) -> kente_vm::Result<()> {
+        while self.screens.len() > 1 {
+            let top = *self.screens.last().expect("checked");
+            if self.instances.get(&top).is_some_and(|i| i.ui == ui) {
+                break;
+            }
+            self.screens.pop();
+            self.leave(top);
+        }
+        self.dirty = true;
+        Ok(())
+    }
+
+    fn draw(&mut self, _v: Value) -> kente_vm::Result<()> {
+        Ok(())
+    }
+
+    fn global(&mut self, name: &str) -> Option<Value> {
+        match name {
+            "input" => Some(Object::value(
+                "Input",
+                vec![
+                    ("tilt", Value::Point(0.0, 0.0)),
+                    ("touches", Value::list(Vec::new())),
+                ],
+            )),
+            _ => None,
+        }
+    }
+
+    fn call(
+        &mut self,
+        _vm: &Vm,
+        module: &str,
+        name: &str,
+        args: &[Value],
+    ) -> Option<kente_vm::Result<Value>> {
+        let text = |i: usize| {
+            args.get(i)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string()
+        };
+        match (module, name) {
+            ("http", method) => {
+                let method = method.to_uppercase();
+                let url = text(0);
+                let mock = self
+                    .mocks
+                    .iter()
+                    .find(|m| m.method == method && url.starts_with(&m.url))
+                    .cloned();
+                self.log.push(format!("{method} {url}"));
+                let (status, body, delay) = match mock {
+                    Some(m) => (m.status, m.body, m.delay),
+                    None => (
+                        503,
+                        "no network in this preview: add a mock for this request".to_string(),
+                        0.0,
+                    ),
+                };
+                Some(Ok(self.pending(delay, Timer::Http { status, body })))
+            }
+            ("time", "sleep") => {
+                let s = args.first().and_then(Value::as_f64).unwrap_or(0.0);
+                Some(Ok(self.pending(s, Timer::Sleep)))
+            }
+            ("storage", "clear") => {
+                self.storage.clear();
+                Some(Ok(Value::Unit))
+            }
+            ("sound", "play") => {
+                self.log.push(format!("sound {}", text(0)));
+                Some(Ok(Value::Unit))
+            }
+            _ => None,
+        }
+    }
+}
