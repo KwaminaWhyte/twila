@@ -44,7 +44,7 @@
 
 - [x] Lexer (`logos`) with string interpolation and good errors for unclosed strings and braces
 - [x] Error-recovering parser to a lossless CST (`rowan`)
-- [ ] AST/HIR lowering; name resolution; module graph
+- [x] AST/HIR lowering; name resolution; module graph
 - [ ] Type checker: inference, generics, optionals, enums, exhaustive `match`, `!` errors, `async`
 - [ ] View checking: known views, argument names and types, bindings, E0411
 - [ ] Thread-safety check for `background {}`

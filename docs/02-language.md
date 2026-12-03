@@ -216,6 +216,11 @@ use "./models" { User, Order } // local file
 
 - One file = one module. `pub` makes something visible outside it.
 - `kente add charts` adds a package. Lockfile is always committed.
+- `use http` brings in the module's name for its functions (`http.get(...)`) and its types by name (`HttpError`). `use money` brings `GHS` and the other currencies.
+- `use "./models" { User }` reads `models.kn` next to this file. Files may import each other.
+- **Where names come from**, nearest first: locals (from the line that declares them to the end of their block), the fields and methods of the type you're in, the state, parameters and functions of the app/screen/component/game you're in, the file's own declarations, imports, then built-ins (docs/02 §1, §12, §13). Declarations, members and fields can be used above the line that declares them; locals can't.
+- Built-ins with a narrower home: `input` only inside a `game`, `launch` only inside a `test`.
+- A `let` inside a block may reuse an outer name until the block ends. Anything else declared twice in one place is an error (E0104).
 
 ---
 
