@@ -1,0 +1,4 @@
+app Counter {
+  view {
+    Text("Hi")
+  }

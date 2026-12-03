@@ -1,0 +1,16 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0125_extra_brace.kn
+---
+error[E0125]: this `}` doesn't close anything
+
+   ┌─ E0125_extra_brace.kn:6:1
+   │
+ 6 │ }
+   │ ^ there's no open bracket for it to close
+   │
+help: remove the `}`
+   │
+ 6 │
+   │
+   = more: kente explain E0125

@@ -1,0 +1,19 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0124_missing_brace.kn
+---
+error[E0124]: expected a `}` to close the `Column` block that starts on line 5
+
+   ┌─ E0124_missing_brace.kn:5:21
+   │
+ 5 │     Column(gap: 16) {
+   │                     ^ this `{` is never closed
+   ·
+ 7 │   }
+   │   ─ this `}` is indented for an outer block
+   │
+help: add the `}`
+   │
+ 7 │     }
+   │
+   = more: kente explain E0124

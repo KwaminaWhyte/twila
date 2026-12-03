@@ -1,0 +1,7 @@
+app Hello {
+  state name = "Ama"
+
+  view {
+    Text("Hello {name")
+  }
+}

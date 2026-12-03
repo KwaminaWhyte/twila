@@ -1,0 +1,13 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0126_keyword_as_name.kn
+---
+error[E0126]: `screen` is a keyword, so it can't be a name
+
+   ┌─ E0126_keyword_as_name.kn:2:7
+   │
+ 2 │   let screen = "Home"
+   │       ^^^^^^ pick another name here
+   │
+   = keywords are listed in docs/02 §15
+   = more: kente explain E0126

@@ -1,0 +1,17 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0126_global_var.kn
+---
+error[E0126]: there are no global variables in Kente
+
+   ┌─ E0126_global_var.kn:2:1
+   │
+ 2 │ var total = 0
+   │ ^^^ `var` can't be used outside a `fn`, `screen` or `app`
+   │
+help: make it a constant
+   │
+ 2 │ let total = 0
+   │
+   = a constant is fine; for values that change, use `state` in an `app` or `screen`
+   = more: kente explain E0126

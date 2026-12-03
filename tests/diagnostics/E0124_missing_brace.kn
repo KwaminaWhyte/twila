@@ -1,0 +1,8 @@
+app Counter {
+  state count = 0
+
+  view {
+    Column(gap: 16) {
+      Button("Tap me") { count += 1 }
+  }
+}

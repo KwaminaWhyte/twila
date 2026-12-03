@@ -1,0 +1,16 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0126_missing_comma.kn
+---
+error[E0126]: expected a `,` between these arguments
+
+   ┌─ E0126_missing_comma.kn:3:17
+   │
+ 3 │     Text("Hello" style: .title)
+   │                 ^ add a `,` here
+   │
+help: add the `,`
+   │
+ 3 │     Text("Hello", style: .title)
+   │
+   = more: kente explain E0126

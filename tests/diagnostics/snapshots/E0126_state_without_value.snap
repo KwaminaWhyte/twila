@@ -1,0 +1,12 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0126_state_without_value.kn
+---
+error[E0126]: expected `=` and a starting value for `state count`
+
+   ┌─ E0126_state_without_value.kn:2:14
+   │
+ 2 │   state count
+   │              ^ the line ends here
+   │
+   = more: kente explain E0126

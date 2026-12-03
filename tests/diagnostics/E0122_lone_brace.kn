@@ -1,0 +1,5 @@
+app Shop {
+  view {
+    Text("Prices go up by 5}")
+  }
+}

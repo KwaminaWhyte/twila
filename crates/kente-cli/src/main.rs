@@ -1,7 +1,7 @@
 //! The `kente` command-line tool.
 
+mod check;
 mod doctor;
-mod explain;
 mod probe;
 mod render;
 
@@ -9,6 +9,8 @@ mod render;
 mod tests;
 
 use std::io::IsTerminal;
+
+use kente_diagnostics::explain;
 use std::process::ExitCode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -17,6 +19,7 @@ const USAGE: &str = "\
 Usage: kente <command>
 
 Commands:
+  check [paths] [--json]  Check .kn files for errors (default: the current folder)
   doctor [--json]   Check the tools needed to build for Android and iOS
   explain <code>    Explain an error code, e.g. `kente explain E0702`
   --version         Print the version";
@@ -34,6 +37,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ["doctor", rest @ ..] => doctor(rest),
+        ["check", rest @ ..] => check::run(rest, color()),
         ["explain", code] => explain(code),
         ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),
         [other, ..] => usage_error(
@@ -58,9 +62,7 @@ fn doctor(flags: &[&str]) -> ExitCode {
     if json {
         print!("{}", render::json(&checks, VERSION));
     } else {
-        let style = render::Style {
-            color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
-        };
+        let style = render::Style { color: color() };
         print!("{}", render::text(&checks, VERSION, style));
     }
     if checks.iter().any(doctor::Check::is_fail) {
@@ -68,6 +70,11 @@ fn doctor(flags: &[&str]) -> ExitCode {
     } else {
         ExitCode::SUCCESS
     }
+}
+
+/// Color only for a terminal, and never with `NO_COLOR` set.
+fn color() -> bool {
+    std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none()
 }
 
 fn explain(code: &str) -> ExitCode {

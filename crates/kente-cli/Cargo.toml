@@ -10,5 +10,9 @@ publish.workspace = true
 name = "kente"
 path = "src/main.rs"
 
+[dependencies]
+kente-syntax.workspace = true
+kente-diagnostics.workspace = true
+
 [lints]
 workspace = true

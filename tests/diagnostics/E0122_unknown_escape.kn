@@ -1,0 +1,5 @@
+app Files {
+  view {
+    Text("Saved to C:\docs")
+  }
+}

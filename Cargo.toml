@@ -8,6 +8,14 @@ edition = "2024"
 rust-version = "1.88"
 publish = false
 
+[workspace.dependencies]
+# Versions pinned here; crates opt in with `name.workspace = true`.
+logos = "0.16.1"     # lexer generator (docs/03 §1)
+rowan = "0.17.0"     # lossless syntax trees (docs/03 §1)
+insta = "1.49.0"     # snapshot tests for diagnostics (docs/06 §6)
+kente-diagnostics = { path = "crates/kente-diagnostics" }
+kente-syntax = { path = "crates/kente-syntax" }
+
 [workspace.lints.rust]
 # AGENTS.md rule 2: no `unsafe` outside the FFI modules. FFI crates opt out with
 # `#![allow(unsafe_code)]` and a `// SAFETY:` comment on every block.

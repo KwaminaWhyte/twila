@@ -1,0 +1,16 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0124_missing_brace_at_end.kn
+---
+error[E0124]: expected a `}` to close `app Counter` that starts on line 1
+
+   ┌─ E0124_missing_brace_at_end.kn:1:13
+   │
+ 1 │ app Counter {
+   │             ^ this `{` is never closed
+   │
+help: add the `}`
+   │
+ 5 │ }
+   │
+   = more: kente explain E0124

@@ -1,0 +1,1692 @@
+//! The grammar of docs/spec/grammar.md, as a recursive-descent parser.
+//! Section numbers in comments refer to that file.
+
+use kente_diagnostics::{Diagnostic, Edit, Fix, Span};
+
+use crate::SyntaxKind::{self, *};
+use crate::parser::{CompletedMarker, OpenBlock, Parser};
+
+// ---------------------------------------------------------------- §4 files
+
+pub(crate) fn source_file(p: &mut Parser) {
+    let m = p.start();
+    loop {
+        p.eat_newlines();
+        match p.current() {
+            EOF => break,
+            R_BRACE | R_PAREN | R_BRACK => stray_closer(p),
+            _ => item(p),
+        }
+        end_of_line(p);
+    }
+    m.complete(p, SOURCE_FILE);
+}
+
+fn item(p: &mut Parser) {
+    let m = p.start();
+    p.eat(PUB_KW);
+    let kind = match p.current() {
+        USE_KW => use_decl(p),
+        LET_KW => binding_decl(p, LET_DECL),
+        VAR_KW => {
+            let span = p.current_span();
+            p.report(
+                Diagnostic::error("E0126", "there are no global variables in Kente", span)
+                    .with_label("`var` can't be used outside a `fn`, `screen` or `app`")
+                    .with_note("a constant is fine; for values that change, use `state` in an `app` or `screen`")
+                    .with_fix(Fix {
+                        title: "make it a constant".into(),
+                        confidence: kente_diagnostics::Confidence::Medium,
+                        edits: vec![Edit {
+                            span,
+                            insert: "let".into(),
+                        }],
+                    }),
+            );
+            binding_decl(p, VAR_DECL)
+        }
+        FN_KW => fn_decl(p, true),
+        TYPE_KW => adt(p, TYPE_DECL),
+        ENTITY_KW => adt(p, ENTITY_DECL),
+        ENUM_KW => adt(p, ENUM_DECL),
+        INTERFACE_KW => interface_decl(p),
+        EXTERN_KW => extern_decl(p),
+        APP_KW | SCREEN_KW | COMPONENT_KW | GAME_KW => ui_decl(p),
+        THEME_KW => theme_decl(p),
+        TEST_KW => test_decl(p),
+        _ => {
+            p.expected("expected a declaration here, like `app`, `screen`, `type` or `fn`");
+            p.skip_line();
+            ERROR
+        }
+    };
+    m.complete(p, kind);
+}
+
+fn use_decl(p: &mut Parser) -> SyntaxKind {
+    p.bump();
+    if p.at(STRING_START) {
+        string(p);
+        if p.at(L_BRACE) {
+            let m = p.start();
+            p.bump();
+            loop {
+                if p.at(IDENT) {
+                    name_ref(p);
+                } else {
+                    p.expected("expected a name to import");
+                    break;
+                }
+                if !p.eat(COMMA) || p.at(R_BRACE) {
+                    break;
+                }
+            }
+            p.expect(R_BRACE, "expected a `}` to close the import list");
+            m.complete(p, IMPORT_LIST);
+        }
+    } else if p.at(IDENT) {
+        name_ref(p);
+        while p.at(DOT) && p.nth_at(1, IDENT) {
+            p.bump();
+            name_ref(p);
+        }
+    } else {
+        p.expected("expected a module after `use`, like `use http` or `use \"./models\"`");
+    }
+    USE_DECL
+}
+
+/// `let x: T = value` / `var x = value`.
+fn binding_decl(p: &mut Parser, kind: SyntaxKind) -> SyntaxKind {
+    let keyword = p.nth_text(0);
+    p.bump();
+    let name_text = p.nth_text(0);
+    if !name(p, &format!("`{keyword}`")) {
+        p.skip_line();
+        return kind;
+    }
+    if p.eat(COLON) {
+        ty(p);
+    }
+    if p.at(EQ) {
+        p.bump();
+        expr(p);
+    } else {
+        p.expected(format!(
+            "expected `=` and a value for `{keyword} {name_text}`"
+        ));
+    }
+    kind
+}
+
+fn name(p: &mut Parser, after: &str) -> bool {
+    if p.at(IDENT) {
+        let m = p.start();
+        p.bump();
+        m.complete(p, NAME);
+        true
+    } else if p.current().is_keyword() {
+        let word = p.nth_text(0);
+        let span = p.current_span();
+        p.report(
+            Diagnostic::error(
+                "E0126",
+                format!("`{word}` is a keyword, so it can't be a name"),
+                span,
+            )
+            .with_label("pick another name here")
+            .with_note("keywords are listed in docs/02 §15"),
+        );
+        false
+    } else {
+        p.expected(format!("expected a name after {after}"));
+        false
+    }
+}
+
+fn name_ref(p: &mut Parser) {
+    let m = p.start();
+    p.bump();
+    m.complete(p, NAME_REF);
+}
+
+/// Any word after `.` or before `:` in an argument: names and keywords.
+fn is_name_like(kind: SyntaxKind) -> bool {
+    kind == IDENT || kind.is_keyword()
+}
+
+fn fn_decl(p: &mut Parser, with_body: bool) -> SyntaxKind {
+    p.bump();
+    let fn_name = p.nth_text(0);
+    if !name(p, "`fn`") {
+        p.skip_line();
+        return FN_DECL;
+    }
+    if p.at(LT) {
+        generic_params(p);
+    }
+    if p.at(L_PAREN) {
+        param_list(p);
+    } else {
+        p.expected(format!(
+            "expected `(` after `fn {fn_name}`, even with no parameters"
+        ));
+    }
+    fn_sig(p);
+    if with_body {
+        if p.at(L_BRACE) {
+            block(p, &format!("`fn {fn_name}`"));
+        } else {
+            p.expected(format!("expected `{{` to start the body of `fn {fn_name}`"));
+        }
+    }
+    FN_DECL
+}
+
+fn generic_params(p: &mut Parser) {
+    let m = p.start();
+    p.bump();
+    loop {
+        let g = p.start();
+        if !name(p, "`<`") {
+            g.abandon(p);
+            break;
+        }
+        if p.eat(COLON) {
+            type_path(p);
+            while p.eat(PLUS) {
+                type_path(p);
+            }
+        }
+        g.complete(p, GENERIC_PARAM);
+        if !p.eat(COMMA) {
+            break;
+        }
+    }
+    p.expect(GT, "expected a `>` to close the type parameters");
+    m.complete(p, GENERIC_PARAMS);
+}
+
+fn param_list(p: &mut Parser) {
+    let m = p.start();
+    let open = p.current_span();
+    p.bump();
+    let saved = std::mem::replace(&mut p.in_arms, false);
+    while !p.at(R_PAREN) && !p.at(EOF) && !p.at(L_BRACE) && !p.at(NEWLINE) {
+        let param = p.start();
+        if p.at_word("bind") && p.nth_at(1, IDENT) {
+            p.bump();
+        }
+        let pname = p.nth_text(0);
+        if !name(p, "`(`") {
+            param.abandon(p);
+            p.skip_line();
+            break;
+        }
+        if p.eat(COLON) {
+            ty(p);
+        } else {
+            p.expected(format!(
+                "expected a type for `{pname}`, like `{pname}: Int`"
+            ));
+        }
+        if p.eat(EQ) {
+            expr(p);
+        }
+        param.complete(p, PARAM);
+        if !p.eat(COMMA) {
+            break;
+        }
+    }
+    p.in_arms = saved;
+    close(p, R_PAREN, open);
+    m.complete(p, PARAM_LIST);
+}
+
+/// `async`? (`->` T)? (`!` E)?
+fn fn_sig(p: &mut Parser) {
+    if !matches!(p.current(), ASYNC_KW | THIN_ARROW | BANG) {
+        return;
+    }
+    let m = p.start();
+    p.eat(ASYNC_KW);
+    if p.at(THIN_ARROW) {
+        let r = p.start();
+        p.bump();
+        ty(p);
+        r.complete(p, RET_TYPE);
+    }
+    if p.at(BANG) {
+        let e = p.start();
+        p.bump();
+        ty(p);
+        e.complete(p, ERR_TYPE);
+    }
+    if p.at(ASYNC_KW) {
+        let span = p.current_span();
+        p.report(
+            Diagnostic::error("E0126", "`async` goes before `->`", span)
+                .with_label("the order is always `async -> Result ! Error`"),
+        );
+        p.bump_error();
+    }
+    m.complete(p, FN_SIG);
+}
+
+/// `type`, `entity` and `enum`.
+fn adt(p: &mut Parser, kind: SyntaxKind) -> SyntaxKind {
+    let keyword = p.nth_text(0);
+    p.bump();
+    let type_name = p.nth_text(0);
+    if !name(p, &format!("`{keyword}`")) {
+        p.skip_line();
+        return kind;
+    }
+    if p.at(LT) {
+        generic_params(p);
+    }
+    if p.at(COLON) {
+        let c = p.start();
+        p.bump();
+        type_path(p);
+        while p.eat(COMMA) {
+            type_path(p);
+        }
+        c.complete(p, CONFORMANCE);
+    }
+    braced(p, BODY, &format!("`{keyword} {type_name}`"), body_member);
+    kind
+}
+
+fn body_member(p: &mut Parser) {
+    let m = p.start();
+    p.eat(PUB_KW);
+    let kind = match p.current() {
+        FN_KW => fn_decl(p, true),
+        VAR_KW | LET_KW => {
+            p.bump();
+            field_rest(p);
+            ENTITY_FIELD
+        }
+        IDENT if p.nth_at(1, COLON) => {
+            field_rest(p);
+            FIELD
+        }
+        IDENT => {
+            name(p, "");
+            if p.at(L_PAREN) {
+                let open = p.current_span();
+                p.bump();
+                while p.at(IDENT) {
+                    let f = p.start();
+                    name(p, "");
+                    p.expect(COLON, "expected `:` and a type for this case's value");
+                    ty(p);
+                    f.complete(p, CASE_FIELD);
+                    if !p.eat(COMMA) {
+                        break;
+                    }
+                }
+                close(p, R_PAREN, open);
+            }
+            ENUM_CASE
+        }
+        _ => {
+            p.expected("expected a field like `name: String`, a case, or a `fn`");
+            p.skip_line();
+            ERROR
+        }
+    };
+    m.complete(p, kind);
+}
+
+/// `name: Type (= default)?`
+fn field_rest(p: &mut Parser) {
+    let fname = p.nth_text(0);
+    if !name(p, "the field") {
+        p.skip_line();
+        return;
+    }
+    if p.eat(COLON) {
+        ty(p);
+    } else {
+        p.expected(format!(
+            "expected a type for `{fname}`, like `{fname}: String`"
+        ));
+    }
+    if p.eat(EQ) {
+        expr(p);
+    }
+}
+
+fn interface_decl(p: &mut Parser) -> SyntaxKind {
+    p.bump();
+    let iname = p.nth_text(0);
+    name(p, "`interface`");
+    if p.at(LT) {
+        generic_params(p);
+    }
+    braced(p, BODY, &format!("`interface {iname}`"), |p| {
+        let m = p.start();
+        let kind = if p.at(FN_KW) {
+            fn_decl(p, false)
+        } else {
+            field_rest(p);
+            FIELD
+        };
+        m.complete(p, kind);
+    });
+    INTERFACE_DECL
+}
+
+fn extern_decl(p: &mut Parser) -> SyntaxKind {
+    p.bump();
+    if p.at_word("module") || p.at(COMPONENT_KW) {
+        p.bump();
+    } else {
+        p.expected("expected `module` or `component` after `extern`");
+    }
+    let ename = p.nth_text(0);
+    name(p, "`extern`");
+    braced(p, BODY, &format!("`extern {ename}`"), |p| {
+        let m = p.start();
+        if p.at(FN_KW) {
+            fn_decl(p, false);
+            m.complete(p, FN_DECL);
+        } else {
+            p.expected("expected a `fn` signature");
+            p.skip_line();
+            m.complete(p, ERROR);
+        }
+    });
+    EXTERN_DECL
+}
+
+fn theme_decl(p: &mut Parser) -> SyntaxKind {
+    p.bump();
+    braced(p, BODY, "the `theme`", |p| {
+        let m = p.start();
+        if !p.at(IDENT) {
+            p.expected("expected a theme entry like `color primary = #0B6E4F`");
+            p.skip_line();
+            m.complete(p, ERROR);
+            return;
+        }
+        p.bump(); // color / text / radius / space
+        name(p, "the token kind");
+        p.expect(EQ, "expected `=` and a value for this theme token");
+        while matches!(p.current(), COLOR | SLASH | INT | FLOAT | IDENT) {
+            p.bump();
+        }
+        m.complete(p, THEME_ENTRY);
+    });
+    THEME_DECL
+}
+
+fn test_decl(p: &mut Parser) -> SyntaxKind {
+    p.bump();
+    if p.at(STRING_START) {
+        string(p);
+    } else {
+        p.expected("expected the test's name in quotes, like `test \"adds a todo\"`");
+    }
+    block(p, "the `test`");
+    TEST_DECL
+}
+
+// ---------------------------------------------------------------- §5 UI
+
+fn ui_decl(p: &mut Parser) -> SyntaxKind {
+    let kind = match p.current() {
+        APP_KW => APP_DECL,
+        SCREEN_KW => SCREEN_DECL,
+        COMPONENT_KW => COMPONENT_DECL,
+        _ => GAME_DECL,
+    };
+    let keyword = p.nth_text(0);
+    p.bump();
+    let decl_name = p.nth_text(0);
+    if !name(p, &format!("`{keyword}`")) {
+        p.skip_line();
+        return kind;
+    }
+    if p.at(L_PAREN) {
+        param_list(p);
+    }
+    braced(p, MEMBER_BLOCK, &format!("`{keyword} {decl_name}`"), member);
+    kind
+}
+
+fn member(p: &mut Parser) {
+    let m = p.start();
+    let kind = match p.current() {
+        STORED_KW | STATE_KW => {
+            if p.eat(STORED_KW) && !p.at(STATE_KW) {
+                p.expected("expected `state` after `stored`");
+            }
+            p.eat(STATE_KW);
+            binding_rest(p, "state");
+            STATE_DECL
+        }
+        DERIVED_KW => {
+            p.bump();
+            binding_rest(p, "derived");
+            DERIVED_DECL
+        }
+        VIEW_KW => {
+            p.bump();
+            block(p, "the `view`");
+            VIEW_DECL
+        }
+        ON_KW => {
+            p.bump();
+            let event = p.nth_text(0);
+            if p.at(IDENT) || p.at(BACKGROUND_KW) {
+                let n = p.start();
+                p.bump();
+                n.complete(p, NAME);
+            } else {
+                p.expected("expected an event after `on`, like `on appear` or `on tick(dt)`");
+            }
+            if p.at(L_PAREN) {
+                let e = p.start();
+                let open = p.current_span();
+                p.bump();
+                while p.at(IDENT) {
+                    name(p, "");
+                    if !p.eat(COMMA) {
+                        break;
+                    }
+                }
+                close(p, R_PAREN, open);
+                e.complete(p, EVENT_PARAMS);
+            }
+            block(p, &format!("`on {event}`"));
+            ON_DECL
+        }
+        FN_KW => fn_decl(p, true),
+        LET_KW => binding_decl(p, LET_DECL),
+        IDENT if p.at_word("start") && p.nth_at(1, IDENT) => {
+            p.bump();
+            screen_target(p, "`start`");
+            START_DECL
+        }
+        IDENT if p.at_word("canvas") && p.nth_at(1, L_PAREN) => {
+            p.bump();
+            arg_list(p);
+            CANVAS_DECL
+        }
+        _ => {
+            let span = p.here();
+            let mut d = Diagnostic::error(
+                "E0126",
+                "expected `state`, `derived`, `view`, `on` or `fn` here",
+                span,
+            )
+            .with_label("found this instead");
+            if starts_expr(p.current()) {
+                d = d.with_note(
+                    "code that runs goes inside `on appear { }`, a `fn`, or a button's `{ }`",
+                );
+            }
+            p.report(d);
+            p.skip_line();
+            ERROR
+        }
+    };
+    m.complete(p, kind);
+}
+
+/// After `state` or `derived`: `name (: Type)? = value`.
+fn binding_rest(p: &mut Parser, keyword: &str) {
+    let n = p.nth_text(0);
+    if !name(p, &format!("`{keyword}`")) {
+        p.skip_line();
+        return;
+    }
+    if p.eat(COLON) {
+        ty(p);
+    }
+    if p.eat(EQ) {
+        expr(p);
+    } else {
+        p.expected(format!(
+            "expected `=` and a starting value for `{keyword} {n}`"
+        ));
+    }
+}
+
+fn screen_target(p: &mut Parser, after: &str) {
+    let m = p.start();
+    if p.at(IDENT) {
+        type_path(p);
+        if p.at(L_PAREN) {
+            arg_list(p);
+        }
+    } else {
+        p.expected(format!("expected the name of a screen after {after}"));
+    }
+    m.complete(p, SCREEN_TARGET);
+}
+
+// ---------------------------------------------------------------- §6 types
+
+pub(crate) fn ty(p: &mut Parser) {
+    let lhs = match p.current() {
+        FN_KW => {
+            let m = p.start();
+            p.bump();
+            let open = p.current_span();
+            if p.expect(
+                L_PAREN,
+                "expected `(` after `fn` in a function type, like `fn(Int) -> Bool`",
+            ) {
+                while !p.at(R_PAREN) && starts_type(p.current()) {
+                    ty(p);
+                    if !p.eat(COMMA) {
+                        break;
+                    }
+                }
+                close(p, R_PAREN, open);
+            }
+            fn_sig(p);
+            m.complete(p, FN_TYPE)
+        }
+        L_PAREN => {
+            let m = p.start();
+            let open = p.current_span();
+            p.bump();
+            ty(p);
+            if p.at(COMMA) {
+                let span = Span::new(open.start, p.current_span().end);
+                p.report(
+                    Diagnostic::error("E0128", "Kente has no tuple types", span)
+                        .with_label("a type in `( )` can only hold one type")
+                        .with_note("for a pair of numbers use `Point`; for anything else, a `type` with named fields"),
+                );
+                while p.eat(COMMA) {
+                    ty(p);
+                }
+            }
+            close(p, R_PAREN, open);
+            m.complete(p, PAREN_TYPE)
+        }
+        IDENT => type_path(p),
+        _ => {
+            p.expected("expected a type here, like `Int` or `List<String>`");
+            return;
+        }
+    };
+    if p.at(QUESTION) {
+        let m = lhs.precede(p);
+        p.bump();
+        m.complete(p, OPTIONAL_TYPE);
+    }
+}
+
+fn starts_type(kind: SyntaxKind) -> bool {
+    matches!(kind, IDENT | FN_KW | L_PAREN)
+}
+
+fn type_path(p: &mut Parser) -> CompletedMarker {
+    let m = p.start();
+    if p.at(IDENT) {
+        name_ref(p);
+        while p.at(DOT) && p.nth_at(1, IDENT) {
+            p.bump();
+            name_ref(p);
+        }
+    } else {
+        p.expected("expected a type name");
+    }
+    if p.at(LT) {
+        generic_args(p);
+    }
+    m.complete(p, PATH_TYPE)
+}
+
+fn generic_args(p: &mut Parser) {
+    let m = p.start();
+    p.bump();
+    loop {
+        ty(p);
+        if !p.eat(COMMA) {
+            break;
+        }
+    }
+    p.expect(GT, "expected a `>` to close the type arguments");
+    m.complete(p, GENERIC_ARGS);
+}
+
+// ---------------------------------------------------------------- §7 statements
+
+/// `{ ... }` holding statements.
+pub(crate) fn block(p: &mut Parser, what: &str) {
+    braced(p, BLOCK, what, stmt);
+}
+
+/// A `{ ... }` node whose lines are parsed by `item`.
+fn braced(p: &mut Parser, node: SyntaxKind, what: &str, item: impl FnMut(&mut Parser)) {
+    let m = p.start();
+    if !p.at(L_BRACE) {
+        let at = p.prev_end();
+        let line_ends = p.at(NEWLINE) || p.newline_before();
+        if line_ends {
+            // Probably just the `{` missing: report it, then read the
+            // indented lines below as the block so they don't cascade.
+            p.report(
+                Diagnostic::error(
+                    "E0126",
+                    format!("expected `{{` to start {what}"),
+                    Span::at(at),
+                )
+                .with_label("the `{` should go here")
+                .with_fix(Fix::insert("add the `{`", at, " {").medium()),
+            );
+            p.eat(NEWLINE);
+            lines_until_close(p, Span::at(at), what, false, item);
+        } else {
+            p.expected(format!("expected `{{` to start {what}"));
+        }
+        m.complete(p, node);
+        return;
+    }
+    let open = p.current_span();
+    p.bump();
+    lines_until_close(p, open, what, false, item);
+    m.complete(p, node);
+}
+
+/// The lines of a `{ ... }` after its `{`, up to and including the `}`.
+fn lines_until_close(
+    p: &mut Parser,
+    open: Span,
+    what: &str,
+    arms: bool,
+    mut item: impl FnMut(&mut Parser),
+) {
+    let saved = std::mem::replace(&mut p.in_arms, arms);
+    p.block_names.insert(open.start, what.to_string());
+    p.blocks.push(OpenBlock {
+        span: open,
+        what: what.to_string(),
+    });
+    loop {
+        p.eat_newlines();
+        match p.current() {
+            R_BRACE => {
+                p.bump();
+                break;
+            }
+            EOF => {
+                missing_close_at_eof(p);
+                break;
+            }
+            kind if starts_declaration(kind) && p.at_line_start_column_zero() => {
+                missing_close_before(p, what, open);
+                break;
+            }
+            _ => {}
+        }
+        let before = p.index();
+        item(p);
+        if p.index() == before {
+            // Nothing was consumed: skip the token so we always make progress.
+            p.bump_error();
+        }
+        end_of_line(p);
+    }
+    p.blocks.pop();
+    p.in_arms = saved;
+}
+
+/// E0124 at the end of the file, reported once. Brackets only say *that* a
+/// `}` is missing; indentation says *where*. If some `}` is less indented
+/// than the line that opened its block, it probably belongs to an outer
+/// block, and the block it closed is the one missing its `}`.
+fn missing_close_at_eof(p: &mut Parser) {
+    if p.eof_reported {
+        return;
+    }
+    p.eof_reported = true;
+    if let Some(d) = misindented_close(p) {
+        p.report(d);
+        return;
+    }
+    let Some(inner) = p.blocks.last() else {
+        return;
+    };
+    let line = p.line_of(inner.span.start) + 1;
+    let mut insert = String::new();
+    if !p.text.ends_with('\n') && !p.text.is_empty() {
+        insert.push('\n');
+    }
+    for b in p.blocks.iter().rev() {
+        insert.push_str(p.indent_of(b.span.start));
+        insert.push_str("}\n");
+    }
+    let closers = p.blocks.len();
+    let title = if closers == 1 {
+        "add the `}`".to_string()
+    } else {
+        format!("add the {closers} missing `}}`s")
+    };
+    let d = Diagnostic::error(
+        "E0124",
+        format!(
+            "expected a `}}` to close {} that starts on line {line}",
+            inner.what
+        ),
+        inner.span,
+    )
+    .with_label("this `{` is never closed")
+    .with_fix(Fix::insert(title, p.text.len() as u32, insert).medium());
+    p.report(d);
+}
+
+/// A declaration at the start of a line ends any block left open above it.
+fn missing_close_before(p: &mut Parser, what: &str, open: Span) {
+    let at = p.current_span().start;
+    let line = p.line_of(open.start) + 1;
+    let indent = p.indent_of(open.start).to_string();
+    p.report(
+        Diagnostic::error(
+            "E0124",
+            format!("expected a `}}` to close {what} that starts on line {line}"),
+            open,
+        )
+        .with_label("this `{` is never closed")
+        .with_secondary(p.current_span(), "this starts a new declaration")
+        .with_fix(Fix::insert("add the `}`", at, format!("{indent}}}\n\n")).medium()),
+    );
+}
+
+fn starts_declaration(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        USE_KW
+            | TYPE_KW
+            | ENUM_KW
+            | ENTITY_KW
+            | INTERFACE_KW
+            | EXTERN_KW
+            | APP_KW
+            | SCREEN_KW
+            | COMPONENT_KW
+            | GAME_KW
+            | THEME_KW
+            | TEST_KW
+            | FN_KW
+            | PUB_KW
+    )
+}
+
+fn misindented_close(p: &Parser) -> Option<Diagnostic> {
+    let mut stack: Vec<usize> = Vec::new();
+    let mut i = 0;
+    loop {
+        match p.kind_at_index(i) {
+            EOF => return None,
+            L_BRACE => stack.push(i),
+            R_BRACE => {
+                let open = stack.pop()?;
+                let open_span = p.span_at_index(open);
+                let close_span = p.span_at_index(i);
+                let open_indent = p.indent_of(open_span.start);
+                let close_indent = p.indent_of(close_span.start);
+                let close_line_start = close_span.start - close_indent.len() as u32;
+                let first_on_line = p.text[close_line_start as usize..close_span.start as usize]
+                    .trim()
+                    .is_empty();
+                if first_on_line && close_indent.len() < open_indent.len() {
+                    let what = p
+                        .block_names
+                        .get(&open_span.start)
+                        .cloned()
+                        .unwrap_or_else(|| "this block".to_string());
+                    let line = p.line_of(open_span.start) + 1;
+                    return Some(
+                        Diagnostic::error(
+                            "E0124",
+                            format!("expected a `}}` to close {what} that starts on line {line}"),
+                            open_span,
+                        )
+                        .with_label("this `{` is never closed")
+                        .with_secondary(close_span, "this `}` is indented for an outer block")
+                        .with_fix(
+                            Fix::insert(
+                                "add the `}`",
+                                close_line_start,
+                                format!("{open_indent}}}\n"),
+                            )
+                            .medium(),
+                        ),
+                    );
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+}
+
+/// After a statement, member or item: the line must end here.
+fn end_of_line(p: &mut Parser) {
+    match p.current() {
+        NEWLINE | R_BRACE | EOF => {}
+        _ if p.newline_before() => {}
+        kind if starts_expr(kind) || starts_stmt_keyword(kind) => {
+            let start = p.current_span().start;
+            let gap = Span::new(p.prev_end(), start);
+            let indent = p.indent_of(start).to_string();
+            p.report(
+                Diagnostic::error(
+                    "E0127",
+                    "two statements on one line",
+                    Span::new(start, p.current_span().end),
+                )
+                .with_label("this starts a new statement")
+                .with_note("Kente has no semicolons: each statement goes on its own line")
+                .with_fix(Fix {
+                    title: "move it to its own line".into(),
+                    confidence: kente_diagnostics::Confidence::High,
+                    edits: vec![Edit {
+                        span: gap,
+                        insert: format!("\n{indent}"),
+                    }],
+                }),
+            );
+        }
+        _ => {
+            p.expected("expected the end of the line");
+            p.skip_line();
+        }
+    }
+}
+
+fn starts_stmt_keyword(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        LET_KW
+            | VAR_KW
+            | FOR_KW
+            | WHILE_KW
+            | BREAK_KW
+            | CONTINUE_KW
+            | RETURN_KW
+            | GO_KW
+            | REPLACE_KW
+            | BACK_KW
+            | STATE_KW
+            | STORED_KW
+            | DERIVED_KW
+            | VIEW_KW
+            | ON_KW
+            | FN_KW
+    )
+}
+
+fn stray_closer(p: &mut Parser) {
+    let span = p.current_span();
+    let ch = p.nth_text(0).to_string();
+    p.report(
+        Diagnostic::error("E0125", format!("this `{ch}` doesn't close anything"), span)
+            .with_label("there's no open bracket for it to close")
+            .with_fix(Fix::remove(format!("remove the `{ch}`"), span).medium()),
+    );
+    p.bump_error();
+}
+
+pub(crate) fn stmt(p: &mut Parser) {
+    let m = p.start();
+    let kind = match p.current() {
+        LET_KW => binding_decl(p, LET_DECL),
+        VAR_KW => binding_decl(p, VAR_DECL),
+        FOR_KW => {
+            p.bump();
+            name(p, "`for`");
+            p.expect(
+                IN_KW,
+                "expected `in` after the loop variable, like `for item in items`",
+            );
+            cond_expr(p);
+            block(p, "the `for` loop");
+            FOR_STMT
+        }
+        WHILE_KW => {
+            p.bump();
+            cond_expr(p);
+            block(p, "the `while` loop");
+            WHILE_STMT
+        }
+        BREAK_KW => {
+            p.bump();
+            BREAK_STMT
+        }
+        CONTINUE_KW => {
+            p.bump();
+            CONTINUE_STMT
+        }
+        RETURN_KW => {
+            p.bump();
+            if !matches!(p.current(), NEWLINE | R_BRACE | EOF) {
+                expr(p);
+            }
+            RETURN_STMT
+        }
+        GO_KW => {
+            p.bump();
+            screen_target(p, "`go`");
+            GO_STMT
+        }
+        REPLACE_KW => {
+            p.bump();
+            screen_target(p, "`replace`");
+            REPLACE_STMT
+        }
+        BACK_KW => {
+            p.bump();
+            if p.at_word("to") {
+                p.bump();
+                type_path(p);
+            }
+            BACK_STMT
+        }
+        IDENT if p.at_word("draw") && matches!(p.nth(1), IDENT | SELF_KW | IT_KW | APP_KW) => {
+            p.bump();
+            expr(p);
+            DRAW_STMT
+        }
+        R_PAREN | R_BRACK => {
+            m.abandon(p);
+            stray_closer(p);
+            return;
+        }
+        L_BRACE => {
+            let span = p.current_span();
+            p.report(
+                Diagnostic::error("E0126", "a `{ }` block can't stand on its own here", span)
+                    .with_label("this block isn't attached to anything")
+                    .with_note("blocks go after `if`, `for`, `on ...`, or a call like `Button(\"Save\") { ... }`"),
+            );
+            closure(p);
+            ERROR
+        }
+        _ => {
+            let Some(_) = expr(p) else {
+                m.abandon(p);
+                p.skip_line();
+                return;
+            };
+            if matches!(p.current(), EQ | PLUS_EQ | MINUS_EQ | STAR_EQ | SLASH_EQ) {
+                p.bump();
+                expr(p);
+                ASSIGN_STMT
+            } else {
+                EXPR_STMT
+            }
+        }
+    };
+    m.complete(p, kind);
+}
+
+// ---------------------------------------------------------------- §8 expressions
+
+#[derive(Clone, Copy, Default)]
+struct Restrictions {
+    /// In an `if`/`while`/`for`/`match` head: `{` starts the body (rule D1).
+    cond: bool,
+}
+
+pub(crate) fn expr(p: &mut Parser) -> Option<CompletedMarker> {
+    expr_r(p, Restrictions::default())
+}
+
+fn cond_expr(p: &mut Parser) -> Option<CompletedMarker> {
+    expr_r(p, Restrictions { cond: true })
+}
+
+fn expr_r(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
+    let lhs = binary(p, 0, r)?;
+    if p.at(CATCH_KW) {
+        let m = lhs.precede(p);
+        p.bump();
+        if p.at(IDENT) {
+            name(p, "");
+        }
+        block(p, "the `catch`");
+        return Some(m.complete(p, CATCH_EXPR));
+    }
+    Some(lhs)
+}
+
+/// Binding powers (left, right). Higher binds tighter.
+fn infix_power(kind: SyntaxKind) -> Option<(u8, u8)> {
+    Some(match kind {
+        PIPE2 => (2, 3),
+        AMP2 => (4, 5),
+        EQ2 | BANG_EQ | LT | GT | LT_EQ | GT_EQ => (6, 7),
+        QUESTION2 => (9, 8),
+        DOT2 | DOT2_LT => (10, 11),
+        PLUS | MINUS => (12, 13),
+        STAR | SLASH | PERCENT => (14, 15),
+        _ => return None,
+    })
+}
+
+fn is_comparison(kind: SyntaxKind) -> bool {
+    matches!(kind, EQ2 | BANG_EQ | LT | GT | LT_EQ | GT_EQ)
+}
+
+fn binary(p: &mut Parser, min: u8, r: Restrictions) -> Option<CompletedMarker> {
+    let mut lhs = prefix(p, r)?;
+    let mut last_op: Option<SyntaxKind> = None;
+    loop {
+        let op = p.current();
+        let Some((l, rp)) = infix_power(op) else {
+            break;
+        };
+        if l < min {
+            break;
+        }
+        // Comparisons and ranges don't chain.
+        if let Some(prev) = last_op {
+            let both_cmp = is_comparison(prev) && is_comparison(op);
+            let both_range = matches!(prev, DOT2 | DOT2_LT) && matches!(op, DOT2 | DOT2_LT);
+            if both_cmp || both_range {
+                let span = p.current_span();
+                p.report(
+                    Diagnostic::error(
+                        "E0126",
+                        if both_cmp {
+                            "comparisons can't be chained"
+                        } else {
+                            "ranges can't be chained"
+                        },
+                        span,
+                    )
+                    .with_label("this compares the result of the comparison before it")
+                    .with_note("join two comparisons with `&&`, like `0 < x && x < 10`"),
+                );
+            }
+        }
+        let kind = if matches!(op, DOT2 | DOT2_LT) {
+            RANGE_EXPR
+        } else {
+            BIN_EXPR
+        };
+        let m = lhs.precede(p);
+        p.bump();
+        if binary(p, rp, r).is_none() {
+            // `prefix` reported the missing operand.
+        }
+        lhs = m.complete(p, kind);
+        last_op = Some(op);
+    }
+    Some(lhs)
+}
+
+fn prefix(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
+    if matches!(p.current(), BANG | MINUS | TRY_KW | AWAIT_KW) {
+        let m = p.start();
+        p.bump();
+        prefix(p, r);
+        return Some(m.complete(p, PREFIX_EXPR));
+    }
+    postfix(p, r)
+}
+
+fn postfix(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
+    let mut lhs = primary(p)?;
+    loop {
+        lhs = match p.current() {
+            DOT | QUESTION_DOT if is_name_like(p.nth(1)) => {
+                let m = lhs.precede(p);
+                p.bump();
+                name_ref(p);
+                m.complete(p, FIELD_EXPR)
+            }
+            L_PAREN => {
+                let m = lhs.precede(p);
+                let callee = p.last_name;
+                arg_list(p);
+                if p.at(L_BRACE) && trailing_allowed(p, r) {
+                    p.last_name = callee;
+                    closure(p);
+                }
+                m.complete(p, CALL_EXPR)
+            }
+            LT if looks_like_generic_call(p) => {
+                let m = lhs.precede(p);
+                generic_args(p);
+                arg_list(p);
+                if p.at(L_BRACE) && trailing_allowed(p, r) {
+                    closure(p);
+                }
+                m.complete(p, CALL_EXPR)
+            }
+            L_BRACK => {
+                let m = lhs.precede(p);
+                let open = p.current_span();
+                p.bump();
+                let saved = std::mem::replace(&mut p.in_arms, false);
+                expr(p);
+                p.in_arms = saved;
+                close(p, R_BRACK, open);
+                m.complete(p, INDEX_EXPR)
+            }
+            L_BRACE if trailing_allowed(p, r) => {
+                let m = lhs.precede(p);
+                closure(p);
+                m.complete(p, CALL_EXPR)
+            }
+            // D7: a line starting with `.name` continues the chain.
+            NEWLINE
+                if !p.in_arms
+                    && !r.cond
+                    && matches!(p.nth(1), DOT | QUESTION_DOT)
+                    && is_name_like(p.nth(2)) =>
+            {
+                p.bump();
+                continue;
+            }
+            _ => break,
+        };
+    }
+    Some(lhs)
+}
+
+/// D1: in a condition, `{` is the body unless another `{` follows its `}`.
+fn trailing_allowed(p: &Parser, r: Restrictions) -> bool {
+    if !r.cond {
+        return true;
+    }
+    match p.matching_brace(p.index()) {
+        Some(close) => p.kind_at_index(close + 1) == L_BRACE,
+        None => false,
+    }
+}
+
+/// D2: `<` starts type arguments only if `< types >` is followed by `(`.
+fn looks_like_generic_call(p: &Parser) -> bool {
+    let mut i = p.index() + 1;
+    let mut depth = 1usize;
+    loop {
+        match p.kind_at_index(i) {
+            LT => depth += 1,
+            GT => {
+                depth -= 1;
+                if depth == 0 {
+                    return p.kind_at_index(i + 1) == L_PAREN;
+                }
+            }
+            IDENT | DOT | COMMA | QUESTION | FN_KW | L_PAREN | R_PAREN | THIN_ARROW | BANG
+            | ASYNC_KW => {}
+            _ => return false,
+        }
+        i += 1;
+    }
+}
+
+fn primary(p: &mut Parser) -> Option<CompletedMarker> {
+    let m = p.start();
+    let kind = match p.current() {
+        INT | FLOAT | TRUE_KW | FALSE_KW | NONE_KW => {
+            p.bump();
+            LITERAL
+        }
+        STRING_START => {
+            m.abandon(p);
+            return Some(string(p));
+        }
+        IDENT | SELF_KW | APP_KW | IT_KW => {
+            p.bump();
+            NAME_REF
+        }
+        DOT if is_name_like(p.nth(1)) => {
+            p.bump();
+            name_ref(p);
+            IMPLICIT_MEMBER
+        }
+        DOT if p.nth_at(1, INT) => {
+            let at = p.current_span().start;
+            let digits = p.nth_text(1).to_string();
+            p.report(
+                Diagnostic::error(
+                    "E0129",
+                    "a number needs a digit before the `.`",
+                    Span::new(at, at + 1 + digits.len() as u32),
+                )
+                .with_label(format!("write this as `0.{digits}`"))
+                .with_fix(Fix::insert("add the leading zero", at, "0")),
+            );
+            p.bump();
+            p.bump();
+            LITERAL
+        }
+        DOLLAR => {
+            p.bump();
+            if p.at(IDENT) {
+                name_ref(p);
+                while p.at(DOT) && is_name_like(p.nth(1)) {
+                    p.bump();
+                    name_ref(p);
+                }
+            } else {
+                p.expected("expected a name after `$`, like `$draft`");
+            }
+            BINDING
+        }
+        L_PAREN => paren_or_point(p),
+        L_BRACK => list_or_map(p),
+        IF_KW => if_expr(p),
+        MATCH_KW => match_expr(p),
+        BACKGROUND_KW => {
+            p.bump();
+            block(p, "the `background` block");
+            BACKGROUND_EXPR
+        }
+        FAIL_KW => {
+            p.bump();
+            if p.at(L_PAREN) {
+                arg_list(p);
+            } else {
+                p.expected("expected `(` and a reason after `fail`, like `fail(\"no items\")`");
+            }
+            FAIL_EXPR
+        }
+        L_BRACE => {
+            m.abandon(p);
+            return Some(closure(p));
+        }
+        _ => {
+            m.abandon(p);
+            let message = match p.current() {
+                NEWLINE | EOF => "expected a value before the end of the line",
+                _ => "expected a value here",
+            };
+            p.expected(message);
+            return None;
+        }
+    };
+    Some(m.complete(p, kind))
+}
+
+fn string(p: &mut Parser) -> CompletedMarker {
+    let m = p.start();
+    p.bump(); // STRING_START
+    loop {
+        match p.current() {
+            STRING_TEXT => p.bump(),
+            INTERP_START => {
+                let i = p.start();
+                p.bump();
+                let saved = std::mem::replace(&mut p.in_arms, false);
+                if !p.at(INTERP_END) {
+                    expr(p);
+                }
+                p.in_arms = saved;
+                if !p.eat(INTERP_END) && !matches!(p.current(), STRING_END | NEWLINE | EOF) {
+                    p.expected("expected a `}` to end the value inside the text");
+                    let e = p.start();
+                    while !matches!(p.current(), INTERP_END | STRING_END | NEWLINE | EOF) {
+                        p.bump();
+                    }
+                    e.complete(p, ERROR);
+                    p.eat(INTERP_END);
+                }
+                i.complete(p, INTERP);
+            }
+            STRING_END => {
+                p.bump();
+                break;
+            }
+            // Unterminated: the lexer already reported it.
+            _ => break,
+        }
+    }
+    m.complete(p, STRING)
+}
+
+/// `(e)`, a point `(x, y)`, or a tuple (E0128).
+fn paren_or_point(p: &mut Parser) -> SyntaxKind {
+    let open = p.current_span();
+    p.bump();
+    let saved = std::mem::replace(&mut p.in_arms, false);
+    expr(p);
+    let mut count = 1;
+    while p.at(COMMA) {
+        p.bump();
+        if p.at(R_PAREN) {
+            count += 1; // a trailing comma makes it tuple-like
+            break;
+        }
+        expr(p);
+        count += 1;
+    }
+    p.in_arms = saved;
+    if count > 2 {
+        let span = Span::new(open.start, p.current_span().end);
+        p.report(
+            Diagnostic::error("E0128", "Kente has no tuples", span)
+                .with_label(format!("this groups {count} values"))
+                .with_note(
+                    "`(x, y)` makes a `Point`; for more values, use a `type` with named fields",
+                ),
+        );
+    }
+    close(p, R_PAREN, open);
+    if count == 1 { PAREN_EXPR } else { POINT_LIT }
+}
+
+fn list_or_map(p: &mut Parser) -> SyntaxKind {
+    let open = p.current_span();
+    p.bump();
+    let saved = std::mem::replace(&mut p.in_arms, false);
+    let kind = if p.at(COLON) && p.nth_at(1, R_BRACK) {
+        p.bump();
+        MAP_LIT
+    } else if p.at(R_BRACK) {
+        LIST_LIT
+    } else {
+        let first = expr(p);
+        if p.at(COLON) {
+            if let Some(first) = first {
+                let e = first.precede(p);
+                p.bump();
+                expr(p);
+                e.complete(p, MAP_ENTRY);
+            }
+            while p.eat(COMMA) && !p.at(R_BRACK) {
+                let e = p.start();
+                expr(p);
+                p.expect(COLON, "expected `:` between the key and the value");
+                expr(p);
+                e.complete(p, MAP_ENTRY);
+            }
+            MAP_LIT
+        } else {
+            while p.eat(COMMA) && !p.at(R_BRACK) {
+                expr(p);
+            }
+            LIST_LIT
+        }
+    };
+    p.in_arms = saved;
+    close(p, R_BRACK, open);
+    kind
+}
+
+/// Consumes a closing `)` or `]`, or reports E0124 with a fix.
+fn close(p: &mut Parser, kind: SyntaxKind, open: Span) {
+    if p.eat(kind) {
+        return;
+    }
+    let (ch, name) = if kind == R_PAREN {
+        (")", "(")
+    } else {
+        ("]", "[")
+    };
+    let line = p.line_of(open.start) + 1;
+    let at = p.prev_end();
+    p.report(
+        Diagnostic::error(
+            "E0124",
+            format!("expected a `{ch}` to close the `{name}` on line {line}"),
+            Span::at(at),
+        )
+        .with_label(format!("the `{ch}` should go here"))
+        .with_secondary(open, "opened here")
+        .with_fix(Fix::insert(format!("add the `{ch}`"), at, ch).medium()),
+    );
+}
+
+pub(crate) fn arg_list(p: &mut Parser) {
+    let m = p.start();
+    let open = p.current_span();
+    p.bump();
+    let saved = std::mem::replace(&mut p.in_arms, false);
+    while !matches!(p.current(), R_PAREN | EOF | NEWLINE | R_BRACE) {
+        let a = p.start();
+        if is_name_like(p.current()) && p.nth_at(1, COLON) {
+            let n = p.start();
+            p.bump();
+            n.complete(p, NAME);
+            p.bump();
+        }
+        if expr(p).is_none() {
+            a.abandon(p);
+            break;
+        }
+        a.complete(p, ARG);
+        if p.eat(COMMA) {
+            continue;
+        }
+        if matches!(p.current(), R_PAREN | EOF | NEWLINE | R_BRACE) || p.newline_before() {
+            break;
+        }
+        // Two arguments with no comma between them.
+        let at = p.prev_end();
+        p.report(
+            Diagnostic::error(
+                "E0126",
+                "expected a `,` between these arguments",
+                Span::at(at),
+            )
+            .with_label("add a `,` here")
+            .with_fix(Fix::insert("add the `,`", at, ",").medium()),
+        );
+    }
+    p.in_arms = saved;
+    close(p, R_PAREN, open);
+    m.complete(p, ARG_LIST);
+}
+
+/// `{ params in ... }` or a plain trailing block.
+fn closure(p: &mut Parser) -> CompletedMarker {
+    let what = match p.last_name {
+        "" => "this block".to_string(),
+        name => format!("the `{name}` block"),
+    };
+    let m = p.start();
+    let open = p.current_span();
+    p.bump();
+    if closure_params_ahead(p) {
+        let params = p.start();
+        loop {
+            let param = p.start();
+            p.eat(DOLLAR);
+            name(p, "");
+            param.complete(p, CLOSURE_PARAM);
+            if !p.eat(COMMA) {
+                break;
+            }
+        }
+        p.bump(); // in
+        params.complete(p, CLOSURE_PARAMS);
+    }
+    lines_until_close(p, open, &what, false, stmt);
+    m.complete(p, CLOSURE)
+}
+
+fn closure_params_ahead(p: &Parser) -> bool {
+    let mut i = p.index();
+    loop {
+        if p.kind_at_index(i) == DOLLAR {
+            i += 1;
+        }
+        if p.kind_at_index(i) != IDENT {
+            return false;
+        }
+        i += 1;
+        match p.kind_at_index(i) {
+            COMMA => i += 1,
+            IN_KW => return true,
+            _ => return false,
+        }
+    }
+}
+
+fn if_expr(p: &mut Parser) -> SyntaxKind {
+    p.bump();
+    if p.at(LET_KW) {
+        let c = p.start();
+        p.bump();
+        name(p, "`if let`");
+        p.expect(
+            EQ,
+            "expected `=` and an optional value, like `if let e = user.email`",
+        );
+        cond_expr(p);
+        c.complete(p, CONDITION);
+    } else {
+        cond_expr(p);
+    }
+    block(p, "the `if`");
+    if p.at(ELSE_KW) {
+        let e = p.start();
+        p.bump();
+        if p.at(IF_KW) {
+            let nested = p.start();
+            let kind = if_expr(p);
+            nested.complete(p, kind);
+        } else {
+            block(p, "the `else`");
+        }
+        e.complete(p, ELSE_BRANCH);
+    }
+    IF_EXPR
+}
+
+fn match_expr(p: &mut Parser) -> SyntaxKind {
+    p.bump();
+    cond_expr(p);
+    if !p.at(L_BRACE) {
+        let at = p.prev_end();
+        if p.at(NEWLINE) || p.newline_before() {
+            p.report(
+                Diagnostic::error(
+                    "E0126",
+                    "expected `{` and the cases of the `match`",
+                    Span::at(at),
+                )
+                .with_label("the `{` should go here")
+                .with_fix(Fix::insert("add the `{`", at, " {").medium()),
+            );
+            p.eat(NEWLINE);
+            lines_until_close(p, Span::at(at), "the `match`", true, arm);
+        } else {
+            p.expected("expected `{` and the cases of the `match`");
+        }
+        return MATCH_EXPR;
+    }
+    let open = p.current_span();
+    p.bump();
+    lines_until_close(p, open, "the `match`", true, arm);
+    MATCH_EXPR
+}
+
+fn arm(p: &mut Parser) {
+    let m = p.start();
+    pattern(p);
+    while p.eat(COMMA) {
+        pattern(p);
+    }
+    if !p.expect(
+        FAT_ARROW,
+        "expected `=>` after the pattern, like `.idle => Spinner()`",
+    ) {
+        p.skip_line();
+        m.complete(p, MATCH_ARM);
+        return;
+    }
+    if p.at(L_BRACE) {
+        block(p, "this case");
+    } else {
+        stmt(p);
+    }
+    m.complete(p, MATCH_ARM);
+}
+
+fn pattern(p: &mut Parser) {
+    let m = p.start();
+    let kind = match p.current() {
+        DOT if is_name_like(p.nth(1)) => {
+            p.bump();
+            name_ref(p);
+            if p.at(L_PAREN) {
+                let open = p.current_span();
+                p.bump();
+                while !matches!(p.current(), R_PAREN | NEWLINE | EOF) {
+                    let s = p.start();
+                    if is_name_like(p.current()) && p.nth_at(1, COLON) {
+                        name_ref(p);
+                        p.bump();
+                    }
+                    if p.at(IDENT) {
+                        name(p, "");
+                    } else if !p.eat(UNDERSCORE) {
+                        p.expected("expected a name for the value, or `_`");
+                        s.abandon(p);
+                        break;
+                    }
+                    s.complete(p, SUB_PAT);
+                    if !p.eat(COMMA) {
+                        break;
+                    }
+                }
+                close(p, R_PAREN, open);
+            }
+            CASE_PAT
+        }
+        UNDERSCORE => {
+            p.bump();
+            WILDCARD_PAT
+        }
+        INT | FLOAT | TRUE_KW | FALSE_KW | NONE_KW => {
+            p.bump();
+            LITERAL_PAT
+        }
+        MINUS if matches!(p.nth(1), INT | FLOAT) => {
+            p.bump();
+            p.bump();
+            LITERAL_PAT
+        }
+        STRING_START => {
+            string(p);
+            LITERAL_PAT
+        }
+        _ => {
+            p.expected("expected a case to match, like `.idle` or `_`");
+            ERROR
+        }
+    };
+    m.complete(p, kind);
+}
+
+pub(crate) fn starts_expr(kind: SyntaxKind) -> bool {
+    matches!(
+        kind,
+        INT | FLOAT
+            | TRUE_KW
+            | FALSE_KW
+            | NONE_KW
+            | STRING_START
+            | IDENT
+            | SELF_KW
+            | APP_KW
+            | IT_KW
+            | DOT
+            | DOLLAR
+            | L_PAREN
+            | L_BRACK
+            | IF_KW
+            | MATCH_KW
+            | BACKGROUND_KW
+            | FAIL_KW
+            | BANG
+            | MINUS
+            | TRY_KW
+            | AWAIT_KW
+    )
+}

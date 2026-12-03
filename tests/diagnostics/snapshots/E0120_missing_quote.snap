@@ -1,0 +1,16 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0120_missing_quote.kn
+---
+error[E0120]: this text never ends
+
+   ┌─ E0120_missing_quote.kn:5:10
+   │
+ 5 │     Text("Tapped {count} times, style: .title)
+   │          ^ this `"` has no closing `"`
+   │
+help: close the text
+   │
+ 5 │     Text("Tapped {count} times, style: .title")
+   │
+   = more: kente explain E0120

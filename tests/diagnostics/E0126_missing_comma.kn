@@ -1,0 +1,5 @@
+app Counter {
+  view {
+    Text("Hello" style: .title)
+  }
+}

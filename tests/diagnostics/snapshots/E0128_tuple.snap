@@ -1,0 +1,13 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0128_tuple.kn
+---
+error[E0128]: Kente has no tuples
+
+   ┌─ E0128_tuple.kn:1:13
+   │
+ 1 │ let color = (255, 128, 0)
+   │             ^^^^^^^^^^^^^ this groups 3 values
+   │
+   = `(x, y)` makes a `Point`; for more values, use a `type` with named fields
+   = more: kente explain E0128

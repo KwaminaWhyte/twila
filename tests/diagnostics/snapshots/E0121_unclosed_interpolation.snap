@@ -1,0 +1,16 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0121_unclosed_interpolation.kn
+---
+error[E0121]: this `{` in the text is never closed
+
+   ┌─ E0121_unclosed_interpolation.kn:5:17
+   │
+ 5 │     Text("Hello {name")
+   │                 ^ the value inside `{ }` needs a `}`
+   │
+help: close it before the quote
+   │
+ 5 │     Text("Hello {name}")
+   │
+   = more: kente explain E0121

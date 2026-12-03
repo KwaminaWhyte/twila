@@ -1,0 +1,16 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0122_lone_brace.kn
+---
+error[E0122]: a `}` in text needs a backslash before it
+
+   ┌─ E0122_lone_brace.kn:3:28
+   │
+ 3 │     Text("Prices go up by 5}")
+   │                            ^ `{` and `}` in text are for inserting values
+   │
+help: write `\}` for a brace
+   │
+ 3 │     Text("Prices go up by 5\}")
+   │
+   = more: kente explain E0122

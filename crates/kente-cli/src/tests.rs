@@ -4,10 +4,11 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use crate::VERSION;
 use crate::doctor::{self, Outcome};
 use crate::probe::{Os, Output, Probe};
 use crate::render::{self, Style};
-use crate::{VERSION, explain};
+use kente_diagnostics::explain;
 
 const HOME: &str = "/Users/ama";
 const SDK: &str = "/Users/ama/Library/Android/sdk";
@@ -278,20 +279,6 @@ fn java_versions() {
     );
     assert_eq!(doctor::java_major("openjdk version \"25-ea\""), Some(25));
     assert_eq!(doctor::java_major("Unable to locate a Java Runtime."), None);
-}
-
-#[test]
-fn explain_entries_are_unique_and_e07xx() {
-    let mut seen = HashSet::new();
-    for e in explain::ENTRIES {
-        assert!(
-            e.code.starts_with("E07"),
-            "{} isn't a platform/build code",
-            e.code
-        );
-        assert!(seen.insert(e.code), "{} is listed twice", e.code);
-    }
-    assert!(explain::lookup("e0702").is_some());
 }
 
 #[test]

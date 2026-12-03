@@ -1,0 +1,16 @@
+---
+source: crates/kente-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0122_unknown_escape.kn
+---
+error[E0122]: `\d` isn't an escape Kente knows
+
+   ┌─ E0122_unknown_escape.kn:3:22
+   │
+ 3 │     Text("Saved to C:\docs")
+   │                      ^^ escapes are \n \t \r \" \\ \{ \} and \u{...}
+   │
+help: write `\\` for a backslash
+   │
+ 3 │     Text("Saved to C:\\docs")
+   │
+   = more: kente explain E0122
