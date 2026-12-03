@@ -49,7 +49,7 @@
 - [x] View checking: known views, argument names and types, bindings, E0411
 - [x] Thread-safety check for `background {}`
 - [x] `kente-diagnostics`: human renderer + JSON + fix-its
-- [ ] `kente fmt` (idempotent, no options)
+- [x] `kente fmt` (idempotent, no options)
 - [ ] Salsa-based incremental driver
 - [ ] Fuzz targets for lexer and parser
 

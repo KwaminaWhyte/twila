@@ -2,6 +2,7 @@
 
 mod check;
 mod doctor;
+mod fmt;
 mod probe;
 mod render;
 
@@ -20,6 +21,7 @@ Usage: kente <command>
 
 Commands:
   check [paths] [--json]  Check .kn files for errors (default: the current folder)
+  fmt [paths] [--check]   Format .kn files (`--check` only reports)
   doctor [--json]   Check the tools needed to build for Android and iOS
   explain <code>    Explain an error code, e.g. `kente explain E0702`
   --version         Print the version";
@@ -38,6 +40,7 @@ fn main() -> ExitCode {
         }
         ["doctor", rest @ ..] => doctor(rest),
         ["check", rest @ ..] => check::run(rest, color()),
+        ["fmt", rest @ ..] => fmt::run(rest),
         ["explain", code] => explain(code),
         ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),
         [other, ..] => usage_error(

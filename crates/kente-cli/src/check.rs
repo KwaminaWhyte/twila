@@ -89,7 +89,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
 }
 
 /// `.kn` files under `path`, skipping hidden folders, `target` and `.kente`.
-fn collect(path: &Path, out: &mut Vec<PathBuf>) {
+pub(crate) fn collect(path: &Path, out: &mut Vec<PathBuf>) {
     if path.is_file() {
         if path.extension().is_some_and(|e| e == "kn") {
             out.push(path.to_path_buf());

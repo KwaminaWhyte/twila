@@ -15,6 +15,7 @@ mod parser;
 use kente_diagnostics::{Diagnostic, Span};
 use rowan::{GreenNode, GreenNodeBuilder};
 
+pub mod fmt;
 pub use kind::{KenteLang, SyntaxKind};
 pub use lexer::{Lexed, Token, lex};
 
