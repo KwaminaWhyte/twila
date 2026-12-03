@@ -1,0 +1,7 @@
+app Counter {
+  state count = 0
+
+  view {
+    Button("Tap me") { cout += 1 }
+  }
+}

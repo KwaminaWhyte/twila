@@ -1,0 +1,13 @@
+app Shop {
+  start Home
+
+  view {
+    Text("Shop")
+  }
+}
+
+screen Home {
+  view {
+    Text("Home")
+  }
+}

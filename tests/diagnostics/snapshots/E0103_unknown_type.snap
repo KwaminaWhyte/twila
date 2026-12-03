@@ -1,0 +1,15 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0103]: there's no type called `Dat`
+
+   ┌─ E0103_unknown_type.kn:3:12
+   │
+ 3 │   created: Dat
+   │            ^^^ did you mean `Date`?
+   │
+help: use `Date`
+   │
+ 3 │   created: Date
+   │
+   = more: kente explain E0103

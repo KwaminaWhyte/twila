@@ -1,0 +1,3 @@
+fn load() async -> String ! HttpError {
+  "done"
+}

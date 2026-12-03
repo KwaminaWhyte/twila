@@ -1,0 +1,130 @@
+//! Every diagnostic from the front end has an input in `tests/diagnostics/`:
+//! a file `CODE_what.kn`, or a folder `CODE_what/` whose `main.kn` imports
+//! the other files. For each one this checks (AGENTS.md rule 1, docs/04 §2):
+//! - every diagnostic has the code in the name (one root cause, one error)
+//! - the first fix-it, applied, leaves a program with no errors
+//! - the code has a `kente explain` entry
+//! - the rendered output matches its snapshot (`cargo insta review` to update)
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use kente_diagnostics::{Diagnostic, Style, apply_edits, explain, render};
+use kente_hir::Program;
+
+fn dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/diagnostics")
+}
+
+/// A case's files: file name → text.
+fn case_files(path: &Path) -> HashMap<String, String> {
+    let paths: Vec<PathBuf> = if path.is_dir() {
+        std::fs::read_dir(path)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "kn"))
+            .collect()
+    } else {
+        vec![path.to_path_buf()]
+    };
+    paths
+        .iter()
+        .map(|p| {
+            let name = p.file_name().unwrap().to_string_lossy().into_owned();
+            (name, std::fs::read_to_string(p).unwrap())
+        })
+        .collect()
+}
+
+fn load(files: &HashMap<String, String>, root: &str) -> Program {
+    let names: Vec<PathBuf> = files.keys().map(PathBuf::from).collect();
+    Program::load_with(
+        &[PathBuf::from(root)],
+        &|p| files.get(&p.to_string_lossy().into_owned()).cloned(),
+        &|_| names.clone(),
+    )
+}
+
+/// (file name, text, diagnostic) for every diagnostic in the program.
+fn errors(p: &Program) -> Vec<(String, &str, &Diagnostic)> {
+    p.files
+        .iter()
+        .flat_map(|f| {
+            let name = f.path.to_string_lossy().into_owned();
+            f.diagnostics()
+                .into_iter()
+                .map(move |d| (name.clone(), f.text.as_str(), d))
+        })
+        .collect()
+}
+
+#[test]
+fn every_diagnostic_has_a_snapshot_and_a_working_fix() {
+    let mut cases: Vec<PathBuf> = std::fs::read_dir(dir())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| {
+            let name = p.file_name().unwrap().to_string_lossy();
+            (name.starts_with("E01") || name.starts_with("E06"))
+                && (p.is_dir() || name.ends_with(".kn"))
+        })
+        .collect();
+    cases.sort();
+    assert!(cases.len() >= 40, "only {} cases", cases.len());
+
+    for path in cases {
+        let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+        let code = &stem[..5];
+        let files = case_files(&path);
+        let root = if path.is_dir() {
+            "main.kn".to_string()
+        } else {
+            format!("{stem}.kn")
+        };
+        let program = load(&files, &root);
+        let found = errors(&program);
+
+        assert!(!found.is_empty(), "{stem}: expected an error, got none");
+        for (_, _, d) in &found {
+            assert_eq!(
+                d.code, code,
+                "{stem}: one root cause should give one error, also got {} ({})",
+                d.code, d.message
+            );
+        }
+        assert!(
+            explain::lookup(code).is_some(),
+            "{code} has no `kente explain` entry"
+        );
+
+        let (file, text, first) = &found[0];
+        if let Some(fix) = first.fixes.first() {
+            let mut fixed = files.clone();
+            fixed.insert(file.clone(), apply_edits(text, &fix.edits));
+            let again = load(&fixed, &root);
+            let left: Vec<&String> = errors(&again)
+                .into_iter()
+                .map(|(_, _, d)| &d.message)
+                .collect();
+            assert!(
+                left.is_empty(),
+                "{stem}: the fix `{}` doesn't work:\n{}\n{left:?}",
+                fix.title,
+                fixed[file],
+            );
+        }
+
+        let rendered = found
+            .iter()
+            .map(|(f, text, d)| render(d, f, text, Style::default()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        insta::with_settings!({
+            snapshot_path => dir().join("snapshots"),
+            prepend_module_to_snapshot => false,
+            omit_expression => true,
+        }, {
+            insta::assert_snapshot!(stem.clone(), rendered);
+        });
+    }
+}

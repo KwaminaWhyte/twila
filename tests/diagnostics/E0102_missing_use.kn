@@ -1,0 +1,4 @@
+fn ping() async -> String {
+  let res = try await http.get("/ping")
+  "pong"
+}

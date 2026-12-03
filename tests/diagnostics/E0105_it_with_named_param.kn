@@ -1,0 +1,8 @@
+type Todo {
+  title: String
+  done: Bool
+}
+
+fn titles(todos: List<Todo>) -> List<String> {
+  todos.map { todo in it.title }
+}

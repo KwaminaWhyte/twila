@@ -1,0 +1,16 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0102]: there's nothing called `http` here
+
+   ┌─ E0102_missing_use.kn:2:23
+   │
+ 2 │   let res = try await http.get("/ping")
+   │                       ^^^^ this module isn't imported
+   │
+help: add `use http`
+   │
+ 1 │ use http
+ 2 │
+   │
+   = more: kente explain E0102

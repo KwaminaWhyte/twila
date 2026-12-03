@@ -1,0 +1,5 @@
+use htpp
+
+fn ping() async -> String {
+  "pong"
+}

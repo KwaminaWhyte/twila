@@ -1,0 +1,10 @@
+app Dodge {
+  stored state best = 0
+  start Menu
+}
+
+screen Menu {
+  view {
+    Text("Best: {app.bset}s")
+  }
+}

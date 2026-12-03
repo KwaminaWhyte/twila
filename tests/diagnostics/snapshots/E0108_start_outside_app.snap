@@ -1,0 +1,12 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0108]: only the `app` has a `start` screen, not a `screen`
+
+   ┌─ E0108_start_outside_app.kn:2:3
+   │
+ 2 │   start Menu
+   │   ^^^^^ `start` picks the first screen when the app opens
+   │
+   = to move to another screen from here, use `go` or `replace` in a handler
+   = more: kente explain E0108

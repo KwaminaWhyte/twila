@@ -1,0 +1,5 @@
+scren Home {
+  view {
+    Text("Home")
+  }
+}

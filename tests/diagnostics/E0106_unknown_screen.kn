@@ -1,0 +1,11 @@
+screen Cart {
+  view {
+    Button("Pay") { go Chekout }
+  }
+}
+
+screen Checkout {
+  view {
+    Text("Pay here")
+  }
+}

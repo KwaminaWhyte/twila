@@ -1,0 +1,4 @@
+type Todo {
+  var title: String
+  done: Bool = false
+}

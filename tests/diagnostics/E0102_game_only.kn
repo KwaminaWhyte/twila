@@ -1,0 +1,5 @@
+screen Menu {
+  view {
+    Text("Tilt: {input.tilt.x}")
+  }
+}

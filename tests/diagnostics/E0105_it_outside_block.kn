@@ -1,0 +1,3 @@
+fn first(items: List<String>) -> String {
+  it
+}

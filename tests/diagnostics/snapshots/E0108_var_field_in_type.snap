@@ -1,0 +1,16 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0108]: fields of a `type` can't be `var`
+
+   ┌─ E0108_var_field_in_type.kn:2:3
+   │
+ 2 │   var title: String
+   │   ^^^ `var` and `let` fields are for an `entity`
+   │
+help: remove `var`
+   │
+ 2 │   title: String
+   │
+   = a `type` is a value: change a copy, or make it an `entity` if it must change in place
+   = more: kente explain E0108

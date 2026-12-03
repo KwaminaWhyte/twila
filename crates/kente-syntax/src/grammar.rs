@@ -22,8 +22,108 @@ pub(crate) fn source_file(p: &mut Parser) {
     m.complete(p, SOURCE_FILE);
 }
 
+/// E0109: a word that's one typo away from a keyword, where only that
+/// keyword would make sense (`mtch status {`, `scren Menu {`). Reports it and
+/// reads it as the keyword, so the rest of the line parses normally.
+fn misspelled_keyword(p: &mut Parser, keywords: &[(&str, SyntaxKind)], then_name: bool) -> bool {
+    if !p.at(IDENT) || p.newline_before_nth(1) {
+        return false;
+    }
+    let next = p.nth(1);
+    let fits = if then_name {
+        next == IDENT
+    } else {
+        matches!(
+            next,
+            IDENT
+                | INT
+                | FLOAT
+                | STRING_START
+                | BANG
+                | DOLLAR
+                | SELF_KW
+                | APP_KW
+                | IT_KW
+                | TRUE_KW
+                | FALSE_KW
+                | NONE_KW
+        )
+    };
+    if !fits {
+        return false;
+    }
+    let word = p.nth_text(0).to_string();
+    let Some(guess) = kente_diagnostics::closest(&word, keywords.iter().map(|(k, _)| *k)) else {
+        return false;
+    };
+    let kind = keywords.iter().find(|(k, _)| *k == guess).unwrap().1;
+    let span = p.current_span();
+    p.report(
+        Diagnostic::error("E0109", format!("`{word}` isn't a keyword"), span)
+            .with_label(format!("did you mean `{guess}`?"))
+            .with_fix(Fix {
+                title: format!("use `{guess}`"),
+                confidence: kente_diagnostics::Confidence::Medium,
+                edits: vec![Edit {
+                    span,
+                    insert: guess.to_string(),
+                }],
+            }),
+    );
+    p.read_as(kind);
+    true
+}
+
+const ITEM_KEYWORDS: &[(&str, SyntaxKind)] = &[
+    ("use", USE_KW),
+    ("let", LET_KW),
+    ("fn", FN_KW),
+    ("type", TYPE_KW),
+    ("entity", ENTITY_KW),
+    ("enum", ENUM_KW),
+    ("interface", INTERFACE_KW),
+    ("extern", EXTERN_KW),
+    ("app", APP_KW),
+    ("screen", SCREEN_KW),
+    ("component", COMPONENT_KW),
+    ("game", GAME_KW),
+    ("theme", THEME_KW),
+    ("test", TEST_KW),
+    ("pub", PUB_KW),
+];
+
+const MEMBER_KEYWORDS: &[(&str, SyntaxKind)] = &[
+    ("state", STATE_KW),
+    ("stored", STORED_KW),
+    ("derived", DERIVED_KW),
+    ("view", VIEW_KW),
+    ("on", ON_KW),
+    ("fn", FN_KW),
+    ("let", LET_KW),
+];
+
+/// Statement keywords followed by a value.
+const STMT_KEYWORDS: &[(&str, SyntaxKind)] = &[
+    ("match", MATCH_KW),
+    ("if", IF_KW),
+    ("while", WHILE_KW),
+    ("return", RETURN_KW),
+    ("await", AWAIT_KW),
+    ("try", TRY_KW),
+];
+
+/// Statement keywords followed by a name.
+const STMT_NAME_KEYWORDS: &[(&str, SyntaxKind)] = &[
+    ("let", LET_KW),
+    ("var", VAR_KW),
+    ("for", FOR_KW),
+    ("go", GO_KW),
+    ("replace", REPLACE_KW),
+];
+
 fn item(p: &mut Parser) {
     let m = p.start();
+    misspelled_keyword(p, ITEM_KEYWORDS, true);
     p.eat(PUB_KW);
     let kind = match p.current() {
         USE_KW => use_decl(p),
@@ -459,6 +559,9 @@ fn ui_decl(p: &mut Parser) -> SyntaxKind {
 
 fn member(p: &mut Parser) {
     let m = p.start();
+    if !(p.at_word("start") || p.at_word("canvas")) {
+        misspelled_keyword(p, MEMBER_KEYWORDS, true);
+    }
     let kind = match p.current() {
         STORED_KW | STATE_KW => {
             if p.eat(STORED_KW) && !p.at(STATE_KW) {
@@ -939,6 +1042,9 @@ fn stray_closer(p: &mut Parser) {
 
 pub(crate) fn stmt(p: &mut Parser) {
     let m = p.start();
+    if !p.at_word("draw") && !misspelled_keyword(p, STMT_NAME_KEYWORDS, true) {
+        misspelled_keyword(p, STMT_KEYWORDS, false);
+    }
     let kind = match p.current() {
         LET_KW => binding_decl(p, LET_DECL),
         VAR_KW => binding_decl(p, VAR_DECL),

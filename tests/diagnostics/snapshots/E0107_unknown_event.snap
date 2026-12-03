@@ -1,0 +1,16 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0107]: there's no event called `apear`
+
+   ┌─ E0107_unknown_event.kn:4:6
+   │
+ 4 │   on apear {
+   │      ^^^^^ did you mean `appear`?
+   │
+help: use `on appear`
+   │
+ 4 │   on appear {
+   │
+   = a `screen` can handle `appear`, `disappear`, `resume`, `background`
+   = more: kente explain E0107

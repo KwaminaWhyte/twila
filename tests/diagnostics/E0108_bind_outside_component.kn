@@ -1,0 +1,5 @@
+screen Edit(bind name: String) {
+  view {
+    Text(name)
+  }
+}

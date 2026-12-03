@@ -1,0 +1,11 @@
+enum Status {
+  idle
+  busy
+}
+
+fn label(status: Status) -> String {
+  mtch status {
+    .idle => "Idle"
+    .busy => "Busy"
+  }
+}

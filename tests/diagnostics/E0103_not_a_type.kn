@@ -1,0 +1,5 @@
+let limit = 10
+
+fn check(count: limit) -> Bool {
+  true
+}

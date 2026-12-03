@@ -116,6 +116,15 @@ impl<'t> Parser<'t> {
             .unwrap_or_else(|| Span::at(self.text.len() as u32))
     }
 
+    /// Parse the current word as `kind` from here on. Used after reporting a
+    /// misspelled keyword, so the rest of the line parses normally. The tree
+    /// keeps the token as written.
+    pub fn read_as(&mut self, kind: SyntaxKind) {
+        if let Some(k) = self.kinds.get_mut(self.pos) {
+            *k = kind;
+        }
+    }
+
     pub fn kind_at_index(&self, i: usize) -> SyntaxKind {
         self.kinds.get(i).copied().unwrap_or(EOF)
     }
@@ -158,6 +167,13 @@ impl<'t> Parser<'t> {
         let start = self.prev_end() as usize;
         let end = self.current_span().start as usize;
         self.text[start..end.max(start)].contains('\n')
+    }
+
+    /// A line break comes between the current token and the `n`th after it.
+    pub fn newline_before_nth(&self, n: usize) -> bool {
+        let start = self.current_span().end as usize;
+        let end = self.span_at_index(self.pos + n).start as usize;
+        self.text[start.min(end)..end].contains('\n')
     }
 
     /// The current token is the first thing on its line, with no indentation.

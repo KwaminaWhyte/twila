@@ -8,6 +8,263 @@ pub struct Entry {
 
 pub const ENTRIES: &[Entry] = &[
     Entry {
+        code: "E0101",
+        title: "there's no view with that name",
+        body: "\
+A capitalized call in a `view` is a view: a built-in one like `Text` or
+`Button`, or a `component` you declared. This one is neither, usually
+because of a typo.
+
+Wrong:
+
+    Buton(\"Save\") { save() }
+
+Right:
+
+    Button(\"Save\") { save() }
+
+The built-in views are listed in docs/02 §12. To make your own:
+
+    component Badge(label: String) {
+      view {
+        Text(label, style: .caption)
+      }
+    }",
+    },
+    Entry {
+        code: "E0102",
+        title: "there's nothing with that name here",
+        body: "\
+A name has to be declared before Kente knows what it means: with `let` or
+`var` earlier in the block, as a parameter, as `state`, `derived` or `fn` in
+the same app/screen/component/game, at the top of the file, or by `use`.
+
+Wrong:
+
+    state count = 0
+    Button(\"Tap me\") { cout += 1 }
+
+Right:
+
+    state count = 0
+    Button(\"Tap me\") { count += 1 }
+
+`app.name` reads state declared on the `app`, so the name has to exist
+there. Some names only exist in one place: `input` inside a `game`,
+`launch` inside a `test`.",
+    },
+    Entry {
+        code: "E0103",
+        title: "that isn't a type",
+        body: "\
+After `:` and in `List<...>`, Kente expects a type: a built-in one like
+`Int`, `String` or `Date`, or one you declared with `type`, `entity`,
+`enum` or `interface`.
+
+Wrong:
+
+    created: Dat
+    fn load() async -> String ! HttpError   // without `use http`
+
+Right:
+
+    created: Date
+
+    use http
+    fn load() async -> String ! HttpError
+
+Types from the standard library come in with `use`: `use http` brings
+`HttpError`, `use money` brings `GHS` and the other currencies.",
+    },
+    Entry {
+        code: "E0104",
+        title: "a name is declared twice",
+        body: "\
+In one file, and inside one app, screen, component, game or type, each
+name means one thing. Two declarations with the same name would make every
+use of it ambiguous.
+
+Wrong:
+
+    state count = 0
+    state count = 1
+
+Right:
+
+    state count = 0
+    state total = 1
+
+A `let` inside a block may reuse a name from outside it: the inner one
+hides the outer one until the block ends.",
+    },
+    Entry {
+        code: "E0105",
+        title: "`it` or `self` used where it has no value",
+        body: "\
+`it` is the value passed to a `{ }` block that doesn't name it:
+
+    todos.filter { it.done }
+
+It only works inside such a block, and not when the block names its value:
+
+Wrong:
+
+    todos.map { todo in it.title }
+
+Right:
+
+    todos.map { todo in todo.title }
+    todos.map { it.title }
+
+`self` is the value a method was called on, so it only works inside a `fn`
+declared in a `type` or `entity`. In an app, screen, component or game,
+use state and parameters by name.",
+    },
+    Entry {
+        code: "E0106",
+        title: "that isn't a screen",
+        body: "\
+`go`, `replace`, `back to` and `start` move between screens, so they need
+the name of a `screen` (or a `game`, which is a screen too).
+
+Wrong:
+
+    Button(\"Pay\") { go Chekout }
+    Button(\"Open\") { go Badge }      // Badge is a component
+
+Right:
+
+    Button(\"Pay\") { go Checkout }
+
+To show a component, put it in a `view`. To show it over the current
+screen, use a `Sheet`.",
+    },
+    Entry {
+        code: "E0107",
+        title: "an event this declaration doesn't have",
+        body: "\
+`on ...` handles lifecycle events. Which ones exist depends on where it is:
+
+    app, screen: appear, disappear, resume, background
+    component:   appear, disappear, tap
+    game:        appear, disappear, resume, background, tick(dt)
+
+`tick` passes the seconds since the last tick, so it needs a name:
+
+Wrong:
+
+    on apear { load() }
+    on tick { frames += 1 }
+
+Right:
+
+    on appear { load() }
+    on tick(dt) { frames += 1 }",
+    },
+    Entry {
+        code: "E0108",
+        title: "a declaration in the wrong place",
+        body: "\
+Some declarations only make sense in one kind of block:
+
+- `start Screen` picks the first screen, so only the `app` has one, and an
+  app with `start` doesn't also have a `view`.
+- `canvas(...)` sizes a game's drawing area, so only a `game` has one.
+- `bind` parameters pass a two-way binding, so only a `component` takes them.
+- `var` and `let` fields are for an `entity`. A `type` is a value: its
+  fields are written once, and you change a copy.
+- An `enum` has cases; a `type` has fields.
+
+Wrong:
+
+    type Todo {
+      var title: String
+    }
+
+Right:
+
+    type Todo {
+      title: String
+    }",
+    },
+    Entry {
+        code: "E0109",
+        title: "a misspelled keyword",
+        body: "\
+A word that's one letter off a keyword, in a place where only that keyword
+fits, is almost always a typo.
+
+Wrong:
+
+    mtch status {
+      .idle => \"Idle\"
+    }
+
+Right:
+
+    match status {
+      .idle => \"Idle\"
+    }
+
+The keywords are listed in docs/02 §15.",
+    },
+    Entry {
+        code: "E0601",
+        title: "there's no module with that name",
+        body: "\
+`use name` imports a module from the standard library, or a package listed
+in `kente.toml`. The standard library has:
+
+    http  json  storage  files  time  money  crypto  device
+
+Wrong:
+
+    use htpp
+
+Right:
+
+    use http
+
+To add a package, run `kente add <name>`; it goes into `kente.toml`. To use
+a file of your own, give its path in quotes: `use \"./models\" { Todo }`.",
+    },
+    Entry {
+        code: "E0602",
+        title: "an imported file doesn't exist",
+        body: "\
+`use \"./models\" { Todo }` reads `models.kn` in the same folder as the file
+with the `use`. The path has no `.kn` on the end.
+
+Wrong:
+
+    use \"./modles\" { Todo }
+
+Right:
+
+    use \"./models\" { Todo }",
+    },
+    Entry {
+        code: "E0603",
+        title: "an imported name isn't there, or isn't `pub`",
+        body: "\
+`use \"./models\" { Todo }` imports `Todo` from `models.kn`. That file has to
+declare it, and mark it `pub` so other files can use it.
+
+In models.kn, wrong:
+
+    type Todo {
+      title: String
+    }
+
+Right:
+
+    pub type Todo {
+      title: String
+    }
+
+Everything without `pub` stays private to its file.",
+    },
+    Entry {
         code: "E0120",
         title: "text never ends",
         body: "\

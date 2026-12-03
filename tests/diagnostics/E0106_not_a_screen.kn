@@ -1,0 +1,11 @@
+screen Home {
+  view {
+    Button("Open") { go Badge }
+  }
+}
+
+component Badge {
+  view {
+    Text("New")
+  }
+}

@@ -1,0 +1,5 @@
+use "./models" { Todo }
+
+fn first(todos: List<Todo>) -> Todo? {
+  todos.get(0)
+}

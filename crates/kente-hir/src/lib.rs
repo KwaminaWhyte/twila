@@ -1,1 +1,421 @@
 //! Name resolution, desugaring (`$x`, trailing blocks, `it`) and the module graph.
+//!
+//! [`Program::load`] parses the files it's given, follows `use "./file"`
+//! imports to load the rest, and lowers each file to a [`hir::Module`] with
+//! every name resolved. Mistakes become diagnostics (E0101-E0108, E0601-E0603);
+//! lowering never fails.
+
+pub mod hir;
+mod lower;
+pub mod prelude;
+
+#[cfg(test)]
+mod tests;
+
+use std::collections::{HashMap, VecDeque};
+use std::path::{Component, Path, PathBuf};
+
+use kente_diagnostics::{Diagnostic, LineIndex, Span};
+use kente_syntax::{Parse, SyntaxKind::*, SyntaxNode};
+
+use hir::{FileId, ItemId, Module, Res, UiKind};
+
+pub struct File {
+    pub path: PathBuf,
+    pub text: String,
+    pub parse: Parse,
+    pub module: Module,
+    /// Name-resolution errors (the parser's are in `parse.errors()`).
+    pub errors: Vec<Diagnostic>,
+}
+
+impl File {
+    /// Syntax errors, then resolution errors on lines without a syntax error
+    /// (those are usually knock-on effects), in source order.
+    pub fn diagnostics(&self) -> Vec<&Diagnostic> {
+        let lines = LineIndex::new(&self.text);
+        let bad: Vec<usize> = self
+            .parse
+            .errors()
+            .iter()
+            .map(|d| lines.line(d.span.start))
+            .collect();
+        let mut out: Vec<&Diagnostic> = self.parse.errors().iter().collect();
+        out.extend(
+            self.errors
+                .iter()
+                .filter(|d| !bad.contains(&lines.line(d.span.start))),
+        );
+        out.sort_by_key(|d| (d.span.start, d.span.end));
+        out
+    }
+}
+
+pub struct Program {
+    pub files: Vec<File>,
+}
+
+impl Program {
+    /// Load `roots` and every file they import. `read` returns a file's text,
+    /// or `None` if it can't be read.
+    pub fn load(roots: &[PathBuf], read: &dyn Fn(&Path) -> Option<String>) -> Program {
+        Program::load_with(roots, read, &|_| Vec::new())
+    }
+
+    /// Like [`Program::load`], with `list` giving the `.kn` files in a folder,
+    /// for suggesting the right name when an import is misspelled.
+    pub fn load_with(
+        roots: &[PathBuf],
+        read: &dyn Fn(&Path) -> Option<String>,
+        list: &dyn Fn(&Path) -> Vec<PathBuf>,
+    ) -> Program {
+        let mut listings: HashMap<PathBuf, Vec<String>> = HashMap::new();
+        let mut paths: Vec<PathBuf> = Vec::new();
+        let mut texts: Vec<String> = Vec::new();
+        let mut parses: Vec<Parse> = Vec::new();
+        let mut queue: VecDeque<PathBuf> = roots.iter().map(|p| normalize(p)).collect();
+        while let Some(path) = queue.pop_front() {
+            if paths.contains(&path) {
+                continue;
+            }
+            let Some(text) = read(&path) else {
+                // Roots are checked by the caller; imports are reported as E0602.
+                let dir = path.parent().unwrap_or(Path::new("")).to_path_buf();
+                listings.entry(dir.clone()).or_insert_with(|| {
+                    list(&dir)
+                        .iter()
+                        .filter(|p| p.extension().is_some_and(|e| e == "kn"))
+                        .filter_map(|p| p.file_stem())
+                        .map(|s| format!("./{}", s.to_string_lossy()))
+                        .collect()
+                });
+                continue;
+            };
+            let parse = kente_syntax::parse(&text);
+            for import in file_imports(&parse.syntax()) {
+                queue.push_back(import_path(&path, &import));
+            }
+            paths.push(path);
+            texts.push(text);
+            parses.push(parse);
+        }
+
+        let summaries = parses.iter().map(|p| Summary::of(&p.syntax())).collect();
+        let by_path = paths
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.clone(), FileId(i as u32)))
+            .collect();
+        let index = Index {
+            files: summaries,
+            texts,
+            paths,
+            by_path,
+            listings,
+        };
+
+        let mut files = Vec::new();
+        for (i, parse) in parses.into_iter().enumerate() {
+            let text = &index.texts[i];
+            let mut l = lower::Lowerer::new(FileId(i as u32), text, &index);
+            l.lower_file(&parse.syntax());
+            files.push(File {
+                path: index.paths[i].clone(),
+                text: text.clone(),
+                parse,
+                module: l.m,
+                errors: l.diags,
+            });
+        }
+        Program { files }
+    }
+
+    /// Load from disk.
+    pub fn load_files(roots: &[PathBuf]) -> Program {
+        Program::load_with(roots, &|p| std::fs::read_to_string(p).ok(), &|dir| {
+            let dir = if dir.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                dir
+            };
+            std::fs::read_dir(dir)
+                .map(|entries| entries.flatten().map(|e| e.path()).collect())
+                .unwrap_or_default()
+        })
+    }
+
+    /// One file on its own, for tests and tools.
+    pub fn single(text: &str) -> Program {
+        let text = text.to_string();
+        Program::load(&[PathBuf::from("main.kn")], &move |p| {
+            (p == Path::new("main.kn")).then(|| text.clone())
+        })
+    }
+}
+
+/// The `"./models"` of every `use "./models" { ... }`.
+fn file_imports(root: &SyntaxNode) -> Vec<String> {
+    root.children()
+        .filter(|c| c.kind() == USE_DECL)
+        .filter_map(|u| u.children().find(|c| c.kind() == STRING))
+        .map(|s| string_text(&s))
+        .collect()
+}
+
+fn string_text(s: &SyntaxNode) -> String {
+    s.children_with_tokens()
+        .filter_map(|t| t.into_token())
+        .filter(|t| t.kind() == STRING_TEXT)
+        .map(|t| t.text().to_string())
+        .collect()
+}
+
+fn import_path(from: &Path, import: &str) -> PathBuf {
+    let dir = from.parent().unwrap_or(Path::new(""));
+    normalize(&dir.join(format!("{import}.kn")))
+}
+
+/// `a/./b/../c.kn` → `a/c.kn`, without touching the file system.
+fn normalize(p: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in p.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    out.push("..");
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+// ------------------------------------------------------------------ the index
+
+/// What the top-level items of a file are, before any body is lowered.
+#[derive(Debug)]
+pub(crate) struct Summary {
+    pub items: Vec<ItemSummary>,
+}
+
+#[derive(Debug)]
+pub(crate) struct ItemSummary {
+    pub name: Option<String>,
+    pub span: Span,
+    pub public: bool,
+    pub tag: ItemTag,
+    /// For an app: its state, derived values and functions.
+    pub members: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ItemTag {
+    Use,
+    Const,
+    Fn,
+    Type,
+    Entity,
+    Enum,
+    Interface,
+    Extern,
+    Theme,
+    Test,
+    Ui(UiKind),
+}
+
+impl ItemTag {
+    fn is_type(self) -> bool {
+        matches!(
+            self,
+            ItemTag::Type
+                | ItemTag::Entity
+                | ItemTag::Enum
+                | ItemTag::Interface
+                | ItemTag::Extern
+                | ItemTag::Ui(_)
+        )
+    }
+
+    fn describe(self) -> &'static str {
+        match self {
+            ItemTag::Use => "an import",
+            ItemTag::Const => "a constant",
+            ItemTag::Fn => "a function",
+            ItemTag::Type => "a type",
+            ItemTag::Entity => "an entity",
+            ItemTag::Enum => "an enum",
+            ItemTag::Interface => "an interface",
+            ItemTag::Extern => "an extern module",
+            ItemTag::Theme => "the theme",
+            ItemTag::Test => "a test",
+            ItemTag::Ui(UiKind::App) => "the app",
+            ItemTag::Ui(UiKind::Screen) => "a screen",
+            ItemTag::Ui(UiKind::Component) => "a component",
+            ItemTag::Ui(UiKind::Game) => "a game",
+        }
+    }
+
+    fn keyword(self) -> &'static str {
+        match self {
+            ItemTag::Use => "use",
+            ItemTag::Const => "let",
+            ItemTag::Fn => "fn",
+            ItemTag::Type => "type",
+            ItemTag::Entity => "entity",
+            ItemTag::Enum => "enum",
+            ItemTag::Interface => "interface",
+            ItemTag::Extern => "extern module",
+            ItemTag::Theme => "theme",
+            ItemTag::Test => "test",
+            ItemTag::Ui(k) => k.keyword(),
+        }
+    }
+}
+
+impl Summary {
+    fn of(root: &SyntaxNode) -> Summary {
+        let items = root
+            .children()
+            .filter(|c| lower::is_item_node(c.kind()))
+            .map(|node| {
+                let tag = match node.kind() {
+                    USE_DECL => ItemTag::Use,
+                    LET_DECL | VAR_DECL => ItemTag::Const,
+                    FN_DECL => ItemTag::Fn,
+                    TYPE_DECL => ItemTag::Type,
+                    ENTITY_DECL => ItemTag::Entity,
+                    ENUM_DECL => ItemTag::Enum,
+                    INTERFACE_DECL => ItemTag::Interface,
+                    EXTERN_DECL => ItemTag::Extern,
+                    THEME_DECL => ItemTag::Theme,
+                    TEST_DECL => ItemTag::Test,
+                    APP_DECL => ItemTag::Ui(UiKind::App),
+                    SCREEN_DECL => ItemTag::Ui(UiKind::Screen),
+                    COMPONENT_DECL => ItemTag::Ui(UiKind::Component),
+                    _ => ItemTag::Ui(UiKind::Game),
+                };
+                let name = lower::name_of(&node);
+                let members = node
+                    .children()
+                    .find(|c| c.kind() == MEMBER_BLOCK)
+                    .map(|b| {
+                        b.children()
+                            .filter(|m| {
+                                matches!(m.kind(), STATE_DECL | DERIVED_DECL | LET_DECL | FN_DECL)
+                            })
+                            .filter_map(|m| lower::name_of(&m))
+                            .map(|n| n.text)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                ItemSummary {
+                    span: name
+                        .as_ref()
+                        .map(|n| n.span)
+                        .unwrap_or_else(|| lower::span_of(&node)),
+                    name: name.map(|n| n.text),
+                    public: node.children_with_tokens().any(|t| t.kind() == PUB_KW),
+                    tag,
+                    members,
+                }
+            })
+            .collect();
+        Summary { items }
+    }
+
+    fn find(&self, name: &str) -> Option<(ItemId, &ItemSummary)> {
+        self.items
+            .iter()
+            .enumerate()
+            .find(|(_, s)| s.name.as_deref() == Some(name) && s.tag != ItemTag::Use)
+            .map(|(i, s)| (ItemId(i as u32), s))
+    }
+}
+
+pub(crate) struct Index {
+    pub files: Vec<Summary>,
+    pub texts: Vec<String>,
+    pub paths: Vec<PathBuf>,
+    pub by_path: HashMap<PathBuf, FileId>,
+    /// `./name` for each `.kn` file in folders where an import was missing.
+    pub listings: HashMap<PathBuf, Vec<String>>,
+}
+
+impl Index {
+    fn string_value(&self, s: &SyntaxNode) -> Option<(String, Span)> {
+        Some((string_text(s), lower::span_of(s)))
+    }
+
+    fn resolve_file(&self, from: FileId, import: &str) -> Option<FileId> {
+        let path = import_path(&self.paths[from.index()], import);
+        self.by_path.get(&path).copied()
+    }
+
+    /// `./name` for the other `.kn` files in the same folder.
+    fn sibling_modules(&self, from: FileId) -> Vec<String> {
+        let here = &self.paths[from.index()];
+        let dir = here.parent().unwrap_or(Path::new("")).to_path_buf();
+        let mut out: Vec<String> = self
+            .paths
+            .iter()
+            .filter(|p| *p != here && p.parent().unwrap_or(Path::new("")) == dir)
+            .filter_map(|p| p.file_stem())
+            .map(|s| format!("./{}", s.to_string_lossy()))
+            .collect();
+        let own = here
+            .file_stem()
+            .map(|s| format!("./{}", s.to_string_lossy()));
+        if let Some(listed) = self.listings.get(&dir) {
+            out.extend(listed.iter().filter(|s| Some(*s) != own.as_ref()).cloned());
+        }
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// Screens and games this file can name.
+    fn screens(&self, file: FileId, imports: &HashMap<String, (Res, Span)>) -> Vec<String> {
+        let is_screen = |s: &ItemSummary| {
+            matches!(
+                s.tag,
+                ItemTag::Ui(UiKind::Screen) | ItemTag::Ui(UiKind::Game)
+            )
+        };
+        let mut out: Vec<String> = self.files[file.index()]
+            .items
+            .iter()
+            .filter(|s| is_screen(s))
+            .filter_map(|s| s.name.clone())
+            .collect();
+        for (name, (res, _)) in imports {
+            if let Res::Item(f, i) = res
+                && is_screen(&self.files[f.index()].items[i.index()])
+            {
+                out.push(name.clone());
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// The app that `app.x` in this file refers to: the one in this file, or
+    /// the only one in the program.
+    fn app_for(&self, file: FileId) -> Option<(FileId, ItemId)> {
+        let apps_in = |f: usize| {
+            self.files[f]
+                .items
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.tag == ItemTag::Ui(UiKind::App))
+                .map(move |(i, _)| (FileId(f as u32), ItemId(i as u32)))
+        };
+        if let Some(a) = apps_in(file.index()).next() {
+            return Some(a);
+        }
+        let mut all = (0..self.files.len()).flat_map(apps_in);
+        let first = all.next()?;
+        all.next().is_none().then_some(first)
+    }
+}

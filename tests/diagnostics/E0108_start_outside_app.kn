@@ -1,0 +1,9 @@
+screen Home {
+  start Menu
+}
+
+screen Menu {
+  view {
+    Text("Menu")
+  }
+}

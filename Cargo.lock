@@ -116,6 +116,7 @@ name = "kente-cli"
 version = "0.0.0"
 dependencies = [
  "kente-diagnostics",
+ "kente-hir",
  "kente-syntax",
 ]
 
@@ -134,6 +135,12 @@ version = "0.0.0"
 [[package]]
 name = "kente-hir"
 version = "0.0.0"
+dependencies = [
+ "insta",
+ "kente-diagnostics",
+ "kente-syntax",
+ "rowan",
+]
 
 [[package]]
 name = "kente-layout"

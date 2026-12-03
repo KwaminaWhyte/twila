@@ -8,10 +8,12 @@ pub mod explain;
 mod json;
 mod line_index;
 mod render;
+mod suggest;
 
 pub use json::{quote, to_json};
 pub use line_index::LineIndex;
 pub use render::{Style, render};
+pub use suggest::closest;
 
 /// A byte range in one source file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -1,0 +1,7 @@
+type Todo {
+  title: String
+}
+
+type Todo {
+  name: String
+}

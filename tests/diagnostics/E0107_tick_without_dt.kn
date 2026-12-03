@@ -1,0 +1,11 @@
+game Play {
+  state frames = 0
+
+  on tick {
+    frames += 1
+  }
+
+  view {
+    Background("space.png")
+  }
+}

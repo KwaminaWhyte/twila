@@ -1,0 +1,15 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0101]: there's no view called `Buton`
+
+   ┌─ E0101_unknown_view.kn:6:7
+   │
+ 6 │       Buton("Tap me") { count += 1 }
+   │       ^^^^^ did you mean `Button`?
+   │
+help: use `Button`
+   │
+ 6 │       Button("Tap me") { count += 1 }
+   │
+   = more: kente explain E0101

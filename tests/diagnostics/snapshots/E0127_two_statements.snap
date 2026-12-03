@@ -1,18 +1,17 @@
 ---
-source: crates/kente-syntax/tests/diagnostics.rs
-input_file: tests/diagnostics/E0127_two_statements.kn
+source: crates/kente-hir/tests/diagnostics.rs
 ---
 error[E0127]: two statements on one line
 
-   ┌─ E0127_two_statements.kn:2:13
+   ┌─ E0127_two_statements.kn:4:13
    │
- 2 │   count = 0 total = 0
+ 4 │   count = 0 total = 0
    │             ^^^^^ this starts a new statement
    │
 help: move it to its own line
    │
- 2 │   count = 0
- 3 │   total = 0
+ 4 │   count = 0
+ 5 │   total = 0
    │
    = Kente has no semicolons: each statement goes on its own line
    = more: kente explain E0127

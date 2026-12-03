@@ -1,0 +1,15 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0104]: `Todo` is declared twice
+
+   ┌─ E0104_duplicate_type.kn:5:6
+   │
+ 1 │ type Todo {
+   │      ──── first declared on line 1
+   ·
+ 5 │ type Todo {
+   │      ^^^^ declared again here
+   │
+   = rename one of them
+   = more: kente explain E0104

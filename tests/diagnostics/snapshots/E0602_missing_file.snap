@@ -1,0 +1,15 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0602]: there's no file called `./modles.kn`
+
+   ┌─ main.kn:1:5
+   │
+ 1 │ use "./modles" { Todo }
+   │     ^^^^^^^^^^ Kente looked for `./modles.kn` in this file's folder
+   │
+help: use `./models`
+   │
+ 1 │ use "./models" { Todo }
+   │
+   = more: kente explain E0602

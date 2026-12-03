@@ -1,0 +1,14 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0104]: `count` is declared twice
+
+   ┌─ E0104_duplicate_state.kn:3:9
+   │
+ 2 │   state count = 0
+   │         ───── first declared on line 2
+ 3 │   state count = 1
+   │         ^^^^^ declared again here
+   │
+   = rename one of them
+   = more: kente explain E0104

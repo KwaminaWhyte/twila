@@ -1,0 +1,15 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0108]: only a `component` can take a `bind` parameter
+
+   ┌─ E0108_bind_outside_component.kn:1:13
+   │
+ 1 │ screen Edit(bind name: String) {
+   │             ^^^^ `bind` passes a two-way binding into a component
+   │
+help: remove `bind`
+   │
+ 1 │ screen Edit(name: String) {
+   │
+   = more: kente explain E0108

@@ -1,0 +1,11 @@
+screen Home {
+  state seen = false
+
+  on apear {
+    seen = true
+  }
+
+  view {
+    Text("Home")
+  }
+}

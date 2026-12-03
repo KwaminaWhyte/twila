@@ -1,0 +1,12 @@
+---
+source: crates/kente-hir/tests/diagnostics.rs
+---
+error[E0107]: `on tick` only works in a `game`
+
+   ┌─ E0107_tick_outside_game.kn:4:6
+   │
+ 4 │   on tick(dt) {
+   │      ^^^^ not an event of a `screen`
+   │
+   = a `screen` can handle `appear`, `disappear`, `resume`, `background`
+   = more: kente explain E0107
