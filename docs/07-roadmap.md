@@ -25,7 +25,7 @@
 
 - [ ] Review `docs/02-language.md` together; settle the open questions in §17
 - [ ] Write 10 target programs in `examples/` (4 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
-- [ ] Write the grammar (EBNF) in `docs/spec/grammar.md`
+- [x] Write the grammar (EBNF) in `docs/spec/grammar.md` (draft; awaiting review)
 - [ ] Draft the first 30 error messages (text + fix-it) in `docs/spec/errors.md`, using the format in 04
 - [ ] Name check: domain, GitHub org, trademark search; reserve `kente` on crates.io (or pick a new name)
 - [x] Scaffold the Cargo workspace from `03-architecture.md` §7; CI on GitHub Actions (fmt, clippy, test)
