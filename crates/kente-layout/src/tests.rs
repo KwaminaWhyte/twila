@@ -187,3 +187,27 @@ fn frame_ops_only_for_what_moved() {
         .collect();
     assert_eq!(ids, vec![5, 6]);
 }
+
+#[test]
+fn scroll_takes_its_space_and_content_overflows() {
+    let mut l = Layout::new(300.0, 200.0);
+    let mut ops = vec![
+        create(1, "Column"),
+        create(2, "Scroll"),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ];
+    for i in 0..10 {
+        ops.push(create(10 + i, "Text"));
+        ops.push(set(10 + i, "value", Prop::Str(format!("line {i}"))));
+        ops.push(insert(2, i, 10 + i));
+    }
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    assert_eq!(l.frame(2).unwrap().height, 200.0);
+    let last = l.frame(19).unwrap();
+    assert!(
+        last.y + last.height > 200.0,
+        "content runs past the scroll: {last:?}"
+    );
+}

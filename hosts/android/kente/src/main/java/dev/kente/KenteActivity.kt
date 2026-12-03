@@ -70,6 +70,11 @@ abstract class KenteActivity : Activity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        android.util.Log.i("Kente", "main thread per event or row: " + renderer.timingReport())
+    }
+
     @Deprecated("Android 12 and older")
     override fun onBackPressed() = back()
 

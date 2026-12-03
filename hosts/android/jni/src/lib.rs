@@ -230,6 +230,39 @@ pub extern "system" fn Java_dev_kente_KenteNative_changeNumber<'l>(
     })
 }
 
+/// `bindRow(list, index, recycled)`: row `index` of a RecyclerView list,
+/// rendered into the cell `recycled` (or new nodes when it's -1). The
+/// buffer starts with the cell's id (4 bytes, little-endian), then the ops.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_bindRow<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    list: jint,
+    index: jint,
+    recycled: jint,
+) -> jobject {
+    let mut cell = None;
+    let r = catch_unwind(AssertUnwindSafe(|| {
+        APP.with_borrow_mut(|app| {
+            let app = app.as_mut()?;
+            let recycled = (recycled >= 0).then_some(recycled as u32);
+            cell = app
+                .rt
+                .bind_row(list as u32, index.max(0) as usize, recycled);
+            cell?;
+            Some(app.flush(&mut Jni { env: &mut env }))
+        })
+    }));
+    match (r, cell) {
+        (Ok(Some(ops)), Some(id)) => {
+            let mut bytes = id.to_le_bytes().to_vec();
+            bytes.extend(ops);
+            give(&mut env, bytes)
+        }
+        _ => std::ptr::null_mut(),
+    }
+}
+
 /// `back()`: null when there's nothing to go back to, so Android leaves.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_back<'l>(

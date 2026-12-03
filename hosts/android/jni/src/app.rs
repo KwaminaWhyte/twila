@@ -12,8 +12,11 @@ pub struct App {
 
 impl App {
     pub fn new(module: Module, width: f32, height: f32) -> App {
+        let mut rt = Runtime::new(module, Box::new(MemoryStorage::default()));
+        // Lists are RecyclerViews: rows are bound as they show.
+        rt.virtual_lists = true;
         App {
-            rt: Runtime::new(module, Box::new(MemoryStorage::default())),
+            rt,
             layout: Layout::new(width, height),
         }
     }
@@ -43,6 +46,12 @@ impl App {
         let mut ops = self.rt.take_ops();
         self.layout.apply(&ops);
         self.layout.compute(m);
+        // Each row a list holds is laid out on its own at the list's width.
+        for (cell, list) in self.rt.bound_cells() {
+            if let Some(f) = self.layout.frame(list) {
+                self.layout.compute_root(cell, f.width, m);
+            }
+        }
         ops.extend(self.layout.frame_ops());
         kente_ui_proto::encode(&ops)
     }
@@ -50,6 +59,34 @@ impl App {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn list_rows_get_frames() {
+        let src = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../bench/list10k.kn"
+        ))
+        .unwrap();
+        let mut app = App::new(crate::compile(&src).unwrap(), 360.0, 640.0);
+        app.launch();
+        let mut tree = Tree::default();
+        tree.apply_all(&decode(&app.flush(&mut kente_layout::Approx)).unwrap())
+            .unwrap();
+        let list = tree
+            .walk()
+            .into_iter()
+            .find(|i| tree.nodes[i].kind == "List")
+            .unwrap();
+        // The list fills the screen below the toolbar.
+        let f = tree.nodes[&list].frame.unwrap();
+        assert!(f[3] > 400.0, "{f:?}");
+        let cell = app.rt.bind_row(list, 5, None).unwrap();
+        tree.apply_all(&decode(&app.flush(&mut kente_layout::Approx)).unwrap())
+            .unwrap();
+        let c = tree.nodes[&cell].frame.unwrap();
+        assert_eq!(c[2], 360.0);
+        assert!(c[3] >= 44.0 && c[3] < 80.0, "{c:?}");
+    }
+
     use super::*;
     use kente_ui_proto::{Op, Tree, decode};
 

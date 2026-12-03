@@ -527,8 +527,16 @@ impl Tree {
 
     /// Nodes in depth-first order from the root.
     pub fn walk(&self) -> Vec<NodeId> {
+        match self.root {
+            Some(r) => self.walk_from(r),
+            None => Vec::new(),
+        }
+    }
+
+    /// Nodes in depth-first order from `start` (a detached list cell too).
+    pub fn walk_from(&self, start: NodeId) -> Vec<NodeId> {
         let mut out = Vec::new();
-        let mut stack: Vec<NodeId> = self.root.into_iter().collect();
+        let mut stack: Vec<NodeId> = vec![start];
         while let Some(n) = stack.pop() {
             out.push(n);
             if let Some(node) = self.nodes.get(&n) {

@@ -219,3 +219,68 @@ fn reload_into_a_different_app_starts_it() {
     h.reload(build("checkout.kn"));
     assert!(h.sees("Kente stole"), "{}", h.dump());
 }
+
+#[test]
+fn virtual_lists_bind_rows_on_demand() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bench/list10k.kn");
+    let c = kente_types::check_files(&[path]);
+    let mut rt = crate::Runtime::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+    );
+    rt.virtual_lists = true;
+    rt.launch(None);
+    let mut tree = kente_ui_proto::Tree::default();
+    tree.apply_all(&rt.take_ops()).unwrap();
+    let list = tree
+        .walk()
+        .into_iter()
+        .find(|id| tree.nodes[id].kind == "List")
+        .unwrap();
+    assert_eq!(tree.nodes[&list].props["count"], Prop::Num(10000.0));
+    assert!(tree.nodes[&list].children.is_empty(), "no rows up front");
+    let before = tree.nodes.len();
+
+    // The list shows rows 0 and 1, then scrolls: row 9000 reuses row 0's cell.
+    let cell0 = rt.bind_row(list, 0, None).unwrap();
+    let cell1 = rt.bind_row(list, 1, None).unwrap();
+    let ops = rt.take_ops();
+    for op in &ops {
+        let _ = tree.apply(op);
+    }
+    let text = |tree: &kente_ui_proto::Tree, cell| {
+        let mut out = String::new();
+        let mut stack = vec![cell];
+        while let Some(n) = stack.pop() {
+            if let Some(Prop::Str(s)) = tree.nodes[&n].props.get("value") {
+                out.push_str(s);
+            }
+            stack.extend(tree.nodes[&n].children.iter().copied());
+        }
+        out
+    };
+    assert_eq!(text(&tree, cell0), "Row 0: order #1000");
+    assert_eq!(text(&tree, cell1), "Row 1: order #1007");
+    let reused = rt.bind_row(list, 9000, Some(cell0)).unwrap();
+    assert_eq!(reused, cell0);
+    let ops = rt.take_ops();
+    assert!(ops.len() <= 2, "only the text changes: {ops:#?}");
+    tree.apply_all(&ops).unwrap();
+    assert_eq!(text(&tree, cell0), "Row 9000: order #64000");
+    assert!(tree.nodes.len() - before < 20);
+
+    // Ticking row 9000's checkbox updates the header and the bound cell.
+    let check = tree
+        .walk_from(cell0)
+        .into_iter()
+        .find(|id| tree.nodes[id].kind == "Checkbox")
+        .unwrap();
+    rt.change(check, Prop::Bool(true)).unwrap();
+    tree.apply_all(&rt.take_ops()).unwrap();
+    assert_eq!(tree.nodes[&check].props["checked"], Prop::Bool(true));
+    assert!(
+        tree.dump().contains("subtitle=\"1 done\""),
+        "{}",
+        tree.dump()
+    );
+}

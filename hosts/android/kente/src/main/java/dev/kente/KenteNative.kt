@@ -20,6 +20,11 @@ object KenteNative {
     external fun changeText(node: Int, text: String): ByteBuffer?
     external fun changeBool(node: Int, on: Boolean): ByteBuffer?
     external fun changeNumber(node: Int, value: Double): ByteBuffer?
+    /**
+     * Row [index] of the list node [list], into the cell [recycled] (or new
+     * nodes when -1). The buffer starts with the cell's id (4 bytes LE).
+     */
+    external fun bindRow(list: Int, index: Int, recycled: Int): ByteBuffer?
     /** Null when there's no screen to go back to. */
     external fun back(): ByteBuffer?
     /** Time passed, in seconds; null when nothing is waiting. */

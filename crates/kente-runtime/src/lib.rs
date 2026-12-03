@@ -119,6 +119,11 @@ pub struct Runtime {
     // Rendering
     mounted: Option<Mounted>,
     handlers: HashMap<NodeId, Vec<(&'static str, Value)>>,
+    /// Native lists ask for rows as they show them (Android's RecyclerView)
+    /// instead of getting every row up front.
+    pub virtual_lists: bool,
+    /// Rows a native list holds: cell root -> (list node, index, nodes).
+    bound: HashMap<NodeId, (NodeId, usize, Mounted)>,
     next_node: NodeId,
     ops: Vec<Op>,
     seen_components: HashSet<InstanceId>,
@@ -148,6 +153,8 @@ impl Runtime {
             queued: Vec::new(),
             mounted: None,
             handlers: HashMap::new(),
+            virtual_lists: false,
+            bound: HashMap::new(),
             next_node: 0,
             ops: Vec::new(),
             seen_components: HashSet::new(),
@@ -414,6 +421,8 @@ impl Runtime {
         new.log.push("reloaded".into());
         new.next_node = self.next_node;
         new.mounted = self.mounted;
+        new.virtual_lists = self.virtual_lists;
+        new.bound = self.bound;
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -670,23 +679,8 @@ impl Runtime {
             self.render_instance(screen, &mut n);
             root.children.push(n);
         }
-        // Components that weren't drawn are gone.
-        let gone: Vec<InstanceId> = self
-            .instances
-            .iter()
-            .filter(|(id, i)| {
-                let def = self.vm.module.program.ui(i.ui);
-                def.kind == UiKind::Component && !self.seen_components.contains(id)
-            })
-            .map(|(id, _)| *id)
-            .collect();
-        for g in gone {
-            self.instances.remove(&g);
-        }
-        for i in self.instances.values_mut() {
-            i.components.retain(|_, c| self.seen_components.contains(c));
-        }
-
+        // Patch the screen first, so lists' handlers are current, then the
+        // rows native lists hold; then components that weren't drawn are gone.
         let mut ops = Vec::new();
         let mut d = Differ {
             next_id: &mut self.next_node,
@@ -703,6 +697,24 @@ impl Runtime {
         };
         self.mounted = Some(mounted);
         self.ops.extend(ops);
+        if !self.bound.is_empty() {
+            self.rerender_bound();
+        }
+        let gone: Vec<InstanceId> = self
+            .instances
+            .iter()
+            .filter(|(id, i)| {
+                let def = self.vm.module.program.ui(i.ui);
+                def.kind == UiKind::Component && !self.seen_components.contains(id)
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        for g in gone {
+            self.instances.remove(&g);
+        }
+        for i in self.instances.values_mut() {
+            i.components.retain(|_, c| self.seen_components.contains(c));
+        }
     }
 
     /// Run an instance's `view` into `into.children`.
@@ -774,7 +786,20 @@ impl Runtime {
                     }
                 }
                 if let (Some(items), Some(row)) = (items, row) {
-                    self.list_rows(items, row, owner, path, &mut n);
+                    if self.virtual_lists {
+                        // Rows come later, one by one, through `bind_row`.
+                        let count = match vm.deref(items.clone(), self) {
+                            Ok(Value::List(l)) => l.len(),
+                            _ => 0,
+                        };
+                        n.props.insert("count".into(), Prop::Num(count as f64));
+                        n.handlers.push(("items", items));
+                        n.handlers.push(("row", row));
+                        n.handlers.push(("owner", Value::Instance(owner)));
+                        n.handlers.push(("path", Value::str(path)));
+                    } else {
+                        self.list_rows(items, row, owner, path, &mut n);
+                    }
                 }
                 out.push(n);
             }
@@ -837,27 +862,129 @@ impl Runtime {
             Ok(_) => return,
             Err(c) => return self.inline_crash(c, &mut n.children),
         };
-        let binding = matches!(items, Value::Binding(_));
         for (i, item) in list.iter().enumerate() {
-            let key = row_key(&vm, item).unwrap_or_else(|| i.to_string());
-            let arg = if binding {
-                match &items {
-                    Value::Binding(b) => {
-                        let mut b = (**b).clone();
-                        b.path.push(Seg::Index(Value::Int(i as i64)));
-                        Value::Binding(Rc::new(b))
-                    }
-                    _ => unreachable!(),
-                }
-            } else {
-                item.clone()
-            };
-            let mut cell = RNode::new("Cell", format!("row:{key}"));
-            match vm.call(&row, vec![arg], self) {
-                Ok(v) => self.expand(v, owner, &format!("{path}/row:{key}"), &mut cell.children),
-                Err(c) => self.inline_crash(c, &mut cell.children),
-            }
+            let cell = self.row(&items, item, i, &row, owner, path);
             n.children.push(cell);
+        }
+    }
+
+    /// Row `i` of a list, as a `Cell`.
+    fn row(
+        &mut self,
+        items: &Value,
+        item: &Value,
+        i: usize,
+        row: &Value,
+        owner: InstanceId,
+        path: &str,
+    ) -> RNode {
+        let vm = self.vm.clone();
+        let key = row_key(&vm, item).unwrap_or_else(|| i.to_string());
+        let arg = match items {
+            Value::Binding(b) => {
+                let mut b = (**b).clone();
+                b.path.push(Seg::Index(Value::Int(i as i64)));
+                Value::Binding(Rc::new(b))
+            }
+            _ => item.clone(),
+        };
+        let mut cell = RNode::new("Cell", format!("row:{key}"));
+        let at = format!("{path}/row:{key}");
+        match vm.call(row, vec![arg], self) {
+            Ok(v) => self.expand(v, owner, &at, &mut cell.children),
+            Err(c) => self.inline_crash(c, &mut cell.children),
+        }
+        // Components inside are told apart by the item's key, but the nodes
+        // only need keys unique among their siblings: without the item's key,
+        // a recycled cell patches into another item's row.
+        fn unkey(n: &mut RNode, at: &str) {
+            for c in &mut n.children {
+                c.key = c.key.replace(at, "/row");
+                unkey(c, at);
+            }
+        }
+        unkey(&mut cell, &at);
+        cell
+    }
+
+    /// Render row `index` of the virtual list `list` for the host: into
+    /// `recycled` (a cell it bound before, now reused) when given, else
+    /// into new nodes. Gives the cell's root; the ops go out with the next
+    /// [`Runtime::take_ops`].
+    pub fn bind_row(
+        &mut self,
+        list: NodeId,
+        index: usize,
+        recycled: Option<NodeId>,
+    ) -> Option<NodeId> {
+        let cell = self.render_row(list, index)?;
+        let old = recycled.and_then(|c| self.bound.remove(&c));
+        let mut ops = Vec::new();
+        let mut d = Differ {
+            next_id: &mut self.next_node,
+            ops: &mut ops,
+            handlers: &mut self.handlers,
+        };
+        let m = match old {
+            Some((_, _, m)) if m.kind == cell.kind => d.patch(m, cell),
+            _ => d.mount(cell),
+        };
+        let id = m.id;
+        self.bound.insert(id, (list, index, m));
+        self.ops.extend(ops);
+        Some(id)
+    }
+
+    fn render_row(&mut self, list: NodeId, index: usize) -> Option<RNode> {
+        let items = self.handler(list, "items")?;
+        let row = self.handler(list, "row")?;
+        let Some(Value::Instance(owner)) = self.handler(list, "owner") else {
+            return None;
+        };
+        let path = self
+            .handler(list, "path")
+            .and_then(|p| p.as_str().map(String::from))
+            .unwrap_or_default();
+        let vm = self.vm.clone();
+        let item = match vm.deref(items.clone(), self) {
+            Ok(Value::List(l)) => l.get(index)?.clone(),
+            _ => return None,
+        };
+        Some(self.row(&items, &item, index, &row, owner, &path))
+    }
+
+    /// Cells a native list holds, with their list: the host lays them out
+    /// at the list's width.
+    pub fn bound_cells(&self) -> Vec<(NodeId, NodeId)> {
+        self.bound.iter().map(|(c, (l, _, _))| (*c, *l)).collect()
+    }
+
+    /// Re-render the rows native lists hold, so what they show stays
+    /// current; drop those whose list is gone.
+    fn rerender_bound(&mut self) {
+        let cells: Vec<(NodeId, NodeId, usize)> = self
+            .bound
+            .iter()
+            .map(|(c, (l, i, _))| (*c, *l, *i))
+            .collect();
+        for (cell, list, index) in cells {
+            // Past the end of a shorter list, or the list is gone: the host
+            // stops showing it; keep it for reuse.
+            let Some(n) = self.render_row(list, index) else {
+                continue;
+            };
+            let Some((l, i, m)) = self.bound.remove(&cell) else {
+                continue;
+            };
+            let mut ops = Vec::new();
+            let mut d = Differ {
+                next_id: &mut self.next_node,
+                ops: &mut ops,
+                handlers: &mut self.handlers,
+            };
+            let m = d.patch(m, n);
+            self.bound.insert(cell, (l, i, m));
+            self.ops.extend(ops);
         }
     }
 

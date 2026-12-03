@@ -48,10 +48,34 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     var applied = 0L
         private set
 
-    fun apply(buffer: ByteBuffer?) {
+    /** Rows bound and the time it took, for budgets. */
+    var binds = 0L
+    var bindNanos = 0L
+    /** Main-thread time of each event and row bind (call plus apply), in ns. */
+    val timings = LongArray(4096)
+    var timed = 0
+        private set
+
+    fun record(nanos: Long) {
+        timings[timed % timings.size] = nanos
+        timed++
+    }
+
+    /** "n=…, p50=… ms, p95=… ms, max=… ms" over the recorded calls. */
+    fun timingReport(): String {
+        val n = minOf(timed, timings.size)
+        if (n == 0) return "no calls"
+        val s = timings.copyOf(n).sorted()
+        fun ms(i: Int) = "%.2f".format(s[i.coerceIn(0, n - 1)] / 1e6)
+        return "n=$n, p50=${ms(n / 2)} ms, p95=${ms(n * 95 / 100)} ms, max=${ms(n - 1)} ms"
+    }
+
+    fun viewOf(id: Int): View? = nodes[id]?.view
+
+    fun apply(buffer: ByteBuffer?, start: Int = 0) {
         val b = buffer ?: return
         b.order(ByteOrder.LITTLE_ENDIAN)
-        b.position(0)
+        b.position(start)
         if (b.remaining() < 2 || b.get() != 'K'.code.toByte()) return
         val version = b.get().toInt()
         check(version == 2) { "op buffer version $version, but this host reads 2" }
@@ -88,7 +112,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     val y = b.float
                     val w = b.float
                     val h = b.float
-                    nodes[id]?.let { n -> if (n.parent != 0) place(n.view, x, y, w, h, density) }
+                    nodes[id]?.let { n ->
+                        if (n.parent != 0) {
+                            place(n.view, x, y, w, h, density)
+                        } else if (n.kind == "Cell") {
+                            // A list row: the RecyclerView gives it its width.
+                            n.view.layoutParams = FrameLayout.LayoutParams(
+                                FrameLayout.LayoutParams.MATCH_PARENT, dp(h),
+                            )
+                        }
+                    }
                 }
                 else -> error("bad op tag")
             }
@@ -220,6 +253,20 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 place(msg, 14f, 10f, 320f, 24f, density)
                 Node(id, kind, box, box).also { it.message = msg }
             }
+            "Scroll" -> {
+                val scroll = ScrollView(c)
+                val content = KenteBox(c)
+                scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                Node(id, kind, scroll, content)
+            }
+            "List" -> {
+                val rv = androidx.recyclerview.widget.RecyclerView(c)
+                rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(c)
+                rv.setHasFixedSize(true)
+                rv.itemAnimator = null
+                rv.adapter = KenteListAdapter(id, this)
+                Node(id, kind, rv, null)
+            }
             "Cell" -> {
                 val box = KenteBox(c)
                 box.setOnClickListener { send { KenteNative.tap(id) } }
@@ -314,6 +361,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 n.updating = false
             }
             "Progress" -> if (name == "value") (v as ProgressBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
+            "List" -> if (name == "count") {
+                val rv = v as androidx.recyclerview.widget.RecyclerView
+                (rv.adapter as KenteListAdapter).setCount(((value as? Double) ?: 0.0).toInt())
+            }
             "Spinner" -> if (name == "label") n.message?.text = value as? String ?: ""
             "Screen" -> when (name) {
                 "title" -> n.title?.text = value as? String ?: ""
@@ -414,8 +465,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     var onCall: ((ByteBuffer?) -> Unit)? = null
 
     private fun send(call: () -> ByteBuffer?) {
+        val start = System.nanoTime()
         val r = call()
         apply(r)
+        record(System.nanoTime() - start)
         onCall?.invoke(r)
     }
 

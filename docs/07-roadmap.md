@@ -102,8 +102,8 @@
 
 - [ ] Android host library: `KenteActivity`, `ViewRenderer`, single JNI call per frame
 - [x] Native text measurement + cache
-- [ ] View mappings: Text, Button, TextField, Image, Column/Row/Stack, Scroll, Toggle, Checkbox, Screen (toolbar)
-- [ ] `List` via `RecyclerView` with synchronous cell binding
+- [x] View mappings: Text, Button, TextField, Image, Column/Row/Stack, Scroll, Toggle, Checkbox, Screen (toolbar)
+- [x] `List` via `RecyclerView` with synchronous cell binding
 - [x] Dev mode on device: VM in a dev host app, `adb reverse`, hot reload
 - [ ] **Release backend:** `kente-codegen-rust` → `cargo-ndk` → generated Gradle project → APK/AAB with R8
 - [ ] `kente build android` + size report

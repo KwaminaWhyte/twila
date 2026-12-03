@@ -95,7 +95,7 @@ pub struct Layout {
     viewport: taffy::NodeId,
     root: Option<NodeId>,
     size: (f32, f32),
-    cache: HashMap<(String, u32, u32), (f32, f32)>,
+    cache: Cache,
     /// Host measurements asked for, for budgets and tests.
     pub measured: usize,
 }
@@ -264,33 +264,38 @@ impl Layout {
                     inputs,
                     style,
                     |_, _| 0.0,
-                    |known, avail| {
-                        let Some(c) = ctx.as_deref() else {
-                            return Size::ZERO;
-                        };
-                        let max = known.width.or(match avail.width {
-                            AvailableSpace::Definite(w) => Some(w),
-                            _ => None,
-                        });
-                        let (tw, th) = if c.text.is_empty() {
-                            (0.0, 0.0)
-                        } else {
-                            let max = max.map(|m| (m - c.extra.0).max(0.0));
-                            let key = (
-                                c.text.clone(),
-                                c.font.to_bits(),
-                                max.unwrap_or(-1.0).to_bits(),
-                            );
-                            *cache.entry(key).or_insert_with(|| {
-                                *measured += 1;
-                                m.text(&c.text, c.font, max)
-                            })
-                        };
-                        Size {
-                            width: known.width.unwrap_or(tw + c.extra.0),
-                            height: known.height.unwrap_or(th.max(c.extra.1)),
-                        }
-                    },
+                    |known, avail| measure_leaf(ctx.as_deref(), known, avail, cache, measured, m),
+                )
+            },
+        );
+    }
+
+    /// Lay out `id` on its own at `width` (a list's cell, which isn't in
+    /// the screen's tree); its height is whatever its content needs.
+    pub fn compute_root(&mut self, id: NodeId, width: f32, m: &mut dyn Measure) {
+        let Some(t) = self.t(id) else { return };
+        // A root takes its content's width otherwise; a row spans the list.
+        if let Ok(st) = self.taffy.style(t)
+            && st.size.width != length(width)
+        {
+            let mut st = st.clone();
+            st.size.width = length(width);
+            let _ = self.taffy.set_style(t, st);
+        }
+        let cache = &mut self.cache;
+        let measured = &mut self.measured;
+        let _ = self.taffy.compute_layout_with_measure(
+            t,
+            Size {
+                width: AvailableSpace::Definite(width),
+                height: AvailableSpace::MaxContent,
+            },
+            |inputs, _, ctx, style| {
+                taffy::compute_leaf_layout(
+                    inputs,
+                    style,
+                    |_, _| 0.0,
+                    |known, avail| measure_leaf(ctx.as_deref(), known, avail, cache, measured, m),
                 )
             },
         );
@@ -342,6 +347,45 @@ impl Layout {
             width,
             height,
         })
+    }
+}
+
+type Cache = HashMap<(String, u32, u32), (f32, f32)>;
+
+/// A leaf's size: its text, measured by the host once per string, font and
+/// width, plus room for its control.
+fn measure_leaf(
+    c: Option<&Content>,
+    known: Size<Option<f32>>,
+    avail: Size<AvailableSpace>,
+    cache: &mut Cache,
+    measured: &mut usize,
+    m: &mut dyn Measure,
+) -> Size<f32> {
+    let Some(c) = c else {
+        return Size::ZERO;
+    };
+    let max = known.width.or(match avail.width {
+        AvailableSpace::Definite(w) => Some(w),
+        _ => None,
+    });
+    let (tw, th) = if c.text.is_empty() {
+        (0.0, 0.0)
+    } else {
+        let max = max.map(|m| (m - c.extra.0).max(0.0));
+        let key = (
+            c.text.clone(),
+            c.font.to_bits(),
+            max.unwrap_or(-1.0).to_bits(),
+        );
+        *cache.entry(key).or_insert_with(|| {
+            *measured += 1;
+            m.text(&c.text, c.font, max)
+        })
+    };
+    Size {
+        width: known.width.unwrap_or(tw + c.extra.0),
+        height: known.height.unwrap_or(th.max(c.extra.1)),
     }
 }
 
@@ -451,6 +495,13 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             s.display = Display::Grid;
         }
         "Spacer" => s.flex_grow = 1.0,
+        // Takes the space it's given; its content can be taller and scrolls.
+        "Scroll" => {
+            s.flex_grow = 1.0;
+            s.flex_basis = length(0.0);
+            s.overflow.y = taffy::Overflow::Scroll;
+            s.min_size.height = length(0.0);
+        }
         "Divider" => s.align_self = Some(AlignSelf::STRETCH),
         "Button" => s.padding = pad(16.0, 10.0),
         "TextField" | "TextArea" => {
@@ -466,8 +517,12 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         "Spinner" => s.padding = pad(16.0, 16.0),
         _ => {}
     }
-    // A screen, and the native `Screen` inside it, fill the phone.
-    if kind == "Screen" || props.contains_key("depth") {
+    // A screen, the native `Screen` inside it, and a native list (rows
+    // shown as it scrolls) fill the space they're given.
+    if kind == "Screen"
+        || props.contains_key("depth")
+        || (kind == "List" && props.contains_key("count"))
+    {
         s.flex_grow = 1.0;
     }
     if let Some(g) = num(props, "gap") {

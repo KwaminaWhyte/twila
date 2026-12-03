@@ -1,0 +1,32 @@
+// The Phase 3 list check: 10,000 rows in a native list, flung on the
+// low-end phone, should never show a blank row (docs/07).
+
+type Order {
+  id: Int
+  title: String
+  done: Bool = false
+}
+
+fn makeRows(n: Int) -> List<Order> {
+  var rows: List<Order> = []
+  for i in 0..<n {
+    rows.append(Order(id: i, title: "Row {i}: order #{i * 7 + 1000}"))
+  }
+  return rows
+}
+
+app BigList {
+  state rows = makeRows(10000)
+  derived finished = rows.count { it.done }
+
+  view {
+    Screen(title: "10,000 rows", subtitle: "{finished} done") {
+      List($rows) { $row in
+        Row(gap: 12, padding: 12) {
+          Checkbox(checked: $row.done)
+          Text(row.title)
+        }
+      }
+    }
+  }
+}
