@@ -12,7 +12,12 @@ pub struct App {
 
 impl App {
     pub fn new(module: Module, width: f32, height: f32) -> App {
-        let mut rt = Runtime::new(module, Box::new(MemoryStorage::default()));
+        App::with_vm(kente_vm::Vm::new(module), width, height)
+    }
+
+    /// A release build's app, with its native code.
+    pub fn with_vm(vm: kente_vm::Vm, width: f32, height: f32) -> App {
+        let mut rt = Runtime::with_vm(vm, Box::new(MemoryStorage::default()));
         // Lists are RecyclerViews: rows are bound as they show.
         rt.virtual_lists = true;
         App {

@@ -1,5 +1,6 @@
 //! The `kente` command-line tool.
 
+mod android;
 mod build;
 mod check;
 mod doctor;
@@ -29,6 +30,7 @@ Commands:
   run --headless <app.kn> [--mocks m.json]  Run the app without a screen and print what it shows
   dev --web <app.kn> [--port 7700]          Preview in the browser; edits show on save, state kept
   dev --android <app.kn>                    Run on a phone or emulator (dev host app); edits show on save
+  build android <app.kn> [--aab]          Release build: APK per ABI (or AAB) with a size report
   test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
   drive <command>         Drive a running app like a user: `kente drive help`
   doctor [--json]   Check the tools needed to build for Android and iOS
@@ -51,6 +53,11 @@ fn main() -> ExitCode {
         ["check", rest @ ..] => check::run(rest, color()),
         ["fmt", rest @ ..] => fmt::run(rest),
         ["run", rest @ ..] => run::run(rest, color()),
+        ["build", "android", rest @ ..] => android::run(rest, color()),
+        ["build", ..] => usage_error(
+            "`kente build` needs a target: Android for now",
+            "kente build android app.kn",
+        ),
         ["dev", rest @ ..] => run::dev(rest),
         ["test", rest @ ..] => test::run(rest, color()),
         ["drive", rest @ ..] => run::drive(rest, color()),

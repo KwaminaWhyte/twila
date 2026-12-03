@@ -1,0 +1,14 @@
+//! The examples, built for release (generated Rust plus the embedded
+//! module), so tests can run them on both backends.
+
+pub struct Program {
+    pub name: &'static str,
+    pub path: &'static str,
+    pub module: &'static [u8],
+    pub natives: &'static [Option<kente_vm::Native>],
+}
+
+include!(concat!(env!("OUT_DIR"), "/programs.rs"));
+
+#[cfg(test)]
+mod tests;

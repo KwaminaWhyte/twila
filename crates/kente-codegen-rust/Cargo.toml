@@ -1,6 +1,6 @@
 [package]
 name = "kente-codegen-rust"
-description = "Release backend: MIR to readable Rust source."
+description = "Release backend: compiled Kente to Rust source."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,3 +8,10 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+kente-bytecode = { path = "../kente-bytecode" }
+
+[dev-dependencies]
+kente-types.workspace = true
+kente-mir.workspace = true

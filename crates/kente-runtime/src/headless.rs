@@ -5,7 +5,7 @@
 use kente_ui_proto::{Node, NodeId, Prop, Tree};
 use kente_vm::bytecode::Module;
 
-use kente_vm::Value;
+use kente_vm::{Value, Vm};
 
 use crate::{Mock, Runtime, Storage};
 
@@ -36,7 +36,12 @@ impl Headless {
         storage: Box<dyn Storage>,
         mocks: Vec<Mock>,
     ) -> Headless {
-        let mut rt = Runtime::new(module, storage);
+        Headless::with_vm(Vm::new(module), storage, mocks)
+    }
+
+    /// The headless host on a given VM (with a release build's natives).
+    pub fn with_vm(vm: Vm, storage: Box<dyn Storage>, mocks: Vec<Mock>) -> Headless {
+        let mut rt = Runtime::with_vm(vm, storage);
         for m in mocks {
             rt.add_mock(m);
         }

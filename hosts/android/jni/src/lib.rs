@@ -114,7 +114,25 @@ fn string(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s).map(Into::into).unwrap_or_default()
 }
 
+/// A release build's program (ADR-015): the module's bytes and its
+/// functions compiled to Rust.
+type Embedded = (&'static [u8], &'static [Option<kente_vm::Native>]);
+
+static EMBEDDED: std::sync::OnceLock<Embedded> = std::sync::OnceLock::new();
+
+/// Called by a release build's generated crate from its `JNI_OnLoad`.
+pub fn embed(module: &'static [u8], natives: &'static [Option<kente_vm::Native>]) {
+    let _ = EMBEDDED.set((module, natives));
+}
+
 /// Check and compile a dev build on the device.
+#[cfg(not(feature = "dev"))]
+fn compile(_: &str) -> Result<Module, String> {
+    Err("this is a release build: it runs the program it was built with".into())
+}
+
+/// Check and compile a dev build on the device.
+#[cfg(feature = "dev")]
 fn compile(source: &str) -> Result<Module, String> {
     let checked = kente_types::check_single(source);
     let mut errors = String::new();
@@ -162,6 +180,33 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
             std::ptr::null_mut()
         }
     }
+}
+
+/// `startEmbedded(width, height)`: launch the program built into this
+/// library (release builds).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    width: jfloat,
+    height: jfloat,
+) -> jobject {
+    let Some((bytes, natives)) = EMBEDDED.get() else {
+        ERROR.set(Some("no program is built into this library".into()));
+        return std::ptr::null_mut();
+    };
+    let Some(module) = Module::from_bytes(bytes) else {
+        ERROR.set(Some(
+            "the built-in program doesn't match this runtime".into(),
+        ));
+        return std::ptr::null_mut();
+    };
+    ERROR.set(None);
+    let vm = kente_vm::Vm::with_natives(module, natives);
+    let mut app = App::with_vm(vm, width, height);
+    app.launch();
+    APP.set(Some(app));
+    frame(&mut env, |_| {})
 }
 
 /// `reload(source)`: swap in new code, keeping state.

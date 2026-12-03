@@ -1,0 +1,20 @@
+[package]
+name = "kente-native-tests"
+description = "AGENTS.md rule 5: the examples behave the same on the VM and as generated Rust."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+kente-vm = { path = "../kente-vm" }
+kente-runtime = { path = "../kente-runtime" }
+
+[build-dependencies]
+kente-types.workspace = true
+kente-mir.workspace = true
+kente-bytecode = { path = "../kente-bytecode" }
+kente-codegen-rust = { path = "../kente-codegen-rust" }

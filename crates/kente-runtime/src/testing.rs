@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use kente_vm::bytecode::Module;
 use kente_vm::mir::{Nav, UiId};
-use kente_vm::{Crash, Host, InstanceId, Object, Outcome, Value, Vm};
+use kente_vm::{Crash, Host, InstanceId, Native, Object, Outcome, Value, Vm};
 
 use crate::headless::Headless;
 use crate::{MemoryStorage, Mock};
@@ -21,7 +21,18 @@ pub struct TestResult {
 
 /// Run every test in the program, each with fresh apps and storage.
 pub fn run_tests(module: Rc<Module>, mocks: &[Mock], only: Option<&str>) -> Vec<TestResult> {
-    let vm = Vm::new(module.clone());
+    run_tests_native(module, &[], mocks, only)
+}
+
+/// [`run_tests`] with a release build's native code, for both test
+/// code and the apps it launches.
+pub fn run_tests_native(
+    module: Rc<Module>,
+    natives: &[Option<Native>],
+    mocks: &[Mock],
+    only: Option<&str>,
+) -> Vec<TestResult> {
+    let vm = Vm::with_natives(module.clone(), natives);
     let mut out = Vec::new();
     for t in &module.program.tests {
         if only.is_some_and(|f| !t.name.contains(f)) {
@@ -30,6 +41,7 @@ pub fn run_tests(module: Rc<Module>, mocks: &[Mock], only: Option<&str>) -> Vec<
         let start = Instant::now();
         let mut host = TestHost {
             module: module.clone(),
+            natives: natives.to_vec(),
             mocks: mocks.to_vec(),
             apps: Vec::new(),
         };
@@ -60,6 +72,7 @@ fn show_crash(c: &Crash) -> String {
 
 struct TestHost {
     module: Rc<Module>,
+    natives: Vec<Option<Native>>,
     mocks: Vec<Mock>,
     apps: Vec<Headless>,
 }
@@ -159,8 +172,8 @@ impl Host for TestHost {
     ) -> Option<kente_vm::Result<Value>> {
         match (module, name) {
             ("global", "launch") => {
-                let mut h = Headless::new(
-                    self.module.clone(),
+                let mut h = Headless::with_vm(
+                    Vm::with_natives(self.module.clone(), &self.natives),
                     Box::new(MemoryStorage::default()),
                     self.mocks.clone(),
                 );

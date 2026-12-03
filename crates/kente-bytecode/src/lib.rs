@@ -18,7 +18,7 @@ pub type Name = u32;
 /// A code address.
 pub type Addr = u32;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Op {
     Unit,
     /// An argument left out: the callee uses its default.
@@ -143,7 +143,7 @@ pub enum Op {
     Trap(Name),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Code {
     pub name: String,
     pub n_params: u32,
@@ -155,7 +155,7 @@ pub struct Code {
 }
 
 /// A compiled program.
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Module {
     /// Declarations (types, screens, ...); bodies are in `code`.
     pub program: Program,
@@ -216,7 +216,7 @@ pub fn compile(program: Program) -> Module {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 struct Names {
     list: Vec<String>,
     index: HashMap<String, Name>,
@@ -888,5 +888,41 @@ mod tests {
                 assert_eq!(code.ops.last(), Some(&crate::Op::Return), "{}", code.name);
             }
         }
+    }
+}
+
+impl Module {
+    /// The module as bytes, for release builds to embed (ADR-015). Function
+    /// bodies are left out: the code runs from `code` (or natively).
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let stripped = Module {
+            program: self.program.without_bodies(),
+            code: self.code.clone(),
+            names: self.names.clone(),
+            lists: self.lists.clone(),
+        };
+        postcard::to_stdvec(&stripped).expect("a module always serializes")
+    }
+
+    pub fn from_bytes(bytes: &[u8]) -> Option<Module> {
+        postcard::from_bytes(bytes).ok()
+    }
+}
+
+#[cfg(test)]
+mod bytes_tests {
+    #[test]
+    fn modules_round_trip_as_bytes() {
+        let src = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../examples/checkout.kn"
+        ))
+        .unwrap();
+        let m = super::compile(kente_mir::lower(&kente_types::check_single(&src)));
+        let bytes = m.to_bytes();
+        let back = super::Module::from_bytes(&bytes).unwrap();
+        assert_eq!(back.code.len(), m.code.len());
+        assert_eq!(back.to_bytes(), bytes);
+        assert!(bytes.len() < 64 * 1024, "{} bytes", bytes.len());
     }
 }

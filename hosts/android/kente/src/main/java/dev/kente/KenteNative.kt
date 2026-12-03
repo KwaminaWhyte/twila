@@ -9,11 +9,18 @@ import java.nio.ByteBuffer
  */
 object KenteNative {
     init {
-        System.loadLibrary("kente_android")
+        // A release build's library holds the app; the dev host's compiles it.
+        try {
+            System.loadLibrary("kente_app")
+        } catch (e: UnsatisfiedLinkError) {
+            System.loadLibrary("kente_android")
+        }
     }
 
     /** Build `source` (dev mode) and launch it on a [width] x [height] dp screen. */
     external fun start(source: String, mocks: String, width: Float, height: Float): ByteBuffer?
+    /** Launch the program built into a release library. */
+    external fun startEmbedded(width: Float, height: Float): ByteBuffer?
     /** New code, same state. */
     external fun reload(source: String): ByteBuffer?
     external fun tap(node: Int): ByteBuffer?

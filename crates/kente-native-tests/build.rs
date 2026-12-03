@@ -1,0 +1,40 @@
+//! Runs the release pipeline on every example: source → bytecode module
+//! (embedded as bytes) + generated Rust (compiled into the tests).
+
+use std::fmt::Write;
+use std::path::Path;
+
+fn main() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = std::env::var("OUT_DIR").unwrap();
+    let mut list = String::from("pub const PROGRAMS: &[Program] = &[\n");
+    let mut mods = String::new();
+    for dir in ["examples", "bench"] {
+        let dir = root.join(dir);
+        println!("cargo::rerun-if-changed={}", dir.display());
+        let mut files: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|x| x == "kn"))
+            .collect();
+        files.sort();
+        for p in files {
+            let stem = p.file_stem().unwrap().to_str().unwrap().to_string();
+            let src = std::fs::read_to_string(&p).unwrap();
+            let m = kente_bytecode::compile(kente_mir::lower(&kente_types::check_single(&src)));
+            std::fs::write(format!("{out}/{stem}.bin"), m.to_bytes()).unwrap();
+            std::fs::write(format!("{out}/{stem}.rs"), kente_codegen_rust::generate(&m)).unwrap();
+            let _ = writeln!(
+                mods,
+                "#[allow(unused, unreachable_code, clippy::all)]\npub mod p_{stem} {{ include!(concat!(env!(\"OUT_DIR\"), \"/{stem}.rs\")); }}"
+            );
+            let _ = writeln!(
+                list,
+                "    Program {{ name: \"{stem}\", path: {:?}, module: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{stem}.bin\")), natives: &p_{stem}::NATIVES }},",
+                p.display().to_string()
+            );
+        }
+    }
+    list.push_str("];\n");
+    std::fs::write(format!("{out}/programs.rs"), mods + &list).unwrap();
+}

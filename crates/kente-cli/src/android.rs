@@ -1,0 +1,545 @@
+//! `kente build android app.kn`: a release build (ADR-003, ADR-009, ADR-015).
+//!
+//! Generates a native project under `build/android/<app>/`: a Rust crate
+//! holding the program (its module's bytes plus its functions compiled to
+//! Rust by `kente-codegen-rust`) and a Gradle app that uses the Kente host
+//! library. Then `cargo ndk` builds the library for arm64 and armv7, Gradle
+//! shrinks the app with R8, and a size report shows what each part costs.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+use std::time::Instant;
+
+use crate::build::build;
+
+const USAGE: &str = "\
+Usage: kente build android <app.kn> [--aab] [--id com.example.app] [--out dir]
+
+  Builds a release APK per ABI (arm64-v8a, armeabi-v7a), shrunk with R8, and
+  reports its size. `--aab` builds an App Bundle for Google Play instead.
+  It's signed with the debug key so it installs; sign with your own key
+  before publishing.";
+
+/// Where the Kente sources are: the Android host library and the runtime.
+fn kente_home() -> PathBuf {
+    match std::env::var_os("KENTE_HOME") {
+        Some(h) => PathBuf::from(h),
+        None => Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    }
+}
+
+fn fail(msg: &str) -> ExitCode {
+    eprintln!("error: {msg}");
+    ExitCode::FAILURE
+}
+
+pub fn run(args: &[&str], color: bool) -> ExitCode {
+    let mut file = None;
+    let mut aab = false;
+    let mut id = None;
+    let mut out = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i] {
+            "--help" | "-h" => {
+                println!("{USAGE}");
+                return ExitCode::SUCCESS;
+            }
+            "--aab" => aab = true,
+            "--id" | "--out" => {
+                let Some(v) = args.get(i + 1) else {
+                    return fail(&format!("`{}` needs a value\n\n{USAGE}", args[i]));
+                };
+                if args[i] == "--id" {
+                    id = Some(v.to_string());
+                } else {
+                    out = Some(PathBuf::from(v));
+                }
+                i += 1;
+            }
+            a if a.starts_with('-') => {
+                return fail(&format!(
+                    "`kente build android` doesn't take `{a}`\n\n{USAGE}"
+                ));
+            }
+            a => file = Some(PathBuf::from(a)),
+        }
+        i += 1;
+    }
+    let Some(file) = file else {
+        return fail(&format!(
+            "`kente build android` needs the app's file\n\n{USAGE}"
+        ));
+    };
+    if !file.exists() {
+        return fail(&format!("`{}` doesn't exist", file.display()));
+    }
+    let start = Instant::now();
+    let b = match build(&file, color) {
+        Ok(b) => b,
+        Err(e) => {
+            eprint!("{e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let Some(app) = b
+        .module
+        .program
+        .app
+        .map(|a| b.module.program.ui(a).name.clone())
+    else {
+        return fail("there's no `app` to build: a release build starts at the program's `app`");
+    };
+    let stem = file
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("app")
+        .to_lowercase()
+        .replace(|c: char| !c.is_ascii_alphanumeric(), "");
+    let id = id.unwrap_or(format!("dev.kente.app.{stem}"));
+    if !valid_id(&id) {
+        return fail(&format!(
+            "`{id}` isn't an application id: use dotted lowercase words, like `com.example.todos`"
+        ));
+    }
+    let dir = out.unwrap_or(PathBuf::from("build/android").join(&stem));
+    let home = match kente_home().canonicalize() {
+        Ok(h) if h.join("hosts/android/kente").exists() => h,
+        _ => {
+            return fail(
+                "can't find the Kente host library (hosts/android/kente); set KENTE_HOME to the Kente source folder",
+            );
+        }
+    };
+    let p = Project {
+        dir: dir.clone(),
+        home,
+        app,
+        id,
+    };
+    println!("Building {} for Android in {}", p.app, dir.display());
+    if let Err(e) = p.write(&b.module) {
+        return fail(&e);
+    }
+    if let Err(e) = p.compile_rust() {
+        return fail(&e);
+    }
+    if let Err(e) = p.gradle(aab) {
+        return fail(&e);
+    }
+    println!();
+    p.report(aab);
+    println!("\nBuilt in {:.0} s.", start.elapsed().as_secs_f64());
+    ExitCode::SUCCESS
+}
+
+fn valid_id(id: &str) -> bool {
+    let parts: Vec<&str> = id.split('.').collect();
+    parts.len() >= 2
+        && parts.iter().all(|p| {
+            p.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+                && p.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        })
+}
+
+struct Project {
+    dir: PathBuf,
+    home: PathBuf,
+    app: String,
+    id: String,
+}
+
+const ABIS: [&str; 2] = ["arm64-v8a", "armeabi-v7a"];
+
+fn write(path: &Path, text: &str) -> Result<(), String> {
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d).map_err(|e| format!("can't create `{}`: {e}", d.display()))?;
+    }
+    // Leave unchanged files alone, so Cargo and Gradle skip their work.
+    if std::fs::read_to_string(path).is_ok_and(|t| t == text) {
+        return Ok(());
+    }
+    std::fs::write(path, text).map_err(|e| format!("can't write `{}`: {e}", path.display()))
+}
+
+fn run_tool(cmd: &mut Command, what: &str) -> Result<(), String> {
+    let shown = format!("{cmd:?}");
+    let status = cmd
+        .status()
+        .map_err(|e| format!("can't run {what} ({e}): `kente doctor` checks the Android tools"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("{what} failed: {shown}"))
+    }
+}
+
+/// The Android SDK: `ANDROID_HOME`, else Android Studio's default place.
+fn sdk() -> Option<PathBuf> {
+    let p = std::env::var_os("ANDROID_HOME")
+        .or_else(|| std::env::var_os("ANDROID_SDK_ROOT"))
+        .map(PathBuf::from)
+        .or_else(|| {
+            let home = PathBuf::from(std::env::var_os("HOME")?);
+            [home.join("Library/Android/sdk"), home.join("Android/Sdk")]
+                .into_iter()
+                .find(|p| p.exists())
+        })?;
+    p.exists().then_some(p)
+}
+
+/// The newest NDK in the SDK, unless `ANDROID_NDK_HOME` names one.
+fn ndk(sdk: &Path) -> Option<PathBuf> {
+    if let Some(n) = std::env::var_os("ANDROID_NDK_HOME") {
+        return Some(PathBuf::from(n));
+    }
+    let mut versions: Vec<PathBuf> = std::fs::read_dir(sdk.join("ndk"))
+        .ok()?
+        .filter_map(|e| Some(e.ok()?.path()))
+        .collect();
+    versions.sort_by_key(|p| {
+        p.file_name().and_then(|n| n.to_str()).map(|n| {
+            n.split('.')
+                .map(|x| x.parse::<u32>().unwrap_or(0))
+                .collect::<Vec<_>>()
+        })
+    });
+    versions.pop()
+}
+
+impl Project {
+    fn rust(&self) -> PathBuf {
+        self.dir.join("rust")
+    }
+
+    fn write(&self, module: &kente_vm::bytecode::Module) -> Result<(), String> {
+        let rust = self.rust();
+        let host = self.home.join("hosts/android");
+        let toml = format!(
+            r#"# Generated by `kente build android`; rewritten on each build.
+[package]
+name = "kente-app"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "kente_app"
+crate-type = ["cdylib"]
+path = "lib.rs"
+
+[dependencies]
+kente-android = {{ path = {jni:?}, default-features = false }}
+kente-vm = {{ path = {vm:?} }}
+
+# Its own workspace: the app's release settings apply.
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+"#,
+            jni = host.join("jni").display().to_string(),
+            vm = self.home.join("crates/kente-vm").display().to_string(),
+        );
+        write(&rust.join("Cargo.toml"), &toml)?;
+        write(
+            &rust.join("lib.rs"),
+            "//! Generated by `kente build android`: the program, built in.\n\
+             #![allow(unsafe_code)]\n\n\
+             #[allow(unused, unreachable_code, clippy::all)]\n\
+             mod program {\n    include!(\"program.rs\");\n}\n\n\
+             static MODULE: &[u8] = include_bytes!(\"program.bin\");\n\n\
+             /// Android calls this when it loads the library: hand the program to the runtime.\n\
+             // SAFETY: the name is the one the JVM looks up; nothing else exports it.\n\
+             #[unsafe(no_mangle)]\n\
+             pub extern \"system\" fn JNI_OnLoad(_vm: *mut std::ffi::c_void, _: *mut std::ffi::c_void) -> i32 {\n\
+             \x20   kente_android::embed(MODULE, &program::NATIVES);\n\
+             \x20   0x0001_0006 // JNI_VERSION_1_6\n\
+             }\n",
+        )?;
+        write(
+            &rust.join("program.rs"),
+            &kente_codegen_rust::generate(module),
+        )?;
+        let bytes = module.to_bytes();
+        let bin = rust.join("program.bin");
+        if std::fs::read(&bin).ok().as_deref() != Some(&bytes[..]) {
+            std::fs::write(&bin, bytes)
+                .map_err(|e| format!("can't write `{}`: {e}", bin.display()))?;
+        }
+
+        // The Gradle project.
+        let d = &self.dir;
+        write(
+            &d.join("settings.gradle.kts"),
+            &format!(
+                r#"// Generated by `kente build android`.
+pluginManagement {{
+    repositories {{
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }}
+}}
+dependencyResolutionManagement {{
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {{
+        google()
+        mavenCentral()
+    }}
+}}
+rootProject.name = "{name}"
+include(":app", ":kente")
+project(":kente").projectDir = file({lib:?})
+"#,
+                name = self.app,
+                lib = host.join("kente").display().to_string()
+            ),
+        )?;
+        std::fs::copy(host.join("build.gradle.kts"), d.join("build.gradle.kts"))
+            .map_err(|e| e.to_string())?;
+        std::fs::copy(host.join("gradle.properties"), d.join("gradle.properties"))
+            .map_err(|e| e.to_string())?;
+        if let Some(sdk) = sdk() {
+            write(
+                &d.join("local.properties"),
+                &format!("sdk.dir={}\n", sdk.display()),
+            )?;
+        }
+        write(
+            &d.join("app/build.gradle.kts"),
+            &format!(
+                r#"// Generated by `kente build android`.
+plugins {{
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}}
+
+android {{
+    namespace = "{id}"
+    compileSdk = 36
+    defaultConfig {{
+        applicationId = "{id}"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+    }}
+    buildTypes {{
+        release {{
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Installs as is; sign with your own key before publishing.
+            signingConfig = signingConfigs.getByName("debug")
+        }}
+    }}
+    splits {{
+        abi {{
+            isEnable = gradle.startParameter.taskNames.none {{ it.contains("bundle") }}
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }}
+    }}
+    compileOptions {{
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }}
+}}
+
+kotlin {{
+    jvmToolchain(17)
+}}
+
+dependencies {{
+    implementation(project(":kente"))
+}}
+"#,
+                id = self.id
+            ),
+        )?;
+        write(
+            &d.join("app/src/main/AndroidManifest.xml"),
+            &format!(
+                r#"<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated by `kente build android`. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application
+        android:label="{name}"
+        android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+"#,
+                name = xml_escape(&self.app)
+            ),
+        )?;
+        write(
+            &d.join(format!(
+                "app/src/main/java/{}/MainActivity.kt",
+                self.id.replace('.', "/")
+            )),
+            &format!(
+                "// Generated by `kente build android`.\npackage {}\n\n\
+                 /** Runs the program built into `libkente_app.so`. */\n\
+                 class MainActivity : dev.kente.KenteActivity()\n",
+                self.id
+            ),
+        )?;
+        // The Gradle wrapper, so the build doesn't need Gradle installed.
+        for f in [
+            "gradlew",
+            "gradlew.bat",
+            "gradle/wrapper/gradle-wrapper.jar",
+            "gradle/wrapper/gradle-wrapper.properties",
+        ] {
+            let to = d.join(f);
+            if let Some(p) = to.parent() {
+                std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
+            }
+            std::fs::copy(host.join(f), &to).map_err(|e| format!("can't copy `{f}`: {e}"))?;
+        }
+        Ok(())
+    }
+
+    fn compile_rust(&self) -> Result<(), String> {
+        println!("Compiling the program to native code (arm64-v8a, armeabi-v7a)...");
+        let sdk = sdk().ok_or("can't find the Android SDK: set ANDROID_HOME")?;
+        let ndk = ndk(&sdk).ok_or("can't find an Android NDK: install one with Android Studio's SDK Manager, or set ANDROID_NDK_HOME")?;
+        let mut cmd = Command::new("cargo");
+        cmd.arg("ndk");
+        for abi in ABIS {
+            cmd.args(["-t", abi]);
+        }
+        cmd.args(["-P", "24", "-o"])
+            .arg(self.dir.join("app/src/main/jniLibs"))
+            .args(["build", "--release", "--manifest-path"])
+            .arg(self.rust().join("Cargo.toml"))
+            // One cache for every app's runtime build.
+            .env("CARGO_TARGET_DIR", self.home.join("target/kente-release"))
+            .env("ANDROID_NDK_HOME", ndk);
+        run_tool(
+            &mut cmd,
+            "`cargo ndk` (cargo install cargo-ndk; rustup target add aarch64-linux-android armv7-linux-androideabi)",
+        )?;
+        // cargo-ndk copies every library it built, the host crate's own
+        // (dev) one too; the app only loads libkente_app.so.
+        for abi in ABIS {
+            let _ = std::fs::remove_file(
+                self.dir
+                    .join(format!("app/src/main/jniLibs/{abi}/libkente_android.so")),
+            );
+        }
+        Ok(())
+    }
+
+    fn gradle(&self, aab: bool) -> Result<(), String> {
+        println!("Packaging with Gradle and R8...");
+        let task = if aab {
+            "bundleRelease"
+        } else {
+            "assembleRelease"
+        };
+        let mut cmd = Command::new("./gradlew");
+        cmd.current_dir(&self.dir)
+            .args([":app:".to_string() + task, "-q".into()]);
+        run_tool(&mut cmd, "Gradle")
+    }
+
+    fn report(&self, aab: bool) {
+        let size = |p: &Path| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
+        let mb = |n: u64| format!("{:.2} MB", n as f64 / 1_048_576.0);
+        let outputs = if aab {
+            self.dir.join("app/build/outputs/bundle/release")
+        } else {
+            self.dir.join("app/build/outputs/apk/release")
+        };
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&outputs)
+            .map(|d| d.filter_map(|e| Some(e.ok()?.path())).collect())
+            .unwrap_or_default();
+        files.retain(|f| f.extension().is_some_and(|x| x == "apk" || x == "aab"));
+        files.sort();
+        println!("Size report");
+        for f in &files {
+            println!("  {:<44} {:>10}", rel(f), mb(size(f)));
+            for (entry, bytes) in zip_entries(f) {
+                println!("      {entry:<40} {:>10}", mb(bytes));
+            }
+        }
+        for abi in ABIS {
+            let so = self
+                .dir
+                .join(format!("app/src/main/jniLibs/{abi}/libkente_app.so"));
+            println!("  native library, {abi:<12} {:>27}", mb(size(&so)));
+        }
+        if files.is_empty() {
+            println!("  (no packages found in {})", outputs.display());
+        } else if !aab {
+            println!(
+                "\nInstall on a connected device: adb install {}",
+                rel(&files[0])
+            );
+        }
+    }
+}
+
+/// The biggest parts of a package (`unzip -v`), largest first: native
+/// code, dex, resources.
+fn zip_entries(f: &Path) -> Vec<(String, u64)> {
+    let Ok(out) = Command::new("unzip").arg("-v").arg(f).output() else {
+        return Vec::new();
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut parts: Vec<(String, u64)> = Vec::new();
+    for line in text.lines() {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() < 8 {
+            continue;
+        }
+        let (Ok(compressed), Some(name)) = (cols[2].parse::<u64>(), cols.last()) else {
+            continue;
+        };
+        let group = if name.ends_with(".so") {
+            name.to_string()
+        } else if name.ends_with(".dex") {
+            "code (dex)".into()
+        } else if name.starts_with("res/") || name.ends_with(".arsc") {
+            "resources".into()
+        } else {
+            "other".into()
+        };
+        match parts.iter_mut().find(|p| p.0 == group) {
+            Some(p) => p.1 += compressed,
+            None => parts.push((group, compressed)),
+        }
+    }
+    parts.sort_by_key(|p| std::cmp::Reverse(p.1));
+    parts
+}
+
+fn rel(p: &Path) -> String {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    p.strip_prefix(&cwd).unwrap_or(p).display().to_string()
+}
+
+fn xml_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('"', "&quot;")
+}

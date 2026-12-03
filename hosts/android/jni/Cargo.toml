@@ -12,12 +12,18 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # docs/03 §8: `jni` is how the Android host calls Rust and Rust measures text.
 jni = "0.21.1"
-kente-types.workspace = true
-kente-mir.workspace = true
+kente-types = { workspace = true, optional = true }
+kente-mir = { workspace = true, optional = true }
 kente-vm = { path = "../../../crates/kente-vm" }
 kente-runtime = { path = "../../../crates/kente-runtime" }
 kente-layout = { path = "../../../crates/kente-layout" }
 kente-ui-proto = { path = "../../../crates/kente-ui-proto" }
+
+[features]
+# Dev builds compile Kente source on the device (the dev host). Release
+# builds leave the compiler out and run the program embedded at build time.
+default = ["dev"]
+dev = ["dep:kente-types", "dep:kente-mir"]
 
 [lints]
 workspace = true

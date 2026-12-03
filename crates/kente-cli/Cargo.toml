@@ -18,6 +18,7 @@ kente-mir.workspace = true
 kente-vm = { path = "../kente-vm" }
 kente-runtime = { path = "../kente-runtime" }
 kente-ui-proto = { path = "../kente-ui-proto" }
+kente-codegen-rust = { path = "../kente-codegen-rust" }
 
 [lints]
 workspace = true

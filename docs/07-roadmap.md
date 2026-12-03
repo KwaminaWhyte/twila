@@ -105,9 +105,9 @@
 - [x] View mappings: Text, Button, TextField, Image, Column/Row/Stack, Scroll, Toggle, Checkbox, Screen (toolbar)
 - [x] `List` via `RecyclerView` with synchronous cell binding
 - [x] Dev mode on device: VM in a dev host app, `adb reverse`, hot reload
-- [ ] **Release backend:** `kente-codegen-rust` → `cargo-ndk` → generated Gradle project → APK/AAB with R8
-- [ ] `kente build android` + size report
-- [ ] arm64 + armv7 builds
+- [x] **Release backend:** `kente-codegen-rust` → `cargo-ndk` → generated Gradle project → APK/AAB with R8
+- [x] `kente build android` + size report
+- [x] arm64 + armv7 builds
 
 **Exit criteria (GO/NO-GO)**
 - Todos app as a release APK on the **low-end phone**: cold start ≤ 600 ms, hello-world APK ≤ 4 MB/ABI

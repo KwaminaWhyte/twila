@@ -20,7 +20,7 @@ pub use lower::lower;
 
 macro_rules! id {
     ($($name:ident),*) => {$(
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
         pub struct $name(pub u32);
         impl $name {
             pub fn index(self) -> usize {
@@ -36,7 +36,7 @@ id!(FnId, TypeId, UiId, ConstId);
 /// captured values, then everything declared in the body.
 pub type Slot = u32;
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Program {
     pub fns: Vec<Func>,
     pub types: Vec<TypeDef>,
@@ -48,6 +48,16 @@ pub struct Program {
 }
 
 impl Program {
+    /// The program without function bodies: what a release build needs
+    /// at run time (names, members, types), not the code itself.
+    pub fn without_bodies(&self) -> Program {
+        let mut p = self.clone();
+        for f in &mut p.fns {
+            f.body = Expr::Lit(Lit::Unit);
+        }
+        p
+    }
+
     pub fn func(&self, f: FnId) -> &Func {
         &self.fns[f.index()]
     }
@@ -65,7 +75,7 @@ impl Program {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Func {
     /// For stack traces: `pay`, `Checkout.submit`, `Counter.view`.
     pub name: String,
@@ -77,7 +87,7 @@ pub struct Func {
     pub body: Expr,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Param {
     pub name: String,
     /// Computes the default when the caller leaves this one out.
@@ -86,7 +96,7 @@ pub struct Param {
     pub bind: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LocalInfo {
     pub name: String,
     /// A `var` that a closure captures: it lives in a shared box so both
@@ -94,7 +104,7 @@ pub struct LocalInfo {
     pub boxed: bool,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TypeDef {
     pub name: String,
     pub kind: TypeKind,
@@ -113,26 +123,26 @@ impl TypeDef {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum TypeKind {
     Type,
     Entity,
     Enum,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct FieldDef {
     pub name: String,
     pub default: Option<FnId>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct CaseDef {
     pub name: String,
     pub fields: Vec<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum UiKind {
     App,
     Screen,
@@ -140,7 +150,7 @@ pub enum UiKind {
     Game,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct UiDef {
     pub name: String,
     pub kind: UiKind,
@@ -168,7 +178,7 @@ impl UiDef {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum UiMember {
     /// `init` takes the instance and gives the first value.
     State {
@@ -207,13 +217,13 @@ impl UiMember {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ConstDef {
     pub name: String,
     pub init: FnId,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TestDef {
     pub name: String,
     pub func: FnId,
@@ -221,7 +231,7 @@ pub struct TestDef {
 
 // ------------------------------------------------------------------ code
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Lit {
     Unit,
     Int(i64),
@@ -233,7 +243,7 @@ pub enum Lit {
     Color(String),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum BinOp {
     Add,
     Sub,
@@ -251,13 +261,13 @@ pub enum BinOp {
     Coalesce,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum UnOp {
     Neg,
     Not,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum AssignOp {
     Set,
     Add,
@@ -266,14 +276,14 @@ pub enum AssignOp {
     Div,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Nav {
     Go,
     Replace,
     Back,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Expr {
     Lit(Lit),
     Local(Slot),
@@ -369,7 +379,7 @@ pub enum Expr {
     Trap(String),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Callee {
     Fn(FnId),
     /// A method looked up at run time on the receiver (the first argument).
@@ -386,13 +396,13 @@ pub enum Callee {
     Value(Box<Expr>),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Arm {
     pub pats: Vec<Pat>,
     pub body: Expr,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Pat {
     Wild,
     /// A case, and the slot each of its fields binds to (by position).
@@ -403,7 +413,7 @@ pub enum Pat {
 }
 
 /// Something that can be assigned to or bound with `$`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Place {
     Local(Slot),
     /// Through the binding in a slot: `todo.done = true` for `$todo in`.

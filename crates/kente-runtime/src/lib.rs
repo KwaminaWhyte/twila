@@ -135,8 +135,13 @@ pub struct Runtime {
 
 impl Runtime {
     pub fn new(module: impl Into<Rc<Module>>, storage: Box<dyn Storage>) -> Runtime {
+        Runtime::with_vm(Vm::new(module), storage)
+    }
+
+    /// A runtime on a given VM (a release build's, with native code).
+    pub fn with_vm(vm: Vm, storage: Box<dyn Storage>) -> Runtime {
         Runtime {
-            vm: Rc::new(Vm::new(module)),
+            vm: Rc::new(vm),
             instances: HashMap::new(),
             next_instance: 0,
             app: None,

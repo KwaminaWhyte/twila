@@ -16,8 +16,9 @@ import android.window.OnBackInvokedDispatcher
 import java.nio.ByteBuffer
 
 /**
- * Boots the Kente runtime and owns the root view (docs/03 §3). Subclasses
- * give the program's [source]; the dev host gets it from `kente dev`.
+ * Boots the Kente runtime and owns the root view (docs/03 §3). A release
+ * app runs the program built into its library; the dev host gives
+ * [source], which it gets from `kente dev`.
  */
 abstract class KenteActivity : Activity() {
     protected lateinit var root: FrameLayout
@@ -35,8 +36,8 @@ abstract class KenteActivity : Activity() {
         }
     }
 
-    /** The program, as Kente source (dev builds). */
-    abstract fun source(): String
+    /** The program, as Kente source (dev builds); null runs the built-in one. */
+    open fun source(): String? = null
 
     /** Canned HTTP responses as JSON (dev builds). */
     open fun mocks(): String = "[]"
@@ -90,7 +91,8 @@ abstract class KenteActivity : Activity() {
         if (!started) {
             started = true
             val start = System.nanoTime()
-            val ops = KenteNative.start(source(), mocks(), w, h)
+            val src = source()
+            val ops = if (src == null) KenteNative.startEmbedded(w, h) else KenteNative.start(src, mocks(), w, h)
             if (ops == null) {
                 showError()
                 return
