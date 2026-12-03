@@ -28,7 +28,7 @@
 - [ ] Write the grammar (EBNF) in `docs/spec/grammar.md`
 - [ ] Draft the first 30 error messages (text + fix-it) in `docs/spec/errors.md`, using the format in 04
 - [ ] Name check: domain, GitHub org, trademark search; reserve `kente` on crates.io (or pick a new name)
-- [ ] Scaffold the Cargo workspace from `03-architecture.md` §7; CI on GitHub Actions (fmt, clippy, test)
+- [x] Scaffold the Cargo workspace from `03-architecture.md` §7; CI on GitHub Actions (fmt, clippy, test)
 - [ ] `kente doctor` skeleton: detect Rust, JDK, Android SDK/NDK, Xcode
 - [ ] Buy the low-end reference Android phone
 - [ ] Set up the comparison baseline: clone the video's open-source chat benchmark and run React Native on the Pixel/your phones
