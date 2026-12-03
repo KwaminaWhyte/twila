@@ -26,9 +26,15 @@ let poem = """
   """
 ```
 
-- Types: `Int` (64-bit, overflow traps), `Float` (64-bit), `Bool`, `String` (UTF-8, grapheme-aware), `Id`, `Date`, `Duration`, `Money`, `Color`, `List<T>`, `Map<K, V>`, `Set<T>`
+- Types: `Int` (64-bit, overflow traps), `Float` (64-bit), `Bool`, `String` (UTF-8, grapheme-aware), `Id`, `Date`, `Duration`, `Money`, `Color`, `Point`, `Range<T>`, `List<T>`, `Map<K, V>`, `Set<T>`
 - No implicit conversions: `taps.toFloat()`, `ratio.round()`. Number *literals* adapt to the expected type (`let x: Float = 2` is fine); variables never convert silently.
 - No semicolons. One statement per line.
+- Operators: `+ - * / %`, `== != < > <= >=`, `&& || !`, `??`. Comparisons don't chain.
+- Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. `for i in 0..<items.count { }`
+- Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional.
+- `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
+- Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`.
+- Names may use any Unicode letters (`let ɔdɔ = 1`). Comments are `//`; `///` documents the item below it.
 
 ## 2. Types (values)
 
@@ -45,6 +51,21 @@ let renamed = ama.with(name: "Ama K.")   // copy with one change
 ```
 
 `type`s have **value semantics**: assignment copies (cheaply, copy-on-write). No one can change your copy behind your back.
+
+Methods go inside the body and can read fields directly:
+
+```kn
+type User {
+  name: String
+  email: String?
+
+  fn contact() -> String {
+    email ?? name
+  }
+}
+```
+
+A `type`'s methods can't change its fields (return a changed copy with `.with(...)`); an `entity`'s methods can. `enum`s can have methods too.
 
 ## 3. Enums (tagged unions)
 
@@ -77,6 +98,21 @@ match status {
 
 Forget a case and the compiler lists the missing ones and offers to add them.
 
+- One arm per line. Several patterns can share an arm: `.idle, .loading =>`
+- Payloads bind by position (`.failed(msg)`); write the label to be explicit: `.failed(message: msg)`
+- `_` matches everything not listed yet
+- An arm with several lines uses a block:
+
+```kn
+match status {
+  .failed(msg) => {
+    log(msg)
+    status = .idle
+  }
+  _ => back
+}
+```
+
 ## 6. Functions and calls
 
 ```kn
@@ -92,6 +128,14 @@ greet("Kofi", excited: true)
 - **Trailing block:** a final closure argument goes after the call: `Button("Save") { save() }`
 - **Closures:** `{ x in x * 2 }`, or `it` for a single parameter: `todos.filter { it.done }`
 - **Key-path shorthand:** `users.map(.name)`, `cart.sum(.price)`, `List(todos, sort: .created)`
+- **Function types:** `fn(Todo) -> Bool`, `fn()`, `fn(Id) async -> User ! HttpError`. A component can take one as a parameter: `component SaveButton(onSave: fn())`
+- **Long chains** continue on the next line with a leading dot:
+
+```kn
+let names = users
+  .filter { it.active }
+  .map(.name)
+```
 
 ## 7. Errors: typed, visible, impossible to ignore
 
@@ -114,6 +158,9 @@ let user = await loadUser(id) catch e {
 ```
 
 - Calling something that can fail without `try` or `catch` is a **compile error** (E0302)
+- `try` and `await` apply to the one call after them: `try a() + try b()`
+- A function with no result can still fail: `fn save(todo: Todo) async ! StorageError`. The order is always `async -> T ! E`.
+- The name after `catch` is optional, and the block can give a fallback value instead of leaving: `let n = Int.parse(text) catch { 0 }`
 - Bugs and impossible states use `fail("reason")`. In release builds, a crash boundary around each screen shows a recovery UI instead of killing the app.
 
 ## 8. Async and threads, safe by construction
@@ -185,7 +232,7 @@ use "./models" { User, Order } // local file
 | `state` | Reactive value owned by this screen/component |
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume`, `on background`, `on tick(dt)` |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume`, `on background`, `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -232,10 +279,13 @@ theme {
   text  title   = 28 bold
   text  body    = 16
   radius card   = 16
+  space  gutter = 16
 }
 ```
 
 Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults.
+
+Token kinds: `color` (one value, or light / dark), `text` (size, then optionally `regular`, `medium`, `semibold` or `bold`, then optionally `italic`), `radius`, `space`.
 
 ### Reactivity: the rules you never have to think about
 
@@ -255,7 +305,7 @@ game Dodge {
   state score = 0.0
 
   on tick(dt) {
-    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20, 340)
+    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20..340)
     for rock in rocks { rock.y += 260 * dt }
     score += dt
     if rocks.any { it.hits(ship) } { replace GameOver(score: score.floor()) }
@@ -269,7 +319,7 @@ game Dodge {
 }
 ```
 
-- Fixed-step `tick` (60 Hz default, `tick: 120` to change); rendering is interpolated
+- Fixed-step `tick` (60 Hz default; `canvas(..., tick: 120)` to change); rendering is interpolated. `dt` is seconds, a `Float`
 - `Sprite` and other scene objects are `entity`s, so `for rock in rocks { rock.y += … }` moves the real rock
 - `Sprite`, `Shape`, `Text`, `Particles`, `Timer`, `Sound`, `input.touches`, `input.tilt`, `hits` (AABB/circle)
 - A `game` can be a whole screen or embedded in UI with `Canvas(Dodge())`
@@ -293,7 +343,9 @@ SwiftUI-only or Compose-only views can be wrapped the same way as `extern compon
 
 ## 15. Keywords (complete v0 list)
 
-`app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while return try catch async await background go replace back fail true false none it self`
+`app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
+
+**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
 ## 16. Deliberately left out
 

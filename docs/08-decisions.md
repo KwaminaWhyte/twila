@@ -61,3 +61,8 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
 ### ADR-012: One formatter, zero options
 - **Decision:** `kente fmt` has no configuration.
 - **Consequences:** No style debates; consistent code for humans and models.
+
+### ADR-013: v0 syntax decisions and how to change them
+- **Context:** The Phase 0 grammar review raised 21 syntax questions (ranges, tuples, chains, `match`, methods, function types and more). Decisions are cheap now, before a parser exists, and get more expensive with every snapshot test and every user's code.
+- **Decision:** The answers are recorded in `docs/spec/grammar.md` §12 and reflected in `docs/02-language.md` and `examples/`. Until the grammar is frozen (Phase 0 exit), they can change freely. After the freeze, a syntax change needs a new ADR, updated examples and grammar, and, once people have code, a `kente fix` migration with a high-confidence fix-it.
+- **Consequences:** Phase 1 builds against one written grammar. Changing our minds stays possible, with a known cost and a paper trail.

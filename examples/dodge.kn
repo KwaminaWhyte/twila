@@ -28,7 +28,7 @@ game Play {
 
   on tick(dt) {
     time += dt
-    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20, 340)
+    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20..340)
 
     if spawn.fire(dt) {
       rocks.append(Sprite("rock.png", at: (random(20..340), -20)))
