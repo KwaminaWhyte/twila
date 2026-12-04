@@ -290,6 +290,37 @@ impl Session {
                     Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
                 }
             }
+            // List(refresh:) and swipe actions (ADR-018).
+            ("POST", "/refresh" | "/actions" | "/action") => {
+                let v = kente_vm::json::parse(&body);
+                let get = |k: &str| match &v {
+                    Some(Value::Map(kv)) => kv
+                        .iter()
+                        .find(|e| e.0.as_str() == Some(k))
+                        .and_then(|e| e.1.as_int()),
+                    _ => None,
+                };
+                let id = get("id").unwrap_or(-1) as u32;
+                let index = get("index").unwrap_or(0).max(0) as usize;
+                let r = match path.as_str() {
+                    "/refresh" => self.h.rt.pull_refresh(id).map(|()| String::new()),
+                    "/actions" => self.h.rt.row_actions(id, index).map(|a| {
+                        a.iter()
+                            .map(|(l, s)| format!("{}\t{s}", l.replace(['\t', '\n'], " ")))
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    }),
+                    _ => {
+                        let k = get("k").unwrap_or(0).max(0) as usize;
+                        self.h.rt.row_action(id, index, k).map(|()| String::new())
+                    }
+                };
+                self.h.sync();
+                match r {
+                    Ok(out) => reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &out),
+                    Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
+                }
+            }
             ("POST", "/back") => {
                 self.h.rt.back();
                 self.h.sync();

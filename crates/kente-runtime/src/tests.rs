@@ -943,9 +943,8 @@ fn rows_swipe_to_their_actions() {
 #[test]
 fn search_and_segments_are_bindings() {
     let mut h = viewargs();
-    let screen = h.find("#3", "change").unwrap();
-    h.rt.change(screen, Prop::Str("es".into())).unwrap();
-    h.sync();
+    // The field shows "Search" on every host: that's how a test names it.
+    h.set("Search", Prop::Str("es".into())).unwrap();
     assert!(h.sees("1 match"), "{}", h.dump());
     h.set("Period", Prop::Str("Year".into())).unwrap();
     assert!(h.sees("Showing Year"), "{}", h.dump());

@@ -407,6 +407,17 @@ impl Screen<'_> {
             .into_iter()
             .filter(|id| !self.hidden(*id))
             .collect();
+        // `Screen(search:)`: its field shows "Search" on every host; the
+        // innermost visible screen's.
+        if event == "change" && query.eq_ignore_ascii_case("search") {
+            let screen = order.iter().rev().find(|id| {
+                let n = &self.tree.nodes[*id];
+                n.kind == "Screen" && n.props.contains_key("search")
+            });
+            if let Some(id) = screen {
+                return Ok(*id);
+            }
+        }
         for exact in [true, false] {
             for id in &order {
                 let n = &self.tree.nodes[id];

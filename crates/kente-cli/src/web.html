@@ -64,6 +64,29 @@
   .k-Crash { margin: 16px; padding: 14px; border-radius: var(--radius); background: #fdecea;
              color: var(--danger); font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
   .tappable { cursor: pointer; }
+  .search { margin-top: 10px; width: 100%; font: inherit; font-size: 16px; padding: 8px 12px;
+            border-radius: 10px; border: 0; background: #efeee9; }
+  select.k-Picker { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: var(--radius);
+                    border: 1px solid var(--line); background: #f7f6f3; }
+  .segments { display: flex; padding: 3px; border-radius: 10px; background: #efeee9; }
+  .segments button { flex: 1; font: inherit; font-size: 15px; border: 0; padding: 7px; border-radius: 8px;
+                     background: none; color: var(--muted); cursor: pointer; }
+  .segments button.on { background: white; color: var(--ink); font-weight: 600;
+                        box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .pull { display: none; text-align: center; padding: 8px; color: var(--primary); font: inherit;
+          background: none; border: 0; cursor: pointer; }
+  .k-List.refreshable > .pull { display: block; }
+  .k-List.refreshing > .pull { color: var(--muted); }
+  .k-Scroll.sideways { flex-direction: row; overflow-x: auto; }
+  .k-Scroll.sideways > *, .k-Scroll.sideways .row > * { flex-shrink: 0; }
+  .k-Scroll.sideways > .row { width: max-content; }
+  .k-Scroll.paging { scroll-snap-type: x mandatory; }
+  .k-Scroll.paging > * { scroll-snap-align: start; }
+  .row-menu { position: absolute; right: 8px; z-index: 5; display: flex; gap: 6px; padding: 6px;
+              background: white; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  .row-menu button { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer;
+                     background: #efeee9; }
+  .row-menu button.destructive { background: var(--danger); color: white; }
   #error { display: none; position: fixed; inset: auto 16px 16px 16px; max-height: 45vh; overflow: auto;
            background: #1d1d1b; color: #ffd7d2; padding: 14px 16px; border-radius: 12px;
            font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
@@ -95,6 +118,30 @@ function make(id, kind) {
       el = document.createElement("input");
       el.oninput = () => send("/change", { id, value: el.value });
       break;
+    case "Picker":
+      // A menu, or segments for `style: .segmented`; drawn by `picker`.
+      el = document.createElement("div");
+      break;
+    case "List": {
+      // Rows go in `slot`; the button above runs `refresh:` (a pull, on a phone).
+      el = document.createElement("div");
+      n.pull = Object.assign(document.createElement("button"), { className: "pull", textContent: "↓ Refresh" });
+      n.pull.onclick = () => {
+        el.classList.add("refreshing"); n.pull.textContent = "Refreshing…";
+        send("/refresh", { id });
+      };
+      slot = document.createElement("div"); slot.className = "col";
+      el.append(n.pull, slot);
+      // Right-click (or long press) a row for its swipe actions.
+      el.oncontextmenu = e => {
+        if (!n.props.swipeable) return;
+        const cell = e.target.closest(".k-Cell");
+        if (!cell || cell.parentElement !== slot) return;
+        e.preventDefault();
+        rowMenu(n, cell, [...slot.children].indexOf(cell));
+      };
+      break;
+    }
     case "TextArea":
       el = document.createElement("textarea");
       el.oninput = () => send("/change", { id, value: el.value });
@@ -126,7 +173,10 @@ function make(id, kind) {
       n.back.style.display = "none";
       n.back.onclick = () => send("/back", {});
       n.title = document.createElement("h1"); n.sub = document.createElement("p");
-      head.append(n.back, n.title, n.sub);
+      n.search = Object.assign(document.createElement("input"), { className: "search", type: "search", placeholder: "Search" });
+      n.search.style.display = "none";
+      n.search.oninput = () => send("/change", { id, value: n.search.value });
+      head.append(n.back, n.title, n.sub, n.search);
       slot = document.createElement("div"); slot.className = "screen-body";
       el.append(head, slot);
       break;
@@ -175,6 +225,7 @@ function set(n, name, v) {
     case "color": s.color = color(v); return;
     case "border": s.border = "1px solid " + color(v); return;
     case "style":
+      if (n.kind === "Picker") break;
       [...el.classList].filter(c => c.startsWith("t-") || c.startsWith("b-")).forEach(c => el.classList.remove(c));
       if (tok(v)) el.classList.add((n.kind === "Button" ? "b-" : "t-") + tok(v));
       return;
@@ -191,6 +242,18 @@ function set(n, name, v) {
     case "TextField": case "TextArea":
       if (name === "placeholder") el.placeholder = v;
       if (name === "text" && el.value !== v) el.value = v;
+      if (name === "keyboard" || name === "secure") keyboard(n);
+      return;
+    case "Picker":
+      if (["options", "selected", "label", "style"].includes(name)) picker(n);
+      return;
+    case "List":
+      if (name === "refreshable") el.classList.toggle("refreshable", !!v);
+      if (name === "refreshing" && v === false) { el.classList.remove("refreshing"); n.pull.textContent = "↓ Refresh"; }
+      return;
+    case "Scroll":
+      if (name === "axis") el.classList.toggle("sideways", tok(v) === "horizontal");
+      if (name === "paging") el.classList.toggle("paging", !!v);
       return;
     case "Checkbox": case "Toggle":
       if (name === "checked" || name === "on") n.box.checked = !!v;
@@ -205,6 +268,10 @@ function set(n, name, v) {
       return;
     case "Spinner": if (name === "label") n.text.textContent = v; return;
     case "Screen":
+      if (name === "search") {
+        n.search.style.display = typeof v === "string" ? "" : "none";
+        if (typeof v === "string" && n.search.value !== v) n.search.value = v;
+      }
       if (name === "title") n.title.textContent = v;
       if (name === "subtitle") n.sub.textContent = v;
       return;
@@ -218,6 +285,59 @@ function set(n, name, v) {
       return;
   }
   if (name === "depth") document.querySelectorAll(".back").forEach(b => b.style.display = v > 1 ? "" : "none");
+}
+
+// `TextField(keyboard:, secure:)`: the input type a phone keyboard follows.
+const KEYBOARDS = { number: ["text", "numeric"], decimal: ["text", "decimal"], phone: ["tel", "tel"],
+                    email: ["email", "email"] };
+function keyboard(n) {
+  if (n.kind !== "TextField") return;
+  const [type, mode] = KEYBOARDS[tok(n.props.keyboard)] || ["text", "text"];
+  n.el.type = n.props.secure ? "password" : type;
+  n.el.inputMode = mode;
+}
+
+function picker(n) {
+  const options = (n.props.options || "").split("\n").filter(o => o !== "");
+  const i = typeof n.props.selected === "number" ? n.props.selected : -1;
+  const choose = k => send("/change", { id: n.id, value: k });
+  if (tok(n.props.style) === "segmented") {
+    const row = document.createElement("div"); row.className = "segments";
+    options.forEach((o, k) => {
+      const b = Object.assign(document.createElement("button"), { textContent: o });
+      if (k === i) b.className = "on";
+      b.onclick = () => choose(k);
+      row.append(b);
+    });
+    n.el.replaceChildren(row);
+    return;
+  }
+  const sel = document.createElement("select"); sel.className = "k-Picker";
+  if (i < 0) sel.append(new Option(n.props.label || "Choose", "-1"));
+  options.forEach((o, k) => sel.append(new Option(o, String(k), false, k === i)));
+  sel.onchange = () => choose(Number(sel.value));
+  n.el.replaceChildren(sel);
+}
+
+// A row's swipe actions, as buttons over it.
+async function rowMenu(list, cell, index) {
+  document.querySelectorAll(".row-menu").forEach(m => m.remove());
+  const r = await send("/actions", { id: list.id, index });
+  if (!r.ok) return;
+  const lines = (await r.text()).split("\n").filter(l => l);
+  if (!lines.length) return;
+  const menu = document.createElement("div"); menu.className = "row-menu";
+  lines.forEach((l, k) => {
+    const [label, style] = l.split("\t");
+    const b = Object.assign(document.createElement("button"), { textContent: label });
+    if (style === "destructive") b.className = "destructive";
+    b.onclick = () => { menu.remove(); send("/action", { id: list.id, index, k }); };
+    menu.append(b);
+  });
+  cell.style.position = "relative";
+  menu.style.top = "50%"; menu.style.transform = "translateY(-50%)";
+  cell.append(menu);
+  setTimeout(() => document.addEventListener("click", () => menu.remove(), { once: true }));
 }
 
 function apply(op) {
