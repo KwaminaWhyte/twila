@@ -287,6 +287,7 @@ opt-level = "s"
              @main\n\
              final class AppDelegate: UIResponder, UIApplicationDelegate {\n\
              \x20   func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {\n\
+             \x20       KenteViewController.mark(\"didFinishLaunching\")\n\
              \x20       kente_app_embed()\n\
              \x20       return true\n\
              \x20   }\n\n\

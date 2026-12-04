@@ -73,6 +73,9 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
             reloadData()
         }
         if bottom, wasAtEnd, new > 0 {
+            // Opening at the end: lay out from beyond it, so the first pass
+            // doesn't fill rows at the top that are never shown.
+            if old == 0 { contentOffset.y = 10_000_000 }
             layoutIfNeeded()
             scrollToItem(at: IndexPath(item: new - 1, section: 0), at: .bottom, animated: false)
         }
@@ -80,7 +83,11 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
 
     func collectionView(_: UICollectionView, numberOfItemsInSection _: Int) -> Int { count }
 
+    /// Time spent filling rows, for `KENTE_BENCH` launch reports.
+    static var bindTime = 0.0
     func collectionView(_ cv: UICollectionView, cellForItemAt path: IndexPath) -> UICollectionViewCell {
+        let t0 = CACurrentMediaTime()
+        defer { Self.bindTime += CACurrentMediaTime() - t0 }
         let cell = cv.dequeueReusableCell(withReuseIdentifier: "cell", for: path) as! Cell
         guard let ops = KenteNative.bindRow(list: list, index: path.item, recycled: cell.kente),
               ops.count >= 4

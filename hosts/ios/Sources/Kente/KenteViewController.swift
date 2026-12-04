@@ -1,3 +1,4 @@
+import Darwin
 import UIKit
 
 /// Boots the Kente runtime and owns the root view (docs/03 §3). A release
@@ -12,7 +13,18 @@ open class KenteViewController: UIViewController {
     private var palette = ""
     private var keyboard: CGFloat = 0
     private var size = CGSize.zero
-    private let errorView = UITextView()
+    /// Made when there's first an error to show: a text view is slow to create.
+    private lazy var errorView: UITextView = {
+        let e = UITextView()
+        e.isEditable = false
+        e.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        e.textColor = UIColor(hex: "#FFD7D2")
+        e.backgroundColor = UIColor(hex: "#1D1D1B")
+        e.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+        return e
+    }()
+    private var errorShown: UITextView? { hasError ? errorView : nil }
+    private var hasError = false
     private var timer: Timer?
     private var link: CADisplayLink?
     private var lastTick = CACurrentMediaTime()
@@ -28,6 +40,7 @@ open class KenteViewController: UIViewController {
 
     override open func viewDidLoad() {
         super.viewDidLoad()
+        Self.mark("viewDidLoad")
         KenteNative.setUp()
         let files = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
@@ -40,11 +53,6 @@ open class KenteViewController: UIViewController {
         view.addSubview(root)
         renderer = UIKitRenderer(host: root, controller: self)
         renderer.send = { [weak self] call in self?.call(call()) }
-        errorView.isEditable = false
-        errorView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        errorView.textColor = UIColor(hex: "#FFD7D2")
-        errorView.backgroundColor = UIColor(hex: "#1D1D1B")
-        errorView.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
         let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
         edge.edges = .left
         view.addGestureRecognizer(edge)
@@ -64,9 +72,9 @@ open class KenteViewController: UIViewController {
             sized()
         }
         renderer.layoutChrome()
-        if let s = errorView.superview {
+        if let e = errorShown, let s = e.superview {
             let h = min(view.bounds.height / 2, 320)
-            errorView.frame = CGRect(x: 0, y: s.bounds.height - h, width: s.bounds.width, height: h)
+            e.frame = CGRect(x: 0, y: s.bounds.height - h, width: s.bounds.width, height: h)
         }
     }
 
@@ -84,6 +92,7 @@ open class KenteViewController: UIViewController {
         if !r.isEmpty { KenteNative.setRewrites(r) }
         let ops = src.map { KenteNative.start($0, mocks: mocks(), width: w, height: h) }
             ?? KenteNative.startEmbedded(width: w, height: h)
+        Self.mark("native start")
         guard let ops else {
             showError(KenteNative.error() ?? "the app didn't start")
             return
@@ -91,8 +100,85 @@ open class KenteViewController: UIViewController {
         // The theme is known now: colors first, then the views.
         usePalette()
         renderer.apply(ops)
+        Self.mark("views applied")
         afterCall()
         onStarted(ms: (CACurrentMediaTime() - t) * 1000)
+        reportContent()
+        if ProcessInfo.processInfo.environment["KENTE_BENCH"] == "1" { benchmark() }
+    }
+
+    // ---------------------------------------------------------- measuring
+
+    /// Logs when the first screen's content is on screen: the first frame
+    /// after start in which every list shows rows (docs/06 §4, "time to
+    /// content"), counted from when the process started.
+    private func reportContent(tries: Int = 0) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let lists = Self.lists(in: self.root)
+            let ready = lists.allSatisfy { $0.numberOfItems(inSection: 0) == 0 || !$0.visibleCells.isEmpty }
+            if !ready, tries < 120 {
+                self.reportContent(tries: tries + 1)
+                return
+            }
+            // After this frame is committed: content is drawn.
+            CATransaction.setCompletionBlock {
+                print(String(format: "Kente: content in %.1f ms (rows filled in %.1f ms)", Self.sinceProcessStart() * 1000, KenteList.bindTime * 1000))
+            }
+            self.view.setNeedsDisplay()
+        }
+    }
+
+    /// `KENTE_BENCH=1`: when a launch step ends, in ms since the process started.
+    static let benching = ProcessInfo.processInfo.environment["KENTE_BENCH"] == "1"
+    public static func mark(_ step: String) {
+        if benching { print(String(format: "Kente: %@ at %.1f ms", step, sinceProcessStart() * 1000)) }
+    }
+
+    private static func lists(in v: UIView) -> [KenteList] {
+        (v as? KenteList).map { [$0] } ?? v.subviews.flatMap { lists(in: $0) }
+    }
+
+    /// Seconds since this process started.
+    static func sinceProcessStart() -> Double {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.size
+        var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
+        guard sysctl(&mib, 4, &info, &size, nil, 0) == 0 else { return -1 }
+        let start = info.kp_proc.p_un.__p_starttime
+        let started = Double(start.tv_sec) + Double(start.tv_usec) / 1e6
+        return Date().timeIntervalSince1970 - started
+    }
+
+    /// `KENTE_BENCH=1`: after 5 s to settle, CPU over the next 60 s and the
+    /// memory footprint at the end (what Xcode's memory gauge shows).
+    private func benchmark() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            let cpu0 = Self.cpuSeconds()
+            let t0 = CACurrentMediaTime()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
+                let cpu = (Self.cpuSeconds() - cpu0) / (CACurrentMediaTime() - t0) * 100
+                print(String(format: "Kente: bench cpu %.2f %% of one core, memory %.1f MB", cpu, Self.footprintMB()))
+            }
+        }
+    }
+
+    private static func cpuSeconds() -> Double {
+        var u = rusage()
+        getrusage(RUSAGE_SELF, &u)
+        let t = { (v: timeval) in Double(v.tv_sec) + Double(v.tv_usec) / 1e6 }
+        return t(u.ru_utime) + t(u.ru_stime)
+    }
+
+    private static func footprintMB() -> Double {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let r = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return r == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : -1
     }
 
     /// Swap in new code, keeping state.
@@ -249,6 +335,7 @@ open class KenteViewController: UIViewController {
     // --------------------------------------------------------------- errors
 
     func showError(_ msg: String) {
+        hasError = true
         errorView.text = msg
         if errorView.superview == nil {
             view.addSubview(errorView)
@@ -256,5 +343,5 @@ open class KenteViewController: UIViewController {
         }
     }
 
-    private func hideError() { errorView.removeFromSuperview() }
+    private func hideError() { errorShown?.removeFromSuperview() }
 }
