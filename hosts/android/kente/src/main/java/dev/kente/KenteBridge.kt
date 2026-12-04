@@ -132,6 +132,18 @@ class KenteProps internal constructor(private val node: Int) {
         try { JSONTokener(it).nextValue() } catch (_: Exception) { null }
     } ?: values[name]
 
+    /** A list argument as Kotlin values: numbers as Double, null for `none`. */
+    fun list(name: String): List<Any?> {
+        val a = json(name) as? JSONArray ?: return emptyList()
+        return List(a.length()) { i ->
+            when (val v = a.opt(i)) {
+                JSONObject.NULL -> null
+                is Number -> v.toDouble()
+                else -> v
+            }
+        }
+    }
+
     /** Run the view's `fn(...)` parameter [event] with [args]. */
     fun send(event: String, vararg args: Any?) {
         val json = JSONArray(args.map { it ?: JSONObject.NULL }).toString()

@@ -48,6 +48,8 @@ pub fn native_files(
         .unwrap_or(Path::new("."))
         .join("native")
         .join(platform);
+    // Absolute: Xcode resolves a project's file paths from its own folder.
+    let dir = std::path::absolute(&dir).unwrap_or(dir);
     let mut files: Vec<PathBuf> = match std::fs::read_dir(&dir) {
         Ok(d) => d
             .filter_map(|e| Some(e.ok()?.path()))
@@ -297,12 +299,13 @@ fn kotlin_name(n: &str) -> String {
     }
 }
 
-fn kotlin_plain(s: &Shape) -> Option<&'static str> {
+fn kotlin_plain(s: &Shape) -> Option<String> {
     Some(match s {
-        Shape::Int => "Long",
-        Shape::Float | Shape::Duration => "Double",
-        Shape::Bool => "Boolean",
-        Shape::Str | Shape::Id => "String",
+        Shape::Int => "Long".into(),
+        Shape::Float | Shape::Duration => "Double".into(),
+        Shape::Bool => "Boolean".into(),
+        Shape::Str | Shape::Id => "String".into(),
+        Shape::List(t) => format!("List<{}>", kotlin_plain(t)?),
         _ => return None,
     })
 }
@@ -310,8 +313,19 @@ fn kotlin_plain(s: &Shape) -> Option<&'static str> {
 fn kotlin_ty(s: &Shape) -> String {
     match s {
         Shape::Optional(t) => kotlin_plain(t).map_or("Any?".into(), |t| format!("{t}?")),
-        s => kotlin_plain(s).map_or("Any?".into(), str::to_string),
+        s => kotlin_plain(s).unwrap_or_else(|| "Any?".into()),
     }
+}
+
+/// An item of `KenteProps.list` (an `Any?`, numbers as Double) as shape `s`.
+fn kotlin_item(s: &Shape) -> Option<&'static str> {
+    Some(match s {
+        Shape::Int => "(it as? Number)?.toLong() ?: 0L",
+        Shape::Float | Shape::Duration => "(it as? Number)?.toDouble() ?: 0.0",
+        Shape::Bool => "it as? Boolean ?: false",
+        Shape::Str | Shape::Id => "it as? String ?: \"\"",
+        _ => return None,
+    })
 }
 
 /// Read argument `n` of JSONObject `o` as shape `s`.
@@ -323,12 +337,24 @@ fn kotlin_read(o: &str, n: &str, s: &Shape) -> String {
         Shape::Str | Shape::Id => Some(format!("{o}.optString({n:?})")),
         _ => None,
     };
+    let list = |s: &Shape| {
+        match s {
+        Shape::List(t) => kotlin_item(t).map(|item| {
+            format!(
+                "({o}.optJSONArray({n:?})?.let {{ a -> List(a.length()) {{ a.opt(it) }} }} ?: emptyList()).map {{ {item} }}"
+            )
+        }),
+        _ => None,
+    }
+    };
     match s {
         Shape::Optional(t) => match plain(t) {
             Some(r) => format!("(if ({o}.isNull({n:?})) null else {r})"),
             None => format!("{o}.opt({n:?})"),
         },
-        s => plain(s).unwrap_or_else(|| format!("{o}.opt({n:?})")),
+        s => plain(s)
+            .or_else(|| list(s))
+            .unwrap_or_else(|| format!("{o}.opt({n:?})")),
     }
 }
 
@@ -381,6 +407,11 @@ pub fn kotlin(p: &Program) -> String {
                             Shape::Float | Shape::Duration => format!("raw.double({:?})", prm.name),
                             Shape::Bool => format!("raw.bool({:?})", prm.name),
                             Shape::Str | Shape::Id => format!("raw.string({:?})", prm.name),
+                            Shape::List(t) if kotlin_item(t).is_some() => format!(
+                                "raw.list({:?}).map {{ {} }}",
+                                prm.name,
+                                kotlin_item(t).unwrap_or_default()
+                            ),
                             _ => format!("raw.json({:?})", prm.name),
                         };
                         let _ =
@@ -464,7 +495,7 @@ mod tests {
     use super::*;
 
     fn program() -> Program {
-        let src = "extern module Wallet {\n  fn balance(account: String) -> Int\n  fn pay(to: String, amount: Int, note: String?) async -> Bool\n  fn ping()\n}\n\nextern component Stars {\n  fn init(count: Int, labels: List<String>, onPick: fn(Int))\n}\n\napp A {\n  view {\n    Stars(count: 3, labels: [], onPick: { n in })\n  }\n}\n";
+        let src = "extern module Wallet {\n  fn balance(account: String) -> Int\n  fn pay(to: String, amount: Int, note: String?) async -> Bool\n  fn ping()\n  fn total(amounts: List<Float>) -> Float\n}\n\nextern component Stars {\n  fn init(count: Int, labels: List<String>, onPick: fn(Int))\n}\n\napp A {\n  view {\n    Stars(count: 3, labels: [], onPick: { n in })\n  }\n}\n";
         let c = kente_types::check_single(src);
         let files: Vec<_> = c.user_files().map(|(f, _)| f).collect();
         for f in files {
@@ -508,6 +539,10 @@ mod tests {
             "    val count: Long get() = raw.double(\"count\").toLong()",
             "    fun onPick(a0: Long) = raw.send(\"onPick\", a0)",
             "KenteBridge.register(\"Stars\") { c, p -> nativeStars.make(c, StarsProps(p)) }",
+            // Lists arrive typed, like Swift's `[String]`.
+            "    val labels: List<String> get() = raw.list(\"labels\").map { it as? String ?: \"\" }",
+            "    fun total(amounts: List<Double>): Double",
+            "(args.optJSONArray(\"amounts\")?.let { a -> List(a.length()) { a.opt(it) } } ?: emptyList()).map { (it as? Number)?.toDouble() ?: 0.0 }",
         ] {
             assert!(k.contains(want), "missing {want:?} in\n{k}");
         }
