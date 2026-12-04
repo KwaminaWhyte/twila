@@ -84,7 +84,7 @@ class DevActivity : KenteActivity() {
     /** `kente drive` commands: the server holds `/drive-next` until one comes. */
     private fun driveLoop() {
         while (running) {
-            val cmd = get("/drive-next", 35_000)
+            val cmd = get("/drive-next?host=android", 35_000)
             if (cmd == null) {
                 Thread.sleep(500)
                 continue

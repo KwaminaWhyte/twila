@@ -278,6 +278,14 @@ abstract class KenteActivity : Activity() {
         if (!started) return "err\nthe app hasn't started yet"
         call(KenteNative.drive(command))
         val reply = KenteNative.driveReply()
+        if (reply.startsWith("toggle\n")) {
+            // Flip the real control, as a finger would.
+            val id = reply.removePrefix("toggle\n").trim().toInt()
+            val v = renderer.viewOf(id)
+            if (v is android.widget.CompoundButton) v.toggle() else call(KenteNative.changeBool(id, true))
+            call(KenteNative.drive(org.json.JSONArray(listOf("describe", id.toString())).toString()))
+            return "ok\ntapped " + KenteNative.driveReply().removePrefix("ok\n") + "\n"
+        }
         if (!reply.startsWith("type\n")) return reply
         val rest = reply.removePrefix("type\n")
         val id = rest.substringBefore('\n').toInt()

@@ -38,8 +38,10 @@ pub struct Session {
     rewrites: Vec<(String, String)>,
     /// Device hosts waiting (`GET /next?v=N`) for a version after N.
     waiting: Vec<(TcpStream, u64)>,
-    /// `kente dev --android`: driver commands go to the phone.
-    pub device: bool,
+    /// `kente dev --android` or `--ios`: driver commands go to that
+    /// platform's dev host (`android`, `ios`), not to another one still
+    /// connected.
+    pub device: Option<&'static str>,
     /// A driver command the phone hasn't picked up yet, and since when.
     drive_cmd: Option<(String, Instant)>,
     /// The `kente drive` waiting for the phone's answer, until a deadline.
@@ -83,7 +85,7 @@ impl Session {
             mocks_json,
             rewrites,
             waiting: Vec::new(),
-            device: false,
+            device: None,
             drive_cmd: None,
             drive_client: None,
             drive_poll: None,
@@ -280,7 +282,7 @@ impl Session {
                     Some(Value::List(items)) => items.iter().map(|v| v.to_string()).collect(),
                     _ => Vec::new(),
                 };
-                if self.device && args.first().is_some_and(|a| a != "stop") {
+                if self.device.is_some() && args.first().is_some_and(|a| a != "stop") {
                     self.forward(stream, body, &args);
                     return;
                 }
@@ -322,7 +324,17 @@ impl Session {
                 ),
             },
             // The phone's dev host asks for driver commands and answers them.
-            ("GET", "/drive-next") => {
+            ("GET", p) if p.starts_with("/drive-next") => {
+                let host = p.split_once("host=").map(|(_, h)| h);
+                if host != self.device {
+                    reply(
+                        &mut stream,
+                        "404 Not Found",
+                        "text/plain",
+                        "not this device",
+                    );
+                    return;
+                }
                 if let Some((old, _)) = self.drive_poll.take() {
                     answer(old, "200 OK", "");
                 }

@@ -61,6 +61,6 @@ object KenteNative {
 
     /** One `kente drive` command, `["tap", "Add"]` (dev builds); then [driveReply]. */
     external fun drive(command: String): ByteBuffer?
-    /** `ok\n<text>`, `err\n<text>`, or `type\n<node>\n<text>`. */
+    /** `ok\n<text>`, `err\n<text>`, `type\n<node>\n<text>` or `toggle\n<node>`. */
     external fun driveReply(): String
 }

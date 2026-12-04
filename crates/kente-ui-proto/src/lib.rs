@@ -498,9 +498,19 @@ impl Tree {
 
     /// The tree as text, with `extra(id)` after each node's name.
     pub fn dump_with(&self, extra: &dyn Fn(NodeId) -> String) -> String {
+        self.dump_rows(extra, &|_| Vec::new())
+    }
+
+    /// The tree as text, with the rows a native list holds (`rows(list)`:
+    /// cells laid out on their own) under each list.
+    pub fn dump_rows(
+        &self,
+        extra: &dyn Fn(NodeId) -> String,
+        rows: &dyn Fn(NodeId) -> Vec<NodeId>,
+    ) -> String {
         let mut out = String::new();
         if let Some(r) = self.root {
-            self.dump_node(r, 0, extra, &mut out);
+            self.dump_node(r, 0, extra, rows, &mut out);
         }
         out
     }
@@ -510,6 +520,7 @@ impl Tree {
         id: NodeId,
         depth: usize,
         extra: &dyn Fn(NodeId) -> String,
+        rows: &dyn Fn(NodeId) -> Vec<NodeId>,
         out: &mut String,
     ) {
         let Some(n) = self.nodes.get(&id) else {
@@ -520,8 +531,8 @@ impl Tree {
             let _ = write!(out, " {k}={v}");
         }
         out.push('\n');
-        for c in &n.children {
-            self.dump_node(*c, depth + 1, extra, out);
+        for c in n.children.iter().copied().chain(rows(id)) {
+            self.dump_node(c, depth + 1, extra, rows, out);
         }
     }
 
@@ -531,6 +542,22 @@ impl Tree {
             Some(r) => self.walk_from(r),
             None => Vec::new(),
         }
+    }
+
+    /// Nodes in depth-first order from the root, with the rows a native
+    /// list holds (`rows(list)`) after its children.
+    pub fn walk_rows(&self, rows: &dyn Fn(NodeId) -> Vec<NodeId>) -> Vec<NodeId> {
+        let mut out = Vec::new();
+        let mut stack: Vec<NodeId> = self.root.into_iter().collect();
+        while let Some(n) = stack.pop() {
+            out.push(n);
+            if let Some(node) = self.nodes.get(&n) {
+                let mut next: Vec<NodeId> = node.children.iter().copied().chain(rows(n)).collect();
+                next.reverse();
+                stack.extend(next);
+            }
+        }
+        out
     }
 
     /// Nodes in depth-first order from `start` (a detached list cell too).

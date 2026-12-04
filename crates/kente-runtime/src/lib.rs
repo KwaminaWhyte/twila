@@ -1569,6 +1569,15 @@ impl Runtime {
 
     /// Cells a native list holds, with their list: the host lays them out
     /// at the list's width.
+    /// The cells bound to `list` and the row each shows.
+    pub fn bound_rows(&self, list: NodeId) -> Vec<(NodeId, usize)> {
+        self.bound
+            .iter()
+            .filter(|(_, (l, _, _))| *l == list)
+            .map(|(c, (_, i, _))| (*c, *i))
+            .collect()
+    }
+
     pub fn bound_cells(&self) -> Vec<(NodeId, NodeId)> {
         self.bound.iter().map(|(c, (l, _, _))| (*c, *l)).collect()
     }

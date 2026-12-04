@@ -217,6 +217,18 @@ pub enum Tap {
 }
 
 impl Screen<'_> {
+    /// The rows a native list shows now (bound cells), in order.
+    pub fn rows(&self, list: NodeId) -> Vec<NodeId> {
+        let mut cells: Vec<(NodeId, usize)> = self.rt.bound_rows(list);
+        cells.sort_by_key(|c| c.1);
+        cells.into_iter().map(|c| c.0).collect()
+    }
+
+    /// The screen as text, list rows under their list.
+    pub fn dump(&self, extra: &dyn Fn(NodeId) -> String) -> String {
+        self.tree.dump_rows(extra, &|id| self.rows(id))
+    }
+
     /// What tapping `query` does: a disabled control is an error.
     pub fn tap_target(&self, query: &str) -> Result<Tap, String> {
         if let Ok(id) = self.find(query, "tap") {
@@ -266,7 +278,7 @@ impl Screen<'_> {
         }
         let order: Vec<NodeId> = self
             .tree
-            .walk()
+            .walk_rows(&|id| self.rows(id))
             .into_iter()
             .filter(|id| !self.hidden(*id))
             .collect();
