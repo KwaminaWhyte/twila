@@ -35,6 +35,9 @@ pub struct Checked {
     pub expr_tys: HashMap<(FileId, ExprId), Ty>,
     /// Which argument went to which parameter, at each call.
     pub call_args: HashMap<(FileId, ExprId), CallArgs>,
+    /// The type each field and case field of a user `type`, `entity` or
+    /// `enum` declares (for decoding JSON into it).
+    pub type_tys: HashMap<(FileId, kente_hir::hir::TypeId), Ty>,
 }
 
 /// How a call's arguments map to its callee's parameters.
@@ -129,6 +132,7 @@ pub fn check_parsed(
         .expect("std/core.kn is always loaded");
     let mut c = check::Checker::new(&program, std);
     c.run();
+    let type_tys = c.field_types();
     let errors = std::mem::take(&mut c.diags);
     let expr_tys = c.finished_types();
     let call_args = std::mem::take(&mut c.call_args);
@@ -139,6 +143,7 @@ pub fn check_parsed(
         errors,
         expr_tys,
         call_args,
+        type_tys,
     }
 }
 

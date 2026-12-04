@@ -115,7 +115,7 @@ fn checkout_shows_a_failure_and_retries() {
         method: "POST".into(),
         url: "https://api.example.com/pay".into(),
         status: 200,
-        body: r#"{"id": "r-9"}"#.into(),
+        body: r#"{"id": "r-9", "total": "GHS 295.00"}"#.into(),
         delay: 0.5,
     });
     h.tap("Try again").unwrap();
@@ -394,4 +394,13 @@ fn derived_values_are_cached_until_state_changes() {
             .map(|c| c.message.clone())
             .unwrap_or_default();
     assert!(crash.contains("`loop_` depends on itself"), "{crash}");
+}
+
+#[test]
+fn json_decodes_into_types() {
+    let results = crate::testing::run_tests(std::rc::Rc::new(test_app("json.kn")), &[], None);
+    assert_eq!(results.len(), 2);
+    for r in results {
+        assert!(r.failure.is_none(), "{}: {:?}", r.name, r.failure);
+    }
 }

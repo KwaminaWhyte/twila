@@ -1,0 +1,65 @@
+use json
+
+enum Status {
+  open
+  shipped(carrier: String)
+}
+
+type Line {
+  name: String
+  qty: Int = 1
+  price: Money
+}
+
+type Order {
+  id: Id
+  status: Status
+  placed: Date
+  lines: List<Line>
+  note: String?
+}
+
+fn check(ok: Bool, what: String) {
+  if !ok {
+    fail(what)
+  }
+}
+
+fn failure(text: String) -> String {
+  let o: Order = json.decode(text) catch e {
+    return e.message
+  }
+  "decoded {o.id}"
+}
+
+fn expectFailure(text: String, says: String) {
+  let m = failure(text)
+  check(m.contains(says), what: "expected \"{says}\", got \"{m}\"")
+}
+
+test "typed decode fills defaults, optionals, enums and dates" {
+  let o: Order = json.decode("\{\"id\": \"o-1\", \"status\": \{\"case\": \"shipped\", \"carrier\": \"DHL\"\}, \"placed\": \"2026-12-04T10:30:00Z\", \"lines\": [\{\"name\": \"Kente cloth\", \"price\": \{\"amount\": 120, \"currency\": \"GHS\"\}\}, \{\"name\": \"Shea butter\", \"qty\": 3, \"price\": \"GHS 25.50\"\}]\}") catch e {
+    fail(e.message)
+    return
+  }
+  check(o.lines.count == 2, what: "two lines")
+  check(o.lines.sum { it.qty } == 4, what: "qty default is 1")
+  check((o.note ?? "no note") == "no note", what: "missing optional is none")
+  match o.status {
+    .shipped(c) => check(c == "DHL", what: "carrier")
+    .open => fail("should be shipped")
+  }
+  check(json.encode(o).contains("\"case\":\"shipped\""), what: json.encode(o))
+  let again: Order = json.decode(json.encode(o)) catch e {
+    fail(e.message)
+    return
+  }
+  check(json.encode(again) == json.encode(o), what: "round trip")
+}
+
+test "decode failures say where" {
+  expectFailure("\{\"id\": \"o-1\"\}", says: "`.status` is missing")
+  expectFailure("\{\"id\": \"o-1\", \"status\": \"open\", \"placed\": 0, \"lines\": [\{\"name\": \"x\", \"price\": \"GHS 1\", \"qty\": \"two\"\}]\}", says: "`.lines[0].qty` should be a whole number, but it's text")
+  expectFailure("\{\"id\": \"o-1\", \"status\": \"lost\", \"placed\": 0, \"lines\": []\}", says: "one of \"open\", \"shipped\"")
+  expectFailure("[1,", says: "isn't valid JSON")
+}

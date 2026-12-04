@@ -692,6 +692,40 @@ impl<'p> Checker<'p> {
 
     // -------------------------------------------------------------- declarations
 
+    /// The declared type of every field and case field in user files.
+    /// Run after checking: any diagnostics it makes were made already,
+    /// so they're dropped.
+    pub fn field_types(&mut self) -> HashMap<(FileId, TypeId), Ty> {
+        let saved = self.diags.clone();
+        let mut out = HashMap::new();
+        for (f, file) in self.p.files.iter().enumerate() {
+            let fid = FileId(f as u32);
+            if fid == self.std.file {
+                continue;
+            }
+            for item in &file.module.items {
+                let ItemKind::Adt(a) = &item.kind else {
+                    continue;
+                };
+                let tys = a.fields.iter().filter_map(|f| f.ty).chain(
+                    a.cases
+                        .iter()
+                        .flat_map(|c| c.fields.iter().filter_map(|f| f.1)),
+                );
+                for t in tys {
+                    out.insert((fid, t), Ty::Unit);
+                }
+            }
+        }
+        let keys: Vec<_> = out.keys().copied().collect();
+        for (fid, t) in keys {
+            let ty = self.lower(fid, t);
+            out.insert((fid, t), ty);
+        }
+        self.diags = saved;
+        out
+    }
+
     /// Every expression's type, with solved inference variables filled in.
     pub fn finished_types(&mut self) -> HashMap<(FileId, ExprId), Ty> {
         std::mem::take(&mut self.expr_tys)

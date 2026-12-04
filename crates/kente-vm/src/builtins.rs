@@ -221,18 +221,26 @@ impl Vm {
             ("Response", "text") => Ok(o.borrow().get("body").cloned().unwrap_or_default()),
             ("Response", "json") => {
                 let body = o.borrow().get("body").cloned().unwrap_or_default();
-                Ok(match &body {
-                    Value::Str(s) => match crate::builtins::json::parse(s) {
+                let status = o.borrow().get("status").cloned().unwrap_or(Value::Int(0));
+                let fail = |message: String| {
+                    Value::Err(Rc::new(Object::value(
+                        "HttpError",
+                        vec![
+                            ("message", Value::str(&message)),
+                            ("status", status.clone()),
+                        ],
+                    )))
+                };
+                let parsed = match &body {
+                    Value::Str(s) => match json::parse(s) {
                         Some(v) => v,
-                        None => Value::Err(Rc::new(Object::value(
-                            "HttpError",
-                            vec![
-                                ("message", Value::str("the response isn't valid JSON")),
-                                ("status", Value::Int(0)),
-                            ],
-                        ))),
+                        None => return Ok(fail("the response isn't valid JSON".into())),
                     },
                     v => v.clone(),
+                };
+                Ok(match self.decode(arg(a, 0), parsed, host) {
+                    Ok(v) => v,
+                    Err(m) => fail(format!("the response doesn't fit: {m}")),
                 })
             }
             ("Timer", "fire") => {
@@ -382,6 +390,20 @@ impl Vm {
     }
 
     /// A standard-library function: `id.new`, `money.GHS`, `http.get`, ...
+    /// Fit parsed JSON to the shape a decoding call passed (its index).
+    fn decode(
+        &self,
+        shape: Value,
+        v: Value,
+        host: &mut dyn Host,
+    ) -> std::result::Result<Value, String> {
+        let shapes = &self.module.program.shapes;
+        match shape.as_int().and_then(|i| shapes.get(i as usize)) {
+            Some(s) => json::fit(self, host, s, v, ""),
+            None => Ok(v),
+        }
+    }
+
     pub(crate) fn builtin(
         &self,
         module: &str,
@@ -415,13 +437,21 @@ impl Vm {
                 Err(_) => parse_error(&str_arg(a, 0), "a number"),
             },
             ("json", "encode") => Value::Str(json::encode(self, &arg(a, 0)).into()),
-            ("json", "decode") => match json::parse(&str_arg(a, 0)) {
-                Some(v) => v,
-                None => Value::Err(Rc::new(Object::value(
-                    "JsonError",
-                    vec![("message", Value::str("this isn't valid JSON"))],
-                ))),
-            },
+            ("json", "decode") => {
+                let fail = |m: &str| {
+                    Value::Err(Rc::new(Object::value(
+                        "JsonError",
+                        vec![("message", Value::str(m))],
+                    )))
+                };
+                match json::parse(&str_arg(a, 0)) {
+                    Some(v) => match self.decode(arg(a, 1), v, host) {
+                        Ok(v) => v,
+                        Err(m) => fail(&m),
+                    },
+                    None => fail("this isn't valid JSON"),
+                }
+            }
             ("global", "random") => match arg(a, 0) {
                 Value::Range(r, inclusive) => match (&r.0, &r.1) {
                     (Value::Int(lo), Value::Int(hi)) => {
@@ -611,8 +641,9 @@ pub(crate) fn next(it: &mut Iter) -> Option<Value> {
 pub mod json {
     use std::rc::Rc;
 
-    use crate::Vm;
     use crate::value::{Value, float};
+    use crate::{Host, Vm};
+    use kente_bytecode::mir::{Shape, TypeKind};
 
     pub fn encode(vm: &Vm, v: &Value) -> String {
         let p = &vm.module.program;
@@ -634,18 +665,327 @@ pub mod json {
                     .collect();
                 format!("{{{}}}", items.join(","))
             }
-            Value::Record(t, fields) => {
-                let td = p.ty(*t);
-                let items: Vec<String> = td
-                    .fields
-                    .iter()
-                    .zip(fields.iter())
-                    .map(|(f, v)| format!("{}:{}", quote(&f.name), encode(vm, v)))
-                    .collect();
+            Value::Record(t, fields) => object(vm, p.ty(*t).fields.iter().map(|f| &f.name), fields),
+            Value::Entity(t, fields) => object(
+                vm,
+                p.ty(*t).fields.iter().map(|f| &f.name),
+                &fields.borrow(),
+            ),
+            Value::Case(t, k, fields) => {
+                let case = &p.ty(*t).cases[*k as usize];
+                if case.fields.is_empty() {
+                    return quote(&case.name);
+                }
+                let mut items = vec![format!("\"case\":{}", quote(&case.name))];
+                for (n, v) in case.fields.iter().zip(fields.iter()) {
+                    items.push(format!("{}:{}", quote(n), encode(vm, v)));
+                }
                 format!("{{{}}}", items.join(","))
             }
+            Value::Date(t) => quote(&iso(*t)),
             v => quote(&v.to_string()),
         }
+    }
+
+    fn object<'a>(vm: &Vm, names: impl Iterator<Item = &'a String>, vals: &[Value]) -> String {
+        let items: Vec<String> = names
+            .zip(vals.iter())
+            .map(|(n, v)| format!("{}:{}", quote(n), encode(vm, v)))
+            .collect();
+        format!("{{{}}}", items.join(","))
+    }
+
+    /// What a JSON value is, for messages.
+    fn what(v: &Value) -> &'static str {
+        match v {
+            Value::None => "null",
+            Value::Bool(_) => "true or false",
+            Value::Int(_) | Value::Float(_) => "a number",
+            Value::Str(_) => "text",
+            Value::List(_) => "a list",
+            Value::Map(_) => "an object",
+            _ => "something else",
+        }
+    }
+
+    fn field<'a>(m: &'a [(Value, Value)], name: &str) -> Option<&'a Value> {
+        m.iter()
+            .find(|(k, _)| matches!(k, Value::Str(s) if &**s == name))
+            .map(|e| &e.1)
+            .filter(|v| !matches!(v, Value::None))
+    }
+
+    /// Make parsed JSON `v` into a value of `shape`: real records, enum
+    /// cases, dates and money, with field defaults filled in. Fails with
+    /// what doesn't fit and where: "`.items[2].price` should be a number,
+    /// but it's text".
+    pub fn fit(
+        vm: &Vm,
+        host: &mut dyn Host,
+        shape: &Shape,
+        v: Value,
+        path: &str,
+    ) -> Result<Value, String> {
+        let at = |p: &str| {
+            if p.is_empty() {
+                "the JSON".to_string()
+            } else {
+                format!("`{p}`")
+            }
+        };
+        let wrong = |want: &str, v: &Value| {
+            Err(format!(
+                "{} should be {want}, but it's {}",
+                at(path),
+                what(v)
+            ))
+        };
+        Ok(match (shape, v) {
+            (Shape::Any, v) => v,
+            (Shape::Optional(_), Value::None) => Value::None,
+            (Shape::Optional(s), v) => fit(vm, host, s, v, path)?,
+            (Shape::Int, Value::Int(n)) => Value::Int(n),
+            (Shape::Int, Value::Float(x)) if x.fract() == 0.0 && x.abs() < 9e15 => {
+                Value::Int(x as i64)
+            }
+            (Shape::Int, v) => return wrong("a whole number", &v),
+            (Shape::Float, Value::Int(n)) => Value::Float(n as f64),
+            (Shape::Float, Value::Float(x)) => Value::Float(x),
+            (Shape::Float, v) => return wrong("a number", &v),
+            (Shape::Bool, Value::Bool(b)) => Value::Bool(b),
+            (Shape::Bool, v) => return wrong("true or false", &v),
+            (Shape::Str, Value::Str(s)) => Value::Str(s),
+            (Shape::Str, v) => return wrong("text", &v),
+            (Shape::Id, Value::Str(s)) => Value::Id(s),
+            (Shape::Id, Value::Int(n)) => Value::Id(n.to_string().into()),
+            (Shape::Id, v) => return wrong("an id (text)", &v),
+            (Shape::Date, Value::Int(n)) => Value::Date(n as f64),
+            (Shape::Date, Value::Float(x)) => Value::Date(x),
+            (Shape::Date, Value::Str(s)) => match parse_iso(&s) {
+                Some(t) => Value::Date(t),
+                None => {
+                    return Err(format!(
+                        "{} should be a date like \"2026-12-04T10:30:00Z\", but it's \"{s}\"",
+                        at(path)
+                    ));
+                }
+            },
+            (Shape::Date, v) => return wrong("a date", &v),
+            (Shape::Money, Value::Map(m)) => {
+                let amount = match field(&m, "amount") {
+                    Some(Value::Int(n)) => *n as f64,
+                    Some(Value::Float(x)) => *x,
+                    Some(v) => {
+                        return Err(format!(
+                            "`{path}.amount` should be a number, but it's {}",
+                            what(v)
+                        ));
+                    }
+                    None => return Err(format!("{} has no `amount`", at(path))),
+                };
+                match field(&m, "currency") {
+                    Some(Value::Str(c)) => Value::Money(amount, c.clone()),
+                    _ => return Err(format!("{} has no `currency` (like \"GHS\")", at(path))),
+                }
+            }
+            (Shape::Money, Value::Str(s)) => {
+                let parsed = s.trim().split_once(' ').and_then(|(c, a)| {
+                    let ok = c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase());
+                    let a = a.trim().replace(',', "").parse::<f64>().ok()?;
+                    ok.then(|| Value::Money(a, c.into()))
+                });
+                match parsed {
+                    Some(m) => m,
+                    None => {
+                        return Err(format!(
+                            "{} should be money like \"GHS 295.00\", but it's \"{s}\"",
+                            at(path)
+                        ));
+                    }
+                }
+            }
+            (Shape::Money, v) => {
+                return wrong("money, like {\"amount\": 12.5, \"currency\": \"GHS\"}", &v);
+            }
+            (Shape::List(s), Value::List(items)) => {
+                let mut out = Vec::with_capacity(items.len());
+                for (i, x) in items.iter().enumerate() {
+                    out.push(fit(vm, host, s, x.clone(), &format!("{path}[{i}]"))?);
+                }
+                Value::list(out)
+            }
+            (Shape::List(_), v) => return wrong("a list", &v),
+            (Shape::Map(s), Value::Map(m)) => {
+                let mut out = Vec::with_capacity(m.len());
+                for (k, x) in m.iter() {
+                    out.push((
+                        k.clone(),
+                        fit(vm, host, s, x.clone(), &format!("{path}.{k}"))?,
+                    ));
+                }
+                Value::Map(Rc::new(out))
+            }
+            (Shape::Map(_), v) => return wrong("an object", &v),
+            (Shape::Type(t), v) => {
+                let td = vm.module.program.ty(*t);
+                if td.kind == TypeKind::Enum {
+                    let names = || {
+                        td.cases
+                            .iter()
+                            .map(|c| format!("\"{}\"", c.name))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    };
+                    let (name, m) = match &v {
+                        Value::Str(s) => (s.to_string(), None),
+                        Value::Map(m) => match field(m, "case") {
+                            Some(Value::Str(s)) => (s.to_string(), Some(m.clone())),
+                            _ => {
+                                return Err(format!(
+                                    "{} has no `case` saying which {} it is",
+                                    at(path),
+                                    td.name
+                                ));
+                            }
+                        },
+                        v => return wrong(&format!("one of {}", names()), v),
+                    };
+                    let Some(k) = td.cases.iter().position(|c| c.name == name) else {
+                        return Err(format!(
+                            "{} should be one of {}, but it's \"{name}\"",
+                            at(path),
+                            names()
+                        ));
+                    };
+                    let case = &td.cases[k];
+                    let mut vals = Vec::new();
+                    for (n, s) in case.fields.iter().zip(&case.shapes) {
+                        let p = format!("{path}.{n}");
+                        match m.as_ref().and_then(|m| field(m, n)) {
+                            Some(x) => vals.push(fit(vm, host, s, x.clone(), &p)?),
+                            None if matches!(s, Shape::Optional(_)) => vals.push(Value::None),
+                            None => return Err(format!("`{p}` is missing")),
+                        }
+                    }
+                    return Ok(Value::Case(*t, k as u32, Rc::new(vals)));
+                }
+                let Value::Map(m) = v else {
+                    return wrong(&format!("an object (a {})", td.name), &v);
+                };
+                let mut vals = Vec::with_capacity(td.fields.len());
+                for f in &td.fields {
+                    let p = format!("{path}.{}", f.name);
+                    match field(&m, &f.name) {
+                        Some(x) => vals.push(fit(vm, host, &f.shape, x.clone(), &p)?),
+                        None => match f.default {
+                            Some(d) => {
+                                vals.push(vm.call_fn(d, Vec::new(), host).map_err(|c| c.message)?)
+                            }
+                            None if matches!(f.shape, Shape::Optional(_)) => vals.push(Value::None),
+                            None => return Err(format!("`{p}` is missing")),
+                        },
+                    }
+                }
+                match td.kind {
+                    TypeKind::Entity => Value::Entity(*t, Rc::new(std::cell::RefCell::new(vals))),
+                    _ => Value::Record(*t, Rc::new(vals)),
+                }
+            }
+        })
+    }
+
+    /// Seconds since 1970 as "2026-12-04T10:30:00Z".
+    pub fn iso(t: f64) -> String {
+        let secs = t.floor() as i64;
+        let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+        let (y, m, d) = civil(days);
+        format!(
+            "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+            rem / 3600,
+            rem / 60 % 60,
+            rem % 60
+        )
+    }
+
+    /// "2026-12-04", "2026-12-04T10:30:00Z", "...10:30:00.123+01:00".
+    pub fn parse_iso(s: &str) -> Option<f64> {
+        let b = s.as_bytes();
+        let num = |r: std::ops::Range<usize>| -> Option<i64> {
+            let t = s.get(r)?;
+            t.bytes()
+                .all(|c| c.is_ascii_digit())
+                .then(|| t.parse().ok())?
+        };
+        if b.len() < 10 || b[4] != b'-' || b[7] != b'-' {
+            return None;
+        }
+        let (y, mo, d) = (num(0..4)?, num(5..7)?, num(8..10)?);
+        if !(1..=12).contains(&mo) || !(1..=31).contains(&d) {
+            return None;
+        }
+        let mut t = days_from_civil(y, mo, d) as f64 * 86_400.0;
+        if b.len() == 10 {
+            return Some(t);
+        }
+        if !matches!(b[10], b'T' | b't' | b' ') || b.len() < 19 || b[13] != b':' || b[16] != b':' {
+            return None;
+        }
+        let (h, mi, se) = (num(11..13)?, num(14..16)?, num(17..19)?);
+        if h > 23 || mi > 59 || se > 60 {
+            return None;
+        }
+        t += (h * 3600 + mi * 60 + se) as f64;
+        let mut i = 19;
+        if b.get(i) == Some(&b'.') {
+            let start = i;
+            i += 1;
+            while b.get(i).is_some_and(u8::is_ascii_digit) {
+                i += 1;
+            }
+            t += s[start..i].parse::<f64>().ok()?;
+        }
+        match b.get(i) {
+            None | Some(b'Z' | b'z') if i + 1 >= b.len() => Some(t),
+            Some(c @ (b'+' | b'-')) if b.len() == i + 6 && b[i + 3] == b':' => {
+                let off = num(i + 1..i + 3)? * 3600 + num(i + 4..i + 6)? * 60;
+                Some(if *c == b'+' {
+                    t - off as f64
+                } else {
+                    t + off as f64
+                })
+            }
+            _ => None,
+        }
+    }
+
+    // Howard Hinnant's days <-> civil date algorithms.
+    fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+        let y = if m <= 2 { y - 1 } else { y };
+        let era = y.div_euclid(400);
+        let yoe = y - era * 400;
+        let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        era * 146_097 + doe - 719_468
+    }
+
+    fn civil(z: i64) -> (i64, i64, i64) {
+        let z = z + 719_468;
+        let era = z.div_euclid(146_097);
+        let doe = z - era * 146_097;
+        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let d = doy - (153 * mp + 2) / 5 + 1;
+        let m = if mp < 10 { mp + 3 } else { mp - 9 };
+        (
+            if m <= 2 {
+                yoe + era * 400 + 1
+            } else {
+                yoe + era * 400
+            },
+            m,
+            d,
+        )
     }
 
     fn quote(s: &str) -> String {

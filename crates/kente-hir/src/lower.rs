@@ -2020,7 +2020,7 @@ impl<'a> Lowerer<'a> {
         for e in node.children_with_tokens() {
             match e {
                 rowan::NodeOrToken::Token(t) if t.kind() == STRING_TEXT => {
-                    parts.push(StrPart::Text(t.text().to_string()));
+                    parts.push(StrPart::Text(unescape(t.text())));
                 }
                 rowan::NodeOrToken::Node(n) if n.kind() == INTERP => {
                     let s = span_of(&n);
@@ -2292,4 +2292,41 @@ impl<'a> Lowerer<'a> {
             Arm { pats, body }
         })
     }
+}
+
+/// Text as written in quotes, with its escapes made into the characters
+/// they stand for. The lexer has already reported any it doesn't know;
+/// those stay as written.
+pub(crate) fn unescape(s: &str) -> String {
+    if !s.contains('\\') {
+        return s.to_string();
+    }
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('r') => out.push('\r'),
+            Some(c @ ('"' | '\\' | '{' | '}')) => out.push(c),
+            Some('u') if chars.peek() == Some(&'{') => {
+                chars.next();
+                let hex: String = chars.by_ref().take_while(|c| *c != '}').collect();
+                match u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                    Some(c) => out.push(c),
+                    None => out.push('\u{fffd}'),
+                }
+            }
+            Some(c) => {
+                out.push('\\');
+                out.push(c);
+            }
+            None => out.push('\\'),
+        }
+    }
+    out
 }

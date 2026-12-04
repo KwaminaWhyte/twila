@@ -184,3 +184,13 @@ fn survives_every_single_character_deletion() {
         }
     }
 }
+
+#[test]
+fn text_escapes_become_characters() {
+    let u = crate::lower::unescape;
+    assert_eq!(u(r"a\nb\tc"), "a\nb\tc");
+    assert_eq!(u(r#"\"q\" \\ \{x\}"#), r#""q" \ {x}"#);
+    assert_eq!(u(r"\u{1F600}!"), "\u{1F600}!");
+    // Unknown escapes were reported by the lexer; they stay as written.
+    assert_eq!(u(r"\q"), r"\q");
+}

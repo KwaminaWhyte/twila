@@ -130,6 +130,8 @@ impl<'c> Lower<'c> {
                             .map(|c| CaseDef {
                                 name: c.name.text.clone(),
                                 fields: c.fields.iter().map(|f| f.0.text.clone()).collect(),
+                                // Filled in with the fields, once every type has an id.
+                                shapes: Vec::new(),
                             })
                             .collect(),
                         methods: Vec::new(),
@@ -221,7 +223,16 @@ impl<'c> Lower<'c> {
             fields.push(FieldDef {
                 name: f.name.text.clone(),
                 default,
+                shape: self.declared_shape(d.file, f.ty),
             });
+        }
+        for (k, c) in a.cases.iter().enumerate() {
+            let shapes = c
+                .fields
+                .iter()
+                .map(|f| self.declared_shape(d.file, f.1))
+                .collect();
+            self.out.types[t.index()].cases[k].shapes = shapes;
         }
         let mut methods = Vec::new();
         for (k, m) in a.methods.iter().enumerate() {
@@ -730,6 +741,35 @@ impl<'c> Lower<'c> {
     }
 
     /// `t` is the built-in type called `name` (or an optional of one).
+    fn declared_shape(&self, file: FileId, t: Option<hir::TypeId>) -> Shape {
+        t.and_then(|t| self.c.type_tys.get(&(file, t)))
+            .map_or(Shape::Any, |t| self.shape(t))
+    }
+
+    /// What decoding JSON into `t` means.
+    fn shape(&self, t: &Ty) -> Shape {
+        match t {
+            Ty::Optional(t) => Shape::Optional(Box::new(self.shape(t))),
+            Ty::Named(d, args) if d.file == self.c.std => {
+                let arg = |i: usize| Box::new(args.get(i).map_or(Shape::Any, |a| self.shape(a)));
+                match self.def_name(*d) {
+                    "Int" => Shape::Int,
+                    "Float" => Shape::Float,
+                    "Bool" => Shape::Bool,
+                    "String" => Shape::Str,
+                    "Id" => Shape::Id,
+                    "Date" => Shape::Date,
+                    "Money" => Shape::Money,
+                    "List" => Shape::List(arg(0)),
+                    "Map" => Shape::Map(arg(1)),
+                    _ => Shape::Any,
+                }
+            }
+            Ty::Named(d, _) => self.types.get(d).map_or(Shape::Any, |t| Shape::Type(*t)),
+            _ => Shape::Any,
+        }
+    }
+
     fn is_std(&self, t: &Ty, name: &str) -> bool {
         match t {
             Ty::Named(d, _) => d.file == self.c.std && self.def_name(*d) == name,
@@ -996,6 +1036,11 @@ impl<'c> Lower<'c> {
                         let recv = self.with_builder(false, |l| l.expr(base));
                         if self.has_method(base, &name.text) {
                             args.insert(0, Some(recv));
+                            if name.text == "json"
+                                && self.ty(base).is_some_and(|t| self.is_std(t, "Response"))
+                            {
+                                args.push(Some(self.decode_shape(e)));
+                            }
                             let c = Callee::Method(name.text.clone());
                             if *optional {
                                 return Expr::Trap("`?.` calls aren't supported yet".into());
@@ -1017,11 +1062,28 @@ impl<'c> Lower<'c> {
             }
             _ => Callee::Value(Box::new(self.with_builder(false, |l| l.expr(callee)))),
         };
+        if matches!(&callee, Callee::Builtin(m, n) if m == "json" && n == "decode") {
+            args.push(Some(self.decode_shape(e)));
+        }
         Expr::Call {
             callee,
             args,
             extra,
         }
+    }
+
+    /// The hidden last argument of a decoding call `e`: the index of the
+    /// shape of what it gives.
+    fn decode_shape(&mut self, e: ExprId) -> Expr {
+        let shape = self.ty(e).map_or(Shape::Any, |t| self.shape(t));
+        let i = match self.out.shapes.iter().position(|s| *s == shape) {
+            Some(i) => i,
+            None => {
+                self.out.shapes.push(shape);
+                self.out.shapes.len() - 1
+            }
+        };
+        Expr::Lit(Lit::Int(i as i64))
     }
 
     /// `base` is a `List`, `Map` or `Set` (or a binding to one).

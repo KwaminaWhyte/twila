@@ -45,6 +45,36 @@ pub struct Program {
     pub tests: Vec<TestDef>,
     /// The `app`, if there is one.
     pub app: Option<UiId>,
+    /// What `json.decode` and `Response.json` decode into, one per call;
+    /// the call passes its index as a last, hidden argument.
+    pub shapes: Vec<Shape>,
+}
+
+/// A type as decoding sees it: what JSON fits it, and what it becomes.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum Shape {
+    /// Anything: kept as it was parsed (a type parameter, `Map` values
+    /// of unknown type, types decoding doesn't know).
+    Any,
+    Int,
+    Float,
+    Bool,
+    Str,
+    /// Text, made an `Id`.
+    Id,
+    /// An ISO 8601 date, or seconds since 1970.
+    Date,
+    /// `{"amount": 12.5, "currency": "GHS"}`
+    Money,
+    List(Box<Shape>),
+    /// An object with text keys.
+    Map(Box<Shape>),
+    /// `null` or missing becomes `none`.
+    Optional(Box<Shape>),
+    /// A `type` or `entity` (an object), or an `enum` (a case's name, or an
+    /// object with `case` and the case's fields). Field shapes are on its
+    /// `TypeDef`, so a type can contain itself.
+    Type(TypeId),
 }
 
 impl Program {
@@ -134,12 +164,14 @@ pub enum TypeKind {
 pub struct FieldDef {
     pub name: String,
     pub default: Option<FnId>,
+    pub shape: Shape,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct CaseDef {
     pub name: String,
     pub fields: Vec<String>,
+    pub shapes: Vec<Shape>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
