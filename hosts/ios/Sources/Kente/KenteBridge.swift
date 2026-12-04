@@ -1,0 +1,286 @@
+import AVFoundation
+import KenteFFI
+import SwiftUI
+import UIKit
+import UserNotifications
+
+/// Native code (ADR-017): an app's `extern module` functions and `extern
+/// component` views, and the built-in modules only a phone can do. Values
+/// cross as JSON: arguments arrive as a dictionary keyed by parameter name,
+/// replies are anything `JSONSerialization` writes (nil for `none`).
+///
+/// `kente build` generates typed protocols for an app's own declarations
+/// and registers the app's implementations (`WalletNative`, `StarsNative`)
+/// here; the built-in modules register themselves.
+public enum KenteBridge {
+    /// What a function did with a call.
+    public enum Answer {
+        /// The reply now.
+        case now(Any?)
+        /// It will call the reply it was given, once, later.
+        case later
+    }
+
+    public typealias Function = (_ args: [String: Any], _ reply: @escaping (Any?) -> Void) -> Answer
+    /// Makes a native view; `props` has its arguments and sends its events.
+    public typealias Component = (_ props: KenteProps) -> UIView
+
+    private static var functions: [String: Function] = [:]
+    private static var components: [String: Component] = [:]
+    /// Applies a runtime call's ops (the view controller's).
+    static var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
+    /// Presents the share sheet and the camera.
+    static weak var controller: UIViewController?
+    static var filesDir: URL?
+    static var assetsDir: String?
+
+    public static func register(_ module: String, _ name: String, _ f: @escaping Function) {
+        functions["\(module).\(name)"] = f
+    }
+
+    public static func register(component name: String, _ make: @escaping Component) {
+        components[name] = make
+    }
+
+    /// A SwiftUI view as a native view: it's rebuilt from `props` as they
+    /// change (`KenteProps` is observable).
+    public static func register<V: View>(component name: String, swiftUI make: @escaping (KenteProps) -> V) {
+        register(component: name) { props in HostedView(root: make(props)) }
+    }
+
+    static func setUp() {
+        BuiltIns.register()
+        kente_set_native(nativeCall)
+    }
+
+    /// Makes `+Name`'s view, or nil when the app has no such component.
+    static func make(_ kind: String, node: Int) -> (UIView, KenteProps)? {
+        guard let make = components[String(kind.dropFirst())] else { return nil }
+        let props = KenteProps(node: node)
+        return (make(props), props)
+    }
+
+    fileprivate static func call(_ id: UInt64, _ module: String, _ name: String, _ args: String) -> String? {
+        guard let f = functions["\(module).\(name)"] else { return nil }
+        let parsed = (try? JSONSerialization.jsonObject(with: Data(args.utf8))) as? [String: Any] ?? [:]
+        var answered = false
+        let reply: (Any?) -> Void = { value in
+            // The runtime is inside this call now: the answer goes in after it.
+            DispatchQueue.main.async {
+                guard !answered else { return }
+                answered = true
+                let json = KenteBridge.json(value)
+                send { KenteNative.nativeReply(id, json) }
+            }
+        }
+        switch f(parsed, reply) {
+        case .now(let v):
+            answered = true
+            return "=" + json(v)
+        case .later:
+            return "~"
+        }
+    }
+
+    static func json(_ v: Any?) -> String {
+        guard let v, !(v is NSNull) else { return "null" }
+        guard let d = try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed]) else { return "null" }
+        return String(decoding: d, as: UTF8.self)
+    }
+}
+
+private let nativeCall: KenteNativeFn = { id, module, name, args in
+    guard let module, let name, let args else { return nil }
+    guard let out = KenteBridge.call(id, String(cString: module), String(cString: name), String(cString: args)) else {
+        return nil
+    }
+    return strdup(out)
+}
+
+/// A native view's arguments, kept up to date, and its events. SwiftUI
+/// views observe it.
+public final class KenteProps: ObservableObject {
+    let node: Int
+    @Published public private(set) var values: [String: Any] = [:]
+
+    init(node: Int) { self.node = node }
+
+    func set(_ name: String, _ value: Any?) {
+        values[name] = value
+    }
+
+    public func string(_ name: String) -> String { values[name] as? String ?? "" }
+    public func double(_ name: String) -> Double { values[name] as? Double ?? 0 }
+    public func int(_ name: String) -> Int { Int(values[name] as? Double ?? 0) }
+    public func bool(_ name: String) -> Bool { values[name] as? Bool ?? false }
+    /// A record, list or enum case, as parsed JSON.
+    public func json(_ name: String) -> Any? {
+        guard let s = values[name] as? String else { return values[name] }
+        return try? JSONSerialization.jsonObject(with: Data(s.utf8), options: [.fragmentsAllowed])
+    }
+
+    /// Run the view's `fn(...)` parameter `event` with `args`.
+    public func send(_ event: String, _ args: [Any?] = []) {
+        let json = KenteBridge.json(args.map { $0 ?? NSNull() })
+        let node = self.node
+        DispatchQueue.main.async {
+            KenteBridge.send { KenteNative.nativeEvent(node, event, json) }
+        }
+    }
+}
+
+/// A SwiftUI view inside the UIKit tree; keeps its hosting controller.
+private final class HostedView<V: View>: UIView {
+    private let host: UIHostingController<V>
+
+    init(root: V) {
+        host = UIHostingController(rootView: root)
+        super.init(frame: .zero)
+        host.view.backgroundColor = .clear
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(host.view)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        // Its controller joins the screen's, for safe areas and presentation.
+        if window != nil, host.parent == nil, let parent = KenteBridge.controller {
+            parent.addChild(host)
+            host.didMove(toParent: parent)
+        } else if window == nil, host.parent != nil {
+            host.willMove(toParent: nil)
+            host.removeFromParent()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        host.view.frame = bounds
+    }
+}
+
+// ------------------------------------------------------------ built-ins
+
+/// `sound`, `haptics`, `share`, `camera` and `notifications` (core.kn).
+private enum BuiltIns {
+    static var players: [AVAudioPlayer] = []
+    static var camera: CameraDelegate?
+
+    static func register() {
+        KenteBridge.register("sound", "play") { args, _ in
+            play(args["file"] as? String ?? "", volume: args["volume"] as? Double ?? 1)
+            return .now(nil)
+        }
+        KenteBridge.register("haptics", "impact") { args, _ in
+            let style: UIImpactFeedbackGenerator.FeedbackStyle =
+                switch args["style"] as? String { case "light": .light; case "heavy": .heavy; default: .medium }
+            UIImpactFeedbackGenerator(style: style).impactOccurred()
+            return .now(nil)
+        }
+        KenteBridge.register("haptics", "notify") { args, _ in
+            let kind: UINotificationFeedbackGenerator.FeedbackType =
+                switch args["kind"] as? String { case "warning": .warning; case "error": .error; default: .success }
+            UINotificationFeedbackGenerator().notificationOccurred(kind)
+            return .now(nil)
+        }
+        KenteBridge.register("haptics", "selection") { _, _ in
+            UISelectionFeedbackGenerator().selectionChanged()
+            return .now(nil)
+        }
+        KenteBridge.register("share", "text") { args, reply in
+            var items: [Any] = [args["text"] as? String ?? ""]
+            if let u = args["url"] as? String, let url = URL(string: u) { items.append(url) }
+            guard let from = KenteBridge.controller else { return .now(false) }
+            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            sheet.popoverPresentationController?.sourceView = from.view
+            sheet.completionWithItemsHandler = { _, completed, _, _ in reply(completed) }
+            top(from).present(sheet, animated: true)
+            return .later
+        }
+        KenteBridge.register("camera", "takePhoto") { _, reply in
+            guard UIImagePickerController.isSourceTypeAvailable(.camera), let from = KenteBridge.controller else {
+                return .now(nil)
+            }
+            let picker = UIImagePickerController()
+            picker.sourceType = .camera
+            let d = CameraDelegate { image in
+                camera = nil
+                reply(image.flatMap(save))
+            }
+            camera = d
+            picker.delegate = d
+            top(from).present(picker, animated: true)
+            return .later
+        }
+        KenteBridge.register("notifications", "ask") { _, reply in
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+                reply(ok)
+            }
+            return .later
+        }
+        KenteBridge.register("notifications", "schedule") { args, _ in
+            let id = UUID().uuidString
+            let content = UNMutableNotificationContent()
+            content.title = args["title"] as? String ?? ""
+            content.body = args["body"] as? String ?? ""
+            content.sound = .default
+            let after = max(1, args["after"] as? Double ?? 1)
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: after, repeats: false)
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            return .now(id)
+        }
+        KenteBridge.register("notifications", "cancel") { args, _ in
+            let id = args["id"] as? String ?? ""
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+            return .now(nil)
+        }
+        KenteBridge.register("notifications", "cancelAll") { _, _ in
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            return .now(nil)
+        }
+    }
+
+    static func play(_ file: String, volume: Double) {
+        guard let dir = KenteBridge.assetsDir else { return }
+        let url = URL(fileURLWithPath: dir).appendingPathComponent(file)
+        guard let p = try? AVAudioPlayer(contentsOf: url) else { return }
+        // Mixes with other audio and follows the silent switch.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        players.removeAll { !$0.isPlaying }
+        p.volume = Float(volume)
+        p.play()
+        players.append(p)
+    }
+
+    static func top(_ c: UIViewController) -> UIViewController {
+        var t = c
+        while let p = t.presentedViewController { t = p }
+        return t
+    }
+
+    /// The photo as a JPEG in the app's files: its path.
+    static func save(_ image: UIImage) -> String? {
+        guard let dir = KenteBridge.filesDir?.appendingPathComponent("photos"),
+              let data = image.jpegData(compressionQuality: 0.85) else { return nil }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(UUID().uuidString + ".jpg")
+        return (try? data.write(to: url)) == nil ? nil : url.path
+    }
+}
+
+private final class CameraDelegate: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    let done: (UIImage?) -> Void
+    init(_ done: @escaping (UIImage?) -> Void) { self.done = done }
+
+    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        picker.dismiss(animated: true)
+        done(info[.originalImage] as? UIImage)
+    }
+
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+        picker.dismiss(animated: true)
+        done(nil)
+    }
+}

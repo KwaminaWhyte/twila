@@ -146,6 +146,8 @@ pub enum Shape {
     Id,
     /// An ISO 8601 date, or seconds since 1970.
     Date,
+    /// Seconds, a number.
+    Duration,
     /// `{"amount": 12.5, "currency": "GHS"}`
     Money,
     List(Box<Shape>),

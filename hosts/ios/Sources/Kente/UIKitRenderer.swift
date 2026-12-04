@@ -30,6 +30,8 @@ final class UIKitRenderer {
         var selected = 0
         var shown: UIViewController?
         weak var controller: UIViewController?
+        /// A native view's arguments (`+Stars`, ADR-017).
+        var native: KenteProps?
 
         init(_ id: Int, _ kind: String, _ view: UIView, _ slot: UIView?) {
             self.id = id
@@ -361,6 +363,27 @@ final class UIKitRenderer {
             let box = KenteBox()
             box.addGestureRecognizer(TapRecognizer { [weak self] in self?.send { KenteNative.tap(id) } })
             node = Node(id, kind, box, box)
+        case _ where kind.hasPrefix("+"):
+            // The app's native view, or a note that this host lacks it
+            // (the dev host doesn't have the app's own native code).
+            let box = KenteBox()
+            box.clipsToBounds = true
+            let n = Node(id, kind, box, nil)
+            if let (v, props) = KenteBridge.make(kind, node: id) {
+                v.frame = box.bounds
+                v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                box.addSubview(v)
+                n.native = props
+            } else {
+                let l = label(13, color: Palette.muted)
+                l.text = "\(kind.dropFirst()): native view (not in this host)"
+                l.textAlignment = .center
+                l.frame = box.bounds
+                l.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                rounded(box, fill: Palette.surface, line: Palette.line)
+                box.addSubview(l)
+            }
+            node = n
         default:
             let box = KenteBox()
             node = Node(id, kind, box, box)
@@ -399,6 +422,10 @@ final class UIKitRenderer {
             return
         default:
             break
+        }
+        if let native = n.native {
+            native.set(name, value)
+            return
         }
         switch n.kind {
         case "Canvas":

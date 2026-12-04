@@ -865,6 +865,7 @@ impl<'c> Lower<'c> {
                     "String" => Shape::Str,
                     "Id" => Shape::Id,
                     "Date" => Shape::Date,
+                    "Duration" => Shape::Duration,
                     "Money" => Shape::Money,
                     "List" => Shape::List(arg(0)),
                     "Map" => Shape::Map(arg(1)),

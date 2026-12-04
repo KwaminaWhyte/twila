@@ -1489,6 +1489,21 @@ impl Runtime {
                                 n.subs.binds.push((name.to_string(), val.clone()));
                             }
                         }
+                        // A native view takes records, lists and cases as JSON.
+                        (_, v) if node.kind.starts_with('+') && !matches!(v, Value::None) => {
+                            let p = match v {
+                                Value::Case(..)
+                                | Value::Record(..)
+                                | Value::Entity(..)
+                                | Value::List(_)
+                                | Value::Map(_)
+                                | Value::Set(_) => Some(Prop::Str(kente_vm::json::encode(&vm, v))),
+                                _ => prop(v),
+                            };
+                            if let Some(p) = p {
+                                n.props.insert(name.to_string(), p);
+                            }
+                        }
                         (_, v) => {
                             if let Some(p) = prop(v) {
                                 n.props.insert(name.to_string(), p);

@@ -24,6 +24,7 @@ enum KenteNative {
     static func setUp() {
         kente_set_measure(measureText)
         kente_set_fetch(fetch)
+        KenteBridge.setUp()
     }
 
     static func setFilesDir(_ path: String) { kente_set_files_dir(path) }
@@ -61,7 +62,14 @@ enum KenteNative {
     static func driveReply() -> String { string(kente_drive_reply()) ?? "err\nno answer" }
     static func relaunch() -> Ops? { ops(kente_relaunch()) }
     static func tabShown(_ tabs: Int, _ index: Int) { kente_tab_shown(UInt32(tabs), UInt32(index)) }
-    static func setAssetsDir(_ path: String) { kente_set_assets_dir(path) }
+    static func setAssetsDir(_ path: String) {
+        KenteBridge.assetsDir = path
+        kente_set_assets_dir(path)
+    }
+    static func nativeReply(_ id: UInt64, _ json: String) -> Ops? { ops(kente_native_reply(id, json)) }
+    static func nativeEvent(_ node: Int, _ event: String, _ args: String) -> Ops? {
+        ops(kente_native_event(UInt32(node), event, args))
+    }
     /// A game's frame: ops only when it changed the rest of the app.
     static func canvasFrame(_ game: UInt32, _ dt: Double) -> Ops? { ops(kente_canvas_frame(game, dt)) }
 }

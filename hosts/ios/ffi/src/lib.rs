@@ -42,6 +42,12 @@ pub type MeasureFn = extern "C" fn(*const u8, usize, f32, bool, f32, *mut f32, *
 /// "status\nbody" string, freed here; called on worker threads.
 pub type FetchFn = extern "C" fn(*const c_char, *const c_char, *const c_char, i32) -> *mut c_char;
 
+/// `native(id, module, name, args)`: native code runs `module.name` with
+/// `args` (a JSON object) on the main thread. It gives a `malloc`ed string,
+/// freed here: `=` and the reply as JSON, or `~` when it will answer later
+/// with `kente_native_reply(id, ...)`; null when it has no such function.
+pub type NativeFn = extern "C" fn(u64, *const c_char, *const c_char, *const c_char) -> *mut c_char;
+
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
@@ -54,6 +60,42 @@ static MEASURE: OnceLock<MeasureFn> = OnceLock::new();
 /// Where a game's images and sounds are (`kente_set_assets_dir`).
 static ASSETS: OnceLock<std::path::PathBuf> = OnceLock::new();
 static FETCH: OnceLock<FetchFn> = OnceLock::new();
+static NATIVE: OnceLock<NativeFn> = OnceLock::new();
+
+/// The host's native code, through [`NativeFn`] (ADR-017).
+struct Phone(NativeFn);
+
+impl kente_runtime::Native for Phone {
+    fn call(
+        &mut self,
+        id: u64,
+        module: &str,
+        name: &str,
+        args: &str,
+    ) -> kente_runtime::NativeAnswer {
+        use kente_runtime::NativeAnswer;
+        let (Ok(m), Ok(n), Ok(a)) = (CString::new(module), CString::new(name), CString::new(args))
+        else {
+            return NativeAnswer::Missing;
+        };
+        let out = (self.0)(id, m.as_ptr(), n.as_ptr(), a.as_ptr());
+        if out.is_null() {
+            return NativeAnswer::Missing;
+        }
+        // SAFETY: the host returns a `malloc`ed NUL-terminated string that it
+        // gives up; it's read once here and freed with `free`.
+        let reply = unsafe { CStr::from_ptr(out) }
+            .to_string_lossy()
+            .into_owned();
+        // SAFETY: as above: `out` came from `malloc` and isn't used again.
+        unsafe { free(out.cast()) };
+        match reply.split_at_checked(1) {
+            Some(("=", json)) => NativeAnswer::Now(json.to_string()),
+            Some(("~", _)) => NativeAnswer::Later,
+            _ => NativeAnswer::Missing,
+        }
+    }
+}
 static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 unsafe extern "C" {
@@ -197,6 +239,9 @@ fn prepare(app: &mut App) {
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
     // Before launch: the first screen's requests are redirected too.
     app.rt.rewrites = REWRITES.with_borrow(|r| r.clone());
+    if let Some(f) = NATIVE.get() {
+        app.rt.native = Some(Box::new(Phone(*f)));
+    }
     if let Some(dir) = ASSETS.get() {
         app.rt.assets = Some(std::rc::Rc::new(kente_runtime::canvas::Folder(dir.clone())));
     }
@@ -212,6 +257,32 @@ pub extern "C" fn kente_set_measure(f: MeasureFn) {
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_set_fetch(f: FetchFn) {
     let _ = FETCH.set(f);
+}
+
+/// Native code (ADR-017): once, before anything starts.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_native(f: NativeFn) {
+    let _ = NATIVE.set(f);
+}
+
+/// Native code answers call `id` with `reply` (JSON). Never from inside
+/// the `NativeFn` call itself: post it to the main queue.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_native_reply(id: u64, reply: *const c_char) -> KenteBytes {
+    let reply = text(reply);
+    frame(|app| app.rt.native_reply(id, &reply))
+}
+
+/// A native view's event: its `fn(...)` parameter `event`, with `args` (a
+/// JSON list).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_native_event(
+    node: u32,
+    event: *const c_char,
+    args: *const c_char,
+) -> KenteBytes {
+    let (event, args) = (text(event), text(args));
+    frame(|app| app.event(|rt| rt.native_event(node, &event, &args)))
 }
 
 /// The app's files folder, for stored state; before `kente_start`.

@@ -47,6 +47,8 @@ open class KenteViewController: UIViewController {
         let files = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
         KenteNative.setFilesDir(files.path)
+        KenteBridge.filesDir = files
+        KenteBridge.controller = self
         if let assets = assetsDir() { KenteNative.setAssetsDir(assets) }
         KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
         dark = traitCollection.userInterfaceStyle == .dark
@@ -56,6 +58,7 @@ open class KenteViewController: UIViewController {
         view.addSubview(root)
         renderer = UIKitRenderer(host: root, controller: self)
         renderer.send = { [weak self] call in self?.call(call()) }
+        KenteBridge.send = { [weak self] call in self?.call(call()) }
         let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
         edge.edges = .left
         view.addGestureRecognizer(edge)

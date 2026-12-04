@@ -789,6 +789,8 @@ pub mod json {
                 format!("{{{}}}", items.join(","))
             }
             Value::Date(t) => quote(&iso(*t)),
+            // Seconds: what native code and most APIs take.
+            Value::Duration(s) => float(*s),
             v => quote(&v.to_string()),
         }
     }
@@ -877,6 +879,9 @@ pub mod json {
                 }
             },
             (Shape::Date, v) => return wrong("a date", &v),
+            (Shape::Duration, Value::Int(n)) => Value::Duration(n as f64),
+            (Shape::Duration, Value::Float(x)) => Value::Duration(x),
+            (Shape::Duration, v) => return wrong("a number of seconds", &v),
             (Shape::Money, Value::Map(m)) => {
                 let amount = match field(&m, "amount") {
                     Some(Value::Int(n)) => *n as f64,

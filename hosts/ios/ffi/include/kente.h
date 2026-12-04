@@ -21,6 +21,18 @@ typedef char *(*KenteFetchFn)(const char *method, const char *url, const char *b
 
 void kente_set_measure(KenteMeasureFn f);
 void kente_set_fetch(KenteFetchFn f);
+
+/// Native code (ADR-017): runs `module.name` with `args` (JSON) on the main
+/// thread. Returns a malloc'ed string: "=" + the reply as JSON, or "~" to
+/// answer later with kente_native_reply; NULL when there's no such function.
+typedef char *(*KenteNativeFn)(uint64_t id, const char *module, const char *name,
+                               const char *args);
+void kente_set_native(KenteNativeFn f);
+/// The answer to call `id`. Post it to the main queue; never call it from
+/// inside the KenteNativeFn.
+KenteBytes kente_native_reply(uint64_t id, const char *reply);
+/// A native view's event (one of its fn parameters), args a JSON list.
+KenteBytes kente_native_event(uint32_t node, const char *event, const char *args);
 void kente_set_files_dir(const char *path);
 void kente_set_utc_offset(int64_t seconds);
 void kente_set_rewrites(const char *lines);
