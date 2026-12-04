@@ -340,6 +340,38 @@ impl Session {
                 let m = self.mocks_json.clone();
                 reply(&mut stream, "200 OK", "application/json", &m);
             }
+            // A game's images and sounds: "name size" per line, then each.
+            ("GET", "/assets") => {
+                let list: String = self
+                    .assets()
+                    .iter()
+                    .map(|(name, size)| format!("{name} {size}\n"))
+                    .collect();
+                reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &list);
+            }
+            ("GET", p) if p.starts_with("/asset/") => {
+                let name = &p["/asset/".len()..];
+                let known = self.assets().iter().any(|(n, _)| n == name);
+                match self.asset_dir().join(name) {
+                    f if known => match std::fs::read(&f) {
+                        Ok(bytes) => {
+                            let head = format!(
+                                "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                                bytes.len()
+                            );
+                            let _ = stream.write_all(head.as_bytes());
+                            let _ = stream.write_all(&bytes);
+                        }
+                        Err(e) => reply(
+                            &mut stream,
+                            "500 Internal Server Error",
+                            "text/plain",
+                            &e.to_string(),
+                        ),
+                    },
+                    _ => reply(&mut stream, "404 Not Found", "text/plain", "no such asset"),
+                }
+            }
             ("GET", "/source") => match std::fs::read_to_string(&self.path) {
                 Ok(src) => reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &src),
                 Err(e) => reply(
@@ -529,6 +561,35 @@ impl Session {
                 self.h.dump()
             ))
         }
+    }
+}
+
+impl Session {
+    fn asset_dir(&self) -> PathBuf {
+        self.path
+            .parent()
+            .unwrap_or(std::path::Path::new("."))
+            .join("assets")
+    }
+
+    /// The files in the app's `assets` folder (not in subfolders), by name.
+    fn assets(&self) -> Vec<(String, u64)> {
+        let mut out: Vec<(String, u64)> = std::fs::read_dir(self.asset_dir())
+            .map(|d| {
+                d.flatten()
+                    .filter_map(|e| {
+                        let m = e.metadata().ok()?;
+                        let name = e.file_name().into_string().ok()?;
+                        (m.is_file()
+                            && !name.starts_with('.')
+                            && !name.contains(char::is_whitespace))
+                        .then_some((name, m.len()))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        out.sort();
+        out
     }
 }
 

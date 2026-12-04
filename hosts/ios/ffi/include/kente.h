@@ -52,6 +52,19 @@ char *kente_drive_reply(void);
 KenteBytes kente_relaunch(void);
 /* A person chose tab `index` of the `Tabs` node `tabs` (the driver sees only that tab). */
 void kente_tab_shown(uint32_t tabs, uint32_t index);
+
+/* Games. A `Canvas` node's `game` prop names the game; its view's layer is a CAMetalLayer. */
+void kente_set_assets_dir(const char *path);
+bool kente_canvas_attach(uint32_t game, void *metal_layer, float width_px, float height_px, float scale);
+void kente_canvas_resize(uint32_t game, float width_px, float height_px, float scale);
+/* Every display refresh: run the game on by dt seconds and draw it; ops when the rest of the app changed. */
+KenteBytes kente_canvas_frame(uint32_t game, double dt);
+/* phase: 0 down, 1 moved, 2 up; x, y in points within the canvas view. */
+void kente_canvas_touch(uint32_t game, int32_t phase, uint64_t id, float x, float y);
+void kente_canvas_detach(uint32_t game);
+/* Gravity's x and y, -1 to 1. */
+void kente_set_tilt(double x, double y);
+
 void kente_free_string(char *s);
 
 #endif

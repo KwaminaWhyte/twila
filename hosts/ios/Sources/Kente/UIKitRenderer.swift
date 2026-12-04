@@ -351,6 +351,12 @@ final class UIKitRenderer {
             node.scroll = scroll
         case "List":
             node = Node(id, kind, KenteList(list: id, renderer: self), nil)
+        case "Canvas":
+            // The game's view goes in once its `game` prop is known.
+            let box = KenteBox()
+            box.clipsToBounds = true
+            box.backgroundColor = .black
+            node = Node(id, kind, box, nil)
         case "Cell":
             let box = KenteBox()
             box.addGestureRecognizer(TapRecognizer { [weak self] in self?.send { KenteNative.tap(id) } })
@@ -395,6 +401,14 @@ final class UIKitRenderer {
             break
         }
         switch n.kind {
+        case "Canvas":
+            if name == "game", let g = value as? Double, v.subviews.isEmpty {
+                let c = KenteCanvasView(game: UInt32(g))
+                c.frame = v.bounds
+                c.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                c.send = { [weak self] call in self?.send(call) }
+                v.addSubview(c)
+            }
         case "Text", "Crash":
             let t = v as! UILabel
             switch name {

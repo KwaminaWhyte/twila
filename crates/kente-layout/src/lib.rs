@@ -704,6 +704,16 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         // Sized like a button; its items show in a native popup.
         "Menu" => s.padding = pad(16.0, 10.0),
         "Spacer" => s.flex_grow = 1.0,
+        // A game: a whole screen's fills it; one inside other views is as
+        // wide as it's given and keeps the game's shape.
+        "Canvas" => {
+            if props.get("fill") == Some(&Prop::Bool(true)) {
+                s.flex_grow = 1.0;
+            } else if let (Some(w), Some(h)) = (num(props, "gameWidth"), num(props, "gameHeight")) {
+                s.aspect_ratio = Some((w / h.max(1.0)) as f32);
+                s.align_self = Some(AlignSelf::STRETCH);
+            }
+        }
         // Takes the space it's given; its content can be taller and scrolls.
         "Scroll" => {
             s.flex_grow = 1.0;

@@ -55,8 +55,10 @@ impl Runtime {
         let g = &self.games[&inst];
         let mut n = RNode::new("Canvas", key);
         n.props.insert("game".into(), Prop::Num(inst.0 as f64));
-        n.props.insert("width".into(), Prop::Num(g.width as f64));
-        n.props.insert("height".into(), Prop::Num(g.height as f64));
+        n.props
+            .insert("gameWidth".into(), Prop::Num(g.width as f64));
+        n.props
+            .insert("gameHeight".into(), Prop::Num(g.height as f64));
         let fit = match g.fit {
             Fit::Contain => "contain",
             Fit::Cover => "cover",

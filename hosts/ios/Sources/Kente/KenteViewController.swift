@@ -35,6 +35,8 @@ open class KenteViewController: UIViewController {
     open func mocks() -> String { "[]" }
     /// API origins sent elsewhere, "from to" per line (dev builds).
     open func rewrites() -> String { "" }
+    /// Where a game's images and sounds are: the app's `assets` folder.
+    open func assetsDir() -> String? { Bundle.main.path(forResource: "assets", ofType: nil) }
     /// First frame applied; `ms` spent in the runtime and renderer.
     open func onStarted(ms: Double) {}
 
@@ -45,6 +47,7 @@ open class KenteViewController: UIViewController {
         let files = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
         KenteNative.setFilesDir(files.path)
+        if let assets = assetsDir() { KenteNative.setAssetsDir(assets) }
         KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
         dark = traitCollection.userInterfaceStyle == .dark
         _ = KenteNative.setDark(dark)

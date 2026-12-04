@@ -7,6 +7,9 @@
 
 #![allow(unsafe_code)]
 
+#[cfg(feature = "game")]
+mod game;
+
 use std::cell::RefCell;
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -48,6 +51,8 @@ thread_local! {
 }
 
 static MEASURE: OnceLock<MeasureFn> = OnceLock::new();
+/// Where a game's images and sounds are (`kente_set_assets_dir`).
+static ASSETS: OnceLock<std::path::PathBuf> = OnceLock::new();
 static FETCH: OnceLock<FetchFn> = OnceLock::new();
 static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -192,6 +197,9 @@ fn prepare(app: &mut App) {
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
     // Before launch: the first screen's requests are redirected too.
     app.rt.rewrites = REWRITES.with_borrow(|r| r.clone());
+    if let Some(dir) = ASSETS.get() {
+        app.rt.assets = Some(std::rc::Rc::new(kente_runtime::canvas::Folder(dir.clone())));
+    }
 }
 
 // ------------------------------------------------------------ entry points
@@ -522,6 +530,81 @@ pub extern "C" fn kente_drive_reply() -> *mut c_char {
     owned(Some(
         "err\nrelease builds can't be driven: use `kente dev`".into(),
     ))
+}
+
+// ------------------------------------------------------------------ games
+
+/// The folder with the app's images and sounds; before `kente_start`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_assets_dir(path: *const c_char) {
+    let _ = ASSETS.set(std::path::PathBuf::from(text(path)));
+}
+
+/// Draw game `game` (a `Canvas` node's `game`) into the `CAMetalLayer`
+/// `layer`: `width` x `height` pixels, `scale` pixels a point.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_canvas_attach(
+    game: u32,
+    layer: *mut c_void,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> bool {
+    #[cfg(feature = "game")]
+    return game::attach(game, layer, width, height, scale);
+    #[cfg(not(feature = "game"))]
+    {
+        let _ = (game, layer, width, height, scale);
+        false
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_canvas_resize(game: u32, width: f32, height: f32, scale: f32) {
+    #[cfg(feature = "game")]
+    game::resize(game, width, height, scale);
+    #[cfg(not(feature = "game"))]
+    let _ = (game, width, height, scale);
+}
+
+/// Every display refresh: run the game on by `dt` seconds and draw it.
+/// Ops when the game changed the rest of the app.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_canvas_frame(game: u32, dt: f64) -> KenteBytes {
+    #[cfg(feature = "game")]
+    return game::frame_of(game, dt);
+    #[cfg(not(feature = "game"))]
+    {
+        let _ = (game, dt);
+        NONE
+    }
+}
+
+/// A finger in the canvas view, in points: phase 0 down, 1 moved, 2 up.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_canvas_touch(game: u32, phase: i32, id: u64, x: f32, y: f32) {
+    #[cfg(feature = "game")]
+    game::touch(game, phase, id, x, y);
+    #[cfg(not(feature = "game"))]
+    let _ = (game, phase, id, x, y);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_canvas_detach(game: u32) {
+    #[cfg(feature = "game")]
+    game::detach(game);
+    #[cfg(not(feature = "game"))]
+    let _ = game;
+}
+
+/// Where the phone leans: x and y of gravity, -1 to 1.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_tilt(x: f64, y: f64) {
+    APP.with_borrow_mut(|a| {
+        if let Some(a) = a.as_mut() {
+            a.rt.set_tilt(x, y);
+        }
+    });
 }
 
 /// Free a string this library gave the host.

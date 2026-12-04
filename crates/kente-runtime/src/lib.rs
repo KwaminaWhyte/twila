@@ -985,6 +985,11 @@ impl Runtime {
     }
 
     /// The mount ops since the last call.
+    /// Ops or crash reports wait for the host.
+    pub fn has_ops(&self) -> bool {
+        !self.ops.is_empty() || !self.crash_reports.is_empty()
+    }
+
     pub fn take_ops(&mut self) -> Vec<Op> {
         std::mem::take(&mut self.ops)
     }
@@ -1328,7 +1333,9 @@ impl Runtime {
     fn render_instance(&mut self, inst: InstanceId, into: &mut RNode) {
         let ui = self.instances[&inst].ui;
         if self.vm.module.program.ui(ui).kind == UiKind::Game {
-            let n = self.game_node(inst, "canvas".into());
+            // A whole screen: the canvas fills it.
+            let mut n = self.game_node(inst, "canvas".into());
+            n.props.insert("fill".into(), Prop::Bool(true));
             into.children.push(n);
             return;
         }

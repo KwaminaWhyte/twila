@@ -61,6 +61,9 @@ enum KenteNative {
     static func driveReply() -> String { string(kente_drive_reply()) ?? "err\nno answer" }
     static func relaunch() -> Ops? { ops(kente_relaunch()) }
     static func tabShown(_ tabs: Int, _ index: Int) { kente_tab_shown(UInt32(tabs), UInt32(index)) }
+    static func setAssetsDir(_ path: String) { kente_set_assets_dir(path) }
+    /// A game's frame: ops only when it changed the rest of the app.
+    static func canvasFrame(_ game: UInt32, _ dt: Double) -> Ops? { ops(kente_canvas_frame(game, dt)) }
 }
 
 /// Text measured as `UILabel` draws it (TextKit), in points.

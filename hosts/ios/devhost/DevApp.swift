@@ -22,6 +22,26 @@ final class DevViewController: KenteViewController {
     }
 
     override func mocks() -> String { mockJson ?? "[]" }
+
+    /// The dev server's `assets` folder, copied here as the code comes.
+    private let assets = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("kente-assets")
+    override func assetsDir() -> String? { assets.path }
+
+    /// Fetch the assets that changed ("name size" per line from `/assets`).
+    private func syncAssets() {
+        guard let list = get("/assets") else { return }
+        try? FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+        for line in list.split(separator: "\n") {
+            let parts = line.split(separator: " ")
+            guard parts.count == 2, let size = Int(parts[1]) else { continue }
+            let name = String(parts[0])
+            let file = assets.appendingPathComponent(name)
+            let have = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? -1
+            if have == size { continue }
+            if let data = getData("/asset/\(name)") { try? data.write(to: file, options: .atomic) }
+        }
+    }
     override func rewrites() -> String { rewriteLines ?? "" }
 
     override func source() -> String? {
@@ -35,7 +55,7 @@ final class DevViewController: KenteViewController {
             // Just launched, the phone's network may not be up yet: retry.
             repeat {
                 got = (get("/version"), get("/source"), get("/mocks"), get("/rewrites"))
-                if got.1 != nil && got.2 != nil { break }
+                if got.1 != nil && got.2 != nil { syncAssets(); break }
                 Thread.sleep(forTimeInterval: 0.2)
             } while given != nil && Date() < deadline
             done.signal()
@@ -68,6 +88,7 @@ final class DevViewController: KenteViewController {
             let v = String(reply.prefix { $0 != "\n" })
             let src = String(reply.drop { $0 != "\n" }.dropFirst())
             version = v
+            syncAssets()
             DispatchQueue.main.async {
                 let t = CACurrentMediaTime()
                 self.reload(src)
@@ -135,6 +156,18 @@ final class DevViewController: KenteViewController {
         req.httpMethod = "POST"
         req.httpBody = Data(body.utf8)
         _ = request(req)
+    }
+
+    private func getData(_ path: String) -> Data? {
+        guard let url = URL(string: server + path) else { return nil }
+        var out: Data?
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 10)) { data, response, _ in
+            if (response as? HTTPURLResponse)?.statusCode == 200 { out = data }
+            done.signal()
+        }.resume()
+        done.wait()
+        return out
     }
 
     /// The body of a 200 answer, or nil.

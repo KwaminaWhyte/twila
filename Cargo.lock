@@ -704,6 +704,7 @@ dependencies = [
 name = "kente-ios"
 version = "0.0.0"
 dependencies = [
+ "kente-canvas",
  "kente-host",
  "kente-layout",
  "kente-runtime",
