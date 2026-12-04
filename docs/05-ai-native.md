@@ -55,7 +55,7 @@ A running Kente app (headless, emulator, simulator or real phone) can be control
 | `logs` | runtime logs and errors since the last call |
 | `reload` | hot reload after code changes |
 
-The same API powers `kente test` UI tests. A test an agent writes is a test a human can run in CI.
+The same API powers `kente test` UI tests. A test an agent writes is a test a human can run in CI. On a phone (`kente test --ios`, `--android`), `tap`, `enter`, `swipe` and `refresh` wait up to 3 s for their target, because the phone draws a frame or more after the app changes; headless runs act at once.
 
 ```kn
 test "paying shows a receipt" {

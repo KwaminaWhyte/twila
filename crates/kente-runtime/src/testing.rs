@@ -244,19 +244,19 @@ fn on_device(
         with_tree(msg, &tree)
     };
     match name {
-        "tap" => match d.drive(&["tap", &text(1)]) {
+        "tap" => match act(d, &["tap", &text(1)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
-        "enter" => match d.drive(&["type", &text(2), &text(1)]) {
+        "enter" => match act(d, &["type", &text(2), &text(1)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
-        "refresh" => match d.drive(&["refresh"]) {
+        "refresh" => match act(d, &["refresh"]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
-        "swipe" => match d.drive(&["swipe", &text(1), &text(2)]) {
+        "swipe" => match act(d, &["swipe", &text(1), &text(2)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
@@ -273,6 +273,27 @@ fn on_device(
             }
         }
         _ => Err(Crash::new(format!("a TestApp has no `{name}`"))),
+    }
+}
+
+/// How long an action on a phone waits for what it acts on.
+pub const ACT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// An action on a phone (tap, type, swipe, refresh), tried again until
+/// [`ACT_WAIT`] passes: a phone draws the screen a frame or more after the
+/// runtime changes it (a list binds its rows as they show), so the target
+/// may not be there yet. A miss changes nothing, so trying again is safe;
+/// a crash fails at once.
+fn act(d: &mut dyn Device, args: &[&str]) -> Result<String, String> {
+    let until = Instant::now() + ACT_WAIT;
+    loop {
+        match d.drive(args) {
+            Ok(r) => return Ok(r),
+            Err(e) if e.starts_with("the app crashed") || Instant::now() >= until => {
+                return Err(e);
+            }
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(50)),
+        }
     }
 }
 

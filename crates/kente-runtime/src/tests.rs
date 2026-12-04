@@ -974,3 +974,49 @@ fn search_and_segments_are_bindings() {
     h.set("Period", Prop::Str("Year".into())).unwrap();
     assert!(h.sees("Showing Year"), "{}", h.dump());
 }
+
+/// On a phone, a tap waits for its target: the screen there lags the
+/// runtime by a frame or more. A crash isn't retried.
+#[test]
+fn a_phone_action_waits_for_its_target() {
+    struct Late {
+        misses: usize,
+        taps: usize,
+    }
+    impl crate::testing::Device for Late {
+        fn drive(&mut self, args: &[&str]) -> Result<String, String> {
+            match args {
+                ["tap", _] => {
+                    self.taps += 1;
+                    if self.misses > 0 {
+                        self.misses -= 1;
+                        Err("nothing shows \"Tap me\"".into())
+                    } else {
+                        Ok("tapped".into())
+                    }
+                }
+                _ => Ok(String::new()),
+            }
+        }
+    }
+    let m = std::rc::Rc::new(module("counter.kn"));
+    let mut d = Late { misses: 3, taps: 0 };
+    let r = crate::testing::run_tests_on(m.clone(), &mut d, None);
+    assert!(r[0].failure.is_none(), "{:?}", r[0].failure);
+    assert_eq!(d.taps, 3 + 3, "three misses, then each tap once");
+
+    struct Crashed(usize);
+    impl crate::testing::Device for Crashed {
+        fn drive(&mut self, args: &[&str]) -> Result<String, String> {
+            if args[0] == "tap" {
+                self.0 += 1;
+                return Err("the app crashed: boom".into());
+            }
+            Ok(String::new())
+        }
+    }
+    let mut d = Crashed(0);
+    let r = crate::testing::run_tests_on(m, &mut d, None);
+    assert!(r[0].failure.is_some());
+    assert_eq!(d.0, 1, "a crash isn't tried again");
+}
