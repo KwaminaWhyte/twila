@@ -1,0 +1,15 @@
+error[E0204]: `count` is a number, but this adds text to it
+
+   ┌─ counter.kn:7:16
+   │
+ 3 │   state count = 0
+   │         ───── `count` is an Int (declared here)
+   ·
+ 7 │       count += "1"
+   │                ─── this is a String
+   │
+help: remove the quotes to add the number 1
+   │
+ 7 │       count += 1
+   │
+   = more: kente explain E0204

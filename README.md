@@ -45,6 +45,7 @@ Kente is **done end-to-end** when a developer (or an AI agent) can:
 | 8 | [docs/08-decisions.md](docs/08-decisions.md) | Architecture decision records (ADRs) |
 | 9 | [docs/09-risks.md](docs/09-risks.md) | Risks, mitigations, go/no-go checkpoints |
 | — | [examples/](examples/) | Target programs the language must compile exactly as written |
+| — | [site/README.md](site/README.md) | Website and docs: local development, content, configuration and deployment |
 | — | [AGENTS.md](AGENTS.md) | Rules for any AI agent working in this repo |
 
 ## Current status
@@ -52,6 +53,20 @@ Kente is **done end-to-end** when a developer (or an AI agent) can:
 - **Phase:** 4 (Real apps on Android). Phases 1 to 3 are done: apps run natively on Android (`kente dev --android` with hot reload, `kente build android` for release APKs and AABs), in the browser (`kente dev --web`) and headless (`kente run --headless`, `kente drive`, `kente test`). Phase 4 has its features in, its benchmark app (`bench/chat.kn`) and two of its three exit checks passed on a Galaxy S24; the Pixel 8a run and the offline sync demo are left. Non-engineering Phase 0 tasks are still open. See [docs/07-roadmap.md](docs/07-roadmap.md)
 - **Started:** 3 Dec 2026
 - **Next milestone:** Phase 5, iOS (see the roadmap)
+
+## Website and documentation
+
+The landing page and documentation live in [`site/`](site/README.md), an independent VitePress project. To run them locally with Node.js 22.12 or newer:
+
+```sh
+cd site
+npm install
+npm run dev
+```
+
+Run `npm run check` in `site/` to type-check and build. The static output is `site/.vitepress/dist`; deployment instructions are in the [site README](site/README.md).
+
+The site is not published and there is no public compiler release yet. Its reference pages deliberately mark missing material in [site/TODOS.md](site/TODOS.md). The generated `llms.txt` links to Markdown exports of those pages; the complete release-versioned language reference remains a Phase 7 task. The public domain, licence and installer are still unset or placeholders in `site/site.config.json`.
 
 ## North-star numbers
 

@@ -1,0 +1,57 @@
+{
+  "name": "kn",
+  "scopeName": "source.kn",
+  "aliases": [],
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.kn",
+      "match": "//.*$"
+    },
+    {
+      "name": "string.quoted.double.kn",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.kn",
+          "match": "\\\\."
+        },
+        {
+          "name": "meta.interpolation.kn",
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.kn",
+      "match": "\\b(app|screen|component|game|test|type|enum|entity|interface|theme|fn|let|var|state|stored|derived|view|on|use|pub|extern|if|else|match|for|in|while|break|continue|return|try|catch|async|await|background|go|replace|back|fail|true|false|none|it|self)\\b"
+    },
+    {
+      "name": "variable.other.kn",
+      "match": "\\$[a-zA-Z_]\\w*"
+    },
+    {
+      "name": "constant.other.enum.kn",
+      "match": "(?<![\\w.])\\.[a-zA-Z_]\\w*"
+    },
+    {
+      "name": "entity.name.type.kn",
+      "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+    },
+    {
+      "name": "constant.numeric.kn",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    {
+      "name": "keyword.operator.kn",
+      "match": "[!?:=+*/<>-]+"
+    }
+  ],
+  "repository": {}
+}

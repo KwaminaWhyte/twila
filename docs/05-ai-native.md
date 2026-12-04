@@ -21,9 +21,13 @@ Everything here also helps humans. A language that's easy for a model to get rig
 
 ## 2. A spec that fits in context
 
+The complete reference below is planned for Phase 7:
+
 - `kente docs --llm` prints the **complete reference**: syntax, every view, stdlib signatures, idioms and common mistakes. **Budget: ≤ 25,000 tokens.**
 - Published as `llms.txt` on the website, versioned with each release
 - Includes a "common mistakes" section built from the eval suite's real agent failures
+
+**Available in the website source today:** the independent [VitePress site](../site/README.md) generates `site/public/llms.txt` and a Markdown export of every docs page during `npm run dev` or `npm run build`. That file is a documentation index, not the complete language specification. Incomplete reference material is tracked in [site/TODOS.md](../site/TODOS.md). The site is not deployed, and `kente docs --llm`, the token-budget check and release versioning remain open.
 
 ## 3. Machine-readable everything
 

@@ -180,6 +180,8 @@
 - LSP errors appear < 100 ms after a keystroke on a 10k-line project
 - Agent evals: ≥ 85 % first-try compile (target 90 % by alpha)
 
+**Website groundwork:** `site/` already generates an `llms.txt` index and Markdown exports of the website docs. This does not complete the CLI reference, its token budget or release versioning. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).
+
 ## Phase 8: Benchmark and optimize (weeks 35–38)
 
 - [ ] `kente bench` automation on real devices
@@ -193,7 +195,8 @@
 
 ## Phase 9: Alpha release (weeks 39–42)
 
-- [ ] Docs site: tour, guides, reference, error index
+- [x] Build the website and docs site: landing page, tour, guides, reference pages and error index ([setup](../site/README.md))
+- [ ] Fill the remaining reference content in [site/TODOS.md](../site/TODOS.md), confirm the public domain and licence, and publish the docs for the alpha
 - [ ] Templates: `app`, `tabs`, `game`, `offline-first`
 - [ ] Install script (`curl … | sh`) and Homebrew formula
 - [ ] 3 showcase apps on the Play Store (one offline-first app for the Ghanaian market, one game, one MoMo-style checkout flow)

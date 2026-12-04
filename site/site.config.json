@@ -1,0 +1,10 @@
+{
+  "name": "Kente",
+  "tagline": "One language for native mobile apps and games.",
+  "githubUrl": "https://github.com/KwaminaWhyte/kente",
+  "branch": "main",
+  "installCommand": null,
+  "siteUrl": "https://kente.example",
+  "updated": "2026-12-04",
+  "license": "Licence to be confirmed"
+}

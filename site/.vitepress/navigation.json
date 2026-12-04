@@ -1,0 +1,407 @@
+[
+  {
+    "title": "Start here",
+    "items": [
+      {
+        "slug": "introduction",
+        "title": "Introduction",
+        "description": "Meet a language for native apps and games.",
+        "body": "%PRODUCT% compiles ahead of time to native machine code. Its UI becomes real platform views: TextView and RecyclerView on Android, UILabel and UIButton on iPhone.\n\n## Who it is for\n\nDevelopers shipping in Ghana, Nigeria and Kenya, where phones are cheap, RAM is tight and data is expensive. It is also built for beginners, AI agents and indie game makers.\n\n## A small first app\n\nFiles use the `.kn` extension. The command line tool is `kente`.",
+        "section": "",
+        "sample": "counter",
+        "coming": false
+      },
+      {
+        "slug": "quick-start",
+        "title": "Quick start",
+        "description": "Start with the tools available today.",
+        "body": "There is no public release yet. The install script, Homebrew and `kente new` are coming later.\n\n## Installation\n\n<InstallCommand />\n\n<!-- TODO: Add installation steps when the alpha is available. -->\n\n## With a local compiler\n\nIf you already have a local compiler, save the supplied example as `counter.kn`.\n\n```sh\nkente doctor\nkente check counter.kn\nkente dev --web counter.kn\n```\n\n## On Android\n\nDev mode runs on a phone or emulator and supports hot reload.\n\n```sh\nkente dev --android counter.kn\n```\n\n<!-- TODO: Document source build and Android setup prerequisites. -->",
+        "section": "",
+        "sample": "counter",
+        "coming": false
+      },
+      {
+        "slug": "key-ideas",
+        "title": "Key ideas",
+        "description": "Native views, explicit state and helpful errors.",
+        "body": "## Truly native\n\nReal platform views, native machine code and platform conventions.\n\n## State drives the screen\n\n`state` holds changing values. `derived` values update on their own. Reactivity is worked out at compile time, so a change updates only views that read it.\n\n## Reliable by default\n\nNo null, no data races, no unhandled errors and no updates to dead screens.\n\n## Errors that teach\n\nEvery error explains what happened, why, and how to fix it.",
+        "section": "",
+        "sample": "",
+        "coming": false
+      }
+    ]
+  },
+  {
+    "title": "The language",
+    "items": [
+      {
+        "slug": "basics",
+        "title": "Basics",
+        "description": "Files, values and the shape of an app.",
+        "body": "Files use `.kn`. The example below introduces `app`, `state` and `view`.",
+        "section": "1",
+        "sample": "counter",
+        "coming": false
+      },
+      {
+        "slug": "types",
+        "title": "Types",
+        "description": "Declare the data your app works with.",
+        "body": "The supplied checkout example declares Product, PayRequest and Receipt types.",
+        "section": "2",
+        "sample": "checkout",
+        "coming": false
+      },
+      {
+        "slug": "enums",
+        "title": "Enums",
+        "description": "Represent a choice, including its data.",
+        "body": "Enums can carry data. The checkout example uses PayStatus to represent idle, paying, paid and failed states.",
+        "section": "3",
+        "sample": "checkout",
+        "coming": false
+      },
+      {
+        "slug": "optionals",
+        "title": "Optionals",
+        "description": "Represent missing values without null.",
+        "body": "There is no null. Use `?` optionals and `none` for missing values.",
+        "section": "4",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "match",
+        "title": "Match",
+        "description": "Handle every case of an enum.",
+        "body": "A `match` over an enum is exhaustive. In the checkout example, each payment state has its own UI.",
+        "section": "5",
+        "sample": "checkout",
+        "coming": false
+      },
+      {
+        "slug": "functions",
+        "title": "Functions",
+        "description": "Give reusable work a name.",
+        "body": "The supplied examples use `fn` to declare functions. The checkout example includes an async payment function with a typed error.",
+        "section": "6",
+        "sample": "checkout",
+        "coming": false
+      },
+      {
+        "slug": "errors",
+        "title": "Errors",
+        "description": "Make failures visible in the type.",
+        "body": "Typed errors use `!`. The compiler makes you handle failures with `try` and `catch`.\n\n## A payment can fail\n\nIn the checkout sample, `! HttpError` declares the failure, and `catch` updates the screen when payment fails.\n\n## Compiler diagnostics\n\nUse `kente explain E0204` for an explanation. See the [error index](/docs/error-index).",
+        "section": "7",
+        "sample": "checkout",
+        "coming": false
+      },
+      {
+        "slug": "async",
+        "title": "Async and threads",
+        "description": "Tasks follow the life of their screen.",
+        "body": "Use `async` and `await` for asynchronous work. Tasks are tied to their screen. `background { }` is the only way onto another thread, so data races are impossible.",
+        "section": "8",
+        "sample": "checkout",
+        "coming": false
+      },
+      {
+        "slug": "interfaces",
+        "title": "Interfaces and generics",
+        "description": "Reference space for reusable contracts.",
+        "body": "This page is reserved for the language specification.",
+        "section": "9",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "entities",
+        "title": "Entities",
+        "description": "Reference space for entity semantics.",
+        "body": "This page is reserved for the language specification.",
+        "section": "10",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "modules",
+        "title": "Modules",
+        "description": "Bring library features into a file.",
+        "body": "The checkout sample imports `http` and `money` with `use`. Native modules are [coming later](/docs/native-modules).",
+        "section": "11",
+        "sample": "checkout",
+        "coming": false
+      }
+    ]
+  },
+  {
+    "title": "Building UI",
+    "items": [
+      {
+        "slug": "views",
+        "title": "Views and layout",
+        "description": "Compose screens from native views.",
+        "body": "UI becomes real platform views. The counter uses Column, Text and Button.",
+        "section": "12",
+        "sample": "counter",
+        "coming": false
+      },
+      {
+        "slug": "built-in-views",
+        "title": "Built-in views",
+        "description": "The building blocks in the supplied examples.",
+        "body": "The examples below use Screen, Row, Column, Text, Button, TextField, List, Checkbox, Spacer, Divider, Spinner, Icon and Banner. Native lists never show blank rows while scrolling.",
+        "section": "12",
+        "sample": "todos",
+        "coming": false
+      },
+      {
+        "slug": "bindings",
+        "title": "Bindings",
+        "description": "Connect controls to changing values.",
+        "body": "The to-do sample binds its TextField to `$draft` and its Checkbox to `$todo.done`.",
+        "section": "12",
+        "sample": "todos",
+        "coming": false
+      },
+      {
+        "slug": "lists",
+        "title": "Lists",
+        "description": "Native lists for real app data.",
+        "body": "Lists use native platform views. The to-do example includes a native recycled list with bindings and swipe to delete.",
+        "section": "12",
+        "sample": "todos",
+        "coming": false
+      },
+      {
+        "slug": "navigation",
+        "title": "Navigation and screens",
+        "description": "Structure an app into screens.",
+        "body": "The checkout is a `screen`. Its Done button uses `back`. Tasks are tied to their screen.",
+        "section": "12",
+        "sample": "checkout",
+        "coming": false
+      },
+      {
+        "slug": "theming",
+        "title": "Theming and dark mode",
+        "description": "Platform screens with built-in theming.",
+        "body": "Theming and dark mode are built in.",
+        "section": "12",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "reactivity",
+        "title": "Reactivity",
+        "description": "Update the views that read a value.",
+        "body": "Reactivity is worked out at compile time. A change updates only the views that read it. `derived` values update on their own.",
+        "section": "12",
+        "sample": "todos",
+        "coming": false
+      }
+    ]
+  },
+  {
+    "title": "Data and network",
+    "items": [
+      {
+        "slug": "state",
+        "title": "State and stored state",
+        "description": "Keep values in memory or on the device.",
+        "body": "`state` holds changing values. `stored state` is saved on the device, survives a crash or kill mid-write, and is restored on launch. `derived` values update on their own.",
+        "section": "12",
+        "sample": "todos",
+        "coming": false
+      },
+      {
+        "slug": "http-json",
+        "title": "HTTP and JSON",
+        "description": "Network requests with typed failures and data.",
+        "body": "`http` includes timeouts, retries and offline detection. `json` supports typed decoding. The checkout example posts a request and decodes a Receipt.",
+        "section": "7",
+        "sample": "checkout",
+        "coming": false
+      },
+      {
+        "slug": "storage-files",
+        "title": "Storage and files",
+        "description": "SQLite storage and file access.",
+        "body": "The standard library includes SQLite `storage` and `files`.",
+        "section": "",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "time-money",
+        "title": "Time and money",
+        "description": "Standard library support for dates and amounts.",
+        "body": "The standard library includes `time` and `money`. The checkout uses Money and formats prices. The to-do sample uses Date.now().",
+        "section": "",
+        "sample": "checkout",
+        "coming": false
+      }
+    ]
+  },
+  {
+    "title": "Testing and tools",
+    "items": [
+      {
+        "slug": "tests",
+        "title": "Tests",
+        "description": "Drive an app like a user.",
+        "body": "Built-in `test` blocks drive the app with `tap`, `enter` and `waitFor`. Run them with `kente test`.\n\n## The supplied test\n\nThe to-do sample includes a test for adding and finishing a task.",
+        "section": "",
+        "sample": "todos",
+        "coming": false
+      },
+      {
+        "slug": "cli",
+        "title": "The kente CLI",
+        "description": "Commands available in development today.",
+        "body": "## Check, format and test\n\n```sh\nkente check\nkente check --json\nkente fmt\nkente test\nkente explain E0204\nkente doctor\n```\n\n## Run and build\n\n```sh\nkente dev --web app.kn\nkente dev --android app.kn\nkente run --headless\nkente drive\nkente build android app.kn\nkente build android app.kn --aab\nkente mock-server mocks.json\nkente crashes\n```\n\n## Coming later\n\n`kente build ios`, `kente mcp`, `kente new`, `kente bench`, an install script and Homebrew.\n\n<!-- TODO: Add complete command arguments from docs/04-errors-and-dx.md. -->",
+        "section": "",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "dev-mode",
+        "title": "Dev mode and hot reload",
+        "description": "Keep state while you edit.",
+        "body": "## Browser preview\n\n```sh\nkente dev --web app.kn\n```\n\nEdits appear on save and state is kept.\n\n## Android\n\n```sh\nkente dev --android app.kn\n```\n\nRun on a phone or emulator with hot reload.",
+        "section": "",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "drive",
+        "title": "Driving an app",
+        "description": "Let an agent see and use the running app.",
+        "body": "`kente drive` drives a running app like a user. Headless execution is available with `kente run --headless`.\n\n<!-- TODO: Document driver commands and session setup from docs/05-ai-native.md. -->",
+        "section": "",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "crashes",
+        "title": "Crash reports",
+        "description": "Inspect release crash reports.",
+        "body": "Crash reports are available through `kente crashes`.\n\n<!-- TODO: Document crash report collection, locations and interpretation. -->",
+        "section": "",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "error-index",
+        "title": "Error index",
+        "description": "Find a diagnostic by its stable code.",
+        "body": "| Code | Title | Explanation |\n| --- | --- | --- |\n| E0204 | Adding text to a number | [Read E0204](/docs/e0204) |\n\n<!-- TODO: Add remaining diagnostics from docs/spec/errors.md. -->",
+        "section": "",
+        "sample": "",
+        "coming": false
+      }
+    ]
+  },
+  {
+    "title": "Shipping",
+    "items": [
+      {
+        "slug": "android",
+        "title": "Building for Android",
+        "description": "Build a release APK or Android App Bundle.",
+        "body": "Android release builds are available today.\n\n## Release build\n\n```sh\nkente build android app.kn\nkente build android app.kn --aab\n```\n\nThe build produces release APKs per ABI, with a size report.\n\n<!-- TODO: Document SDK setup, signing and store submission prerequisites. -->",
+        "section": "",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "ios",
+        "title": "Building for iOS",
+        "description": "Coming later: native iPhone builds.",
+        "body": "iOS builds and `kente build ios` are coming later. This page will grow when they are available.",
+        "section": "",
+        "sample": "",
+        "coming": true
+      }
+    ]
+  },
+  {
+    "title": "Coming later",
+    "items": [
+      {
+        "slug": "games",
+        "title": "Games",
+        "description": "Coming later: game scenes, canvas and audio.",
+        "body": "The `game` construct, canvas and audio are coming later.",
+        "section": "",
+        "sample": "",
+        "coming": true
+      },
+      {
+        "slug": "native-modules",
+        "title": "Native modules",
+        "description": "Coming later: the native escape hatch.",
+        "body": "Native modules through `extern module` are coming later.",
+        "section": "",
+        "sample": "",
+        "coming": true
+      },
+      {
+        "slug": "editor",
+        "title": "Editor support",
+        "description": "Coming later: a language server and VS Code.",
+        "body": "The language server and VS Code extension are coming later.",
+        "section": "",
+        "sample": "",
+        "coming": true
+      }
+    ]
+  },
+  {
+    "title": "For AI agents",
+    "items": [
+      {
+        "slug": "llms",
+        "title": "llms.txt",
+        "description": "An index of Markdown documentation for agents.",
+        "body": "## Read the documentation\n\n[Open llms.txt](/llms.txt) for links to every documentation page as Markdown. These pages include unfinished sections, marked with TODO comments.\n\n## A short language reference\n\nThe language is designed around a short specification that fits in a model context.\n\n<!-- TODO: Publish the complete language reference and release versioning policy. -->",
+        "section": "",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "agents",
+        "title": "Using Kente with an agent",
+        "description": "Check code, read errors and drive the app.",
+        "body": "## Check work\n\n`kente check --json` returns machine-readable errors.\n\n## See the running app\n\n`kente drive` lets an agent see and use the running app.\n\n## Read first\n\nUse [llms.txt](/llms.txt) to find the documentation. `kente mcp` is coming later.\n\n<!-- TODO: Add a verified end-to-end agent workflow. -->",
+        "section": "",
+        "sample": "",
+        "coming": false
+      }
+    ]
+  },
+  {
+    "title": "Community",
+    "items": [
+      {
+        "slug": "github",
+        "title": "GitHub",
+        "description": "Follow development and browse the source.",
+        "body": "The project is in early development. [Follow the source on GitHub](%GITHUB%). There is no public release yet.",
+        "section": "",
+        "sample": "",
+        "coming": false
+      },
+      {
+        "slug": "contributing",
+        "title": "Contributing",
+        "description": "Help build the language and its tools.",
+        "body": "Start by reading the repository documentation and AGENTS.md on [GitHub](%GITHUB%).\n\n<!-- TODO: Add contribution setup and review guidelines approved by the maintainer. -->",
+        "section": "",
+        "sample": "",
+        "coming": false
+      }
+    ]
+  }
+]

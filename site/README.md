@@ -1,0 +1,73 @@
+# Website and documentation
+
+The landing page and documentation are one VitePress site. The visual design uses a system sans, lighter heading weights, a centered hero, soft cloth-inspired accents and rounded documentation cards. This folder has its own npm package and does not participate in the compiler build.
+
+## Run locally
+
+Use Node.js 22.12 or newer.
+
+```sh
+cd site
+npm install
+npm run dev
+```
+
+Open the local URL printed by VitePress.
+
+```sh
+npm run check
+npm run preview
+```
+
+`check` runs Vue and TypeScript checks, prepares content and builds the site. The production output is `site/.vitepress/dist`.
+
+## Configuration
+
+Edit `site.config.json` for the name, tagline, GitHub URL, branch, install command, public URL, fallback content date and licence placeholder. Components read these values. Markdown uses `%PRODUCT%` and `%GITHUB%`, replaced at render time. Keep `installCommand` set to `null` until a real alpha installer exists.
+
+The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` to the real public origin before deployment. It drives canonical URLs, social metadata and the sitemap. The GitHub URL comes from this repository's remote. The edit-link branch assumes `main`.
+
+`updated` is the fallback date for files without Git history. Committed pages use their Git modification time. Update the fallback date when editing unpublished content.
+
+## Content
+
+- `docs/index.md`: landing page and VitePress snippet includes.
+- `docs/docs/`: documentation index and individual reference pages.
+- `docs/snippets/`: exact supplied samples, the error message and verbatim to-do excerpts for tabs.
+- `.vitepress/navigation.json`: documentation groups, cards, descriptions and sidebar order.
+- `.vitepress/theme/`: Vue components, accessible tabs and CSS.
+- `.vitepress/kente.tmLanguage.json`: the local TextMate grammar registered with Shiki.
+- `TODOS.md`: every unfinished content item, grouped by page.
+- `AGENTS.md`: instructions for maintaining the site without changing language examples or compiler behaviour.
+
+The original content and design brief is preserved in [`../website-prompt.md`](../website-prompt.md). The current visual treatment was refined after inspecting the reference pages; it keeps the supplied facts and code samples.
+
+Only use verified language samples. Add a TODO comment when a sample or reference detail is missing. Planned features get a Coming later badge and a short page. There are no measured benchmark claims.
+
+`npm run prepare:content` generates `public/llms.txt`, Markdown exports at `public/docs/*.md`, the SVG favicon and a local SVG social card. Build and dev run this step automatically. Run it again after editing docs during development to refresh raw exports. These outputs are ignored by Git and included in the production build. The index describes the documentation honestly as incomplete, not as the complete language specification.
+
+Run `npm run report:todos` after changing TODO comments to refresh `TODOS.md`. Check that the diff contains the intended content changes before committing. `FILE_TREE.txt` lists the source delivery, including generated public files; installed dependencies, caches, build output and QA artifacts are excluded.
+
+## Deployment
+
+Build once, then deploy `.vitepress/dist` as a static site. No backend, account integration or runtime secret is needed. This project assumes hosting at the root of a domain.
+
+### Cloudflare Pages
+
+Connect the repository. Set the root directory to `site`, build command to `npm run build`, output directory to `.vitepress/dist` and `NODE_VERSION` to `22`. Set the real `siteUrl` in the configuration before deploying. Use a normal static Pages deployment. No SPA catch-all redirect is needed; VitePress emits pages and a 404 page.
+
+### Netlify
+
+Connect the repository with base directory `site`. The included `netlify.toml` sets the build command and output directory. Use Node 22 and configure the public URL before deploying. For a manual deployment, upload the contents of `.vitepress/dist`.
+
+`public/_headers` supplies basic response headers on both hosts. Preserve extensionless page routing and `.md` files so the AI documentation links work.
+
+## Dependencies
+
+VitePress supplies routing, search, Markdown, Shiki and the standard docs shell. Vue powers the custom sections. TypeScript, vue-tsc and Node types validate theme code. Vite is overridden to the patched 6.4 series because VitePress 1.6.4's default Vite 5 dependency has published advisories. The lockfile records the tested versions.
+
+No external fonts, images, analytics, cookies or tracking scripts are loaded. The appearance choice uses VitePress's local storage. The social card is SVG; some social platforms require a PNG rendition before displaying a rich preview.
+
+## Verification
+
+See `VERIFICATION.md` for the build, browser and Lighthouse checks performed on this version. Lighthouse scores are local measurements and can change with hosting, devices and later content changes.
