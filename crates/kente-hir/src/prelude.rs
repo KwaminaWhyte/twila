@@ -63,6 +63,7 @@ builtins! {
     "Slider" View Everywhere, "Picker" View Everywhere, "DatePicker" View Everywhere,
     "Screen" View Everywhere, "Tabs" View Everywhere, "Sheet" View Everywhere,
     "Alert" View Everywhere, "Menu" View Everywhere, "Canvas" View Everywhere,
+    "Tab" View Everywhere,
     // docs/02 §13 games
     "Sprite" Type Everywhere, "Shape" Type Everywhere, "Particles" Type Everywhere,
     "Timer" Type Everywhere, "Sound" Type Everywhere, "Background" View Everywhere,

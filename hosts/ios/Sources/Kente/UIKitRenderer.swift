@@ -26,7 +26,13 @@ final class UIKitRenderer {
         var message: UILabel?
         var backButton: UIButton?
         var scroll: UIScrollView?
-        var bar: UIStackView?
+        /// `Tabs`: the system tab bar (Liquid Glass on iOS 26), what it
+        /// shows (to rebuild only on a change) and its delegate.
+        var bar: UITabBar?
+        var barItems: [String] = []
+        var barHandler: TabBarHandler?
+        /// How far the bar reaches above the space layout kept for it.
+        var barOverlap: CGFloat = 0
         var selected = 0
         var shown: UIViewController?
         weak var controller: UIViewController?
@@ -298,18 +304,22 @@ final class UIKitRenderer {
             let frame = UIView()
             let content = KenteBox()
             frame.addSubview(content)
-            let bar = UIStackView()
-            bar.axis = .horizontal
-            bar.distribution = .fillEqually
-            bar.backgroundColor = Palette.surface
-            // The bar's color runs on under the home indicator, outside the safe area.
-            let skirt = UIView(frame: CGRect(x: 0, y: 56, width: 0, height: 200))
-            skirt.backgroundColor = Palette.surface
-            skirt.autoresizingMask = [.flexibleWidth]
-            bar.addSubview(skirt)
+            // The system tab bar: it draws itself as the platform does
+            // (Liquid Glass on iOS 26), and says which tab was picked.
+            let bar = UITabBar()
+            bar.tintColor = Palette.primary
             frame.addSubview(bar)
-            node = Node(id, kind, frame, content)
-            node.bar = bar
+            let n = Node(id, kind, frame, content)
+            n.bar = bar
+            let handler = TabBarHandler { [weak self, weak n] i in
+                guard let self, let n else { return }
+                n.selected = i
+                self.tabBar(n)
+                KenteNative.tabShown(n.id, i)
+            }
+            bar.delegate = handler
+            n.barHandler = handler
+            node = n
         case "Sheet":
             let box = KenteBox()
             box.backgroundColor = Palette.bg
@@ -584,6 +594,8 @@ final class UIKitRenderer {
             if name == "isPresented" { showSheet(n, value as? Bool == true) }
         case "Alert":
             if name == "isPresented" { showAlert(n, value as? Bool == true) }
+        case "Tab":
+            if name == "title" || name == "icon", let t = tabsAbove(n.id) { tabBar(t) }
         case "Screen":
             switch name {
             case "title":
@@ -804,11 +816,11 @@ final class UIKitRenderer {
         tabBar(n)
     }
 
-    /// A tab's label: the title of the first `Screen` in it (the tab
-    /// itself, or one inside a component like `HomeTab()`).
+    /// A tab's label: its `Tab("Home")` title, else the title of the first
+    /// `Screen` in it (the tab itself, or one inside a component).
     private func tabTitle(_ id: Int) -> String? {
         guard let n = nodes[id] else { return nil }
-        if n.kind == "Screen" { return n.props["title"] as? String }
+        if n.kind == "Tab" || n.kind == "Screen" { return n.props["title"] as? String }
         for c in n.children {
             if let t = tabTitle(c) { return t }
         }
@@ -825,31 +837,51 @@ final class UIKitRenderer {
         return nil
     }
 
-    /// The tab bar: a button per tab, labelled by its screen's title.
+    /// The tab bar: an item per tab, with its title and SF Symbol icon
+    /// (`Tab("Home", icon: "house")`), and only the picked tab showing.
     private func tabBar(_ n: Node) {
         guard let bar = n.bar else { return }
-        bar.arrangedSubviews.forEach { $0.removeFromSuperview() }
         n.selected = min(max(0, n.selected), max(0, n.children.count - 1))
-        for (i, child) in n.children.enumerated() {
-            let b = UIButton(type: .custom)
-            b.setTitle(tabTitle(child) ?? "Tab \(i + 1)", for: .normal)
-            b.titleLabel?.font = .systemFont(ofSize: 14, weight: i == n.selected ? .bold : .regular)
-            b.setTitleColor(i == n.selected ? Palette.primary : Palette.muted, for: .normal)
-            b.addAction(UIAction { [weak self] _ in
-                n.selected = i
-                self?.tabBar(n)
-                KenteNative.tabShown(n.id, i)
-            }, for: .touchUpInside)
-            bar.addArrangedSubview(b)
-            nodes[child]?.view.isHidden = i != n.selected
+        let tabs = n.children.enumerated().map { i, child in
+            (tabTitle(child) ?? "Tab \(i + 1)", nodes[child]?.props["icon"] as? String)
         }
+        let key = tabs.map { "\($0.0)\u{1}\($0.1 ?? "")" }
+        if key != n.barItems {
+            n.barItems = key
+            bar.setItems(tabs.enumerated().map { i, t in
+                UITabBarItem(title: t.0, image: t.1.flatMap { UIImage(systemName: $0) }, tag: i)
+            }, animated: false)
+        }
+        if let items = bar.items, n.selected < items.count { bar.selectedItem = items[n.selected] }
+        for (i, child) in n.children.enumerated() { nodes[child]?.view.isHidden = i != n.selected }
         layoutTabs(n)
     }
 
     private func layoutTabs(_ n: Node) {
         let b = n.view.bounds
         n.slot?.frame = b
-        n.bar?.frame = CGRect(x: 0, y: b.height - 56, width: b.width, height: 56)
+        // As tall as the system draws it; its bottom on the safe area's.
+        if let bar = n.bar {
+            let h = bar.sizeThatFits(CGSize(width: b.width, height: .greatestFiniteMagnitude)).height
+            bar.frame = CGRect(x: 0, y: b.height - h, width: b.width, height: h)
+            // Taller than layout kept room for (TAB_BAR): content scrolls
+            // under the glass, and on far enough to clear it.
+            let overlap = max(0, h - 56)
+            if overlap != n.barOverlap {
+                n.barOverlap = overlap
+                for c in n.children { inset(c, by: overlap) }
+            }
+        }
+    }
+
+    /// Room at the bottom of every scroll view in `id`, for a bar over it.
+    private func inset(_ id: Int, by bottom: CGFloat) {
+        guard let n = nodes[id] else { return }
+        if let s = n.scroll ?? (n.view as? UIScrollView) {
+            s.contentInset.bottom = bottom
+            s.verticalScrollIndicatorInsets.bottom = bottom
+        }
+        for c in n.children { inset(c, by: bottom) }
     }
 
     /// A sheet over the screen while `isPresented`; closing it says so.
@@ -902,7 +934,13 @@ final class UIKitRenderer {
         slot.insertSubview(c.view, at: min(index + offset, slot.subviews.count))
         p.children.insert(child, at: min(index, p.children.count))
         c.parent = parent
-        if p.kind == "Tabs" { tabBar(p) } else if c.kind == "Screen", let t = tabsAbove(child) { tabBar(t) }
+        if p.kind == "Tabs" {
+            tabBar(p)
+        } else if c.kind == "Screen" || c.kind == "Tab", let t = tabsAbove(child) {
+            tabBar(t)
+        } else if c.scroll != nil || c.view is UIScrollView, let t = tabsAbove(child) {
+            inset(child, by: t.barOverlap)
+        }
         backButtons()
     }
 
@@ -1267,4 +1305,11 @@ enum Palette {
             }
         }
     }
+}
+
+/// A `Tabs` bar's delegate: reports the picked tab's index.
+final class TabBarHandler: NSObject, UITabBarDelegate {
+    let picked: (Int) -> Void
+    init(_ picked: @escaping (Int) -> Void) { self.picked = picked }
+    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) { picked(item.tag) }
 }

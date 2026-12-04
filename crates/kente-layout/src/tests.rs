@@ -398,6 +398,27 @@ fn a_long_screen_in_a_tab_stays_above_the_bar() {
     // The content keeps its height, for the screen to scroll.
     assert_eq!(l.frame(6).unwrap().height, 2000.0);
 
+    // `Tab("Home") { HomeTab() }`: the content fills the tab.
+    let mut l = Layout::new(300.0, 600.0);
+    l.apply(&[
+        create(1, "Tabs"),
+        create(2, "Tab"),
+        create(3, "HomeTab"),
+        create(4, "Screen"),
+        create(5, "Column"),
+        set(5, "height", Prop::Num(2000.0)),
+        insert(4, 0, 5),
+        insert(3, 0, 4),
+        insert(2, 0, 3),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    for id in [2, 3, 4] {
+        let t = l.frame(id).unwrap();
+        assert_eq!((t.y, t.height), (0.0, 600.0 - TAB_BAR), "node {id}: {t:?}");
+    }
+
     // A pushed screen inside a component (`depth`) fills the app too.
     let mut l = Layout::new(300.0, 600.0);
     l.apply(&[

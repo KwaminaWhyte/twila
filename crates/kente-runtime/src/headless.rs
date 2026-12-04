@@ -406,7 +406,8 @@ impl Screen<'_> {
     /// itself, or one inside a component like `HomeTab()`).
     fn tab_title(&self, id: NodeId) -> Option<&Prop> {
         let n = self.tree.nodes.get(&id)?;
-        if n.kind == "Screen" {
+        // `Tab("Home")` names its tab; else the first screen in it does.
+        if n.kind == "Tab" || n.kind == "Screen" {
             return n.props.get("title");
         }
         n.children.iter().find_map(|c| self.tab_title(*c))

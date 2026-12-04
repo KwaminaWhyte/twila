@@ -248,7 +248,7 @@ State declared on the `app` is shared by every screen as `app.name` (e.g. `app.b
 Layout: `Column`, `Row`, `Stack`, `Grid`, `Scroll`, `List` (virtualized via `RecyclerView` / `UICollectionView`), `Spacer`, `Divider`
 Content: `Text`, `Image`, `Icon`, `Spinner`, `Progress`, `Banner`
 Input: `Button`, `TextField`, `TextArea`, `Toggle`, `Checkbox`, `Slider`, `Picker`, `DatePicker`
-Structure: `Screen` (native nav bar), `Tabs` (native tab bar), `Sheet`, `Alert`, `Menu`
+Structure: `Screen` (native nav bar), `Tabs` (native tab bar), `Tab`, `Sheet`, `Alert`, `Menu`
 Games: `Canvas` (embeds a `game` inside any UI)
 
 Layout args: `gap`, `padding`, `align`, `justify`, `width`, `height`, `grow`
@@ -295,6 +295,8 @@ component TodoRow(bind todo: Todo) {
 
 List($todos) { $todo in TodoRow($todo) }   // rows get bindings; items with an `id` are keyed automatically
 ```
+
+`Tabs` holds one `Tab` per item in the bar: `Tab("Home", icon: "house") { HomeTab() }`. The icon is an SF Symbol name; on iOS the bar is the system `UITabBar` (Liquid Glass on iOS 26). A tab without `Tab` takes its label from its first `Screen`'s title.
 
 A binding names a place: a state, then fields and indexes. `$app.alerts` binds app state from any screen; `$app.cards[i].frozen` binds one field of one list item.
 

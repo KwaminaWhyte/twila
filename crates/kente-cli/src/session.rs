@@ -321,6 +321,21 @@ impl Session {
                     Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
                 }
             }
+            // A tab picked in the preview's bar: the driver sees that tab.
+            ("POST", "/tab") => {
+                let v = kente_vm::json::parse(&body);
+                let get = |k: &str| match &v {
+                    Some(Value::Map(kv)) => kv
+                        .iter()
+                        .find(|e| e.0.as_str() == Some(k))
+                        .and_then(|e| e.1.as_int()),
+                    _ => None,
+                };
+                let id = get("id").unwrap_or(-1) as u32;
+                let index = get("index").unwrap_or(0).max(0) as usize;
+                kente_runtime::headless::show_tab(&mut self.h.tree, id, index);
+                reply(&mut stream, "200 OK", "text/plain", "ok");
+            }
             ("POST", "/back") => {
                 self.h.rt.back();
                 self.h.sync();

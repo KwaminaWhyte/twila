@@ -116,6 +116,8 @@ fn valid_programs_have_no_errors() {
         "theme {\n  color background = #F6F5F1 / #0E1420\n}\nscreen Home {\n  view {\n    Column(background: .background) {\n      Text(\"hi\")\n    }\n  }\n}\n",
         // A case takes its enum from the other side of `==`, in a closure too.
         "enum K {\n  a\n  b\n}\ntype T {\n  k: K\n}\nfn f(ts: List<T>, all: Bool) -> List<T> {\n  ts.filter { .b != it.k && (all || it.k == .a) }\n}\n",
+        // A tab names its label and icon; the content is anything.
+        "component HomeTab {\n  view {\n    Screen(title: \"Home\") {\n      Text(\"hi\")\n    }\n  }\n}\nscreen Main {\n  view {\n    Tabs {\n      Tab(\"Home\", icon: \"house\") {\n        HomeTab()\n      }\n      Tab(\"More\") {\n        Text(\"more\")\n      }\n    }\n  }\n}\n",
     ];
     for p in programs {
         let errs = errors_in(p);

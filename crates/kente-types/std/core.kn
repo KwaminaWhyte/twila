@@ -360,6 +360,7 @@ extern module views {
   fn DatePicker(label: String, date: Binding<Date>) -> View
   fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, content: fn() -> View) -> View
   fn Tabs(content: fn() -> View) -> View
+  fn Tab(title: String, icon: String? = none, content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
   fn Alert(title: String, message: String = "", isPresented: Binding<Bool>) -> View
   fn Menu(label: String, content: fn() -> View) -> View

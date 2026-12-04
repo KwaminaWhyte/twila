@@ -103,6 +103,8 @@ struct Node {
     tab: bool,
     /// Directly in a `Screen`: keeps its size; the screen scrolls instead.
     in_screen: bool,
+    /// The content of a `Tab`: fills it.
+    in_tab: bool,
     /// In a sideways `Scroll`: keeps its width instead of shrinking.
     sideways: bool,
     /// Text the host draws inside the node itself (a Banner's message):
@@ -201,6 +203,7 @@ impl Layout {
                         t,
                         tab: false,
                         in_screen: false,
+                        in_tab: false,
                         sideways: false,
                         label,
                         sent: None,
@@ -249,11 +252,12 @@ impl Layout {
                         n.sideways = sideways;
                         self.restyle(*child);
                     }
-                    let in_screen = pk == "Screen";
+                    let (in_screen, in_tab) = (pk == "Screen", pk == "Tab");
                     if let Some(n) = self.nodes.get_mut(child)
-                        && n.in_screen != in_screen
+                        && (n.in_screen, n.in_tab) != (in_screen, in_tab)
                     {
                         n.in_screen = in_screen;
+                        n.in_tab = in_tab;
                         self.restyle(*child);
                     }
                 }
@@ -324,6 +328,11 @@ impl Layout {
         }
         if n.in_screen {
             st.flex_shrink = 0.0;
+        }
+        if n.in_tab {
+            st.flex_grow = 1.0;
+            st.flex_basis = length(0.0);
+            st.min_size.height = length(0.0);
         }
         if self.root == Some(id) {
             // The root view fills the screen, and no more: a screen in it

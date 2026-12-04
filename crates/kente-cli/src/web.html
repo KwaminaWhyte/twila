@@ -19,7 +19,7 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
          background: #bbb; margin-right: 6px; vertical-align: middle; }
   .dot.live { background: var(--ok); }
-  .phone { width: 390px; max-width: 100vw; min-height: 760px; background: var(--phone);
+  .phone { width: 390px; max-width: 100vw; height: 760px; max-height: calc(100vh - 56px); background: var(--phone);
            border-radius: 36px; box-shadow: 0 20px 60px rgba(0,0,0,.12), 0 0 0 1px var(--line);
            overflow: hidden; display: flex; flex-direction: column; margin-bottom: 24px; }
   #root { flex: 1; display: flex; flex-direction: column; overflow: auto; }
@@ -32,6 +32,11 @@
   .screen-head .back { border: 0; background: none; color: var(--primary); font-size: 16px;
                        padding: 0; margin-bottom: 6px; cursor: pointer; }
   .screen-body { display: flex; flex-direction: column; flex: 1; }
+  .k-Tabs, #root *:has(.k-Tabs) { flex: 1; min-height: 0; }
+  .tab-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
+  .tabbar { position: sticky; bottom: 0; display: flex; border-top: 1px solid var(--line); background: var(--surface, white); }
+  .tabbar button { flex: 1; font: inherit; font-size: 14px; border: 0; background: none; padding: 14px 4px; color: var(--muted); }
+  .tabbar button.on { color: var(--primary); font-weight: 600; }
   .k-Text { white-space: pre-wrap; }
   .t-title { font-size: 28px; font-weight: 700; }
   .t-headline { font-size: 18px; font-weight: 600; }
@@ -190,6 +195,14 @@ function make(id, kind) {
     case "Crash":
       el = document.createElement("div");
       break;
+    case "Tabs":
+      // The tabs in `slot`, one showing; the bar under them picks it.
+      el = document.createElement("div"); el.className = "col";
+      slot = document.createElement("div"); slot.className = "tab-body";
+      n.bar = document.createElement("nav"); n.bar.className = "tabbar";
+      n.selected = 0;
+      el.append(slot, n.bar);
+      break;
     case "Row": el = document.createElement("div"); el.className = "row"; break;
     case "Stack": el = document.createElement("div"); el.className = "stack"; break;
     case "Text": case "Icon": el = document.createElement("span"); break;
@@ -272,8 +285,11 @@ function set(n, name, v) {
         n.search.style.display = typeof v === "string" ? "" : "none";
         if (typeof v === "string" && n.search.value !== v) n.search.value = v;
       }
-      if (name === "title") n.title.textContent = v;
+      if (name === "title") { n.title.textContent = v; refreshTabs(el); }
       if (name === "subtitle") n.sub.textContent = v;
+      return;
+    case "Tab":
+      if (name === "title" || name === "icon") refreshTabs(el);
       return;
     case "Banner":
       if (name === "message") n.text.textContent = v;
@@ -285,6 +301,31 @@ function set(n, name, v) {
       return;
   }
   if (name === "depth") document.querySelectorAll(".back").forEach(b => b.style.display = v > 1 ? "" : "none");
+}
+
+// `Tabs`: a button per tab, labelled by its `Tab("Home")` title (else the
+// first screen's), and only the picked tab showing.
+function tabTitle(el) {
+  const n = el.dataset.id && nodes.get(Number(el.dataset.id));
+  if (n && (n.kind === "Tab" || n.kind === "Screen") && n.props.title) return n.props.title;
+  for (const c of el.children) { const t = tabTitle(c); if (t) return t; }
+  return null;
+}
+function tabBar(n) {
+  const tabs = [...n.slot.children];
+  n.selected = Math.min(n.selected, Math.max(0, tabs.length - 1));
+  n.bar.replaceChildren(...tabs.map((t, i) => {
+    const b = document.createElement("button");
+    b.textContent = tabTitle(t) || `Tab ${i + 1}`;
+    b.classList.toggle("on", i === n.selected);
+    b.onclick = () => { n.selected = i; tabBar(n); send("/tab", { id: n.id, index: i }); };
+    return b;
+  }));
+  tabs.forEach((t, i) => t.style.display = i === n.selected ? "" : "none");
+}
+function refreshTabs(el) {
+  const t = el.parentElement && el.parentElement.closest(".k-Tabs");
+  if (t) tabBar(nodes.get(Number(t.dataset.id)));
 }
 
 // `TextField(keyboard:, secure:)`: the input type a phone keyboard follows.
@@ -349,6 +390,7 @@ function apply(op) {
     case "insert": {
       const p = nodes.get(op.parent), c = nodes.get(op.child);
       if (p && c) p.slot.insertBefore(c.el, p.slot.children[op.index] || null);
+      if (p && c) { if (p.kind === "Tabs") tabBar(p); else refreshTabs(c.el); }
       break;
     }
     case "remove": {

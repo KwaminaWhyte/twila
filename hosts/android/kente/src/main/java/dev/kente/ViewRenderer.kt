@@ -565,6 +565,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Menu" -> if (name == "label") (v as TextView).text = "${value ?: ""} ▾"
             "Image" -> if (name == "source" && v.width > 0) loadImage(n, value as? String ?: "", v.width / density)
             "Tabs" -> {}
+            "Tab" -> if (name == "title") tabsAbove(n.id)?.let { tabBar(it) }
             "Sheet" -> if (name == "isPresented") showSheet(n, value == true)
             "Alert" -> if (name == "isPresented") showAlert(n, value == true)
             "Screen" -> when (name) {
@@ -839,7 +840,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
      *  itself, or one inside a component like `HomeTab()`). */
     private fun tabTitle(id: Int): String? {
         val n = nodes[id] ?: return null
-        if (n.kind == "Screen") return n.props["title"] as? String
+        // `Tab("Home")` names its tab; else the first screen in it does.
+        if (n.kind == "Tab" || n.kind == "Screen") return n.props["title"] as? String
         for (c in n.children) tabTitle(c)?.let { return it }
         return null
     }
@@ -938,7 +940,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         slot.addView(c.view, (index + offset).coerceAtMost(slot.childCount))
         p.children.add(index.coerceAtMost(p.children.size), child)
         c.parent = parent
-        if (p.kind == "Tabs") tabBar(p) else if (c.kind == "Screen") tabsAbove(child)?.let { tabBar(it) }
+        if (p.kind == "Tabs") tabBar(p) else if (c.kind == "Screen" || c.kind == "Tab") tabsAbove(child)?.let { tabBar(it) }
     }
 
     private fun remove(parent: Int, child: Int) {
