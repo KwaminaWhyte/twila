@@ -1,0 +1,10 @@
+[
+  { "method": "GET", "url": "https://api.example.com/momo/lookup?phone=0200000000", "status": 404, "body": { "error": "no wallet" }, "delay": 0.4 },
+  { "method": "GET", "url": "https://api.example.com/momo/lookup?phone=", "status": 200, "body": { "name": "Akua Sarpong" }, "delay": 0.6 },
+  { "method": "POST", "url": "https://api.example.com/transfers?to=0209876543", "status": 504, "body": { "error": "timeout" }, "delay": 1.0 },
+  { "method": "POST", "url": "https://api.example.com/transfers?to=0541000777", "status": 422, "body": { "error": "declined" }, "delay": 1.0 },
+  { "method": "POST", "url": "https://api.example.com/transfers", "status": 200, "body": { "reference": "TX-830301" }, "delay": 1.2 },
+  { "method": "GET", "url": "https://api.example.com/transactions", "status": 200, "delay": 0.8, "body": [
+    { "title": "Internet", "party": "Fibre account 0021", "amount": 299.0, "date": "2026-08-02T09:15:00", "kind": "bill", "reference": "TX-830250" }
+  ] }
+]

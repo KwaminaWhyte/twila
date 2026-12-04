@@ -12,13 +12,23 @@ fn main() {
     for dir in ["examples", "bench"] {
         let dir = root.join(dir);
         println!("cargo::rerun-if-changed={}", dir.display());
+        // `name.kn`, or an app in its own folder (`bank/bank.kn`, beside
+        // its kente.toml and native code).
         let mut files: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|x| x == "kn"))
+            .filter_map(|p| {
+                if p.is_dir() {
+                    let app = p.join(p.file_name()?).with_extension("kn");
+                    app.is_file().then_some(app)
+                } else {
+                    p.extension().is_some_and(|x| x == "kn").then_some(p)
+                }
+            })
             .collect();
         files.sort();
         for p in files {
+            println!("cargo::rerun-if-changed={}", p.display());
             let stem = p.file_stem().unwrap().to_str().unwrap().to_string();
             let src = std::fs::read_to_string(&p).unwrap();
             let m = kente_bytecode::compile(kente_mir::lower(&kente_types::check_single(&src)));

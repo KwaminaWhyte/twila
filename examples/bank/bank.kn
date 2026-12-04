@@ -1,0 +1,934 @@
+// A mobile bank: sign in, tabs, a send-money flow with a review step and a
+// receipt, searchable and refreshable lists, swipe actions, cards you can
+// freeze, forex, and a native spending chart (Swift Charts on iOS, Compose
+// on Android) through `extern component`.
+
+use http
+use money
+
+// ------------------------------------------------------------ data
+
+enum Network {
+  mtn
+  telecel
+  airteltigo
+}
+
+enum TxnKind {
+  transfer
+  card
+  airtime
+  bill
+}
+
+type Account {
+  id: Id = Id.new()
+  name: String
+  number: String
+  balance: Float
+}
+
+type Txn {
+  id: Id = Id.new()
+  title: String
+  party: String
+  amount: Float
+  fee: Float = 0.0
+  date: Date
+  kind: TxnKind
+  reference: String
+}
+
+type Payee {
+  id: Id = Id.new()
+  name: String
+  phone: String
+  network: Network
+}
+
+type Card {
+  id: Id = Id.new()
+  label: String
+  last4: String
+  expiry: String
+  balance: Float
+  frozen: Bool = false
+  online: Bool = true
+}
+
+type Rate {
+  currency: String
+  buying: Float
+  selling: Float
+}
+
+// What the review screen sends.
+type Payment {
+  to: Payee
+  amount: Float
+  fee: Float
+  note: String
+  from: String
+}
+
+type Lookup {
+  name: String
+}
+
+type Sent {
+  reference: String
+}
+
+enum SendStatus {
+  idle
+  sending
+  failed(message: String)
+  unknown
+}
+
+// A native chart: Swift Charts on iOS, a Compose Canvas on Android
+// (native/ios/SpendingChart.swift, native/android/SpendingChart.kt).
+extern component SpendingChart {
+  fn init(values: List<Float>, labels: List<String>, onPick: fn(Int))
+}
+
+let api = "https://api.example.com"
+
+fn day(text: String) -> Date {
+  Date.parse(text) catch { Date.now() }
+}
+
+fn cedis(amount: Float) -> String {
+  GHS(amount).format()
+}
+
+fn networkName(n: Network) -> String {
+  match n {
+    .mtn => "MTN"
+    .telecel => "Telecel"
+    .airteltigo => "AirtelTigo"
+  }
+}
+
+// 1%, at least GHS 0.50 and at most GHS 10.
+fn transferFee(amount: Float) -> Float {
+  (amount * 0.01).clamp(0.5..10.0)
+}
+
+let sampleAccounts = [
+  Account(name: "Savings", number: "1020 4471 0063", balance: 12480.55),
+  Account(name: "Current", number: "1020 4471 9912", balance: 3260.0),
+]
+
+let sampleTxns = [
+  Txn(title: "Card top up", party: "Visa prepaid 9967", amount: 16.0, date: day("2026-08-01T17:34:53"), kind: .card, reference: "TX-830114"),
+  Txn(title: "Mobile money", party: "Ama Mensah", amount: 600.0, fee: 6.0, date: day("2026-07-31T20:34:03"), kind: .transfer, reference: "TX-829902"),
+  Txn(title: "Airtime", party: "024 555 0134", amount: 20.0, date: day("2026-07-30T22:11:12"), kind: .airtime, reference: "TX-829455"),
+  Txn(title: "Electricity", party: "Prepaid meter 0417", amount: 150.0, date: day("2026-07-29T16:10:24"), kind: .bill, reference: "TX-828760"),
+  Txn(title: "Mobile money", party: "Kofi Boateng", amount: 500.0, fee: 5.0, date: day("2026-07-28T21:22:17"), kind: .transfer, reference: "TX-828311"),
+  Txn(title: "Card top up", party: "Visa prepaid 1429", amount: 170.0, date: day("2026-07-28T18:38:05"), kind: .card, reference: "TX-828007"),
+  Txn(title: "Water", party: "Account 55-0192", amount: 64.5, date: day("2026-07-27T12:03:44"), kind: .bill, reference: "TX-827540"),
+  Txn(title: "Mobile money", party: "Esi Owusu", amount: 1000.0, fee: 10.0, date: day("2026-07-26T20:00:12"), kind: .transfer, reference: "TX-826981"),
+]
+
+let samplePayees = [
+  Payee(name: "Ama Mensah", phone: "0244 123 456", network: .mtn),
+  Payee(name: "Kofi Boateng", phone: "0209 876 543", network: .telecel),
+  Payee(name: "Esi Owusu", phone: "0277 222 333", network: .airteltigo),
+  Payee(name: "Yaw Darko", phone: "0541 000 777", network: .mtn),
+]
+
+let sampleCards = [
+  Card(label: "Visa prepaid", last4: "9967", expiry: "09/27", balance: 320.5),
+  Card(label: "Visa prepaid", last4: "1429", expiry: "06/28", balance: 54.67),
+]
+
+let sampleRates = [
+  Rate(currency: "USD", buying: 11.40, selling: 11.75),
+  Rate(currency: "EUR", buying: 13.05, selling: 13.46),
+  Rate(currency: "GBP", buying: 15.30, selling: 15.76),
+  Rate(currency: "CAD", buying: 8.15, selling: 8.47),
+]
+
+// ------------------------------------------------------------ app
+
+theme {
+  color primary = #0E1420 / #2A3648
+  color gold = #F5B723
+  color ink = #0E1420
+  color background = #F6F5F1 / #0E1420
+  color surface = #FFFFFF / #171C26
+  color line = #E7E4DC / #26303F
+  color muted = #6B6A66 / #9AA3B2
+  color text = #0E1420 / #F2F2F0
+  color success = #1E7A46 / #3DDC97
+  color danger = #B3261E / #FF8A80
+  color onInk = #FFFFFF
+  color onInkMuted = #9AA3B2
+  text title = 28 bold
+  text headline = 17 semibold
+  text amount = 34 bold
+  text caption = 13
+  radius card = 18
+  space gutter = 20
+}
+
+app Bank {
+  state accounts = sampleAccounts
+  state txns = sampleTxns
+  state payees = samplePayees
+  state cards = sampleCards
+  stored state hideBalance = false
+  stored state alerts = true
+  state customer = "Efua"
+  start SignIn()
+}
+
+// ------------------------------------------------------------ sign in
+
+screen SignIn {
+  state phone = "024 480 1122"
+  state pin = ""
+  state error = ""
+
+  view {
+    Screen(title: "Welcome back") {
+      Column(gap: 16, padding: .gutter) {
+        Text("Sign in with the PIN you chose when you opened your account.", style: .muted)
+        TextField("Phone number", text: $phone, keyboard: .phone)
+        TextField("PIN", text: $pin, keyboard: .number, secure: true)
+        if !error.isEmpty {
+          Banner(error, kind: .error)
+        }
+        Button("Sign in", style: .primary, enabled: pin.count == 4) { signIn() }
+        Text("Forgot your PIN? Visit any branch with your Ghana card, or call 0302 000 000.", style: .caption)
+      }
+    }
+  }
+
+  fn signIn() {
+    if pin != "1234" {
+      error = "That PIN isn't right. You have 2 tries left before we lock the app for 30 minutes."
+      pin = ""
+      return
+    }
+    replace Main()
+  }
+}
+
+// ------------------------------------------------------------ tabs
+
+screen Main {
+  view {
+    Tabs {
+      HomeTab()
+      PaymentsTab()
+      CardsTab()
+      ProfileTab()
+    }
+  }
+}
+
+component HomeTab {
+  state period = "Week"
+  state picked = -1
+  derived total = app.accounts.sum(.balance)
+
+  view {
+    Screen(title: "Home", subtitle: "Welcome back, {app.customer}") {
+      Column(padding: 16) {
+        Column(gap: 10, padding: .gutter, background: .ink, radius: .card) {
+          Row {
+            Text("Total balance", color: .onInkMuted)
+            Spacer()
+            Button(if app.hideBalance { "Show" } else { "Hide" }, style: .plain, color: .gold) {
+              app.hideBalance = !app.hideBalance
+            }
+          }
+          Text(if app.hideBalance { "GHS ••••••" } else { cedis(total) }, style: .amount, color: .onInk)
+          Text("{app.accounts.count} accounts", color: .onInkMuted)
+        }
+      }
+      Grid(columns: 4, padding: 16) {
+        QuickAction(icon: "arrow.up.right", label: "Send") { go Recipients() }
+        QuickAction(icon: "phone", label: "Airtime") { go Airtime() }
+        QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() }
+        QuickAction(icon: "dollarsign.circle", label: "Forex") { go Forex() }
+      }
+      Column(gap: 8, padding: 16) {
+        Row {
+          Text("Spending", style: .headline)
+          Spacer()
+          Text(spentLabel(), style: .caption)
+        }
+        Picker("Period", selection: $period, options: ["Week", "Month"], style: .segmented)
+        SpendingChart(values: spending(), labels: spendingLabels(), onPick: { i in picked = i }, height: 180)
+      }
+      Row(padding: 16) {
+        Text("Recent activity", style: .headline)
+        Spacer()
+        Button("View all", style: .plain) { go Activity() }
+      }
+      for t in recent() {
+        TxnRow(txn: t)
+      }
+    }
+  }
+
+  // Newest first: payments go in at the top.
+  fn recent() -> List<Txn> {
+    var out: List<Txn> = []
+    for t in app.txns {
+      if out.count < 4 {
+        out.append(t)
+      }
+    }
+    out
+  }
+
+  fn spending() -> List<Float> {
+    if period == "Week" { [120.0, 64.5, 20.0, 600.0, 170.0, 16.0, 45.0] } else { [1840.0, 2210.0, 1395.0, 2520.5] }
+  }
+
+  fn spendingLabels() -> List<String> {
+    if period == "Week" { ["M", "T", "W", "T", "F", "S", "S"] } else { ["W1", "W2", "W3", "W4"] }
+  }
+
+  fn spentLabel() -> String {
+    let values = spending()
+    if picked >= 0 && picked < values.count {
+      "{spendingLabels()[picked]}: {cedis(values[picked])}"
+    } else {
+      "{cedis(values.sum { it })} this {period.lowercase()}"
+    }
+  }
+}
+
+component PaymentsTab {
+  view {
+    Screen(title: "Payments") {
+      Column(gap: 12, padding: 16) {
+        Text("Send money", style: .headline)
+        ServiceRow(icon: "arrow.up.right", title: "Mobile money", detail: "To any MTN, Telecel or AirtelTigo wallet") { go Recipients() }
+        ServiceRow(icon: "phone", title: "Airtime", detail: "Top up any network") { go Airtime() }
+        Text("Manage", style: .headline)
+        ServiceRow(icon: "person.2", title: "Saved recipients", detail: "{app.payees.count} saved") { go Payees() }
+        ServiceRow(icon: "list.bullet", title: "All activity", detail: "Search, filter and share receipts") { go Activity() }
+      }
+    }
+  }
+}
+
+component CardsTab {
+  view {
+    Screen(title: "Cards") {
+      Scroll(.horizontal, paging: true) {
+        Row(gap: 12, padding: 16) {
+          for c in app.cards {
+            CardFace(card: c, width: 320)
+          }
+        }
+      }
+      Column(gap: 4, padding: 16) {
+        Text("Tap a card to freeze it, top it up or see its activity.", style: .caption)
+      }
+      Column(gap: 8, padding: 16) {
+        for c in app.cards {
+          ServiceRow(icon: "creditcard", title: "{c.label} •••• {c.last4}", detail: cardState(c)) { go CardDetail(cardId: c.id) }
+        }
+      }
+    }
+  }
+
+  fn cardState(c: Card) -> String {
+    if c.frozen { "Frozen" } else { "{cedis(c.balance)} available" }
+  }
+}
+
+component ProfileTab {
+  view {
+    Screen(title: "Profile", subtitle: "Efua Asante · 024 480 1122") {
+      Column(gap: 12, padding: 16) {
+        Text("Settings", style: .headline)
+        Toggle("Hide balances on Home", on: $app.hideBalance)
+        Toggle("Payment alerts", on: $app.alerts)
+        ServiceRow(icon: "person.2", title: "Saved recipients", detail: "Add, remove or star") { go Payees() }
+        ServiceRow(icon: "dollarsign.circle", title: "Exchange rates", detail: "Today's buying and selling rates") { go Forex() }
+        Text("Help", style: .headline)
+        ServiceRow(icon: "message", title: "Chat with us", detail: "WhatsApp 050 000 0000, every day 7am to 10pm") { await Share.text(text: "Hello, I need help with my account.") }
+        Button("Sign out", style: .destructive) { replace SignIn() }
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------ pieces
+
+component QuickAction(icon: String, label: String, action: fn()) {
+  on tap { action() }
+
+  view {
+    Column(gap: 6, align: .center) {
+      Icon(icon, size: 26, color: .primary)
+      Text(label, style: .caption)
+    }
+  }
+}
+
+component ServiceRow(icon: String, title: String, detail: String, action: fn() async) {
+  on tap { await action() }
+
+  view {
+    Row(gap: 12, padding: 14, background: .surface, radius: 14) {
+      Icon(icon, size: 22, color: .primary)
+      Column(gap: 2, grow: 1) {
+        Text(title)
+        Text(detail, style: .caption)
+      }
+      Text("›", style: .muted)
+    }
+  }
+}
+
+component TxnRow(txn: Txn) {
+  on tap { go Receipt(txn: txn, fresh: false) }
+
+  view {
+    Row(gap: 12, padding: 14) {
+      Icon(kindIcon(txn.kind), size: 22, color: .muted)
+      Column(gap: 2, grow: 1) {
+        Text(txn.title)
+        Text("{txn.party} · {txn.date.format()}", style: .caption)
+      }
+      Text("-{cedis(txn.amount)}")
+    }
+  }
+}
+
+fn kindIcon(k: TxnKind) -> String {
+  match k {
+    .transfer => "arrow.up.right"
+    .card => "creditcard"
+    .airtime => "phone"
+    .bill => "doc.text"
+  }
+}
+
+component CardFace(card: Card) {
+  view {
+    Column(gap: 18, padding: .gutter, background: .ink, radius: .card) {
+      Row {
+        Text(card.label, color: .onInk)
+        Spacer()
+        Text(if card.frozen { "Frozen" } else { "Active" }, color: .gold)
+      }
+      Text("•••• •••• •••• {card.last4}", style: .headline, color: .onInk)
+      Row(gap: 12) {
+        Text("Expires {card.expiry}", color: .onInkMuted)
+        Spacer()
+        Text(cedis(card.balance), color: .onInk)
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------ send money
+
+screen Recipients {
+  state query = ""
+  state phone = ""
+  state network = "MTN"
+  state looking = false
+  state error = ""
+
+  view {
+    Screen(title: "Send to", search: $query) {
+      Column(gap: 10, padding: 16) {
+        Text("New number", style: .headline)
+        TextField("Mobile number", text: $phone, keyboard: .phone)
+        Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)
+        if !error.isEmpty {
+          Banner(error, kind: .warning)
+        }
+        if looking {
+          Spinner(label: "Finding the wallet's name…")
+        } else {
+          Button("Continue", style: .primary, enabled: digits(phone).count == 10) { await lookUp() }
+        }
+        Text("Saved", style: .headline)
+      }
+      if matches().isEmpty {
+        Text("No saved recipient matches \"{query}\".", style: .muted, padding: 16)
+      }
+      List(matches()) { p in
+        PayeeRow(payee: p)
+      }
+    }
+  }
+
+  fn matches() -> List<Payee> {
+    let q = query.lowercase()
+    app.payees.filter { it.name.lowercase().contains(q) || digits(it.phone).contains(digits(query)) }
+  }
+
+  fn chosen() -> Network {
+    if network == "Telecel" { .telecel } else if network == "AirtelTigo" { .airteltigo } else { .mtn }
+  }
+
+  // The name on the wallet comes from the network, so a mistyped number
+  // shows a stranger's name (or none) before any money moves.
+  fn lookUp() async {
+    error = ""
+    looking = true
+    let res = await http.get("{api}/momo/lookup?phone={digits(phone)}&network={network.lowercase()}") catch e {
+      looking = false
+      error = if e.status == 404 {
+        "There's no {network} wallet on {phone}. Check the number and the network."
+      } else {
+        "We couldn't reach the network to check this number. Nothing was sent. Try again in a moment."
+      }
+      return
+    }
+    looking = false
+    let found = res.json<Lookup>() catch {
+      Lookup(name: "")
+    }
+    go Amount(payee: Payee(name: found.name, phone: phone, network: chosen()))
+  }
+}
+
+fn digits(text: String) -> String {
+  text.replacing(" ", with: "")
+}
+
+component PayeeRow(payee: Payee) {
+  on tap { go Amount(payee: payee) }
+
+  view {
+    Row(gap: 12, padding: 14) {
+      Column(gap: 2, grow: 1) {
+        Text(payee.name)
+        Text("{networkName(payee.network)} · {payee.phone}", style: .caption)
+      }
+      Text("›", style: .muted)
+    }
+  }
+}
+
+screen Amount(payee: Payee) {
+  state amount = ""
+  state from = "Savings"
+  state note = ""
+
+  derived value = Float.parse(amount) catch { 0.0 }
+  derived fee = transferFee(value)
+  derived account = app.accounts.find { it.name == from }
+  derived available = account?.balance ?? 0.0
+
+  view {
+    Screen(title: "Send to {payee.name}", subtitle: "{networkName(payee.network)} · {payee.phone}") {
+      Column(gap: 14, padding: .gutter) {
+        TextField("Amount in GHS", text: $amount, keyboard: .decimal)
+        Picker("From", selection: $from, options: app.accounts.map(.name))
+        Text("Available: {cedis(available)}", style: .caption)
+        TextField("Note (optional)", text: $note)
+        if value > 0.0 {
+          Column(gap: 6, padding: 14, background: .surface, radius: 14) {
+            Line(label: "Fee", value: cedis(fee))
+            Line(label: "Total from {from}", value: cedis(value + fee))
+          }
+        }
+        if value + fee > available {
+          Banner("That's more than {from} has. Lower the amount or send from another account.", kind: .error)
+        } else if value >= 5000.0 {
+          Banner("This is a large amount. Check that {payee.name} is who you mean to pay.", kind: .warning)
+        }
+        Button("Review", style: .primary, enabled: value > 0.0 && value + fee <= available) {
+          go Review(payment: Payment(to: payee, amount: value, fee: fee, note: note.trim(), from: from))
+        }
+      }
+    }
+  }
+}
+
+component Line(label: String, value: String) {
+  view {
+    Row {
+      Text(label, style: .muted)
+      Spacer()
+      Text(value)
+    }
+  }
+}
+
+screen Review(payment: Payment) {
+  state status: SendStatus = .idle
+
+  view {
+    Screen(title: "Review") {
+      Column(gap: 14, padding: .gutter) {
+        Column(gap: 4, align: .center, padding: 12) {
+          Text(cedis(payment.amount), style: .amount)
+          Text("to {payment.to.name}", style: .headline)
+          Text("{networkName(payment.to.network)} · {payment.to.phone}", style: .muted)
+        }
+        Column(gap: 8, padding: 14, background: .surface, radius: 14) {
+          Line(label: "From", value: payment.from)
+          Line(label: "Amount", value: cedis(payment.amount))
+          Line(label: "Fee", value: cedis(payment.fee))
+          Line(label: "Total", value: cedis(payment.amount + payment.fee))
+          if !payment.note.isEmpty {
+            Line(label: "Note", value: payment.note)
+          }
+        }
+        Text("Mobile money can't be pulled back once it arrives. Make sure the name above is right.", style: .caption)
+        match status {
+          .idle => Button("Send {cedis(payment.amount)}", style: .primary) { await send() }
+          .sending => Spinner(label: "Sending. Please keep the app open…")
+          .failed(message) => Banner(message, kind: .error) {
+            Button("Try again") { await send() }
+            Button("Chat with us") { await Share.text(text: "My transfer to {payment.to.name} failed.") }
+          }
+          .unknown => Banner("We don't know yet if this went through. Don't send it again: check Activity in a few minutes, where it will show once the network confirms.", kind: .warning) {
+            Button("Go to Activity") { go Activity() }
+          }
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    status = .sending
+    let res = await http.post("{api}/transfers?to={digits(payment.to.phone)}", json: payment) catch e {
+      // No answer, or the server broke mid-way: it may have gone through,
+      // so don't invite a second send. A 4xx says no: nothing moved.
+      if e.status == 0 || e.status >= 500 {
+        status = .unknown
+      } else {
+        status = .failed(message: "Not sent: the network turned it down. No money left your account.")
+        Haptics.notify(kind: .error)
+      }
+      return
+    }
+    let sent = res.json<Sent>() catch {
+      Sent(reference: "pending")
+    }
+    let txn = Txn(title: "Mobile money", party: payment.to.name, amount: payment.amount, fee: payment.fee, date: Date.now(), kind: .transfer, reference: sent.reference)
+    for i in 0..<app.accounts.count {
+      if app.accounts[i].name == payment.from {
+        app.accounts[i].balance -= payment.amount + payment.fee
+      }
+    }
+    app.txns.insert(txn, at: 0)
+    Haptics.notify(kind: .success)
+    replace Receipt(txn: txn, fresh: true)
+  }
+}
+
+screen Receipt(txn: Txn, fresh: Bool) {
+  view {
+    Screen(title: if fresh { "Sent" } else { "Receipt" }) {
+      Column(gap: 14, padding: .gutter) {
+        Column(gap: 6, align: .center, padding: 12) {
+          Icon("checkmark.circle", size: 52, color: .success)
+          Text(cedis(txn.amount), style: .amount)
+          Text(if fresh { "is on its way to {txn.party}" } else { "{txn.title} to {txn.party}" }, style: .muted)
+        }
+        Column(gap: 8, padding: 14, background: .surface, radius: 14) {
+          Line(label: "Reference", value: txn.reference)
+          Line(label: "Date", value: txn.date.format())
+          Line(label: "Fee", value: cedis(txn.fee))
+          Line(label: "Total", value: cedis(txn.amount + txn.fee))
+          Line(label: "Status", value: "Successful")
+        }
+        Button("Share receipt") {
+          await Share.text(text: "Sent {cedis(txn.amount)} to {txn.party}. Reference {txn.reference}.")
+        }
+        if fresh {
+          Button("Done", style: .primary) { back to Main }
+        }
+      }
+    }
+  }
+}
+
+// ------------------------------------------------------------ airtime
+
+screen Airtime {
+  state phone = "024 480 1122"
+  state network = "MTN"
+  state amount = "10"
+  state status = ""
+
+  derived value = Float.parse(amount) catch { 0.0 }
+
+  view {
+    Screen(title: "Airtime") {
+      Column(gap: 14, padding: .gutter) {
+        TextField("Mobile number", text: $phone, keyboard: .phone)
+        Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)
+        Picker("Amount", selection: $amount, options: ["5", "10", "20", "50"], style: .segmented)
+        Text("No fee on airtime. It comes from Savings.", style: .caption)
+        if !status.isEmpty {
+          Banner(status, kind: .success)
+        }
+        Button("Buy {cedis(value)} airtime", style: .primary, enabled: digits(phone).count == 10) { buy() }
+      }
+    }
+  }
+
+  fn buy() {
+    app.accounts[0].balance -= value
+    app.txns.insert(Txn(title: "Airtime", party: phone, amount: value, date: Date.now(), kind: .airtime, reference: "TX-{app.txns.count + 830200}"), at: 0)
+    Haptics.notify(kind: .success)
+    status = "{cedis(value)} of {network} airtime is on {phone}."
+  }
+}
+
+// ------------------------------------------------------------ lists
+
+screen Activity {
+  state query = ""
+  state kind = "All"
+  state refreshed = "Updated just now"
+
+  view {
+    Screen(title: "Activity", subtitle: refreshed, search: $query) {
+      Picker("Show", selection: $kind, options: ["All", "Transfers", "Cards", "Bills"], style: .segmented, padding: 12)
+      if shown().isEmpty {
+        Text("Nothing here yet. Payments you make show up here.", style: .muted, padding: 24)
+      }
+      List(shown(), refresh: { await reload() }) { t in
+        TxnRow(txn: t)
+      }
+    }
+  }
+
+  fn shown() -> List<Txn> {
+    let q = query.lowercase()
+    app.txns
+      .filter { kind == "All" || (kind == "Transfers" && it.kind == .transfer) || (kind == "Cards" && it.kind == .card) || (kind == "Bills" && (it.kind == .bill || it.kind == .airtime)) }
+      .filter { q.isEmpty || it.party.lowercase().contains(q) || it.title.lowercase().contains(q) || it.reference.lowercase().contains(q) }
+  }
+
+  fn reload() async {
+    let res = await http.get("{api}/transactions") catch e {
+      refreshed = "Offline: showing what we had"
+      return
+    }
+    let fresh = res.json<List<Txn>>() catch {
+      []
+    }
+    for t in fresh {
+      if !app.txns.any { it.reference == t.reference } {
+        app.txns.insert(t, at: 0)
+      }
+    }
+    refreshed = "Updated just now"
+  }
+}
+
+screen Payees {
+  state query = ""
+
+  view {
+    Screen(title: "Saved recipients", search: $query) {
+      Text("Swipe a recipient to send or remove.", style: .caption, padding: 16)
+      List($app.payees, swipeToDelete: true, swipeActions: { p in
+        Button("Send") { go Amount(payee: p) }
+      }) { $p in
+        PayeeRow(payee: p)
+      }
+    }
+  }
+}
+
+screen Accounts {
+  view {
+    Screen(title: "Accounts") {
+      for a in app.accounts {
+        Column(gap: 4, padding: 16) {
+          Text(a.name, style: .headline)
+          Text(a.number, style: .caption)
+          Text(if app.hideBalance { "GHS ••••••" } else { cedis(a.balance) }, style: .title)
+        }
+        Divider()
+      }
+    }
+  }
+}
+
+screen CardDetail(cardId: Id) {
+  state showNumber = false
+
+  view {
+    Screen(title: "Card") {
+      for i in indices() {
+        Column(gap: 14, padding: 16) {
+          CardFace(card: app.cards[i])
+          Toggle("Freeze card", on: $app.cards[i].frozen)
+          Toggle("Online payments", on: $app.cards[i].online)
+          if app.cards[i].frozen {
+            Banner("Frozen: payments with this card are declined until you unfreeze it. Your balance is safe.", kind: .info)
+          }
+          Button(if showNumber { "Hide details" } else { "Show card details" }) { showNumber = !showNumber }
+          if showNumber {
+            Text("4839 8800 1888 {app.cards[i].last4} · CVV on the back of your welcome letter", style: .caption)
+          }
+        }
+      }
+    }
+  }
+
+  fn indices() -> List<Int> {
+    var out: List<Int> = []
+    for i in 0..<app.cards.count {
+      if app.cards[i].id == cardId {
+        out.append(i)
+      }
+    }
+    out
+  }
+}
+
+screen Forex {
+  state amount = "100"
+  state currency = "USD"
+
+  derived value = Float.parse(amount) catch { 0.0 }
+  derived rate = sampleRates.find { it.currency == currency }
+
+  view {
+    Screen(title: "Exchange rates", subtitle: "Indicative, updated 9am today") {
+      Column(gap: 12, padding: 16) {
+        TextField("Amount", text: $amount, keyboard: .decimal)
+        Picker("Currency", selection: $currency, options: sampleRates.map(.currency), style: .segmented)
+        Text(converted(), style: .headline)
+      }
+      List(sampleRates) { r in
+        Row(padding: 14) {
+          Text(r.currency, style: .headline, width: 60)
+          Text("Buy {r.buying.format()}", grow: 1)
+          Text("Sell {r.selling.format()}")
+        }
+      }
+    }
+  }
+
+  fn converted() -> String {
+    if let r = rate {
+      return "{currency} {amount} costs {cedis(value * r.selling)}"
+    }
+    ""
+  }
+}
+
+// ------------------------------------------------------------ tests
+
+test "the right PIN opens Home" {
+  let bank = launch(Bank())
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "a wrong PIN says what happens next" {
+  let bank = launch(Bank())
+  bank.enter("9999", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "2 tries left")
+}
+
+test "sending to a new number shows the wallet's name first" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.enter("0244 987 654", into: "Mobile number")
+  bank.tap("Continue")
+  bank.waitFor(text: "Send to Akua Sarpong")
+  bank.enter("200", into: "Amount in GHS")
+  bank.waitFor(text: "GHS 202.00")
+  bank.tap("Review")
+  bank.tap("Send GHS 200.00")
+  bank.waitFor(text: "is on its way to Akua Sarpong")
+  bank.tap("Done")
+  bank.waitFor(text: "Akua Sarpong")
+}
+
+test "a number with no wallet stops before any money moves" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.enter("0200 000 000", into: "Mobile number")
+  bank.tap("Continue")
+  bank.waitFor(text: "There's no MTN wallet")
+}
+
+test "a declined transfer says no money left" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.tap("Yaw Darko")
+  bank.enter("50", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 50.00")
+  bank.waitFor(text: "No money left your account")
+}
+
+test "no answer from the network means don't send it again" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.tap("Kofi Boateng")
+  bank.enter("20", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 20.00")
+  bank.waitFor(text: "Don't send it again")
+}
+
+test "more than the balance can't be reviewed" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.tap("Ama Mensah")
+  bank.enter("4000", into: "Amount in GHS")
+  bank.enter("Current", into: "From")
+  bank.waitFor(text: "more than Current has")
+}
+
+test "activity searches, filters and refreshes" {
+  let bank = launch(Main())
+  bank.tap("View all")
+  bank.enter("kofi", into: "Search")
+  bank.waitFor(text: "Kofi Boateng")
+  if bank.sees("Esi Owusu") {
+    fail("the search didn't filter")
+  }
+  bank.enter("", into: "Search")
+  bank.enter("Bills", into: "Show")
+  bank.waitFor(text: "Electricity")
+  bank.enter("All", into: "Show")
+  bank.refresh()
+  bank.waitFor(text: "Internet")
+}
+
+test "saved recipients swipe to send or remove" {
+  let bank = launch(Main())
+  bank.tap("Payments")
+  bank.tap("Saved recipients")
+  bank.swipe("Yaw Darko", action: "Delete")
+  if bank.sees("Yaw Darko") {
+    fail("the recipient is still there")
+  }
+  bank.swipe("Esi Owusu", action: "Send")
+  bank.waitFor(text: "Send to Esi Owusu")
+}
+
+test "a card freezes in one tap" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.tap("Freeze card")
+  bank.waitFor(text: "payments with this card are declined")
+}
+
+test "balances hide on Home" {
+  let bank = launch(Main())
+  bank.tap("Hide")
+  bank.waitFor(text: "GHS ••••••")
+}
