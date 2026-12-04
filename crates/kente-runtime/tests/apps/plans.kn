@@ -1,0 +1,55 @@
+enum Mode {
+  calm
+  busy(reason: String)
+}
+
+app Plans {
+  state visits = 0
+  start Home()
+}
+
+screen Home {
+  state count = 0
+  state other = 0
+  state name = ""
+  state mode: Mode = .calm
+  state tags: List<String> = []
+  derived big = count > 2
+
+  view {
+    Screen(title: "Plans", subtitle: "{app.visits} visits") {
+      Text("count {count}")
+      Text("other {other}")
+      TextField("Name", text: $name)
+      Button("Save", enabled: valid()) { tags.append(name); name = "" }
+      Button("Count") { count += 1 }
+      Button("Other") { other += 1 }
+      Button("Visit") { app.visits += 1 }
+      Button("Mode") { mode = if mode == .calm { .busy(reason: "count {count}") } else { .calm } }
+      Button("Clear") { tags = [] }
+      if big {
+        Text("big now")
+      }
+      match mode {
+        .calm => Text("calm")
+        .busy(reason) => Badge(label: reason)
+      }
+      for t in tags {
+        Text("tag {t} of {tags.count}")
+      }
+      Badge(label: "seen {count}")
+    }
+  }
+
+  fn valid() -> Bool {
+    !name.trim().isEmpty
+  }
+}
+
+component Badge(label: String) {
+  state taps = 0
+
+  view {
+    Button("{label} ({taps})") { taps += 1 }
+  }
+}

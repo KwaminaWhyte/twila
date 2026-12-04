@@ -26,11 +26,11 @@ use std::rc::Rc;
 use kente_ui_proto::{NodeId, Op, Prop};
 use kente_vm::bytecode::Module;
 use kente_vm::mir::{FnId, Nav, UiId, UiKind, UiMember};
-use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Seg, UiRef, Value, Vm};
+use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Root, Seg, UiRef, Value, Vm};
 
 pub use net::{HttpReply, HttpRequest, Net};
 pub use render::Mounted;
-use render::{Differ, RNode};
+use render::{Differ, Part, RNode, Region, Subs};
 
 /// Where `stored state` lives between launches.
 pub trait Storage {
@@ -139,7 +139,17 @@ pub struct Runtime {
     bound: HashMap<NodeId, (NodeId, usize, Mounted)>,
     next_node: NodeId,
     ops: Vec<Op>,
-    seen_components: HashSet<InstanceId>,
+    /// Per mounted node, what brings it up to date (update plans).
+    subs: HashMap<NodeId, Subs>,
+    /// The `state` written since the last render: (instance, member).
+    changed: HashSet<(InstanceId, u32)>,
+    /// What the last full render showed: the screen, and whether a crash.
+    shown: Option<(Option<InstanceId>, bool)>,
+    /// The next render runs every view (after a reload).
+    full: bool,
+    /// After each update, render everything afresh too and panic if the
+    /// two differ (tests: the update plans must miss nothing).
+    pub check_plans: bool,
     /// The last crash, shown in place of the screen until the next event.
     pub crash: Option<Crash>,
     /// Lines for `kente drive logs`.
@@ -197,7 +207,11 @@ impl Runtime {
             bound: HashMap::new(),
             next_node: 0,
             ops: Vec::new(),
-            seen_components: HashSet::new(),
+            subs: HashMap::new(),
+            changed: HashSet::new(),
+            shown: None,
+            full: true,
+            check_plans: false,
             crash: None,
             log: Vec::new(),
             derived_runs: 0,
@@ -493,7 +507,15 @@ impl Runtime {
         }
         if self.dirty {
             self.dirty = false;
-            self.render();
+            let showing = (self.screen(), self.crash.is_some());
+            if self.full || self.mounted.is_none() || self.shown != Some(showing) {
+                self.render();
+            } else {
+                self.update();
+            }
+            if self.check_plans {
+                self.check();
+            }
         }
     }
 
@@ -566,6 +588,7 @@ impl Runtime {
         new.mounted = self.mounted;
         new.virtual_lists = self.virtual_lists;
         new.bound = self.bound;
+        new.check_plans = self.check_plans;
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -614,6 +637,7 @@ impl Runtime {
             }
         }
         new.dirty = true;
+        new.full = true;
         new.end_event();
         new
     }
@@ -640,6 +664,13 @@ impl Runtime {
         let b = self
             .handler(node, "change")
             .ok_or_else(|| format!("node {node} can't be changed"))?;
+        // The control shows the new value already: no need to send it back.
+        let names = self.bound_props(node);
+        if let Some(m) = self.mounted_mut(node) {
+            for n in names {
+                m.props.insert(n, value.clone());
+            }
+        }
         let mut v = match value {
             Prop::Str(s) => Value::str(&s),
             Prop::Num(n) => Value::Float(n),
@@ -676,6 +707,15 @@ impl Runtime {
         }
         self.end_event();
         Ok(())
+    }
+
+    /// The properties of node `id` bound to a place (`text: $draft`): a
+    /// change from the host shows there already.
+    pub fn bound_props(&self, id: NodeId) -> Vec<String> {
+        self.subs
+            .get(&id)
+            .map(|s| s.binds.iter().map(|b| b.0.clone()).collect())
+            .unwrap_or_default()
     }
 
     /// How many screens are on the navigation stack.
@@ -860,6 +900,7 @@ impl Runtime {
         }
         self.mounted = None;
         self.handlers.clear();
+        self.subs.clear();
         self.bound.clear();
         self.dirty = false;
         self.render();
@@ -881,21 +922,9 @@ impl Runtime {
 
     // ------------------------------------------------------------ rendering
 
+    /// Run every view and diff the result against what's mounted.
     fn render(&mut self) {
-        self.seen_components.clear();
-        let mut root = RNode::new("App", "app".into());
-        self.crash_shown = false;
-        if let Some(c) = self.crash.clone() {
-            let n = self.crash_node(&c);
-            root.children.push(n);
-        } else if let Some(screen) = self.screen() {
-            let name = self.ui_name(screen).unwrap_or("Screen").to_string();
-            let mut n = RNode::new(name, format!("screen{}", screen.0));
-            n.props
-                .insert("depth".into(), Prop::Num(self.screens.len() as f64));
-            self.render_instance(screen, &mut n);
-            root.children.push(n);
-        }
+        let root = self.build();
         // Patch the screen first, so lists' handlers are current, then the
         // rows native lists hold; then components that weren't drawn are gone.
         let mut ops = Vec::new();
@@ -903,6 +932,7 @@ impl Runtime {
             next_id: &mut self.next_node,
             ops: &mut ops,
             handlers: &mut self.handlers,
+            subs: &mut self.subs,
         };
         let mounted = match self.mounted.take() {
             Some(old) if old.kind == root.kind => d.patch(old, root),
@@ -914,23 +944,303 @@ impl Runtime {
         };
         self.mounted = Some(mounted);
         self.ops.extend(ops);
+        self.shown = Some((self.screen(), self.crash.is_some()));
+        self.full = false;
+        self.changed.clear();
         if !self.bound.is_empty() {
             self.rerender_bound();
         }
-        let gone: Vec<InstanceId> = self
-            .instances
-            .iter()
-            .filter(|(id, i)| {
-                let def = self.vm.module.program.ui(i.ui);
-                def.kind == UiKind::Component && !self.seen_components.contains(id)
-            })
-            .map(|(id, _)| *id)
-            .collect();
-        for g in gone {
-            self.instances.remove(&g);
+        self.drop_components();
+    }
+
+    /// The whole tree, as the views draw it now.
+    fn build(&mut self) -> RNode {
+        let mut root = RNode::new("App", "app".into());
+        self.crash_shown = false;
+        if let Some(c) = self.crash.clone() {
+            let n = self.crash_node(&c);
+            root.children.push(n);
+        } else if let Some(screen) = self.screen() {
+            let name = self.ui_name(screen).unwrap_or("Screen").to_string();
+            let mut n = RNode::new(name, format!("screen{}", screen.0));
+            n.props
+                .insert("depth".into(), Prop::Num(self.screens.len() as f64));
+            n.subs.region = Some(Region {
+                owner: screen,
+                parts: vec![Part::View(screen)],
+            });
+            self.render_instance(screen, &mut n);
+            root.children.push(n);
         }
+        root
+    }
+
+    /// Components whose nodes are gone go too.
+    fn drop_components(&mut self) {
+        let alive: HashSet<InstanceId> = self
+            .subs
+            .values()
+            .filter_map(|s| s.region.as_ref())
+            .flat_map(|r| &r.parts)
+            .filter_map(|p| match p {
+                Part::View(i) => Some(*i),
+                _ => None,
+            })
+            .collect();
+        let program = &self.vm.module.program;
+        self.instances
+            .retain(|id, i| program.ui(i.ui).kind != UiKind::Component || alive.contains(id));
         for i in self.instances.values_mut() {
-            i.components.retain(|_, c| self.seen_components.contains(c));
+            i.components.retain(|_, c| alive.contains(c));
+        }
+    }
+
+    // ------------------------------------------------------- update plans
+
+    /// After a change: run only what reads it (ADR-005). A spot that
+    /// crashes falls back to a full render, which shows the crash in place.
+    fn update(&mut self) {
+        let changed = std::mem::take(&mut self.changed);
+        let Some(root) = self.mounted.take() else {
+            return self.render();
+        };
+        let mut up = Update {
+            changed,
+            ok: true,
+            rows: false,
+        };
+        let root = self.refresh(root, &mut up);
+        self.mounted = Some(root);
+        if up.rows {
+            self.rerender_bound();
+        } else {
+            let cells: Vec<NodeId> = self.bound.keys().copied().collect();
+            for c in cells {
+                if let Some((l, i, m)) = self.bound.remove(&c) {
+                    let m = self.refresh(m, &mut up);
+                    self.bound.insert(c, (l, i, m));
+                }
+            }
+        }
+        if !up.ok {
+            self.render();
+            return;
+        }
+        self.drop_components();
+    }
+
+    /// Bring node `m` and what's inside it up to date.
+    fn refresh(&mut self, mut m: Mounted, up: &mut Update) -> Mounted {
+        let Some(subs) = self.subs.get(&m.id).cloned() else {
+            m.children = m
+                .children
+                .into_iter()
+                .map(|c| self.refresh(c, up))
+                .collect();
+            return m;
+        };
+        let vm = self.vm.clone();
+        for (name, f) in &subs.spots {
+            if !self.hits_fn(f, &up.changed) {
+                continue;
+            }
+            match vm.call(f, Vec::new(), self) {
+                Ok(v) => {
+                    let mut props = BTreeMap::new();
+                    if let Some(p) = prop(&v) {
+                        props.insert(name.clone(), p);
+                    }
+                    self.theme.apply(&mut props, self.dark);
+                    self.set_prop(&mut m, name, props.remove(name));
+                }
+                Err(_) => up.ok = false,
+            }
+        }
+        for (name, b) in &subs.binds {
+            match vm.deref(b.clone(), self) {
+                Ok(Value::Date(t)) => self.set_prop(&mut m, name, Some(Prop::Num(t))),
+                Ok(v) => self.set_prop(&mut m, name, prop(&v)),
+                Err(_) => up.ok = false,
+            }
+        }
+        if let Some(node) = &subs.picker {
+            let mut n = RNode::new("Picker", String::new());
+            self.picker(node, &mut n);
+            for name in ["options", "selected"] {
+                self.set_prop(&mut m, name, n.props.remove(name));
+            }
+        }
+        match &subs.region {
+            Some(r) if self.hits_region(r, &up.changed) => self.rerun(m, r, up),
+            _ => {
+                m.children = m
+                    .children
+                    .into_iter()
+                    .map(|c| self.refresh(c, up))
+                    .collect();
+                m
+            }
+        }
+    }
+
+    /// The mounted node `id`, on the screen or in a list's row.
+    fn mounted_mut(&mut self, id: NodeId) -> Option<&mut Mounted> {
+        fn find(m: &mut Mounted, id: NodeId) -> Option<&mut Mounted> {
+            if m.id == id {
+                return Some(m);
+            }
+            m.children.iter_mut().find_map(|c| find(c, id))
+        }
+        if let Some(m) = self.mounted.as_mut().and_then(|m| find(m, id)) {
+            return Some(m);
+        }
+        self.bound.values_mut().find_map(|(_, _, m)| find(m, id))
+    }
+
+    fn set_prop(&mut self, m: &mut Mounted, name: &str, p: Option<Prop>) {
+        if m.props.get(name) == p.as_ref() {
+            return;
+        }
+        match p {
+            Some(p) => {
+                self.ops.push(Op::Set {
+                    id: m.id,
+                    name: name.to_string(),
+                    value: p.clone(),
+                });
+                m.props.insert(name.to_string(), p);
+            }
+            None => {
+                self.ops.push(Op::Unset {
+                    id: m.id,
+                    name: name.to_string(),
+                });
+                m.props.remove(name);
+            }
+        }
+    }
+
+    /// Make node `m`'s children again from `r`'s parts, and diff them.
+    fn rerun(&mut self, mut m: Mounted, r: &Region, up: &mut Update) -> Mounted {
+        let mut n = RNode::new(m.kind.clone(), m.key.clone());
+        let vm = self.vm.clone();
+        for part in &r.parts {
+            match part {
+                Part::View(inst) => self.render_instance(*inst, &mut n),
+                Part::Block(f, path) => match vm.call(f, Vec::new(), self) {
+                    Ok(v) => self.expand(v, r.owner, path, &mut n.children),
+                    Err(c) => self.inline_crash(c, &mut n.children),
+                },
+                Part::Rows { items, row, path } => {
+                    if self.virtual_lists {
+                        // The host asks for rows; tell it how many.
+                        let count = match vm.deref(items.clone(), self) {
+                            Ok(Value::List(l)) => l.len(),
+                            _ => 0,
+                        };
+                        self.set_prop(&mut m, "count", Some(Prop::Num(count as f64)));
+                        up.rows = true;
+                    } else {
+                        self.list_rows(items.clone(), row.clone(), r.owner, path, &mut n);
+                    }
+                }
+            }
+        }
+        if self.virtual_lists {
+            up.rows = true;
+        }
+        let mut ops = Vec::new();
+        let mut d = Differ {
+            next_id: &mut self.next_node,
+            ops: &mut ops,
+            handlers: &mut self.handlers,
+            subs: &mut self.subs,
+        };
+        m.children = d.patch_children(m.id, std::mem::take(&mut m.children), n.children);
+        self.ops.extend(ops);
+        m
+    }
+
+    fn hits_region(&self, r: &Region, changed: &HashSet<(InstanceId, u32)>) -> bool {
+        r.parts.iter().any(|p| match p {
+            Part::View(inst) => {
+                let Some(i) = self.instances.get(inst) else {
+                    return true;
+                };
+                let program = &self.vm.module.program;
+                match program.ui(i.ui).view.and_then(|v| program.func(v).reads) {
+                    Some(k) => self.hits(&program.reads[k as usize], Some(*inst), changed),
+                    None => true,
+                }
+            }
+            Part::Block(f, _) => self.hits_fn(f, changed),
+            Part::Rows { items, row, .. } => {
+                let bound = match items {
+                    Value::Binding(b) => match &b.root {
+                        Root::Member(i, k) => changed.contains(&(*i, *k)),
+                        Root::Box(_) => true,
+                        Root::Value(_) => false,
+                    },
+                    _ => false,
+                };
+                bound || self.hits_fn(row, changed)
+            }
+        })
+    }
+
+    /// Whether closure `f` reads something in `changed`.
+    fn hits_fn(&self, f: &Value, changed: &HashSet<(InstanceId, u32)>) -> bool {
+        let Value::Closure(c) = f else {
+            return true;
+        };
+        let program = &self.vm.module.program;
+        let func = program.func(c.func);
+        let Some(k) = func.reads else {
+            return true;
+        };
+        let r = &program.reads[k as usize];
+        let this = r.this.and_then(|s| {
+            let at = (s as usize).checked_sub(func.params.len())?;
+            match c.captures.get(at) {
+                Some(Value::Instance(i)) => Some(*i),
+                _ => None,
+            }
+        });
+        self.hits(r, this, changed)
+    }
+
+    fn hits(
+        &self,
+        r: &kente_vm::mir::Reads,
+        this: Option<InstanceId>,
+        changed: &HashSet<(InstanceId, u32)>,
+    ) -> bool {
+        r.any
+            || r.state
+                .iter()
+                .any(|k| this.is_none_or(|t| changed.contains(&(t, *k))))
+            || r.app
+                .iter()
+                .any(|k| self.app.is_none_or(|a| changed.contains(&(a, *k))))
+    }
+
+    /// Tests: the mounted tree must be what a full render draws now.
+    fn check(&mut self) {
+        let (runs, logs, reports, queued) = (
+            self.derived_runs,
+            self.log.len(),
+            self.crash_reports.len(),
+            self.queued.len(),
+        );
+        let fresh = self.build();
+        self.derived_runs = runs;
+        self.log.truncate(logs);
+        self.crash_reports.truncate(reports);
+        self.queued.truncate(queued);
+        if let Some(m) = &self.mounted
+            && let Err(e) = same(m, &fresh, "")
+        {
+            panic!("the update plans missed a change: {e}");
         }
     }
 
@@ -989,16 +1299,25 @@ impl Runtime {
                 let vm = self.vm.clone();
                 let mut items: Option<Value> = None;
                 let mut row: Option<Value> = None;
+                let mut parts = Vec::new();
                 for (name, val) in &node.props {
                     match (&**name, val) {
+                        (_, Value::Closure(c)) if vm.module.program.func(c.func).spot => {
+                            match vm.call(val, Vec::new(), self) {
+                                Ok(v) => {
+                                    if let Some(p) = prop(&v) {
+                                        n.props.insert(name.to_string(), p);
+                                    }
+                                }
+                                Err(c) => self.inline_crash(c, &mut n.children),
+                            }
+                            n.subs.spots.push((name.to_string(), val.clone()));
+                        }
                         ("content" | "actions", f) if is_fn(f) => {
+                            let at = format!("{path}/{name}");
+                            parts.push(Part::Block(f.clone(), at.clone()));
                             match vm.call(f, Vec::new(), self) {
-                                Ok(c) => self.expand(
-                                    c,
-                                    owner,
-                                    &format!("{path}/{name}"),
-                                    &mut n.children,
-                                ),
+                                Ok(c) => self.expand(c, owner, &at, &mut n.children),
                                 Err(c) => self.inline_crash(c, &mut n.children),
                             }
                         }
@@ -1020,6 +1339,9 @@ impl Runtime {
                                 Err(c) => self.inline_crash(c, &mut n.children),
                             }
                             n.handlers.push(("change", val.clone()));
+                            if &*node.kind != "Picker" {
+                                n.subs.binds.push((name.to_string(), val.clone()));
+                            }
                         }
                         (_, v) => {
                             if let Some(p) = prop(v) {
@@ -1031,8 +1353,14 @@ impl Runtime {
                 self.theme.apply(&mut n.props, self.dark);
                 if &*node.kind == "Picker" {
                     self.picker(&node, &mut n);
+                    n.subs.picker = Some(node.clone());
                 }
                 if let (Some(items), Some(row)) = (items, row) {
+                    parts.push(Part::Rows {
+                        items: items.clone(),
+                        row: row.clone(),
+                        path: path.to_string(),
+                    });
                     if self.virtual_lists {
                         // Rows come later, one by one, through `bind_row`.
                         let count = match vm.deref(items.clone(), self) {
@@ -1047,6 +1375,9 @@ impl Runtime {
                     } else {
                         self.list_rows(items, row, owner, path, &mut n);
                     }
+                }
+                if !parts.is_empty() {
+                    n.subs.region = Some(Region { owner, parts });
                 }
                 out.push(n);
             }
@@ -1076,8 +1407,11 @@ impl Runtime {
                         c
                     }
                 };
-                self.seen_components.insert(inst);
                 let mut n = RNode::new(name, format!("{path}:c"));
+                n.subs.region = Some(Region {
+                    owner: inst,
+                    parts: vec![Part::View(inst)],
+                });
                 if let Some(h) = self.vm.module.program.ui(r.ui).handler("tap") {
                     let _ = h;
                     n.handlers
@@ -1171,6 +1505,7 @@ impl Runtime {
             next_id: &mut self.next_node,
             ops: &mut ops,
             handlers: &mut self.handlers,
+            subs: &mut self.subs,
         };
         let m = match old {
             Some((_, _, m)) if m.kind == cell.kind => d.patch(m, cell),
@@ -1228,6 +1563,7 @@ impl Runtime {
                 next_id: &mut self.next_node,
                 ops: &mut ops,
                 handlers: &mut self.handlers,
+                subs: &mut self.subs,
             };
             let m = d.patch(m, n);
             self.bound.insert(cell, (l, i, m));
@@ -1390,6 +1726,40 @@ impl Runtime {
 }
 
 /// State changed: every `derived` recomputes on its next read.
+/// What an update has found so far.
+struct Update {
+    changed: HashSet<(InstanceId, u32)>,
+    /// Nothing crashed.
+    ok: bool,
+    /// A list may have changed: re-render the rows native lists hold.
+    rows: bool,
+}
+
+/// Whether mounted `m` looks like `n`: kinds, keys, properties, children.
+fn same(m: &Mounted, n: &RNode, at: &str) -> Result<(), String> {
+    let at = format!("{at}/{}", m.kind);
+    if m.kind != n.kind || m.key != n.key {
+        return Err(format!(
+            "{at}: {} `{}` became {} `{}`",
+            m.kind, m.key, n.kind, n.key
+        ));
+    }
+    if m.props != n.props {
+        return Err(format!("{at}: {:?} should be {:?}", m.props, n.props));
+    }
+    if m.children.len() != n.children.len() {
+        return Err(format!(
+            "{at}: {} children should be {}",
+            m.children.len(),
+            n.children.len()
+        ));
+    }
+    for (a, b) in m.children.iter().zip(&n.children) {
+        same(a, b, &at)?;
+    }
+    Ok(())
+}
+
 fn invalidate(instances: &mut HashMap<InstanceId, Instance>) {
     for i in instances.values_mut() {
         for s in &mut i.slots {
@@ -1470,6 +1840,7 @@ impl Host for Runtime {
             .get_mut(&inst)
             .ok_or_else(|| Crash::new("this screen is gone"))?;
         i.slots[k as usize] = Slot::Value(v);
+        self.changed.insert((inst, k));
         if self.stored_key(inst, k).is_some() {
             self.unsaved.insert((inst, k));
         }

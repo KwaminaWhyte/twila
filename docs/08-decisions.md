@@ -27,7 +27,7 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
 ### ADR-005: Compile-time fine-grained reactivity, no virtual DOM
 - **Context:** Virtual DOM diffing costs CPU and memory on every update.
 - **Decision:** The compiler maps each `state` read in a `view` to the exact native property it affects and generates update code.
-- **Consequences:** Minimal work per update. The compiler is more complex, so the dev VM uses simple runtime tracking until Phase 4.
+- **Consequences:** Minimal work per update. The compiler is more complex. Since Phase 4 both builds use the same plans (`kente-reactive`): a view argument that reads `state` is a *spot* whose new value goes straight to its native property, and a block of children whose shape depends on `state` (`if`, `match`, `for`, a component's arguments) re-runs alone and is diffed. A new screen, a crash or a reload still renders the whole view. Debug test runs compare every update against a full render.
 
 ### ADR-006: UI work on the main thread, same frame; heavy work only via `background {}`
 - **Context:** The video shows the trade-off: RN's separate JS thread gives blank rows; Nitro UI's main-thread JS gives dropped frames under load.

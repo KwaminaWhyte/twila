@@ -275,6 +275,12 @@ fn virtual_lists_bind_rows_on_demand() {
         .into_iter()
         .find(|id| tree.nodes[id].kind == "Checkbox")
         .unwrap();
+    // The checkbox shows the tick itself; the runtime doesn't send it back.
+    tree.nodes
+        .get_mut(&check)
+        .unwrap()
+        .props
+        .insert("checked".into(), Prop::Bool(true));
     rt.change(check, Prop::Bool(true)).unwrap();
     tree.apply_all(&rt.take_ops()).unwrap();
     assert_eq!(tree.nodes[&check].props["checked"], Prop::Bool(true));
@@ -524,4 +530,88 @@ fn a_dev_crash_shows_the_message_and_trace() {
         tree.contains("card declined") && tree.contains("Pay.charge (main.kn:20)"),
         "{tree}"
     );
+}
+
+fn plans() -> Headless {
+    let mut h = Headless::new(
+        test_app("plans.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+    h.take_applied();
+    h
+}
+
+#[test]
+fn a_change_sets_only_the_properties_that_read_it() {
+    let mut h = plans();
+    h.tap("Other").unwrap();
+    let ops = h.take_applied();
+    // `other` is read by one text: one property set, nothing rebuilt.
+    assert_eq!(ops.len(), 1, "{ops:#?}");
+    assert!(
+        matches!(&ops[0], kente_ui_proto::Op::Set { name, value: Prop::Str(v), .. } if name == "value" && v == "other 1"),
+        "{ops:#?}"
+    );
+    h.tap("Visit").unwrap();
+    let ops = h.take_applied();
+    assert_eq!(ops.len(), 1, "the subtitle reads app state: {ops:#?}");
+}
+
+#[test]
+fn typing_updates_the_button_and_nothing_else() {
+    let mut h = plans();
+    h.set("Name", Prop::Str("Ama".into())).unwrap();
+    let ops = h.take_applied();
+    // The button turns on; the field already shows what was typed.
+    assert_eq!(ops.len(), 1, "{ops:#?}");
+    assert!(
+        matches!(&ops[0], kente_ui_proto::Op::Set { name, value: Prop::Bool(true), .. } if name == "enabled"),
+        "{ops:#?}"
+    );
+    h.set("Name", Prop::Str("Ama K".into())).unwrap();
+    assert!(h.take_applied().is_empty(), "still enabled");
+}
+
+/// Any sequence of changes leaves the UI as a fresh render would draw it
+/// (docs/06 §5): `check_plans` compares after every event.
+#[test]
+fn random_changes_match_a_fresh_render() {
+    let buttons = ["Count", "Other", "Visit", "Mode", "Clear", "Save"];
+    let mut seed: u64 = 0x5eed;
+    let mut next = |n: u64| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) % n
+    };
+    for _ in 0..5 {
+        let mut h = plans();
+        for _ in 0..60 {
+            match next(4) {
+                0 => {
+                    let names = ["", "Kofi", "  ", "Esi"];
+                    let _ = h.set("Name", Prop::Str(names[next(4) as usize].into()));
+                }
+                1 => {
+                    // The badge: its own state, and its label from the screen.
+                    let dump = h.dump();
+                    if let Some(at) = dump.find("seen ") {
+                        let label: String = dump[at..]
+                            .chars()
+                            .take_while(|c| *c != '"' && *c != '\n')
+                            .collect();
+                        let _ = h.tap(label.trim_end());
+                    }
+                }
+                _ => {
+                    let b = buttons[next(buttons.len() as u64) as usize];
+                    let _ = h.tap(b);
+                }
+            }
+            assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+        }
+    }
 }

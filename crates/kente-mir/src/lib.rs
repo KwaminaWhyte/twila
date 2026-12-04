@@ -50,6 +50,30 @@ pub struct Program {
     pub shapes: Vec<Shape>,
     /// The `theme { }` tokens, in the order written.
     pub theme: Vec<ThemeToken>,
+    /// What views read, by [`Func::reads`] (`kente-reactive` fills it in).
+    #[serde(default)]
+    pub reads: Vec<Reads>,
+}
+
+/// The `state` a part of a view reads, so a change re-runs only the parts
+/// that read it (ADR-005).
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Reads {
+    /// Members of the instance in slot [`Reads::this`].
+    pub state: Vec<u32>,
+    /// Members of the app.
+    pub app: Vec<u32>,
+    /// It reads something that isn't tracked (a binding, a function
+    /// value): it runs again after every change.
+    pub any: bool,
+    /// The function's slot that holds the instance it belongs to.
+    pub this: Option<Slot>,
+}
+
+impl Reads {
+    pub fn is_empty(&self) -> bool {
+        self.state.is_empty() && self.app.is_empty() && !self.any
+    }
 }
 
 /// `color primary = #0B6E4F / #3DDC97`: kind, name, and the values as
@@ -128,6 +152,14 @@ pub struct Func {
     pub body: Expr,
     /// Where it's written, for crash reports: `checkout.kn:29`.
     pub at: String,
+    /// A `view`, or a block of children in one: what shapes it, an index
+    /// into [`Program::reads`]. For a spot, what its value reads.
+    #[serde(default)]
+    pub reads: Option<u32>,
+    /// A view argument that reads `state`, made a closure: the runtime
+    /// calls it to get the value, and again when what it reads changes.
+    #[serde(default)]
+    pub spot: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -480,7 +512,12 @@ impl Expr {
     /// Visit this expression and every expression inside it.
     pub fn walk(&self, f: &mut dyn FnMut(&Expr)) {
         f(self);
-        let mut go = |e: &Expr| e.walk(f);
+        self.each_child(&mut |e| e.walk(f));
+    }
+
+    /// Visit the expressions directly inside this one (not those in the
+    /// functions its closures name).
+    pub fn each_child(&self, go: &mut dyn FnMut(&Expr)) {
         match self {
             Expr::Lit(_)
             | Expr::Local(_)
@@ -525,7 +562,7 @@ impl Expr {
                 if let Callee::Value(v) = callee {
                     go(v);
                 }
-                args.iter().flatten().for_each(&mut go);
+                args.iter().flatten().for_each(&mut *go);
                 extra.iter().for_each(|(_, e)| go(e));
             }
             Expr::Case(_, _, es)
@@ -552,27 +589,126 @@ impl Expr {
                 go(handler);
             }
             Expr::Assign(p, _, v) => {
-                p.walk(&mut go);
+                p.walk(go);
                 go(v);
             }
-            Expr::Binding(p) => p.walk(&mut go),
+            Expr::Binding(p) => p.walk(go),
             Expr::Mutate(p, _, args) => {
-                p.walk(&mut go);
+                p.walk(go);
                 args.iter().flatten().for_each(go);
             }
             Expr::Nav(_, e) => e.iter().for_each(|e| go(e)),
         }
     }
+
+    /// [`Expr::each_child`], to change them.
+    pub fn each_child_mut(&mut self, go: &mut dyn FnMut(&mut Expr)) {
+        match self {
+            Expr::Lit(_)
+            | Expr::Local(_)
+            | Expr::FnRef(_)
+            | Expr::BuiltinFn(..)
+            | Expr::Global(_)
+            | Expr::Const(_)
+            | Expr::App
+            | Expr::Token(_)
+            | Expr::KeyPath(_)
+            | Expr::Closure(..)
+            | Expr::Break
+            | Expr::Continue
+            | Expr::BackTo(_)
+            | Expr::Trap(_) => {}
+            Expr::Deref(e)
+            | Expr::Let(_, e)
+            | Expr::Bound(_, e)
+            | Expr::Member(e, _)
+            | Expr::UiParam(e, _)
+            | Expr::Field { base: e, .. }
+            | Expr::Unary(_, e)
+            | Expr::Return(e)
+            | Expr::Try(e)
+            | Expr::Await(e)
+            | Expr::Background(e)
+            | Expr::Draw(e) => go(e),
+            Expr::Index(a, b)
+            | Expr::Binary(_, a, b)
+            | Expr::Range { lo: a, hi: b, .. }
+            | Expr::Point(a, b)
+            | Expr::While(a, b)
+            | Expr::For(_, a, b) => {
+                go(a);
+                go(b);
+            }
+            Expr::Call {
+                callee,
+                args,
+                extra,
+            } => {
+                if let Callee::Value(v) = callee {
+                    go(v);
+                }
+                args.iter_mut().flatten().for_each(&mut *go);
+                extra.iter_mut().for_each(|(_, e)| go(e));
+            }
+            Expr::Case(_, _, es)
+            | Expr::Concat(es)
+            | Expr::List(es)
+            | Expr::Block(es)
+            | Expr::Views(es)
+            | Expr::Fail(es) => es.iter_mut().for_each(go),
+            Expr::Map(kv) => kv.iter_mut().for_each(|(k, v)| {
+                go(k);
+                go(v);
+            }),
+            Expr::If(a, b, c) | Expr::IfLet(_, a, b, c) => {
+                go(a);
+                go(b);
+                go(c);
+            }
+            Expr::Match(s, arms) => {
+                go(s);
+                arms.iter_mut().for_each(|a| go(&mut a.body));
+            }
+            Expr::Catch { expr, handler, .. } => {
+                go(expr);
+                go(handler);
+            }
+            Expr::Assign(p, _, v) => {
+                p.walk_mut(go);
+                go(v);
+            }
+            Expr::Binding(p) => p.walk_mut(go),
+            Expr::Mutate(p, _, args) => {
+                p.walk_mut(go);
+                args.iter_mut().flatten().for_each(go);
+            }
+            Expr::Nav(_, e) => e.iter_mut().for_each(|e| go(e)),
+        }
+    }
 }
 
 impl Place {
-    fn walk(&self, f: &mut dyn FnMut(&Expr)) {
+    /// Visit the expressions in this place.
+    pub fn walk(&self, f: &mut dyn FnMut(&Expr)) {
         match self {
             Place::Local(_) | Place::Deref(_) => {}
             Place::Member(e, _) | Place::UiParam(e, _) | Place::Value(e) => f(e),
             Place::Field(p, _) => p.walk(f),
             Place::Index(p, i) => {
                 p.walk(f);
+                f(i);
+            }
+        }
+    }
+
+    /// [`Place::walk`], to change them.
+    pub fn walk_mut(&mut self, f: &mut dyn FnMut(&mut Expr)) {
+        match self {
+            Place::Local(_) | Place::Deref(_) => {}
+            Place::Member(e, _) | Place::UiParam(e, _) | Place::Value(e) => f(e),
+            Place::Field(p, _) => p.walk_mut(f),
+            Place::Index(p, i) => {
+                p.walk_mut(f);
                 f(i);
             }
         }

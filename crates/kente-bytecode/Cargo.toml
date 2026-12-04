@@ -13,6 +13,7 @@ workspace = true
 serde.workspace = true
 postcard.workspace = true
 kente-mir.workspace = true
+kente-reactive.workspace = true
 
 [dev-dependencies]
 kente-types.workspace = true

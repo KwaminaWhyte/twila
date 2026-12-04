@@ -104,6 +104,8 @@ impl<'c> Lower<'c> {
             is_async: false,
             body: Expr::unit(),
             at: String::new(),
+            reads: None,
+            spot: false,
         });
         FnId(self.out.fns.len() as u32 - 1)
     }

@@ -1,15 +1,63 @@
 //! Views to nodes, and nodes to mount ops.
 //!
-//! The dev runtime re-runs the current screen's `view` after an event that
-//! changed state, then diffs the new nodes against the mounted ones, so the
-//! host gets only what changed (ADR-005's runtime tracking; compiled update
-//! plans come in Phase 4). Children are matched by key: a list row's `id`,
-//! else its position and kind.
+//! A screen's first frame (and a new screen, a crash, a reload) runs its
+//! whole `view` and diffs the nodes against the mounted ones. After that,
+//! a change runs only what reads it (ADR-005's update plans, from
+//! `kente-reactive`): a spot gives one property its new value; a block of
+//! children whose shape depends on the change runs again and is diffed
+//! alone. [`Subs`] keeps, per node, what to run. Children are matched by
+//! key: a list row's `id`, else its position and kind.
 
 use std::collections::{BTreeMap, HashMap};
 
 use kente_ui_proto::{NodeId, Op, Prop};
-use kente_vm::Value;
+use kente_vm::{InstanceId, Value, ViewNode};
+use std::rc::Rc;
+
+/// What brings one node up to date after a change.
+#[derive(Debug, Clone, Default)]
+pub struct Subs {
+    /// Properties a spot computes: name, closure.
+    pub spots: Vec<(String, Value)>,
+    /// Properties bound to a place (`text: $draft`): name, binding.
+    pub binds: Vec<(String, Value)>,
+    /// A `Picker`, as the view made it: its selection is a binding too.
+    pub picker: Option<Rc<ViewNode>>,
+    /// How its children are made.
+    pub region: Option<Region>,
+}
+
+impl Subs {
+    pub fn is_empty(&self) -> bool {
+        self.spots.is_empty()
+            && self.binds.is_empty()
+            && self.picker.is_none()
+            && self.region.is_none()
+    }
+}
+
+/// The children of a node, as the parts that make them, in order.
+#[derive(Debug, Clone)]
+pub struct Region {
+    /// The instance whose view made them: components inside belong to it.
+    pub owner: InstanceId,
+    pub parts: Vec<Part>,
+}
+
+#[derive(Debug, Clone)]
+pub enum Part {
+    /// A screen's or component's whole `view`.
+    View(InstanceId),
+    /// A block of children (`content`, `actions`): the closure, and where
+    /// it is in the view.
+    Block(Value, String),
+    /// A list's rows.
+    Rows {
+        items: Value,
+        row: Value,
+        path: String,
+    },
+}
 
 /// A node as the view describes it.
 #[derive(Debug, Clone)]
@@ -20,6 +68,7 @@ pub struct RNode {
     /// `tap` (a function), `change` (a binding).
     pub handlers: Vec<(&'static str, Value)>,
     pub children: Vec<RNode>,
+    pub subs: Subs,
 }
 
 impl RNode {
@@ -30,6 +79,7 @@ impl RNode {
             props: BTreeMap::new(),
             handlers: Vec::new(),
             children: Vec::new(),
+            subs: Subs::default(),
         }
     }
 }
@@ -48,6 +98,7 @@ pub struct Differ<'a> {
     pub next_id: &'a mut NodeId,
     pub ops: &'a mut Vec<Op>,
     pub handlers: &'a mut HashMap<NodeId, Vec<(&'static str, Value)>>,
+    pub subs: &'a mut HashMap<NodeId, Subs>,
 }
 
 impl Differ<'_> {
@@ -73,6 +124,9 @@ impl Differ<'_> {
         if !n.handlers.is_empty() {
             self.handlers.insert(id, n.handlers);
         }
+        if !n.subs.is_empty() {
+            self.subs.insert(id, n.subs);
+        }
         let mut children = Vec::new();
         for (i, c) in n.children.into_iter().enumerate() {
             let m = self.mount(c);
@@ -95,6 +149,7 @@ impl Differ<'_> {
     /// Forget the handlers of a removed subtree.
     fn forget(&mut self, m: &Mounted) {
         self.handlers.remove(&m.id);
+        self.subs.remove(&m.id);
         for c in &m.children {
             self.forget(c);
         }
@@ -126,22 +181,31 @@ impl Differ<'_> {
         } else {
             self.handlers.insert(id, new.handlers);
         }
+        if new.subs.is_empty() {
+            self.subs.remove(&id);
+        } else {
+            self.subs.insert(id, new.subs);
+        }
+        old.children = self.patch_children(id, std::mem::take(&mut old.children), new.children);
+        old
+    }
 
-        // Children, matched by key and kind. `old.children` is in the
-        // host's order.
-        let old_pos: HashMap<NodeId, usize> = old
-            .children
-            .iter()
-            .enumerate()
-            .map(|(i, c)| (c.id, i))
-            .collect();
+    /// Update the children of node `id` from `old` to `new`.
+    pub fn patch_children(
+        &mut self,
+        id: NodeId,
+        mut old: Vec<Mounted>,
+        new: Vec<RNode>,
+    ) -> Vec<Mounted> {
+        // Children, matched by key and kind. `old` is in the host's order.
+        let old_pos: HashMap<NodeId, usize> =
+            old.iter().enumerate().map(|(i, c)| (c.id, i)).collect();
         let mut pool: HashMap<(String, String), Mounted> = old
-            .children
             .drain(..)
             .map(|c| ((c.key.clone(), c.kind.clone()), c))
             .collect();
         let mut kept: Vec<(bool, Mounted)> = Vec::new();
-        for c in new.children {
+        for c in new {
             match pool.remove(&(c.key.clone(), c.kind.clone())) {
                 Some(m) => kept.push((true, self.patch(m, c))),
                 None => kept.push((false, self.mount(c))),
@@ -186,7 +250,6 @@ impl Differ<'_> {
                 });
             }
         }
-        old.children = kept.into_iter().map(|(_, m)| m).collect();
-        old
+        kept.into_iter().map(|(_, m)| m).collect()
     }
 }

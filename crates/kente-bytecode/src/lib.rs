@@ -178,6 +178,8 @@ impl Module {
 }
 
 pub fn compile(program: Program) -> Module {
+    // What each part of each view reads (ADR-005).
+    let program = kente_reactive::plan(program);
     let mut names = Names::default();
     let mut lists = Vec::new();
     let mut code = Vec::new();

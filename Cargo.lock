@@ -371,6 +371,7 @@ name = "kente-bytecode"
 version = "0.0.0"
 dependencies = [
  "kente-mir",
+ "kente-reactive",
  "kente-types",
  "postcard",
  "serde",
@@ -469,6 +470,10 @@ dependencies = [
 [[package]]
 name = "kente-reactive"
 version = "0.0.0"
+dependencies = [
+ "kente-mir",
+ "kente-types",
+]
 
 [[package]]
 name = "kente-runtime"

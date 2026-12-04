@@ -42,6 +42,9 @@ impl Headless {
     /// The headless host on a given VM (with a release build's natives).
     pub fn with_vm(vm: Vm, storage: Box<dyn Storage>, mocks: Vec<Mock>) -> Headless {
         let mut rt = Runtime::with_vm(vm, storage);
+        // Debug builds (the test suites) check every update against a full
+        // render.
+        rt.check_plans = cfg!(debug_assertions);
         for m in mocks {
             rt.add_mock(m);
         }
@@ -277,6 +280,12 @@ impl Headless {
     /// Type into a text field, or set a control's value.
     pub fn set(&mut self, query: &str, value: Prop) -> Result<(), String> {
         let id = self.find(query, "change")?;
+        // As on a phone: the control shows what was entered.
+        for name in self.rt.bound_props(id) {
+            if let Some(n) = self.tree.nodes.get_mut(&id) {
+                n.props.insert(name, value.clone());
+            }
+        }
         self.rt.change(id, value)?;
         self.sync();
         Ok(())

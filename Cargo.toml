@@ -19,6 +19,7 @@ kente-syntax = { path = "crates/kente-syntax" }
 kente-hir = { path = "crates/kente-hir" }
 kente-types = { path = "crates/kente-types" }
 kente-mir = { path = "crates/kente-mir" }
+kente-reactive = { path = "crates/kente-reactive" }
 # ADR-015: release builds embed the compiled program; serde + postcard
 # write and read it (no compiler on the phone).
 serde = { version = "1.0", features = ["derive"] }
