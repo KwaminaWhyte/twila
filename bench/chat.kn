@@ -46,10 +46,6 @@ fn history(count: Int) -> List<Message> {
   return out
 }
 
-fn tint(mine: Bool) -> Color {
-  if mine { .mine } else { .theirs }
-}
-
 fn two(n: Int) -> String {
   if n < 10 { "0{n}" } else { "{n}" }
 }
@@ -100,7 +96,7 @@ component Bubble(message: Message) {
       if message.mine {
         Spacer()
       }
-      Column(gap: 2, padding: 8, background: tint(message.mine), radius: 10) {
+      Column(gap: 2, padding: 8, background: if message.mine { .mine } else { .theirs }, radius: 10) {
         Text(message.text)
         Text("{two(message.sent.hour)}:{two(message.sent.minute)}", style: .small)
       }

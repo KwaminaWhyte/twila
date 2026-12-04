@@ -287,6 +287,13 @@ impl<'p> Checker<'p> {
         self.named(self.std.view)
     }
 
+    /// Whether a block, `if` or `match` here builds views: in a view body,
+    /// where a view is expected. In an argument (`Text(if a { "x" } else {
+    /// "y" })`) or a `let`, it gives a value like anywhere else.
+    fn builds(&self, exp: Option<&Ty>) -> bool {
+        self.ctx.body.kind == BodyKind::View && exp.is_some_and(|t| self.is(t, self.std.view))
+    }
+
     fn is(&self, t: &Ty, d: Def) -> bool {
         matches!(self.t.shallow(t), Ty::Named(x, _) if x == d)
     }
@@ -2883,7 +2890,7 @@ impl<'p> Checker<'p> {
     }
 
     fn block(&mut self, _e: ExprId, stmts: &[ExprId], exp: Option<&Ty>) -> Ty {
-        let builder = self.ctx.body.kind == BodyKind::View;
+        let builder = self.builds(exp);
         let view = self.view();
         let mut diverges = false;
         let want_value = exp
@@ -2959,7 +2966,7 @@ impl<'p> Checker<'p> {
                 self.locals.insert((file, *local), inner);
             }
         }
-        let builder = self.ctx.body.kind == BodyKind::View;
+        let builder = self.builds(exp);
         let t1 = self.expr(then, exp);
         match else_ {
             Some(e) => {
@@ -3101,7 +3108,7 @@ impl<'p> Checker<'p> {
         let mut covered: HashSet<usize> = HashSet::new();
         let mut wildcard = false;
         let mut bools = (false, false);
-        let builder = self.ctx.body.kind == BodyKind::View;
+        let builder = self.builds(exp);
         let mut result: Option<Ty> = None;
         for arm in arms {
             for p in &arm.pats {

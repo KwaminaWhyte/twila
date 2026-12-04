@@ -103,6 +103,9 @@ fn valid_programs_have_no_errors() {
         "type Photo {\n  size: Int\n}\nscreen Gallery {\n  state total = 0\n  on appear {\n    let photos = [Photo(size: 2)]\n    total = await background {\n      let sizes = photos.map { p in p.size * 2 }\n      sizes.sum { it }\n    }\n  }\n  view {\n    Text(\"{total}\")\n  }\n}\n",
         // A `derived` with its type written may mention itself (E0205's fix-it).
         "screen Home {\n  derived n: Int = n + 1\n  view {\n    Text(\"{n}\")\n  }\n}\n",
+        // In a view, an `if` that's an argument or a `let` gives a value;
+        // one on its own line builds views.
+        "screen Home {\n  state lit = false\n  view {\n    let label = if lit { \"on\" } else { \"off\" }\n    Column(background: if lit { .accent } else { .background }) {\n      Text(if lit { \"yes\" } else { \"no\" })\n      Text(label)\n      if lit {\n        Text(\"shown\")\n      }\n    }\n  }\n}\n",
     ];
     for p in programs {
         let errs = errors_in(p);
