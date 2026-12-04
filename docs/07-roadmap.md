@@ -136,7 +136,7 @@
 - Chat benchmark on Pixel 8a meets the Android targets in 06 within 1.2×
 - Kill the app mid-write 100 times: stored data never corrupts
 
-**Demo:** offline-first app: add items with no data, reconnect, it syncs.
+**Demo:** offline-first app: add items with no data, reconnect, it syncs. Done: `examples/notes.kn` on the S24 (`bench/results/2026-12-04-phase4-exit.md`).
 
 ## Phase 5: iOS (weeks 20–24)
 

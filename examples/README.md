@@ -7,6 +7,7 @@ These programs define what Kente v0 must accept **exactly as written**. They're 
 | `counter.kn` | `app`, `state`, `view`, string interpolation, `if` in views, buttons |
 | `todos.kn` | `type` with defaults, `stored state`, `derived`, bindings (`$`), `component` with `bind`, native recycled `List`, methods |
 | `checkout.kn` | `use`, `enum` with payloads, typed errors (`!`, `try`, `catch`), `async` handlers, `match` in views, `screen` params, `start`, `back` |
+| `notes.kn` | offline-first sync: `stored state` as a queue, `http.post` with `catch`, a retry loop in `on appear`, `if let` |
 | `dodge.kn` | `game`, `canvas`, `on tick`, entities (`Sprite`), `Timer`, `input.tilt`, `Sound`, app-wide `stored state`, `go`, `replace`, mixing native screens with a game |
 
 ## To add in Phase 0
