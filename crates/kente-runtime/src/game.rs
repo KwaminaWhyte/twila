@@ -199,7 +199,14 @@ impl Runtime {
             Ok(Outcome::Done(_)) => {}
             Ok(Outcome::Waiting(fiber, id)) => {
                 let screen = self.instances[&inst].screen;
-                self.tasks.insert(id, Task { fiber, screen });
+                self.tasks.insert(
+                    id,
+                    Task {
+                        fiber,
+                        screen,
+                        refresh: None,
+                    },
+                );
             }
             Err(c) => self.crash_now(c),
         }

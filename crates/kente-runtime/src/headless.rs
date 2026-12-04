@@ -188,6 +188,28 @@ impl Headless {
         self.screen().sees(text)
     }
 
+    /// Pull the list showing down to refresh it.
+    pub fn refresh(&mut self) -> Result<(), String> {
+        let list = self.screen().refreshable()?;
+        self.rt.pull_refresh(list)?;
+        self.sync();
+        Ok(())
+    }
+
+    /// Swipe the row showing `row` and tap `action`.
+    pub fn swipe(&mut self, row: &str, action: &str) -> Result<(), String> {
+        let screen = Screen {
+            rt: &self.rt,
+            tree: &self.tree,
+        };
+        let (list, index) = screen.row(row)?;
+        let actions = self.rt.row_actions(list, index)?;
+        let k = swipe_index(&actions, row, action)?;
+        self.rt.row_action(list, index, k)?;
+        self.sync();
+        Ok(())
+    }
+
     pub fn tap(&mut self, query: &str) -> Result<(), String> {
         match self.screen().tap_target(query)? {
             Tap::Tap(id) => self.rt.tap(id)?,
@@ -271,6 +293,49 @@ impl Screen<'_> {
     /// The screen as text, list rows under their list.
     pub fn dump(&self, extra: &dyn Fn(NodeId) -> String) -> String {
         self.tree.dump_rows(extra, &|id| self.rows(id))
+    }
+
+    /// The list row showing `query`: (list, index).
+    pub fn row(&self, query: &str) -> Result<(NodeId, usize), String> {
+        let order: Vec<NodeId> = self
+            .tree
+            .walk_rows(&|id| self.rows(id))
+            .into_iter()
+            .filter(|id| !self.hidden(*id))
+            .collect();
+        for exact in [true, false] {
+            for id in &order {
+                if !Self::shows(&self.tree.nodes[id], query, exact) {
+                    continue;
+                }
+                let mut at = Some(*id);
+                while let Some(a) = at {
+                    if let Some(r) = self.rt.bound_row(a) {
+                        return Ok(r);
+                    }
+                    let parent = self.tree.nodes.get(&a).and_then(|n| n.parent);
+                    if let Some(p) = parent
+                        && self.tree.nodes[&p].kind == "List"
+                    {
+                        let i = self.tree.nodes[&p].children.iter().position(|c| *c == a);
+                        return Ok((p, i.unwrap_or(0)));
+                    }
+                    at = parent;
+                }
+            }
+        }
+        Err(format!("no list row shows \"{query}\""))
+    }
+
+    /// The first list showing that refreshes when pulled.
+    pub fn refreshable(&self) -> Result<NodeId, String> {
+        self.tree
+            .walk_rows(&|id| self.rows(id))
+            .into_iter()
+            .find(|id| !self.hidden(*id) && self.rt.handler(*id, "refresh").is_some())
+            .ok_or_else(|| {
+                "no list here refreshes when pulled (`List(items, refresh: ...)`)".into()
+            })
     }
 
     /// What tapping `query` does: a disabled control is an error.
@@ -475,4 +540,19 @@ pub fn state(rt: &mut Runtime) -> String {
         }
     }
     out
+}
+
+/// Which of a swiped row's buttons is `action`, or what it shows instead.
+pub fn swipe_index(actions: &[(String, String)], row: &str, action: &str) -> Result<usize, String> {
+    actions.iter().position(|a| a.0 == action).ok_or_else(|| {
+        let have: Vec<_> = actions.iter().map(|a| format!("\"{}\"", a.0)).collect();
+        if have.is_empty() {
+            format!("swiping \"{row}\" shows nothing")
+        } else {
+            format!(
+                "swiping \"{row}\" shows {}, not \"{action}\"",
+                have.join(", ")
+            )
+        }
+    })
 }

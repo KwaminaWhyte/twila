@@ -864,3 +864,79 @@ fn a_native_view_sends_events() {
     assert!(h.rt.native_event(node, "onNope", "[]").is_err());
     assert!(h.rt.native_event(node, "onPick", "[\"x\"]").is_err());
 }
+
+fn viewargs() -> Headless {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/viewargs.kn");
+    let c = kente_types::check_files(&[path]);
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+    h
+}
+
+#[test]
+fn view_args_reach_the_host() {
+    let h = viewargs();
+    let d = h.dump();
+    for want in [
+        r#"Screen #"#,
+        r#"search="""#,
+        r#"style=.segmented"#,
+        r#"axis=.horizontal paging=true"#,
+        r#"keyboard=.decimal"#,
+        r#"keyboard=.number"#,
+        r#"secure=true"#,
+        r#"refreshable=true"#,
+        r#"swipeable=true"#,
+    ] {
+        assert!(d.contains(want), "missing {want} in\n{d}");
+    }
+}
+
+#[test]
+fn a_list_refreshes_when_pulled() {
+    let mut h = viewargs();
+    h.take_applied();
+    h.refresh().unwrap();
+    // Still loading: the host keeps its spinner.
+    assert!(h.sees("Loaded 0 times"));
+    assert!(!h.take_applied().iter().any(|op| matches!(op, kente_ui_proto::Op::Set { name, .. } if name == "refreshing")));
+    h.pass(1.0);
+    assert!(h.sees("Loaded 1 times"), "{}", h.dump());
+    let ops = h.take_applied();
+    assert!(
+        ops.iter()
+            .any(|op| matches!(op, kente_ui_proto::Op::Set { name, value: Prop::Bool(false), .. } if name == "refreshing")),
+        "{ops:?}"
+    );
+}
+
+#[test]
+fn rows_swipe_to_their_actions() {
+    let mut h = viewargs();
+    let (list, i) = h.screen().row("Kofi").unwrap();
+    assert_eq!(i, 1);
+    assert_eq!(
+        h.rt.row_actions(list, i).unwrap(),
+        vec![("Star".into(), "standard".into()), ("Delete".into(), "destructive".into())]
+    );
+    h.swipe("Kofi", "Star").unwrap();
+    assert!(h.sees("★ Kofi"), "{}", h.dump());
+    h.swipe("★ Kofi", "Delete").unwrap();
+    assert!(!h.sees("Kofi"), "{}", h.dump());
+    assert!(h.sees("Ama") && h.sees("Esi"));
+    let e = h.swipe("Ama", "Archive").unwrap_err();
+    assert!(e.contains(r#"shows "Star", "Delete", not "Archive""#), "{e}");
+}
+
+#[test]
+fn search_and_segments_are_bindings() {
+    let mut h = viewargs();
+    let screen = h.find("#3", "change").unwrap();
+    h.rt.change(screen, Prop::Str("es".into())).unwrap();
+    h.sync();
+    assert!(h.sees("1 match"), "{}", h.dump());
+    h.set("Period", Prop::Str("Year".into())).unwrap();
+    assert!(h.sees("Showing Year"), "{}", h.dump());
+}

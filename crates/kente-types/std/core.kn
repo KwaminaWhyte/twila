@@ -290,6 +290,28 @@ enum ListAnchor {
   bottom
 }
 
+// `Scroll(.horizontal)` scrolls sideways (docs/02 §12).
+enum Axis {
+  vertical
+  horizontal
+}
+
+enum PickerStyle {
+  // A button that opens the choices.
+  menu
+  // All choices side by side, one selected: for two to four short ones.
+  segmented
+}
+
+// The keyboard a `TextField` brings up.
+enum Keyboard {
+  text
+  number
+  decimal
+  phone
+  email
+}
+
 enum BannerKind {
   info
   success
@@ -318,8 +340,8 @@ extern module views {
   fn Row(content: fn() -> View) -> View
   fn Stack(content: fn() -> View) -> View
   fn Grid(columns: Int = 2, content: fn() -> View) -> View
-  fn Scroll(content: fn() -> View) -> View
-  fn List<T>(items: List<T>, swipeToDelete: Bool = false, anchor: ListAnchor = .top, row: fn(T) -> View) -> View
+  fn Scroll(axis: Axis = .vertical, paging: Bool = false, content: fn() -> View) -> View
+  fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, anchor: ListAnchor = .top, row: fn(T) -> View) -> View
   fn Spacer() -> View
   fn Divider() -> View
   fn Text(value: String, strike: Bool = false, at: Point? = none) -> View
@@ -329,14 +351,14 @@ extern module views {
   fn Progress(value: Float) -> View
   fn Banner(message: String, kind: BannerKind = .info, actions: (fn() -> View)? = none) -> View
   fn Button(label: String, style: ButtonStyle = .standard, enabled: Bool = true, action: fn() async) -> View
-  fn TextField(placeholder: String, text: Binding<String>) -> View
+  fn TextField(placeholder: String, text: Binding<String>, keyboard: Keyboard = .text, secure: Bool = false) -> View
   fn TextArea(placeholder: String, text: Binding<String>) -> View
   fn Toggle(label: String, on_: Binding<Bool>) -> View
   fn Checkbox(checked: Binding<Bool>) -> View
   fn Slider(value: Binding<Float>, range: Range<Float> = 0..1) -> View
-  fn Picker<T>(label: String, selection: Binding<T>, options: List<T>) -> View
+  fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
   fn DatePicker(label: String, date: Binding<Date>) -> View
-  fn Screen(title: String, subtitle: String? = none, content: fn() -> View) -> View
+  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, content: fn() -> View) -> View
   fn Tabs(content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
   fn Alert(title: String, message: String = "", isPresented: Binding<Bool>) -> View
@@ -494,6 +516,10 @@ interface Input {
 interface TestApp {
   fn tap(label: String)
   fn enter(text: String, into: String)
+  // Pull the list showing down (its `refresh`).
+  fn refresh()
+  // Swipe the list row showing `row` and tap its button `action`.
+  fn swipe(row: String, action: String)
   fn sees(text: String) -> Bool
   fn waitFor(text: String, timeout: Float = 5)
 }

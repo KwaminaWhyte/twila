@@ -212,6 +212,35 @@ fn scroll_takes_its_space_and_content_overflows() {
     );
 }
 
+#[test]
+fn a_sideways_scroll_is_as_tall_as_its_content() {
+    let mut l = Layout::new(300.0, 600.0);
+    let mut ops = vec![
+        create(1, "Column"),
+        create(2, "Scroll"),
+        set(2, "axis", Prop::Token("horizontal".into())),
+        create(3, "Text"),
+        set(3, "value", Prop::Str("below".into())),
+        insert(1, 0, 2),
+        insert(1, 1, 3),
+        Op::Root { id: 1 },
+    ];
+    for i in 0..3 {
+        ops.push(create(10 + i, "Text"));
+        ops.push(set(10 + i, "value", Prop::Str(format!("card {i}"))));
+        ops.push(set(10 + i, "width", Prop::Num(250.0)));
+        ops.push(set(10 + i, "height", Prop::Num(120.0)));
+        ops.push(insert(2, i, 10 + i));
+    }
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    let s = l.frame(2).unwrap();
+    assert_eq!((s.width, s.height), (300.0, 120.0), "{s:?}");
+    let last = l.frame(12).unwrap();
+    assert_eq!((last.x, last.width), (500.0, 250.0), "cards keep their width: {last:?}");
+    assert_eq!(l.frame(3).unwrap().y, 120.0, "what follows goes below");
+}
+
 /// Measures every text 150.4 wide.
 struct Fractional;
 

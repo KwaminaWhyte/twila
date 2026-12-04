@@ -209,7 +209,10 @@ impl App {
             tree: &self.mirror,
         };
         if let Some(c) = &self.rt.crash
-            && matches!(a.first(), Some(&("tap" | "type" | "sees")))
+            && matches!(
+                a.first(),
+                Some(&("tap" | "type" | "sees" | "swipe" | "refresh"))
+            )
         {
             return Drive::Failed(format!(
                 "the app crashed: {c}. The screen shows:\n{}",
@@ -251,6 +254,22 @@ impl App {
                     let what = screen.describe(id);
                     self.rt.tap(id).map(|()| format!("tapped {what}\n"))
                 }
+                Err(e) => Err(e),
+            },
+            ["refresh"] => match screen.refreshable() {
+                Ok(list) => self
+                    .rt
+                    .pull_refresh(list)
+                    .map(|()| "refreshed\n".to_string()),
+                Err(e) => Err(e),
+            },
+            ["swipe", row, action] => match screen.row(row) {
+                Ok((list, index)) => self
+                    .rt
+                    .row_actions(list, index)
+                    .and_then(|a| kente_runtime::headless::swipe_index(&a, row, action))
+                    .and_then(|k| self.rt.row_action(list, index, k))
+                    .map(|()| format!("swiped \"{row}\": {action}\n")),
                 Err(e) => Err(e),
             },
             ["type", q, text] => {

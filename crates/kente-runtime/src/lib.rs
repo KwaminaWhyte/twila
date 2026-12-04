@@ -100,6 +100,8 @@ type Saved = (String, String, String);
 struct Task {
     fiber: Fiber,
     screen: InstanceId,
+    /// A pulled list's `refresh`: the host hears when it's done.
+    refresh: Option<NodeId>,
 }
 
 enum Timer {
@@ -511,21 +513,32 @@ impl Runtime {
 
     /// Run a handler (a function value with its arguments) as a task of
     /// the showing screen.
-    fn run_handler(&mut self, f: Value, args: Vec<Value>) {
+    /// The task's id while it waits.
+    fn run_handler(&mut self, f: Value, args: Vec<Value>) -> Option<u64> {
         let vm = self.vm.clone();
         let screen = self.screens.last().copied().or(self.app);
         match vm.start(&f, args, self) {
-            Ok(Outcome::Done(_)) => {}
+            Ok(Outcome::Done(_)) => None,
             Ok(Outcome::Waiting(fiber, id)) => {
-                if let Some(screen) = screen {
-                    self.tasks.insert(id, Task { fiber, screen });
+                let screen = screen?;
+                {
+                    self.tasks.insert(
+                        id,
+                        Task {
+                            fiber,
+                            screen,
+                            refresh: None,
+                        },
+                    );
                 }
+                Some(id)
             }
             Err(c) => {
                 self.log.push(format!("crash: {c}"));
                 self.report(&c);
                 self.crash = Some(c);
                 self.dirty = true;
+                None
             }
         }
     }
@@ -545,7 +558,14 @@ impl Runtime {
                     Ok(Outcome::Done(_)) => {}
                     Ok(Outcome::Waiting(fiber, id)) => {
                         let screen = self.instances[&inst].screen;
-                        self.tasks.insert(id, Task { fiber, screen });
+                        self.tasks.insert(
+                            id,
+                            Task {
+                                fiber,
+                                screen,
+                                refresh: None,
+                            },
+                        );
                     }
                     Err(c) => {
                         self.log.push(format!("crash: {c}"));
@@ -898,18 +918,27 @@ impl Runtime {
             return;
         }
         let vm = self.vm.clone();
+        let refresh = task.refresh;
         match vm.resume(task.fiber, result, self) {
-            Ok(Outcome::Done(_)) => {}
+            Ok(Outcome::Done(_)) => {
+                if let Some(list) = refresh {
+                    self.refreshed(list);
+                }
+            }
             Ok(Outcome::Waiting(fiber, next)) => {
                 self.tasks.insert(
                     next,
                     Task {
                         fiber,
                         screen: task.screen,
+                        refresh: task.refresh,
                     },
                 );
             }
             Err(c) => {
+                if let Some(list) = refresh {
+                    self.refreshed(list);
+                }
                 self.log.push(format!("crash: {c}"));
                 self.report(&c);
                 self.crash = Some(c);
@@ -923,6 +952,9 @@ impl Runtime {
         if let Some(task) = self.tasks.remove(&id)
             && self.instances.contains_key(&task.screen)
         {
+            if let Some(list) = task.refresh {
+                self.refreshed(list);
+            }
             self.log.push(format!("crash: {c}"));
             self.report(&c);
             self.crash = Some(c);
@@ -1195,6 +1227,139 @@ impl Runtime {
     }
 
     /// The mounted node `id`, on the screen or in a list's row.
+    /// The list pulled down, `list`, runs its `refresh`; the host hears
+    /// `refreshing: false` when that's done.
+    pub fn pull_refresh(&mut self, list: NodeId) -> Result<(), String> {
+        let f = self
+            .handler(list, "refresh")
+            .ok_or_else(|| format!("node {list} can't be refreshed"))?;
+        self.crash = None;
+        match self.run_handler(f, Vec::new()) {
+            Some(id) => {
+                if let Some(t) = self.tasks.get_mut(&id) {
+                    t.refresh = Some(list);
+                }
+            }
+            None => self.refreshed(list),
+        }
+        self.end_event();
+        Ok(())
+    }
+
+    fn refreshed(&mut self, list: NodeId) {
+        self.ops.push(Op::Set {
+            id: list,
+            name: "refreshing".into(),
+            value: Prop::Bool(false),
+        });
+    }
+
+    /// The cell `cell` of a native list: (list, index).
+    pub fn bound_row(&self, cell: NodeId) -> Option<(NodeId, usize)> {
+        self.bound.get(&cell).map(|(l, i, _)| (*l, *i))
+    }
+
+    /// What swiping row `index` of `list` shows: (label, style) per button,
+    /// in order (`swipeActions`, then `Delete` for `swipeToDelete`).
+    pub fn row_actions(
+        &mut self,
+        list: NodeId,
+        index: usize,
+    ) -> Result<Vec<(String, String)>, String> {
+        Ok(self
+            .swipe_actions(list, index)?
+            .into_iter()
+            .map(|(label, style, _)| (label, style))
+            .collect())
+    }
+
+    /// Swiped row `index` of `list`'s button `k` was tapped.
+    pub fn row_action(&mut self, list: NodeId, index: usize, k: usize) -> Result<(), String> {
+        let (_, _, f) = self
+            .swipe_actions(list, index)?
+            .into_iter()
+            .nth(k)
+            .ok_or_else(|| format!("row {index} has no action {k}"))?;
+        self.crash = None;
+        match f {
+            Some(f) => {
+                self.run_handler(f, Vec::new());
+            }
+            None => {
+                let items = self.handler(list, "items").ok_or("not a list")?;
+                if !matches!(items, Value::Binding(_)) {
+                    return Err(
+                        "swipeToDelete removes from a binding: write `List($items, ...)`".into(),
+                    );
+                }
+                let vm = self.vm.clone();
+                let r = vm.deref(items.clone(), self).and_then(|v| {
+                    let Value::List(l) = v else {
+                        return Ok(());
+                    };
+                    let mut l = (*l).clone();
+                    if index < l.len() {
+                        l.remove(index);
+                    }
+                    vm.set_binding(&items, Value::List(Rc::new(l)), self)
+                });
+                if let Err(c) = r {
+                    self.report(&c);
+                    self.crash = Some(c);
+                    self.dirty = true;
+                }
+            }
+        }
+        self.end_event();
+        Ok(())
+    }
+
+    fn swipe_actions(
+        &mut self,
+        list: NodeId,
+        index: usize,
+    ) -> Result<Vec<(String, String, Option<Value>)>, String> {
+        let items = self
+            .handler(list, "items")
+            .ok_or_else(|| format!("node {list} isn't a list"))?;
+        let vm = self.vm.clone();
+        let item = match vm.deref(items, self) {
+            Ok(Value::List(l)) => l
+                .get(index)
+                .cloned()
+                .ok_or_else(|| format!("the list has no row {index}"))?,
+            _ => return Err(format!("node {list} isn't a list")),
+        };
+        let mut out = Vec::new();
+        if let Some(f) = self.handler(list, "swipe") {
+            let v = vm.call(&f, vec![item], self).map_err(|c| c.to_string())?;
+            self.buttons(&v, &mut out);
+        }
+        if self.handler(list, "delete").is_some() {
+            out.push(("Delete".into(), "destructive".into(), None));
+        }
+        Ok(out)
+    }
+
+    /// The `Button`s in a view value: label, style, action.
+    fn buttons(&self, v: &Value, out: &mut Vec<(String, String, Option<Value>)>) {
+        match v {
+            Value::Fragment(items) => items.iter().for_each(|i| self.buttons(i, out)),
+            Value::View(n) if &*n.kind == "Button" => {
+                let label = n.prop("label").map(|l| l.to_string()).unwrap_or_default();
+                let style = match n.prop("style") {
+                    Some(Value::Token(t)) => t.to_string(),
+                    Some(Value::Case(t, k, _)) => self.vm.module.program.ty(*t).cases[*k as usize]
+                        .name
+                        .clone(),
+                    _ => "standard".into(),
+                };
+                out.push((label, style, n.prop("action").cloned()));
+            }
+            _ => {}
+        }
+    }
+
     /// The kind of node `id`, if it's showing.
     fn mounted_kind(&mut self, id: NodeId) -> Option<String> {
         self.mounted_mut(id).map(|m| m.kind.clone())
@@ -1466,6 +1631,21 @@ impl Runtime {
                         ("row", f) if is_fn(f) => row = Some(f.clone()),
                         ("items", v) => items = Some(v.clone()),
                         ("action", f) if is_fn(f) => n.handlers.push(("tap", f.clone())),
+                        // A list pulled down runs `refresh` (docs/02 §12).
+                        ("refresh", f) if is_fn(f) && &*node.kind == "List" => {
+                            n.handlers.push(("refresh", f.clone()));
+                            n.props.insert("refreshable".into(), Prop::Bool(true));
+                        }
+                        // A row swiped shows these buttons.
+                        ("swipeActions", f) if is_fn(f) => {
+                            n.handlers.push(("swipe", f.clone()));
+                            n.props.insert("swipeable".into(), Prop::Bool(true));
+                        }
+                        ("swipeToDelete", Value::Bool(true)) => {
+                            n.handlers.push(("delete", Value::Bool(true)));
+                            n.props.insert("swipeable".into(), Prop::Bool(true));
+                        }
+                        ("swipeToDelete", _) => {}
                         // A native view's `fn(...)` parameter: an event it sends.
                         (_, f) if is_fn(f) && node.kind.starts_with('+') => n
                             .handlers
@@ -1532,6 +1712,8 @@ impl Runtime {
                         n.handlers.push(("owner", Value::Instance(owner)));
                         n.handlers.push(("path", Value::str(path)));
                     } else {
+                        // Swipe actions find their item through it.
+                        n.handlers.push(("items", items.clone()));
                         self.list_rows(items, row, owner, path, &mut n);
                     }
                 }

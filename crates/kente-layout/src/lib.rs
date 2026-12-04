@@ -101,6 +101,8 @@ struct Node {
     t: taffy::NodeId,
     /// A tab of `Tabs`.
     tab: bool,
+    /// In a sideways `Scroll`: keeps its width instead of shrinking.
+    sideways: bool,
     /// Text the host draws inside the node itself (a Banner's message):
     /// a leaf before the node's children, so they go below it.
     label: Option<taffy::NodeId>,
@@ -196,6 +198,7 @@ impl Layout {
                         props,
                         t,
                         tab: false,
+                        sideways: false,
                         label,
                         sent: None,
                     },
@@ -230,6 +233,16 @@ impl Layout {
                         && let Some(n) = self.nodes.get_mut(child)
                     {
                         n.tab = true;
+                        self.restyle(*child);
+                    }
+                    let sideways = pk == "Scroll"
+                        && self.nodes.get(parent).is_some_and(|p| {
+                            token(&p.props, "axis") == Some("horizontal")
+                        });
+                    if let Some(n) = self.nodes.get_mut(child)
+                        && n.sideways != sideways
+                    {
+                        n.sideways = sideways;
                         self.restyle(*child);
                     }
                 }
@@ -293,6 +306,10 @@ impl Layout {
         let mut st = style(&n.kind, &n.props);
         if n.tab {
             st = tab_style(st);
+        }
+        if n.sideways {
+            st.flex_shrink = 0.0;
+            st.min_size.width = auto();
         }
         if self.root == Some(id) {
             // The root view fills the screen.
@@ -715,6 +732,15 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             }
         }
         // Takes the space it's given; its content can be taller and scrolls.
+        // Sideways (`Scroll(.horizontal)`): as tall as its content, as wide
+        // as it's given; the content runs on to the right.
+        "Scroll" if token(props, "axis") == Some("horizontal") => {
+            s.flex_direction = FlexDirection::Row;
+            s.overflow.x = taffy::Overflow::Scroll;
+            s.min_size.width = length(0.0);
+            s.align_self = Some(AlignSelf::STRETCH);
+            s.align_items = AlignItems::START;
+        }
         "Scroll" => {
             s.flex_grow = 1.0;
             s.flex_basis = length(0.0);

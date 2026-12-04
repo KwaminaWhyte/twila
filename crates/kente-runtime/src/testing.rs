@@ -198,6 +198,16 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "refresh" => {
+                h.refresh().map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "swipe" => {
+                h.swipe(&text(1), &text(2)).map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
             "waitFor" => {
                 let secs = args.get(2).and_then(Value::as_f64).unwrap_or(5.0);
@@ -239,6 +249,14 @@ fn on_device(
             Err(e) => Err(fail(d, e)),
         },
         "enter" => match d.drive(&["type", &text(2), &text(1)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "refresh" => match d.drive(&["refresh"]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "swipe" => match d.drive(&["swipe", &text(1), &text(2)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
