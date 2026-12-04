@@ -39,10 +39,33 @@ class DevActivity : KenteActivity() {
 
     override fun rewrites(): String = rewriteLines ?: ""
 
+    /** The dev server's copy of the app's `assets` folder, kept in sync. */
+    override fun assetsDir(): String = java.io.File(cacheDir, "assets").path
+
+    /**
+     * Fetch the assets that changed: the server lists "name size" per line.
+     * Off the main thread.
+     */
+    private fun syncAssets() {
+        val list = get("/assets") ?: return
+        val dir = java.io.File(assetsDir()).apply { mkdirs() }
+        for (line in list.lines()) {
+            val name = line.substringBeforeLast(' ', "").takeIf { it.isNotEmpty() && !it.contains('/') } ?: continue
+            val size = line.substringAfterLast(' ').toLongOrNull() ?: continue
+            val f = java.io.File(dir, name)
+            if (f.exists() && f.length() == size) continue
+            val bytes = getBytes("/asset/" + java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20")) ?: continue
+            val tmp = java.io.File(dir, "$name.part")
+            tmp.writeBytes(bytes)
+            tmp.renameTo(f)
+        }
+    }
+
     override fun source(): String {
         var got: List<String?>? = null
         val t = Thread {
             got = listOf(get("/version"), get("/source"), get("/mocks"), get("/rewrites"))
+            syncAssets()
         }
         t.start()
         t.join(2000)
@@ -80,6 +103,7 @@ class DevActivity : KenteActivity() {
             val v = reply.substringBefore('\n')
             val src = reply.substringAfter('\n')
             version = v
+            syncAssets()
             runOnUiThread {
                 val start = System.nanoTime()
                 reload(src)
@@ -156,6 +180,19 @@ class DevActivity : KenteActivity() {
             c.disconnect()
         } catch (_: Exception) {
         }
+    }
+
+    private fun getBytes(path: String): ByteArray? = try {
+        val c = URL(server + path).openConnection() as HttpURLConnection
+        c.connectTimeout = 300
+        c.readTimeout = 10_000
+        try {
+            if (c.responseCode == 200) c.inputStream.readBytes() else null
+        } finally {
+            c.disconnect()
+        }
+    } catch (_: Exception) {
+        null
     }
 
     private fun get(path: String, timeout: Int = 1000): String? = try {

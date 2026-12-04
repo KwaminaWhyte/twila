@@ -65,6 +65,19 @@ object KenteNative {
     external fun driveReply(): String
     /** After a `relaunch` reply, once the views are cleared: the app starts over. */
     external fun relaunch(): ByteBuffer?
+    /** Where the app's `assets` folder is (a game's images and sounds); before [start]. */
+    external fun setAssetsDir(path: String)
+    /** Draw game [game] into [surface]: [width] x [height] pixels, [scale] pixels a dp. */
+    external fun canvasAttach(game: Int, surface: android.view.Surface, width: Float, height: Float, scale: Float): Boolean
+    external fun canvasResize(game: Int, width: Float, height: Float, scale: Float)
+    /** Every display frame: run the game on and draw it. Ops when the rest of the app changed. */
+    external fun canvasFrame(game: Int, seconds: Double): ByteBuffer?
+    /** A finger in the canvas, in dp: phase 0 down, 1 moved, 2 up. */
+    external fun canvasTouch(game: Int, phase: Int, id: Long, x: Float, y: Float)
+    external fun canvasDetach(game: Int)
+    /** Where the phone leans: gravity's x and y, -1 to 1. */
+    external fun setTilt(x: Double, y: Double)
+
     /** A person chose tab [index] of the `Tabs` node [tabs]: the driver sees only that tab. */
     external fun tabShown(tabs: Int, index: Int)
 }

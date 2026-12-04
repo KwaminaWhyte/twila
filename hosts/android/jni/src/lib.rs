@@ -20,6 +20,8 @@ use kente_layout::Measure;
 use kente_ui_proto::Prop;
 use kente_vm::bytecode::Module;
 
+#[cfg(all(feature = "game", target_os = "android"))]
+mod game;
 mod net;
 pub use kente_host::App;
 #[cfg(feature = "dev")]
@@ -128,6 +130,16 @@ fn give(env: &mut JNIEnv, bytes: Vec<u8>) -> jobject {
     })
 }
 
+/// Where a game's images and sounds are (`setAssetsDir`).
+static ASSETS: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// What every new app gets from the host before launch.
+fn prepare(app: &mut App) {
+    if let Some(dir) = ASSETS.get() {
+        app.rt.assets = Some(std::rc::Rc::new(kente_runtime::canvas::Folder(dir.clone())));
+    }
+}
+
 fn string(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s).map(Into::into).unwrap_or_default()
 }
@@ -171,6 +183,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
             if let Some(w) = net::worker(&mut env) {
                 app.rt.set_net(Box::new(w));
             }
+            prepare(&mut app);
             app.rt
                 .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
             // Before launch: the first screen's requests are redirected too.
@@ -307,6 +320,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
     lap("net", &mut steps);
     // A release build: crashes show "Something went wrong" and are stored.
     app.rt.release = true;
+    prepare(&mut app);
     app.rt
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
     app.launch();
@@ -616,4 +630,132 @@ pub extern "system" fn Java_dev_kente_KenteNative_driveReply<'l>(
     env.new_string(reply)
         .map(|s| s.into_raw())
         .unwrap_or(std::ptr::null_mut())
+}
+
+// ------------------------------------------------------------------ games
+
+/// `setAssetsDir(path)`: where the app's `assets` folder is on the phone;
+/// before `start`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setAssetsDir<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    path: JString<'l>,
+) {
+    let p = string(&mut env, &path);
+    let _ = ASSETS.set(std::path::PathBuf::from(p));
+}
+
+/// `canvasAttach(game, surface, width, height, scale)`: draw game `game`
+/// (a `Canvas` node's `game`) into `surface`, `width` x `height` pixels at
+/// `scale` pixels a dp. False when the GPU couldn't start.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_canvasAttach<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    game: jint,
+    surface: jni::objects::JObject<'l>,
+    width: jfloat,
+    height: jfloat,
+    scale: jfloat,
+) -> jboolean {
+    #[cfg(all(feature = "game", target_os = "android"))]
+    return u8::from(game::attach(
+        &mut env,
+        game as u32,
+        &surface,
+        width,
+        height,
+        scale,
+    ));
+    #[cfg(not(all(feature = "game", target_os = "android")))]
+    {
+        let _ = (&mut env, game, surface, width, height, scale);
+        0
+    }
+}
+
+/// `canvasResize(game, width, height, scale)`: the surface changed size.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_canvasResize<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+    game: jint,
+    width: jfloat,
+    height: jfloat,
+    scale: jfloat,
+) {
+    #[cfg(all(feature = "game", target_os = "android"))]
+    game::resize(game as u32, width, height, scale);
+    #[cfg(not(all(feature = "game", target_os = "android")))]
+    let _ = (game, width, height, scale);
+}
+
+/// `canvasFrame(game, seconds)`: every display frame, run the game on and
+/// draw it. Ops when the game changed the rest of the app, else null.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_canvasFrame<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    game: jint,
+    seconds: jdouble,
+) -> jobject {
+    #[cfg(all(feature = "game", target_os = "android"))]
+    let changed = game::frame_of(game as u32, seconds);
+    #[cfg(not(all(feature = "game", target_os = "android")))]
+    let changed = {
+        let _ = (game, seconds);
+        false
+    };
+    if changed {
+        frame(&mut env, |_| {})
+    } else {
+        std::ptr::null_mut()
+    }
+}
+
+/// `canvasTouch(game, phase, id, x, y)`: a finger in the canvas view, in
+/// dp; phase 0 down, 1 moved, 2 up.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_canvasTouch<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+    game: jint,
+    phase: jint,
+    id: jni::sys::jlong,
+    x: jfloat,
+    y: jfloat,
+) {
+    #[cfg(all(feature = "game", target_os = "android"))]
+    game::touch(game as u32, phase, id as u64, x, y);
+    #[cfg(not(all(feature = "game", target_os = "android")))]
+    let _ = (game, phase, id, x, y);
+}
+
+/// `canvasDetach(game)`: the surface is going; stop drawing into it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_canvasDetach<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+    game: jint,
+) {
+    #[cfg(all(feature = "game", target_os = "android"))]
+    game::detach(game as u32);
+    #[cfg(not(all(feature = "game", target_os = "android")))]
+    let _ = game;
+}
+
+/// `setTilt(x, y)`: where the phone leans, gravity's x and y from -1 to 1.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setTilt<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+    x: jdouble,
+    y: jdouble,
+) {
+    APP.with_borrow_mut(|a| {
+        if let Some(a) = a.as_mut() {
+            a.rt.set_tilt(x, y);
+        }
+    });
 }

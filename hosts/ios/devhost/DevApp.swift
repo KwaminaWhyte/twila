@@ -40,7 +40,7 @@ final class DevViewController: KenteViewController {
             let file = assets.appendingPathComponent(name)
             let have = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? -1
             if have == size { continue }
-            if let data = getData("/asset/\(name)") { try? data.write(to: file, options: .atomic) }
+            if let data = getData("/asset/" + (name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? name)) { try? data.write(to: file, options: .atomic) }
         }
     }
     override func rewrites() -> String { rewriteLines ?? "" }

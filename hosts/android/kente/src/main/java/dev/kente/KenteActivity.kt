@@ -47,6 +47,29 @@ abstract class KenteActivity : Activity() {
     /** API origins sent elsewhere, "from to" per line (dev builds). */
     open fun rewrites(): String = ""
 
+    /**
+     * The folder with the app's `assets` (a game's images and sounds), or
+     * null. A release build carries them in the APK under `kente-assets/`;
+     * they're copied out once per install, so the runtime reads plain files.
+     */
+    open fun assetsDir(): String? {
+        val names = try { assets.list("kente-assets") } catch (_: java.io.IOException) { null }
+        if (names.isNullOrEmpty()) return null
+        val dir = java.io.File(filesDir, "kente-assets")
+        val stamp = java.io.File(dir, ".installed")
+        val installed = packageManager.getPackageInfo(packageName, 0).lastUpdateTime.toString()
+        if (stamp.takeIf { it.exists() }?.readText() != installed) {
+            dir.mkdirs()
+            for (name in names) {
+                assets.open("kente-assets/$name").use { i ->
+                    java.io.File(dir, name).outputStream().use { i.copyTo(it) }
+                }
+            }
+            stamp.writeText(installed)
+        }
+        return dir.path
+    }
+
     /** Launch milestones, ms since the process started. */
     private val marks = StringBuilder()
     private fun mark(name: String) {
@@ -58,6 +81,7 @@ abstract class KenteActivity : Activity() {
         mark("onCreate")
         super.onCreate(savedInstanceState)
         KenteNative.setFilesDir(filesDir.path)
+        assetsDir()?.let { KenteNative.setAssetsDir(it) }
         KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
         dark = isDark(resources.configuration)
         KenteNative.setDark(dark)

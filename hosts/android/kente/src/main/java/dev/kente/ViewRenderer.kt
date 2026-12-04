@@ -314,6 +314,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             "Alert" -> Node(id, kind, View(c), null)
             "Divider" -> Node(id, kind, View(c).apply { setBackgroundColor(LINE) }, null)
+            // The game's surface goes in once its `game` prop is known.
+            "Canvas" -> Node(id, kind, FrameLayout(c).apply { setBackgroundColor(Color.BLACK) }, null)
             "Spacer" -> Node(id, kind, View(c), null)
             "Screen" -> {
                 val frame = FrameLayout(c).apply { setBackgroundColor(BG) }
@@ -465,6 +467,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 n.updating = true
                 (v as SeekBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
                 n.updating = false
+            }
+            "Canvas" -> if (name == "game" && (v as FrameLayout).childCount == 0) {
+                val g = (value as? Double)?.toInt() ?: return
+                v.addView(
+                    KenteCanvasView(context, g) { call -> frameCall(call) },
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
+                )
             }
             "Progress" -> if (name == "value") (v as ProgressBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
             "List" -> when (name) {
@@ -767,6 +776,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 ),
             )
         }
+        onCall?.invoke(r)
+    }
+
+    /**
+     * A game frame: most give no ops, and those aren't events to time (a
+     * frame that draws takes a few ms by design).
+     */
+    private fun frameCall(call: () -> ByteBuffer?) {
+        val r = call() ?: return
+        apply(r)
         onCall?.invoke(r)
     }
 

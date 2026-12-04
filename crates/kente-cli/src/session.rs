@@ -350,7 +350,7 @@ impl Session {
                 reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &list);
             }
             ("GET", p) if p.starts_with("/asset/") => {
-                let name = &p["/asset/".len()..];
+                let name = &unescape(&p["/asset/".len()..]);
                 let known = self.assets().iter().any(|(n, _)| n == name);
                 match self.asset_dir().join(name) {
                     f if known => match std::fs::read(&f) {
@@ -718,4 +718,37 @@ pub fn request(port: u16, args: &[&str]) -> Result<(bool, String), String> {
     let (head, body) = text.split_once("\r\n\r\n").unwrap_or((&text, ""));
     let ok = head.starts_with("HTTP/1.1 200");
     Ok((ok, body.to_string()))
+}
+
+/// A URL path segment with its `%XX` escapes decoded (`ship%20big.png`).
+fn unescape(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = |c: u8| (c as char).to_digit(16);
+        if b[i] == b'%'
+            && let (Some(h), Some(l)) = (
+                b.get(i + 1).copied().and_then(hex),
+                b.get(i + 2).copied().and_then(hex),
+            )
+        {
+            out.push((h * 16 + l) as u8);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod unescape_tests {
+    #[test]
+    fn decodes_escapes() {
+        assert_eq!(super::unescape("ship%20big.png"), "ship big.png");
+        assert_eq!(super::unescape("a%2"), "a%2");
+        assert_eq!(super::unescape("plain.png"), "plain.png");
+    }
 }

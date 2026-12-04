@@ -133,6 +133,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         id,
         version: config.version.clone().unwrap_or_else(|| "1.0.0".into()),
         icon: config.icon.clone(),
+        assets: crate::build::assets_dir(&file),
+        game: crate::build::has_game(&b.module),
     };
     println!("Building {} for Android in {}", p.app, dir.display());
     if let Err(e) = p.write(&b.module) {
@@ -170,6 +172,10 @@ struct Project {
     version: String,
     /// A checked 1024 x 1024 PNG.
     icon: Option<PathBuf>,
+    /// The `assets` folder beside the app (a game's images and sounds).
+    assets: Option<PathBuf>,
+    /// The app has a game: the runtime carries the wgpu canvas.
+    game: bool,
 }
 
 /// The launcher icon's size at each screen density.
@@ -296,7 +302,7 @@ crate-type = ["cdylib"]
 path = "lib.rs"
 
 [dependencies]
-kente-android = {{ path = {jni:?}, default-features = false }}
+kente-android = {{ path = {jni:?}, default-features = false{features} }}
 kente-vm = {{ path = {vm:?} }}
 
 # Its own workspace: the app's release settings apply.
@@ -313,6 +319,11 @@ strip = true
 opt-level = "s"
 "#,
             jni = host.join("jni").display().to_string(),
+            features = if self.game {
+                ", features = [\"game\"]"
+            } else {
+                ""
+            },
             vm = self.home.join("crates/kente-vm").display().to_string(),
         );
         write(&rust.join("Cargo.toml"), &toml)?;
@@ -436,6 +447,13 @@ dependencies {{
             ),
         )?;
         self.write_icon(d)?;
+        // The game's images and sounds; the host copies them out on first
+        // launch (`KenteActivity.assetsDir`).
+        let to = d.join("app/src/main/assets/kente-assets");
+        let _ = std::fs::remove_dir_all(&to);
+        if let Some(src) = &self.assets {
+            crate::build::copy_dir(src, &to)?;
+        }
         write(
             &d.join("app/src/main/AndroidManifest.xml"),
             &format!(
