@@ -6,7 +6,11 @@
 //! ticks. With the `gpu` feature, [`gpu::Renderer`] draws scenes with
 //! `wgpu` (Metal on iOS, Vulkan or GLES on Android).
 
+#[cfg(feature = "gpu")]
+pub mod gpu;
 pub mod particles;
+#[cfg(feature = "gpu")]
+pub mod text;
 
 /// How the game's area fits the view it's shown in.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
