@@ -269,10 +269,10 @@ Screen(title: "Payees", search: $query) {            // the native search field
 ```
 
 - `List(refresh:)` is pull to refresh; the spinner stays until the `async` function returns. `swipeActions:` gives each row's buttons (`.destructive` ones go red); `swipeToDelete: true` adds Delete, which removes the row through the binding.
-- `Screen(search:)` binds the screen's search field. Tests name it `"Search"`: `app.enter("es", into: "Search")`.
+- `Screen(search:)` binds the screen's search field. Tests name it `"Search"`: `app.enter(text: "es", into: "Search")`.
 - `Picker(style:)` is `.menu` (default) or `.segmented`. `Scroll(axis:)` is `.vertical` (default) or `.horizontal`; `paging: true` settles on whole pages.
 - `TextField(keyboard:)` is `.text`, `.number`, `.decimal`, `.phone` or `.email`; `secure: true` hides what's typed.
-- Tests: `app.refresh()` pulls the list down; `app.swipe("Kofi", "Star")` taps a row's swipe action.
+- Tests: `app.refresh()` pulls the list down; `app.swipe("Kofi", action: "Star")` taps a row's swipe action.
 
 Controls are **platform-adaptive**: `Button` is a `UIButton` on iOS and a Material button on Android, `Tabs` is the native tab bar, `Screen(title:)` is the native navigation bar.
 
