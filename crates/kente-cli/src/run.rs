@@ -190,6 +190,7 @@ pub fn dev(args: &[&str]) -> ExitCode {
         if let Err(e) = android_dev(port, &rewrites) {
             return fail(&e);
         }
+        s.device = true;
         println!(
             "Running {} on the device: edits show on save, state kept.",
             file.display()
@@ -200,7 +201,8 @@ pub fn dev(args: &[&str]) -> ExitCode {
     let _ = std::fs::create_dir_all(".kente");
     let _ = std::fs::write(session_file(), port.to_string());
     println!("Previewing {} at http://localhost:{port}", file.display());
-    println!("Edits show on save, state kept. `kente drive` drives it too. Ctrl-C to stop.");
+    let driven = if android { "the phone" } else { "it too" };
+    println!("Edits show on save, state kept. `kente drive` drives {driven}. Ctrl-C to stop.");
     s.serve(listener, true);
     let _ = std::fs::remove_file(session_file());
     ExitCode::SUCCESS
@@ -303,7 +305,9 @@ Usage: kente drive <command>
   wait <text> [seconds]           Wait until this text shows (default 5 s)
   state                           The showing screen's state
   logs                            Requests, crashes and reloads since the last call
-  stop                            Stop the app";
+  stop                            Stop the app
+
+With `kente dev --android` running, commands go to the app on the phone.";
 
 /// `kente drive ...`
 pub fn drive(args: &[&str], color: bool) -> ExitCode {

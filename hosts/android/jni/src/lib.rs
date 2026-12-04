@@ -30,6 +30,8 @@ thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     /// A build error or crash for Kotlin to show.
     static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// The answer to the last `drive` call.
+    static DRIVE: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
 /// Measures with Android's `StaticLayout`, through `TextMeasurer.measure`.
@@ -548,13 +550,61 @@ pub extern "system" fn Java_dev_kente_KenteNative_logs<'l>(
 ) -> jobject {
     let lines = APP.with_borrow_mut(|a| {
         a.as_mut()
-            .map(|a| std::mem::take(&mut a.rt.log))
+            .map(|a| {
+                let lines = std::mem::take(&mut a.rt.log);
+                #[cfg(feature = "dev")]
+                {
+                    a.drive_log.extend(lines.iter().cloned());
+                    let over = a.drive_log.len().saturating_sub(1000);
+                    a.drive_log.drain(..over);
+                }
+                lines
+            })
             .unwrap_or_default()
     });
     if lines.is_empty() {
         return std::ptr::null_mut();
     }
     env.new_string(lines.join("\n"))
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// `drive(["tap", "Add"])` (dev builds): one `kente drive` command on the
+/// device's runtime; gives the ops, and `driveReply()` the answer:
+/// `ok\n<text>`, `err\n<text>`, or `type\n<node>\n<text>` for Kotlin to
+/// type into the field.
+#[cfg(feature = "dev")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_drive<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    command: JString<'l>,
+) -> jobject {
+    let command = string(&mut env, &command);
+    let args: Vec<String> = match kente_vm::json::parse(&command) {
+        Some(kente_vm::Value::List(items)) => items.iter().map(|v| v.to_string()).collect(),
+        _ => Vec::new(),
+    };
+    DRIVE.set("err\nthe app isn't running".into());
+    frame(&mut env, |app| {
+        let reply = match app.drive(&args) {
+            app::Drive::Done(t) => format!("ok\n{t}"),
+            app::Drive::Failed(e) => format!("err\n{e}"),
+            app::Drive::Type(id, text) => format!("type\n{id}\n{text}"),
+        };
+        DRIVE.set(reply);
+    })
+}
+
+#[cfg(feature = "dev")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_driveReply<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    let reply = DRIVE.with_borrow(|d| d.clone());
+    env.new_string(reply)
         .map(|s| s.into_raw())
         .unwrap_or(std::ptr::null_mut())
 }

@@ -268,6 +268,30 @@ abstract class KenteActivity : Activity() {
         })
     }
 
+    /**
+     * One `kente drive` command (dev builds), on the main thread: the
+     * answer, `ok\n<text>` or `err\n<text>`. Typing goes into the real
+     * field, as a person's would.
+     */
+    protected fun drive(command: String): String {
+        if (!started) return "err\nthe app hasn't started yet"
+        call(KenteNative.drive(command))
+        val reply = KenteNative.driveReply()
+        if (!reply.startsWith("type\n")) return reply
+        val rest = reply.removePrefix("type\n")
+        val id = rest.substringBefore('\n').toInt()
+        val text = rest.substringAfter('\n')
+        val v = renderer.viewOf(id)
+        if (v is android.widget.EditText) {
+            v.setText(text)
+            v.setSelection(text.length)
+        } else {
+            call(KenteNative.changeText(id, text))
+        }
+        call(KenteNative.drive(org.json.JSONArray(listOf("describe", id.toString())).toString()))
+        return "ok\ntyped into " + KenteNative.driveReply().removePrefix("ok\n") + "\n"
+    }
+
     private fun showError(msg: String? = KenteNative.error()) {
         errorView.text = msg ?: "the app didn't start"
         if (errorView.parent == null) {

@@ -10,6 +10,25 @@ pub struct App {
     pub layout: Layout,
     /// Crash reports stored but not yet given to the host's log.
     pub unlogged: Vec<String>,
+    /// Dev builds: the tree the ops built, so `kente drive` can find
+    /// views by what they show.
+    #[cfg(feature = "dev")]
+    pub mirror: kente_ui_proto::Tree,
+    /// Dev builds: log lines given to the host's log, not yet to
+    /// `kente drive logs`.
+    #[cfg(feature = "dev")]
+    pub drive_log: Vec<String>,
+}
+
+/// What a `kente drive` command does on the device.
+#[cfg(feature = "dev")]
+#[derive(Debug, PartialEq)]
+pub enum Drive {
+    /// Done; the answer.
+    Done(String),
+    /// The host types this into the field, as a person would.
+    Type(u32, String),
+    Failed(String),
 }
 
 impl App {
@@ -38,6 +57,10 @@ impl App {
             rt,
             layout: Layout::new(width, height),
             unlogged: Vec::new(),
+            #[cfg(feature = "dev")]
+            mirror: Default::default(),
+            #[cfg(feature = "dev")]
+            drive_log: Vec::new(),
         }
     }
 
@@ -95,6 +118,10 @@ impl App {
     pub fn flush(&mut self, m: &mut dyn Measure) -> Vec<u8> {
         self.store_crashes();
         let mut ops = self.rt.take_ops();
+        #[cfg(feature = "dev")]
+        if let Err(e) = self.mirror.apply_all(&ops) {
+            self.rt.log.push(format!("host: {}", e.0));
+        }
         self.layout.apply(&ops);
         self.layout.compute(m);
         // Each row a list holds is laid out on its own at the list's width.
@@ -105,6 +132,69 @@ impl App {
         }
         ops.extend(self.layout.frame_ops());
         kente_ui_proto::encode(&ops)
+    }
+}
+
+#[cfg(feature = "dev")]
+impl App {
+    /// One `kente drive` command, run on the device's own runtime: what a
+    /// tap or a field shows is what the phone shows.
+    pub fn drive(&mut self, args: &[String]) -> Drive {
+        use kente_runtime::headless::{Screen, Tap};
+        let a: Vec<&str> = args.iter().map(String::as_str).collect();
+        let screen = Screen {
+            rt: &self.rt,
+            tree: &self.mirror,
+        };
+        let r = match a.as_slice() {
+            ["tree"] => Ok(self.mirror.dump()),
+            ["tree", "--frames"] => {
+                let layout = &self.layout;
+                Ok(self.mirror.dump_with(&|id| match layout.frame(id) {
+                    Some(f) => format!(" {f}"),
+                    None => String::new(),
+                }))
+            }
+            ["sees", text] => {
+                if screen.sees(text) {
+                    Ok(format!("saw \"{text}\"\n"))
+                } else {
+                    Err(self.mirror.dump())
+                }
+            }
+            ["tap", q] => screen.tap_target(q).and_then(|t| {
+                let (id, r) = match t {
+                    Tap::Tap(id) => (id, self.rt.tap(id)),
+                    Tap::Flip(id, on) => (id, self.rt.change(id, kente_ui_proto::Prop::Bool(on))),
+                };
+                let what = Screen {
+                    rt: &self.rt,
+                    tree: &self.mirror,
+                }
+                .describe(id);
+                r.map(|()| format!("tapped {what}\n"))
+            }),
+            ["type", q, text] => {
+                return match screen.find(q, "change") {
+                    Ok(id) => Drive::Type(id, text.to_string()),
+                    Err(e) => Drive::Failed(e),
+                };
+            }
+            ["describe", n] => Ok(n.parse().map(|id| screen.describe(id)).unwrap_or_default()),
+            ["state"] => Ok(kente_runtime::headless::state(&mut self.rt)),
+            ["logs"] => {
+                let lines = std::mem::take(&mut self.drive_log);
+                Ok(lines.iter().map(|l| format!("{l}\n")).collect())
+            }
+            [] => Err("no command".into()),
+            [cmd, ..] => Err(format!(
+                "`kente drive` doesn't understand `{cmd}` on a device"
+            )),
+        };
+        match r {
+            Ok(t) => Drive::Done(t),
+            Err(e) => Drive::Failed(e),
+        }
     }
 }
 
@@ -140,6 +230,49 @@ mod tests {
 
     use super::*;
     use kente_ui_proto::{Op, Tree, decode};
+
+    #[test]
+    fn drive_finds_and_taps_what_the_phone_shows() {
+        let src = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../examples/todos.kn"
+        ))
+        .unwrap();
+        let mut app = App::new(crate::compile(&src).unwrap(), 360.0, 640.0);
+        app.launch();
+        app.flush(&mut kente_layout::Approx);
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let Drive::Done(tree) = app.drive(&args(&["tree"])) else {
+            panic!("tree failed")
+        };
+        assert!(tree.contains("TextField"), "{tree}");
+        // Typing is left to the host, so the real field shows the text.
+        let Drive::Type(id, text) = app.drive(&args(&["type", "What needs doing?", "milk"])) else {
+            panic!("type failed")
+        };
+        assert_eq!(text, "milk");
+        app.event(|rt| rt.change(id, kente_ui_proto::Prop::Str(text)));
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(app.drive(&args(&["tap", "Add"])), Drive::Done(_)));
+        app.flush(&mut kente_layout::Approx);
+        // The new row shows once the RecyclerView binds it.
+        let list = app
+            .mirror
+            .walk()
+            .into_iter()
+            .find(|i| app.mirror.nodes[i].kind == "List")
+            .unwrap();
+        app.rt.bind_row(list, 0, None).unwrap();
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(
+            app.drive(&args(&["sees", "milk"])),
+            Drive::Done(_)
+        ));
+        assert!(matches!(
+            app.drive(&args(&["tap", "Nope"])),
+            Drive::Failed(_)
+        ));
+    }
 
     #[test]
     fn todos_flush_with_frames() {

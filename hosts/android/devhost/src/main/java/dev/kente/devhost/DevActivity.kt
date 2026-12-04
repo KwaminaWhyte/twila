@@ -5,6 +5,9 @@ import android.util.Log
 import dev.kente.KenteActivity
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.json.JSONArray
 
 /**
  * The dev host: the Kente VM on the phone, running code from `kente dev
@@ -20,6 +23,7 @@ class DevActivity : KenteActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Thread({ watch() }, "kente-dev").apply { isDaemon = true }.start()
+        Thread({ driveLoop() }, "kente-drive").apply { isDaemon = true }.start()
     }
 
     override fun onDestroy() {
@@ -74,6 +78,74 @@ class DevActivity : KenteActivity() {
                 reload(src)
                 Log.i("Kente", "reloaded in %.1f ms".format((System.nanoTime() - start) / 1e6))
             }
+        }
+    }
+
+    /** `kente drive` commands: the server holds `/drive-next` until one comes. */
+    private fun driveLoop() {
+        while (running) {
+            val cmd = get("/drive-next", 35_000)
+            if (cmd == null) {
+                Thread.sleep(500)
+                continue
+            }
+            if (cmd.isEmpty()) continue
+            val reply = try {
+                runDrive(cmd)
+            } catch (e: Exception) {
+                "err\n" + (e.message ?: e.toString())
+            }
+            post("/drive-result", reply)
+        }
+    }
+
+    private fun runDrive(cmd: String): String {
+        val args = JSONArray(cmd)
+        if (args.length() < 2 || args.getString(0) != "wait") return onUi { drive(cmd) }
+        // Wait on the phone's own clock, checking every 50 ms.
+        val text = args.getString(1)
+        val given = if (args.length() > 2) args.getString(2) else "5"
+        val secs = given.trimEnd('s').toDoubleOrNull() ?: return "err\n`$given` isn't a number of seconds"
+        val sees = JSONArray(listOf("sees", text)).toString()
+        val deadline = System.nanoTime() + (secs * 1e9).toLong()
+        while (true) {
+            val r = onUi { drive(sees) }
+            if (r.startsWith("ok\n")) return r
+            if (System.nanoTime() > deadline) {
+                return "err\n\"$text\" didn't show within $given s. The screen shows:\n" + r.substringAfter('\n')
+            }
+            Thread.sleep(50)
+        }
+    }
+
+    /** Run [f] on the main thread and wait for its answer. */
+    private fun onUi(f: () -> String): String {
+        var out = "err\nthe app's main thread didn't answer within 10 s"
+        val done = CountDownLatch(1)
+        runOnUiThread {
+            try {
+                out = f()
+            } finally {
+                done.countDown()
+            }
+        }
+        done.await(10, TimeUnit.SECONDS)
+        return out
+    }
+
+    private fun post(path: String, body: String) {
+        try {
+            val c = URL(server + path).openConnection() as HttpURLConnection
+            c.connectTimeout = 300
+            c.readTimeout = 2000
+            c.requestMethod = "POST"
+            c.doOutput = true
+            val bytes = body.toByteArray()
+            c.setFixedLengthStreamingMode(bytes.size)
+            c.outputStream.use { it.write(bytes) }
+            c.responseCode
+            c.disconnect()
+        } catch (_: Exception) {
         }
     }
 

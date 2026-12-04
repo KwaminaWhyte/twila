@@ -138,6 +138,106 @@ impl Headless {
         })
     }
 
+    /// The screen as a person sees it, for finding what to tap.
+    pub fn screen(&self) -> Screen<'_> {
+        Screen {
+            rt: &self.rt,
+            tree: &self.tree,
+        }
+    }
+
+    pub fn find(&self, query: &str, event: &str) -> Result<NodeId, String> {
+        self.screen().find(query, event)
+    }
+
+    pub fn describe(&self, id: NodeId) -> String {
+        self.screen().describe(id)
+    }
+
+    pub fn sees(&self, text: &str) -> bool {
+        self.screen().sees(text)
+    }
+
+    pub fn tap(&mut self, query: &str) -> Result<(), String> {
+        match self.screen().tap_target(query)? {
+            Tap::Tap(id) => self.rt.tap(id)?,
+            Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
+        }
+        self.sync();
+        Ok(())
+    }
+
+    /// Type into a text field, or set a control's value.
+    pub fn set(&mut self, query: &str, value: Prop) -> Result<(), String> {
+        let id = self.find(query, "change")?;
+        // As on a phone: the control shows what was entered.
+        for name in self.rt.bound_props(id) {
+            if let Some(n) = self.tree.nodes.get_mut(&id) {
+                n.props.insert(name, value.clone());
+            }
+        }
+        self.rt.change(id, value)?;
+        self.sync();
+        Ok(())
+    }
+
+    /// Let virtual time pass until the text shows, for up to `timeout`
+    /// seconds.
+    pub fn wait_for(&mut self, text: &str, timeout: f64) -> bool {
+        let step = 0.05;
+        let mut waited = 0.0;
+        loop {
+            if self.sees(text) {
+                return true;
+            }
+            if waited >= timeout {
+                return false;
+            }
+            self.rt.advance(step);
+            self.sync();
+            waited += step;
+        }
+    }
+}
+
+/// A runtime and the tree its ops built: what `kente drive` and UI tests
+/// look at. Device hosts keep such a tree in dev builds too.
+pub struct Screen<'a> {
+    pub rt: &'a Runtime,
+    pub tree: &'a Tree,
+}
+
+/// What tapping something does.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Tap {
+    /// Its `tap` handler runs.
+    Tap(NodeId),
+    /// A checkbox or toggle flips to this value.
+    Flip(NodeId, bool),
+}
+
+impl Screen<'_> {
+    /// What tapping `query` does: a disabled control is an error.
+    pub fn tap_target(&self, query: &str) -> Result<Tap, String> {
+        if let Ok(id) = self.find(query, "tap") {
+            if self.tree.nodes[&id].props.get("enabled") == Some(&Prop::Bool(false)) {
+                return Err(format!("{} is disabled", self.describe(id)));
+            }
+            return Ok(Tap::Tap(id));
+        }
+        // A checkbox or toggle: tapping flips it.
+        if let Ok(id) = self.find(query, "change")
+            && let Some(on) = self.tree.nodes[&id].props.values().find_map(|p| match p {
+                Prop::Bool(b) => Some(*b),
+                _ => None,
+            })
+            && matches!(self.tree.nodes[&id].kind.as_str(), "Checkbox" | "Toggle")
+        {
+            return Ok(Tap::Flip(id, !on));
+        }
+        self.find(query, "tap").map(Tap::Tap)
+    }
+
     fn shows(n: &Node, text: &str, exact: bool) -> bool {
         SHOWN.iter().any(|k| match n.props.get(*k) {
             Some(Prop::Str(s)) => {
@@ -238,33 +338,6 @@ impl Headless {
         }
     }
 
-    pub fn tap(&mut self, query: &str) -> Result<(), String> {
-        if let Ok(id) = self.find(query, "tap") {
-            if self.tree.nodes[&id].props.get("enabled") == Some(&Prop::Bool(false)) {
-                return Err(format!("{} is disabled", self.describe(id)));
-            }
-            self.rt.tap(id)?;
-            self.sync();
-            return Ok(());
-        }
-        // A checkbox or toggle: tapping flips it.
-        if let Ok(id) = self.find(query, "change")
-            && let Some(on) = self.tree.nodes[&id].props.values().find_map(|p| match p {
-                Prop::Bool(b) => Some(*b),
-                _ => None,
-            })
-            && matches!(self.tree.nodes[&id].kind.as_str(), "Checkbox" | "Toggle")
-        {
-            self.rt.change(id, Prop::Bool(!on))?;
-            self.sync();
-            return Ok(());
-        }
-        let id = self.find(query, "tap")?;
-        self.rt.tap(id)?;
-        self.sync();
-        Ok(())
-    }
-
     /// What the node `query` names: `Button #6 "Add"`.
     pub fn describe(&self, id: NodeId) -> String {
         let Some(n) = self.tree.nodes.get(&id) else {
@@ -275,20 +348,6 @@ impl Headless {
             _ => None,
         });
         format!("{} #{id}{}", n.kind, shown.unwrap_or_default())
-    }
-
-    /// Type into a text field, or set a control's value.
-    pub fn set(&mut self, query: &str, value: Prop) -> Result<(), String> {
-        let id = self.find(query, "change")?;
-        // As on a phone: the control shows what was entered.
-        for name in self.rt.bound_props(id) {
-            if let Some(n) = self.tree.nodes.get_mut(&id) {
-                n.props.insert(name, value.clone());
-            }
-        }
-        self.rt.change(id, value)?;
-        self.sync();
-        Ok(())
     }
 
     /// Some node shows this text.
@@ -313,22 +372,17 @@ impl Headless {
         }
         false
     }
+}
 
-    /// Let virtual time pass until the text shows, for up to `timeout`
-    /// seconds.
-    pub fn wait_for(&mut self, text: &str, timeout: f64) -> bool {
-        let step = 0.05;
-        let mut waited = 0.0;
-        loop {
-            if self.sees(text) {
-                return true;
-            }
-            if waited >= timeout {
-                return false;
-            }
-            self.rt.advance(step);
-            self.sync();
-            waited += step;
+/// The showing screen's name and state, one value per line.
+pub fn state(rt: &mut Runtime) -> String {
+    let mut out = String::new();
+    if let Some(inst) = rt.screen() {
+        let name = rt.ui_name(inst).unwrap_or("?");
+        out.push_str(&format!("{name}\n"));
+        for (k, v) in rt.state_of(inst) {
+            out.push_str(&format!("  {k} = {v}\n"));
         }
     }
+    out
 }

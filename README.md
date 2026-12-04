@@ -49,9 +49,9 @@ Kente is **done end-to-end** when a developer (or an AI agent) can:
 
 ## Current status
 
-- **Phase:** 2 (Runtime, VM and preview) done: apps run on a dev VM, headless (`kente run --headless`, `kente drive`, `kente test`) and in the browser (`kente dev --web`, with hot reload that keeps state). Phase 3 (Android) is next; non-engineering Phase 0 tasks are still open. See [docs/07-roadmap.md](docs/07-roadmap.md)
+- **Phase:** 4 (Real apps on Android). Phases 1 to 3 are done: apps run natively on Android (`kente dev --android` with hot reload, `kente build android` for release APKs and AABs), in the browser (`kente dev --web`) and headless (`kente run --headless`, `kente drive`, `kente test`). Phase 4 has its features in, its benchmark app (`bench/chat.kn`) and two of its three exit checks passed on a Galaxy S24; the Pixel 8a run and the offline sync demo are left. Non-engineering Phase 0 tasks are still open. See [docs/07-roadmap.md](docs/07-roadmap.md)
 - **Started:** 3 Dec 2026
-- **Next milestone:** Phase 3, the Android vertical slice (see the roadmap)
+- **Next milestone:** Phase 5, iOS (see the roadmap)
 
 ## North-star numbers
 

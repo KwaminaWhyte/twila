@@ -38,7 +38,18 @@ pub struct Session {
     rewrites: Vec<(String, String)>,
     /// Device hosts waiting (`GET /next?v=N`) for a version after N.
     waiting: Vec<(TcpStream, u64)>,
+    /// `kente dev --android`: driver commands go to the phone.
+    pub device: bool,
+    /// A driver command the phone hasn't picked up yet, and since when.
+    drive_cmd: Option<(String, Instant)>,
+    /// The `kente drive` waiting for the phone's answer, until a deadline.
+    drive_client: Option<(TcpStream, Instant)>,
+    /// The phone's dev host waiting (`GET /drive-next`) for a command.
+    drive_poll: Option<(TcpStream, Instant)>,
 }
+
+/// How long the phone's `GET /drive-next` is held before an empty answer.
+const POLL_HOLD: Duration = Duration::from_secs(25);
 
 fn stamp(p: &PathBuf) -> Option<SystemTime> {
     std::fs::metadata(p).and_then(|m| m.modified()).ok()
@@ -72,6 +83,10 @@ impl Session {
             mocks_json,
             rewrites,
             waiting: Vec::new(),
+            device: false,
+            drive_cmd: None,
+            drive_client: None,
+            drive_poll: None,
         })
     }
 
@@ -167,6 +182,7 @@ impl Session {
                     self.push_ops();
                 }
             }
+            self.expire_drive();
             if last_watch.elapsed() >= Duration::from_millis(50) {
                 last_watch = Instant::now();
                 if let Some(took) = self.watch() {
@@ -264,6 +280,10 @@ impl Session {
                     Some(Value::List(items)) => items.iter().map(|v| v.to_string()).collect(),
                     _ => Vec::new(),
                 };
+                if self.device && args.first().is_some_and(|a| a != "stop") {
+                    self.forward(stream, body, &args);
+                    return;
+                }
                 match self.drive(&args) {
                     Ok(out) => reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &out),
                     Err(e) => reply(
@@ -301,8 +321,88 @@ impl Session {
                     &e.to_string(),
                 ),
             },
+            // The phone's dev host asks for driver commands and answers them.
+            ("GET", "/drive-next") => {
+                if let Some((old, _)) = self.drive_poll.take() {
+                    answer(old, "200 OK", "");
+                }
+                self.drive_poll = Some((stream, Instant::now()));
+                self.send_drive();
+            }
+            ("POST", "/drive-result") => {
+                if let Some((client, _)) = self.drive_client.take() {
+                    match body.split_once('\n') {
+                        Some(("ok", text)) => answer(client, "200 OK", text),
+                        Some((_, text)) => answer(client, "400 Bad Request", text),
+                        None => answer(client, "400 Bad Request", &body),
+                    }
+                }
+                reply(&mut stream, "200 OK", "text/plain", "ok");
+            }
             ("GET", "/favicon.ico") => reply(&mut stream, "204 No Content", "text/plain", ""),
             _ => reply(&mut stream, "404 Not Found", "text/plain", "not found"),
+        }
+    }
+
+    /// Send a driver command to the phone; `client` gets its answer.
+    fn forward(&mut self, client: TcpStream, body: String, args: &[String]) {
+        if self.drive_client.is_some() {
+            answer(
+                client,
+                "409 Conflict",
+                "another `kente drive` command is still running on the device",
+            );
+            return;
+        }
+        // `wait` takes as long as it was given, on the phone's own clock.
+        let secs = match args {
+            [w, _, s, ..] if w == "wait" => s.trim_end_matches('s').parse().unwrap_or(5.0),
+            [w, ..] if w == "wait" => 5.0,
+            _ => 0.0,
+        };
+        let deadline = Instant::now() + Duration::from_secs_f64(secs + 15.0);
+        self.drive_client = Some((client, deadline));
+        self.drive_cmd = Some((body, Instant::now()));
+        self.send_drive();
+    }
+
+    /// Give the waiting phone the queued command.
+    fn send_drive(&mut self) {
+        if self.drive_cmd.is_some()
+            && let Some((poll, _)) = self.drive_poll.take()
+            && let Some((cmd, _)) = self.drive_cmd.take()
+        {
+            answer(poll, "200 OK", &cmd);
+        }
+    }
+
+    /// Answer a `kente drive` the phone isn't answering, and let the
+    /// phone's held poll go before its own timeout.
+    fn expire_drive(&mut self) {
+        let now = Instant::now();
+        let unsent = self
+            .drive_cmd
+            .as_ref()
+            .is_some_and(|(_, at)| now - *at > Duration::from_secs(5));
+        let late = self.drive_client.as_ref().is_some_and(|(_, d)| now > *d);
+        if (unsent || late)
+            && let Some((client, _)) = self.drive_client.take()
+        {
+            let msg = if unsent {
+                "the phone isn't connected: open the Kente dev host on it (`kente dev --android` starts it) and keep USB plugged in"
+            } else {
+                "the phone didn't answer in time: is the app still open on it?"
+            };
+            self.drive_cmd = None;
+            answer(client, "504 Gateway Timeout", msg);
+        }
+        if self
+            .drive_poll
+            .as_ref()
+            .is_some_and(|(_, at)| now - *at > POLL_HOLD)
+            && let Some((poll, _)) = self.drive_poll.take()
+        {
+            answer(poll, "200 OK", "");
         }
     }
 
@@ -340,21 +440,7 @@ impl Session {
                     .map_err(|_| format!("`{secs}` isn't a number of seconds"))?;
                 self.wait(text, s)
             }
-            ["state"] => {
-                let mut out = String::new();
-                let mut insts = Vec::new();
-                if let Some(s) = self.h.rt.screen() {
-                    insts.push(s);
-                }
-                for inst in insts {
-                    let name = self.h.rt.ui_name(inst).unwrap_or("?").to_string();
-                    out.push_str(&format!("{name}\n"));
-                    for (k, v) in self.h.rt.state_of(inst) {
-                        out.push_str(&format!("  {k} = {v}\n"));
-                    }
-                }
-                Ok(out)
-            }
+            ["state"] => Ok(kente_runtime::headless::state(&mut self.h.rt)),
             ["logs"] => {
                 let lines = &self.h.rt.log[self.log_seen.min(self.h.rt.log.len())..];
                 let out: String = lines.iter().map(|l| format!("{l}\n")).collect();
@@ -380,6 +466,16 @@ impl Session {
             ))
         }
     }
+}
+
+/// Answer a held request and close it.
+fn answer(mut stream: TcpStream, status: &str, body: &str) {
+    let head = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(head.as_bytes());
+    let _ = stream.write_all(body.as_bytes());
 }
 
 /// Method, path and body of one HTTP request.

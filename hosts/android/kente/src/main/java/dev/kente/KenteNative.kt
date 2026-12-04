@@ -58,4 +58,9 @@ object KenteNative {
     external fun logs(): String?
     /** A build error or crash to show. */
     external fun error(): String?
+
+    /** One `kente drive` command, `["tap", "Add"]` (dev builds); then [driveReply]. */
+    external fun drive(command: String): ByteBuffer?
+    /** `ok\n<text>`, `err\n<text>`, or `type\n<node>\n<text>`. */
+    external fun driveReply(): String
 }
