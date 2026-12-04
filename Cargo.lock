@@ -448,6 +448,7 @@ version = "0.0.0"
 name = "kente-mir"
 version = "0.0.0"
 dependencies = [
+ "kente-diagnostics",
  "kente-hir",
  "kente-types",
  "serde",
