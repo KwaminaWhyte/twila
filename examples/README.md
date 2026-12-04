@@ -10,6 +10,46 @@ These programs define what Kente v0 must accept **exactly as written**. They're 
 | `notes.kn` | offline-first sync: `stored state` as a queue, `http.post` with `catch`, a retry loop in `on appear`, `if let` |
 | `dodge.kn` | `game`, `canvas`, `on tick`, entities (`Sprite`), `Timer`, `input.tilt`, `Sound`, app-wide `stored state`, `go`, `replace`, mixing native screens with a game |
 
+## Offline-first Notes
+
+`notes.kn` keeps unsent notes in `stored state`. An `on appear` loop sends the oldest waiting note, then marks it synced after an HTTP 200 response. A failed send waits three seconds before trying again. This retry policy is written in the example, rather than provided by an automatic sync service.
+
+With a locally built `kente` on your PATH, run these commands from the repository root:
+
+```sh
+kente check examples/notes.kn
+kente test examples/notes.kn
+kente dev --web examples/notes.kn
+```
+
+The companion `notes.mocks.json` is loaded automatically, so the test and preview can receive a successful response without a server. That mock does not demonstrate a real connection loss.
+
+### Try a real server
+
+Connect an Android phone or emulator with the dev host installed. Start the app against the local endpoint:
+
+```sh
+kente dev --android examples/notes.kn --api https://api.example.com=http://localhost:8788
+```
+
+In another terminal, from the same repository root:
+
+```sh
+kente drive type "Write a note" "Buy kenkey"
+kente drive tap "Save"
+kente drive wait "1 waiting to sync"
+```
+
+The server is still stopped. The app saves the note locally and displays the offline message when the request fails. Start the server in a third terminal:
+
+```sh
+python3 bench/syncserver.py
+```
+
+Then use `kente drive wait "All synced" 10` to observe the retry succeed. The Android dev command sets up `adb reverse` for the localhost server, and the API redirect applies before the first screen launches. Redirects are applied before matching mocks, so this localhost URL does not match the companion mock's original `https://api.example.com/notes` URL.
+
+The test server stores notes in memory and uses the note ID to avoid inserting a duplicate on retries. Restarting the server clears its data. The [S24 demo record](../bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect) also covers force-stopping and reopening the app while the server was down.
+
 ## To add in Phase 0
 
 - [ ] `login.kn`: form validation, secure text field, focus handling

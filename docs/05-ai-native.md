@@ -40,6 +40,8 @@ The complete reference below is planned for Phase 7:
 
 A running Kente app (headless, emulator, simulator or real phone) can be controlled with `kente drive` or the MCP server:
 
+`kente drive` is available today. In Android dev mode it controls the app on the phone; browser dev mode shares its preview session with the driver. The MCP server remains planned. The operations below describe the target API; `kente drive help` lists commands currently implemented. A working device workflow is documented in the [offline Notes example](../examples/README.md#offline-first-notes).
+
 | Operation | Example |
 |---|---|
 | `launch` | start the app, optionally at a screen with params |

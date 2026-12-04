@@ -54,6 +54,8 @@ Kente is **done end-to-end** when a developer (or an AI agent) can:
 - **Started:** 3 Dec 2026
 - **Next milestone:** Phase 5, iOS (see the roadmap)
 
+The latest example is [offline-first Notes](examples/notes.kn): notes are saved on the device, survive a restart and upload when the server is available again. The [example guide](examples/README.md#offline-first-notes) explains how to run it with mocks or a local server. The [S24 demo record](bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect) documents the device run; it does not replace the pending Pixel 8a check.
+
 ## Website and documentation
 
 The landing page and documentation live in [`site/`](site/README.md), an independent VitePress project. To run them locally with Node.js 22.12 or newer:

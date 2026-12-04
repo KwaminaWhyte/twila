@@ -65,6 +65,7 @@ site/
   docs/snippets/checkout.kn
   docs/snippets/counter.kn
   docs/snippets/error.txt
+  docs/snippets/notes.kn
   docs/snippets/todos-app.kn
   docs/snippets/todos-test.kn
   docs/snippets/todos.kn

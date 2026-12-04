@@ -151,7 +151,7 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 |---|---|
 | `kente new <name> [--template app\|game\|tabs]` | New project with `AGENTS.md`, tests and CI config |
 | `kente doctor` | Checks JDK, Android SDK/NDK, Xcode, Rust targets, signing; offers to fix each |
-| `kente dev [android\|ios\|web]` | Dev host + hot reload |
+| `kente dev --android\|--web <app.kn>` | Available dev hosts + hot reload; iOS is planned |
 | `kente check` | Type-check only (fast; what agents run in a loop) |
 | `kente fmt` | The one formatter; no options |
 | `kente fix` | Apply suggested fixes |
@@ -164,6 +164,20 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 | `kente bench` | Run the benchmark suite on connected devices |
 | `kente add <pkg>` | Add a package |
 | `kente mcp` | Start the MCP server for AI tools |
+
+This table includes planned commands. The [website CLI guide](../site/docs/docs/cli.md) separates commands available today from later work.
+
+### Local APIs and device driving
+
+`run` and `dev` accept `--api origin=url` to send requests to a local test server without changing the app source. For example, from the repository root:
+
+```sh
+kente dev --android examples/notes.kn --api https://api.example.com=http://localhost:8788
+```
+
+The Android dev host applies redirects before launching the first screen, including on a cold start, and configures `adb reverse` for localhost destinations. Redirects are applied before mock matching. Without a redirect, the companion `examples/notes.mocks.json` supplies the demo's successful response.
+
+While Android dev mode is running, `kente drive` commands operate on the phone's app. Run them from another terminal in the same directory. See the [Notes walkthrough](../examples/README.md#offline-first-notes) for the server, driver commands and expected states.
 
 ## 7. Editor support (Phase 7)
 

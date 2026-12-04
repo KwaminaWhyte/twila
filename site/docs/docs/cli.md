@@ -32,6 +32,16 @@ kente mock-server mocks.json
 kente crashes
 ```
 
+## Development options
+
+`run` and `dev` accept `--api origin=url` for redirecting API requests. The redirect applies before the first screen launches in Android dev mode.
+
+```sh
+kente dev --android examples/notes.kn --api https://api.example.com=http://localhost:8788
+```
+
+`--mocks file.json` selects a mock file. Without an explicit mock file, the CLI loads a companion `.mocks.json` beside the app when one exists. See [Dev mode](/docs/dev-mode) and [Driving an app](/docs/drive) for a complete session workflow.
+
 ## Coming later
 
 `kente build ios`, `kente mcp`, `kente new`, `kente bench`, an install script and Homebrew.

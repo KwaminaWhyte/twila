@@ -47,12 +47,12 @@ Automated checks do not replace a full manual accessibility audit.
 
 ## Content and exports
 
-- Counter, Todos, Checkout and the E0204 text match the supplied brief exactly.
+- Counter, Todos, Checkout and the E0204 text match the supplied brief exactly. Notes matches `examples/notes.kn` at pushed commit `f1febfd` exactly.
 - The extra to-do snippet files are verbatim excerpts for the tabs.
 - All 42 docs pages have generated Markdown exports.
 - All 42 Markdown URLs in `llms.txt` return HTTP 200 and Markdown content.
 - Authored Markdown has no em or en dashes. Vue components have no hardcoded product name.
-- 40 content TODO comments are listed by page in `TODOS.md`. Configuration placeholders are listed separately.
+- 39 content TODO comments are listed by page in `TODOS.md`. Configuration placeholders are listed separately.
 
 ## Repository checks before committing
 
@@ -66,7 +66,13 @@ cargo run -p kente-cli -- check examples/
 cargo run -p kente-cli -- fmt --check examples/
 ```
 
-All four root examples type-check and are formatted. Workspace tests passed, including the VM and generated Rust test suites. Cargo reported an existing output filename collision between the syntax and MIR `dump` examples; it did not prevent the tests from passing. No new device or native performance measurements were performed for this commit.
+At the initial website commit, all four root examples type-checked and were formatted. Workspace tests passed, including the VM and generated Rust test suites. Cargo reported an existing output filename collision between the syntax and MIR `dump` examples; it did not prevent the tests from passing. No new device or native performance measurements were performed for that commit.
+
+## Documentation refresh after the Notes pushes
+
+Fetched `origin` and reviewed pushed commits `6f2e409` and `f1febfd`. The docs now cover launch-specific ID seeding, API redirects before Android's first screen, the offline Notes retry loop and device-driver commands. The S24 demo result is attributed to the existing device record; the Pixel 8a exit check remains open.
+
+The existing local compiler checked and formatted all five root examples, and all four UI tests passed, including the Notes test with its companion mock. `npm run check` passed after the documentation changes. The earlier Lighthouse and browser results above describe the visual revision; those audits were not rerun for this text update. No new phone run was performed.
 
 ## Before public deployment
 

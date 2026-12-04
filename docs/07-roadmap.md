@@ -24,7 +24,7 @@
 **Goal:** know exactly what we're building before writing the compiler.
 
 - [ ] Review `docs/02-language.md` together; settle the open questions in §17
-- [ ] Write 10 target programs in `examples/` (4 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
+- [ ] Write 10 target programs in `examples/` (5 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
 - [x] Write the grammar (EBNF) in `docs/spec/grammar.md` (draft; awaiting review)
 - [ ] Draft the first 30 error messages (text + fix-it) in `docs/spec/errors.md`, using the format in 04
 - [ ] Name check: domain, GitHub org, trademark search; reserve `kente` on crates.io (or pick a new name)
@@ -136,7 +136,9 @@
 - Chat benchmark on Pixel 8a meets the Android targets in 06 within 1.2×
 - Kill the app mid-write 100 times: stored data never corrupts
 
-**Demo:** offline-first app: add items with no data, reconnect, it syncs. Done: `examples/notes.kn` on the S24 (`bench/results/2026-12-04-phase4-exit.md`).
+**Demo:** offline-first app: add items with no data, reconnect, it syncs. Done: [Notes](../examples/notes.kn) on the S24 ([device record](../bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect), [run instructions](../examples/README.md#offline-first-notes)).
+
+**Exit check status:** Checkout against a real test server, stored-state durability during repeated process kills, and the offline sync demo are recorded on the Galaxy S24. Phase 4 remains open until the required Pixel 8a benchmark run passes. The demo also led to fixes for repeated IDs across launches and API redirects missing the first request on Android cold starts.
 
 ## Phase 5: iOS (weeks 20–24)
 

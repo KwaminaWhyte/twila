@@ -14,7 +14,7 @@ next: {"text": "GitHub", "link": "/docs/github"}
 
 ## See the running app
 
-`kente drive` lets an agent see and use the running app.
+`kente drive` lets an agent see and use the running app. During Android dev mode, commands operate on the app running on the phone. See the [driver walkthrough](/docs/drive) for a Notes session and the [local API setup](/docs/dev-mode#use-a-local-api) for testing a real server reconnect.
 
 ## Read first
 

@@ -46,10 +46,6 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 - Add verified API details from the relevant specification and CLI documentation.
 
-## docs/docs/drive.md
-
-- Document driver commands and session setup from docs/05-ai-native.md.
-
 ## docs/docs/entities.md
 
 - fill from docs/02-language.md §10

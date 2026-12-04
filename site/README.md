@@ -33,7 +33,7 @@ The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` 
 
 - `docs/index.md`: landing page and VitePress snippet includes.
 - `docs/docs/`: documentation index and individual reference pages.
-- `docs/snippets/`: exact supplied samples, the error message and verbatim to-do excerpts for tabs.
+- `docs/snippets/`: exact supplied samples, the error message, verbatim to-do excerpts for tabs and a copy of `examples/notes.kn` from pushed commit `f1febfd`.
 - `.vitepress/navigation.json`: documentation groups, cards, descriptions and sidebar order.
 - `.vitepress/theme/`: Vue components, accessible tabs and CSS.
 - `.vitepress/kente.tmLanguage.json`: the local TextMate grammar registered with Shiki.
@@ -42,7 +42,7 @@ The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` 
 
 The original content and design brief is preserved in [`../website-prompt.md`](../website-prompt.md). The current visual treatment was refined after inspecting the reference pages; it keeps the supplied facts and code samples.
 
-Only use verified language samples. Add a TODO comment when a sample or reference detail is missing. Planned features get a Coming later badge and a short page. There are no measured benchmark claims.
+New documentation can draw on the pushed repository examples and implementation as well as the original brief. Record the source revision for added samples and copy them without syntax changes. Only use verified language samples. Add a TODO comment when a sample or reference detail is missing. Planned features get a Coming later badge and a short page. There are no measured benchmark claims.
 
 `npm run prepare:content` generates `public/llms.txt`, Markdown exports at `public/docs/*.md`, the SVG favicon and a local SVG social card. Build and dev run this step automatically. Run it again after editing docs during development to refresh raw exports. These outputs are ignored by Git and included in the production build. The index describes the documentation honestly as incomplete, not as the complete language specification.
 
