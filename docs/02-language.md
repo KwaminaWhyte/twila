@@ -254,6 +254,26 @@ Games: `Canvas` (embeds a `game` inside any UI)
 Layout args: `gap`, `padding`, `align`, `justify`, `width`, `height`, `grow`
 Style args: `color`, `background`, `radius`, `border`, `shadow`, `style` (theme token)
 
+What the platform does for a view comes as its arguments (ADR-018), so it looks and feels native everywhere:
+
+```kn
+Screen(title: "Payees", search: $query) {            // the native search field
+  Picker("Period", selection: $period, options: ["Week", "Month"], style: .segmented)
+  Scroll(.horizontal, paging: true) { Row(gap: 12) { for c in cards { CardView(c) } } }
+  TextField("Amount", text: $amount, keyboard: .decimal)
+  TextField("PIN", text: $pin, keyboard: .number, secure: true)
+  List($payees, swipeToDelete: true,
+       swipeActions: { p in Button("Star") { star(p.id) } },
+       refresh: { await reload() }) { $p in Text(p.name) }
+}
+```
+
+- `List(refresh:)` is pull to refresh; the spinner stays until the `async` function returns. `swipeActions:` gives each row's buttons (`.destructive` ones go red); `swipeToDelete: true` adds Delete, which removes the row through the binding.
+- `Screen(search:)` binds the screen's search field. Tests name it `"Search"`: `app.enter("es", into: "Search")`.
+- `Picker(style:)` is `.menu` (default) or `.segmented`. `Scroll(axis:)` is `.vertical` (default) or `.horizontal`; `paging: true` settles on whole pages.
+- `TextField(keyboard:)` is `.text`, `.number`, `.decimal`, `.phone` or `.email`; `secure: true` hides what's typed.
+- Tests: `app.refresh()` pulls the list down; `app.swipe("Kofi", "Star")` taps a row's swipe action.
+
 Controls are **platform-adaptive**: `Button` is a `UIButton` on iOS and a Material button on Android, `Tabs` is the native tab bar, `Screen(title:)` is the native navigation bar.
 
 ### Bindings
@@ -342,17 +362,25 @@ game Dodge {
 
 ## 14. Native escape hatch (Phase 6+)
 
-When you need a platform API Kente doesn't wrap yet, write a native module in Swift, Kotlin or Rust with a `.kn` interface file. Kente generates the bindings:
+When you need a platform API Kente doesn't wrap yet, declare it and write it in Swift and Kotlin (ADR-017):
 
 ```kn
-// haptics.kn
-extern module Haptics {
-  fn vibrate(ms: Int)
-  fn impact(style: ImpactStyle)
+extern module Wallet {
+  fn balance(account: String) -> Int
+  fn pay(to: String, amount: Int) async -> Bool    // answers later; `await` it
 }
+
+extern component Chart {                           // a SwiftUI or Compose view
+  fn init(points: List<Float>, onPick: fn(Int))
+}
+
+Chart(points: spending, onPick: { i in picked = i }, height: 200)
 ```
 
-SwiftUI-only or Compose-only views can be wrapped the same way as `extern component`.
+- Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds.
+- `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in.
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`.
+- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder.
 
 ---
 
