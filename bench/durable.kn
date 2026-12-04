@@ -1,0 +1,41 @@
+// Kill-mid-write check (Phase 4 exit): each step changes three stored
+// values in one event; after any kill they must still agree.
+
+use time
+
+app Durable {
+  stored state n = 0
+  stored state twice = 0
+  stored state items: List<Int> = []
+  state writing = false
+
+  derived ok = twice == n * 2 && items.count == n && (n == 0 || items[n - 1] == n)
+
+  view {
+    Column(gap: 16, padding: 24) {
+      Text(status())
+      Button("Write", enabled: !writing) { await start() }
+    }
+  }
+
+  fn status() -> String {
+    if ok { "OK {n}" } else { "BROKEN n={n} twice={twice} items={items.count}" }
+  }
+
+  fn start() async {
+    writing = true
+    while true {
+      await time.sleep(0.005)
+      n += 1
+      twice = n * 2
+      items.append(n)
+    }
+  }
+}
+
+test "steps keep the three values in agreement" {
+  let d = launch(Durable())
+  d.waitFor(text: "OK 0")
+  d.tap("Write")
+  d.waitFor(text: "OK 3")
+}
