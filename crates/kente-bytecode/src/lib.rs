@@ -534,6 +534,33 @@ impl Compiler<'_> {
                 self.patch(exit);
                 self.end_loop();
             }
+            Expr::ForViews(s, iter, body) => {
+                // acc = []; for each item: acc = [acc, body]; then acc.
+                self.op(Op::Fragment(0));
+                let acc = self.temp();
+                self.op(Op::Store(acc));
+                self.expr(iter);
+                self.op(Op::IterStart);
+                let it = self.temp();
+                self.op(Op::Store(it));
+                self.op(Op::LoopEnter);
+                let head = self.here();
+                self.loops.push(Loop {
+                    head,
+                    breaks: Vec::new(),
+                });
+                let exit = self.op(Op::IterNext(it, 0));
+                self.declare(*s);
+                self.op(Op::Load(acc));
+                self.expr(body);
+                self.op(Op::Fragment(2));
+                self.op(Op::Store(acc));
+                self.op(Op::Jump(head));
+                self.patch(exit);
+                self.end_loop();
+                self.op(Op::Pop); // the loop's `()`
+                self.op(Op::Load(acc));
+            }
             Expr::Break => {
                 let at = self.op(Op::BreakTo(0));
                 match self.loops.last_mut() {

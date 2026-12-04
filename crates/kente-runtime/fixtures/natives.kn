@@ -7,7 +7,7 @@ extern module Wallet {
 }
 
 extern component Stars {
-  fn init(count: Int, onPick: fn(Int))
+  fn init(count: Int, marks: List<Int>, onPick: fn(Int))
 }
 
 app Demo {
@@ -29,7 +29,7 @@ app Demo {
       }
       Button("Label") { label = Wallet.label() }
       Button("Buzz") { Haptics.impact() }
-      Stars(count: 5, onPick: { n in picked = n }, height: 40)
+      Stars(count: 5, marks: [0, picked], onPick: { n in picked = n }, height: 40)
     }
   }
 }

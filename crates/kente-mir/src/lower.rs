@@ -1371,7 +1371,13 @@ impl<'c> Lower<'c> {
             let items = stmts
                 .iter()
                 .map(|s| {
-                    if is_statement(m.expr(*s)) {
+                    // `for` draws its body once per item.
+                    if let hir::Expr::For { local, iter, body } = m.expr(*s) {
+                        let it = self.with_builder(false, |l| l.expr(*iter));
+                        let slot = self.declare_local(*local);
+                        let b = self.expr(*body);
+                        Expr::ForViews(slot, Box::new(it), Box::new(b))
+                    } else if is_statement(m.expr(*s)) {
                         self.with_builder(false, |l| l.expr(*s))
                     } else {
                         self.expr(*s)
@@ -1561,6 +1567,7 @@ fn renumber(e: Expr, new_of: &[Slot]) -> Expr {
         Expr::Closure(f, caps) => Expr::Closure(f, caps.into_iter().map(s).collect()),
         Expr::IfLet(x, v, t, f) => Expr::IfLet(s(x), r(v), r(t), r(f)),
         Expr::For(x, i, b) => Expr::For(s(x), r(i), r(b)),
+        Expr::ForViews(x, i, b) => Expr::ForViews(s(x), r(i), r(b)),
         Expr::Catch {
             expr,
             slot,

@@ -483,6 +483,10 @@ final class UIKitRenderer {
                 case "plain": rounded(b, fill: nil); b.setTitleColor(Palette.primary, for: .normal)
                 default: rounded(b, fill: Palette.surface, line: Palette.line); b.setTitleColor(Palette.ink, for: .normal)
                 }
+                // `color:` wins over the style's text color.
+                if let c = color(n.props["color"]) { b.setTitleColor(c, for: .normal) }
+            case "color":
+                if let c = color(value) { b.setTitleColor(c, for: .normal) }
             default: break
             }
         case "TextField":
@@ -581,7 +585,7 @@ final class UIKitRenderer {
             switch name {
             case "title":
                 n.title?.text = value as? String ?? ""
-                if let p = nodes[n.parent], p.kind == "Tabs" { tabBar(p) }
+                if let t = tabsAbove(n.id) { tabBar(t) }
             case "subtitle":
                 n.subtitle?.text = value as? String ?? ""
                 n.subtitle?.isHidden = value == nil
@@ -797,6 +801,27 @@ final class UIKitRenderer {
         tabBar(n)
     }
 
+    /// A tab's label: the title of the first `Screen` in it (the tab
+    /// itself, or one inside a component like `HomeTab()`).
+    private func tabTitle(_ id: Int) -> String? {
+        guard let n = nodes[id] else { return nil }
+        if n.kind == "Screen" { return n.props["title"] as? String }
+        for c in n.children {
+            if let t = tabTitle(c) { return t }
+        }
+        return nil
+    }
+
+    /// The `Tabs` whose bar shows a label from node `id`, if any.
+    private func tabsAbove(_ id: Int) -> Node? {
+        var at = nodes[id]?.parent ?? 0
+        while let p = nodes[at] {
+            if p.kind == "Tabs" { return p }
+            at = p.parent
+        }
+        return nil
+    }
+
     /// The tab bar: a button per tab, labelled by its screen's title.
     private func tabBar(_ n: Node) {
         guard let bar = n.bar else { return }
@@ -804,7 +829,7 @@ final class UIKitRenderer {
         n.selected = min(max(0, n.selected), max(0, n.children.count - 1))
         for (i, child) in n.children.enumerated() {
             let b = UIButton(type: .custom)
-            b.setTitle(nodes[child]?.props["title"] as? String ?? "Tab \(i + 1)", for: .normal)
+            b.setTitle(tabTitle(child) ?? "Tab \(i + 1)", for: .normal)
             b.titleLabel?.font = .systemFont(ofSize: 14, weight: i == n.selected ? .bold : .regular)
             b.setTitleColor(i == n.selected ? Palette.primary : Palette.muted, for: .normal)
             b.addAction(UIAction { [weak self] _ in
@@ -874,7 +899,7 @@ final class UIKitRenderer {
         slot.insertSubview(c.view, at: min(index + offset, slot.subviews.count))
         p.children.insert(child, at: min(index, p.children.count))
         c.parent = parent
-        if p.kind == "Tabs" { tabBar(p) }
+        if p.kind == "Tabs" { tabBar(p) } else if c.kind == "Screen", let t = tabsAbove(child) { tabBar(t) }
         backButtons()
     }
 

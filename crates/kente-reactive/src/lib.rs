@@ -382,6 +382,7 @@ fn plain(e: &Expr) -> bool {
             x,
             Expr::Let(..)
                 | Expr::For(..)
+                | Expr::ForViews(..)
                 | Expr::IfLet(..)
                 | Expr::Catch { .. }
                 | Expr::Await(_)

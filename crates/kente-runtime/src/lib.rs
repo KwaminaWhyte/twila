@@ -1190,7 +1190,7 @@ impl Runtime {
             match vm.call(f, Vec::new(), self) {
                 Ok(v) => {
                     let mut props = BTreeMap::new();
-                    if let Some(p) = prop(&v) {
+                    if let Some(p) = view_prop(&vm, &m.kind, &v) {
                         props.insert(name.clone(), p);
                     }
                     self.theme.apply(&mut props, self.dark);
@@ -1202,7 +1202,10 @@ impl Runtime {
         for (name, b) in &subs.binds {
             match vm.deref(b.clone(), self) {
                 Ok(Value::Date(t)) => self.set_prop(&mut m, name, Some(Prop::Num(t))),
-                Ok(v) => self.set_prop(&mut m, name, prop(&v)),
+                Ok(v) => {
+                    let p = view_prop(&vm, &m.kind, &v);
+                    self.set_prop(&mut m, name, p)
+                }
                 Err(_) => up.ok = false,
             }
         }
@@ -1612,7 +1615,7 @@ impl Runtime {
                         (_, Value::Closure(c)) if vm.module.program.func(c.func).spot => {
                             match vm.call(val, Vec::new(), self) {
                                 Ok(v) => {
-                                    if let Some(p) = prop(&v) {
+                                    if let Some(p) = view_prop(&vm, &node.kind, &v) {
                                         n.props.insert(name.to_string(), p);
                                     }
                                 }
@@ -1658,7 +1661,7 @@ impl Runtime {
                                     n.handlers.push(("as", Value::Token("date".into())));
                                 }
                                 Ok(v) => {
-                                    if let Some(p) = prop(&v) {
+                                    if let Some(p) = view_prop(&vm, &node.kind, &v) {
                                         n.props.insert(name.to_string(), p);
                                     }
                                 }
@@ -1671,16 +1674,7 @@ impl Runtime {
                         }
                         // A native view takes records, lists and cases as JSON.
                         (_, v) if node.kind.starts_with('+') && !matches!(v, Value::None) => {
-                            let p = match v {
-                                Value::Case(..)
-                                | Value::Record(..)
-                                | Value::Entity(..)
-                                | Value::List(_)
-                                | Value::Map(_)
-                                | Value::Set(_) => Some(Prop::Str(kente_vm::json::encode(&vm, v))),
-                                _ => prop(v),
-                            };
-                            if let Some(p) = p {
+                            if let Some(p) = view_prop(&vm, &node.kind, v) {
                                 n.props.insert(name.to_string(), p);
                             }
                         }
@@ -1986,6 +1980,24 @@ fn row_key(vm: &Vm, item: &Value) -> Option<String> {
             Some(fields.borrow().get(i)?.to_string())
         }
         _ => None,
+    }
+}
+
+/// What a host can show of a view's argument. A native view (`+Name`) also
+/// takes records, lists and cases, as JSON (ADR-017).
+fn view_prop(vm: &Vm, kind: &str, v: &Value) -> Option<Prop> {
+    match v {
+        Value::Case(..)
+        | Value::Record(..)
+        | Value::Entity(..)
+        | Value::List(_)
+        | Value::Map(_)
+        | Value::Set(_)
+            if kind.starts_with('+') =>
+        {
+            Some(Prop::Str(kente_vm::json::encode(vm, v)))
+        }
+        _ => prop(v),
     }
 }
 

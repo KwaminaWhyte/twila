@@ -561,6 +561,22 @@ fn a_change_sets_only_the_properties_that_read_it() {
 }
 
 #[test]
+fn a_for_in_a_view_draws_each_item() {
+    let mut h = plans();
+    for name in ["Ama", "Kofi"] {
+        h.set("Name", Prop::Str(name.into())).unwrap();
+        h.tap("Save").unwrap();
+    }
+    assert!(
+        h.sees("tag Ama of 2") && h.sees("tag Kofi of 2"),
+        "{}",
+        h.dump()
+    );
+    h.tap("Clear").unwrap();
+    assert!(!h.sees("tag Ama"), "{}", h.dump());
+}
+
+#[test]
 fn typing_updates_the_button_and_nothing_else() {
     let mut h = plans();
     h.set("Name", Prop::Str("Ama".into())).unwrap();
@@ -858,9 +874,18 @@ fn a_native_view_sends_events() {
         h.tree.nodes[&node].props.get("count"),
         Some(&Prop::Num(5.0))
     );
+    // A computed list crosses as JSON, first and after a change.
+    assert_eq!(
+        h.tree.nodes[&node].props.get("marks"),
+        Some(&Prop::Str("[0,0]".into()))
+    );
     h.rt.native_event(node, "onPick", "[4]").unwrap();
     h.sync();
     assert!(h.sees("Picked 4"), "{}", h.dump());
+    assert_eq!(
+        h.tree.nodes[&node].props.get("marks"),
+        Some(&Prop::Str("[0,4]".into()))
+    );
     assert!(h.rt.native_event(node, "onNope", "[]").is_err());
     assert!(h.rt.native_event(node, "onPick", "[\"x\"]").is_err());
 }

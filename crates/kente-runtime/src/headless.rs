@@ -285,7 +285,22 @@ pub fn show_tab(tree: &mut Tree, tabs: NodeId, index: usize) {
 impl Screen<'_> {
     /// The rows a native list shows now (bound cells), in order.
     pub fn rows(&self, list: NodeId) -> Vec<NodeId> {
-        let mut cells: Vec<(NodeId, usize)> = self.rt.bound_rows(list);
+        // A phone keeps cells to reuse; one bound past the end isn't showing.
+        let count = match self
+            .tree
+            .nodes
+            .get(&list)
+            .and_then(|l| l.props.get("count"))
+        {
+            Some(Prop::Num(n)) => *n as usize,
+            _ => usize::MAX,
+        };
+        let mut cells: Vec<(NodeId, usize)> = self
+            .rt
+            .bound_rows(list)
+            .into_iter()
+            .filter(|c| c.1 < count)
+            .collect();
         cells.sort_by_key(|c| c.1);
         cells.into_iter().map(|c| c.0).collect()
     }
@@ -363,8 +378,7 @@ impl Screen<'_> {
                     continue;
                 }
                 for (i, c) in n.children.iter().enumerate() {
-                    let title = self.tree.nodes.get(c).and_then(|c| c.props.get("title"));
-                    if let Some(Prop::Str(t)) = title
+                    if let Some(Prop::Str(t)) = self.tab_title(*c)
                         && (if exact { t == query } else { t.contains(query) })
                     {
                         return Ok(Tap::Tab(*id, i));
@@ -386,6 +400,16 @@ impl Screen<'_> {
             }
             _ => false,
         })
+    }
+
+    /// A tab's label: the title of the first `Screen` in it (the tab
+    /// itself, or one inside a component like `HomeTab()`).
+    fn tab_title(&self, id: NodeId) -> Option<&Prop> {
+        let n = self.tree.nodes.get(&id)?;
+        if n.kind == "Screen" {
+            return n.props.get("title");
+        }
+        n.children.iter().find_map(|c| self.tab_title(*c))
     }
 
     /// The node `query` names: `#12`, or the visible text of one that
@@ -501,9 +525,9 @@ impl Screen<'_> {
     /// Some node shows this text.
     pub fn sees(&self, text: &str) -> bool {
         self.tree
-            .nodes
-            .iter()
-            .any(|(id, n)| Self::shows(n, text, false) && !self.hidden(*id))
+            .walk_rows(&|id| self.rows(id))
+            .into_iter()
+            .any(|id| Self::shows(&self.tree.nodes[&id], text, false) && !self.hidden(id))
             || self.rt.games().into_iter().any(|g| {
                 self.rt.scene(g).is_some_and(|s| {
                     s.items.iter().any(

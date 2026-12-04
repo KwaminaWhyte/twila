@@ -485,7 +485,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         "destructive" -> { t.background = rounded(DANGER); t.setTextColor(ON_PRIMARY) }
                         "plain" -> { t.background = null; t.setTextColor(PRIMARY) }
                         else -> { t.background = rounded(SURFACE, LINE); t.setTextColor(INK) }
+                    }.also {
+                        // `color:` wins over the style's text color.
+                        color(n.props["color"])?.let { c -> t.setTextColor(c) }
                     }
+                    "color" -> color(value)?.let { t.setTextColor(it) }
                 }
             }
             "TextField", "TextArea" -> {
@@ -566,7 +570,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Screen" -> when (name) {
                 "title" -> {
                     n.title?.text = value as? String ?: ""
-                    nodes[n.parent]?.let { if (it.kind == "Tabs") tabBar(it) }
+                    tabsAbove(n.id)?.let { tabBar(it) }
                 }
                 "subtitle" -> n.subtitle?.apply {
                     text = value as? String ?: ""
@@ -831,13 +835,32 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         tabBar(n)
     }
 
+    /** A tab's label: the title of the first `Screen` in it (the tab
+     *  itself, or one inside a component like `HomeTab()`). */
+    private fun tabTitle(id: Int): String? {
+        val n = nodes[id] ?: return null
+        if (n.kind == "Screen") return n.props["title"] as? String
+        for (c in n.children) tabTitle(c)?.let { return it }
+        return null
+    }
+
+    /** The `Tabs` whose bar shows a label from node [id], if any. */
+    private fun tabsAbove(id: Int): Node? {
+        var at = nodes[id]?.parent ?: 0
+        while (true) {
+            val p = nodes[at] ?: return null
+            if (p.kind == "Tabs") return p
+            at = p.parent
+        }
+    }
+
     private fun tabBar(n: Node) {
         val bar = n.bar ?: return
         bar.removeAllViews()
         n.selected = n.selected.coerceIn(0, maxOf(0, n.children.size - 1))
         for ((i, child) in n.children.withIndex()) {
             val tab = TextView(context).apply {
-                text = nodes[child]?.props?.get("title") as? String ?: "Tab ${i + 1}"
+                text = tabTitle(child) ?: "Tab ${i + 1}"
                 gravity = Gravity.CENTER
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 setTypeface(if (i == n.selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
@@ -915,7 +938,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         slot.addView(c.view, (index + offset).coerceAtMost(slot.childCount))
         p.children.add(index.coerceAtMost(p.children.size), child)
         c.parent = parent
-        if (p.kind == "Tabs") tabBar(p)
+        if (p.kind == "Tabs") tabBar(p) else if (c.kind == "Screen") tabsAbove(child)?.let { tabBar(it) }
     }
 
     private fun remove(parent: Int, child: Int) {

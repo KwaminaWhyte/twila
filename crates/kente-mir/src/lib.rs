@@ -474,6 +474,8 @@ pub enum Expr {
     Match(Box<Expr>, Vec<Arm>),
     While(Box<Expr>, Box<Expr>),
     For(Slot, Box<Expr>, Box<Expr>),
+    /// `for` in a view: each item's views, flattened into one fragment.
+    ForViews(Slot, Box<Expr>, Box<Expr>),
     Break,
     Continue,
     Return(Box<Expr>),
@@ -599,7 +601,8 @@ impl Expr {
             | Expr::Range { lo: a, hi: b, .. }
             | Expr::Point(a, b)
             | Expr::While(a, b)
-            | Expr::For(_, a, b) => {
+            | Expr::For(_, a, b)
+            | Expr::ForViews(_, a, b) => {
                 go(a);
                 go(b);
             }
@@ -684,7 +687,8 @@ impl Expr {
             | Expr::Range { lo: a, hi: b, .. }
             | Expr::Point(a, b)
             | Expr::While(a, b)
-            | Expr::For(_, a, b) => {
+            | Expr::For(_, a, b)
+            | Expr::ForViews(_, a, b) => {
                 go(a);
                 go(b);
             }
