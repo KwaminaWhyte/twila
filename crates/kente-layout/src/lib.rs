@@ -710,7 +710,7 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             if props.get("fill") == Some(&Prop::Bool(true)) {
                 s.flex_grow = 1.0;
             } else if let (Some(w), Some(h)) = (num(props, "gameWidth"), num(props, "gameHeight")) {
-                s.aspect_ratio = Some((w / h.max(1.0)) as f32);
+                s.aspect_ratio = Some(w / h.max(1.0));
                 s.align_self = Some(AlignSelf::STRETCH);
             }
         }
