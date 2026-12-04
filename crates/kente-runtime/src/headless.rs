@@ -162,6 +162,7 @@ impl Headless {
         match self.screen().tap_target(query)? {
             Tap::Tap(id) => self.rt.tap(id)?,
             Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
+            Tap::Tab(id, i) => show_tab(&mut self.tree, id, i),
         }
         self.sync();
         Ok(())
@@ -214,6 +215,20 @@ pub enum Tap {
     Tap(NodeId),
     /// A checkbox or toggle flips to this value.
     Flip(NodeId, bool),
+    /// The tab bar (`Tabs`) shows this tab.
+    Tab(NodeId, usize),
+}
+
+/// The prop the host's tab bar keeps on a `Tabs` node in the tree: which
+/// tab shows (0 when unset). The runtime doesn't know it; hosts and the
+/// headless host write it so the driver sees what a person sees.
+pub const SHOWN_TAB: &str = "shownTab";
+
+/// Note that the tab bar `tabs` shows tab `index`.
+pub fn show_tab(tree: &mut Tree, tabs: NodeId, index: usize) {
+    if let Some(n) = tree.nodes.get_mut(&tabs) {
+        n.props.insert(SHOWN_TAB.into(), Prop::Num(index as f64));
+    }
 }
 
 impl Screen<'_> {
@@ -246,6 +261,22 @@ impl Screen<'_> {
             && matches!(self.tree.nodes[&id].kind.as_str(), "Checkbox" | "Toggle")
         {
             return Ok(Tap::Flip(id, !on));
+        }
+        // A tab, by its screen's title.
+        for exact in [true, false] {
+            for (id, n) in &self.tree.nodes {
+                if n.kind != "Tabs" || self.hidden(*id) {
+                    continue;
+                }
+                for (i, c) in n.children.iter().enumerate() {
+                    let title = self.tree.nodes.get(c).and_then(|c| c.props.get("title"));
+                    if let Some(Prop::Str(t)) = title
+                        && (if exact { t == query } else { t.contains(query) })
+                    {
+                        return Ok(Tap::Tab(*id, i));
+                    }
+                }
+            }
         }
         self.find(query, "tap").map(Tap::Tap)
     }
@@ -370,7 +401,7 @@ impl Screen<'_> {
             .any(|(id, n)| Self::shows(n, text, false) && !self.hidden(*id))
     }
 
-    /// Inside a `Sheet` that isn't showing.
+    /// Inside a `Sheet` that isn't showing, or a tab that isn't.
     fn hidden(&self, id: NodeId) -> bool {
         let mut at = Some(id);
         while let Some(a) = at {
@@ -379,6 +410,17 @@ impl Screen<'_> {
             };
             if n.kind == "Sheet" && n.props.get("isPresented") != Some(&Prop::Bool(true)) {
                 return true;
+            }
+            if let Some(p) = n.parent.and_then(|p| self.tree.nodes.get(&p))
+                && p.kind == "Tabs"
+            {
+                let shown = match p.props.get(SHOWN_TAB) {
+                    Some(Prop::Num(i)) => *i as usize,
+                    _ => 0,
+                };
+                if p.children.get(shown) != Some(&a) {
+                    return true;
+                }
             }
             at = n.parent;
         }

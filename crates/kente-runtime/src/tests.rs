@@ -633,3 +633,12 @@ fn a_sleeping_task_needs_no_ticks_until_it_wakes() {
     h.rt.advance(3.0);
     assert_eq!(h.rt.wake_in(), None, "it woke and finished");
 }
+
+#[test]
+fn views_app_tests_pass() {
+    let results = crate::testing::run_tests(std::rc::Rc::new(test_app("views.kn")), &[], None);
+    assert_eq!(results.len(), 2);
+    for r in results {
+        assert!(r.failure.is_none(), "{}: {:?}", r.name, r.failure);
+    }
+}

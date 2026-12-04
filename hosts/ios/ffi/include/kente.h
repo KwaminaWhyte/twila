@@ -50,6 +50,8 @@ KenteBytes kente_drive(const char *command);
 char *kente_drive_reply(void);
 /* After a `relaunch` reply, once the host has cleared its views: start the app over. */
 KenteBytes kente_relaunch(void);
+/* A person chose tab `index` of the `Tabs` node `tabs` (the driver sees only that tab). */
+void kente_tab_shown(uint32_t tabs, uint32_t index);
 void kente_free_string(char *s);
 
 #endif

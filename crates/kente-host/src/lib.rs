@@ -64,6 +64,8 @@ pub enum Drive {
     Toggle(u32),
     /// The host clears its views, then calls [`App::relaunch`].
     Relaunch,
+    /// The host's tab bar (this `Tabs` node) shows this tab.
+    SelectTab(u32, usize),
     Failed(String),
 }
 
@@ -157,6 +159,15 @@ impl App {
         self.event(|rt| rt.change(id, value));
     }
 
+    /// The person (or `kente drive`) chose tab `index` of the `Tabs` node
+    /// `tabs`: dev builds note it, so the driver sees only that tab.
+    pub fn tab_shown(&mut self, tabs: u32, index: usize) {
+        #[cfg(feature = "dev")]
+        kente_runtime::headless::show_tab(&mut self.mirror, tabs, index);
+        #[cfg(not(feature = "dev"))]
+        let _ = (tabs, index);
+    }
+
     /// A user event. Its failure (a stale node) is logged, not fatal.
     pub fn event(&mut self, f: impl FnOnce(&mut Runtime) -> Result<(), String>) {
         if let Err(e) = f(&mut self.rt) {
@@ -232,6 +243,10 @@ impl App {
             }
             ["tap", q] => match screen.tap_target(q) {
                 Ok(Tap::Flip(id, _)) => return Drive::Toggle(id),
+                Ok(Tap::Tab(id, i)) => {
+                    kente_runtime::headless::show_tab(&mut self.mirror, id, i);
+                    return Drive::SelectTab(id, i);
+                }
                 Ok(Tap::Tap(id)) => {
                     let what = screen.describe(id);
                     self.rt.tap(id).map(|()| format!("tapped {what}\n"))
@@ -449,6 +464,7 @@ mod tests {
                     self.app.change(id, Prop::Bool(!on));
                     Ok("flipped".into())
                 }
+                Drive::SelectTab(..) => Ok("tab".into()),
                 Drive::Relaunch => {
                     self.rows.clear();
                     self.app.relaunch();

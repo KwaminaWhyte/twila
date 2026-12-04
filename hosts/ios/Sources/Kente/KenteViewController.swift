@@ -311,6 +311,15 @@ open class KenteViewController: UIViewController {
             call(KenteNative.relaunch())
             return "ok\nlaunched\n"
         }
+        if reply.hasPrefix("tab\n") {
+            // Switch the real tab bar, as a finger would.
+            let parts = reply.split(separator: "\n")
+            if parts.count == 3, let id = Int(parts[1]), let i = Int(parts[2]) {
+                renderer.selectTab(id, i)
+                call(KenteNative.drive("[\"describe\",\"\(id)\"]"))
+                return "ok\nshowed tab \(i + 1) of " + KenteNative.driveReply().replacingOccurrences(of: "ok\n", with: "") + "\n"
+            }
+        }
         if reply.hasPrefix("toggle\n"), let id = Int(reply.dropFirst(7)) {
             // Flip the real control, as a finger would.
             if let c = renderer.view(of: id) as? KenteCheck {

@@ -573,9 +573,26 @@ pub extern "system" fn Java_dev_kente_KenteNative_drive<'l>(
             Drive::Type(id, text) => format!("type\n{id}\n{text}"),
             Drive::Toggle(id) => format!("toggle\n{id}"),
             Drive::Relaunch => "relaunch".into(),
+            Drive::SelectTab(id, i) => format!("tab\n{id}\n{i}"),
         };
         DRIVE.set(reply);
     })
+}
+
+/// `tabShown(tabs, index)`: a person chose that tab; the driver sees
+/// only it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_tabShown<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+    tabs: jint,
+    index: jint,
+) {
+    APP.with_borrow_mut(|app| {
+        if let Some(app) = app.as_mut() {
+            app.tab_shown(tabs as u32, index.max(0) as usize);
+        }
+    });
 }
 
 /// `relaunch()`: after a `relaunch` reply, once Kotlin has cleared its

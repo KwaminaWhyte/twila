@@ -65,4 +65,6 @@ object KenteNative {
     external fun driveReply(): String
     /** After a `relaunch` reply, once the views are cleared: the app starts over. */
     external fun relaunch(): ByteBuffer?
+    /** A person chose tab [index] of the `Tabs` node [tabs]: the driver sees only that tab. */
+    external fun tabShown(tabs: Int, index: Int)
 }

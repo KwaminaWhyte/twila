@@ -58,3 +58,18 @@ test "picking a size and opening a sheet" {
   shop.tap("Share")
   shop.waitFor(text: "picked share")
 }
+
+test "switching tabs" {
+  let shop = launch(Views())
+  shop.waitFor(text: "size M")
+  if shop.sees("Second tab") {
+    fail("the second tab shows before it's chosen")
+  }
+  shop.tap("Settings")
+  shop.waitFor(text: "Second tab")
+  if shop.sees("size M") {
+    fail("the first tab still shows")
+  }
+  shop.tap("Shop")
+  shop.waitFor(text: "size M")
+}

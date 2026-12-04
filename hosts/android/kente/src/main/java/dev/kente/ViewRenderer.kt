@@ -618,6 +618,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     }
 
     /** The tab bar: a button per tab, labelled by its screen's title. */
+    /** Show tab [index] of the `Tabs` node [id], as tapping it would (`kente drive`). */
+    fun selectTab(id: Int, index: Int) {
+        val n = nodes[id] ?: return
+        if (n.kind != "Tabs") return
+        n.selected = index
+        tabBar(n)
+    }
+
     private fun tabBar(n: Node) {
         val bar = n.bar ?: return
         bar.removeAllViews()
@@ -629,7 +637,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 setTypeface(if (i == n.selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
                 setTextColor(if (i == n.selected) PRIMARY else MUTED)
-                setOnClickListener { n.selected = i; tabBar(n) }
+                setOnClickListener {
+                    n.selected = i
+                    tabBar(n)
+                    KenteNative.tabShown(n.id, i)
+                }
             }
             bar.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
             nodes[child]?.view?.visibility = if (i == n.selected) View.VISIBLE else View.GONE

@@ -654,6 +654,14 @@ final class UIKitRenderer {
         top?.present(vc, animated: true)
     }
 
+    /// Show tab `index` of the `Tabs` node `id`, as tapping it would
+    /// (`kente drive tap "Settings"`).
+    func selectTab(_ id: Int, _ index: Int) {
+        guard let n = nodes[id], n.kind == "Tabs" else { return }
+        n.selected = index
+        tabBar(n)
+    }
+
     /// The tab bar: a button per tab, labelled by its screen's title.
     private func tabBar(_ n: Node) {
         guard let bar = n.bar else { return }
@@ -664,7 +672,11 @@ final class UIKitRenderer {
             b.setTitle(nodes[child]?.props["title"] as? String ?? "Tab \(i + 1)", for: .normal)
             b.titleLabel?.font = .systemFont(ofSize: 14, weight: i == n.selected ? .bold : .regular)
             b.setTitleColor(i == n.selected ? Palette.primary : Palette.muted, for: .normal)
-            b.addAction(UIAction { [weak self] _ in n.selected = i; self?.tabBar(n) }, for: .touchUpInside)
+            b.addAction(UIAction { [weak self] _ in
+                n.selected = i
+                self?.tabBar(n)
+                KenteNative.tabShown(n.id, i)
+            }, for: .touchUpInside)
             bar.addArrangedSubview(b)
             nodes[child]?.view.isHidden = i != n.selected
         }

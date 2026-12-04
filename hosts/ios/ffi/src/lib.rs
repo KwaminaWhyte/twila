@@ -473,6 +473,7 @@ pub extern "C" fn kente_drive(command: *const c_char) -> KenteBytes {
             kente_host::Drive::Type(id, t) => format!("type\n{id}\n{t}"),
             kente_host::Drive::Toggle(id) => format!("toggle\n{id}"),
             kente_host::Drive::Relaunch => "relaunch".into(),
+            kente_host::Drive::SelectTab(id, i) => format!("tab\n{id}\n{i}"),
         };
         DRIVE.set(reply);
     })
@@ -482,6 +483,16 @@ pub extern "C" fn kente_drive(command: *const c_char) -> KenteBytes {
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_drive_reply() -> *mut c_char {
     owned(Some(DRIVE.with_borrow(|d| d.clone())))
+}
+
+/// A person chose tab `index` of the `Tabs` node `tabs`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_tab_shown(tabs: u32, index: u32) {
+    APP.with_borrow_mut(|app| {
+        if let Some(app) = app.as_mut() {
+            app.tab_shown(tabs, index as usize);
+        }
+    });
 }
 
 /// After a `relaunch` reply, once the host has cleared its views: the app

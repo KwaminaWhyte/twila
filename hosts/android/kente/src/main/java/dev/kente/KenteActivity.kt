@@ -284,6 +284,17 @@ abstract class KenteActivity : Activity() {
             call(KenteNative.relaunch())
             return "ok\nlaunched\n"
         }
+        if (reply.startsWith("tab\n")) {
+            // Switch the real tab bar, as a finger would.
+            val parts = reply.split('\n')
+            val id = parts.getOrNull(1)?.toIntOrNull()
+            val i = parts.getOrNull(2)?.toIntOrNull()
+            if (id != null && i != null) {
+                renderer.selectTab(id, i)
+                call(KenteNative.drive(org.json.JSONArray(listOf("describe", id.toString())).toString()))
+                return "ok\nshowed tab ${i + 1} of " + KenteNative.driveReply().removePrefix("ok\n") + "\n"
+            }
+        }
         if (reply.startsWith("toggle\n")) {
             // Flip the real control, as a finger would.
             val id = reply.removePrefix("toggle\n").trim().toInt()
