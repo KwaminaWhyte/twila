@@ -355,3 +355,30 @@ fn a_new_root_frees_the_old_tree_and_its_sheets() {
     assert_eq!(l.frame(11).unwrap().width, 300.0);
     assert!(l.frame(12).unwrap().height > 0.0);
 }
+
+/// Row { Column { Text(long) }; Spacer() }: the text wraps at the screen's
+/// width instead of running past it (a chat bubble).
+#[test]
+fn long_text_in_a_row_wraps() {
+    let long = "Did you see the new designs? The colours are much better now, ".repeat(3);
+    let ops = vec![
+        create(1, "Row"),
+        create(2, "Column"),
+        set(2, "padding", Prop::Num(8.0)),
+        create(3, "Text"),
+        set(3, "value", Prop::Str(long)),
+        create(4, "Spacer"),
+        insert(2, 0, 3),
+        insert(1, 0, 2),
+        insert(1, 1, 4),
+        Op::Root { id: 1 },
+    ];
+    let mut l = Layout::new(390.0, 844.0);
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    let bubble = l.frame(2).unwrap();
+    let text = l.frame(3).unwrap();
+    assert!(bubble.width <= 390.0, "{bubble:?}");
+    assert!(text.width <= 390.0 - 16.0, "{text:?}");
+    assert!(text.height > 40.0, "it wraps onto more lines: {text:?}");
+}

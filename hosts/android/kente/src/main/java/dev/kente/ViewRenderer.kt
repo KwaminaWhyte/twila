@@ -48,6 +48,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     }
 
     private val nodes = HashMap<Int, Node>()
+    private val changedLists = LinkedHashSet<Node>()
 
     /** Ops applied, for budgets. */
     var applied = 0L
@@ -155,6 +156,18 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 else -> error("bad op tag")
             }
+        }
+        // Lists change once all their properties are in.
+        if (changedLists.isNotEmpty()) {
+            for (n in changedLists) {
+                val rv = n.view as androidx.recyclerview.widget.RecyclerView
+                (rv.adapter as KenteListAdapter).update(
+                    rv,
+                    ((n.props["count"] as? Double) ?: 0.0).toInt(),
+                    n.props["head"] as? String,
+                )
+            }
+            changedLists.clear()
         }
     }
 
@@ -357,11 +370,27 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         nodes[id] = node
     }
 
+    /** A view's own background: its color, rounded by `radius`, with a
+     *  `border` line. */
+    private fun box(n: Node) {
+        val fill = color(n.props["background"])
+        val r = (n.props["radius"] as? Double)?.toFloat()
+        val line = color(n.props["border"])
+        n.view.background = when {
+            r == null && line == null -> fill?.let { android.graphics.drawable.ColorDrawable(it) }
+            else -> GradientDrawable().apply {
+                cornerRadius = (r ?: 0f) * density
+                setColor(fill ?: Color.TRANSPARENT)
+                if (line != null) setStroke(dp(1f), line)
+            }
+        }
+    }
+
     private fun set(n: Node, name: String, value: Any?) {
         if (value == null) n.props.remove(name) else n.props[name] = value
         val v = n.view
         when (name) {
-            "background" -> { color(value)?.let { v.setBackgroundColor(it) }; return }
+            "background", "radius", "border" -> { box(n); return }
             "padding" -> {
                 // Containers place children inside their padding already;
                 // a leaf draws its content inset by it.
@@ -438,9 +467,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 n.updating = false
             }
             "Progress" -> if (name == "value") (v as ProgressBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
-            "List" -> if (name == "count") {
-                val rv = v as androidx.recyclerview.widget.RecyclerView
-                (rv.adapter as KenteListAdapter).setCount(((value as? Double) ?: 0.0).toInt())
+            "List" -> when (name) {
+                "count", "head" -> changedLists.add(n)
+                "anchor" -> {
+                    val rv = v as androidx.recyclerview.widget.RecyclerView
+                    val bottom = (value as? Tok)?.name == "bottom"
+                    (rv.layoutManager as androidx.recyclerview.widget.LinearLayoutManager).stackFromEnd = bottom
+                    (rv.adapter as KenteListAdapter).bottom = bottom
+                }
             }
             "Spinner" -> if (name == "label") n.message?.text = value as? String ?: ""
             "Picker" -> {

@@ -660,6 +660,12 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         display: Display::Flex,
         flex_direction: FlexDirection::Column,
         flex_shrink: 1.0,
+        // As in native stacks, a child may shrink below its content's
+        // width: text in a row wraps instead of running off the screen.
+        min_size: Size {
+            width: length(0.0),
+            height: auto(),
+        },
         ..Default::default()
     };
     match kind {

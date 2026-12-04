@@ -2,6 +2,7 @@ package dev.kente
 
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 /**
@@ -21,10 +22,43 @@ internal class KenteListAdapter(
     var count = 0
         private set
 
-    fun setCount(n: Int) {
-        if (n != count) {
-            count = n
-            notifyDataSetChanged()
+    /** The first item's key, to tell items added at the end from older
+     *  ones loaded above. */
+    private var head: String? = null
+
+    /** `anchor: .bottom`: opens at the last item and follows new ones while
+     *  the user is at the end. */
+    var bottom = false
+
+    fun update(rv: RecyclerView, n: Int, newHead: String?) {
+        val old = count
+        val oldHead = head
+        if (n == old && newHead == oldHead) return
+        val lm = rv.layoutManager as LinearLayoutManager
+        // At the end: the last item is at least partly on screen (a fling
+        // that stops a little short, or an arrival mid-fling, still counts).
+        val atEnd = old == 0 || !rv.canScrollVertically(1) ||
+            lm.findLastVisibleItemPosition() >= old - 1
+        count = n
+        head = newHead
+        val added = n - old
+        when {
+            // Added at the end: the rows on screen stay as they are.
+            added > 0 && old > 0 && newHead == oldHead -> {
+                notifyItemRangeInserted(old, added)
+                if (bottom && atEnd) rv.scrollToPosition(n - 1)
+            }
+            // Older items loaded above: what's on screen stays where it is.
+            added > 0 && old > 0 && oldHead != null -> {
+                val first = lm.findFirstVisibleItemPosition()
+                val top = lm.findViewByPosition(first)?.top ?: 0
+                notifyDataSetChanged()
+                if (first >= 0) lm.scrollToPositionWithOffset(first + added, top - rv.paddingTop)
+            }
+            else -> {
+                notifyDataSetChanged()
+                if (bottom && atEnd && n > 0) rv.scrollToPosition(n - 1)
+            }
         }
     }
 

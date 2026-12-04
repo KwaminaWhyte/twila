@@ -129,7 +129,7 @@
 - [x] More views: Tabs, Sheet, Alert, Picker, DatePicker, Slider, Grid, Image loading + caching
 - [x] Theming + dark mode
 - [x] Crash boundaries + release crash reports
-- [ ] Build the **chat benchmark app** in Kente
+- [x] Build the **chat benchmark app** in Kente (`bench/chat.kn`)
 
 **Exit criteria**
 - Checkout example works against a real test server, including the failure UI

@@ -1,0 +1,121 @@
+// The chat benchmark (docs/06 §2, §4): a long history in a native list
+// that opens at the newest message, a reply arriving every second, and a
+// field to send your own. Same shape as the chat app in the comparison
+// video, so launch time, size, memory, CPU and scrolling compare.
+
+use time
+
+type Message {
+  id: Int
+  text: String
+  mine: Bool
+  sent: Date
+}
+
+theme {
+  color mine = #DCF8C6 / #005C4B
+  color theirs = #FFFFFF / #202C33
+  color page = #ECE5DD / #0B141A
+  text small = 12
+}
+
+let lines = [
+  "Are you coming to the meeting?",
+  "I'm on my way, traffic on the Spintex road",
+  "Okay, no wahala. We start at 10",
+  "Did you see the new designs? The colours are much better now",
+  "Send me the link when you get a minute",
+  "Chale, the rain this morning!",
+  "Lunch at the usual place?",
+  "Yes please, I'm starving",
+]
+
+/// `count` messages, a minute apart, ending now.
+fn history(count: Int) -> List<Message> {
+  var out: List<Message> = []
+  let now = Date.now()
+  for i in 0..<count {
+    let ago = time.minutes((i - count).toFloat())
+    out.append(Message(
+      id: i,
+      text: "{lines[i % lines.count]} ({i + 1})",
+      mine: i % 3 == 0,
+      sent: now.adding(ago),
+    ))
+  }
+  return out
+}
+
+fn tint(mine: Bool) -> Color {
+  if mine { .mine } else { .theirs }
+}
+
+fn two(n: Int) -> String {
+  if n < 10 { "0{n}" } else { "{n}" }
+}
+
+app Chat {
+  state messages = history(2000)
+  state draft = ""
+  state arrived = 0
+
+  view {
+    Screen(title: "Ama Mensah", subtitle: "{messages.count} messages", background: .page) {
+      List(messages, anchor: .bottom) { m in
+        Bubble(message: m)
+      }
+      Row(gap: 8, padding: 8) {
+        TextField("Message", text: $draft, grow: 1)
+        Button("Send", enabled: !draft.trim().isEmpty) { send() }
+      }
+    }
+  }
+
+  // One message a second, as the benchmark asks.
+  on appear {
+    while true {
+      await time.sleep(1.0)
+      arrived += 1
+      receive(lines[arrived % lines.count])
+    }
+  }
+
+  fn send() {
+    add(draft.trim(), mine: true)
+    draft = ""
+  }
+
+  fn receive(text: String) {
+    add(text, mine: false)
+  }
+
+  fn add(text: String, mine: Bool) {
+    messages.append(Message(id: messages.count, text: text, mine: mine, sent: Date.now()))
+  }
+}
+
+component Bubble(message: Message) {
+  view {
+    Row(padding: 4) {
+      if message.mine {
+        Spacer()
+      }
+      Column(gap: 2, padding: 8, background: tint(message.mine), radius: 10) {
+        Text(message.text)
+        Text("{two(message.sent.hour)}:{two(message.sent.minute)}", style: .small)
+      }
+      if !message.mine {
+        Spacer()
+      }
+    }
+  }
+}
+
+test "a sent message shows, and replies keep coming" {
+  let chat = launch(Chat())
+  chat.waitFor(text: "2000 messages")
+  chat.enter("See you soon", into: "Message")
+  chat.tap("Send")
+  chat.waitFor(text: "2001 messages")
+  chat.waitFor(text: "2002 messages")
+}

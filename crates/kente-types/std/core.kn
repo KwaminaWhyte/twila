@@ -283,6 +283,13 @@ enum Justify {
   spaceBetween
 }
 
+// Where a `List` rests: `.bottom` opens at its last item and follows new
+// ones while the user is at the end (chats, logs).
+enum ListAnchor {
+  top
+  bottom
+}
+
 enum BannerKind {
   info
   success
@@ -312,7 +319,7 @@ extern module views {
   fn Stack(content: fn() -> View) -> View
   fn Grid(columns: Int = 2, content: fn() -> View) -> View
   fn Scroll(content: fn() -> View) -> View
-  fn List<T>(items: List<T>, swipeToDelete: Bool = false, row: fn(T) -> View) -> View
+  fn List<T>(items: List<T>, swipeToDelete: Bool = false, anchor: ListAnchor = .top, row: fn(T) -> View) -> View
   fn Spacer() -> View
   fn Divider() -> View
   fn Text(value: String, strike: Bool = false, at: Point? = none) -> View

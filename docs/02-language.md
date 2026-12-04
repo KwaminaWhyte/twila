@@ -276,6 +276,13 @@ component TodoRow(bind todo: Todo) {
 List($todos) { $todo in TodoRow($todo) }   // rows get bindings; items with an `id` are keyed automatically
 ```
 
+`List(messages, anchor: .bottom) { m in Bubble(message: m) }` rests at the end, for chats and logs:
+
+- It opens at the last item. Items stay in their order (oldest first); only where the list rests changes.
+- A new item at the end scrolls into view only while the user is at the end (the last item at least partly showing). Someone reading older items stays where they are.
+- Older items loaded above (a page of history) don't move what's on screen.
+- `anchor:` only says where the list rests. Jumping to an item will be its own feature.
+
 ### Theming
 
 ```kn

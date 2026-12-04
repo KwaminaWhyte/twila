@@ -1134,11 +1134,11 @@ impl Runtime {
                 Part::Rows { items, row, path } => {
                     if self.virtual_lists {
                         // The host asks for rows; tell it how many.
-                        let count = match vm.deref(items.clone(), self) {
-                            Ok(Value::List(l)) => l.len(),
-                            _ => 0,
-                        };
-                        self.set_prop(&mut m, "count", Some(Prop::Num(count as f64)));
+                        let shape = self.list_shape(items);
+                        for k in ["count", "head"] {
+                            let p = shape.iter().find(|s| s.0 == k).map(|s| s.1.clone());
+                            self.set_prop(&mut m, k, p);
+                        }
                         up.rows = true;
                     } else {
                         self.list_rows(items.clone(), row.clone(), r.owner, path, &mut n);
@@ -1363,11 +1363,9 @@ impl Runtime {
                     });
                     if self.virtual_lists {
                         // Rows come later, one by one, through `bind_row`.
-                        let count = match vm.deref(items.clone(), self) {
-                            Ok(Value::List(l)) => l.len(),
-                            _ => 0,
-                        };
-                        n.props.insert("count".into(), Prop::Num(count as f64));
+                        for (k, p) in self.list_shape(&items) {
+                            n.props.insert(k.into(), p);
+                        }
                         n.handlers.push(("items", items));
                         n.handlers.push(("row", row));
                         n.handlers.push(("owner", Value::Instance(owner)));
@@ -1427,6 +1425,22 @@ impl Runtime {
                 out.push(n);
             }
         }
+    }
+
+    /// What a native list needs to know of its items: how many, and the
+    /// key of the first (`head`), so it can tell items added at the end
+    /// from older ones loaded above.
+    fn list_shape(&mut self, items: &Value) -> Vec<(&'static str, Prop)> {
+        let vm = self.vm.clone();
+        let list = match vm.deref(items.clone(), self) {
+            Ok(Value::List(l)) => l,
+            _ => Rc::new(Vec::new()),
+        };
+        let mut out = vec![("count", Prop::Num(list.len() as f64))];
+        if let Some(k) = list.first().and_then(|f| row_key(&vm, f)) {
+            out.push(("head", Prop::Str(k)));
+        }
+        out
     }
 
     fn list_rows(
