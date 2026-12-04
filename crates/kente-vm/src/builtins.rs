@@ -673,8 +673,15 @@ fn fresh_seed() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos() as u64)
         .unwrap_or(0);
+    // The clock can read the same twice in a row: a counter keeps two
+    // seeds taken in one tick apart.
+    static TAKEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = TAKEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let local = 0u8;
-    let mut z = nanos ^ (u64::from(std::process::id()) << 32) ^ (&local as *const u8 as u64);
+    let mut z = nanos
+        ^ (u64::from(std::process::id()) << 32)
+        ^ (&local as *const u8 as u64)
+        ^ n.wrapping_mul(0xD6E8_FEB8_6659_FD93);
     z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
@@ -1087,7 +1094,7 @@ pub mod json {
         )
     }
 
-    fn quote(s: &str) -> String {
+    pub fn quote(s: &str) -> String {
         let mut out = String::from("\"");
         for c in s.chars() {
             match c {
