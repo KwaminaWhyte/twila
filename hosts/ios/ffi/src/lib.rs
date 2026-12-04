@@ -483,6 +483,21 @@ pub extern "C" fn kente_drive_reply() -> *mut c_char {
     owned(Some(DRIVE.with_borrow(|d| d.clone())))
 }
 
+/// Release builds: nothing drives them, but the host's code links the same.
+#[cfg(not(feature = "dev"))]
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_drive(_command: *const c_char) -> KenteBytes {
+    NONE
+}
+
+#[cfg(not(feature = "dev"))]
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_drive_reply() -> *mut c_char {
+    owned(Some(
+        "err\nrelease builds can't be driven: use `kente dev`".into(),
+    ))
+}
+
 /// Free a string this library gave the host.
 ///
 /// # Safety

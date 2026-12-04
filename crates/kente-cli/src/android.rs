@@ -21,7 +21,7 @@ Usage: kente build android <app.kn> [--aab] [--id com.example.app] [--out dir]
   before publishing.";
 
 /// Where the Kente sources are: the Android host library and the runtime.
-fn kente_home() -> PathBuf {
+pub(crate) fn kente_home() -> PathBuf {
     match std::env::var_os("KENTE_HOME") {
         Some(h) => PathBuf::from(h),
         None => Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
@@ -133,7 +133,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn valid_id(id: &str) -> bool {
+pub(crate) fn valid_id(id: &str) -> bool {
     let parts: Vec<&str> = id.split('.').collect();
     parts.len() >= 2
         && parts.iter().all(|p| {
@@ -152,7 +152,7 @@ struct Project {
 
 const ABIS: [&str; 2] = ["arm64-v8a", "armeabi-v7a"];
 
-fn write(path: &Path, text: &str) -> Result<(), String> {
+pub(crate) fn write(path: &Path, text: &str) -> Result<(), String> {
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d).map_err(|e| format!("can't create `{}`: {e}", d.display()))?;
     }
@@ -539,7 +539,7 @@ fn zip_entries(f: &Path) -> Vec<(String, u64)> {
     parts
 }
 
-fn rel(p: &Path) -> String {
+pub(crate) fn rel(p: &Path) -> String {
     let cwd = std::env::current_dir().unwrap_or_default();
     p.strip_prefix(&cwd).unwrap_or(p).display().to_string()
 }
@@ -552,7 +552,7 @@ fn xml_escape(s: &str) -> String {
 
 /// SQLite features stored state doesn't use, left out of release builds
 /// to keep the APK small (ADR-016). `-U` undoes the bundled build's `-D`.
-const SQLITE_FLAGS: &str = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS \
+pub(crate) const SQLITE_FLAGS: &str = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS \
     -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB \
     -USQLITE_ENABLE_STAT4 -USQLITE_ENABLE_COLUMN_METADATA \
     -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION \

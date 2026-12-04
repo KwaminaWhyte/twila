@@ -37,8 +37,23 @@ The phone reaches `kente dev` over Wi-Fi, so it must be on the Mac's network. Th
 server listens on the network, not only on localhost. `--api` targets on `localhost` are
 rewritten to the Mac's address. `--simulator` uses the simulator even with a phone connected.
 
+## Release builds
+
+```
+kente build ios examples/todos.kn --team <team ID>   # build/ios/todos/ipa/Todos.ipa
+kente build ios examples/todos.kn --simulator        # no signing; installs on the booted simulator
+```
+
+The command generates `build/ios/<app>/` with these parts:
+- A Rust crate with the program built in.
+- `KenteApp.xcframework`, for devices and the simulator.
+- `App.xcodeproj`, using `Sources/Kente` where it is.
+- `App/App.swift`.
+
+It then archives the app and exports a development-signed `.ipa`. `kente doctor` checks that
+Xcode is installed and that a valid Apple Development certificate is in the keychain.
+
 ## Not yet
 
-- The `.xcframework`, a generated app project and `kente build ios`
-- Release builds (`kente_start_embedded` is in the ABI; nothing generates the app yet)
+- App icons and App Store export (TestFlight)
 - The chat benchmark on iOS

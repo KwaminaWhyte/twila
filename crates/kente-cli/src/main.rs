@@ -5,6 +5,7 @@ mod build;
 mod check;
 mod doctor;
 mod fmt;
+mod ios;
 mod mockserver;
 mod probe;
 mod render;
@@ -33,6 +34,7 @@ Commands:
   dev --android <app.kn>                    Run on a phone or emulator (dev host app); edits show on save
   dev --ios <app.kn> [--simulator]          Run on a connected iPhone (over Wi-Fi) or the iOS simulator; edits show on save
   build android <app.kn> [--aab]          Release build: APK per ABI (or AAB) with a size report
+  build ios <app.kn> [--team ID]          Release build: signed .ipa (or --simulator) with a size report
   test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
   drive <command>         Drive a running app like a user: `kente drive help`
   crashes [--clear]       Crash reports from the connected phone's apps (`--clear` forgets them)
@@ -59,8 +61,9 @@ fn main() -> ExitCode {
         ["fmt", rest @ ..] => fmt::run(rest),
         ["run", rest @ ..] => run::run(rest, color()),
         ["build", "android", rest @ ..] => android::run(rest, color()),
+        ["build", "ios", rest @ ..] => ios::run(rest, color()),
         ["build", ..] => usage_error(
-            "`kente build` needs a target: Android for now",
+            "`kente build` needs a target: android or ios",
             "kente build android app.kn",
         ),
         ["dev", rest @ ..] => run::dev(rest),
