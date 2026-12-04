@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 kente-runtime = { path = "../kente-runtime" }
+rusqlite.workspace = true
 
 [dev-dependencies]
 kente-types.workspace = true

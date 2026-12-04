@@ -20,13 +20,14 @@ impl App {
         let mut problem = None;
         let storage: Box<dyn kente_runtime::Storage> = match crate::FILES.get() {
             Some(dir) => {
-                let s = kente_std::storage::FileStorage::open(dir.join("kente").join("state"));
+                let s = kente_std::storage::SqliteStorage::open(dir.join("kente").join("state.db"));
                 problem = s.problem.clone();
                 Box::new(s)
             }
             None => Box::new(MemoryStorage::default()),
         };
         let mut rt = Runtime::with_vm(vm, storage);
+        rt.files_dir = crate::FILES.get().map(|d| d.join("files"));
         rt.log.extend(problem);
         rt.start_workers();
         // Lists are RecyclerViews: rows are bound as they show.

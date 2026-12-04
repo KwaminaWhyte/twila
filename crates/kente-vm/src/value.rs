@@ -27,7 +27,9 @@ pub enum Value {
     Date(f64),
     /// Seconds.
     Duration(f64),
-    Money(f64, Rc<str>),
+    /// An exact amount in the currency's smallest unit (pesewas for GHS,
+    /// francs for XOF), and the currency's code.
+    Money(i64, Rc<str>),
     Color(Rc<str>),
     Point(f64, f64),
     Range(Rc<(Value, Value)>, bool),
@@ -258,8 +260,8 @@ impl fmt::Display for Value {
             Value::Float(x) => f.write_str(&float(*x)),
             Value::Str(s) | Value::Id(s) | Value::Token(s) | Value::Color(s) => f.write_str(s),
             Value::Date(t) => write!(f, "{}", date(*t)),
-            Value::Duration(s) => write!(f, "{}s", float(*s)),
-            Value::Money(a, c) => write!(f, "{c} {a:.2}"),
+            Value::Duration(s) => write!(f, "{}", duration_text(*s)),
+            Value::Money(a, c) => write!(f, "{c} {}", money_text(*a, c)),
             Value::Point(x, y) => write!(f, "({}, {})", float(*x), float(*y)),
             Value::Range(r, inc) => write!(f, "{}{}{}", r.0, if *inc { ".." } else { "..<" }, r.1),
             Value::List(items) | Value::Set(items) => {
@@ -302,9 +304,55 @@ pub fn float(x: f64) -> String {
 }
 
 /// `2026-12-03`
-pub fn date(t: f64) -> String {
-    let days = (t / 86_400.0).floor() as i64;
-    // Civil-from-days (Howard Hinnant).
+/// The device's offset from UTC, in seconds; the host sets it. Dates are
+/// stored in UTC and shown, and split into fields, in local time.
+static UTC_OFFSET: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+pub fn set_utc_offset(seconds: i64) {
+    UTC_OFFSET.store(seconds, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Local (year, month, day, hour, minute, second, weekday 1 = Monday).
+pub fn date_parts(t: f64) -> (i64, i64, i64, i64, i64, i64, i64) {
+    let local = t.floor() as i64 + UTC_OFFSET.load(std::sync::atomic::Ordering::Relaxed);
+    let (days, rem) = (local.div_euclid(86_400), local.rem_euclid(86_400));
+    let (y, m, d) = civil(days);
+    // 1970-01-01 was a Thursday.
+    let weekday = (days + 3).rem_euclid(7) + 1;
+    (y, m, d, rem / 3600, rem / 60 % 60, rem % 60, weekday)
+}
+
+/// "1 h 5 min", "45 s", "2 days".
+pub fn duration_text(s: f64) -> String {
+    let neg = if s < 0.0 { "-" } else { "" };
+    let s = s.abs();
+    let (d, h, m) = (
+        (s / 86_400.0).floor(),
+        (s % 86_400.0 / 3600.0).floor(),
+        (s % 3600.0 / 60.0).floor(),
+    );
+    let text = if d >= 1.0 {
+        let unit = if d == 1.0 { "day" } else { "days" };
+        if h >= 1.0 {
+            format!("{d} {unit} {h} h")
+        } else {
+            format!("{d} {unit}")
+        }
+    } else if h >= 1.0 {
+        if m >= 1.0 {
+            format!("{h} h {m} min")
+        } else {
+            format!("{h} h")
+        }
+    } else if m >= 1.0 {
+        format!("{m} min")
+    } else {
+        format!("{} s", float((s * 10.0).round() / 10.0))
+    };
+    format!("{neg}{text}")
+}
+
+fn civil(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);
@@ -314,6 +362,55 @@ pub fn date(t: f64) -> String {
     let mp = (5 * doy + 2) / 153;
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = if m <= 2 { y + 1 } else { y };
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+pub fn date(t: f64) -> String {
+    let (y, m, d, ..) = date_parts(t);
     format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// Digits after the point in a currency's amounts.
+pub fn money_decimals(currency: &str) -> u32 {
+    match currency {
+        "XOF" | "XAF" | "UGX" | "RWF" | "JPY" | "KRW" | "VND" | "CLP" => 0,
+        "BHD" | "KWD" | "OMR" | "JOD" | "TND" | "LYD" | "IQD" => 3,
+        _ => 2,
+    }
+}
+
+/// Money from an amount in whole units: 12.5 GHS is 1250 pesewas. Rounds
+/// to the nearest smallest unit.
+pub fn money(amount: f64, currency: &str) -> Value {
+    let scale = 10f64.powi(money_decimals(currency) as i32);
+    Value::Money((amount * scale).round() as i64, currency.into())
+}
+
+/// The amount in whole units, for arithmetic with other numbers.
+pub fn money_amount(minor: i64, currency: &str) -> f64 {
+    minor as f64 / 10f64.powi(money_decimals(currency) as i32)
+}
+
+/// "1,295.50": grouped thousands, the currency's decimals.
+pub fn money_text(minor: i64, currency: &str) -> String {
+    let d = money_decimals(currency);
+    let scale = 10i64.pow(d);
+    let (whole, frac) = (
+        minor.unsigned_abs() / scale as u64,
+        minor.unsigned_abs() % scale as u64,
+    );
+    let digits = whole.to_string();
+    let mut grouped = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(c);
+    }
+    let sign = if minor < 0 { "-" } else { "" };
+    if d == 0 {
+        format!("{sign}{grouped}")
+    } else {
+        format!("{sign}{grouped}.{frac:0w$}", w = d as usize)
+    }
 }

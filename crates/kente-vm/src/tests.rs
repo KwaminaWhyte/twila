@@ -139,3 +139,33 @@ fn bugs_crash_with_a_trace() {
     assert!(out.contains("in get") && out.contains("in main"), "{out}");
     assert!(show("fn main() -> Int {\n  9223372036854775807 + 1\n}\n").contains("overflow"));
 }
+
+#[test]
+fn money_is_exact() {
+    let m = |body: &str| {
+        show(&format!(
+            "use money\n\nfn main() -> Money {{\n  {body}\n}}\n"
+        ))
+    };
+    // 0.1 + 0.2 is 0.3 exactly, as money.
+    assert_eq!(
+        show(
+            "use money\n\nfn main() -> Bool {\n  money.GHS(0.1) + money.GHS(0.2) == money.GHS(0.3)\n}\n"
+        ),
+        "true"
+    );
+    assert_eq!(m("money.GHS(1295.5)"), "GHS 1,295.50");
+    assert_eq!(m("money.GHS(-0.05)"), "GHS -0.05");
+    assert_eq!(m("money.XOF(1500.4)"), "XOF 1,500");
+    // Multiplying rounds to the smallest unit.
+    assert_eq!(m("money.GHS(10) * 0.125"), "GHS 1.25");
+    assert_eq!(m("money.GHS(0.01) * 0.5"), "GHS 0.01");
+    assert!(
+        m("money.GHS(1) + money.USD(1)")
+            .starts_with("crash: can't mix GHS and USD: convert one first")
+    );
+    assert_eq!(
+        show("use money\n\nfn main() -> Float {\n  money.GHS(12.34).amount\n}\n"),
+        "12.34"
+    );
+}

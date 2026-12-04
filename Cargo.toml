@@ -23,6 +23,9 @@ kente-mir = { path = "crates/kente-mir" }
 # write and read it (no compiler on the phone).
 serde = { version = "1.0", features = ["derive"] }
 postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+# Stored state on devices (docs/03 §2, ADR-016): changes write only what
+# changed, atomically. Bundled: the same SQLite on every platform.
+rusqlite = { version = "0.40", features = ["bundled"] }
 
 [workspace.lints.rust]
 # AGENTS.md rule 2: no `unsafe` outside the FFI modules. FFI crates opt out with

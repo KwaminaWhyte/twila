@@ -48,6 +48,7 @@ abstract class KenteActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         KenteNative.setFilesDir(filesDir.path)
+        KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
         root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         renderer = ViewRenderer(this, root)
         renderer.onCall = { afterCall(it) }

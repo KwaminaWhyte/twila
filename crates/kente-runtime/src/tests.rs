@@ -397,10 +397,52 @@ fn derived_values_are_cached_until_state_changes() {
 }
 
 #[test]
-fn json_decodes_into_types() {
-    let results = crate::testing::run_tests(std::rc::Rc::new(test_app("json.kn")), &[], None);
-    assert_eq!(results.len(), 2);
+fn std_json_and_time() {
+    let mut results = crate::testing::run_tests(std::rc::Rc::new(test_app("json.kn")), &[], None);
+    results.extend(crate::testing::run_tests(
+        std::rc::Rc::new(test_app("time.kn")),
+        &[],
+        None,
+    ));
+    assert_eq!(results.len(), 3);
     for r in results {
         assert!(r.failure.is_none(), "{}: {:?}", r.name, r.failure);
     }
+}
+
+#[test]
+fn files_stay_in_the_apps_folder() {
+    let dir = std::env::temp_dir().join(format!("kente-files-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    for on_disk in [false, true] {
+        let mut h = Headless::new(
+            test_app("files.kn"),
+            Box::new(MemoryStorage::default()),
+            Vec::new(),
+        );
+        if on_disk {
+            h.rt.files_dir = Some(dir.clone());
+        }
+        h.launch();
+        h.tap("Save").unwrap();
+        assert!(h.wait_for("note: buy kente", 2.0), "{}", h.dump());
+        h.tap("Escape").unwrap();
+        assert!(
+            h.wait_for("isn't inside the app's folder", 2.0),
+            "{}",
+            h.dump()
+        );
+        h.tap("Missing").unwrap();
+        assert!(
+            h.wait_for("there's no file \"nope.txt\"", 2.0),
+            "{}",
+            h.dump()
+        );
+    }
+    assert_eq!(
+        std::fs::read_to_string(dir.join("notes/today.txt")).unwrap(),
+        "buy kente"
+    );
+    assert!(!dir.join("../outside.txt").exists());
+    let _ = std::fs::remove_dir_all(&dir);
 }

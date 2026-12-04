@@ -1,0 +1,28 @@
+use time
+
+fn check(ok: Bool, what: String) {
+  if !ok {
+    fail(what)
+  }
+}
+
+test "dates and durations" {
+  let d = Date.parse("2026-12-04T10:30:00Z") catch e {
+    fail(e.message)
+    return
+  }
+  check(d.year == 2026 && d.month == 12 && d.day == 4, what: d.iso)
+  check(d.hour == 10 && d.minute == 30, what: d.iso)
+  check(d.weekday == 5, what: "4 Dec 2026 is a Friday, got {d.weekday}")
+  let later = d.adding(time.hours(1) + time.minutes(5))
+  check(later.iso == "2026-12-04T11:35:00Z", what: later.iso)
+  let gap = later - d
+  check(gap.minutes == 65, what: "{gap.minutes}")
+  check(gap.format() == "1 h 5 min", what: gap.format())
+  check(time.days(2).format() == "2 days", what: time.days(2).format())
+  let bad = Date.parse("4th of Dec") catch e {
+    check(e.message.contains("isn't a date"), what: e.message)
+    return
+  }
+  fail("parsed {bad.iso}")
+}

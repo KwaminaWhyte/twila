@@ -21,6 +21,7 @@ object KenteNative {
     external fun start(source: String, mocks: String, width: Float, height: Float): ByteBuffer?
     /** The app's files folder, for stored state; before [start]. */
     external fun setFilesDir(path: String)
+    external fun setUtcOffset(seconds: Long)
     /** "from to" per line: requests to `from` go to `to` (dev builds). */
     external fun setRewrites(lines: String)
     /** Launch the program built into a release library. */

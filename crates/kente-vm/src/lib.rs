@@ -1050,10 +1050,24 @@ pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
             Int(x.checked_rem(y).ok_or_else(overflow)?)
         }
         (BinOp::Add, Str(x), Str(y)) => Str(format!("{x}{y}").into()),
-        (BinOp::Add, Money(x, c), Money(y, d)) if c == d => Money(x + y, c),
-        (BinOp::Sub, Money(x, c), Money(y, d)) if c == d => Money(x - y, c),
+        (BinOp::Add, Money(x, c), Money(y, d)) if c == d => {
+            Money(x.checked_add(y).ok_or_else(overflow)?, c)
+        }
+        (BinOp::Sub, Money(x, c), Money(y, d)) if c == d => {
+            Money(x.checked_sub(y).ok_or_else(overflow)?, c)
+        }
+        (
+            BinOp::Add | BinOp::Sub | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge,
+            Money(_, c),
+            Money(_, d),
+        ) => {
+            return std::result::Result::Err(Crash::new(format!(
+                "can't mix {c} and {d}: convert one first"
+            )));
+        }
+        // Rounds to the smallest unit: GHS 10.00 * 0.125 is GHS 1.25.
         (BinOp::Mul, Money(x, c), n) | (BinOp::Mul, n, Money(x, c)) if n.as_f64().is_some() => {
-            Money(x * n.as_f64().unwrap_or(0.0), c)
+            Money((x as f64 * n.as_f64().unwrap_or(0.0)).round() as i64, c)
         }
         (BinOp::Add, Point(a, b), Point(c, d)) => Point(a + c, b + d),
         (BinOp::Sub, Point(a, b), Point(c, d)) => Point(a - c, b - d),
@@ -1061,8 +1075,20 @@ pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
             let n = n.as_f64().unwrap_or(0.0);
             Point(a * n, b * n)
         }
-        (BinOp::Add, Date(t), Duration(d)) => Date(t + d),
+        (BinOp::Add, Date(t), Duration(d)) | (BinOp::Add, Duration(d), Date(t)) => Date(t + d),
+        (BinOp::Sub, Date(t), Duration(d)) => Date(t - d),
         (BinOp::Sub, Date(t), Date(u)) => Duration(t - u),
+        (BinOp::Add, Duration(a), Duration(b)) => Duration(a + b),
+        (BinOp::Sub, Duration(a), Duration(b)) => Duration(a - b),
+        (BinOp::Mul, Duration(d), n) | (BinOp::Mul, n, Duration(d)) if n.as_f64().is_some() => {
+            Duration(d * n.as_f64().unwrap_or(0.0))
+        }
+        (BinOp::Div, Duration(d), n) if n.as_f64().is_some_and(|n| n != 0.0) => {
+            Duration(d / n.as_f64().unwrap_or(1.0))
+        }
+        (BinOp::Div, Money(x, c), n) if n.as_f64().is_some_and(|n| n != 0.0) => {
+            Money((x as f64 / n.as_f64().unwrap_or(1.0)).round() as i64, c)
+        }
         (BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge, a, b) => {
             let ord = compare(&a, &b).ok_or_else(|| {
                 Crash::new(format!("can't compare {} with {}", a.kind(), b.kind()))

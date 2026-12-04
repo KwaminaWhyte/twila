@@ -124,7 +124,7 @@
 - [ ] Compile-time reactivity (update plans) replaces runtime tracking in release builds
 - [x] `derived` values
 - [x] Structured async: tasks per screen, cancellation, `background {}` worker pool
-- [ ] `kente-std`: `http` (timeouts, retries, offline detection), `json` (typed decode), `storage` (SQLite), `files`, `time`, `money`
+- [x] `kente-std`: `http` (timeouts, retries, offline detection), `json` (typed decode), `storage` (SQLite), `files`, `time`, `money`
 - [x] `stored state` with atomic persistence and schema migration warnings
 - [x] More views: Tabs, Sheet, Alert, Picker, DatePicker, Slider, Grid, Image loading + caching
 - [ ] Theming + dark mode

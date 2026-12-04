@@ -23,9 +23,23 @@ pub(crate) fn field(v: &Value, name: &str) -> Option<Value> {
         (Value::Range(r, _), "end") => r.1.clone(),
         (Value::Point(x, _), "x") => Value::Float(*x),
         (Value::Point(_, y), "y") => Value::Float(*y),
-        (Value::Money(a, _), "amount") => Value::Float(*a),
+        (Value::Money(a, c), "amount") => Value::Float(crate::value::money_amount(*a, c)),
         (Value::Money(_, c), "currency") => Value::Str(c.clone()),
         (Value::Duration(s), "seconds") => Value::Float(*s),
+        (Value::Duration(s), "minutes") => Value::Float(*s / 60.0),
+        (Value::Duration(s), "hours") => Value::Float(*s / 3600.0),
+        (Value::Date(t), "iso") => Value::str(&json::iso(*t)),
+        (Value::Date(t), field @ ("year" | "month" | "day" | "hour" | "minute" | "weekday")) => {
+            let (y, mo, d, h, mi, _, wd) = crate::value::date_parts(*t);
+            Value::Int(match field {
+                "year" => y,
+                "month" => mo,
+                "day" => d,
+                "hour" => h,
+                "minute" => mi,
+                _ => wd,
+            })
+        }
         _ => return None,
     })
 }
@@ -91,10 +105,13 @@ impl Vm {
             (Value::Float(x), "abs") => Value::Float(x.abs()),
             (Value::Float(x), "min") => Value::Float(x.min(f64_arg(a, 0, *x))),
             (Value::Float(x), "max") => Value::Float(x.max(f64_arg(a, 0, *x))),
-            (Value::Money(..), "format") | (Value::Date(_), "format") => {
-                Value::Str(recv.to_string().into())
-            }
-            (Value::Date(t), "adding") => Value::Date(t + f64_arg(a, 0, 0.0)),
+            (Value::Money(..), "format")
+            | (Value::Date(_), "format")
+            | (Value::Duration(_), "format") => Value::Str(recv.to_string().into()),
+            (Value::Date(t), "adding") => match arg(a, 0) {
+                Value::Duration(d) => Value::Date(t + d),
+                v => Value::Date(t + v.as_f64().unwrap_or(0.0)),
+            },
             (Value::Point(x, y), "offset") => {
                 let by = f64_arg(a, 0, 0.0);
                 Value::Point(x + by, y + by)
@@ -423,7 +440,23 @@ impl Vm {
             ("id", "init") => Value::Id(str_arg(a, 0).into()),
             ("id", "new") => Value::Id(new_id().into()),
             ("date", "now") => Value::Date(now()),
-            ("money", cur) => Value::Money(f64_arg(a, 0, 0.0), cur.into()),
+            ("date", "parse") => match json::parse_iso(str_arg(a, 0).trim()) {
+                Some(t) => Value::Date(t),
+                None => parse_error(
+                    &str_arg(a, 0),
+                    "a date like 2026-12-04 or 2026-12-04T10:30:00Z",
+                ),
+            },
+            ("time", unit @ ("seconds" | "minutes" | "hours" | "days")) => {
+                let per = match unit {
+                    "seconds" => 1.0,
+                    "minutes" => 60.0,
+                    "hours" => 3600.0,
+                    _ => 86_400.0,
+                };
+                Value::Duration(f64_arg(a, 0, 0.0) * per)
+            }
+            ("money", cur) => crate::value::money(f64_arg(a, 0, 0.0), cur),
             ("color", "rgb") => {
                 let c = |i| arg(a, i).as_int().unwrap_or(0).clamp(0, 255);
                 Value::Color(format!("#{:02X}{:02X}{:02X}", c(0), c(1), c(2)).into())
@@ -653,7 +686,11 @@ pub mod json {
             Value::Int(n) => n.to_string(),
             Value::Float(x) => float(*x),
             Value::Str(s) | Value::Id(s) | Value::Token(s) | Value::Color(s) => quote(s),
-            Value::Money(a, c) => format!("{{\"amount\":{},\"currency\":{}}}", float(*a), quote(c)),
+            Value::Money(a, c) => format!(
+                "{{\"amount\":{},\"currency\":{}}}",
+                float(crate::value::money_amount(*a, c)),
+                quote(c)
+            ),
             Value::List(l) | Value::Set(l) => {
                 let items: Vec<String> = l.iter().map(|x| encode(vm, x)).collect();
                 format!("[{}]", items.join(","))
@@ -784,7 +821,7 @@ pub mod json {
                     None => return Err(format!("{} has no `amount`", at(path))),
                 };
                 match field(&m, "currency") {
-                    Some(Value::Str(c)) => Value::Money(amount, c.clone()),
+                    Some(Value::Str(c)) => crate::value::money(amount, c),
                     _ => return Err(format!("{} has no `currency` (like \"GHS\")", at(path))),
                 }
             }
@@ -792,7 +829,7 @@ pub mod json {
                 let parsed = s.trim().split_once(' ').and_then(|(c, a)| {
                     let ok = c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase());
                     let a = a.trim().replace(',', "").parse::<f64>().ok()?;
-                    ok.then(|| Value::Money(a, c.into()))
+                    ok.then(|| crate::value::money(a, c))
                 });
                 match parsed {
                     Some(m) => m,

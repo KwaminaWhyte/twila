@@ -66,16 +66,27 @@ extern module id {
 }
 
 interface Date {
+  year: Int
+  month: Int
+  day: Int
+  hour: Int
+  minute: Int
+  weekday: Int
+  iso: String
   fn format() -> String
   fn adding(duration: Duration) -> Date
 }
 
 extern module date {
   fn now() -> Date
+  fn parse(text: String) -> Date ! ParseError
 }
 
 interface Duration {
   seconds: Float
+  minutes: Float
+  hours: Float
+  fn format() -> String
 }
 
 interface Money {
@@ -208,6 +219,10 @@ interface Clock {
 
 extern module time {
   fn sleep(seconds: Float) async
+  fn seconds(count: Float) -> Duration
+  fn minutes(count: Float) -> Duration
+  fn hours(count: Float) -> Duration
+  fn days(count: Float) -> Duration
 }
 
 extern module money {

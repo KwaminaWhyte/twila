@@ -2178,7 +2178,9 @@ impl<'p> Checker<'p> {
                 let comparable = self.is_number(&l)
                     || self.is(&l, self.std.string)
                     || self.is(&l, self.std.money)
-                    || self.std.types.get("Date").is_some_and(|d| self.is(&l, *d))
+                    || ["Date", "Duration"]
+                        .iter()
+                        .any(|n| self.std.types.get(*n).is_some_and(|d| self.is(&l, *d)))
                     || l.is_error();
                 if !comparable || !self.t.try_unify(&l, &r) {
                     self.op_error(e, op, lhs, rhs, &l, &r);
@@ -2221,6 +2223,21 @@ impl<'p> Checker<'p> {
         }
         if op == BinOp::Mul && self.is_number(&l) && self.is(&r, money) {
             return Some(r);
+        }
+        // Dates and durations: `later - start`, `start + time.hours(1)`.
+        let std_ty = |name: &str| self.std.types.get(name).copied();
+        if let (Some(date), Some(duration)) = (std_ty("Date"), std_ty("Duration")) {
+            let (ld, rd) = (self.is(&l, date), self.is(&r, date));
+            let (lu, ru) = (self.is(&l, duration), self.is(&r, duration));
+            match op {
+                BinOp::Sub if ld && rd => return Some(self.named(duration)),
+                BinOp::Add | BinOp::Sub if ld && ru => return Some(l),
+                BinOp::Add if lu && rd => return Some(r),
+                BinOp::Add | BinOp::Sub if lu && ru => return Some(l),
+                BinOp::Mul | BinOp::Div if lu && self.is_number(&r) => return Some(l),
+                BinOp::Mul if self.is_number(&l) && ru => return Some(r),
+                _ => {}
+            }
         }
         None
     }

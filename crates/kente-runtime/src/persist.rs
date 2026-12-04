@@ -98,7 +98,8 @@ fn enc(p: &Program, v: &Value, out: &mut String) {
         }
         Value::Money(a, c) => {
             tagged("money", out);
-            num(*a, out);
+            // Whole units, as saved before money was exact.
+            num(kente_vm::value::money_amount(*a, c), out);
             out.push(',');
             quote(c, out);
             out.push(']');
@@ -197,7 +198,7 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
                 "tok" => Value::Token(at(1)?.as_str()?.into()),
                 "date" => Value::Date(f(1)?),
                 "dur" => Value::Duration(f(1)?),
-                "money" => Value::Money(f(1)?, at(2)?.as_str()?.into()),
+                "money" => kente_vm::value::money(f(1)?, at(2)?.as_str()?),
                 "pt" => Value::Point(f(1)?, f(2)?),
                 "list" | "set" => {
                     let Value::List(items) = at(1)? else {

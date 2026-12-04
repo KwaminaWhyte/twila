@@ -145,6 +145,10 @@ pub struct Runtime {
     pub log: Vec<String>,
     /// How many times a `derived` was computed (for tests and budgets).
     pub derived_runs: u64,
+    /// Where `files.read` and `files.write` work; `None` keeps them in
+    /// memory (tests, previews).
+    pub files_dir: Option<std::path::PathBuf>,
+    mem_files: BTreeMap<String, String>,
 }
 
 impl Runtime {
@@ -183,6 +187,8 @@ impl Runtime {
             crash: None,
             log: Vec::new(),
             derived_runs: 0,
+            files_dir: None,
+            mem_files: BTreeMap::new(),
         }
     }
 
@@ -462,6 +468,8 @@ impl Runtime {
         let mut new = Runtime::new(module, self.storage);
         new.mocks = self.mocks;
         new.net = self.net;
+        new.files_dir = self.files_dir;
+        new.mem_files = self.mem_files;
         // Workers run the old code: new ones for the new build.
         if self.pool.is_some() {
             new.start_workers();
@@ -1208,6 +1216,58 @@ fn http_message(status: i64, body: &str) -> String {
     }
 }
 
+impl Runtime {
+    /// `files.read(path)` / `files.write(path, text)`, inside the app's folder.
+    fn file(&mut self, op: &str, path: &str, text: String) -> Result<Value, String> {
+        let rel = std::path::Path::new(path);
+        let inside = !path.is_empty()
+            && rel
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+        if !inside {
+            return Err(format!(
+                "\"{path}\" isn't inside the app's folder: use a relative path like \"notes/today.txt\""
+            ));
+        }
+        let Some(dir) = &self.files_dir else {
+            return match op {
+                "read" => self
+                    .mem_files
+                    .get(path)
+                    .map(|t| Value::str(t))
+                    .ok_or_else(|| format!("there's no file \"{path}\"")),
+                _ => {
+                    self.mem_files.insert(path.to_string(), text);
+                    Ok(Value::Unit)
+                }
+            };
+        };
+        let full = dir.join(rel);
+        match op {
+            "read" => std::fs::read_to_string(&full)
+                .map(|t| Value::str(&t))
+                .map_err(|e| match e.kind() {
+                    std::io::ErrorKind::NotFound => format!("there's no file \"{path}\""),
+                    _ => format!("couldn't read \"{path}\": {e}"),
+                }),
+            _ => {
+                // Whole or not at all: a crash mid-write leaves the old file.
+                let write = || -> std::io::Result<()> {
+                    if let Some(parent) = full.parent() {
+                        std::fs::create_dir_all(parent)?;
+                    }
+                    let tmp = full.with_extension("kente-tmp");
+                    std::fs::write(&tmp, text.as_bytes())?;
+                    std::fs::rename(&tmp, &full)
+                };
+                write()
+                    .map(|()| Value::Unit)
+                    .map_err(|e| format!("couldn't write \"{path}\": {e}"))
+            }
+        }
+    }
+}
+
 /// State changed: every `derived` recomputes on its next read.
 fn invalidate(instances: &mut HashMap<InstanceId, Instance>) {
     for i in instances.values_mut() {
@@ -1435,6 +1495,15 @@ impl Host for Runtime {
             ("time", "sleep") => {
                 let s = args.first().and_then(Value::as_f64).unwrap_or(0.0);
                 Some(Ok(self.pending(s, Timer::Sleep)))
+            }
+            ("files", op @ ("read" | "write")) => {
+                Some(Ok(match self.file(op, &text(0), text(1)) {
+                    Ok(v) => v,
+                    Err(m) => Value::Err(std::rc::Rc::new(kente_vm::Object::value(
+                        "FileError",
+                        vec![("message", Value::str(&m))],
+                    ))),
+                }))
             }
             ("storage", "clear") => {
                 self.storage.clear();

@@ -241,6 +241,10 @@ opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
+
+# SQLite for stored state (ADR-016) is C; small beats fast for it.
+[profile.release.package.libsqlite3-sys]
+opt-level = "s"
 "#,
             jni = host.join("jni").display().to_string(),
             vm = self.home.join("crates/kente-vm").display().to_string(),
@@ -433,7 +437,8 @@ dependencies {{
             .arg(self.rust().join("Cargo.toml"))
             // One cache for every app's runtime build.
             .env("CARGO_TARGET_DIR", self.home.join("target/kente-release"))
-            .env("ANDROID_NDK_HOME", ndk);
+            .env("ANDROID_NDK_HOME", ndk)
+            .env("LIBSQLITE3_FLAGS", SQLITE_FLAGS);
         run_tool(
             &mut cmd,
             "`cargo ndk` (cargo install cargo-ndk; rustup target add aarch64-linux-android armv7-linux-androideabi)",
@@ -543,3 +548,11 @@ fn xml_escape(s: &str) -> String {
         .replace('<', "&lt;")
         .replace('"', "&quot;")
 }
+
+/// SQLite features stored state doesn't use, left out of release builds
+/// to keep the APK small (ADR-016). `-U` undoes the bundled build's `-D`.
+const SQLITE_FLAGS: &str = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS \
+    -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB \
+    -USQLITE_ENABLE_STAT4 -USQLITE_ENABLE_COLUMN_METADATA \
+    -USQLITE_ENABLE_LOAD_EXTENSION -DSQLITE_OMIT_LOAD_EXTENSION \
+    -DSQLITE_OMIT_DEPRECATED -DSQLITE_OMIT_SHARED_CACHE -DSQLITE_DEFAULT_MEMSTATUS=0";

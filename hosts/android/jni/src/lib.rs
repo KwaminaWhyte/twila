@@ -200,6 +200,16 @@ pub extern "system" fn Java_dev_kente_KenteNative_setFilesDir<'l>(
     let _ = FILES.set(std::path::PathBuf::from(p));
 }
 
+/// `setUtcOffset(seconds)`: the device's time zone now, for showing dates.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setUtcOffset<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+    seconds: jni::sys::jlong,
+) {
+    kente_vm::value::set_utc_offset(seconds);
+}
+
 /// `setRewrites(lines)`: "from to" per line; requests to `from` go to `to`
 /// (dev builds against a local server).
 #[unsafe(no_mangle)]
