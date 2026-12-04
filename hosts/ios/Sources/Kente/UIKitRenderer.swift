@@ -1,0 +1,1040 @@
+import UIKit
+
+/// A view that puts each child exactly where Rust's layout said (`Frame`
+/// ops, in points, relative to this box). It does no layout of its own.
+class KenteBox: UIView {
+    /// Height of the content: the lowest child's bottom.
+    var contentHeight: CGFloat { subviews.reduce(0) { max($0, $1.frame.maxY) } }
+}
+
+/// Applies mount ops from Rust to real UIKit views: one buffer per event or
+/// frame, decoded and applied in place. Views go where `Frame` ops say.
+final class UIKitRenderer {
+    final class Node {
+        let id: Int
+        let kind: String
+        let view: UIView
+        /// Where children go (nil for leaves).
+        let slot: UIView?
+        var children: [Int] = []
+        var parent = 0
+        var props: [String: Any] = [:]
+        /// Set while we change the view, so its handler doesn't echo back.
+        var updating = false
+        var title: UILabel?
+        var subtitle: UILabel?
+        var message: UILabel?
+        var backButton: UIButton?
+        var scroll: UIScrollView?
+        var bar: UIStackView?
+        var selected = 0
+        var shown: UIViewController?
+        weak var controller: UIViewController?
+
+        init(_ id: Int, _ kind: String, _ view: UIView, _ slot: UIView?) {
+            self.id = id
+            self.kind = kind
+            self.view = view
+            self.slot = slot
+        }
+    }
+
+    struct Col { let hex: String }
+    struct Tok { let name: String }
+
+    private let host: UIView
+    private weak var controller: UIViewController?
+    private(set) var nodes: [Int: Node] = [:]
+    private var changedLists: [Int] = []
+    private var scrolls: Set<Int> = []
+    /// Run one native call and apply what it returns; set by the controller.
+    var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
+
+    init(host: UIView, controller: UIViewController) {
+        self.host = host
+        self.controller = controller
+    }
+
+    func view(of id: Int) -> UIView? { nodes[id]?.view }
+
+    // ---------------------------------------------------------------- decode
+
+    private struct Reader {
+        let b: KenteNative.Ops
+        var at: Int
+        var more: Bool { at < b.count }
+        mutating func u8() -> UInt8 { defer { at += 1 }; return b[at] }
+        mutating func u32() -> UInt32 {
+            var v: UInt32 = 0
+            for i in 0..<4 { v |= UInt32(b[at + i]) << (8 * UInt32(i)) }
+            at += 4
+            return v
+        }
+        mutating func int() -> Int { Int(Int32(bitPattern: u32())) }
+        mutating func f32() -> CGFloat { CGFloat(Float(bitPattern: u32())) }
+        mutating func f64() -> Double {
+            var v: UInt64 = 0
+            for i in 0..<8 { v |= UInt64(b[at + i]) << (8 * UInt64(i)) }
+            at += 8
+            return Double(bitPattern: v)
+        }
+        mutating func str() -> String {
+            let n = Int(u32())
+            defer { at += n }
+            return String(decoding: UnsafeBufferPointer(rebasing: b[at..<(at + n)]), as: UTF8.self)
+        }
+    }
+
+    func apply(_ ops: KenteNative.Ops?, from start: Int = 0) {
+        guard let ops, ops.count >= start + 2, ops[start] == UInt8(ascii: "K") else { return }
+        precondition(ops[start + 1] == 2, "op buffer version \(ops[start + 1]), but this host reads 2")
+        var r = Reader(b: ops, at: start + 2)
+        while r.more {
+            switch r.u8() {
+            case 1:
+                let id = r.int()
+                create(id, r.str())
+            case 2:
+                let id = r.int()
+                let name = r.str()
+                let value: Any
+                switch r.u8() {
+                case 1: value = r.str()
+                case 2: value = r.f64()
+                case 3: value = r.u8() != 0
+                case 4: value = Col(hex: r.str())
+                case 5: value = Tok(name: r.str())
+                case 6: value = CGPoint(x: r.f64(), y: r.f64())
+                default: fatalError("bad prop tag")
+                }
+                if let n = nodes[id] { set(n, name, value) }
+            case 3:
+                let id = r.int()
+                let name = r.str()
+                if let n = nodes[id] { n.props[name] = nil; set(n, name, nil) }
+            case 4:
+                let p = r.int(), i = r.int(), c = r.int()
+                insert(parent: p, index: i, child: c)
+            case 5:
+                let p = r.int(), c = r.int()
+                remove(parent: p, child: c)
+            case 6:
+                let p = r.int(), c = r.int(), i = r.int()
+                move(parent: p, child: c, index: i)
+            case 7:
+                root(r.int())
+            case 8:
+                let id = r.int()
+                let f = CGRect(x: r.f32(), y: r.f32(), width: r.f32(), height: r.f32())
+                if let n = nodes[id] { place(n, f) }
+            default:
+                fatalError("bad op tag")
+            }
+        }
+        // Lists change once all their properties are in.
+        for id in changedLists {
+            if let n = nodes[id], let list = n.view as? KenteList { list.update(n) }
+        }
+        changedLists.removeAll()
+        for id in scrolls { if let n = nodes[id] { fitScroll(n) } }
+    }
+
+    private func place(_ n: Node, _ f: CGRect) {
+        if n.kind == "Banner" {
+            n.message?.frame = CGRect(x: 14, y: 12, width: f.width - 28, height: f.height - 24)
+        }
+        if n.kind == "Sheet" {
+            n.view.frame = CGRect(x: 0, y: 0, width: f.width, height: f.height)
+        } else if n.parent != 0 {
+            n.view.frame = f
+            if n.kind == "Image", let src = n.props["source"] as? String { loadImage(n, src) }
+        } else if n.kind == "Cell" {
+            n.view.frame = CGRect(x: 0, y: 0, width: f.width, height: f.height)
+        }
+        if n.scroll != nil { scrolls.insert(n.id) }
+        // A child moved: its scrolling ancestor's content may be taller.
+        var p = nodes[n.parent]
+        while let a = p {
+            if a.scroll != nil { scrolls.insert(a.id); break }
+            p = nodes[a.parent]
+        }
+    }
+
+    /// A scroll view's content as tall as its children reach.
+    private func fitScroll(_ n: Node) {
+        guard let scroll = n.scroll, let content = n.slot as? KenteBox else { return }
+        scroll.frame = n.view.bounds
+        let h = max(content.contentHeight, scroll.bounds.height)
+        content.frame = CGRect(x: 0, y: 0, width: scroll.bounds.width, height: h)
+        scroll.contentSize = content.frame.size
+    }
+
+    // ----------------------------------------------------------------- views
+
+    private func label(_ size: CGFloat = 16, color: UIColor = Palette.ink) -> UILabel {
+        let l = InsetLabel()
+        l.font = .systemFont(ofSize: size)
+        l.textColor = color
+        l.numberOfLines = 0
+        return l
+    }
+
+    private func rounded(_ v: UIView, fill: UIColor?, line: UIColor? = nil, radius: CGFloat = 12) {
+        v.backgroundColor = fill
+        v.layer.cornerRadius = radius
+        v.layer.borderWidth = line == nil ? 0 : 1
+        v.layer.borderColor = line?.cgColor
+        v.clipsToBounds = true
+    }
+
+    private func create(_ id: Int, _ kind: String) {
+        let node: Node
+        switch kind {
+        case "Text", "Crash":
+            node = Node(id, kind, label(), nil)
+        case "Icon":
+            let v = UIImageView()
+            v.contentMode = .scaleAspectFit
+            v.tintColor = Palette.ink
+            node = Node(id, kind, v, nil)
+        case "Button":
+            let b = UIButton(type: .custom)
+            b.titleLabel?.font = .systemFont(ofSize: 16)
+            b.titleLabel?.lineBreakMode = .byTruncatingTail
+            b.setTitleColor(Palette.ink, for: .normal)
+            rounded(b, fill: Palette.surface, line: Palette.line)
+            b.addAction(UIAction { [weak self] _ in self?.send { KenteNative.tap(id) } }, for: .touchUpInside)
+            node = Node(id, kind, b, nil)
+        case "TextField":
+            let f = PaddedField()
+            f.font = .systemFont(ofSize: 16)
+            f.textColor = Palette.ink
+            rounded(f, fill: Palette.field, line: Palette.line)
+            let n = Node(id, kind, f, nil)
+            f.addAction(UIAction { [weak self, weak n] _ in
+                guard let n, !n.updating else { return }
+                self?.send { KenteNative.changeText(id, f.text ?? "") }
+            }, for: .editingChanged)
+            node = n
+        case "TextArea":
+            let t = KenteTextArea()
+            t.font = .systemFont(ofSize: 16)
+            t.textColor = Palette.ink
+            t.textContainerInset = UIEdgeInsets(top: 10, left: 8, bottom: 10, right: 8)
+            rounded(t, fill: Palette.field, line: Palette.line)
+            let n = Node(id, kind, t, nil)
+            t.changed = { [weak self, weak n] text in
+                guard let n, !n.updating else { return }
+                self?.send { KenteNative.changeText(id, text) }
+            }
+            node = n
+        case "Checkbox", "Toggle":
+            let c = KenteCheck(toggle: kind == "Toggle")
+            let n = Node(id, kind, c, nil)
+            c.changed = { [weak self, weak n] on in
+                guard let n, !n.updating else { return }
+                self?.send { KenteNative.changeBool(id, on) }
+            }
+            node = n
+        case "Slider":
+            let s = UISlider()
+            let n = Node(id, kind, s, nil)
+            s.addAction(UIAction { [weak self, weak n] _ in
+                guard let n, !n.updating else { return }
+                self?.send { KenteNative.changeNumber(id, Double(s.value)) }
+            }, for: .valueChanged)
+            node = n
+        case "Progress":
+            node = Node(id, kind, UIProgressView(progressViewStyle: .default), nil)
+        case "Spinner":
+            let row = UIView()
+            let spin = UIActivityIndicatorView(style: .medium)
+            spin.startAnimating()
+            spin.frame = CGRect(x: 16, y: 16, width: 20, height: 20)
+            row.addSubview(spin)
+            let l = label(color: Palette.muted)
+            row.addSubview(l)
+            node = Node(id, kind, row, nil)
+            node.message = l
+        case "Image":
+            let v = UIImageView()
+            v.contentMode = .scaleAspectFill
+            rounded(v, fill: Palette.surface)
+            node = Node(id, kind, v, nil)
+        case "Picker", "DatePicker", "Menu":
+            let b = LabelButton(centered: kind == "Menu")
+            rounded(b, fill: kind == "Menu" ? Palette.surface : Palette.field, line: Palette.line)
+            let n = Node(id, kind, b, nil)
+            b.addAction(UIAction { [weak self, weak n] _ in
+                guard let self, let n else { return }
+                switch kind {
+                case "Picker": self.pick(n)
+                case "DatePicker": self.pickDate(n)
+                default: self.menu(n)
+                }
+            }, for: .touchUpInside)
+            node = n
+        case "Tabs":
+            let frame = UIView()
+            let content = KenteBox()
+            frame.addSubview(content)
+            let bar = UIStackView()
+            bar.axis = .horizontal
+            bar.distribution = .fillEqually
+            bar.backgroundColor = Palette.surface
+            frame.addSubview(bar)
+            node = Node(id, kind, frame, content)
+            node.bar = bar
+        case "Sheet":
+            let box = KenteBox()
+            box.backgroundColor = Palette.bg
+            node = Node(id, kind, box, box)
+        case "Alert":
+            node = Node(id, kind, UIView(), nil)
+        case "Divider":
+            let v = UIView()
+            v.backgroundColor = Palette.line
+            node = Node(id, kind, v, nil)
+        case "Spacer":
+            node = Node(id, kind, UIView(), nil)
+        case "Screen":
+            let frame = ScreenView()
+            frame.backgroundColor = Palette.bg
+            let scroll = UIScrollView()
+            scroll.alwaysBounceVertical = true
+            scroll.keyboardDismissMode = .interactive
+            let content = KenteBox()
+            scroll.addSubview(content)
+            frame.addSubview(scroll)
+            let title = label(22)
+            title.font = .systemFont(ofSize: 22, weight: .bold)
+            title.numberOfLines = 1
+            let sub = label(16, color: Palette.muted)
+            sub.numberOfLines = 1
+            sub.isHidden = true
+            let back = UIButton(type: .system)
+            back.setImage(UIImage(systemName: "chevron.backward"), for: .normal)
+            back.tintColor = Palette.primary
+            back.isHidden = true
+            back.addAction(UIAction { [weak self] _ in self?.goBack() }, for: .touchUpInside)
+            frame.addSubview(title)
+            frame.addSubview(sub)
+            frame.addSubview(back)
+            frame.parts = (title, sub, back)
+            node = Node(id, kind, frame, content)
+            node.title = title
+            node.subtitle = sub
+            node.backButton = back
+            node.scroll = scroll
+        case "Banner":
+            let box = KenteBox()
+            rounded(box, fill: Palette.infoBg)
+            let msg = label()
+            box.addSubview(msg)
+            node = Node(id, kind, box, box)
+            node.message = msg
+        case "Scroll":
+            let frame = UIView()
+            let scroll = UIScrollView()
+            let content = KenteBox()
+            scroll.addSubview(content)
+            frame.addSubview(scroll)
+            node = Node(id, kind, frame, content)
+            node.scroll = scroll
+        case "List":
+            node = Node(id, kind, KenteList(list: id, renderer: self), nil)
+        case "Cell":
+            let box = KenteBox()
+            box.addGestureRecognizer(TapRecognizer { [weak self] in self?.send { KenteNative.tap(id) } })
+            node = Node(id, kind, box, box)
+        default:
+            let box = KenteBox()
+            node = Node(id, kind, box, box)
+        }
+        nodes[id] = node
+    }
+
+    /// A view's own background: its color, rounded by `radius`, with a
+    /// `border` line.
+    private func box(_ n: Node) {
+        let r = n.props["radius"] as? Double
+        n.view.backgroundColor = color(n.props["background"])
+        n.view.layer.cornerRadius = CGFloat(r ?? 0)
+        n.view.clipsToBounds = r != nil
+        let line = color(n.props["border"])
+        n.view.layer.borderWidth = line == nil ? 0 : 1
+        n.view.layer.borderColor = line?.cgColor
+    }
+
+    private func set(_ n: Node, _ name: String, _ value: Any?) {
+        if let value { n.props[name] = value } else { n.props[name] = nil }
+        let v = n.view
+        switch name {
+        case "background", "radius", "border":
+            box(n)
+            return
+        case "padding":
+            // Containers place children inside their padding already; a
+            // text draws inset by it.
+            if let l = v as? UILabel, n.slot == nil {
+                let p = CGFloat((value as? Double) ?? 0)
+                (l as? InsetLabel)?.inset = p
+            }
+            return
+        case "gap", "grow", "width", "height", "align", "justify":
+            return
+        default:
+            break
+        }
+        switch n.kind {
+        case "Text", "Crash":
+            let t = v as! UILabel
+            switch name {
+            case "value": t.text = value as? String ?? ""
+            case "message", "retry": crashLook(n)
+            case "style", "color", "fontSize", "fontWeight", "italic": textStyle(n)
+            case "strike":
+                let s = t.text ?? ""
+                t.attributedText = value as? Bool == true
+                    ? NSAttributedString(string: s, attributes: [.strikethroughStyle: NSUnderlineStyle.single.rawValue])
+                    : NSAttributedString(string: s)
+            default: break
+            }
+            if name == "value", n.props["strike"] as? Bool == true { set(n, "strike", true) }
+        case "Icon":
+            let i = v as! UIImageView
+            switch name {
+            case "name": i.image = UIImage(systemName: value as? String ?? "") ?? UIImage(systemName: "questionmark.diamond")
+            case "color": i.tintColor = color(value) ?? Palette.ink
+            default: break
+            }
+        case "Button":
+            let b = v as! UIButton
+            switch name {
+            case "label": b.setTitle(value as? String ?? "", for: .normal)
+            case "enabled":
+                b.isEnabled = value as? Bool != false
+                b.alpha = value as? Bool == false ? 0.45 : 1
+            case "style":
+                switch (value as? Tok)?.name {
+                case "primary": rounded(b, fill: Palette.primary); b.setTitleColor(Palette.onPrimary, for: .normal)
+                case "destructive": rounded(b, fill: Palette.danger); b.setTitleColor(Palette.onPrimary, for: .normal)
+                case "plain": rounded(b, fill: nil); b.setTitleColor(Palette.primary, for: .normal)
+                default: rounded(b, fill: Palette.surface, line: Palette.line); b.setTitleColor(Palette.ink, for: .normal)
+                }
+            default: break
+            }
+        case "TextField":
+            let f = v as! UITextField
+            switch name {
+            case "placeholder":
+                f.attributedPlaceholder = NSAttributedString(
+                    string: value as? String ?? "", attributes: [.foregroundColor: Palette.muted])
+            case "text":
+                let s = value as? String ?? ""
+                if f.text != s {
+                    n.updating = true
+                    f.text = s
+                    n.updating = false
+                }
+            case "secure": f.isSecureTextEntry = value as? Bool == true
+            default: break
+            }
+        case "TextArea":
+            let t = v as! KenteTextArea
+            if name == "text", let s = value as? String, t.text != s {
+                n.updating = true
+                t.text = s
+                n.updating = false
+            }
+            if name == "placeholder" { t.placeholder = value as? String ?? "" }
+        case "Checkbox", "Toggle":
+            let c = v as! KenteCheck
+            switch name {
+            case "checked", "on":
+                n.updating = true
+                c.on = value as? Bool == true
+                n.updating = false
+            case "label": c.label.text = value as? String ?? ""
+            default: break
+            }
+        case "Slider":
+            if name == "value" {
+                n.updating = true
+                (v as! UISlider).value = Float((value as? Double) ?? 0)
+                n.updating = false
+            }
+        case "Progress":
+            if name == "value" { (v as! UIProgressView).progress = Float((value as? Double) ?? 0) }
+        case "List":
+            switch name {
+            case "count", "head": if !changedLists.contains(n.id) { changedLists.append(n.id) }
+            case "anchor": (v as! KenteList).bottom = (value as? Tok)?.name == "bottom"
+            default: break
+            }
+        case "Spinner":
+            if name == "label" {
+                n.message?.text = value as? String ?? ""
+                n.message?.frame = CGRect(x: 44, y: 16, width: 1000, height: 20)
+            }
+        case "Picker":
+            let options = (n.props["options"] as? String)?.components(separatedBy: "\n") ?? []
+            let i = Int((n.props["selected"] as? Double) ?? -1)
+            let choice = i >= 0 && i < options.count ? options[i] : "Choose"
+            (v as! LabelButton).label.text = "\(n.props["label"] as? String ?? ""): \(choice) ▾"
+        case "DatePicker":
+            let date = Date(timeIntervalSince1970: (n.props["date"] as? Double) ?? 0)
+            let text = DateFormatter.localizedString(from: date, dateStyle: .medium, timeStyle: .none)
+            (v as! LabelButton).label.text = "\(n.props["label"] as? String ?? ""): \(text)"
+        case "Menu":
+            if name == "label" { (v as! LabelButton).label.text = "\(value as? String ?? "") ▾" }
+        case "Image":
+            if name == "source", let s = value as? String { loadImage(n, s) }
+        case "Sheet":
+            if name == "isPresented" { showSheet(n, value as? Bool == true) }
+        case "Alert":
+            if name == "isPresented" { showAlert(n, value as? Bool == true) }
+        case "Screen":
+            switch name {
+            case "title":
+                n.title?.text = value as? String ?? ""
+                if let p = nodes[n.parent], p.kind == "Tabs" { tabBar(p) }
+            case "subtitle":
+                n.subtitle?.text = value as? String ?? ""
+                n.subtitle?.isHidden = value == nil
+                (n.view as? ScreenView)?.setNeedsLayout()
+            default: break
+            }
+        case "Banner":
+            switch name {
+            case "message": n.message?.text = value as? String ?? ""
+            case "kind":
+                let (bg, fg): (UIColor, UIColor)
+                switch (value as? Tok)?.name {
+                case "error": (bg, fg) = (Palette.errorBg, Palette.danger)
+                case "success": (bg, fg) = (Palette.successBg, Palette.success)
+                case "warning": (bg, fg) = (Palette.warnBg, Palette.warn)
+                default: (bg, fg) = (Palette.infoBg, Palette.ink)
+                }
+                v.backgroundColor = bg
+                n.message?.textColor = fg
+            default: break
+            }
+        default:
+            break
+        }
+    }
+
+    /// Dev builds: what went wrong. Release builds: a friendly message
+    /// filling the screen; tapping it tries the screen again.
+    private func crashLook(_ n: Node) {
+        let t = n.view as! UILabel
+        let msg = n.props["message"] as? String ?? ""
+        if n.props["retry"] as? Bool == true {
+            t.text = "\(msg)\n\nTap to try again"
+            t.textAlignment = .center
+            t.textColor = Palette.ink
+            t.isUserInteractionEnabled = true
+            let id = n.id
+            t.addGestureRecognizer(TapRecognizer { [weak self] in self?.send { KenteNative.tap(id) } })
+        } else {
+            t.text = "Crash: \(msg)"
+            t.textColor = Palette.danger
+        }
+    }
+
+    /// A text's look from all its props, as the layout measured it.
+    private func textStyle(_ n: Node) {
+        let t = n.view as! UILabel
+        let style = (n.props["style"] as? Tok)?.name
+        let (builtSize, builtBold, builtColor) = builtin(style)
+        let size = (n.props["fontSize"] as? Double).map { CGFloat($0) } ?? builtSize
+        let weight = n.props["fontWeight"] as? String
+        let bold = weight != nil ? (weight == "bold" || weight == "semibold") : (size >= 18 && builtBold)
+        var font = UIFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
+        if n.props["italic"] as? Bool == true,
+           let d = font.fontDescriptor.withSymbolicTraits([.traitItalic, bold ? .traitBold : []]) {
+            font = UIFont(descriptor: d, size: size)
+        }
+        t.font = font
+        t.textColor = color(n.props["color"]) ?? color(n.props["style"]) ?? builtColor
+    }
+
+    private func builtin(_ style: String?) -> (CGFloat, Bool, UIColor) {
+        switch style {
+        case "display": return (40, true, Palette.ink)
+        case "title": return (28, true, Palette.ink)
+        case "score": return (24, true, Palette.ink)
+        case "headline": return (18, true, Palette.ink)
+        case "caption": return (12, false, Palette.muted)
+        case "muted": return (16, false, Palette.muted)
+        default: return (16, false, Palette.ink)
+        }
+    }
+
+    func color(_ v: Any?) -> UIColor? {
+        if let c = v as? Col { return UIColor(hex: c.hex) }
+        if let t = v as? Tok {
+            switch t.name {
+            case "primary": return Palette.primary
+            case "success": return Palette.success
+            case "danger", "error": return Palette.danger
+            case "warning": return Palette.warn
+            case "muted", "secondary": return Palette.muted
+            default: return Palette.named[t.name]
+            }
+        }
+        return nil
+    }
+
+    // ------------------------------------------------------------ presented
+
+    private func loadImage(_ n: Node, _ source: String) {
+        guard let v = n.view as? UIImageView, !source.isEmpty, v.accessibilityIdentifier != source else { return }
+        v.accessibilityIdentifier = source
+        ImageLoader.load(source) { image in
+            if v.accessibilityIdentifier == source { v.image = image }
+        }
+    }
+
+    /// A picker's choices in a native action sheet; the runtime gets the index.
+    private func pick(_ n: Node) {
+        let options = (n.props["options"] as? String)?.components(separatedBy: "\n") ?? []
+        let a = UIAlertController(title: n.props["label"] as? String, message: nil, preferredStyle: .actionSheet)
+        for (i, o) in options.enumerated() {
+            a.addAction(UIAlertAction(title: o, style: .default) { [weak self] _ in
+                self?.send { KenteNative.changeNumber(n.id, Double(i)) }
+            })
+        }
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(a, from: n.view)
+    }
+
+    private func pickDate(_ n: Node) {
+        let vc = UIViewController()
+        let p = UIDatePicker()
+        p.datePickerMode = .date
+        p.preferredDatePickerStyle = .inline
+        p.date = Date(timeIntervalSince1970: (n.props["date"] as? Double) ?? 0)
+        p.addAction(UIAction { [weak self, weak vc] _ in
+            self?.send { KenteNative.changeNumber(n.id, p.date.timeIntervalSince1970) }
+            vc?.dismiss(animated: true)
+        }, for: .valueChanged)
+        vc.view = p
+        vc.view.backgroundColor = Palette.bg
+        vc.sheetPresentationController?.detents = [.medium()]
+        present(vc, from: n.view)
+    }
+
+    /// A menu's buttons, as a native action sheet; picking one taps it.
+    private func menu(_ n: Node) {
+        let a = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        for child in n.children {
+            guard let label = nodes[child]?.props["label"] as? String else { continue }
+            a.addAction(UIAlertAction(title: label, style: .default) { [weak self] _ in
+                self?.send { KenteNative.tap(child) }
+            })
+        }
+        a.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        present(a, from: n.view)
+    }
+
+    private func present(_ vc: UIViewController, from view: UIView) {
+        vc.popoverPresentationController?.sourceView = view
+        var top = controller
+        while let p = top?.presentedViewController { top = p }
+        top?.present(vc, animated: true)
+    }
+
+    /// The tab bar: a button per tab, labelled by its screen's title.
+    private func tabBar(_ n: Node) {
+        guard let bar = n.bar else { return }
+        bar.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        n.selected = min(max(0, n.selected), max(0, n.children.count - 1))
+        for (i, child) in n.children.enumerated() {
+            let b = UIButton(type: .custom)
+            b.setTitle(nodes[child]?.props["title"] as? String ?? "Tab \(i + 1)", for: .normal)
+            b.titleLabel?.font = .systemFont(ofSize: 14, weight: i == n.selected ? .bold : .regular)
+            b.setTitleColor(i == n.selected ? Palette.primary : Palette.muted, for: .normal)
+            b.addAction(UIAction { [weak self] _ in n.selected = i; self?.tabBar(n) }, for: .touchUpInside)
+            bar.addArrangedSubview(b)
+            nodes[child]?.view.isHidden = i != n.selected
+        }
+        layoutTabs(n)
+    }
+
+    private func layoutTabs(_ n: Node) {
+        let b = n.view.bounds
+        n.slot?.frame = b
+        n.bar?.frame = CGRect(x: 0, y: b.height - 56, width: b.width, height: 56)
+    }
+
+    /// A sheet over the screen while `isPresented`; closing it says so.
+    private func showSheet(_ n: Node, _ show: Bool) {
+        if show, n.shown == nil {
+            let vc = SheetController(content: n.view) { [weak self, weak n] in
+                guard let n, n.shown != nil else { return }
+                n.shown = nil
+                if n.props["isPresented"] as? Bool == true { self?.send { KenteNative.changeBool(n.id, false) } }
+            }
+            n.shown = vc
+            present(vc, from: host)
+        } else if !show, let vc = n.shown {
+            n.shown = nil
+            vc.dismiss(animated: true)
+        }
+    }
+
+    private func showAlert(_ n: Node, _ show: Bool) {
+        if show, n.shown == nil {
+            let a = UIAlertController(
+                title: n.props["title"] as? String ?? "", message: n.props["message"] as? String ?? "",
+                preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "OK", style: .default) { [weak self, weak n] _ in
+                guard let n else { return }
+                n.shown = nil
+                self?.send { KenteNative.changeBool(n.id, false) }
+            })
+            n.shown = a
+            present(a, from: host)
+        } else if !show, let a = n.shown {
+            n.shown = nil
+            a.dismiss(animated: true)
+        }
+    }
+
+    // ------------------------------------------------------------------ tree
+
+    private func insert(parent: Int, index: Int, child: Int) {
+        guard let p = nodes[parent], let c = nodes[child] else { return }
+        if c.kind == "Sheet" || p.kind == "Menu" {
+            // Shown in a sheet or an action sheet, not in the parent.
+            p.children.insert(child, at: min(index, p.children.count))
+            c.parent = parent
+            return
+        }
+        guard let slot = p.slot else { return }
+        c.view.removeFromSuperview()
+        let offset = p.kind == "Banner" ? 1 : 0
+        slot.insertSubview(c.view, at: min(index + offset, slot.subviews.count))
+        p.children.insert(child, at: min(index, p.children.count))
+        c.parent = parent
+        if p.kind == "Tabs" { tabBar(p) }
+        backButtons()
+    }
+
+    private func remove(parent: Int, child: Int) {
+        guard let p = nodes[parent], let c = nodes[child] else { return }
+        if c.view.superview === p.slot { c.view.removeFromSuperview() }
+        p.children.removeAll { $0 == child }
+        forget(child)
+        if p.kind == "Tabs" { tabBar(p) }
+    }
+
+    private func forget(_ id: Int) {
+        guard let n = nodes.removeValue(forKey: id) else { return }
+        if let vc = n.shown { n.shown = nil; vc.dismiss(animated: false) }
+        scrolls.remove(id)
+        for c in n.children { forget(c) }
+    }
+
+    private func move(parent: Int, child: Int, index: Int) {
+        guard let p = nodes[parent], let c = nodes[child], let slot = p.slot else { return }
+        c.view.removeFromSuperview()
+        let offset = p.kind == "Banner" ? 1 : 0
+        slot.insertSubview(c.view, at: min(index + offset, slot.subviews.count))
+        p.children.removeAll { $0 == child }
+        p.children.insert(child, at: min(index, p.children.count))
+    }
+
+    private func root(_ id: Int) {
+        guard let n = nodes[id] else { return }
+        host.subviews.forEach { $0.removeFromSuperview() }
+        n.view.frame = host.bounds
+        n.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        host.addSubview(n.view)
+    }
+
+    /// A screen deeper than the first shows a back button in its toolbar.
+    private func backButtons() {
+        for n in nodes.values where n.kind == "Screen" {
+            var depth = 0.0
+            var p = nodes[n.parent]
+            while let a = p {
+                if let d = a.props["depth"] as? Double { depth = d; break }
+                p = nodes[a.parent]
+            }
+            n.backButton?.isHidden = depth < 1
+            (n.view as? ScreenView)?.setNeedsLayout()
+        }
+    }
+
+    func goBack() {
+        if let ops = KenteNative.back() {
+            send { ops }
+        }
+    }
+
+    /// Forget every view: the runtime is about to send a whole new tree.
+    func reset() {
+        for n in nodes.values { if let vc = n.shown { n.shown = nil; vc.dismiss(animated: false) } }
+        nodes.removeAll()
+        scrolls.removeAll()
+        host.subviews.forEach { $0.removeFromSuperview() }
+    }
+
+    /// Layout that depends on a view's own size (tab bar, screen toolbar).
+    func layoutChrome() {
+        for n in nodes.values where n.kind == "Tabs" { layoutTabs(n) }
+        for id in scrolls { if let n = nodes[id] { fitScroll(n) } }
+    }
+}
+
+/// A native screen: the toolbar (title, subtitle, back) over scrolling content.
+final class ScreenView: UIView {
+    var parts: (UILabel, UILabel, UIButton)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let (title, sub, back) = parts else { return }
+        let inset: CGFloat = back.isHidden ? 16 : 44
+        back.frame = CGRect(x: 4, y: 10, width: 40, height: 32)
+        title.frame = CGRect(x: inset, y: 10, width: bounds.width - inset - 16, height: 30)
+        sub.frame = CGRect(x: inset, y: 42, width: bounds.width - inset - 16, height: 22)
+        for v in subviews where v is UIScrollView { v.frame = bounds }
+        bringSubviewToFront(title)
+        bringSubviewToFront(sub)
+        bringSubviewToFront(back)
+    }
+}
+
+/// A tappable field showing one line of text (a picker, a menu), inset as
+/// the layout measured it.
+final class LabelButton: UIControl {
+    let label = UILabel()
+
+    init(centered: Bool) {
+        super.init(frame: .zero)
+        label.font = .systemFont(ofSize: 16)
+        label.textColor = Palette.ink
+        label.textAlignment = centered ? .center : .left
+        addSubview(label)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        label.frame = bounds.insetBy(dx: 12, dy: 0)
+    }
+}
+
+/// A text field with the inner padding the layout measured (12 by 10).
+final class PaddedField: UITextField {
+    override func textRect(forBounds b: CGRect) -> CGRect { b.insetBy(dx: 12, dy: 0) }
+    override func editingRect(forBounds b: CGRect) -> CGRect { b.insetBy(dx: 12, dy: 0) }
+    override func placeholderRect(forBounds b: CGRect) -> CGRect { b.insetBy(dx: 12, dy: 0) }
+}
+
+final class InsetLabel: UILabel {
+    var inset: CGFloat = 0 { didSet { setNeedsDisplay() } }
+    override func drawText(in rect: CGRect) {
+        super.drawText(in: rect.insetBy(dx: inset, dy: inset))
+    }
+}
+
+/// A multi-line field that reports each change.
+final class KenteTextArea: UITextView, UITextViewDelegate {
+    var changed: ((String) -> Void)?
+    var placeholder = ""
+
+    init() {
+        super.init(frame: .zero, textContainer: nil)
+        delegate = self
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    func textViewDidChange(_ t: UITextView) { changed?(t.text) }
+}
+
+/// A checkbox (a square that fills when on) or a switch, with its label.
+final class KenteCheck: UIControl {
+    let label = UILabel()
+    private let box = UIImageView()
+    private let toggle: UISwitch?
+    var changed: ((Bool) -> Void)?
+    var on = false {
+        didSet {
+            toggle?.isOn = on
+            box.image = UIImage(systemName: on ? "checkmark.square.fill" : "square")
+        }
+    }
+
+    init(toggle isToggle: Bool) {
+        toggle = isToggle ? UISwitch() : nil
+        super.init(frame: .zero)
+        label.font = .systemFont(ofSize: 16)
+        label.textColor = Palette.ink
+        addSubview(label)
+        if let t = toggle {
+            addSubview(t)
+            t.addAction(UIAction { [weak self] _ in
+                guard let self else { return }
+                self.on = t.isOn
+                self.changed?(t.isOn)
+            }, for: .valueChanged)
+        } else {
+            box.tintColor = Palette.primary
+            box.contentMode = .scaleAspectFit
+            addSubview(box)
+            on = false
+            addAction(UIAction { [weak self] _ in self?.flip() }, for: .touchUpInside)
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// What a tap does: the control changes and says so.
+    func flip() {
+        on.toggle()
+        changed?(on)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let control: CGFloat = toggle == nil ? 32 : 51
+        toggle?.frame.origin = CGPoint(x: 0, y: (bounds.height - 31) / 2)
+        box.frame = CGRect(x: 4, y: (bounds.height - 24) / 2, width: 24, height: 24)
+        label.frame = CGRect(x: control + 8, y: 0, width: max(0, bounds.width - control - 8), height: bounds.height)
+    }
+}
+
+/// A tap that runs a closure.
+final class TapRecognizer: UITapGestureRecognizer {
+    private let action: () -> Void
+
+    init(_ action: @escaping () -> Void) {
+        self.action = action
+        super.init(target: nil, action: nil)
+        addTarget(self, action: #selector(fire))
+        cancelsTouchesInView = false
+    }
+
+    @objc private func fire() { action() }
+}
+
+/// A sheet's content, presented with the system sheet.
+final class SheetController: UIViewController, UIAdaptivePresentationControllerDelegate {
+    private let content: UIView
+    private let closed: () -> Void
+
+    init(content: UIView, closed: @escaping () -> Void) {
+        self.content = content
+        self.closed = closed
+        super.init(nibName: nil, bundle: nil)
+        sheetPresentationController?.detents = [.medium(), .large()]
+        presentationController?.delegate = self
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = Palette.bg
+        let scroll = UIScrollView(frame: view.bounds)
+        scroll.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        content.removeFromSuperview()
+        scroll.addSubview(content)
+        scroll.contentSize = content.bounds.size
+        view.addSubview(scroll)
+    }
+
+    func presentationControllerDidDismiss(_: UIPresentationController) { closed() }
+}
+
+/// Images by URL, cached in memory and on disk by `URLCache`.
+enum ImageLoader {
+    private static let cache = NSCache<NSString, UIImage>()
+
+    static func load(_ source: String, done: @escaping (UIImage?) -> Void) {
+        if let i = cache.object(forKey: source as NSString) { return done(i) }
+        guard let url = URL(string: source) else { return done(nil) }
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            let image = data.flatMap { UIImage(data: $0) }
+            if let image { cache.setObject(image, forKey: source as NSString) }
+            DispatchQueue.main.async { done(image) }
+        }.resume()
+    }
+}
+
+extension UIColor {
+    /// `#RRGGBB` or `#AARRGGBB`.
+    convenience init?(hex: String) {
+        var s = hex.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard let v = UInt64(s, radix: 16), s.count == 6 || s.count == 8 else { return nil }
+        let a = s.count == 8 ? CGFloat((v >> 24) & 0xFF) / 255 : 1
+        self.init(
+            red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+            blue: CGFloat(v & 0xFF) / 255, alpha: a)
+    }
+}
+
+/// The built-in colors for light or dark mode, then the app theme's.
+enum Palette {
+    static var ink = UIColor.black
+    static var muted = UIColor.gray
+    static var line = UIColor.lightGray
+    static var surface = UIColor.white
+    static var bg = UIColor.white
+    static var field = UIColor.white
+    static var primary = UIColor.systemGreen
+    static var onPrimary = UIColor.white
+    static var danger = UIColor.systemRed
+    static var success = UIColor.systemGreen
+    static var warn = UIColor.systemOrange
+    static var infoBg = UIColor.white
+    static var errorBg = UIColor.white
+    static var successBg = UIColor.white
+    static var warnBg = UIColor.white
+    /// Theme colors by name (`.mine`), for backgrounds and text.
+    static var named: [String: UIColor] = [:]
+
+    static func apply(dark: Bool, theme: String) {
+        func c(_ light: String, _ d: String) -> UIColor { UIColor(hex: dark ? d : light)! }
+        ink = c("#1D1D1B", "#ECEAE4")
+        muted = c("#6B6A66", "#A8A6A0")
+        line = c("#E4E2DC", "#3A3936")
+        surface = c("#F7F6F3", "#232322")
+        bg = c("#FFFFFF", "#121212")
+        field = c("#FFFFFF", "#1C1C1B")
+        primary = c("#0B6E4F", "#3DDC97")
+        onPrimary = c("#FFFFFF", "#00311B")
+        danger = c("#B3261E", "#F2B8B5")
+        success = c("#1E7A46", "#7DD3A0")
+        warn = c("#8A5A00", "#F5C26B")
+        infoBg = c("#EEF4FF", "#1E2A3D")
+        errorBg = c("#FDECEA", "#3B1F1D")
+        successBg = c("#E6F4EA", "#1C3326")
+        warnBg = c("#FFF4E0", "#3A2E14")
+        named = [:]
+        for line in theme.split(separator: "\n") {
+            let parts = line.trimmingCharacters(in: .whitespaces).split(separator: " ")
+            guard parts.count == 2, let col = UIColor(hex: String(parts[1])) else { continue }
+            named[String(parts[0])] = col
+            switch parts[0] {
+            case "primary": primary = col
+            case "danger", "error": danger = col
+            case "success": success = col
+            case "warning": warn = col
+            case "muted", "secondary": muted = col
+            case "text", "ink": ink = col
+            case "background": bg = col; field = col
+            case "surface": surface = col
+            case "line", "border": self.line = col
+            default: break
+            }
+        }
+    }
+}

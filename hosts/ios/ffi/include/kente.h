@@ -1,0 +1,53 @@
+// The Kente runtime's C ABI for the iOS host (hosts/ios/ffi/src/lib.rs).
+// Calls run on the main thread. Bytes are owned by the library and valid
+// until the next call; strings are freed with kente_free_string.
+#ifndef KENTE_H
+#define KENTE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+typedef struct {
+    const uint8_t *ptr; // NULL: nothing to apply
+    size_t len;
+} KenteBytes;
+
+typedef void (*KenteMeasureFn)(const uint8_t *text, size_t len, float font, bool bold,
+                               float max_width, float *width, float *height);
+// "status\nbody", malloc'ed; status 0 means the request failed (body says why).
+typedef char *(*KenteFetchFn)(const char *method, const char *url, const char *body,
+                              int32_t timeout_ms);
+
+void kente_set_measure(KenteMeasureFn f);
+void kente_set_fetch(KenteFetchFn f);
+void kente_set_files_dir(const char *path);
+void kente_set_utc_offset(int64_t seconds);
+void kente_set_rewrites(const char *lines);
+KenteBytes kente_set_dark(bool dark);
+char *kente_palette(void);
+KenteBytes kente_remount(void);
+
+KenteBytes kente_start(const char *source, const char *mocks, float width, float height);
+KenteBytes kente_start_embedded(float width, float height);
+KenteBytes kente_reload(const char *source);
+
+KenteBytes kente_tap(uint32_t node);
+KenteBytes kente_change_text(uint32_t node, const char *text);
+KenteBytes kente_change_bool(uint32_t node, bool on);
+KenteBytes kente_change_number(uint32_t node, double value);
+KenteBytes kente_bind_row(uint32_t list, int32_t index, int32_t recycled);
+KenteBytes kente_back(void);
+KenteBytes kente_tick(double seconds);
+KenteBytes kente_resize(float width, float height);
+double kente_wake_in(void);
+bool kente_busy(void);
+
+char *kente_error(void);
+char *kente_logs(void);
+char *kente_crash_reports(void);
+KenteBytes kente_drive(const char *command);
+char *kente_drive_reply(void);
+void kente_free_string(char *s);
+
+#endif

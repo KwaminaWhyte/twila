@@ -1,0 +1,498 @@
+//! The iOS host's way into the runtime: a plain C ABI (docs/03 §3), the
+//! same calls as the Android host's JNI. Each call runs one event or frame
+//! and gives back the mount ops, as bytes owned by this library, valid
+//! until the next call. Text is measured by the host (`kente_set_measure`)
+//! and requests made by it (`kente_set_fetch`). Everything but fetching
+//! runs on the main thread (ADR-006).
+
+#![allow(unsafe_code)]
+
+use std::cell::RefCell;
+use std::ffi::{CStr, CString, c_char, c_void};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+use kente_host::{App, FILES};
+use kente_layout::Measure;
+use kente_runtime::{HttpReply, HttpRequest};
+use kente_ui_proto::Prop;
+use kente_vm::bytecode::Module;
+
+/// Ops for the host: `ptr` is null when there's nothing (no app, or the
+/// call had no effect the host needs).
+#[repr(C)]
+pub struct KenteBytes {
+    pub ptr: *const u8,
+    pub len: usize,
+}
+
+const NONE: KenteBytes = KenteBytes {
+    ptr: std::ptr::null(),
+    len: 0,
+};
+
+/// `measure(text, len, font, bold, max_width or -1, &width, &height)`.
+pub type MeasureFn = extern "C" fn(*const u8, usize, f32, bool, f32, *mut f32, *mut f32);
+
+/// `fetch(method, url, body or null, timeout_ms)`: a `malloc`ed
+/// "status\nbody" string, freed here; called on worker threads.
+pub type FetchFn = extern "C" fn(*const c_char, *const c_char, *const c_char, i32) -> *mut c_char;
+
+thread_local! {
+    static APP: RefCell<Option<App>> = const { RefCell::new(None) };
+    static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
+    static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
+    static DRIVE: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+static MEASURE: OnceLock<MeasureFn> = OnceLock::new();
+static FETCH: OnceLock<FetchFn> = OnceLock::new();
+static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+unsafe extern "C" {
+    fn free(p: *mut c_void);
+}
+
+/// Measures with the host's TextKit, or estimates without one.
+struct Host;
+
+impl Measure for Host {
+    fn text(&mut self, text: &str, font: f32, max_width: Option<f32>) -> (f32, f32) {
+        self.styled_text(text, font, font >= 18.0, max_width)
+    }
+
+    fn styled_text(
+        &mut self,
+        text: &str,
+        font: f32,
+        bold: bool,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
+        let Some(f) = MEASURE.get() else {
+            return kente_layout::Approx.text(text, font, max_width);
+        };
+        let (mut w, mut h) = (0.0f32, 0.0f32);
+        f(
+            text.as_ptr(),
+            text.len(),
+            font,
+            bold,
+            max_width.unwrap_or(-1.0),
+            &mut w,
+            &mut h,
+        );
+        (w, h)
+    }
+}
+
+/// A C string from the host; empty for null.
+fn text(p: *const c_char) -> String {
+    if p.is_null() {
+        return String::new();
+    }
+    // SAFETY: the host passes a valid NUL-terminated string that outlives
+    // this call (Swift's `String` bridged with `withCString` or a literal).
+    unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
+}
+
+/// A string for the host, freed with `kente_free_string`; null for `None`.
+fn owned(s: Option<String>) -> *mut c_char {
+    match s {
+        Some(s) => {
+            CString::new(s.replace('\0', "")).map_or(std::ptr::null_mut(), CString::into_raw)
+        }
+        None => std::ptr::null_mut(),
+    }
+}
+
+fn give(bytes: Vec<u8>) -> KenteBytes {
+    OUT.with_borrow_mut(|out| {
+        *out = bytes;
+        KenteBytes {
+            ptr: out.as_ptr(),
+            len: out.len(),
+        }
+    })
+}
+
+/// Run `f` on the app, lay out, and give the host the ops.
+fn frame(f: impl FnOnce(&mut App)) -> KenteBytes {
+    let r = catch_unwind(AssertUnwindSafe(|| {
+        APP.with_borrow_mut(|app| {
+            let app = app.as_mut()?;
+            f(app);
+            Some(app.flush(&mut Host))
+        })
+    }));
+    match r {
+        Ok(Some(b)) => give(b),
+        Ok(None) => NONE,
+        Err(p) => {
+            let msg = p
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
+                .unwrap_or_else(|| "the runtime stopped".into());
+            ERROR.set(Some(format!("Kente runtime bug: {msg}")));
+            NONE
+        }
+    }
+}
+
+fn fetch(req: &HttpRequest, timeout: Duration) -> HttpReply {
+    let Some(f) = FETCH.get() else {
+        return HttpReply::failed("the network isn't set up");
+    };
+    let (Ok(method), Ok(url)) = (
+        CString::new(req.method.as_str()),
+        CString::new(req.url.as_str()),
+    ) else {
+        return HttpReply::failed("the request couldn't be made");
+    };
+    let body = req
+        .body
+        .as_ref()
+        .and_then(|b| CString::new(b.as_str()).ok());
+    let out = f(
+        method.as_ptr(),
+        url.as_ptr(),
+        body.as_ref().map_or(std::ptr::null(), |b| b.as_ptr()),
+        timeout.as_millis().min(i32::MAX as u128) as i32,
+    );
+    if out.is_null() {
+        return HttpReply::failed("You're offline, or the server can't be reached.");
+    }
+    // SAFETY: the host returns a `malloc`ed NUL-terminated string that it
+    // gives up; it's read once here and freed with `free`.
+    let reply = unsafe { CStr::from_ptr(out) }
+        .to_string_lossy()
+        .into_owned();
+    // SAFETY: as above: `out` came from `malloc` and isn't used again.
+    unsafe { free(out.cast()) };
+    let (status, body) = reply.split_once('\n').unwrap_or((&reply, ""));
+    match status.parse() {
+        Ok(0) | Err(_) => HttpReply::failed(body),
+        Ok(s) => HttpReply {
+            status: s,
+            body: body.to_string(),
+        },
+    }
+}
+
+fn prepare(app: &mut App) {
+    if FETCH.get().is_some() {
+        app.rt.set_net(Box::new(kente_std::http::Worker::new(
+            Arc::new(fetch),
+            kente_std::http::Policy::default(),
+        )));
+    }
+    app.rt
+        .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
+    // Before launch: the first screen's requests are redirected too.
+    app.rt.rewrites = REWRITES.with_borrow(|r| r.clone());
+}
+
+// ------------------------------------------------------------ entry points
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_measure(f: MeasureFn) {
+    let _ = MEASURE.set(f);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_fetch(f: FetchFn) {
+    let _ = FETCH.set(f);
+}
+
+/// The app's files folder, for stored state; before `kente_start`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_files_dir(path: *const c_char) {
+    let _ = FILES.set(std::path::PathBuf::from(text(path)));
+}
+
+/// The device's time zone now, for showing dates.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_utc_offset(seconds: i64) {
+    kente_vm::value::set_utc_offset(seconds);
+}
+
+/// Before start, the mode to start in; after, the whole tree again.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_dark(dark: bool) -> KenteBytes {
+    DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.rt.set_dark(dark))
+}
+
+/// "name #hex" per line, for the current mode.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_palette() -> *mut c_char {
+    owned(APP.with_borrow(|a| a.as_ref().map(|a| a.rt.palette())))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_remount() -> KenteBytes {
+    frame(|app| app.rt.remount())
+}
+
+/// "from to" per line: requests to `from` go to `to` (dev builds).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_rewrites(lines: *const c_char) {
+    let rewrites: Vec<(String, String)> = text(lines)
+        .lines()
+        .filter_map(|l| l.split_once(' '))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    REWRITES.set(rewrites.clone());
+    APP.with_borrow_mut(|app| {
+        if let Some(app) = app.as_mut() {
+            app.rt.rewrites = rewrites;
+        }
+    });
+}
+
+/// Build `source` (dev builds) and launch it on a `width` x `height` point
+/// screen, answering requests from `mocks` (JSON) where they match.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_start(
+    source: *const c_char,
+    mocks: *const c_char,
+    width: f32,
+    height: f32,
+) -> KenteBytes {
+    let source = text(source);
+    let mocks = text(mocks);
+    match kente_host::compile(&source) {
+        Ok(module) => {
+            ERROR.set(None);
+            let mut app = App::new(module, width, height);
+            for m in kente_runtime::Mock::parse_list(&mocks).unwrap_or_default() {
+                app.rt.add_mock(m);
+            }
+            prepare(&mut app);
+            app.launch();
+            APP.set(Some(app));
+            frame(|_| {})
+        }
+        Err(e) => {
+            ERROR.set(Some(e));
+            NONE
+        }
+    }
+}
+
+/// A release build's program, from its generated code.
+type Embedded = (&'static [u8], &'static [Option<kente_vm::Native>]);
+static EMBEDDED: OnceLock<Embedded> = OnceLock::new();
+
+/// Called by a release build's generated crate before `kente_start_embedded`.
+pub fn embed(module: &'static [u8], natives: &'static [Option<kente_vm::Native>]) {
+    let _ = EMBEDDED.set((module, natives));
+}
+
+/// Launch the program built into this library (release builds).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_start_embedded(width: f32, height: f32) -> KenteBytes {
+    let Some((bytes, natives)) = EMBEDDED.get() else {
+        ERROR.set(Some("no program is built into this library".into()));
+        return NONE;
+    };
+    let Some(module) = Module::from_bytes(bytes) else {
+        ERROR.set(Some(
+            "the built-in program doesn't match this runtime".into(),
+        ));
+        return NONE;
+    };
+    ERROR.set(None);
+    let mut app = App::with_vm(kente_vm::Vm::with_natives(module, natives), width, height);
+    app.rt.release = true;
+    prepare(&mut app);
+    app.launch();
+    APP.set(Some(app));
+    frame(|_| {})
+}
+
+/// New code, same state.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_reload(source: *const c_char) -> KenteBytes {
+    match kente_host::compile(&text(source)) {
+        Ok(module) => {
+            ERROR.set(None);
+            frame(|app| app.reload(module))
+        }
+        Err(e) => {
+            ERROR.set(Some(e));
+            NONE
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_tap(node: u32) -> KenteBytes {
+    frame(|app| app.event(|rt| rt.tap(node)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_change_text(node: u32, value: *const c_char) -> KenteBytes {
+    let value = text(value);
+    frame(|app| app.change(node, Prop::Str(value)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_change_bool(node: u32, on: bool) -> KenteBytes {
+    frame(|app| app.change(node, Prop::Bool(on)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_change_number(node: u32, value: f64) -> KenteBytes {
+    frame(|app| app.change(node, Prop::Num(value)))
+}
+
+/// Row `index` of list `list`, into cell `recycled` (or new nodes when
+/// -1). The bytes start with the cell's id (4 bytes, little-endian).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_bind_row(list: u32, index: i32, recycled: i32) -> KenteBytes {
+    let mut cell = None;
+    let r = catch_unwind(AssertUnwindSafe(|| {
+        APP.with_borrow_mut(|app| {
+            let app = app.as_mut()?;
+            let recycled = (recycled >= 0).then_some(recycled as u32);
+            cell = app.rt.bind_row(list, index.max(0) as usize, recycled);
+            cell?;
+            Some(app.flush(&mut Host))
+        })
+    }));
+    match (r, cell) {
+        (Ok(Some(ops)), Some(id)) => {
+            let mut bytes = id.to_le_bytes().to_vec();
+            bytes.extend(ops);
+            give(bytes)
+        }
+        _ => NONE,
+    }
+}
+
+/// Null bytes when there's no screen to go back to.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_back() -> KenteBytes {
+    let can = APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.depth() > 1));
+    if !can {
+        return NONE;
+    }
+    frame(|app| app.rt.back())
+}
+
+/// Time passed; null bytes when nothing waits.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_tick(seconds: f64) -> KenteBytes {
+    let busy = APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.busy()));
+    if !busy {
+        return NONE;
+    }
+    frame(|app| app.rt.advance(seconds))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_resize(width: f32, height: f32) -> KenteBytes {
+    frame(|app| app.layout.resize(width, height))
+}
+
+/// Seconds until a tick is needed: -1 when nothing waits, 0 for every frame.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_wake_in() -> f64 {
+    APP.with_borrow(|a| a.as_ref().and_then(|a| a.rt.wake_in()).unwrap_or(-1.0))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_busy() -> bool {
+    APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.busy()))
+}
+
+/// A build error or crash to show (dev builds), or null.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_error() -> *mut c_char {
+    let msg = ERROR.with_borrow(|e| e.clone()).or_else(|| {
+        APP.with_borrow(|a| {
+            a.as_ref()
+                .filter(|a| !a.rt.release)
+                .and_then(|a| a.rt.crash.as_ref().map(|c| c.to_string()))
+        })
+    });
+    owned(msg)
+}
+
+/// Runtime log lines since the last call, or null.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_logs() -> *mut c_char {
+    let lines = APP.with_borrow_mut(|a| {
+        a.as_mut()
+            .map(|a| {
+                let lines = std::mem::take(&mut a.rt.log);
+                #[cfg(feature = "dev")]
+                {
+                    a.drive_log.extend(lines.iter().cloned());
+                    let over = a.drive_log.len().saturating_sub(1000);
+                    a.drive_log.drain(..over);
+                }
+                lines
+            })
+            .unwrap_or_default()
+    });
+    owned((!lines.is_empty()).then(|| lines.join("\n")))
+}
+
+/// Crash reports since the last call (also kept in the files folder), or null.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_crash_reports() -> *mut c_char {
+    let r = APP.with_borrow_mut(|a| {
+        a.as_mut()
+            .map(|a| std::mem::take(&mut a.unlogged))
+            .unwrap_or_default()
+    });
+    owned((!r.is_empty()).then(|| r.join("\n\n")))
+}
+
+/// One `kente drive` command, `["tap", "Add"]` (dev builds); then
+/// `kente_drive_reply`: `ok\n<text>`, `err\n<text>` or `type\n<node>\n<text>`.
+#[cfg(feature = "dev")]
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_drive(command: *const c_char) -> KenteBytes {
+    let args: Vec<String> = match kente_vm::json::parse(&text(command)) {
+        Some(kente_vm::Value::List(items)) => items.iter().map(|v| v.to_string()).collect(),
+        _ => Vec::new(),
+    };
+    DRIVE.set("err\nthe app isn't running".into());
+    frame(|app| {
+        let reply = match app.drive(&args) {
+            kente_host::Drive::Done(t) => format!("ok\n{t}"),
+            kente_host::Drive::Failed(e) => format!("err\n{e}"),
+            kente_host::Drive::Type(id, t) => format!("type\n{id}\n{t}"),
+            kente_host::Drive::Toggle(id) => format!("toggle\n{id}"),
+        };
+        DRIVE.set(reply);
+    })
+}
+
+#[cfg(feature = "dev")]
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_drive_reply() -> *mut c_char {
+    owned(Some(DRIVE.with_borrow(|d| d.clone())))
+}
+
+/// Free a string this library gave the host.
+///
+/// # Safety
+///
+/// `s` is null or a string from this library, not freed before.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn kente_free_string(s: *mut c_char) {
+    if !s.is_null() {
+        // SAFETY: `s` came from `CString::into_raw` in this library and the
+        // host gives it back once.
+        drop(unsafe { CString::from_raw(s) });
+    }
+}

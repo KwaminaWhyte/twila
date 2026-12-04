@@ -157,12 +157,13 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
 /// `kente dev --web app.kn`: a browser preview that reloads on save.
 pub fn dev(args: &[&str]) -> ExitCode {
     let android = args.contains(&"--android");
-    if !args.contains(&"--web") && !android {
+    let ios = args.contains(&"--ios");
+    if !args.contains(&"--web") && !android && !ios {
         return fail(
-            "`kente dev` needs a target: `kente dev --web app.kn` (browser) or `kente dev --android app.kn` (phone or emulator)",
+            "`kente dev` needs a target: `kente dev --web app.kn` (browser), `kente dev --android app.kn` (phone or emulator) or `kente dev --ios app.kn` (simulator)",
         );
     }
-    let (file, ms, ms_json) = match app_args_json("dev", args, &["--web", "--android"]) {
+    let (file, ms, ms_json) = match app_args_json("dev", args, &["--web", "--android", "--ios"]) {
         Ok(v) => v,
         Err(e) => return fail(&e),
     };
@@ -190,9 +191,19 @@ pub fn dev(args: &[&str]) -> ExitCode {
         if let Err(e) = android_dev(port, &rewrites) {
             return fail(&e);
         }
-        s.device = true;
+        s.device = Some("android");
         println!(
             "Running {} on the device: edits show on save, state kept.",
+            file.display()
+        );
+    }
+    if ios {
+        if let Err(e) = ios_dev(port) {
+            return fail(&e);
+        }
+        s.device = Some("ios");
+        println!(
+            "Running {} in the simulator: edits show on save, state kept.",
             file.display()
         );
     }
@@ -201,7 +212,11 @@ pub fn dev(args: &[&str]) -> ExitCode {
     let _ = std::fs::create_dir_all(".kente");
     let _ = std::fs::write(session_file(), port.to_string());
     println!("Previewing {} at http://localhost:{port}", file.display());
-    let driven = if android { "the phone" } else { "it too" };
+    let driven = if android || ios {
+        "the phone"
+    } else {
+        "it too"
+    };
     println!("Edits show on save, state kept. `kente drive` drives {driven}. Ctrl-C to stop.");
     s.serve(listener, true);
     let _ = std::fs::remove_file(session_file());
@@ -251,6 +266,48 @@ fn android_dev(port: u16, rewrites: &[(String, String)]) -> Result<(), String> {
         return Err(
             "the Kente dev host isn't installed on the device: build and install it from hosts/android (see its README)".into(),
         );
+    }
+    Ok(())
+}
+
+/// Start the dev host in the booted iOS simulator, pointed at this session
+/// (the simulator shares the Mac's network: no port forwarding).
+fn ios_dev(port: u16) -> Result<(), String> {
+    let simctl = |args: &[&str]| {
+        std::process::Command::new("xcrun")
+            .arg("simctl")
+            .args(args)
+            .env(
+                "SIMCTL_CHILD_KENTE_DEV_SERVER",
+                format!("http://127.0.0.1:{port}"),
+            )
+            .output()
+            .map_err(|_| "`xcrun` isn't there: install Xcode (`kente doctor` checks)".to_string())
+    };
+    let booted = simctl(&["list", "devices", "booted"])?;
+    if !String::from_utf8_lossy(&booted.stdout).contains("Booted") {
+        return Err(
+            "no iOS simulator is running: start one with `xcrun simctl boot \"iPhone 17\"` and `open -a Simulator`".into(),
+        );
+    }
+    let app = simctl(&["get_app_container", "booted", "dev.kente.devhost"])?;
+    if !app.status.success() {
+        return Err(
+            "the Kente dev host isn't installed in the simulator: run hosts/ios/devhost/build.sh"
+                .into(),
+        );
+    }
+    let out = simctl(&[
+        "launch",
+        "--terminate-running-process",
+        "booted",
+        "dev.kente.devhost",
+    ])?;
+    if !out.status.success() {
+        return Err(format!(
+            "the dev host didn't start: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
     }
     Ok(())
 }

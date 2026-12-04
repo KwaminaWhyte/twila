@@ -1,0 +1,26 @@
+[package]
+name = "kente-ios"
+description = "C ABI between the Kente runtime and the iOS host (Swift)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+kente-host = { path = "../../../crates/kente-host", default-features = false }
+kente-vm = { path = "../../../crates/kente-vm" }
+kente-runtime = { path = "../../../crates/kente-runtime" }
+kente-layout = { path = "../../../crates/kente-layout" }
+kente-std = { path = "../../../crates/kente-std" }
+kente-ui-proto = { path = "../../../crates/kente-ui-proto" }
+
+[features]
+# Dev builds compile Kente source on the device (the dev host).
+default = ["dev"]
+dev = ["kente-host/dev"]
+
+[lints]
+workspace = true

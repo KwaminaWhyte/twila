@@ -142,11 +142,11 @@
 
 ## Phase 5: iOS (weeks 20–24)
 
-- [ ] iOS host: `KenteViewController`, `UIKitRenderer`, C ABI
-- [ ] TextKit measurement; `UICollectionView` lists with synchronous cells
+- [x] iOS host: `KenteViewController`, `UIKitRenderer`, C ABI
+- [x] TextKit measurement; `UICollectionView` lists with synchronous cells
 - [ ] All view mappings from Phases 3–4
 - [ ] `.xcframework` build; generated Xcode project; signing checks in `kente doctor`
-- [ ] Dev mode on simulator and device with hot reload
+- [ ] Dev mode on simulator and device with hot reload (simulator done: `kente dev --ios`; device needs signing)
 - [ ] `kente build ios` → `.ipa`
 
 **Exit criteria**

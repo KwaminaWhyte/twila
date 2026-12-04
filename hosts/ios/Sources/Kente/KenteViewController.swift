@@ -1,0 +1,257 @@
+import UIKit
+
+/// Boots the Kente runtime and owns the root view (docs/03 §3). A release
+/// app runs the program built into its library; the dev host gives
+/// `source()`, which it gets from `kente dev`.
+open class KenteViewController: UIViewController {
+    /// Where the app's views go: the safe area, above the keyboard.
+    let root = UIView()
+    private(set) var renderer: UIKitRenderer!
+    private(set) var started = false
+    private var dark = false
+    private var palette = ""
+    private var keyboard: CGFloat = 0
+    private var size = CGSize.zero
+    private let errorView = UITextView()
+    private var timer: Timer?
+    private var link: CADisplayLink?
+    private var lastTick = CACurrentMediaTime()
+
+    /// The program, as Kente source (dev builds); nil runs the built-in one.
+    open func source() -> String? { nil }
+    /// Canned HTTP responses as JSON (dev builds).
+    open func mocks() -> String { "[]" }
+    /// API origins sent elsewhere, "from to" per line (dev builds).
+    open func rewrites() -> String { "" }
+    /// First frame applied; `ms` spent in the runtime and renderer.
+    open func onStarted(ms: Double) {}
+
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        KenteNative.setUp()
+        let files = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+        KenteNative.setFilesDir(files.path)
+        KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
+        dark = traitCollection.userInterfaceStyle == .dark
+        _ = KenteNative.setDark(dark)
+        Palette.apply(dark: dark, theme: "")
+        view.backgroundColor = Palette.bg
+        view.addSubview(root)
+        renderer = UIKitRenderer(host: root, controller: self)
+        renderer.send = { [weak self] call in self?.call(call()) }
+        errorView.isEditable = false
+        errorView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        errorView.textColor = UIColor(hex: "#FFD7D2")
+        errorView.backgroundColor = UIColor(hex: "#1D1D1B")
+        errorView.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
+        edge.edges = .left
+        view.addGestureRecognizer(edge)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(keyboardChanged(_:)),
+            name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.styleChanged() }
+    }
+
+    override open func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let safe = view.bounds.inset(by: view.safeAreaInsets)
+        let bottom = max(view.safeAreaInsets.bottom, keyboard)
+        root.frame = CGRect(x: safe.minX, y: safe.minY, width: safe.width, height: view.bounds.height - safe.minY - bottom)
+        if root.bounds.size != size {
+            size = root.bounds.size
+            sized()
+        }
+        renderer.layoutChrome()
+        if let s = errorView.superview {
+            let h = min(view.bounds.height / 2, 320)
+            errorView.frame = CGRect(x: 0, y: s.bounds.height - h, width: s.bounds.width, height: h)
+        }
+    }
+
+    private func sized() {
+        let w = Float(size.width), h = Float(size.height)
+        guard !started else {
+            call(KenteNative.resize(width: w, height: h))
+            return
+        }
+        started = true
+        let t = CACurrentMediaTime()
+        let src = source()
+        // Before start, so the first requests go to the dev server too.
+        let r = rewrites()
+        if !r.isEmpty { KenteNative.setRewrites(r) }
+        let ops = src.map { KenteNative.start($0, mocks: mocks(), width: w, height: h) }
+            ?? KenteNative.startEmbedded(width: w, height: h)
+        guard let ops else {
+            showError(KenteNative.error() ?? "the app didn't start")
+            return
+        }
+        // The theme is known now: colors first, then the views.
+        usePalette()
+        renderer.apply(ops)
+        afterCall()
+        onStarted(ms: (CACurrentMediaTime() - t) * 1000)
+    }
+
+    /// Swap in new code, keeping state.
+    public func reload(_ source: String) {
+        guard started else { return }
+        let ops = KenteNative.reload(source)
+        if let e = KenteNative.error() {
+            showError(e)
+            return
+        }
+        hideError()
+        call(ops)
+        // An edited theme: rebuild every view in its colors.
+        if usePalette() {
+            renderer.reset()
+            call(KenteNative.remount())
+        }
+    }
+
+    /// Take the theme's colors for this mode; true if they changed.
+    @discardableResult
+    private func usePalette() -> Bool {
+        let p = KenteNative.palette()
+        let changed = p != palette
+        palette = p
+        Palette.apply(dark: dark, theme: p)
+        view.backgroundColor = Palette.bg
+        return changed
+    }
+
+    private func styleChanged() {
+        let d = traitCollection.userInterfaceStyle == .dark
+        guard d != dark else { return }
+        dark = d
+        let ops = KenteNative.setDark(d)
+        usePalette()
+        if started {
+            renderer.reset()
+            call(ops)
+        }
+    }
+
+    override open var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
+
+    func call(_ ops: KenteNative.Ops?) {
+        renderer.apply(ops)
+        afterCall()
+    }
+
+    private func afterCall() {
+        KenteNative.logs()?.split(separator: "\n").forEach { print("Kente: \($0)") }
+        if let c = KenteNative.crashReports() { print("KenteCrash: \(c)") }
+        if let e = KenteNative.error() { showError(e) }
+        if KenteNative.busy() { ticking() }
+    }
+
+    // ----------------------------------------------------------------- time
+
+    private var isTicking = false
+
+    private func ticking() {
+        guard !isTicking else { return }
+        isTicking = true
+        lastTick = CACurrentMediaTime()
+        schedule(0)
+    }
+
+    /// The next tick: every frame while a request or background work is
+    /// out, at the end of a sleep otherwise.
+    private func schedule(_ wait: Double) {
+        timer?.invalidate()
+        timer = nil
+        if wait < 0.008 {
+            if link == nil {
+                let l = CADisplayLink(target: self, selector: #selector(frame))
+                l.add(to: .main, forMode: .common)
+                link = l
+            }
+        } else {
+            link?.invalidate()
+            link = nil
+            timer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in self?.frame() }
+        }
+    }
+
+    @objc private func frame() {
+        let now = CACurrentMediaTime()
+        let dt = max(0, now - lastTick)
+        lastTick = now
+        renderer.apply(KenteNative.tick(dt))
+        if let c = KenteNative.crashReports() { print("KenteCrash: \(c)") }
+        if let e = KenteNative.error() { showError(e) }
+        KenteNative.logs()?.split(separator: "\n").forEach { print("Kente: \($0)") }
+        let wait = KenteNative.wakeIn()
+        if wait < 0 {
+            link?.invalidate()
+            link = nil
+            isTicking = false
+        } else {
+            schedule(wait)
+        }
+    }
+
+    // ---------------------------------------------------------------- input
+
+    @objc private func edgeSwipe(_ g: UIScreenEdgePanGestureRecognizer) {
+        if g.state == .ended { renderer.goBack() }
+    }
+
+    @objc private func keyboardChanged(_ n: Notification) {
+        guard let end = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+        let local = view.convert(end, from: nil)
+        keyboard = max(0, view.bounds.maxY - local.minY)
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+    }
+
+    // ---------------------------------------------------------------- drive
+
+    /// One `kente drive` command (dev builds), on the main thread: the answer,
+    /// `ok\n<text>` or `err\n<text>`. Typing goes into the real field, as a
+    /// person's would.
+    public func drive(_ command: String) -> String {
+        guard started else { return "err\nthe app hasn't started yet" }
+        call(KenteNative.drive(command))
+        let reply = KenteNative.driveReply()
+        if reply.hasPrefix("toggle\n"), let id = Int(reply.dropFirst(7)) {
+            // Flip the real control, as a finger would.
+            if let c = renderer.view(of: id) as? KenteCheck {
+                c.flip()
+            } else {
+                call(KenteNative.changeBool(id, true))
+            }
+            call(KenteNative.drive("[\"describe\",\"\(id)\"]"))
+            return "ok\ntapped " + KenteNative.driveReply().replacingOccurrences(of: "ok\n", with: "") + "\n"
+        }
+        guard reply.hasPrefix("type\n") else { return reply }
+        let rest = reply.dropFirst(5)
+        let id = Int(rest.prefix { $0 != "\n" }) ?? -1
+        let text = String(rest.drop { $0 != "\n" }.dropFirst())
+        if let f = renderer.view(of: id) as? UITextField {
+            f.text = text
+            f.sendActions(for: .editingChanged)
+        } else {
+            call(KenteNative.changeText(id, text))
+        }
+        call(KenteNative.drive("[\"describe\",\"\(id)\"]"))
+        return "ok\ntyped into " + KenteNative.driveReply().replacingOccurrences(of: "ok\n", with: "") + "\n"
+    }
+
+    // --------------------------------------------------------------- errors
+
+    func showError(_ msg: String) {
+        errorView.text = msg
+        if errorView.superview == nil {
+            view.addSubview(errorView)
+            view.setNeedsLayout()
+        }
+    }
+
+    private func hideError() { errorView.removeFromSuperview() }
+}
