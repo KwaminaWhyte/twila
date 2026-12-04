@@ -296,6 +296,8 @@ component TodoRow(bind todo: Todo) {
 List($todos) { $todo in TodoRow($todo) }   // rows get bindings; items with an `id` are keyed automatically
 ```
 
+A binding names a place: a state, then fields and indexes. `$app.alerts` binds app state from any screen; `$app.cards[i].frozen` binds one field of one list item.
+
 `List(messages, anchor: .bottom) { m in Bubble(message: m) }` rests at the end, for chats and logs:
 
 - It opens at the last item. Items stay in their order (oldest first); only where the list rests changes.
@@ -316,7 +318,7 @@ theme {
 }
 ```
 
-Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults. A `space` or `radius` token works wherever a number does (`padding: .gutter`, `.gutter * 2`).
+A token may take a keyword's name, as in `color background = #F6F4F0`. Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults. A `space` or `radius` token works wherever a number does (`padding: .gutter`, `.gutter * 2`).
 
 Light or dark follows the device and switches while the app runs, keeping its state. Colors with these names also restyle the built-in controls: `primary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface`, `line`.
 
@@ -377,8 +379,8 @@ extern component Chart {                           // a SwiftUI or Compose view
 Chart(points: spending, onPick: { i in picked = i }, height: 200)
 ```
 
-- Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds.
-- `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in.
+- Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
+- `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
 - Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`.
 - Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder.
 
