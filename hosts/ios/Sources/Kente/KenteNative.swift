@@ -41,6 +41,19 @@ enum KenteNative {
     }
     static func reload(_ source: String) -> Ops? { ops(kente_reload(source)) }
     static func tap(_ node: Int) -> Ops? { ops(kente_tap(UInt32(node))) }
+    static func refresh(_ list: Int) -> Ops? { ops(kente_refresh(UInt32(list))) }
+    /// What swiping row `index` shows: (label, style) per button.
+    static func rowActions(_ list: Int, _ index: Int) -> [(String, String)] {
+        (string(kente_row_actions(UInt32(list), UInt32(index))) ?? "")
+            .split(separator: "\n")
+            .map { l in
+                let p = l.split(separator: "\t", maxSplits: 1).map(String.init)
+                return (p.first ?? "", p.count > 1 ? p[1] : "standard")
+            }
+    }
+    static func rowAction(_ list: Int, _ index: Int, _ k: Int) -> Ops? {
+        ops(kente_row_action(UInt32(list), UInt32(index), UInt32(k)))
+    }
     static func changeText(_ node: Int, _ text: String) -> Ops? { ops(kente_change_text(UInt32(node), text)) }
     static func changeBool(_ node: Int, _ on: Bool) -> Ops? { ops(kente_change_bool(UInt32(node), on)) }
     static func changeNumber(_ node: Int, _ v: Double) -> Ops? { ops(kente_change_number(UInt32(node), v)) }

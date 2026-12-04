@@ -236,9 +236,10 @@ impl Layout {
                         self.restyle(*child);
                     }
                     let sideways = pk == "Scroll"
-                        && self.nodes.get(parent).is_some_and(|p| {
-                            token(&p.props, "axis") == Some("horizontal")
-                        });
+                        && self
+                            .nodes
+                            .get(parent)
+                            .is_some_and(|p| token(&p.props, "axis") == Some("horizontal"));
                     if let Some(n) = self.nodes.get_mut(child)
                         && n.sideways != sideways
                     {
@@ -677,6 +678,9 @@ fn detached(parent_kind: &str, child_kind: &str) -> bool {
     child_kind == "Sheet" || parent_kind == "Menu"
 }
 
+/// The height of a `Screen`'s search field (`search:`), under its title.
+pub const SEARCH_BAR: f32 = 52.0;
+
 fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
     let mut s = Style {
         display: Display::Flex,
@@ -760,7 +764,13 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         // Native screens draw a toolbar with the title above the content.
         "Screen" => {
             let tall = props.contains_key("subtitle");
-            s.padding.top = length(if tall { 72.0 } else { 56.0 });
+            // `search:` puts a field under the title.
+            let search = if props.contains_key("search") {
+                SEARCH_BAR
+            } else {
+                0.0
+            };
+            s.padding.top = length(if tall { 72.0 } else { 56.0 } + search);
         }
         "Spinner" => s.padding = pad(16.0, 16.0),
         // Clear of the dialog's rounded corners and grabber; its parts apart.

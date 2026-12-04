@@ -901,7 +901,11 @@ fn a_list_refreshes_when_pulled() {
     h.refresh().unwrap();
     // Still loading: the host keeps its spinner.
     assert!(h.sees("Loaded 0 times"));
-    assert!(!h.take_applied().iter().any(|op| matches!(op, kente_ui_proto::Op::Set { name, .. } if name == "refreshing")));
+    assert!(
+        !h.take_applied()
+            .iter()
+            .any(|op| matches!(op, kente_ui_proto::Op::Set { name, .. } if name == "refreshing"))
+    );
     h.pass(1.0);
     assert!(h.sees("Loaded 1 times"), "{}", h.dump());
     let ops = h.take_applied();
@@ -919,7 +923,10 @@ fn rows_swipe_to_their_actions() {
     assert_eq!(i, 1);
     assert_eq!(
         h.rt.row_actions(list, i).unwrap(),
-        vec![("Star".into(), "standard".into()), ("Delete".into(), "destructive".into())]
+        vec![
+            ("Star".into(), "standard".into()),
+            ("Delete".into(), "destructive".into())
+        ]
     );
     h.swipe("Kofi", "Star").unwrap();
     assert!(h.sees("★ Kofi"), "{}", h.dump());
@@ -927,7 +934,10 @@ fn rows_swipe_to_their_actions() {
     assert!(!h.sees("Kofi"), "{}", h.dump());
     assert!(h.sees("Ama") && h.sees("Esi"));
     let e = h.swipe("Ama", "Archive").unwrap_err();
-    assert!(e.contains(r#"shows "Star", "Delete", not "Archive""#), "{e}");
+    assert!(
+        e.contains(r#"shows "Star", "Delete", not "Archive""#),
+        "{e}"
+    );
 }
 
 #[test]

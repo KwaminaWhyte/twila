@@ -410,6 +410,34 @@ pub extern "C" fn kente_reload(source: *const c_char) -> KenteBytes {
     }
 }
 
+/// A list pulled down: its `refresh` runs; `refreshing: false` comes
+/// when it's done.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_refresh(list: u32) -> KenteBytes {
+    frame(|app| app.event(|rt| rt.pull_refresh(list)))
+}
+
+/// What swiping row `index` of `list` shows: "label\tstyle" per line.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_row_actions(list: u32, index: u32) -> *mut c_char {
+    let r = APP.with_borrow_mut(|app| {
+        app.as_mut()
+            .and_then(|a| a.rt.row_actions(list, index as usize).ok())
+    });
+    owned(r.map(|a| {
+        a.iter()
+            .map(|(l, s)| format!("{}\t{s}", l.replace(['\t', '\n'], " ")))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }))
+}
+
+/// Swiped row `index` of `list`: its button `k` was tapped.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_row_action(list: u32, index: u32, k: u32) -> KenteBytes {
+    frame(|app| app.event(|rt| rt.row_action(list, index as usize, k as usize)))
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_tap(node: u32) -> KenteBytes {
     frame(|app| app.event(|rt| rt.tap(node)))

@@ -36,6 +36,11 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
         config.showsSeparators = false
         config.backgroundColor = .clear
         super.init(frame: .zero, collectionViewLayout: UICollectionViewCompositionalLayout.list(using: config))
+        // Swiping a row shows its `swipeActions` (and Delete).
+        config.trailingSwipeActionsConfigurationProvider = { [weak self] path in
+            self?.swipeActions(path.item)
+        }
+        collectionViewLayout = UICollectionViewCompositionalLayout.list(using: config)
         backgroundColor = .clear
         dataSource = self
         keyboardDismissMode = .interactive
@@ -43,6 +48,47 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    /// `swipeToDelete` or `swipeActions`: rows swipe.
+    var swipeable = false
+
+    /// `refresh:`: pulling down runs it; the spinner stops when it's done.
+    var refreshable = false {
+        didSet {
+            guard refreshable != oldValue else { return }
+            if refreshable {
+                let r = UIRefreshControl()
+                let list = self.list
+                r.addAction(UIAction { [weak self] _ in
+                    self?.renderer.send { KenteNative.refresh(list) }
+                }, for: .valueChanged)
+                refreshControl = r
+            } else {
+                refreshControl = nil
+            }
+        }
+    }
+
+    func refreshed() { refreshControl?.endRefreshing() }
+
+    private func swipeActions(_ index: Int) -> UISwipeActionsConfiguration? {
+        guard swipeable else { return nil }
+        let list = self.list
+        let actions = KenteNative.rowActions(list, index).enumerated().map { k, a in
+            let action = UIContextualAction(style: a.1 == "destructive" ? .destructive : .normal, title: a.0) {
+                [weak self] _, _, done in
+                self?.renderer.send { KenteNative.rowAction(list, index, k) }
+                done(true)
+            }
+            if a.1 == "primary" { action.backgroundColor = Palette.primary }
+            return action
+        }
+        guard !actions.isEmpty else { return nil }
+        // Buttons read left to right as written; UIKit lists them from the edge.
+        let c = UISwipeActionsConfiguration(actions: actions.reversed())
+        c.performsFirstActionWithFullSwipe = false
+        return c
+    }
 
     private var atEnd: Bool {
         contentOffset.y + bounds.height >= contentSize.height - 8

@@ -32,6 +32,8 @@ final class UIKitRenderer {
         weak var controller: UIViewController?
         /// A native view's arguments (`+Stars`, ADR-017).
         var native: KenteProps?
+        /// `Picker(style: .segmented)`.
+        var segments: UISegmentedControl?
 
         init(_ id: Int, _ kind: String, _ view: UIView, _ slot: UIView?) {
             self.id = id
@@ -162,10 +164,20 @@ final class UIKitRenderer {
         }
     }
 
-    /// A scroll view's content as tall as its children reach.
+    /// A scroll view's content as tall as its children reach (as wide, for
+    /// `Scroll(.horizontal)`).
     private func fitScroll(_ n: Node) {
         guard let scroll = n.scroll, let content = n.slot as? KenteBox else { return }
         scroll.frame = n.view.bounds
+        if (n.props["axis"] as? Tok)?.name == "horizontal" {
+            let w = max(content.subviews.reduce(0) { max($0, $1.frame.maxX) }, scroll.bounds.width)
+            content.frame = CGRect(x: 0, y: 0, width: w, height: scroll.bounds.height)
+            scroll.contentSize = content.frame.size
+            scroll.alwaysBounceVertical = false
+            scroll.showsHorizontalScrollIndicator = false
+            scroll.isPagingEnabled = n.props["paging"] as? Bool == true
+            return
+        }
         let h = max(content.contentHeight, scroll.bounds.height)
         content.frame = CGRect(x: 0, y: 0, width: scroll.bounds.width, height: h)
         scroll.contentSize = content.frame.size
@@ -487,6 +499,18 @@ final class UIKitRenderer {
                     n.updating = false
                 }
             case "secure": f.isSecureTextEntry = value as? Bool == true
+            case "keyboard":
+                switch (value as? Tok)?.name {
+                case "number": f.keyboardType = .numberPad
+                case "decimal": f.keyboardType = .decimalPad
+                case "phone": f.keyboardType = .phonePad
+                case "email":
+                    f.keyboardType = .emailAddress
+                    f.autocapitalizationType = .none
+                    f.autocorrectionType = .no
+                default: f.keyboardType = .default
+                }
+                f.reloadInputViews()
             default: break
             }
         case "TextArea":
@@ -519,6 +543,9 @@ final class UIKitRenderer {
             switch name {
             case "count", "head": if !changedLists.contains(n.id) { changedLists.append(n.id) }
             case "anchor": (v as! KenteList).bottom = (value as? Tok)?.name == "bottom"
+            case "refreshable": (v as! KenteList).refreshable = value as? Bool == true
+            case "refreshing": if value as? Bool == false { (v as! KenteList).refreshed() }
+            case "swipeable": (v as! KenteList).swipeable = value as? Bool == true
             default: break
             }
         case "Spinner":
@@ -529,6 +556,13 @@ final class UIKitRenderer {
         case "Picker":
             let options = (n.props["options"] as? String)?.components(separatedBy: "\n") ?? []
             let i = Int((n.props["selected"] as? Double) ?? -1)
+            if (n.props["style"] as? Tok)?.name == "segmented" {
+                segmented(n, options, i)
+                return
+            }
+            n.segments?.removeFromSuperview()
+            n.segments = nil
+            (v as! LabelButton).label.isHidden = false
             let choice = i >= 0 && i < options.count ? options[i] : "Choose"
             (v as! LabelButton).label.text = "\(n.props["label"] as? String ?? ""): \(choice) ▾"
         case "DatePicker":
@@ -552,6 +586,20 @@ final class UIKitRenderer {
                 n.subtitle?.text = value as? String ?? ""
                 n.subtitle?.isHidden = value == nil
                 (n.view as? ScreenView)?.setNeedsLayout()
+            case "search":
+                let screen = n.view as! ScreenView
+                if value == nil {
+                    screen.search?.removeFromSuperview()
+                    screen.search = nil
+                } else {
+                    let bar = screen.search ?? searchBar(n)
+                    if bar.text != value as? String {
+                        n.updating = true
+                        bar.text = value as? String
+                        n.updating = false
+                    }
+                }
+                screen.setNeedsLayout()
             default: break
             }
         case "Banner":
@@ -647,6 +695,52 @@ final class UIKitRenderer {
     }
 
     /// A picker's choices in a native action sheet; the runtime gets the index.
+    /// `Picker(style: .segmented)`: the choices side by side.
+    private func segmented(_ n: Node, _ options: [String], _ selected: Int) {
+        let b = n.view as! LabelButton
+        let seg: UISegmentedControl
+        if let s = n.segments, s.numberOfSegments == options.count,
+           (0..<options.count).allSatisfy({ s.titleForSegment(at: $0) == options[$0] }) {
+            seg = s
+        } else {
+            n.segments?.removeFromSuperview()
+            seg = UISegmentedControl(items: options)
+            seg.frame = b.bounds
+            seg.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            seg.selectedSegmentTintColor = Palette.surface
+            let id = n.id
+            seg.addAction(UIAction { [weak self, weak n, weak seg] _ in
+                guard let n, let seg, !n.updating else { return }
+                self?.send { KenteNative.changeNumber(id, Double(seg.selectedSegmentIndex)) }
+            }, for: .valueChanged)
+            b.addSubview(seg)
+            n.segments = seg
+        }
+        b.label.isHidden = true
+        b.backgroundColor = .clear
+        b.layer.borderWidth = 0
+        n.updating = true
+        seg.selectedSegmentIndex = selected >= 0 && selected < options.count ? selected : UISegmentedControl.noSegment
+        n.updating = false
+    }
+
+    /// `Screen(search: $q)`: a search field under the title.
+    private func searchBar(_ n: Node) -> UISearchBar {
+        let bar = UISearchBar()
+        bar.searchBarStyle = .minimal
+        bar.placeholder = "Search"
+        let id = n.id
+        let delegate = SearchDelegate { [weak self, weak n] text in
+            guard let n, !n.updating else { return }
+            self?.send { KenteNative.changeText(id, text) }
+        }
+        bar.delegate = delegate
+        (n.view as! ScreenView).search = bar
+        (n.view as! ScreenView).searchDelegate = delegate
+        n.view.addSubview(bar)
+        return bar
+    }
+
     private func pick(_ n: Node) {
         let options = (n.props["options"] as? String)?.components(separatedBy: "\n") ?? []
         let a = UIAlertController(title: n.props["label"] as? String, message: nil, preferredStyle: .actionSheet)
@@ -855,6 +949,9 @@ final class UIKitRenderer {
 /// A native screen: the toolbar (title, subtitle, back) over scrolling content.
 final class ScreenView: UIView {
     var parts: (UILabel, UILabel, UIButton)?
+    /// `search:`; the layout leaves room for it under the title.
+    var search: UISearchBar?
+    var searchDelegate: SearchDelegate?
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -867,7 +964,19 @@ final class ScreenView: UIView {
         bringSubviewToFront(title)
         bringSubviewToFront(sub)
         bringSubviewToFront(back)
+        if let s = search {
+            s.frame = CGRect(x: 8, y: sub.isHidden ? 50 : 66, width: bounds.width - 16, height: 48)
+            bringSubviewToFront(s)
+        }
     }
+}
+
+/// Sends what's typed in a screen's search field.
+final class SearchDelegate: NSObject, UISearchBarDelegate {
+    let changed: (String) -> Void
+    init(_ changed: @escaping (String) -> Void) { self.changed = changed }
+    func searchBar(_ bar: UISearchBar, textDidChange text: String) { changed(text) }
+    func searchBarSearchButtonClicked(_ bar: UISearchBar) { bar.resignFirstResponder() }
 }
 
 /// A tappable field showing one line of text (a picker, a menu), inset as

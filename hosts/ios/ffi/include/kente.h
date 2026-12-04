@@ -28,6 +28,11 @@ void kente_set_fetch(KenteFetchFn f);
 typedef char *(*KenteNativeFn)(uint64_t id, const char *module, const char *name,
                                const char *args);
 void kente_set_native(KenteNativeFn f);
+/// A list pulled down: runs its refresh; "refreshing" false comes when done.
+KenteBytes kente_refresh(uint32_t list);
+/// What swiping a row shows: "label\tstyle" per line (free it), or NULL.
+char *kente_row_actions(uint32_t list, uint32_t index);
+KenteBytes kente_row_action(uint32_t list, uint32_t index, uint32_t k);
 /// The answer to call `id`. Post it to the main queue; never call it from
 /// inside the KenteNativeFn.
 KenteBytes kente_native_reply(uint64_t id, const char *reply);

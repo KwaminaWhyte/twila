@@ -237,7 +237,11 @@ fn a_sideways_scroll_is_as_tall_as_its_content() {
     let s = l.frame(2).unwrap();
     assert_eq!((s.width, s.height), (300.0, 120.0), "{s:?}");
     let last = l.frame(12).unwrap();
-    assert_eq!((last.x, last.width), (500.0, 250.0), "cards keep their width: {last:?}");
+    assert_eq!(
+        (last.x, last.width),
+        (500.0, 250.0),
+        "cards keep their width: {last:?}"
+    );
     assert_eq!(l.frame(3).unwrap().y, 120.0, "what follows goes below");
 }
 
