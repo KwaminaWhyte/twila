@@ -81,6 +81,14 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
         }
     }
 
+    /// `KENTE_BENCH` scroll runs: called after each layout pass, which is
+    /// what the next frame shows.
+    var afterLayout: (() -> Void)?
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        afterLayout?()
+    }
+
     func collectionView(_: UICollectionView, numberOfItemsInSection _: Int) -> Int { count }
 
     /// Time spent filling rows, for `KENTE_BENCH` launch reports.
@@ -104,5 +112,153 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
             cell.height = v.frame.height
         }
         return cell
+    }
+}
+
+/// Scrolling measurements for the chat benchmark (docs/06 §2), with
+/// `KENTE_BENCH=fling` or `KENTE_BENCH=scroll`. Every frame it checks for
+/// frames that came late, and after each of the list's layout passes for
+/// blank rows (any part of the list's window not covered by a filled
+/// cell).
+///
+/// - `fling`: a robot flings toward the top 8 times a second, 3 runs from
+///   the newest message to the first. Between flings the list slows as
+///   UIKit's own fling does (`DecelerationRate.normal`); only the finger is
+///   missing.
+/// - `scroll`: a person flings to the first message; timed from the first
+///   touch.
+final class ScrollBench: NSObject {
+    private let list: KenteList
+    private let robot: Bool
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval = 0
+    private var started: CFTimeInterval = 0
+    private var velocity: CGFloat = 0
+    private var lastFling: CFTimeInterval = 0
+    private var flings = 0
+    private var frames = 0
+    private var late = 0
+    private var blank = 0
+    private var run = 0
+    private var busy: CFTimeInterval = 0
+    private var worst: CFTimeInterval = 0
+    /// A layout pass this frame left part of the window without rows.
+    private var gap = false
+    /// A run starts only from the newest message (`scroll`).
+    private var armed = true
+    private static var running: ScrollBench?
+
+    private init(list: KenteList, robot: Bool) {
+        self.list = list
+        self.robot = robot
+    }
+
+    static func start(_ mode: String, list: KenteList) {
+        let b = ScrollBench(list: list, robot: mode == "fling")
+        running = b
+        list.afterLayout = { [weak b] in
+            guard let b, b.link != nil, !b.covered() else { return }
+            b.gap = true
+        }
+        if b.robot {
+            b.begin()
+        } else {
+            print("Kente: scroll bench: fling to the first message")
+            list.panGestureRecognizer.addTarget(b, action: #selector(touched))
+        }
+    }
+
+    @objc private func touched() {
+        if link == nil, armed { begin() }
+    }
+
+    private func begin() {
+        armed = false
+        gap = false
+        frames = 0; late = 0; blank = 0; flings = 0; busy = 0; worst = 0
+        velocity = 0
+        started = CACurrentMediaTime()
+        last = 0
+        let l = CADisplayLink(target: self, selector: #selector(frame(_:)))
+        l.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+
+    private var top: CGFloat { -list.adjustedContentInset.top }
+
+    @objc private func frame(_ l: CADisplayLink) {
+        let t0 = CACurrentMediaTime()
+        if last > 0 {
+            frames += 1
+            let gap = l.timestamp - last
+            if gap > (l.targetTimestamp - l.timestamp) * 1.5 { late += 1 }
+        }
+        let dt = last > 0 ? l.timestamp - last : 0
+        last = l.timestamp
+        if robot {
+            if l.timestamp - lastFling >= 0.125 {
+                velocity = -8000
+                lastFling = l.timestamp
+                flings += 1
+            }
+            var y = list.contentOffset.y + velocity * dt
+            velocity *= pow(UIScrollView.DecelerationRate.normal.rawValue, dt * 1000)
+            y = max(y, top)
+            list.contentOffset.y = y
+            list.layoutIfNeeded()
+        }
+        // What the last layout pass left for the frame now showing.
+        if gap { blank += 1 }
+        gap = false
+        let took = CACurrentMediaTime() - t0
+        busy += took
+        worst = max(worst, took)
+        if list.contentOffset.y <= top + 1 { finish() }
+    }
+
+    /// Every point of the list's window that has rows shows a filled cell.
+    private func covered() -> Bool {
+        let y0 = max(list.contentOffset.y, 0)
+        let y1 = min(list.contentOffset.y + list.bounds.height, list.contentSize.height)
+        var spans: [(CGFloat, CGFloat)] = []
+        for case let c as KenteList.Cell in list.visibleCells {
+            guard c.kente >= 0, !c.contentView.subviews.isEmpty, !c.isHidden else { continue }
+            spans.append((c.frame.minY, c.frame.maxY))
+        }
+        spans.sort { $0.0 < $1.0 }
+        var at = y0
+        for (a, b) in spans where b > at {
+            if a > at + 0.5 { return false }
+            at = b
+            if at >= y1 { return true }
+        }
+        return at >= y1 - 0.5
+    }
+
+    private func finish() {
+        link?.invalidate()
+        link = nil
+        run += 1
+        let secs = CACurrentMediaTime() - started
+        let how = robot ? String(format: "after %d flings", flings) : "after the first touch"
+        print(String(
+            format: "Kente: %@ run %d: first message in %.2f s %@; %d frames, %d late (%.2f %%), %d with blank rows; bench work per frame %.2f ms avg, %.2f ms max",
+            robot ? "fling" : "scroll", run, secs, how, frames, late,
+            frames > 0 ? Double(late) / Double(frames) * 100 : 0, blank,
+            frames > 0 ? busy / Double(frames) * 1000 : 0, worst * 1000))
+        guard run < 3 else { return }
+        // Back to the newest message for the next run.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
+            list.scrollToItem(at: IndexPath(item: list.count - 1, section: 0), at: .bottom, animated: false)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
+                if robot {
+                    begin()
+                } else {
+                    armed = true
+                    print("Kente: scroll bench: again, fling to the first message")
+                }
+            }
+        }
     }
 }

@@ -104,7 +104,15 @@ open class KenteViewController: UIViewController {
         afterCall()
         onStarted(ms: (CACurrentMediaTime() - t) * 1000)
         reportContent()
-        if ProcessInfo.processInfo.environment["KENTE_BENCH"] == "1" { benchmark() }
+        let bench = ProcessInfo.processInfo.environment["KENTE_BENCH"]
+        if bench == "1" { benchmark() }
+        if bench == "fling" || bench == "scroll" {
+            // After launch has settled, on the first list.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                guard let self, let list = Self.lists(in: self.root).first else { return }
+                ScrollBench.start(bench!, list: list)
+            }
+        }
     }
 
     // ---------------------------------------------------------- measuring

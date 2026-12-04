@@ -67,4 +67,3 @@ Xcode is installed and that a valid Apple Development certificate is in the keyc
 ## Not yet
 
 - App icons and App Store export (TestFlight)
-- Scrolling measurements for the chat benchmark (see `bench/results/2026-12-04-iphone-17.md`)
