@@ -17,8 +17,12 @@ fn std_has_only_the_expected_name_error() {
 #[test]
 fn examples_type_check() {
     for entry in std::fs::read_dir(examples()).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_none_or(|e| e != "kn") {
+        let mut path = entry.unwrap().path();
+        // An app in its own folder: `bank/bank.kn`.
+        if path.is_dir() {
+            path = path.join(path.file_name().unwrap()).with_extension("kn");
+        }
+        if !path.is_file() || path.extension().is_none_or(|e| e != "kn") {
             continue;
         }
         let c = check_files(std::slice::from_ref(&path));
@@ -106,6 +110,12 @@ fn valid_programs_have_no_errors() {
         // In a view, an `if` that's an argument or a `let` gives a value;
         // one on its own line builds views.
         "screen Home {\n  state lit = false\n  view {\n    let label = if lit { \"on\" } else { \"off\" }\n    Column(background: if lit { .accent } else { .background }) {\n      Text(if lit { \"yes\" } else { \"no\" })\n      Text(label)\n      if lit {\n        Text(\"shown\")\n      }\n    }\n  }\n}\n",
+        // A binding to app state, through a field and an index.
+        "type Card {\n  frozen: Bool = false\n}\napp Bank {\n  state cards = [Card()]\n  state alerts = true\n  start Home()\n}\nscreen Home {\n  view {\n    Toggle(\"Alerts\", on: $app.alerts)\n    Toggle(\"Freeze\", on: $app.cards[0].frozen)\n  }\n}\n",
+        // Theme tokens may be named like keywords; they're used as `.name`.
+        "theme {\n  color background = #F6F5F1 / #0E1420\n}\nscreen Home {\n  view {\n    Column(background: .background) {\n      Text(\"hi\")\n    }\n  }\n}\n",
+        // A case takes its enum from the other side of `==`, in a closure too.
+        "enum K {\n  a\n  b\n}\ntype T {\n  k: K\n}\nfn f(ts: List<T>, all: Bool) -> List<T> {\n  ts.filter { .b != it.k && (all || it.k == .a) }\n}\n",
     ];
     for p in programs {
         let errs = errors_in(p);

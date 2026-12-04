@@ -513,7 +513,15 @@ fn theme_decl(p: &mut Parser) -> SyntaxKind {
             return;
         }
         p.bump(); // color / text / radius / space
-        name(p, "the token kind");
+        // Tokens are used as `.name`, where keywords are fine: `background`
+        // is one of the colors that restyle the built-in controls.
+        if p.current().is_keyword() {
+            let n = p.start();
+            p.bump();
+            n.complete(p, NAME);
+        } else {
+            name(p, "the token kind");
+        }
         p.expect(EQ, "expected `=` and a value for this theme token");
         while matches!(p.current(), COLOR | SLASH | INT | FLOAT | IDENT) {
             p.bump();
@@ -1386,11 +1394,33 @@ fn primary(p: &mut Parser) -> Option<CompletedMarker> {
         }
         DOLLAR => {
             p.bump();
-            if p.at(IDENT) {
-                name_ref(p);
-                while p.at(DOT) && is_name_like(p.nth(1)) {
+            if matches!(p.current(), IDENT | APP_KW | SELF_KW) {
+                // A place: `$draft`, `$todo.done`, `$app.cards[i].frozen`.
+                let mut lhs = {
+                    let n = p.start();
                     p.bump();
-                    name_ref(p);
+                    n.complete(p, NAME_REF)
+                };
+                loop {
+                    lhs = match p.current() {
+                        DOT if is_name_like(p.nth(1)) => {
+                            let f = lhs.precede(p);
+                            p.bump();
+                            name_ref(p);
+                            f.complete(p, FIELD_EXPR)
+                        }
+                        L_BRACK => {
+                            let ix = lhs.precede(p);
+                            let open = p.current_span();
+                            p.bump();
+                            let saved = std::mem::replace(&mut p.in_arms, false);
+                            expr(p);
+                            p.in_arms = saved;
+                            close(p, R_BRACK, open);
+                            ix.complete(p, INDEX_EXPR)
+                        }
+                        _ => break,
+                    };
                 }
             } else {
                 p.expected("expected a name after `$`, like `$draft`");

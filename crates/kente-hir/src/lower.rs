@@ -1796,27 +1796,11 @@ impl<'a> Lowerer<'a> {
                 Some(n) => Expr::ImplicitMember(n),
                 None => Expr::Missing,
             },
-            BINDING => {
-                let mut parts = node.children().filter(|c| c.kind() == NAME_REF);
-                let Some(first) = parts.next() else {
-                    return self.alloc_expr(Expr::Missing, span);
-                };
-                let mut place = self.lower_name_ref(&first, Role::Value);
-                for p in parts {
-                    if let Some(name) = to_name(&p) {
-                        let s = Span::new(span.start, name.span.end);
-                        place = self.alloc_expr(
-                            Expr::Field {
-                                base: place,
-                                name,
-                                optional: false,
-                            },
-                            s,
-                        );
-                    }
-                }
-                Expr::Binding(place)
-            }
+            // `$` and a place: a name, `app`, then `.field` and `[index]`.
+            BINDING => match first_expr(node) {
+                Some(place) => Expr::Binding(self.lower_expr(&place)),
+                None => Expr::Missing,
+            },
             PAREN_EXPR => return self.lower_opt(first_expr(node), span),
             POINT_LIT => {
                 let mut xs = node.children().filter(|c| is_expr_node(c.kind()));

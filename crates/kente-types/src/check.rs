@@ -2125,6 +2125,22 @@ impl<'p> Checker<'p> {
     /// takes the other side's type: `220 + time * 6` is a Float.
     fn operands(&mut self, lhs: ExprId, rhs: ExprId) -> (Ty, Ty) {
         let lit = |this: &Self, e: ExprId| is_number_literal(this.m(this.ctx.file), e);
+        // `.calm` takes its enum from the other side: `mode == .calm`.
+        let case = |this: &Self, e: ExprId| {
+            matches!(this.m(this.ctx.file).expr(e), Expr::ImplicitMember(_))
+        };
+        if case(self, lhs) && !case(self, rhs) {
+            let r = self.infer(rhs);
+            let r = self.deref(&r);
+            let l = self.expr(lhs, Some(&r));
+            return (l, r);
+        }
+        if case(self, rhs) && !case(self, lhs) {
+            let l = self.infer(lhs);
+            let l = self.deref(&l);
+            let r = self.expr(rhs, Some(&l));
+            return (l, self.deref(&r));
+        }
         if lit(self, lhs) && !lit(self, rhs) {
             let r = self.infer(rhs);
             let r = self.deref(&r);
