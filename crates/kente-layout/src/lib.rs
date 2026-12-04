@@ -101,6 +101,8 @@ struct Node {
     t: taffy::NodeId,
     /// A tab of `Tabs`.
     tab: bool,
+    /// Directly in a `Screen`: keeps its size; the screen scrolls instead.
+    in_screen: bool,
     /// In a sideways `Scroll`: keeps its width instead of shrinking.
     sideways: bool,
     /// Text the host draws inside the node itself (a Banner's message):
@@ -198,6 +200,7 @@ impl Layout {
                         props,
                         t,
                         tab: false,
+                        in_screen: false,
                         sideways: false,
                         label,
                         sent: None,
@@ -244,6 +247,13 @@ impl Layout {
                         && n.sideways != sideways
                     {
                         n.sideways = sideways;
+                        self.restyle(*child);
+                    }
+                    let in_screen = pk == "Screen";
+                    if let Some(n) = self.nodes.get_mut(child)
+                        && n.in_screen != in_screen
+                    {
+                        n.in_screen = in_screen;
                         self.restyle(*child);
                     }
                 }
@@ -312,9 +322,15 @@ impl Layout {
             st.flex_shrink = 0.0;
             st.min_size.width = auto();
         }
+        if n.in_screen {
+            st.flex_shrink = 0.0;
+        }
         if self.root == Some(id) {
-            // The root view fills the screen.
+            // The root view fills the screen, and no more: a screen in it
+            // scrolls its content instead of making the app taller.
             st.flex_grow = 1.0;
+            st.flex_basis = length(0.0);
+            st.min_size.height = length(0.0);
         }
         let _ = self.taffy.set_style(n.t, st);
         let c = content(&n.kind, &n.props);
@@ -787,6 +803,13 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         || (kind == "List" && props.contains_key("count"))
     {
         s.flex_grow = 1.0;
+    }
+    // Exactly that space, however long the content: a screen scrolls its
+    // content rather than growing past the tab bar or the bottom of the
+    // phone (a `Screen` inside a component, like `Tabs { HomeTab() }`).
+    if kind == "Screen" || props.contains_key("depth") {
+        s.flex_basis = length(0.0);
+        s.min_size.height = length(0.0);
     }
     if let Some(g) = num(props, "gap") {
         s.gap = Size {

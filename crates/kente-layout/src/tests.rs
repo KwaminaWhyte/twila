@@ -364,6 +364,60 @@ fn grids_tabs_sheets_and_alerts() {
     }
 }
 
+/// A screen taller than its content fills exactly the space it's given,
+/// directly in a tab or inside a component (`Tabs { HomeTab() }`): its
+/// content scrolls inside it instead of running over the tab bar.
+#[test]
+fn a_long_screen_in_a_tab_stays_above_the_bar() {
+    let mut l = Layout::new(300.0, 600.0);
+    l.apply(&[
+        create(1, "Tabs"),
+        create(2, "Screen"),
+        create(3, "Column"),
+        set(3, "height", Prop::Num(2000.0)),
+        insert(2, 0, 3),
+        create(4, "HomeTab"),
+        create(5, "Screen"),
+        create(6, "Column"),
+        set(6, "height", Prop::Num(2000.0)),
+        insert(5, 0, 6),
+        insert(4, 0, 5),
+        insert(1, 0, 2),
+        insert(1, 1, 4),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    for id in [2, 5] {
+        let t = l.frame(id).unwrap();
+        assert_eq!(
+            (t.y, t.height),
+            (0.0, 600.0 - TAB_BAR),
+            "screen {id}: {t:?}"
+        );
+    }
+    // The content keeps its height, for the screen to scroll.
+    assert_eq!(l.frame(6).unwrap().height, 2000.0);
+
+    // A pushed screen inside a component (`depth`) fills the app too.
+    let mut l = Layout::new(300.0, 600.0);
+    l.apply(&[
+        create(1, "App"),
+        create(2, "Activity"),
+        set(2, "depth", Prop::Num(1.0)),
+        create(3, "Screen"),
+        create(4, "Column"),
+        set(4, "height", Prop::Num(2000.0)),
+        insert(3, 0, 4),
+        insert(2, 0, 3),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    for id in [2, 3] {
+        assert_eq!(l.frame(id).unwrap().height, 600.0, "node {id}");
+    }
+}
+
 #[test]
 fn a_new_root_frees_the_old_tree_and_its_sheets() {
     let mut l = Layout::new(300.0, 600.0);

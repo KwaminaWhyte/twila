@@ -155,6 +155,9 @@ final class UIKitRenderer {
         } else if n.kind == "Cell" {
             n.view.frame = CGRect(x: 0, y: 0, width: f.width, height: f.height)
         }
+        // The bar sits at the bottom of the frame it was just given (it was
+        // built before the first frame, at zero size).
+        if n.kind == "Tabs" { layoutTabs(n) }
         if n.scroll != nil { scrolls.insert(n.id) }
         // A child moved: its scrolling ancestor's content may be taller.
         var p = nodes[n.parent]
