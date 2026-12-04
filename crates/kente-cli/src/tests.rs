@@ -100,7 +100,16 @@ impl Fake {
     }
 
     fn cargo_ndk(self) -> Fake {
-        self.cmd("cargo-ndk --version", true, "cargo-ndk 4.1.2\n", "")
+        self.cmd("cargo ndk --version", true, "cargo-ndk 4.1.2\n", "")
+    }
+
+    fn signing(self, identities: &str) -> Fake {
+        self.cmd(
+            "security find-identity -v -p codesigning",
+            true,
+            identities,
+            "",
+        )
     }
 
     fn xcode(self) -> Fake {
@@ -208,8 +217,30 @@ fn mac_with_everything() {
         .ndk("27.0.12077973")
         .ndk("27.1.12297006")
         .cargo_ndk()
-        .xcode();
+        .xcode()
+        .signing(
+            "  1) 0A1B2C3D4E5F60718293A4B5C6D7E8F901234567 \"Apple Development: Ama Mensah (AB12CD34EF)\"\n     1 valid identities found\n",
+        );
     check_machine("mac_with_everything", &m);
+}
+
+#[test]
+fn mac_with_revoked_signing_certificate() {
+    let m = Fake::new(Os::Mac)
+        .rust(ALL_TARGETS)
+        .jdk(
+            "/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home",
+            "17.0.21.1",
+        )
+        .env("ANDROID_HOME", SDK)
+        .sdk()
+        .ndk("27.1.12297006")
+        .cargo_ndk()
+        .xcode()
+        .signing(
+            "  1) 0A1B2C3D4E5F60718293A4B5C6D7E8F901234567 \"Apple Development: Ama Mensah (AB12CD34EF)\" (CSSMERR_TP_CERT_REVOKED)\n     1 valid identities found\n",
+        );
+    check_machine("mac_with_revoked_signing_certificate", &m);
 }
 
 #[test]

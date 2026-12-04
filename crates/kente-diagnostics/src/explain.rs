@@ -1077,6 +1077,23 @@ How to fix:
     sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
     sudo xcodebuild -license accept",
     },
+    Entry {
+        code: "E0708",
+        title: "no certificate to sign iPhone builds",
+        body: "\
+An iPhone only runs apps signed by a developer it trusts. `kente build ios`
+and `kente dev --ios` on a phone sign with an Apple Development certificate
+from your keychain. The simulator needs none (`--simulator`).
+
+How to fix:
+
+1. Open Xcode > Settings > Accounts and add your Apple ID (a free account works
+   for your own phone).
+2. Select your team, then Manage Certificates > + > Apple Development.
+3. Build with that team's ID, shown next to it:
+
+    kente build ios app.kn --team ABCDE12345",
+    },
 ];
 
 pub fn lookup(code: &str) -> Option<&'static Entry> {

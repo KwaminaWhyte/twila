@@ -29,5 +29,6 @@ Android
 
 iOS
   - Xcode: skipped, iOS builds need a Mac
+  - Signing: skipped, iOS builds need a Mac
 
 ✗ 3 problems. Run the commands under each ✗, then `kente doctor` again.

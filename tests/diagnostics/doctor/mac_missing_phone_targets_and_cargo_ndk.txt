@@ -30,5 +30,11 @@ Android
 
 iOS
   ✓ Xcode 27.2 (27B52)
+  ✗ Signing
+      error[E0708]: there's no Apple Development certificate to sign iPhone builds with
+      An iPhone only runs apps signed by a developer it trusts; the simulator needs no signing.
+      help: in Xcode > Settings > Accounts, add your Apple ID, then Manage Certificates > + > Apple Development
+        │ open -a Xcode
+      = more: kente explain E0708
 
-✗ 3 problems. Run the commands under each ✗, then `kente doctor` again.
+✗ 4 problems. Run the commands under each ✗, then `kente doctor` again.

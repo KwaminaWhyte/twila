@@ -15,5 +15,6 @@ Android
 
 iOS
   ✓ Xcode 27.2 (27B52)
+  ✓ Signing 1 Apple Development certificate
 
 ✓ Everything Kente needs is installed.

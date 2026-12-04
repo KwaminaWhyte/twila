@@ -39,5 +39,6 @@ iOS
       help: if Xcode is installed, select it
         │ sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
       = more: kente explain E0707
+  - Signing: skipped, needs Xcode
 
 ✗ 5 problems. Run the commands under each ✗, then `kente doctor` again.

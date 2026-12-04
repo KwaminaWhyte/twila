@@ -152,7 +152,21 @@ pub fn run_checks(p: &dyn Probe) -> Vec<Check> {
     let sdk = find_sdk(p);
     checks.push(check_sdk(p, sdk.as_ref()));
     checks.push(check_ndk(p, sdk.as_ref()));
-    checks.push(match (&cargo, tool_version(p, "cargo-ndk", 1)) {
+    // cargo-ndk 4 answers only as a cargo subcommand.
+    let ndk_version = p
+        .run("cargo", &["ndk", "--version"])
+        .filter(|o| o.success)
+        .and_then(|o| {
+            Some(
+                o.stdout
+                    .lines()
+                    .next()?
+                    .split_whitespace()
+                    .nth(1)?
+                    .to_string(),
+            )
+        });
+    checks.push(match (&cargo, ndk_version) {
         (None, _) => Check::skipped(Group::Android, "cargo-ndk", "needs cargo"),
         (Some(_), Some(v)) => Check::ok(Group::Android, "cargo-ndk", v),
         (Some(_), None) => Check::fail(
@@ -169,7 +183,10 @@ pub fn run_checks(p: &dyn Probe) -> Vec<Check> {
     });
 
     // iOS
-    checks.push(check_xcode(p));
+    let xcode = check_xcode(p);
+    let xcode_ok = matches!(xcode.outcome, Outcome::Ok { .. });
+    checks.push(xcode);
+    checks.push(check_signing(p, xcode_ok));
     checks
 }
 
@@ -501,6 +518,54 @@ fn check_ndk(p: &dyn Probe, sdk: Option<&Sdk>) -> Check {
 }
 
 const XCODE_APP: &str = "/Applications/Xcode.app/Contents/Developer";
+
+/// A development certificate in the keychain, which `kente build ios` and
+/// the dev host on an iPhone sign with. Revoked ones are listed, but don't sign.
+fn check_signing(p: &dyn Probe, xcode_ok: bool) -> Check {
+    let label = "Signing";
+    if p.os() != Os::Mac {
+        return Check::skipped(Group::Ios, label, "iOS builds need a Mac");
+    }
+    if !xcode_ok {
+        return Check::skipped(Group::Ios, label, "needs Xcode");
+    }
+    let text = p
+        .run("security", &["find-identity", "-v", "-p", "codesigning"])
+        .map(|o| o.stdout)
+        .unwrap_or_default();
+    let dev: Vec<&str> = text
+        .lines()
+        .filter(|l| l.contains("\"Apple Development:"))
+        .collect();
+    let valid = dev.iter().filter(|l| !l.contains("CSSMERR_")).count();
+    if valid > 0 {
+        let n = if valid == 1 {
+            "1 Apple Development certificate".to_string()
+        } else {
+            format!("{valid} Apple Development certificates")
+        };
+        return Check::ok(Group::Ios, label, n);
+    }
+    let headline = if dev.is_empty() {
+        "there's no Apple Development certificate to sign iPhone builds with"
+    } else {
+        "your Apple Development certificates are revoked or expired"
+    };
+    Check::fail(
+        Group::Ios,
+        label,
+        Problem {
+            code: "E0708",
+            headline: headline.into(),
+            why: Some(
+                "An iPhone only runs apps signed by a developer it trusts; the simulator needs no signing."
+                    .into(),
+            ),
+            help: "in Xcode > Settings > Accounts, add your Apple ID, then Manage Certificates > + > Apple Development".into(),
+            commands: vec!["open -a Xcode".into()],
+        },
+    )
+}
 
 fn check_xcode(p: &dyn Probe) -> Check {
     let label = "Xcode";

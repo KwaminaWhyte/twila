@@ -35,5 +35,6 @@ iOS
       help: accept it once
         │ sudo xcodebuild -license accept
       = more: kente explain E0707
+  - Signing: skipped, needs Xcode
 
 ✗ 4 problems. Run the commands under each ✗, then `kente doctor` again.
