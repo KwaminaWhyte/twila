@@ -113,12 +113,13 @@ abstract class KenteActivity : Activity() {
             mark("sized")
             val start = System.nanoTime()
             val src = source()
+            // Before start, so the first requests go to the dev server too.
+            rewrites().takeIf { it.isNotBlank() }?.let { KenteNative.setRewrites(it) }
             val ops = if (src == null) KenteNative.startEmbedded(w, h) else KenteNative.start(src, mocks(), w, h)
             if (ops == null) {
                 showError()
                 return
             }
-            rewrites().takeIf { it.isNotBlank() }?.let { KenteNative.setRewrites(it) }
             // The theme is known now: colors first, then the views.
             mark("native")
             usePalette()

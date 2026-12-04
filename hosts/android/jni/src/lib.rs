@@ -30,6 +30,8 @@ thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     /// A build error or crash for Kotlin to show.
     static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// `setRewrites`' origins, for an app started after it.
+    static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     /// The answer to the last `drive` call.
     static DRIVE: RefCell<String> = const { RefCell::new(String::new()) };
 }
@@ -190,6 +192,8 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
             }
             app.rt
                 .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
+            // Before launch: the first screen's requests are redirected too.
+            app.rt.rewrites = REWRITES.with_borrow(|r| r.clone());
             app.launch();
             APP.set(Some(app));
             frame(&mut env, |_| {})
@@ -267,7 +271,8 @@ pub extern "system" fn Java_dev_kente_KenteNative_setUtcOffset<'l>(
 }
 
 /// `setRewrites(lines)`: "from to" per line; requests to `from` go to `to`
-/// (dev builds against a local server).
+/// (dev builds against a local server). Call it before `start`, so the
+/// app's first requests go there too.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_setRewrites<'l>(
     mut env: JNIEnv<'l>,
@@ -275,13 +280,15 @@ pub extern "system" fn Java_dev_kente_KenteNative_setRewrites<'l>(
     lines: JString<'l>,
 ) {
     let text = string(&mut env, &lines);
+    let rewrites: Vec<(String, String)> = text
+        .lines()
+        .filter_map(|l| l.split_once(' '))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect();
+    REWRITES.set(rewrites.clone());
     APP.with_borrow_mut(|app| {
         if let Some(app) = app.as_mut() {
-            app.rt.rewrites = text
-                .lines()
-                .filter_map(|l| l.split_once(' '))
-                .map(|(a, b)| (a.to_string(), b.to_string()))
-                .collect();
+            app.rt.rewrites = rewrites;
         }
     });
 }

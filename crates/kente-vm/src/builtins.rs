@@ -614,18 +614,38 @@ fn now() -> f64 {
 }
 
 thread_local! {
-    static SEED: std::cell::Cell<u64> = const { std::cell::Cell::new(0x9E37_79B9_7F4A_7C15) };
+    /// 0 until first used: then seeded from the clock and the process, so
+    /// each launch (and each phone) makes different ids.
+    static SEED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
-/// Seed the dev VM's `random` and `Id.new()`, so tests are repeatable.
+/// Seed `random` and `Id.new()`, so a run can be repeated.
 pub fn seed(s: u64) {
     SEED.with(|c| c.set(s.max(1)));
 }
 
-/// xorshift64*: fine for games and ids in dev builds.
+/// A seed that differs between launches: the time in nanoseconds, the
+/// process id and a stack address, mixed (splitmix64).
+fn fresh_seed() -> u64 {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    let local = 0u8;
+    let mut z = nanos ^ (u64::from(std::process::id()) << 32) ^ (&local as *const u8 as u64);
+    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    (z ^ (z >> 31)).max(1)
+}
+
+/// xorshift64*: fine for games and ids.
 fn random() -> u64 {
     SEED.with(|c| {
         let mut x = c.get();
+        if x == 0 {
+            x = fresh_seed();
+        }
         x ^= x >> 12;
         x ^= x << 25;
         x ^= x >> 27;
@@ -1178,5 +1198,26 @@ pub mod json {
             }
             Some(Value::Str(String::from_utf8(out).ok()?.into()))
         }
+    }
+}
+
+#[cfg(test)]
+mod id_tests {
+    use super::*;
+
+    #[test]
+    fn ids_differ_between_launches_unless_seeded() {
+        // Two launches seed differently: the first ids don't repeat.
+        assert_ne!(fresh_seed(), fresh_seed());
+        SEED.with(|c| c.set(0));
+        let a = new_id();
+        SEED.with(|c| c.set(0));
+        let b = new_id();
+        assert_ne!(a, b);
+        // A seeded run repeats.
+        seed(7);
+        let a = new_id();
+        seed(7);
+        assert_eq!(a, new_id());
     }
 }
