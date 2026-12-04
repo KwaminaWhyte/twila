@@ -402,14 +402,22 @@ impl<'c> Lower<'c> {
                 hir::MemberKind::Canvas(args) => {
                     let f = self.reserve(format!("{name}.canvas"));
                     self.body(f, this(), false, false, |l| {
-                        let extra = args
-                            .iter()
-                            .filter_map(|a| Some((a.name.as_ref()?.text.clone(), l.expr(a.value))))
-                            .collect();
+                        // In `stage.canvas`'s order (std/core.kn).
+                        let order = ["width", "height", "fit", "tick"];
+                        let mut by_pos: Vec<Option<Expr>> = vec![None, None, None, None];
+                        for (i, a) in args.iter().enumerate() {
+                            let at = match &a.name {
+                                Some(n) => order.iter().position(|o| *o == n.text),
+                                None => Some(i),
+                            };
+                            if let Some(at) = at.filter(|at| *at < order.len()) {
+                                by_pos[at] = Some(l.expr(a.value));
+                            }
+                        }
                         Expr::Call {
                             callee: Callee::Builtin("stage".into(), "canvas".into()),
-                            args: Vec::new(),
-                            extra,
+                            args: by_pos,
+                            extra: Vec::new(),
                         }
                     });
                     canvas = Some(f);

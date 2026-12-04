@@ -77,6 +77,7 @@ impl Session {
     ) -> Result<Session, String> {
         let b = build(&path, false)?;
         let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), mocks);
+        h.rt.assets = Some(crate::run::assets_for(&path));
         crate::run::connect(&mut h, rewrites.clone());
         h.launch();
         h.take_applied();

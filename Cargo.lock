@@ -503,6 +503,7 @@ dependencies = [
 name = "kente-runtime"
 version = "0.0.0"
 dependencies = [
+ "kente-canvas",
  "kente-layout",
  "kente-mir",
  "kente-types",

@@ -642,3 +642,83 @@ fn views_app_tests_pass() {
         assert!(r.failure.is_none(), "{}: {:?}", r.name, r.failure);
     }
 }
+
+fn dodge() -> Headless {
+    let mut h = Headless::new(
+        module("dodge.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.rt.assets = Some(std::rc::Rc::new(kente_canvas::Folder(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/assets"),
+    )));
+    h.launch();
+    h
+}
+
+#[test]
+fn dodge_plays_until_a_rock_hits() {
+    let mut h = dodge();
+    assert!(h.sees("Best: 0s"), "{}", h.dump());
+    h.tap("Play").unwrap();
+    h.pass(0.0);
+    let game = h.rt.games()[0];
+    let scene = h.rt.scene(game).unwrap().clone();
+    assert_eq!((scene.width, scene.height), (360.0, 640.0));
+    assert!(
+        h.dump().contains("sprite ship.png at (180, 560) 40x48"),
+        "{}",
+        h.dump()
+    );
+    // Rocks fall every 0.6 s; one of them hits the ship in the end.
+    assert!(h.wait_for("Game over", 120.0), "{}", h.dump());
+    assert!(h.rt.games().is_empty());
+    assert!(h.sees("New record!"), "{}", h.dump());
+    assert!(h.rt.log.iter().any(|l| l == "sound crash.wav"));
+    h.tap("Menu").unwrap();
+    assert!(!h.sees("Best: 0s"), "{}", h.dump());
+}
+
+#[test]
+fn dodge_tilt_moves_the_ship() {
+    let mut h = dodge();
+    h.tap("Play").unwrap();
+    h.rt.set_tilt(1.0, 0.0);
+    h.pass(0.5);
+    let game = h.rt.games()[0];
+    let ship =
+        h.rt.scene(game)
+            .unwrap()
+            .items
+            .iter()
+            .find_map(|i| match i {
+                kente_canvas::Item::Sprite { image, x, .. } if image == "ship.png" => Some(*x),
+                _ => None,
+            });
+    // 400 units a second to the right, held at the edge (340).
+    assert_eq!(ship, Some(340.0));
+}
+
+#[test]
+fn game_ticks_are_fixed_steps() {
+    let src = "game G {\n  canvas(width: 100, height: 100, tick: 30)\n  state n = 0\n  on tick(dt) {\n    n += 1\n  }\n  view {\n    Text(\"{n}\", at: (0, 0))\n  }\n}\n";
+    let dir = std::env::temp_dir().join(format!("kente-game-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("g.kn");
+    std::fs::write(&path, src).unwrap();
+    let c = kente_types::check_files(&[path]);
+    let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(m, Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    let g = h.rt.games()[0];
+    // 1 s at 30 ticks a second, whatever the frame rate.
+    for _ in 0..90 {
+        h.rt.game_frame(g, 1.0 / 90.0);
+    }
+    assert_eq!(h.rt.game(g).unwrap().ticks, 30);
+    // A long pause doesn't run hundreds of ticks at once.
+    h.rt.game_frame(g, 10.0);
+    assert_eq!(h.rt.game(g).unwrap().ticks, 35);
+    h.sync();
+    assert!(h.sees("35"), "{}", h.dump());
+}

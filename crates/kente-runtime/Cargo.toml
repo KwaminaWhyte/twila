@@ -13,6 +13,7 @@ workspace = true
 kente-layout = { path = "../kente-layout" }
 kente-vm = { path = "../kente-vm" }
 kente-ui-proto = { path = "../kente-ui-proto" }
+kente-canvas = { path = "../kente-canvas" }
 
 [dev-dependencies]
 kente-types.workspace = true

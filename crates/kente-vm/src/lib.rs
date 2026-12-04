@@ -67,7 +67,6 @@ pub trait Host {
     fn app(&mut self) -> Result<Value>;
     fn nav(&mut self, nav: Nav, target: Option<Value>) -> Result<()>;
     fn back_to(&mut self, ui: UiId) -> Result<()>;
-    fn draw(&mut self, v: Value) -> Result<()>;
     /// A built-in value only the host knows, like `input`.
     fn global(&mut self, name: &str) -> Option<Value>;
     /// A standard-library function the host provides (`http`, `storage`,
@@ -781,9 +780,14 @@ impl Vm {
             }
             Op::BackTo(u) => host.back_to(u)?,
             Op::Draw => {
+                // `draw x` in a game's view: a node the runtime turns into
+                // what the canvas draws, in order with the other views.
                 let v = pop!();
                 let v = self.deref(v, host)?;
-                host.draw(v)?;
+                s.push(Value::View(Rc::new(ViewNode {
+                    kind: "Draw".into(),
+                    props: vec![("value".into(), v)],
+                })));
             }
             Op::Trap(n) => return Err(Crash::new(m.name(n))),
             op => unreachable!("{op:?} isn't a stack op"),

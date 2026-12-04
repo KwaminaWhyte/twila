@@ -8,6 +8,7 @@
 //! ([`Runtime::take_ops`]). Async work (`http`, `time.sleep`) runs on a
 //! virtual clock, so headless runs and tests are repeatable.
 
+mod game;
 pub mod headless;
 mod mock;
 pub mod net;
@@ -28,6 +29,8 @@ use kente_vm::bytecode::Module;
 use kente_vm::mir::{FnId, Nav, UiId, UiKind, UiMember};
 use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Root, Seg, UiRef, Value, Vm};
 
+pub use game::{GameState, Touch};
+pub use kente_canvas as canvas;
 pub use net::{HttpReply, HttpRequest, Net};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
@@ -170,6 +173,16 @@ pub struct Runtime {
     pub crash_reports: Vec<String>,
     /// A crash view is showing, so a tap on it tries again.
     crash_shown: bool,
+    // Games
+    games: HashMap<InstanceId, GameState>,
+    /// The game whose `on tick` is running (`input` is its input).
+    ticking: Option<InstanceId>,
+    tilt: (f64, f64),
+    /// What `canvas(...)` gave, while a game's settings are read.
+    canvas_args: Option<Vec<Value>>,
+    /// A game's images and sounds (`Sprite("ship.png", ...)`).
+    pub assets: Option<Rc<dyn kente_canvas::Assets>>,
+    image_sizes: HashMap<String, Option<(f64, f64)>>,
 }
 
 impl Runtime {
@@ -224,6 +237,12 @@ impl Runtime {
             release: false,
             crash_reports: Vec::new(),
             crash_shown: false,
+            games: HashMap::new(),
+            ticking: None,
+            tilt: (0.0, 0.0),
+            canvas_args: None,
+            assets: None,
+            image_sizes: HashMap::new(),
         }
     }
 
@@ -311,6 +330,7 @@ impl Runtime {
         new.virtual_lists = self.virtual_lists;
         new.check_plans = self.check_plans;
         new.release = self.release;
+        new.assets = self.assets;
         new.launch(at);
         new
     }
@@ -408,7 +428,7 @@ impl Runtime {
             None if program.app.is_none() => program
                 .uis
                 .iter()
-                .position(|u| u.kind == UiKind::Screen)
+                .position(|u| matches!(u.kind, UiKind::Screen | UiKind::Game))
                 .map(|i| {
                     Value::Ui(Rc::new(UiRef {
                         ui: UiId(i as u32),
@@ -623,6 +643,7 @@ impl Runtime {
         new.virtual_lists = self.virtual_lists;
         new.bound = self.bound;
         new.check_plans = self.check_plans;
+        new.assets = self.assets.clone();
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -1035,16 +1056,21 @@ impl Runtime {
             .filter_map(|s| s.region.as_ref())
             .flat_map(|r| &r.parts)
             .filter_map(|p| match p {
-                Part::View(i) => Some(*i),
+                Part::View(i) | Part::Game(i) => Some(*i),
                 _ => None,
             })
             .collect();
         let program = &self.vm.module.program;
-        self.instances
-            .retain(|id, i| program.ui(i.ui).kind != UiKind::Component || alive.contains(id));
+        // A game is a component when it's inside other UI (`Canvas(...)`).
+        self.instances.retain(|id, i| {
+            let kind = program.ui(i.ui).kind;
+            let inside = kind == UiKind::Component || kind == UiKind::Game && i.screen != *id;
+            !inside || alive.contains(id)
+        });
         for i in self.instances.values_mut() {
             i.components.retain(|_, c| alive.contains(c));
         }
+        self.drop_games();
     }
 
     // ------------------------------------------------------- update plans
@@ -1179,6 +1205,7 @@ impl Runtime {
         for part in &r.parts {
             match part {
                 Part::View(inst) => self.render_instance(*inst, &mut n),
+                Part::Game(_) => {}
                 Part::Block(f, path) => match vm.call(f, Vec::new(), self) {
                     Ok(v) => self.expand(v, r.owner, path, &mut n.children),
                     Err(c) => self.inline_crash(c, &mut n.children),
@@ -1225,6 +1252,7 @@ impl Runtime {
                     None => true,
                 }
             }
+            Part::Game(_) => false,
             Part::Block(f, _) => self.hits_fn(f, changed),
             Part::Rows { items, row, .. } => {
                 let bound = match items {
@@ -1299,6 +1327,11 @@ impl Runtime {
     /// Run an instance's `view` into `into.children`.
     fn render_instance(&mut self, inst: InstanceId, into: &mut RNode) {
         let ui = self.instances[&inst].ui;
+        if self.vm.module.program.ui(ui).kind == UiKind::Game {
+            let n = self.game_node(inst, "canvas".into());
+            into.children.push(n);
+            return;
+        }
         let Some(view) = self.vm.module.program.ui(ui).view else {
             return;
         };
@@ -1344,6 +1377,23 @@ impl Runtime {
                 for (i, item) in items.iter().enumerate() {
                     self.expand(item.clone(), owner, &format!("{path}.{i}"), out);
                 }
+            }
+            Value::View(node) if &*node.kind == "Canvas" => {
+                let Some(Value::Ui(r)) = node.prop("game_").cloned() else {
+                    return;
+                };
+                let inst = self.component(&r, owner, path);
+                let mut n = self.game_node(inst, format!("Canvas{path}"));
+                for (k, v) in &node.props {
+                    if let Some(p) = prop(v).filter(|_| &**k != "game_") {
+                        n.props.insert(k.to_string(), p);
+                    }
+                }
+                n.subs.region = Some(Region {
+                    owner: inst,
+                    parts: vec![Part::Game(inst)],
+                });
+                out.push(n);
             }
             Value::View(node) => {
                 let key = format!("{}{path}", node.kind);
@@ -1432,31 +1482,8 @@ impl Runtime {
                 out.push(n);
             }
             Value::Ui(r) => {
-                let def = self.vm.module.program.ui(r.ui);
-                let name = def.name.clone();
-                let key = format!("{path}:{name}");
-                let existing = self.instances[&owner].components.get(&key).copied();
-                let inst = match existing {
-                    Some(c) if self.instances.get(&c).is_some_and(|i| i.ui == r.ui) => {
-                        let i = self.instances.get_mut(&c).expect("checked above");
-                        if i.params != r.args {
-                            i.params = r.args.clone();
-                            invalidate(&mut self.instances);
-                        }
-                        c
-                    }
-                    _ => {
-                        let screen = self.instances[&owner].screen;
-                        let c = self.create(r.ui, r.args.clone(), Some(screen));
-                        self.instances
-                            .get_mut(&owner)
-                            .expect("rendering it")
-                            .components
-                            .insert(key.clone(), c);
-                        self.appear(c);
-                        c
-                    }
-                };
+                let name = self.vm.module.program.ui(r.ui).name.clone();
+                let inst = self.component(&r, owner, path);
                 let mut n = RNode::new(name, format!("{path}:c"));
                 n.subs.region = Some(Region {
                     owner: inst,
@@ -1475,6 +1502,35 @@ impl Runtime {
                 let mut n = RNode::new("Text", format!("text{path}"));
                 n.props.insert("value".into(), Prop::Str(other.to_string()));
                 out.push(n);
+            }
+        }
+    }
+
+    /// The component (or embedded game) `r` at `path` in `owner`'s view:
+    /// the one already there, or a new one.
+    fn component(&mut self, r: &UiRef, owner: InstanceId, path: &str) -> InstanceId {
+        let name = &self.vm.module.program.ui(r.ui).name;
+        let key = format!("{path}:{name}");
+        let existing = self.instances[&owner].components.get(&key).copied();
+        match existing {
+            Some(c) if self.instances.get(&c).is_some_and(|i| i.ui == r.ui) => {
+                let i = self.instances.get_mut(&c).expect("checked above");
+                if i.params != r.args {
+                    i.params = r.args.clone();
+                    invalidate(&mut self.instances);
+                }
+                c
+            }
+            _ => {
+                let screen = self.instances[&owner].screen;
+                let c = self.create(r.ui, r.args.clone(), Some(screen));
+                self.instances
+                    .get_mut(&owner)
+                    .expect("rendering it")
+                    .components
+                    .insert(key, c);
+                self.appear(c);
+                c
             }
         }
     }
@@ -1666,6 +1722,7 @@ impl Runtime {
         // The screen and everything it owns goes, and so do its tasks.
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
+        self.drop_games();
     }
 }
 
@@ -1984,19 +2041,9 @@ impl Host for Runtime {
         Ok(())
     }
 
-    fn draw(&mut self, _v: Value) -> kente_vm::Result<()> {
-        Ok(())
-    }
-
     fn global(&mut self, name: &str) -> Option<Value> {
         match name {
-            "input" => Some(Object::value(
-                "Input",
-                vec![
-                    ("tilt", Value::Point(0.0, 0.0)),
-                    ("touches", Value::list(Vec::new())),
-                ],
-            )),
+            "input" => Some(self.input()),
             _ => None,
         }
     }
@@ -2075,6 +2122,31 @@ impl Host for Runtime {
             ("storage", "clear") => {
                 self.storage.clear();
                 self.storage.commit();
+                Some(Ok(Value::Unit))
+            }
+            ("sprite", "init") => {
+                let size = self.image_size(&text(0));
+                let (x, y) = match args.get(1) {
+                    Some(Value::Point(x, y)) => (*x, *y),
+                    _ => (0.0, 0.0),
+                };
+                let (w, h) = size.unwrap_or((32.0, 32.0));
+                Some(Ok(Object::value(
+                    "Sprite",
+                    vec![
+                        ("image", Value::str(&text(0))),
+                        ("x", Value::Float(x)),
+                        ("y", Value::Float(y)),
+                        ("width", Value::Float(w)),
+                        ("height", Value::Float(h)),
+                        ("rotation", Value::Float(0.0)),
+                        ("alpha", Value::Float(1.0)),
+                        ("visible", Value::Bool(true)),
+                    ],
+                )))
+            }
+            ("stage", "canvas") => {
+                self.canvas_args = Some(args.to_vec());
                 Some(Ok(Value::Unit))
             }
             ("sound", "play") => {

@@ -358,11 +358,15 @@ extern module stage {
   fn canvas(width: Float, height: Float, fit: Fit = .contain, tick: Int = 60)
 }
 
+// `x`, `y` is the centre. `rotation` is in degrees.
 interface Sprite {
   x: Float
   y: Float
   width: Float
   height: Float
+  rotation: Float
+  alpha: Float
+  visible: Bool
   position: Point
   fn hits(other: Sprite) -> Bool
   fn move(by: Point)
@@ -375,21 +379,28 @@ extern module sprite {
 interface Shape {
   x: Float
   y: Float
+  width: Float
+  height: Float
+  color: Color
   fn hits(other: Sprite) -> Bool
 }
 
 extern module shape {
-  fn circle(radius: Float, at: Point) -> Shape
-  fn rect(width: Float, height: Float, at: Point) -> Shape
+  fn circle(radius: Float, at: Point, color: Color? = none) -> Shape
+  fn rect(width: Float, height: Float, at: Point, color: Color? = none) -> Shape
 }
 
+// An emitter: `burst()` throws particles out from where it is. With no
+// image they are dots of its `color`.
 interface Particles {
   x: Float
   y: Float
+  color: Color
+  fn burst(count: Int = 24)
 }
 
 extern module particles {
-  fn init(image: String, at: Point) -> Particles
+  fn init(image: String = "", at: Point, color: Color? = none) -> Particles
 }
 
 interface Timer {

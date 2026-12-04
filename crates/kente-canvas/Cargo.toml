@@ -6,5 +6,9 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# The wgpu renderer. Without it, only scenes (what the runtime makes).
+gpu = []
+
 [lints]
 workspace = true

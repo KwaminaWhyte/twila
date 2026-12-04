@@ -124,8 +124,38 @@ impl Headless {
         self.sync();
     }
 
+    /// The tree, then what each game on screen draws.
     pub fn dump(&self) -> String {
-        self.tree.dump()
+        let mut out = self.tree.dump();
+        for scene in self.rt.dump_games().values() {
+            out.push_str(scene);
+        }
+        out
+    }
+
+    /// Let `seconds` of virtual time pass: timers fire, and games run a
+    /// frame every 60th of a second.
+    pub fn pass(&mut self, seconds: f64) {
+        if self.rt.games().is_empty() {
+            self.rt.advance(seconds);
+        } else if seconds <= 0.0 {
+            for g in self.rt.games() {
+                self.rt.game_frame(g, 0.0);
+            }
+            self.rt.advance(0.0);
+        } else {
+            let frame = 1.0 / 60.0;
+            let mut left = seconds;
+            while left > 1e-9 {
+                let dt = left.min(frame);
+                for g in self.rt.games() {
+                    self.rt.game_frame(g, dt);
+                }
+                self.rt.advance(dt);
+                left -= dt;
+            }
+        }
+        self.sync();
     }
 
     /// The tree with each view's frame: `Button #6 @310,16 64x40 ...`.
@@ -194,8 +224,7 @@ impl Headless {
             if waited >= timeout {
                 return false;
             }
-            self.rt.advance(step);
-            self.sync();
+            self.pass(step);
             waited += step;
         }
     }
@@ -399,6 +428,13 @@ impl Screen<'_> {
             .nodes
             .iter()
             .any(|(id, n)| Self::shows(n, text, false) && !self.hidden(*id))
+            || self.rt.games().into_iter().any(|g| {
+                self.rt.scene(g).is_some_and(|s| {
+                    s.items.iter().any(
+                        |i| matches!(i, kente_canvas::Item::Text { text: t, .. } if t.contains(text)),
+                    )
+                })
+            })
     }
 
     /// Inside a `Sheet` that isn't showing, or a tab that isn't.

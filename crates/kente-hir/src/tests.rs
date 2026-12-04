@@ -173,6 +173,7 @@ fn survives_every_single_character_deletion() {
     let mut files: Vec<PathBuf> = std::fs::read_dir(repo().join("examples"))
         .unwrap()
         .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "kn"))
         .collect();
     files.push(repo().join("crates/kente-syntax/test_data/tour.kn"));
     for f in files {

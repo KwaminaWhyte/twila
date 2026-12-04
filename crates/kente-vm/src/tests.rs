@@ -24,9 +24,6 @@ impl Host for NoScreens {
     fn back_to(&mut self, _: UiId) -> Result<()> {
         Ok(())
     }
-    fn draw(&mut self, _: Value) -> Result<()> {
-        Ok(())
-    }
     fn global(&mut self, _: &str) -> Option<Value> {
         None
     }

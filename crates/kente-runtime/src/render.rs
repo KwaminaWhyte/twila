@@ -51,6 +51,8 @@ pub enum Part {
     /// A block of children (`content`, `actions`): the closure, and where
     /// it is in the view.
     Block(Value, String),
+    /// A game's canvas: drawn by the game's frames, never by the views.
+    Game(InstanceId),
     /// A list's rows.
     Rows {
         items: Value,

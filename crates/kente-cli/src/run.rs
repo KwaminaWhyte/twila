@@ -100,6 +100,12 @@ fn fail(msg: &str) -> ExitCode {
     ExitCode::FAILURE
 }
 
+/// A game's images and sounds: the `assets` folder beside the app's file.
+pub fn assets_for(file: &std::path::Path) -> std::rc::Rc<dyn kente_runtime::canvas::Assets> {
+    let dir = file.parent().unwrap_or(std::path::Path::new("."));
+    std::rc::Rc::new(kente_runtime::canvas::Folder(dir.join("assets")))
+}
+
 /// `kente run --headless app.kn`: run the app and print its screen.
 pub fn run(args: &[&str], color: bool) -> ExitCode {
     if !args.contains(&"--headless") {
@@ -122,11 +128,14 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         }
     };
     let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), ms);
+    h.rt.assets = Some(assets_for(&file));
     match api_args(args) {
         Ok(r) => connect(&mut h, r),
         Err(e) => return fail(&e),
     }
     h.launch();
+    // A game draws its first frame.
+    h.pass(0.0);
     // Let startup work (`on appear` requests) finish.
     // Mocks and timers finish in virtual time; network and background
     // work in real time.

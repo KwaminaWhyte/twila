@@ -182,9 +182,6 @@ impl Host for Worker {
     fn back_to(&mut self, _: UiId) -> kente_vm::Result<()> {
         Err(no())
     }
-    fn draw(&mut self, _: Value) -> kente_vm::Result<()> {
-        Err(no())
-    }
     fn global(&mut self, _: &str) -> Option<Value> {
         None
     }

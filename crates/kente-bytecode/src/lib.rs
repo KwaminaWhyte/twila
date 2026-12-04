@@ -639,7 +639,6 @@ impl Compiler<'_> {
             Expr::Draw(e) => {
                 self.expr(e);
                 self.op(Op::Draw);
-                self.op(Op::Unit);
             }
             Expr::Trap(m) => {
                 let m = self.name(m);

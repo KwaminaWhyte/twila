@@ -58,10 +58,15 @@ impl Theme {
         self.colors.is_empty() && self.numbers.is_empty() && self.texts.is_empty()
     }
 
-    fn color(&self, name: &str, dark: bool) -> Option<&str> {
+    pub fn color(&self, name: &str, dark: bool) -> Option<&str> {
         self.colors
             .get(name)
             .map(|(l, d)| if dark { d.as_deref().unwrap_or(l) } else { l })
+    }
+
+    /// A `text` token's size.
+    pub fn text_size(&self, name: &str) -> Option<f64> {
+        self.texts.get(name).map(|t| t.0)
     }
 
     /// Resolve the theme's tokens in a node's props.

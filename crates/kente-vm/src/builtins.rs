@@ -286,6 +286,17 @@ impl Vm {
                     (ax - bx).abs() * 2.0 < aw + bw && (ay - by).abs() * 2.0 < ah + bh,
                 ))
             }
+            ("Particles", "burst") => {
+                let count = match arg(a, 0) {
+                    Value::Int(n) => n.clamp(0, 400),
+                    _ => 24,
+                };
+                let mut ob = o.borrow_mut();
+                let bursts = ob.get("bursts").and_then(Value::as_int).unwrap_or(0);
+                ob.set("bursts", Value::Int(bursts + 1));
+                ob.set("count", Value::Int(count));
+                Ok(Value::Unit)
+            }
             ("Sprite", "move") => {
                 if let Value::Point(dx, dy) = arg(a, 0) {
                     let mut ob = o.borrow_mut();
@@ -499,20 +510,39 @@ impl Vm {
                 },
                 _ => Value::Float(random() as f64 / u64::MAX as f64),
             },
-            ("sprite", "init") | ("particles", "init") => {
+            ("sprite", "init") => {
                 let (x, y) = point(&arg(a, 1));
+                // The runtime gives sprites their image's size; without
+                // one they are 32 x 32.
                 Object::value(
-                    if module == "sprite" {
-                        "Sprite"
-                    } else {
-                        "Particles"
-                    },
+                    "Sprite",
                     vec![
                         ("image", arg(a, 0)),
                         ("x", Value::Float(x)),
                         ("y", Value::Float(y)),
                         ("width", Value::Float(32.0)),
                         ("height", Value::Float(32.0)),
+                        ("rotation", Value::Float(0.0)),
+                        ("alpha", Value::Float(1.0)),
+                        ("visible", Value::Bool(true)),
+                    ],
+                )
+            }
+            ("particles", "init") => {
+                let (x, y) = point(&arg(a, 1));
+                let image = match arg(a, 0) {
+                    Value::Str(s) => Value::Str(s),
+                    _ => Value::str(""),
+                };
+                Object::value(
+                    "Particles",
+                    vec![
+                        ("image", image),
+                        ("x", Value::Float(x)),
+                        ("y", Value::Float(y)),
+                        ("color", color_arg(a, 2)),
+                        ("bursts", Value::Int(0)),
+                        ("count", Value::Int(0)),
                     ],
                 )
             }
@@ -522,10 +552,12 @@ impl Vm {
                 Object::value(
                     "Shape",
                     vec![
+                        ("shape", Value::str("circle")),
                         ("x", Value::Float(x)),
                         ("y", Value::Float(y)),
                         ("width", Value::Float(2.0 * r)),
                         ("height", Value::Float(2.0 * r)),
+                        ("color", color_arg(a, 2)),
                     ],
                 )
             }
@@ -534,10 +566,12 @@ impl Vm {
                 Object::value(
                     "Shape",
                     vec![
+                        ("shape", Value::str("rect")),
                         ("x", Value::Float(x)),
                         ("y", Value::Float(y)),
-                        ("width", arg(a, 0)),
-                        ("height", arg(a, 1)),
+                        ("width", Value::Float(f64_arg(a, 0, 0.0))),
+                        ("height", Value::Float(f64_arg(a, 1, 0.0))),
+                        ("color", color_arg(a, 3)),
                     ],
                 )
             }
@@ -562,6 +596,14 @@ impl Vm {
                 )));
             }
         })
+    }
+}
+
+/// A color argument, or white.
+fn color_arg(args: &[Value], i: usize) -> Value {
+    match arg(args, i) {
+        c @ (Value::Color(_) | Value::Token(_)) => c,
+        _ => Value::Color("#FFFFFF".into()),
     }
 }
 
