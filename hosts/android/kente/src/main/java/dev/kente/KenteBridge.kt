@@ -1,0 +1,322 @@
+package dev.kente
+
+import android.app.Activity
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.SoundPool
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
+import android.view.View
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.File
+import java.nio.ByteBuffer
+import java.util.UUID
+
+/**
+ * Native code (ADR-017): an app's `extern module` functions and `extern
+ * component` views, and the built-in modules only a phone can do. Values
+ * cross as JSON: arguments arrive as a [JSONObject] keyed by parameter name;
+ * replies are anything [JSONObject.wrap] takes (null for `none`).
+ *
+ * `kente build` generates typed interfaces for an app's own declarations and
+ * registers the app's implementations (`WalletNative`, `StarsNative`) here;
+ * the built-in modules register themselves.
+ */
+object KenteBridge {
+    /** What a function did with a call. */
+    sealed class Answer {
+        /** The reply now. */
+        class Now(val value: Any?) : Answer()
+        /** It will call the reply it was given, once, later. */
+        object Later : Answer()
+    }
+
+    fun interface Function {
+        fun call(args: JSONObject, reply: (Any?) -> Unit): Answer
+    }
+
+    /** Makes a native view; [KenteProps] has its arguments and sends its events. */
+    fun interface Component {
+        fun make(context: Context, props: KenteProps): View
+    }
+
+    private val functions = HashMap<String, Function>()
+    private val components = HashMap<String, Component>()
+    private val main = Handler(Looper.getMainLooper())
+
+    /** The showing activity: presents the share sheet and the camera. */
+    internal var activity: KenteActivity? = null
+    /** Applies a runtime call's ops (the activity's). */
+    internal var send: (() -> ByteBuffer?) -> Unit = {}
+    internal var assetsDir: String? = null
+
+    fun register(module: String, name: String, f: Function) {
+        functions["$module.$name"] = f
+    }
+
+    fun register(component: String, make: Component) {
+        components[component] = make
+    }
+
+    init {
+        BuiltIns.register()
+    }
+
+    /** From Rust, mid-call: "=" and the reply, "~" for later, null for no such function. */
+    @JvmStatic
+    fun call(id: Long, module: String, name: String, args: String): String? {
+        val f = functions["$module.$name"] ?: return null
+        val parsed = try { JSONObject(args) } catch (_: Exception) { JSONObject() }
+        var answered = false
+        val reply: (Any?) -> Unit = { value ->
+            // The runtime is inside this call now: the answer goes in after it.
+            main.post {
+                if (!answered) {
+                    answered = true
+                    val json = json(value)
+                    send { KenteNative.nativeReply(id, json) }
+                }
+            }
+        }
+        return when (val a = f.call(parsed, reply)) {
+            is Answer.Now -> { answered = true; "=" + json(a.value) }
+            Answer.Later -> "~"
+        }
+    }
+
+    internal fun make(kind: String, node: Int, context: Context): Pair<View, KenteProps>? {
+        val make = components[kind.removePrefix("+")] ?: return null
+        val props = KenteProps(node)
+        return make.make(context, props) to props
+    }
+
+    internal fun json(v: Any?): String = when (v) {
+        null, JSONObject.NULL -> "null"
+        is String -> JSONObject.quote(v)
+        else -> JSONObject.wrap(v)?.toString() ?: "null"
+    }
+
+    internal fun post(f: () -> Unit) { main.post(f) }
+}
+
+/** A native view's arguments, kept up to date, and its events. */
+class KenteProps internal constructor(private val node: Int) {
+    val values = HashMap<String, Any>()
+    private val watchers = ArrayList<() -> Unit>()
+
+    internal fun set(name: String, value: Any?) {
+        if (value == null) values.remove(name) else values[name] = value
+        watchers.forEach { it() }
+    }
+
+    /** Run [f] now and whenever an argument changes (Compose: copy into state). */
+    fun watch(f: () -> Unit) { watchers.add(f); f() }
+
+    fun string(name: String): String = values[name] as? String ?: ""
+    fun double(name: String): Double = values[name] as? Double ?: 0.0
+    fun int(name: String): Int = (values[name] as? Double ?: 0.0).toInt()
+    fun bool(name: String): Boolean = values[name] as? Boolean ?: false
+    /** A record, list or enum case, as parsed JSON. */
+    fun json(name: String): Any? = (values[name] as? String)?.let {
+        try { JSONTokener(it).nextValue() } catch (_: Exception) { null }
+    } ?: values[name]
+
+    /** Run the view's `fn(...)` parameter [event] with [args]. */
+    fun send(event: String, vararg args: Any?) {
+        val json = JSONArray(args.map { it ?: JSONObject.NULL }).toString()
+        KenteBridge.post { KenteBridge.send { KenteNative.nativeEvent(node, event, json) } }
+    }
+}
+
+// ------------------------------------------------------------ built-ins
+
+/** `sound`, `haptics`, `share`, `camera` and `notifications` (core.kn). */
+internal object BuiltIns {
+    const val CAMERA = 0x4B01
+    const val NOTIFY = 0x4B02
+    private var pool: SoundPool? = null
+    private val loaded = HashMap<String, Int>()
+    private val waiting = HashMap<Int, Float>()
+    private var camera: Pair<File, (Any?) -> Unit>? = null
+    private var asked: ((Any?) -> Unit)? = null
+
+    fun register() {
+        KenteBridge.register("sound", "play") { args, _ ->
+            play(args.optString("file"), args.optDouble("volume", 1.0).toFloat())
+            KenteBridge.Answer.Now(null)
+        }
+        KenteBridge.register("haptics", "impact") { args, _ ->
+            feel(if (args.optString("style") == "heavy") HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.VIRTUAL_KEY)
+            KenteBridge.Answer.Now(null)
+        }
+        KenteBridge.register("haptics", "notify") { args, _ ->
+            val ok = args.optString("kind") == "success"
+            feel(if (Build.VERSION.SDK_INT >= 30) (if (ok) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT) else HapticFeedbackConstants.LONG_PRESS)
+            KenteBridge.Answer.Now(null)
+        }
+        KenteBridge.register("haptics", "selection") { _, _ ->
+            feel(HapticFeedbackConstants.CLOCK_TICK)
+            KenteBridge.Answer.Now(null)
+        }
+        KenteBridge.register("share", "text") { args, reply ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(false)
+            val text = listOfNotNull(args.optString("text"), args.optString("url").takeIf { !args.isNull("url") && it.isNotEmpty() })
+                .joinToString("\n")
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            a.startActivity(Intent.createChooser(send, null))
+            // Android doesn't say whether it was shared: the sheet showed.
+            reply(true)
+            KenteBridge.Answer.Later
+        }
+        KenteBridge.register("camera", "takePhoto") { _, reply ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(null)
+            val dir = File(a.filesDir, "photos").apply { mkdirs() }
+            val file = File(dir, UUID.randomUUID().toString() + ".jpg")
+            val uri = androidx.core.content.FileProvider.getUriForFile(a, a.packageName + ".kente.files", file)
+            val take = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)
+                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            try {
+                camera = file to reply
+                @Suppress("DEPRECATION")
+                a.startActivityForResult(take, CAMERA)
+            } catch (_: android.content.ActivityNotFoundException) {
+                camera = null
+                return@register KenteBridge.Answer.Now(null)
+            }
+            KenteBridge.Answer.Later
+        }
+        KenteBridge.register("notifications", "ask") { _, reply ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(false)
+            if (Build.VERSION.SDK_INT < 33 ||
+                a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) return@register KenteBridge.Answer.Now(true)
+            asked = reply
+            a.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFY)
+            KenteBridge.Answer.Later
+        }
+        KenteBridge.register("notifications", "schedule") { args, _ ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now("")
+            val id = UUID.randomUUID().toString()
+            val at = SystemClock.elapsedRealtime() + (maxOf(1.0, args.optDouble("after", 1.0)) * 1000).toLong()
+            val alarms = a.getSystemService(AlarmManager::class.java)
+            alarms.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, KenteAlarm.intent(a, id, args.optString("title"), args.optString("body")))
+            KenteAlarm.remember(a, id, true)
+            KenteBridge.Answer.Now(id)
+        }
+        KenteBridge.register("notifications", "cancel") { args, _ ->
+            KenteBridge.activity?.let { KenteAlarm.cancel(it, args.optString("id")) }
+            KenteBridge.Answer.Now(null)
+        }
+        KenteBridge.register("notifications", "cancelAll") { _, _ ->
+            KenteBridge.activity?.let { a -> KenteAlarm.pending(a).forEach { KenteAlarm.cancel(a, it) } }
+            KenteBridge.Answer.Now(null)
+        }
+    }
+
+    /** The activity's result for a request made here. */
+    fun result(request: Int, ok: Boolean) {
+        if (request == CAMERA) {
+            val (file, reply) = camera ?: return
+            camera = null
+            reply(if (ok && file.length() > 0) file.path else null.also { file.delete() })
+        }
+    }
+
+    fun permission(request: Int, granted: Boolean) {
+        if (request == NOTIFY) {
+            asked?.invoke(granted)
+            asked = null
+        }
+    }
+
+    private fun feel(kind: Int) {
+        KenteBridge.activity?.window?.decorView?.performHapticFeedback(kind)
+    }
+
+    private fun play(file: String, volume: Float) {
+        val dir = KenteBridge.assetsDir ?: return
+        val path = File(dir, file).path
+        val p = pool ?: SoundPool.Builder()
+            .setMaxStreams(8)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())
+            .build()
+            .also { sp ->
+                pool = sp
+                sp.setOnLoadCompleteListener { s, id, status ->
+                    val v = waiting.remove(id)
+                    if (status == 0 && v != null) s.play(id, v, v, 1, 0, 1f)
+                }
+            }
+        val id = loaded[path]
+        if (id != null) {
+            if (p.play(id, volume, volume, 1, 0, 1f) == 0) waiting[id] = volume
+        } else {
+            // The first time: it plays once it's loaded.
+            val nid = p.load(path, 1)
+            loaded[path] = nid
+            waiting[nid] = volume
+        }
+    }
+}
+
+/** Shows a scheduled notification (`notifications.schedule`). */
+class KenteAlarm : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getStringExtra("id") ?: return
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val tap = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
+        @Suppress("DEPRECATION")
+        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else android.app.Notification.Builder(context)
+        val n = b.setContentTitle(intent.getStringExtra("title"))
+            .setContentText(intent.getStringExtra("body"))
+            .setSmallIcon(context.applicationInfo.icon)
+            .setContentIntent(tap)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(id.hashCode(), n)
+        remember(context, id, false)
+    }
+
+    companion object {
+        private const val CHANNEL = "kente"
+        private const val PREFS = "kente-alarms"
+
+        fun intent(c: Context, id: String, title: String, body: String): PendingIntent {
+            val i = Intent(c, KenteAlarm::class.java).putExtra("id", id).putExtra("title", title).putExtra("body", body)
+            return PendingIntent.getBroadcast(c, id.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+
+        fun remember(c: Context, id: String, on: Boolean) {
+            val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val ids = p.getStringSet("ids", emptySet())!!.toMutableSet()
+            if (on) ids.add(id) else ids.remove(id)
+            p.edit().putStringSet("ids", ids).apply()
+        }
+
+        fun pending(c: Context): Set<String> =
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("ids", emptySet())!!.toSet()
+
+        fun cancel(c: Context, id: String) {
+            val i = Intent(c, KenteAlarm::class.java)
+            val p = PendingIntent.getBroadcast(c, id.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+            if (p != null) c.getSystemService(AlarmManager::class.java).cancel(p)
+            remember(c, id, false)
+        }
+    }
+}

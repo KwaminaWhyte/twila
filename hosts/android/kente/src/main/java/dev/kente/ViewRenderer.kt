@@ -45,6 +45,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         var selected = 0
         /** `Sheet`, `Alert`: the dialog while it shows. */
         var dialog: android.app.Dialog? = null
+        /** A native view's arguments (`+Stars`, ADR-017). */
+        var native: KenteProps? = null
     }
 
     private val nodes = HashMap<Int, Node>()
@@ -192,6 +194,29 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     }
 
     private fun create(id: Int, kind: String) {
+        // The app's native view, or a note that this host lacks it (the
+        // dev host doesn't have the app's own native code).
+        if (kind.startsWith("+")) {
+            val c = context
+            val frame = FrameLayout(c)
+            frame.clipToOutline = true
+            val n = Node(id, kind, frame, null)
+            val made = KenteBridge.make(kind, id, c)
+            if (made != null) {
+                frame.addView(made.first, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                n.native = made.second
+            } else {
+                frame.background = rounded(SURFACE, LINE)
+                frame.addView(TextView(c).apply {
+                    text = "${kind.drop(1)}: native view (not in this host)"
+                    setTextColor(MUTED)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    gravity = android.view.Gravity.CENTER
+                }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            }
+            nodes[id] = n
+            return
+        }
         val c = context
         val node: Node = when (kind) {
             "Text", "Icon", "Crash" -> Node(id, kind, TextView(c).apply {
@@ -391,6 +416,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun set(n: Node, name: String, value: Any?) {
         if (value == null) n.props.remove(name) else n.props[name] = value
         val v = n.view
+        n.native?.let { if (name !in LAYOUT) { it.set(name, value); return } }
         when (name) {
             "background", "radius", "border" -> { box(n); return }
             "padding" -> {
@@ -805,6 +831,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     )
 
     companion object {
+        /** Props the renderer places and paints itself, even for a native view. */
+        private val LAYOUT = setOf("background", "radius", "border", "padding", "gap", "grow", "width", "height", "align", "justify")
+
         var dark = false
             private set
         var INK = 0; private set

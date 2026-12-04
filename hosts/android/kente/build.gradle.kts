@@ -23,4 +23,7 @@ kotlin {
 dependencies {
     // docs/03 §3: lists are RecyclerViews; nothing else beyond the platform.
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    // camera.takePhoto's FileProvider (ADR-017). RecyclerView brings it
+    // already: named here because Kente uses it directly. Adds nothing.
+    implementation("androidx.core:core:1.13.1")
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the camera may write: photos in the app's files (camera.takePhoto). -->
+<paths>
+    <files-path name="photos" path="photos/" />
+</paths>

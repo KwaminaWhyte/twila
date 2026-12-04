@@ -1,6 +1,7 @@
 package dev.kente
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.content.res.Configuration
 import android.view.View
@@ -81,7 +82,12 @@ abstract class KenteActivity : Activity() {
         mark("onCreate")
         super.onCreate(savedInstanceState)
         KenteNative.setFilesDir(filesDir.path)
-        assetsDir()?.let { KenteNative.setAssetsDir(it) }
+        assetsDir()?.let {
+            KenteNative.setAssetsDir(it)
+            KenteBridge.assetsDir = it
+        }
+        KenteBridge.activity = this
+        KenteBridge.send = { call -> call(call()) }
         KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
         dark = isDark(resources.configuration)
         KenteNative.setDark(dark)
@@ -251,6 +257,23 @@ abstract class KenteActivity : Activity() {
             renderer.reset()
             call(ops)
         }
+    }
+
+    @Deprecated("Activity results")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        BuiltIns.result(requestCode, resultCode == RESULT_OK)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        BuiltIns.permission(requestCode, grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    }
+
+    override fun onDestroy() {
+        if (KenteBridge.activity === this) KenteBridge.activity = null
+        super.onDestroy()
     }
 
     protected fun call(ops: ByteBuffer?) {

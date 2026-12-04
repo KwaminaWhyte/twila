@@ -77,6 +77,10 @@ object KenteNative {
     external fun canvasDetach(game: Int)
     /** Where the phone leans: gravity's x and y, -1 to 1. */
     external fun setTilt(x: Double, y: Double)
+    /** Native code answers call [id] with [json] (ADR-017); after the call returned. */
+    external fun nativeReply(id: Long, json: String): ByteBuffer?
+    /** A native view's event: its `fn(...)` parameter [event], [args] a JSON list. */
+    external fun nativeEvent(node: Int, event: String, args: String): ByteBuffer?
 
     /** A person chose tab [index] of the `Tabs` node [tabs]: the driver sees only that tab. */
     external fun tabShown(tabs: Int, index: Int)

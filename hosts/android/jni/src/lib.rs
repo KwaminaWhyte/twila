@@ -20,6 +20,7 @@ use kente_layout::Measure;
 use kente_ui_proto::Prop;
 use kente_vm::bytecode::Module;
 
+mod bridge;
 #[cfg(all(feature = "game", target_os = "android"))]
 mod game;
 mod net;
@@ -134,7 +135,8 @@ fn give(env: &mut JNIEnv, bytes: Vec<u8>) -> jobject {
 static ASSETS: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 
 /// What every new app gets from the host before launch.
-fn prepare(app: &mut App) {
+fn prepare(env: &mut JNIEnv, app: &mut App) {
+    app.rt.native = bridge::native(env);
     if let Some(dir) = ASSETS.get() {
         app.rt.assets = Some(std::rc::Rc::new(kente_runtime::canvas::Folder(dir.clone())));
     }
@@ -183,7 +185,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
             if let Some(w) = net::worker(&mut env) {
                 app.rt.set_net(Box::new(w));
             }
-            prepare(&mut app);
+            prepare(&mut env, &mut app);
             app.rt
                 .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
             // Before launch: the first screen's requests are redirected too.
@@ -320,7 +322,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
     lap("net", &mut steps);
     // A release build: crashes show "Something went wrong" and are stored.
     app.rt.release = true;
-    prepare(&mut app);
+    prepare(&mut env, &mut app);
     app.rt
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
     app.launch();
@@ -758,4 +760,33 @@ pub extern "system" fn Java_dev_kente_KenteNative_setTilt<'l>(
             a.rt.set_tilt(x, y);
         }
     });
+}
+
+/// `nativeReply(id, json)`: native code answers call `id` (posted after the
+/// call that asked returned, never from inside it).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_nativeReply<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    id: jni::sys::jlong,
+    reply: JString<'l>,
+) -> jobject {
+    let reply = string(&mut env, &reply);
+    frame(&mut env, |app| app.rt.native_reply(id as u64, &reply))
+}
+
+/// `nativeEvent(node, event, argsJson)`: a native view's event.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_nativeEvent<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    node: jint,
+    event: JString<'l>,
+    args: JString<'l>,
+) -> jobject {
+    let event = string(&mut env, &event);
+    let args = string(&mut env, &args);
+    frame(&mut env, |app| {
+        app.event(|rt| rt.native_event(node as u32, &event, &args))
+    })
 }
