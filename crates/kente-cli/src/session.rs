@@ -42,6 +42,9 @@ pub struct Session {
     /// platform's dev host (`android`, `ios`), not to another one still
     /// connected.
     pub device: Option<&'static str>,
+    /// A real iPhone: this Mac's network address, which replaces
+    /// `localhost` in the `--api` targets it's given.
+    pub lan: Option<String>,
     /// A driver command the phone hasn't picked up yet, and since when.
     drive_cmd: Option<(String, Instant)>,
     /// The `kente drive` waiting for the phone's answer, until a deadline.
@@ -86,6 +89,7 @@ impl Session {
             rewrites,
             waiting: Vec::new(),
             device: None,
+            lan: None,
             drive_cmd: None,
             drive_client: None,
             drive_poll: None,
@@ -306,7 +310,15 @@ impl Session {
                 let r: String = self
                     .rewrites
                     .iter()
-                    .map(|(a, b)| format!("{a} {b}\n"))
+                    .map(|(a, b)| {
+                        let b = match &self.lan {
+                            Some(ip) => b
+                                .replace("//localhost:", &format!("//{ip}:"))
+                                .replace("//127.0.0.1:", &format!("//{ip}:")),
+                            None => b.clone(),
+                        };
+                        format!("{a} {b}\n")
+                    })
                     .collect();
                 reply(&mut stream, "200 OK", "text/plain", &r);
             }
@@ -400,10 +412,17 @@ impl Session {
         if (unsent || late)
             && let Some((client, _)) = self.drive_client.take()
         {
-            let msg = if unsent {
-                "the phone isn't connected: open the Kente dev host on it (`kente dev --android` starts it) and keep USB plugged in"
-            } else {
-                "the phone didn't answer in time: is the app still open on it?"
+            let msg = match (unsent, self.device, &self.lan) {
+                (true, Some("ios"), Some(_)) => {
+                    "the iPhone isn't connected: open Kente Dev on it, keep it on this Mac's Wi-Fi, and allow it in Settings > Privacy & Security > Local Network"
+                }
+                (true, Some("ios"), None) => {
+                    "the simulator isn't connected: open Kente Dev in it (`kente dev --ios` starts it)"
+                }
+                (true, ..) => {
+                    "the phone isn't connected: open the Kente dev host on it (`kente dev --android` starts it) and keep USB plugged in"
+                }
+                _ => "the phone didn't answer in time: is the app still open on it?",
             };
             self.drive_cmd = None;
             answer(client, "504 Gateway Timeout", msg);

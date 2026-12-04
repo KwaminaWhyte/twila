@@ -7,7 +7,7 @@ through a plain C ABI (docs/03 §3).
 |---|---|
 | `ffi/` | `kente-ios`: the C ABI over `kente-host` (static library), and `include/kente.h` |
 | `Sources/Kente/` | `KenteViewController`, `UIKitRenderer`, `KenteList` (`UICollectionView`, rows filled synchronously), TextKit measurement, `URLSession` requests |
-| `devhost/` | The dev host app: runs code from `kente dev --ios`, reloads on save, answers `kente drive` |
+| `devhost/` | The dev host app: runs code from `kente dev --ios`, reloads on save, answers `kente drive`. `KenteDev.xcodeproj` builds it for a phone; its build phase builds the Rust library |
 
 ## Dev mode in the simulator
 
@@ -22,8 +22,23 @@ kente drive tap "Add"                 # drives the app in the simulator
 The simulator shares the Mac's network, so `--api https://api.example.com=http://localhost:8788`
 needs no port forwarding.
 
+## Dev mode on an iPhone
+
+```
+KENTE_TEAM=<team ID> hosts/ios/devhost/build.sh --device   # signs, registers and installs
+kente dev --ios examples/todos.kn                          # a connected iPhone wins over the simulator
+```
+
+The first time, on the phone:
+- Trust the developer profile: Settings > General > VPN & Device Management.
+- Allow Kente Dev on the local network when it asks.
+
+The phone reaches `kente dev` over Wi-Fi, so it must be on the Mac's network. Then the dev
+server listens on the network, not only on localhost. `--api` targets on `localhost` are
+rewritten to the Mac's address. `--simulator` uses the simulator even with a phone connected.
+
 ## Not yet
 
-- A real iPhone (signing), the `.xcframework`, a generated Xcode project and `kente build ios`
+- The `.xcframework`, a generated app project and `kente build ios`
 - Release builds (`kente_start_embedded` is in the ABI; nothing generates the app yet)
 - The chat benchmark on iOS

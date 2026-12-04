@@ -163,10 +163,11 @@ pub fn dev(args: &[&str]) -> ExitCode {
             "`kente dev` needs a target: `kente dev --web app.kn` (browser), `kente dev --android app.kn` (phone or emulator) or `kente dev --ios app.kn` (simulator)",
         );
     }
-    let (file, ms, ms_json) = match app_args_json("dev", args, &["--web", "--android", "--ios"]) {
-        Ok(v) => v,
-        Err(e) => return fail(&e),
-    };
+    let (file, ms, ms_json) =
+        match app_args_json("dev", args, &["--web", "--android", "--ios", "--simulator"]) {
+            Ok(v) => v,
+            Err(e) => return fail(&e),
+        };
     let port = match port_arg(args) {
         Ok(p) => p.unwrap_or(7700),
         Err(e) => return fail(&e),
@@ -182,8 +183,30 @@ pub fn dev(args: &[&str]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let Some(listener) = (port..port + 20).find_map(|p| TcpListener::bind(("127.0.0.1", p)).ok())
-    else {
+    // A real iPhone reaches this Mac over Wi-Fi (there's no USB port
+    // forwarding as with `adb reverse`): only then is the server on the network.
+    let iphone = if ios && !args.contains(&"--simulator") {
+        connected_iphone()
+    } else {
+        None
+    };
+    let lan = match &iphone {
+        Some(_) => match lan_address() {
+            Some(a) => Some(a),
+            None => {
+                return fail(
+                    "the iPhone reaches this Mac over Wi-Fi, but this Mac has no Wi-Fi address: join the same network as the phone",
+                );
+            }
+        },
+        None => None,
+    };
+    let host = if lan.is_some() {
+        "0.0.0.0"
+    } else {
+        "127.0.0.1"
+    };
+    let Some(listener) = (port..port + 20).find_map(|p| TcpListener::bind((host, p)).ok()) else {
         return fail(&format!("ports {port}-{} are all busy", port + 19));
     };
     let port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
@@ -198,12 +221,24 @@ pub fn dev(args: &[&str]) -> ExitCode {
         );
     }
     if ios {
-        if let Err(e) = ios_dev(port) {
+        let r = match (&iphone, &lan) {
+            (Some(id), Some(ip)) => {
+                s.lan = Some(ip.clone());
+                iphone_dev(id, ip, port)
+            }
+            _ => ios_dev(port),
+        };
+        if let Err(e) = r {
             return fail(&e);
         }
         s.device = Some("ios");
+        let place = if iphone.is_some() {
+            "on the iPhone"
+        } else {
+            "in the simulator"
+        };
         println!(
-            "Running {} in the simulator: edits show on save, state kept.",
+            "Running {} {place}: edits show on save, state kept.",
             file.display()
         );
     }
@@ -265,6 +300,78 @@ fn android_dev(port: u16, rewrites: &[(String, String)]) -> Result<(), String> {
     if text.contains("Error") {
         return Err(
             "the Kente dev host isn't installed on the device: build and install it from hosts/android (see its README)".into(),
+        );
+    }
+    Ok(())
+}
+
+/// A paired iPhone that's connected now (its device identifier).
+fn connected_iphone() -> Option<String> {
+    let out = std::process::Command::new("xcrun")
+        .args(["devicectl", "list", "devices"])
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter(|l| l.contains("physical") && l.contains("iPhone"))
+        .filter(|l| l.contains("available") || l.contains("connected"))
+        .find_map(|l| {
+            l.split_whitespace()
+                .find(|w| w.len() >= 25 && w.chars().all(|c| c.is_ascii_hexdigit() || c == '-'))
+                .map(str::to_string)
+        })
+}
+
+/// This Mac's address on the local network (Wi-Fi, then Ethernet).
+fn lan_address() -> Option<String> {
+    ["en0", "en1"].iter().find_map(|i| {
+        let out = std::process::Command::new("ipconfig")
+            .args(["getifaddr", i])
+            .output()
+            .ok()?;
+        let ip = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        (!ip.is_empty()).then_some(ip)
+    })
+}
+
+/// Start the dev host on a connected iPhone, pointed at this Mac over Wi-Fi.
+fn iphone_dev(id: &str, ip: &str, port: u16) -> Result<(), String> {
+    let env = format!("{{\"KENTE_DEV_SERVER\":\"http://{ip}:{port}\"}}");
+    let out = std::process::Command::new("xcrun")
+        .args([
+            "devicectl",
+            "device",
+            "process",
+            "launch",
+            "--terminate-existing",
+            "--device",
+            id,
+            "--environment-variables",
+            &env,
+            "dev.kente.devhost",
+        ])
+        .output()
+        .map_err(|_| "`xcrun` isn't there: install Xcode (`kente doctor` checks)".to_string())?;
+    if !out.status.success() {
+        let text = String::from_utf8_lossy(&out.stdout).to_string()
+            + &String::from_utf8_lossy(&out.stderr);
+        return Err(
+            if text.contains("not installed") || text.contains("No application") {
+                "the Kente dev host isn't on the iPhone: build it from hosts/ios/devhost/KenteDev.xcodeproj (see hosts/ios/README.md)".into()
+            } else if text.contains("trusted") {
+                "the iPhone doesn't trust the dev host yet: Settings > General > VPN & Device Management > Trust".into()
+            } else if text.contains("locked") {
+                "unlock the iPhone, then run this again".into()
+            } else {
+                format!(
+                    "the dev host didn't start on the iPhone: {}",
+                    text.lines()
+                        .rev()
+                        .find(|l| !l.trim().is_empty())
+                        .unwrap_or("")
+                        .trim()
+                )
+            },
         );
     }
     Ok(())

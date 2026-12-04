@@ -137,13 +137,25 @@ final class DevViewController: KenteViewController {
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(
+        _: UIApplication, configurationForConnecting session: UISceneSession,
+        options _: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let c = UISceneConfiguration(name: nil, sessionRole: session.role)
+        c.delegateClass = SceneDelegate.self
+        return c
+    }
+}
+
+/// One window: iOS requires the scene lifecycle.
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
-    func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let w = UIWindow(frame: UIScreen.main.bounds)
+    func scene(_ scene: UIScene, willConnectTo _: UISceneSession, options _: UIScene.ConnectionOptions) {
+        guard let scene = scene as? UIWindowScene else { return }
+        let w = UIWindow(windowScene: scene)
         w.rootViewController = DevViewController()
         w.makeKeyAndVisible()
         window = w
-        return true
     }
 }

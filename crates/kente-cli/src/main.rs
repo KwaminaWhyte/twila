@@ -31,7 +31,7 @@ Commands:
   run --headless <app.kn> [--mocks m.json]  Run the app without a screen and print what it shows
   dev --web <app.kn> [--port 7700]          Preview in the browser; edits show on save, state kept
   dev --android <app.kn>                    Run on a phone or emulator (dev host app); edits show on save
-  dev --ios <app.kn>                        Run in the iOS simulator (dev host app); edits show on save
+  dev --ios <app.kn> [--simulator]          Run on a connected iPhone (over Wi-Fi) or the iOS simulator; edits show on save
   build android <app.kn> [--aab]          Release build: APK per ABI (or AAB) with a size report
   test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
   drive <command>         Drive a running app like a user: `kente drive help`
