@@ -32,6 +32,7 @@ site/
   docs/docs/contributing.md
   docs/docs/crashes.md
   docs/docs/dev-mode.md
+  docs/docs/device-apis.md
   docs/docs/drive.md
   docs/docs/e0204.md
   docs/docs/e0708.md
@@ -56,6 +57,7 @@ site/
   docs/docs/native-modules.md
   docs/docs/navigation.md
   docs/docs/optionals.md
+  docs/docs/platform-interactions.md
   docs/docs/quick-start.md
   docs/docs/reactivity.md
   docs/docs/state.md
@@ -72,11 +74,14 @@ site/
   docs/snippets/basics.kn
   docs/snippets/checkout.kn
   docs/snippets/counter.kn
+  docs/snippets/device-api.kn
   docs/snippets/error.txt
   docs/snippets/file-api.kn
   docs/snippets/file-save.kn
   docs/snippets/greet.kn
   docs/snippets/kente.toml
+  docs/snippets/native-declarations.kn
+  docs/snippets/native-demo.kn
   docs/snippets/notes-loop.kn
   docs/snippets/notes.kn
   docs/snippets/optional.kn
@@ -84,9 +89,13 @@ site/
   docs/snippets/pay-match.kn
   docs/snippets/pay-status.kn
   docs/snippets/pay-submit.kn
+  docs/snippets/payees-actions.kn
+  docs/snippets/payees-controls.kn
+  docs/snippets/payees.kn
   docs/snippets/player.kn
   docs/snippets/priced.kn
   docs/snippets/shop-start.kn
+  docs/snippets/sound-api.kn
   docs/snippets/themed-app.kn
   docs/snippets/time-api.kn
   docs/snippets/todo-add.kn
@@ -113,6 +122,7 @@ site/
   public/docs/contributing.md
   public/docs/crashes.md
   public/docs/dev-mode.md
+  public/docs/device-apis.md
   public/docs/drive.md
   public/docs/e0204.md
   public/docs/e0708.md
@@ -137,6 +147,7 @@ site/
   public/docs/native-modules.md
   public/docs/navigation.md
   public/docs/optionals.md
+  public/docs/platform-interactions.md
   public/docs/quick-start.md
   public/docs/reactivity.md
   public/docs/state.md

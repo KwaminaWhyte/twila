@@ -63,3 +63,11 @@ Both read the app name, ID, version and icon from [kente.toml](/docs/app-configu
 The generated build uses a debug key so it can be installed for development. Sign with your own release key before publishing to a store.
 
 <!-- TODO: Document release-key configuration and store submission after the release workflow is verified. -->
+
+## Games and custom native code
+
+The native host includes the game canvas and built-in sound, haptics, sharing, camera and notification modules. Rebuild an older dev host after updating its native sources. See [Games](/docs/games) for canvas and asset setup and [Device APIs](/docs/device-apis) for system behavior.
+
+Release builds package the `assets/` folder beside the app and enable the game renderer when the program contains a game. Custom native declarations generate contracts and include implementations from the app's platform-specific `native/` directory. Standard dev hosts use mocks or empty values for custom calls unless rebuilt with that implementation. See [Native modules](/docs/native-modules).
+
+Android native sources belong in `native/android/*.kt`, in package `kente.app`. Use `[android] compose = true` in `kente.toml` when a native view uses ComposeView. The generated bindings are written as `KenteNatives.kt` in the generated application sources.

@@ -1,0 +1,4 @@
+extern module sound {
+  // A sound from the app's `assets` folder (WAV, or the phone's own formats).
+  fn play(file: String, volume: Float = 1.0)
+}

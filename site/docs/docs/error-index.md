@@ -11,6 +11,7 @@ next: {"text": "App configuration", "link": "/docs/app-configuration"}
 | Code | Title | Explanation |
 | --- | --- | --- |
 | E0204 | Adding text to a number | [Read E0204](/docs/e0204) |
+| E0207 | Missing native component initializer | [Declare `fn init(...)`](/docs/native-modules#declare-a-native-view) |
 | E0708 | iPhone signing certificate | [Read E0708](/docs/e0708) |
 
 <!-- TODO: Add remaining diagnostics from docs/spec/errors.md. -->

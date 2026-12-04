@@ -1,0 +1,9 @@
+extern module Wallet {
+  fn balance(account: String) -> Int
+  fn pay(to: String, amount: Int) async -> Bool
+  fn label() -> String
+}
+
+extern component Stars {
+  fn init(count: Int, marks: List<Int>, onPick: fn(Int))
+}

@@ -109,6 +109,12 @@
         "coming": false
       },
       {
+        "slug": "platform-interactions",
+        "title": "Platform interactions",
+        "description": "Search, refresh, swipe actions, paging and native input options.",
+        "coming": false
+      },
+      {
         "slug": "bindings",
         "title": "Bindings",
         "description": "Connect controls to changing values.",
@@ -239,7 +245,19 @@
       {
         "slug": "games",
         "title": "Games",
-        "description": "In development: runtime, renderer and iOS integration; more platform work remains.",
+        "description": "Native Android and iOS canvas, audio, assets and device verification.",
+        "coming": false
+      },
+      {
+        "slug": "native-modules",
+        "title": "Native modules",
+        "description": "Custom Swift and Kotlin modules, generated bindings and native views.",
+        "coming": false
+      },
+      {
+        "slug": "device-apis",
+        "title": "Device APIs",
+        "description": "Sound, haptics, sharing, photos and local notifications.",
         "coming": false
       }
     ]
@@ -247,12 +265,6 @@
   {
     "title": "Coming later",
     "items": [
-      {
-        "slug": "native-modules",
-        "title": "Native modules",
-        "description": "Coming later: the native escape hatch.",
-        "coming": true
-      },
       {
         "slug": "editor",
         "title": "Editor support",

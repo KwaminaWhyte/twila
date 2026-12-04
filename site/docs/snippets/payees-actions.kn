@@ -1,0 +1,5 @@
+List($payees, swipeToDelete: true, swipeActions: { p in
+  Button(if p.starred { "Unstar" } else { "Star" }) { star(p.id) }
+}, refresh: { await reload() }) { $p in
+  Text(if p.starred { "★ {p.name}" } else { p.name })
+}

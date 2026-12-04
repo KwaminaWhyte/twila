@@ -95,3 +95,11 @@ Xcode is installed and that a valid Apple Development certificate is in the keyc
 
 - A TestFlight upload has been built and signed up to the App Store export, but not sent:
   the team's Account Holder must first accept Apple's latest Program License Agreement
+
+## Games, device APIs and native code
+
+The current dev host includes the wgpu canvas and the built-in sound, haptics, sharing, camera and local-notification bridge. Rebuild the host after updating native sources. Native dev sessions transfer top-level files from `assets/` beside the app; nested folders and whitespace in filenames are not in the dev transfer list.
+
+Release builders detect game declarations, enable the renderer and package non-hidden assets recursively. App-specific native code lives beside the `.kn` file in `native/ios/*.swift` or `native/android/*.kt`. The builder generates protocols/interfaces and registration, then compiles that implementation into the app. The standard dev host cannot hot-load those Swift or Kotlin sources and falls back to native mocks or empty results for custom calls.
+
+See the [games guide](../../site/docs/docs/games.md), [native module guide](../../site/docs/docs/native-modules.md) and [device APIs](../../site/docs/docs/device-apis.md) for source layout and platform differences. The [view interaction guide](../../site/docs/docs/platform-interactions.md) covers search, refresh and row actions.

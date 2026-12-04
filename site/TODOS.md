@@ -20,7 +20,7 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 ## docs/docs/games.md
 
-- Add the verified end-to-end native game setup and device result once the platform hosts and audio workflow are complete.
+- Record the required Phase 6 native game device run and native-view integration demo.
 
 ## docs/docs/llms.md
 

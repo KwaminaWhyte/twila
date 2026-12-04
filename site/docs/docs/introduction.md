@@ -10,7 +10,7 @@ next: {"text": "Quick start", "link": "/docs/quick-start"}
 
 %PRODUCT% is a language for building native mobile apps and games with one set of source files. Android and iOS controls use their platform implementations, while a browser preview helps you develop without a phone connected.
 
-%STATUS% The game runtime and GPU renderer are under active development; see [Games](/docs/games) for the current integration limits.
+%STATUS% Native game rendering, audio and custom native modules are implemented on Android and iOS; see [Games](/docs/games) and [Native modules](/docs/native-modules) for setup and verification limits.
 
 ## Read your first app
 

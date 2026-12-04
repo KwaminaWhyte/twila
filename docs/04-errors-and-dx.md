@@ -181,9 +181,15 @@ While Android or iOS dev mode is running, `kente drive` commands operate on the 
 
 ### App metadata and release options
 
-Both native builders read `[app]` in `kente.toml` beside the app file. Supported keys are `name`, `id`, `version` and `icon`; permissions and packages remain future work. `--id` overrides the configured application or bundle ID. The [app configuration guide](../site/docs/docs/app-configuration.md) describes defaults and icon requirements.
+Both native builders read `[app]` in `kente.toml` beside the app file. Supported app keys are `name`, `id`, `version` and `icon`; `[android] compose = true` enables Compose for custom native views. Permission and package tables remain future work. `--id` overrides the configured application or bundle ID. The [app configuration guide](../site/docs/docs/app-configuration.md) describes defaults and icon requirements.
 
 `kente build ios app.kn --simulator` needs no signing. Phone builds use `--team TEAMID` or `KENTE_TEAM`. `--store` selects App Store export, and `--upload` also sends the build to App Store Connect for TestFlight. The latter options need the account, signing and icon setup in the [iOS build guide](../site/docs/docs/ios.md). The command being implemented does not mean the roadmap's successful TestFlight-upload exit check has passed.
+
+### Native integration and view interactions
+
+`kente build` now generates typed Swift and Kotlin contracts for the app's `extern` declarations, includes native sources from the app's `native/ios/` or `native/android/` folder, and registers implementations at startup. Standard dev hosts and previews use logged, mocked or empty results for app-specific calls. Built-in device APIs are implemented by the native hosts. See the [native guide](../site/docs/docs/native-modules.md).
+
+Search, refresh, row actions, segmented selection, paging and keyboard modes are arguments of existing views (ADR-018). Tests name a screen's search field `Search` and use `refresh` and `swipe` operations for list behavior. Native CLI sessions accept `kente drive refresh` and `kente drive swipe ROW ACTION`; those two CLI operations are not currently handled by browser/headless sessions, though headless tests support them. See [platform interactions](../site/docs/docs/platform-interactions.md).
 
 ## 7. Editor support (Phase 7)
 

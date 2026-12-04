@@ -74,3 +74,11 @@ An App Store export requires a 1024 x 1024 PNG icon without transparency. See [A
 ## Current limits
 
 The recorded iPhone work covers view mappings, release builds and example UI tests. Phase 5 is still open: the recorded launch result misses its exit target, and a successful TestFlight upload has not yet been recorded. Tooling availability does not mean those release checks are complete.
+
+## Games and custom native code
+
+The native host includes the game canvas and built-in sound, haptics, sharing, camera and notification modules. Rebuild an older dev host after updating its native sources. See [Games](/docs/games) for canvas and asset setup and [Device APIs](/docs/device-apis) for system behavior.
+
+Release builds package the `assets/` folder beside the app and enable the game renderer when the program contains a game. Custom native declarations generate contracts and include implementations from the app's platform-specific `native/` directory. Standard dev hosts use mocks or empty values for custom calls unless rebuilt with that implementation. See [Native modules](/docs/native-modules).
+
+iOS native sources belong in `native/ios/*.swift`. The generated Xcode project includes these files and `App/KenteNatives.swift`, which registers implementations before the Kente program starts.

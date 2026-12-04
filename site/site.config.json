@@ -17,12 +17,12 @@
       "kente drive on previews, phones and simulators",
       "Android APK/AAB and signed iOS .ipa builds",
       "kente.toml metadata, App Store export and upload tooling",
-      "Game runtime, GPU renderer and initial iOS canvas integration",
+      "Android and iOS GPU game canvases, assets and sound",
+      "Native modules and views with generated Swift/Kotlin bindings",
+      "Search, refresh, row actions, paging and keyboard options",
       "Mock server and Android crash reports"
     ],
     "comingLater": [
-      "Complete game platform support and audio",
-      "Native modules",
       "Language server and VS Code extension",
       "kente mcp, kente new and kente bench",
       "Install script and Homebrew"

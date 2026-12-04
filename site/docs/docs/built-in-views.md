@@ -3,7 +3,7 @@ title: "Built-in views"
 description: "Arguments and uses of built-in layout, content and input views."
 lastUpdated: 1796342400000
 prev: {"text": "Views and layout", "link": "/docs/views"}
-next: {"text": "Bindings", "link": "/docs/bindings"}
+next: {"text": "Platform interactions", "link": "/docs/platform-interactions"}
 ---
 
 # Built-in views
@@ -39,10 +39,22 @@ Use a spinner for the checkout's waiting state and a banner for its recoverable 
 
 Write `$stateName` to supply a [binding](/docs/bindings). Passing a plain string or boolean supplies only a value and cannot give an editing control a place to write changes.
 
+## Platform behavior arguments
+
+| View | Options | Effect |
+| --- | --- | --- |
+| `Screen` | `search: Binding<String>` | A native search field; the app decides how to filter |
+| `List` | `refresh`, `swipeActions`, `swipeToDelete` | Async refresh and per-row actions |
+| `Picker` | `style: .menu` or `.segmented` | A menu or a row of segments |
+| `Scroll` | `axis: .vertical` or `.horizontal`, `paging` | Direction and page settling |
+| `TextField` | `keyboard`, `secure` | Keyboard choice and hidden text presentation |
+
+These options also work in the web preview. Read [Platform interactions](/docs/platform-interactions) for complete examples, binding behavior and platform differences. A keyboard choice leaves the bound text as a string, and a search field does not filter data automatically.
+
 ## Structure an app
 
 `Screen` supplies a native navigation bar using `title` and an optional `subtitle`. `Tabs` groups top-level destinations in a native tab bar. `Sheet` and `Alert` use `isPresented: Binding<Bool>` to control whether they are shown. `Alert` also takes a title and message. `Menu` groups actions under a label.
 
 A screen declaration and the `Screen(...)` view have different roles: the declaration owns navigation state and parameters; the view draws the page's native structure. See [navigation](/docs/navigation).
 
-For repeated data use [`List`](/docs/lists), which uses `RecyclerView` on Android and `UICollectionView` on iOS. For ordinary composition, see the [layout containers](/docs/views#choose-a-container). `Canvas` belongs to the developing [games](/docs/games) pipeline.
+For repeated data use [`List`](/docs/lists), which uses `RecyclerView` on Android and `UICollectionView` on iOS. For ordinary composition, see the [layout containers](/docs/views#choose-a-container). `Canvas` embeds a [game](/docs/games) using the native GPU renderer.

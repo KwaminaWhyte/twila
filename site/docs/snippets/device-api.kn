@@ -1,0 +1,38 @@
+extern module haptics {
+  // A tap felt in the hand, for a press or a snap into place.
+  fn impact(style: ImpactStyle = .medium)
+  // How something turned out: a payment went through, a form has errors.
+  fn notify(kind: Feedback)
+  // A choice moved: a picker's value, a tab.
+  fn selection()
+}
+
+interface Share {
+}
+
+extern module share {
+  // The phone's share sheet with `text` (and a link). True when the person
+  // shared it, false when they closed the sheet.
+  fn text(text: String, url: String? = none) async -> Bool
+}
+
+interface Camera {
+}
+
+extern module camera {
+  // The phone's camera. The photo's file path (for `Image`), or `none` if
+  // the person cancelled or didn't allow the camera.
+  fn takePhoto() async -> String?
+}
+
+interface Notifications {
+}
+
+extern module notifications {
+  // Ask to show notifications (once; later calls give the answer).
+  fn ask() async -> Bool
+  // A local notification `after` from now. Its id, to cancel it.
+  fn schedule(title: String, body: String, after: Duration) -> String
+  fn cancel(id: String)
+  fn cancelAll()
+}

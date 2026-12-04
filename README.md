@@ -58,6 +58,8 @@ The latest example is [offline-first Notes](examples/notes.kn): notes are saved 
 
 Both native builders now read app metadata from [`kente.toml`](site/docs/docs/app-configuration.md). iOS supports development-signed builds, App Store export with `--store` and upload tooling with `--upload`; the successful TestFlight-upload exit check is still open. See the [iOS build guide](site/docs/docs/ios.md) for signing and account prerequisites.
 
+The platform hosts also implement native game canvases and sound, [custom Swift/Kotlin modules and views](site/docs/docs/native-modules.md), and [search, refresh, row actions, paging and keyboard options](site/docs/docs/platform-interactions.md). Built-in [device APIs](site/docs/docs/device-apis.md) cover haptics, sharing, camera and local notifications. These are development capabilities; Phase 6 device and native-view exit checks remain open.
+
 ## Website and documentation
 
 The landing page and documentation live in [`site/`](site/README.md), an independent VitePress project. To run them locally with Node.js 22.12 or newer:

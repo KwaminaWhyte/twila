@@ -27,9 +27,21 @@ The following TOML example is copied from the repository's iOS host guide at com
 
 ## Supported values
 
-The current parser reads sections, quoted text assignments and comments. `[app]` supports only `name`, `id`, `version` and `icon`. Versions have one to three numeric parts, such as `1.2.0`. IDs use dotted lowercase words, such as `com.example.todos`.
+The current parser reads sections, quoted text assignments, boolean assignments and comments. `[app]` supports only `name`, `id`, `version` and `icon`. Versions have one to three numeric parts, such as `1.2.0`. IDs use dotted lowercase words, such as `com.example.todos`.
 
 Package and permission tables are future work. Do not assume arbitrary TOML settings or unlisted app keys are supported.
+
+## Enable Jetpack Compose
+
+For an Android [native component](/docs/native-modules#declare-a-native-view) implemented with ComposeView, add an `[android]` section with `compose = true`. The default is false. This is the only supported key in that section, and it accepts a boolean rather than a quoted string.
+
+The release builder enables the Kotlin Compose plugin, the Compose build feature and the UI, foundation and Material 3 dependencies. It still expects the component implementation in `native/android/*.kt`, in package `kente.app`. Enabling Compose does not convert the built-in Kente controls into Compose views.
+
+## Native code and assets
+
+Keep iOS implementations in `native/ios/*.swift` and Android implementations in `native/android/*.kt` beside the app file. Release builds generate their bridge contracts and compile these sources into the app; standard dev hosts cannot hot-load app-specific native source. See [Native modules](/docs/native-modules) for naming and registration.
+
+Place images and sounds in an `assets/` folder beside the `.kn` file. Both release builders copy its non-hidden files and folders. Native dev sessions currently transfer only top-level, non-hidden files whose names contain no whitespace. Apps with a game declaration automatically enable the game renderer in their release runtime. No TOML game toggle is required.
 
 ## Icons and build numbers
 

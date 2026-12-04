@@ -8,7 +8,7 @@ next: { text: Introduction, link: /docs/introduction }
 
 # Documentation
 
-A small app is a good place to begin. Follow the quick start, explore the language or find the tool you need. %STATUS% Game runtime and rendering are in development; native modules and editor support are coming later.
+A small app is a good place to begin. Follow the quick start, explore the language or find the tool you need. %STATUS% Games, native modules and device APIs are available in development; editor support is coming later.
 
 <div class="docs-welcome">
 <a href="/docs/quick-start" class="welcome-card"><strong>Start small. Build something native.</strong><span>Meet the language, run a small app and see what fits together.</span></a>

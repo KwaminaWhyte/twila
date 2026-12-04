@@ -60,3 +60,9 @@ Hot reload is a development aid, not a persistence test. Use a full restart to c
 The browser preview uses HTML to represent views. It is useful for logic and layout iteration, while Android and iOS runs verify actual native controls. A release build uses packaged assets and its own app identity; confirm important behavior in that environment too.
 
 Stop the session with Ctrl-C in its terminal or `kente drive stop` from the same directory. Starting a new driver launch replaces the session associated with that directory.
+
+## Native code and game assets
+
+Current phone hosts include the GPU canvas and built-in [device APIs](/docs/device-apis). A standard dev host still cannot compile an app's own Swift or Kotlin during hot reload. Custom native calls use mocks or empty values until you build a host or release app with those implementations. See [Native modules](/docs/native-modules) for the source layout and generated contracts.
+
+For games and sound, the dev server lists top-level files in `assets/` beside the app. Hidden files, subfolders and whitespace in filenames are excluded from that transfer list. The hosts currently compare cached asset sizes, so same-size replacements may remain cached; use a fresh host asset cache when verifying those changes. Release builders copy non-hidden asset files recursively. See [Games](/docs/games) for native commands and packaging.

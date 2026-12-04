@@ -56,6 +56,8 @@ kente build ios app.kn --team ABCDE12345 --upload
 
 The team ID above is a placeholder. The iOS store and upload options require the account, signing and icon setup in [Building for iOS](/docs/ios). Both release builders read [kente.toml](/docs/app-configuration) beside the app. `--id` overrides the application or bundle ID; `--out` chooses an output directory.
 
+Both release builders also generate [native module contracts](/docs/native-modules), compile the app's platform-specific native sources and package its non-hidden assets. A program containing a game automatically includes the renderer. Android Compose integration uses `[android] compose = true`; see [App configuration](/docs/app-configuration).
+
 ## Development options
 
 `run` and `dev` accept `--api origin=url` to redirect requests. Android installs the redirect before the first screen launches. On an iPhone, localhost destinations are rewritten to the Mac's network address.

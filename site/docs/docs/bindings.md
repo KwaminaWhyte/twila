@@ -2,7 +2,7 @@
 title: "Bindings"
 description: "Connect controls to changing values."
 lastUpdated: 1796342400000
-prev: {"text": "Built-in views", "link": "/docs/built-in-views"}
+prev: {"text": "Platform interactions", "link": "/docs/platform-interactions"}
 next: {"text": "Lists", "link": "/docs/lists"}
 ---
 
@@ -29,6 +29,12 @@ Use bindings for editable values. Use ordinary parameters for content a componen
 `bind todo: Todo` is the component's contract: it edits a Todo belonging to its caller. `$todo.done` narrows that connection to one boolean field. The checkbox writes through it, so the parent list changes. `Text` reads the same field to decide whether to strike through the title.
 
 This matters because `Todo` is a value type. Passing a plain `todo` to a display-only component would not grant permission to mutate the parent's copy.
+
+## Bind search and selection
+
+`Screen(search: $query)` gives the screen's native search field access to a string state value. Changing the search updates that string; filtering remains app logic. Tests and the driver name this field `Search`.
+
+A segmented picker uses the same `selection` binding as a menu picker. Changing its style changes presentation, while the selected value remains in the owner. See [Platform interactions](/docs/platform-interactions#bind-search-and-input) for the source excerpt.
 
 ## Follow the change back to its owner
 

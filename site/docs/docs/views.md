@@ -39,6 +39,12 @@ Use `if` inside a view for conditions and [`match`](/docs/match) for enum cases.
 
 Use `component` for a reusable fragment, such as `TodoRow`, and `screen` for a navigable page. Components have typed parameters and can receive bindings when they need to edit a parent's data. See [bindings](/docs/bindings) and [navigation](/docs/navigation).
 
+## Add platform interactions
+
+Use the view's arguments for behavior supplied by the platform: `Screen(search:)`, `List(refresh:, swipeActions:)`, `Picker(style:)`, `Scroll(axis:, paging:)` and `TextField(keyboard:, secure:)`. They use the same state and bindings as ordinary controls, rather than requiring a separate gesture or search framework.
+
+See [Platform interactions](/docs/platform-interactions) for the Payees example and the difference between choosing an input mode and validating its text.
+
 ## Style with shared tokens
 
 Common style arguments include `color`, `background`, `radius`, `border`, `shadow` and `style`. Theme tokens such as `.title` and `.primary` keep typography and semantic colors consistent. See [theming](/docs/theming) before hard-coding styles across many views.

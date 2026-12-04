@@ -140,6 +140,8 @@
 
 **Exit check status:** Checkout against a real test server, stored-state durability during repeated process kills, and the offline sync demo are recorded on the Galaxy S24. Phase 4 remains open until the required Pixel 8a benchmark run passes. The demo also led to fixes for repeated IDs across launches and API redirects missing the first request on Android cold starts.
 
+The platform UI now also supports the view arguments in ADR-018: search, refresh, swipe actions, segmented pickers, horizontal paging and keyboard modes. The [interaction guide](../site/docs/docs/platform-interactions.md) describes native behavior and the browser preview.
+
 ## Phase 5: iOS (weeks 20–24)
 
 - [x] iOS host: `KenteViewController`, `UIKitRenderer`, C ABI
@@ -160,11 +162,11 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ## Phase 6: Games and native modules (weeks 25–29)
 
-**Implementation status:** the fixed-step game runtime, scenes and input, Canvas embedding, wgpu renderer and initial iOS Metal canvas integration have landed. Android canvas integration, audio and the required device runs remain unfinished. The unchecked tasks below are not complete solely because the runtime and renderer are present. See the [games guide](../site/docs/docs/games.md).
+**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The required game performance run and SwiftUI/Compose integration demo are still unrecorded, so this phase and its unchecked acceptance work remain open. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
 
 - [ ] `kente-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
 - [ ] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits`
-- [ ] Audio (evaluate `kira` / `cpal` on Android and iOS)
+- [ ] Audio on Android and iOS (implemented through platform players per ADR-019; verify in the native game demo)
 - [ ] `Canvas(...)` embedding a game inside native UI; navigation between game and screens
 - [ ] `extern module` / `extern component` with generated Swift and Kotlin bindings
 - [ ] First native modules: haptics, camera, share sheet, notifications

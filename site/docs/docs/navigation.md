@@ -31,6 +31,12 @@ The capitalized `Screen(title: "Checkout")` inside its view is a native UI conta
 
 These forms come from the language reference. Choose `go` when returning to the previous screen should remain possible, and `replace` when the current step has finished and should leave the stack. The checkout's paid branch uses `Button("Done") { back }` to return to its caller.
 
+## Put search on the screen
+
+`Screen(search: $query)` adds the platform search field to the screen's structure. Its string binding keeps the query with the screen instance. The field updates the query, while your view or data functions decide which records to show.
+
+Tests address it as `Search`. See [Platform interactions](/docs/platform-interactions) for search, segmented selection and native input behavior.
+
 ## Keep state with the right owner
 
 State declared inside a screen belongs to that screen instance. Screen tasks are cancelled when the instance leaves, preventing late responses from writing to a page that is no longer present. Use `on appear` for work tied to that lifetime and [async](/docs/async) operations for waiting.

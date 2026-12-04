@@ -1,0 +1,11 @@
+Screen(title: "Payees", search: $query) {
+  Picker("Period", selection: $period, options: ["Week", "Month", "Year"], style: .segmented)
+  Text("Showing {period}")
+  Scroll(.horizontal, paging: true) {
+    Row(gap: 12) {
+      Text("Card one", width: 300)
+      Text("Card two", width: 300)
+    }
+  }
+  TextField("Amount", text: $amount, keyboard: .decimal)
+  TextField("PIN", text: $pin, keyboard: .number, secure: true)

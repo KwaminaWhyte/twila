@@ -30,4 +30,4 @@ A block-local `let` may shadow an outer name until the block ends. Declaring the
 
 ## Package and native module status
 
-The specification describes registry packages and `kente add`, but package installation is **Coming later**. The current [`kente.toml`](/docs/app-configuration) supports app metadata; it is not yet a package-manager workflow. Generated Swift and Kotlin bindings through [native modules](/docs/native-modules) are also planned separately.
+The specification describes registry packages and `kente add`, but package installation is **Coming later**. The current [`kente.toml`](/docs/app-configuration) supports app metadata; it is not yet a package-manager workflow. Custom [native modules](/docs/native-modules) now generate Swift and Kotlin contracts and include app-specific native sources during release builds. Built-in [device APIs](/docs/device-apis) already have phone-host implementations.

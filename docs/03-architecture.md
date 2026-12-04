@@ -71,7 +71,17 @@ The implemented iOS host and its C ABI wrap the same `kente-host` session used b
 
 ### Generated native projects (ADR-009)
 
-ADR-009 defines the target workflow: generate Gradle and Xcode projects from `kente.toml` into `.kente/`, with an optional `kente eject` workflow for developers who need to edit native projects. The currently implemented metadata subset is the app name, ID, version and icon. Permission and package configuration, and `kente eject`, remain future work. Use the implemented CLI's reported output location and `--out` option when following the current build guides.
+ADR-009 defines the target workflow: generate Gradle and Xcode projects from `kente.toml` into `.kente/`, with an optional `kente eject` workflow for developers who need to edit native projects. The currently implemented metadata subset is the app name, ID, version and icon, plus `[android] compose` for custom native views. Permission and package configuration, and `kente eject`, remain future work. Use the implemented CLI's reported output location and `--out` option when following the current build guides.
+
+### Native modules and platform behavior (ADR-017 to ADR-019)
+
+An app's `extern module` functions send named arguments across one JSON bridge; native replies are fitted to the declared return type. Async calls resume through a reply callback. `extern component` props and events use the same boundary for SwiftUI and Android views. Both release builders generate contracts, register app implementations and compile the source files in `native/ios/` or `native/android/`. Android's `[android] compose = true` enables Compose for those custom views. See the [native integration guide](../site/docs/docs/native-modules.md).
+
+Built-in sound, haptics, sharing, camera and local notifications use that bridge in the phone hosts. Sound uses AVAudioPlayer on iOS and SoundPool on Android, per ADR-019. Headless runs and the browser preview log calls and answer through mocks or empty values. Standard dev hosts implement the built-ins but do not include an app's custom native sources.
+
+ADR-018 keeps platform behavior on its owning view: refresh and row actions on List, search on Screen, style on Picker, axis/paging on Scroll and keyboard/secure on TextField. Hosts map these props to their controls; the browser preview exposes development equivalents. Native driver commands and the test DSL reach refresh, row actions and the Search binding.
+
+Both phone hosts render games through wgpu canvases. Release builds enable the game feature when the program contains a game and package the app's `assets/` folder. Dev hosts include the renderer and transfer top-level assets. Source integration is separate from the Phase 6 performance and native-view exit checks.
 
 ## 4. Threading model (ADR-006)
 
@@ -79,7 +89,7 @@ ADR-009 defines the target workflow: generate Gradle and Xcode projects from `ke
 Main thread:   tap ──► handler (compiled) ──► state marked dirty ──► end of event: run update plans
                                                                      ──► incremental layout ──► mount ops ──► host applies ──► frame drawn
 Workers:       background { … } and network I/O; results return to main thread as values
-Game render:   canvas tick + draw on its own thread; reads a snapshot of game state each frame
+Game render:   native display callbacks advance fixed-step ticks and draw interpolated scenes
 ```
 
 - Main-thread work per update target: **≤ 2 ms** on the low-end reference phone

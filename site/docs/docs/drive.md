@@ -41,6 +41,8 @@ This example loads `notes.mocks.json` automatically and uses its successful resp
 | `kente drive tap "Save"` | Tap a view by text. |
 | `kente drive type "Write a note" "Buy kenkey"` | Enter text into a field by its placeholder. |
 | `kente drive wait "All synced" 10` | Wait up to ten seconds for text to appear. |
+| `kente drive refresh` | Invoke the visible refreshable list on a native dev host. |
+| `kente drive swipe "Kofi" "Star"` | Choose a row action on a native dev host. |
 | `kente drive state` | Read the current screen's state. |
 | `kente drive logs` | Read logs since the last call. |
 | `kente drive stop` | Stop the active dev session. |
@@ -52,3 +54,11 @@ Tap and type also accept a `#id` selector. Without an explicit timeout, `wait` a
 The driver matches views on the current screen. Tapping a visible tab label switches tabs; controls in inactive tabs are excluded from matching. Checkbox taps update the native control as well as app state.
 
 Commands follow the platform launched by the active dev session. Starting a session for a different target changes where subsequent driver commands go.
+
+## Search, refresh and swipe
+
+A screen's search input is named `Search`, so use `kente drive type "Search" "es"` to update its binding. `kente drive refresh` starts the visible list's refresh handler; use `wait` for a completion label or updated content. `kente drive swipe "Kofi" "Star"` selects a declared row action rather than synthesizing a physical gesture.
+
+Refresh and swipe CLI commands are supported by the Android and iOS dev hosts, even though `drive help` does not list them yet. The browser/headless CLI session does not currently accept these two commands; headless tests can use `TestApp.refresh` and `TestApp.swipe`. To try the CLI operations, start a native dev session with the [Payees fixture](/docs/platform-interactions). After starring Kofi, its displayed row text becomes `★ Kofi`, which is the text to use for a subsequent Delete action.
+
+Native bridge calls appear in `kente drive logs` with their module, function and JSON arguments. This helps diagnose whether an action reached the bridge, but a logged call alone does not prove that a system action completed.

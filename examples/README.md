@@ -65,6 +65,17 @@ kente test --android examples/
 
 For a real server on iOS, append `--api https://api.example.com=http://localhost:8788` to the dev command. The simulator shares the Mac's network; a real iPhone uses the Mac's address over Wi-Fi. Driver commands operate on the native platform selected by that dev session.
 
+## Platform interaction and native fixtures
+
+Dodge now has Android and iOS canvas hosts, packaged assets and native sound. Follow the [games guide](../site/docs/docs/games.md) to rebuild the dev host and run it; benchmark exit checks remain separate.
+
+The runtime also includes two focused fixtures outside this directory:
+
+- [`viewargs.kn`](../crates/kente-runtime/fixtures/viewargs.kn): search, segmented selection, horizontal paging, keyboard modes, pull to refresh and row actions. Search changes a match count; this fixture deliberately still lists all payees.
+- [`natives.kn`](../crates/kente-runtime/fixtures/natives.kn): custom synchronous and asynchronous module calls, a native view event and built-in haptics. Preview calls are mocked or empty; a release app needs the matching native implementations.
+
+The site explains these in [Platform interactions](../site/docs/docs/platform-interactions.md) and [Native modules](../site/docs/docs/native-modules.md).
+
 ## To add in Phase 0
 
 - [ ] `login.kn`: form validation, secure text field, focus handling

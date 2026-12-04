@@ -20,6 +20,14 @@ The closure describes one row. It receives `$todo`, a connection to that item in
 
 When a row only displays information, pass the collection as a value. The checkout uses `List(cart) { item in ... }`; the row reads `item.name` and `item.price` without editing the cart.
 
+## Refresh and swipe actions
+
+A list's `refresh:` argument runs an async handler and keeps its native indicator visible until the handler returns. Await the load and handle failures in that handler; do not return before starting unrelated work if the indicator is meant to follow that work.
+
+`swipeActions:` builds buttons from the current item. `swipeToDelete: true` adds a Delete action that writes through a bound collection. Android presents row actions in a menu, while iOS uses trailing swipe actions. The browser preview exposes action controls for development.
+
+The [Payees walkthrough](/docs/platform-interactions#refresh-and-act-on-a-row) shows the exact source. Tests can call `refresh()` and select a row action through `swipe`; the [test guide](/docs/tests#test-search-refresh-and-row-actions) explains targeting and waits.
+
 ## Give items stable identity
 
 Items with an `id` field are keyed automatically. Keep that ID when editing, sorting, saving or synchronizing the same record. A new ID represents a new item, even if its visible text is unchanged.

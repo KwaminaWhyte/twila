@@ -63,8 +63,8 @@ With reduced motion enabled, all reveal targets stay visible, running custom ani
 
 - Counter, Todos, Checkout and the E0204 text match the supplied brief exactly. Notes matches `examples/notes.kn` at pushed commit `f1febfd` exactly.
 - The original to-do snippet files are verbatim excerpts for the tabs. The focused guide excerpts and their source ranges are recorded in `docs/snippets/README.md`.
-- All 44 docs pages have generated Markdown exports, including app configuration and E0708.
-- The generated `llms.txt` links to all 44 Markdown pages. The platform refresh checks their local production responses below.
+- All 46 docs pages have generated Markdown exports, including platform interactions, device APIs, app configuration and E0708.
+- The generated `llms.txt` links to all 46 Markdown pages. The refresh records below distinguish earlier checks from the latest content revision.
 - Authored Markdown has no em or en dashes. Vue components have no hardcoded product name.
 - 7 content TODO comments are listed by page in `TODOS.md`. Configuration placeholders are listed separately.
 
@@ -117,6 +117,27 @@ Validation for this content revision:
 
 Lighthouse scores above belong to the earlier motion revision; they were not rerun for this prose expansion. No native host build, device installation or store upload was performed for this content revision.
 
+## Native integration and view options refresh
+
+Fetched `origin` and reviewed the 13 commits after `1d4203b` through `c577a06` (origin/main at review time). The existing one-line working-tree edit in `docs/02-language.md` was preserved. Updated site availability, games and asset handling, native module contracts and source layout, phone APIs, native build notes, tests and driver guidance. Added Platform interactions and Device APIs guides. Root architecture, roadmap, DX and host/example documentation now describe the implemented slices without completing unrecorded device exit criteria.
+
+Validation for this revision:
+
+- `npm run check` passes, and the TODO report is regenerated.
+- All 29 focused excerpts match their current source line ranges. The new full Payees and native Demo snippets type-check, as do their original runtime fixtures.
+- All five repository examples type-check and remain formatted; all four headless example UI tests pass.
+- `cargo test -p kente-runtime`: 36 passed, one existing ignored test. This includes game, native bridge, refresh, row actions, search and selection behavior.
+- `cargo test -p kente-cli bindings::tests`: all three Swift/Kotlin generation and missing-implementation tests pass.
+- The 46 authored guide sources have valid page references, snippet includes and navigation entries, with no prohibited dashes. `git diff --check` passes.
+
+Browser validation used an isolated local Chrome session because the shared browser profile was busy. Checked Home, Platform interactions, Device APIs, Native modules, Games, App configuration and Driving an app at 1440 x 1000 and 390 x 844 in light and dark mode: 28 route/viewport/theme checks, no page-level horizontal overflow, unresolved substitutions or browser page errors. Header search coordinates match across routes. Local search for SoundPool finds Device APIs, the interaction outline links resolve and the native module card no longer carries a Coming later badge. All 46 indexed Markdown exports return HTTP 200 with snippets and substitutions expanded. Desktop and dark mobile screenshots were visually inspected; detailed local results are in `artifacts/refresh-browser-checks.json`.
+
+No native release archive, custom Swift/Kotlin compilation, phone install, device performance run or store upload was performed for this documentation revision. Earlier Lighthouse and device records remain historical checks.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.
+
+## Commit preparation
+
+Rechecked the production site build and all six current repository examples before this documentation commit. Updated the native fixture excerpts to `1fe045d` and the Kotlin list-binding description to match the newer generator. All 29 excerpts match their recorded source revisions; the provenance manifest pins those revisions so later edits do not invalidate its line references. Separate working-tree compiler edits are excluded from this documentation commit.

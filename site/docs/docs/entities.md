@@ -28,4 +28,4 @@ An entity's methods can change its fields. A type's methods return changed value
 
 Entities cannot cross a [`background`](/docs/async#move-expensive-computation-to-a-worker) worker boundary. Copy the value data needed by the worker and apply its result back on the UI side. Do not use shared mutable objects as a way to communicate between threads.
 
-Language-level entities are available in development. The [games guide](/docs/games) describes the separate status of the renderer, native integration and audio.
+Language-level entities are available in development. The [games guide](/docs/games) covers native rendering and audio, along with the device checks still needed.
