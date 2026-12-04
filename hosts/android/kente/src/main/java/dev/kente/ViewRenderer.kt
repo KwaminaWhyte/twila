@@ -40,6 +40,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         var title: TextView? = null
         var subtitle: TextView? = null
         var message: TextView? = null
+        /** `Tabs`: the bar and which tab shows (the host's own state). */
+        var bar: LinearLayout? = null
+        var selected = 0
+        /** `Sheet`, `Alert`: the dialog while it shows. */
+        var dialog: android.app.Dialog? = null
     }
 
     private val nodes = HashMap<Int, Node>()
@@ -134,8 +139,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         // The message fills the banner above its children,
                         // whose frames start below the space layout made for it.
                         if (n.kind == "Banner") n.message?.let { place(it, 14f, 12f, w - 28f, h - 24f, density) }
-                        if (n.parent != 0) {
+                        if (n.kind == "Sheet") {
+                            // Laid out on its own; the dialog holds it.
+                            n.view.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(h))
+                        } else if (n.parent != 0) {
                             place(n.view, x, y, w, h, density)
+                            if (n.kind == "Image") (n.props["source"] as? String)?.let { loadImage(n, it, w) }
                         } else if (n.kind == "Cell") {
                             // A list row: the RecyclerView gives it its width.
                             n.view.layoutParams = FrameLayout.LayoutParams(
@@ -242,7 +251,52 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 row.addView(label)
                 Node(id, kind, row, null).also { it.message = label }
             }
-            "Image" -> Node(id, kind, ImageView(c), null)
+            "Image" -> Node(id, kind, ImageView(c).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                clipToOutline = true
+                background = rounded(SURFACE)
+            }, null)
+            "Picker", "DatePicker" -> {
+                val t = TextView(c).apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextColor(INK)
+                    background = rounded(Color.WHITE, LINE)
+                    setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                    isSingleLine = true
+                }
+                val n = Node(id, kind, t, null)
+                t.setOnClickListener { if (kind == "Picker") pick(n) else pickDate(n) }
+                n
+            }
+            "Menu" -> {
+                val t = TextView(c).apply {
+                    gravity = Gravity.CENTER
+                    isSingleLine = true
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextColor(INK)
+                    background = rounded(SURFACE, LINE)
+                    setPadding(dp(16f), dp(10f), dp(16f), dp(10f))
+                }
+                val n = Node(id, kind, t, null)
+                t.setOnClickListener { menu(n) }
+                n
+            }
+            "Tabs" -> {
+                val frame = FrameLayout(c)
+                val content = KenteBox(c)
+                frame.addView(content, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                val bar = LinearLayout(c).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setBackgroundColor(SURFACE)
+                }
+                frame.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(56f), Gravity.BOTTOM))
+                Node(id, kind, frame, content).also { it.bar = bar }
+            }
+            "Sheet" -> {
+                val box = KenteBox(c).apply { setBackgroundColor(Color.WHITE) }
+                Node(id, kind, box, box)
+            }
+            "Alert" -> Node(id, kind, View(c), null)
             "Divider" -> Node(id, kind, View(c).apply { setBackgroundColor(LINE) }, null)
             "Spacer" -> Node(id, kind, View(c), null)
             "Screen" -> {
@@ -301,6 +355,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     }
 
     private fun set(n: Node, name: String, value: Any?) {
+        if (value == null) n.props.remove(name) else n.props[name] = value
         val v = n.view
         when (name) {
             "background" -> { color(value)?.let { v.setBackgroundColor(it) }; return }
@@ -386,8 +441,26 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 (rv.adapter as KenteListAdapter).setCount(((value as? Double) ?: 0.0).toInt())
             }
             "Spinner" -> if (name == "label") n.message?.text = value as? String ?: ""
+            "Picker" -> {
+                val options = (n.props["options"] as? String)?.split('\n') ?: emptyList()
+                val i = ((n.props["selected"] as? Double) ?: -1.0).toInt()
+                (v as TextView).text = "${n.props["label"] ?: ""}: ${options.getOrNull(i) ?: "Choose"} ▾"
+            }
+            "DatePicker" -> {
+                val secs = (n.props["date"] as? Double) ?: 0.0
+                val text = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date((secs * 1000).toLong()))
+                (v as TextView).text = "${n.props["label"] ?: ""}: $text"
+            }
+            "Menu" -> if (name == "label") (v as TextView).text = "${value ?: ""} ▾"
+            "Image" -> if (name == "source" && v.width > 0) loadImage(n, value as? String ?: "", v.width / density)
+            "Tabs" -> {}
+            "Sheet" -> if (name == "isPresented") showSheet(n, value == true)
+            "Alert" -> if (name == "isPresented") showAlert(n, value == true)
             "Screen" -> when (name) {
-                "title" -> n.title?.text = value as? String ?: ""
+                "title" -> {
+                    n.title?.text = value as? String ?: ""
+                    nodes[n.parent]?.let { if (it.kind == "Tabs") tabBar(it) }
+                }
                 "subtitle" -> n.subtitle?.apply {
                     text = value as? String ?: ""
                     visibility = if (value == null) View.GONE else View.VISIBLE
@@ -437,17 +510,130 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         else -> null
     }
 
+    // ----------------------------------------------------------- structure
+
+    private fun loadImage(n: Node, source: String, widthDp: Float) {
+        if (source.isNotEmpty() && (n.view.tag != source)) {
+            ImageLoader.load(context, source, n.view as ImageView, dp(widthDp))
+        }
+    }
+
+    /** A picker's choices in a native dialog; the runtime gets the index. */
+    private fun pick(n: Node) {
+        val options = (n.props["options"] as? String)?.split('\n')?.toTypedArray() ?: return
+        val i = ((n.props["selected"] as? Double) ?: -1.0).toInt()
+        android.app.AlertDialog.Builder(context)
+            .setTitle(n.props["label"] as? String ?: "")
+            .setSingleChoiceItems(options, i) { d, which ->
+                d.dismiss()
+                send { KenteNative.changeNumber(n.id, which.toDouble()) }
+            }
+            .show()
+    }
+
+    private fun pickDate(n: Node) {
+        val cal = java.util.Calendar.getInstance()
+        cal.timeInMillis = (((n.props["date"] as? Double) ?: 0.0) * 1000).toLong()
+        android.app.DatePickerDialog(context, { _, y, m, d ->
+            // Keep the time of day; change the date.
+            cal.set(y, m, d)
+            send { KenteNative.changeNumber(n.id, cal.timeInMillis / 1000.0) }
+        }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).show()
+    }
+
+    /** A menu's buttons, as a native popup; picking one taps it. */
+    private fun menu(n: Node) {
+        val popup = android.widget.PopupMenu(context, n.view)
+        for ((i, child) in n.children.withIndex()) {
+            val label = nodes[child]?.props?.get("label") as? String ?: continue
+            popup.menu.add(0, child, i, label)
+        }
+        popup.setOnMenuItemClickListener { item -> send { KenteNative.tap(item.itemId) }; true }
+        popup.show()
+    }
+
+    /** The tab bar: a button per tab, labelled by its screen's title. */
+    private fun tabBar(n: Node) {
+        val bar = n.bar ?: return
+        bar.removeAllViews()
+        n.selected = n.selected.coerceIn(0, maxOf(0, n.children.size - 1))
+        for ((i, child) in n.children.withIndex()) {
+            val tab = TextView(context).apply {
+                text = nodes[child]?.props?.get("title") as? String ?: "Tab ${i + 1}"
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTypeface(if (i == n.selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
+                setTextColor(if (i == n.selected) PRIMARY else MUTED)
+                setOnClickListener { n.selected = i; tabBar(n) }
+            }
+            bar.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            nodes[child]?.view?.visibility = if (i == n.selected) View.VISIBLE else View.GONE
+        }
+    }
+
+    /** A sheet over the screen while `isPresented`; closing it says so. */
+    private fun showSheet(n: Node, show: Boolean) {
+        if (show && n.dialog == null) {
+            val d = android.app.Dialog(context)
+            (n.view.parent as? ViewGroup)?.removeView(n.view)
+            val scroll = ScrollView(context).apply { addView(n.view) }
+            d.setContentView(scroll)
+            d.window?.apply {
+                setGravity(Gravity.BOTTOM)
+                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                setBackgroundDrawable(rounded(Color.WHITE))
+            }
+            d.setOnDismissListener {
+                if (n.dialog === d) {
+                    n.dialog = null
+                    if (n.props["isPresented"] == true) send { KenteNative.changeBool(n.id, false) }
+                }
+            }
+            n.dialog = d
+            d.show()
+        } else if (!show) {
+            n.dialog?.let { n.dialog = null; it.dismiss() }
+        }
+    }
+
+    private fun showAlert(n: Node, show: Boolean) {
+        if (show && n.dialog == null) {
+            val d = android.app.AlertDialog.Builder(context)
+                .setTitle(n.props["title"] as? String ?: "")
+                .setMessage(n.props["message"] as? String ?: "")
+                .setPositiveButton("OK", null)
+                .create()
+            d.setOnDismissListener {
+                if (n.dialog === d) {
+                    n.dialog = null
+                    send { KenteNative.changeBool(n.id, false) }
+                }
+            }
+            n.dialog = d
+            d.show()
+        } else if (!show) {
+            n.dialog?.let { n.dialog = null; it.dismiss() }
+        }
+    }
+
     // ----------------------------------------------------------------- tree
 
     private fun insert(parent: Int, index: Int, child: Int) {
         val p = nodes[parent] ?: return
         val c = nodes[child] ?: return
+        if (c.kind == "Sheet" || p.kind == "Menu") {
+            // Shown in a dialog or a popup, not in the parent.
+            p.children.add(index.coerceAtMost(p.children.size), child)
+            c.parent = parent
+            return
+        }
         val slot = p.slot ?: return
         (c.view.parent as? ViewGroup)?.removeView(c.view)
         val offset = if (p.kind == "Banner") 1 else 0
         slot.addView(c.view, (index + offset).coerceAtMost(slot.childCount))
         p.children.add(index.coerceAtMost(p.children.size), child)
         c.parent = parent
+        if (p.kind == "Tabs") tabBar(p)
     }
 
     private fun remove(parent: Int, child: Int) {
@@ -456,10 +642,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         p.slot?.removeView(c.view)
         p.children.remove(child)
         forget(child)
+        if (p.kind == "Tabs") tabBar(p)
     }
 
     private fun forget(id: Int) {
         val n = nodes.remove(id) ?: return
+        n.dialog?.let { n.dialog = null; it.dismiss() }
         for (c in n.children) forget(c)
     }
 

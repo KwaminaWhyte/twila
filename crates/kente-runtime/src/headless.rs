@@ -161,7 +161,12 @@ impl Headless {
                 Err(format!("there's no node #{id}"))
             };
         }
-        let order = self.tree.walk();
+        let order: Vec<NodeId> = self
+            .tree
+            .walk()
+            .into_iter()
+            .filter(|id| !self.hidden(*id))
+            .collect();
         for exact in [true, false] {
             for id in &order {
                 let n = &self.tree.nodes[id];
@@ -278,8 +283,23 @@ impl Headless {
     pub fn sees(&self, text: &str) -> bool {
         self.tree
             .nodes
-            .values()
-            .any(|n| Self::shows(n, text, false))
+            .iter()
+            .any(|(id, n)| Self::shows(n, text, false) && !self.hidden(*id))
+    }
+
+    /// Inside a `Sheet` that isn't showing.
+    fn hidden(&self, id: NodeId) -> bool {
+        let mut at = Some(id);
+        while let Some(a) = at {
+            let Some(n) = self.tree.nodes.get(&a) else {
+                return false;
+            };
+            if n.kind == "Sheet" && n.props.get("isPresented") != Some(&Prop::Bool(true)) {
+                return true;
+            }
+            at = n.parent;
+        }
+        false
     }
 
     /// Let virtual time pass until the text shows, for up to `timeout`

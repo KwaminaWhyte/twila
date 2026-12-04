@@ -84,6 +84,8 @@ struct Node {
     kind: String,
     props: BTreeMap<String, Prop>,
     t: taffy::NodeId,
+    /// A tab of `Tabs`.
+    tab: bool,
     /// Text the host draws inside the node itself (a Banner's message):
     /// a leaf before the node's children, so they go below it.
     label: Option<taffy::NodeId>,
@@ -101,6 +103,8 @@ pub struct Layout {
     cache: Cache,
     /// Host measurements asked for, for budgets and tests.
     pub measured: usize,
+    /// `Sheet`s, laid out on their own at the screen's width.
+    sheets: Vec<NodeId>,
 }
 
 impl Default for Layout {
@@ -128,6 +132,7 @@ impl Layout {
             size: (width, height),
             cache: HashMap::new(),
             measured: 0,
+            sheets: Vec::new(),
         }
     }
 
@@ -169,6 +174,7 @@ impl Layout {
                         kind: kind.clone(),
                         props,
                         t,
+                        tab: false,
                         label,
                         sent: None,
                     },
@@ -191,12 +197,28 @@ impl Layout {
                 index,
                 child,
             } => {
+                let kinds = (self.kind(*parent), self.kind(*child));
+                if let (Some(pk), Some(ck)) = kinds {
+                    if detached(&pk, &ck) {
+                        if ck == "Sheet" && !self.sheets.contains(child) {
+                            self.sheets.push(*child);
+                        }
+                        return;
+                    }
+                    if pk == "Tabs"
+                        && let Some(n) = self.nodes.get_mut(child)
+                    {
+                        n.tab = true;
+                        self.restyle(*child);
+                    }
+                }
                 if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
                     let at = (*index as usize + self.skip(*parent)).min(self.taffy.child_count(p));
                     let _ = self.taffy.insert_child_at_index(p, at, c);
                 }
             }
             Op::Remove { parent, child } => {
+                self.sheets.retain(|s| s != child);
                 if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
                     let _ = self.taffy.remove_child(p, c);
                 }
@@ -231,6 +253,10 @@ impl Layout {
         self.nodes.get(&id).map(|n| n.t)
     }
 
+    fn kind(&self, id: NodeId) -> Option<String> {
+        self.nodes.get(&id).map(|n| n.kind.clone())
+    }
+
     /// Taffy children before the node's real ones.
     fn skip(&self, id: NodeId) -> usize {
         self.nodes
@@ -241,6 +267,9 @@ impl Layout {
     fn restyle(&mut self, id: NodeId) {
         let Some(n) = self.nodes.get(&id) else { return };
         let mut st = style(&n.kind, &n.props);
+        if n.tab {
+            st = tab_style(st);
+        }
         if self.root == Some(id) {
             // The root view fills the screen.
             st.flex_grow = 1.0;
@@ -300,6 +329,9 @@ impl Layout {
                 )
             },
         );
+        for sheet in self.sheets.clone() {
+            self.compute_root(sheet, w, m);
+        }
     }
 
     /// Lay out `id` on its own at `width` (a list's cell, which isn't in
@@ -478,7 +510,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
     };
     match kind {
         "Text" => c(text(props, "value"), font(props), (0.0, 0.0)),
-        "Button" => c(text(props, "label"), 16.0, (0.0, 20.0)),
+        "Button" | "Menu" => c(text(props, "label"), 16.0, (0.0, 20.0)),
         "TextField" | "TextArea" => {
             let shown = match text(props, "text") {
                 "" => text(props, "placeholder"),
@@ -498,6 +530,26 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
             )
         }
         "Spinner" => c(text(props, "label"), 16.0, (28.0, 20.0)),
+        // A field showing "Label: choice ▾"; the choice is a line of `options`.
+        "Picker" => {
+            let i = num(props, "selected").unwrap_or(-1.0);
+            let choice = text(props, "options")
+                .lines()
+                .nth(i.max(0.0) as usize)
+                .filter(|_| i >= 0.0)
+                .unwrap_or("Choose");
+            c(
+                &format!("{}: {choice} ▾", text(props, "label")),
+                16.0,
+                (0.0, 22.0),
+            )
+        }
+        // "Label: 12 Dec 2026": the date's width, without formatting it here.
+        "DatePicker" => c(
+            &format!("{}: 00 Mmm 0000", text(props, "label")),
+            16.0,
+            (0.0, 22.0),
+        ),
         "Icon" => {
             let s = num(props, "size").unwrap_or(24.0);
             c("", 16.0, (s, s))
@@ -510,6 +562,27 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
 }
 
 /// How a kind of view lays out its children, with its props applied.
+/// Height of the native tab bar under `Tabs`.
+pub const TAB_BAR: f32 = 56.0;
+
+/// A tab of `Tabs`: on top of the others, filling the area.
+fn tab_style(mut s: Style) -> Style {
+    s.position = taffy::Position::Absolute;
+    s.inset = taffy::Rect {
+        left: length(0.0),
+        right: length(0.0),
+        top: length(0.0),
+        bottom: length(TAB_BAR),
+    };
+    s
+}
+
+/// Nodes laid out on their own, not in their parent's flow: a `Sheet`
+/// (shown in a dialog) and a `Menu`'s items (shown in a popup).
+fn detached(parent_kind: &str, child_kind: &str) -> bool {
+    child_kind == "Sheet" || parent_kind == "Menu"
+}
+
 fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
     let mut s = Style {
         display: Display::Flex,
@@ -526,6 +599,23 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             // Children on top of each other, in one grid cell.
             s.display = Display::Grid;
         }
+        "Grid" => {
+            let n = num(props, "columns").unwrap_or(2.0).max(1.0) as u16;
+            s.display = Display::Grid;
+            s.grid_template_columns = vec![taffy::style_helpers::repeat(
+                n,
+                vec![taffy::style_helpers::fr(1.0)],
+            )];
+        }
+        // Each tab fills the area above the native tab bar.
+        "Tabs" => {
+            s.flex_grow = 1.0;
+            s.padding.bottom = length(TAB_BAR);
+        }
+        // The native dialog draws it; it takes no room.
+        "Alert" => s.display = Display::None,
+        // Sized like a button; its items show in a native popup.
+        "Menu" => s.padding = pad(16.0, 10.0),
         "Spacer" => s.flex_grow = 1.0,
         // Takes the space it's given; its content can be taller and scrolls.
         "Scroll" => {
@@ -536,7 +626,7 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         }
         "Divider" => s.align_self = Some(AlignSelf::STRETCH),
         "Button" => s.padding = pad(16.0, 10.0),
-        "TextField" | "TextArea" => {
+        "TextField" | "TextArea" | "Picker" | "DatePicker" => {
             s.padding = pad(12.0, 10.0);
             s.min_size.width = length(80.0);
         }

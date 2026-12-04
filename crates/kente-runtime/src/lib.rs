@@ -541,7 +541,7 @@ impl Runtime {
         let b = self
             .handler(node, "change")
             .ok_or_else(|| format!("node {node} can't be changed"))?;
-        let v = match value {
+        let mut v = match value {
             Prop::Str(s) => Value::str(&s),
             Prop::Num(n) => Value::Float(n),
             Prop::Bool(b) => Value::Bool(b),
@@ -549,6 +549,25 @@ impl Runtime {
             Prop::Token(t) => Value::Token(t.into()),
             Prop::Point(x, y) => Value::Point(x, y),
         };
+        // A picker answers with an index; a date picker with seconds.
+        if let (Some(Value::List(options)), Value::Str(s)) = (self.handler(node, "options"), &v) {
+            let i = options
+                .iter()
+                .position(|o| o.to_string() == **s)
+                .ok_or_else(|| format!("there's no option \"{s}\""))?;
+            v = Value::Float(i as f64);
+        }
+        if let (Some(Value::List(options)), Value::Float(i)) = (self.handler(node, "options"), &v) {
+            v = options
+                .get(*i as usize)
+                .cloned()
+                .ok_or_else(|| format!("option {i} isn't there"))?;
+        }
+        if let (Some(Value::Token(t)), Value::Float(x)) = (self.handler(node, "as"), &v)
+            && &*t == "date"
+        {
+            v = Value::Date(*x);
+        }
         self.crash = None;
         let vm = self.vm.clone();
         if let Err(c) = vm.set_binding(&b, v, self) {
@@ -802,6 +821,28 @@ impl Runtime {
         }
     }
 
+    /// A `Picker`: the host gets its options as text, one per line, and
+    /// which one is `selected` (-1: none); it answers with an index.
+    fn picker(&mut self, node: &kente_vm::ViewNode, n: &mut RNode) {
+        let vm = self.vm.clone();
+        let get = |k: &str| node.props.iter().find(|p| &*p.0 == k).map(|p| p.1.clone());
+        let Some(Ok(Value::List(options))) = get("options").map(|o| vm.deref(o, self)) else {
+            return;
+        };
+        let current = get("selection").and_then(|s| vm.deref(s, self).ok());
+        let index = current
+            .and_then(|c| options.iter().position(|o| *o == c))
+            .map_or(-1.0, |i| i as f64);
+        let text: Vec<String> = options
+            .iter()
+            .map(|o| o.to_string().replace('\n', " "))
+            .collect();
+        n.props.insert("options".into(), Prop::Str(text.join("\n")));
+        n.props.remove("selection");
+        n.props.insert("selected".into(), Prop::Num(index));
+        n.handlers.push(("options", Value::List(options)));
+    }
+
     /// Turn a view value into nodes. `owner` is the instance whose view
     /// this is; `path` names the spot, for component identity.
     fn expand(&mut self, v: Value, owner: InstanceId, path: &str, out: &mut Vec<RNode>) {
@@ -835,6 +876,11 @@ impl Runtime {
                         ("action", f) if is_fn(f) => n.handlers.push(("tap", f.clone())),
                         (_, Value::Binding(_)) => {
                             match vm.deref(val.clone(), self) {
+                                // Dates cross as seconds, and come back as dates.
+                                Ok(Value::Date(t)) => {
+                                    n.props.insert(name.to_string(), Prop::Num(t));
+                                    n.handlers.push(("as", Value::Token("date".into())));
+                                }
                                 Ok(v) => {
                                     if let Some(p) = prop(&v) {
                                         n.props.insert(name.to_string(), p);
@@ -850,6 +896,9 @@ impl Runtime {
                             }
                         }
                     }
+                }
+                if &*node.kind == "Picker" {
+                    self.picker(&node, &mut n);
                 }
                 if let (Some(items), Some(row)) = (items, row) {
                     if self.virtual_lists {

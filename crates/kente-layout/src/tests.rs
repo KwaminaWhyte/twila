@@ -263,3 +263,68 @@ fn a_banners_children_go_below_its_message() {
         "{banner:?}"
     );
 }
+
+#[test]
+fn grids_tabs_sheets_and_alerts() {
+    let mut l = Layout::new(300.0, 600.0);
+    l.apply(&[
+        create(1, "Column"),
+        // Grid(columns: 3) with four cells.
+        create(2, "Grid"),
+        set(2, "columns", Prop::Num(3.0)),
+        create(10, "Text"),
+        create(11, "Text"),
+        create(12, "Text"),
+        create(13, "Text"),
+        set(10, "value", Prop::Str("a".into())),
+        set(13, "value", Prop::Str("d".into())),
+        insert(2, 0, 10),
+        insert(2, 1, 11),
+        insert(2, 2, 12),
+        insert(2, 3, 13),
+        insert(1, 0, 2),
+        // An alert takes no room; a sheet isn't in the flow.
+        create(3, "Alert"),
+        insert(1, 1, 3),
+        create(4, "Sheet"),
+        create(40, "Button"),
+        set(40, "label", Prop::Str("Close".into())),
+        insert(4, 0, 40),
+        insert(1, 2, 4),
+        create(5, "Text"),
+        set(5, "value", Prop::Str("after".into())),
+        insert(1, 3, 5),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let f = |id| l.frame(id).unwrap();
+    assert_eq!(f(11).x, 100.0);
+    assert_eq!(f(13).x, 0.0);
+    assert!(f(13).y > f(10).y);
+    assert_eq!(f(3).height, 0.0);
+    // "after" follows the grid directly.
+    assert_eq!(f(5).y, f(2).y + f(2).height);
+    // The sheet has its own layout at the screen's width.
+    assert_eq!(f(4).width, 300.0);
+    assert!(f(40).height >= 40.0);
+
+    // Tabs: each tab fills the area above the bar.
+    let mut l = Layout::new(300.0, 600.0);
+    l.apply(&[
+        create(1, "Tabs"),
+        create(2, "Screen"),
+        create(3, "Screen"),
+        insert(1, 0, 2),
+        insert(1, 1, 3),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    for id in [2, 3] {
+        let t = l.frame(id).unwrap();
+        assert_eq!(
+            (t.y, t.width, t.height),
+            (0.0, 300.0, 600.0 - TAB_BAR),
+            "{t:?}"
+        );
+    }
+}

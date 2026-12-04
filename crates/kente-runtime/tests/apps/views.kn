@@ -1,0 +1,60 @@
+app Views {
+  start Home()
+}
+
+screen Home {
+  state size = "M"
+  state showSheet = false
+  state showAlert = false
+  state due = Date.now()
+  state picked = "nothing"
+
+  view {
+    Tabs {
+      Screen(title: "Shop") {
+        Picker("Size", selection: $size, options: ["S", "M", "L"])
+        Text("size {size}")
+        DatePicker("Due", date: $due)
+        Button("Details") { showSheet = true }
+        Button("Warn") { showAlert = true }
+        Menu("More") {
+          Button("Share") { picked = "share" }
+          Button("Delete") { picked = "delete" }
+        }
+        Text("picked {picked}")
+        Grid(columns: 2) {
+          Text("a")
+          Text("b")
+          Text("c")
+        }
+        Sheet(isPresented: $showSheet) {
+          Text("In a sheet")
+          Button("Close") { showSheet = false }
+        }
+        Alert(title: "Careful", message: "This can't be undone.", isPresented: $showAlert)
+      }
+      Screen(title: "Settings") {
+        Image("https://example.com/logo.png")
+        Text("Second tab")
+      }
+    }
+  }
+}
+
+test "picking a size and opening a sheet" {
+  let shop = launch(Views())
+  shop.waitFor(text: "size M")
+  shop.enter(text: "L", into: "Size")
+  shop.waitFor(text: "size L")
+  if shop.sees("In a sheet") {
+    fail("the sheet shows before it's opened")
+  }
+  shop.tap("Details")
+  shop.waitFor(text: "In a sheet")
+  shop.tap("Close")
+  if shop.sees("In a sheet") {
+    fail("the sheet is still open")
+  }
+  shop.tap("Share")
+  shop.waitFor(text: "picked share")
+}

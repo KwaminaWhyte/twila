@@ -307,6 +307,7 @@ dependencies = [
  "kente-layout",
  "kente-mir",
  "kente-runtime",
+ "kente-std",
  "kente-types",
  "kente-ui-proto",
  "kente-vm",
@@ -334,6 +335,7 @@ dependencies = [
  "kente-diagnostics",
  "kente-mir",
  "kente-runtime",
+ "kente-std",
  "kente-syntax",
  "kente-types",
  "kente-ui-proto",
@@ -428,6 +430,12 @@ dependencies = [
 [[package]]
 name = "kente-std"
 version = "0.0.0"
+dependencies = [
+ "kente-mir",
+ "kente-runtime",
+ "kente-types",
+ "kente-vm",
+]
 
 [[package]]
 name = "kente-syntax"
