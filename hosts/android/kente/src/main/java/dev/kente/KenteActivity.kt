@@ -42,6 +42,9 @@ abstract class KenteActivity : Activity() {
     /** Canned HTTP responses as JSON (dev builds). */
     open fun mocks(): String = "[]"
 
+    /** API origins sent elsewhere, "from to" per line (dev builds). */
+    open fun rewrites(): String = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
@@ -97,6 +100,7 @@ abstract class KenteActivity : Activity() {
                 showError()
                 return
             }
+            rewrites().takeIf { it.isNotBlank() }?.let { KenteNative.setRewrites(it) }
             call(ops)
             onStarted((System.nanoTime() - start) / 1_000_000.0)
         } else {

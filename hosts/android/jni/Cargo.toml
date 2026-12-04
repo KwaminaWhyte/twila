@@ -17,6 +17,7 @@ kente-mir = { workspace = true, optional = true }
 kente-vm = { path = "../../../crates/kente-vm" }
 kente-runtime = { path = "../../../crates/kente-runtime" }
 kente-layout = { path = "../../../crates/kente-layout" }
+kente-std = { path = "../../../crates/kente-std" }
 kente-ui-proto = { path = "../../../crates/kente-ui-proto" }
 
 [features]

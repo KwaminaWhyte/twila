@@ -36,6 +36,7 @@ fn app_args_json(
                 mock_file = Some(PathBuf::from(f));
                 i += 1;
             }
+            "--api" => i += 1,
             a if extra.contains(&a) => {}
             a if a.starts_with("--port") => i += 1,
             a if a.starts_with('-') => return Err(format!("`kente {cmd}` doesn't take `{a}`")),
@@ -61,6 +62,36 @@ fn app_args_json(
         None => (Vec::new(), "[]".to_string()),
     };
     Ok((file, ms, text))
+}
+
+/// `--api https://api.example.com=http://localhost:7701`, any number of
+/// times: requests to the first origin go to the second.
+pub fn api_args(args: &[&str]) -> Result<Vec<(String, String)>, String> {
+    let mut out = Vec::new();
+    for (i, a) in args.iter().enumerate() {
+        if *a == "--api" {
+            let v = args.get(i + 1).copied().unwrap_or("");
+            let Some((from, to)) = v.split_once('=') else {
+                return Err(format!(
+                    "`--api` needs `origin=url`, like `--api https://api.example.com=http://localhost:7701` (got `{v}`)"
+                ));
+            };
+            out.push((
+                from.trim_end_matches('/').to_string(),
+                to.trim_end_matches('/').to_string(),
+            ));
+        }
+    }
+    Ok(out)
+}
+
+/// Real requests for previews: `http://` servers answer; mocks still come first.
+pub fn connect(h: &mut Headless, rewrites: Vec<(String, String)>) {
+    h.rt.set_net(Box::new(kente_std::http::Worker::new(
+        std::sync::Arc::new(kente_std::http::plain),
+        kente_std::http::Policy::default(),
+    )));
+    h.rt.rewrites = rewrites;
 }
 
 fn fail(msg: &str) -> ExitCode {
@@ -90,6 +121,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         }
     };
     let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), ms);
+    match api_args(args) {
+        Ok(r) => connect(&mut h, r),
+        Err(e) => return fail(&e),
+    }
     h.launch();
     // Let startup work (`on appear` requests) finish.
     let mut waited = 0.0;
@@ -126,7 +161,11 @@ pub fn dev(args: &[&str]) -> ExitCode {
         Ok(p) => p.unwrap_or(7700),
         Err(e) => return fail(&e),
     };
-    let mut s = match Session::start(file.clone(), ms, ms_json) {
+    let rewrites = match api_args(args) {
+        Ok(r) => r,
+        Err(e) => return fail(&e),
+    };
+    let mut s = match Session::start(file.clone(), ms, ms_json, rewrites.clone()) {
         Ok(s) => s,
         Err(e) => {
             eprint!("{e}");
@@ -139,7 +178,7 @@ pub fn dev(args: &[&str]) -> ExitCode {
     };
     let port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
     if android {
-        if let Err(e) = android_dev(port) {
+        if let Err(e) = android_dev(port, &rewrites) {
             return fail(&e);
         }
         println!(
@@ -159,7 +198,7 @@ pub fn dev(args: &[&str]) -> ExitCode {
 }
 
 /// Point the device's dev host at this session and start it.
-fn android_dev(port: u16) -> Result<(), String> {
+fn android_dev(port: u16, rewrites: &[(String, String)]) -> Result<(), String> {
     if port != 7700 {
         return Err(format!(
             "the Android dev host connects to port 7700, which is busy (got {port}); stop the other `kente dev`"
@@ -177,6 +216,16 @@ fn android_dev(port: u16) -> Result<(), String> {
         return Err("no Android device or emulator is connected (`adb devices` lists none)".into());
     }
     adb(&["reverse", "tcp:7700", "tcp:7700"])?;
+    // A local server an `--api` points at: reachable from the device too.
+    for (_, to) in rewrites {
+        let port = to
+            .strip_prefix("http://localhost:")
+            .or_else(|| to.strip_prefix("http://127.0.0.1:"))
+            .and_then(|p| p.split('/').next());
+        if let Some(p) = port {
+            adb(&["reverse", &format!("tcp:{p}"), &format!("tcp:{p}")])?;
+        }
+    }
     let out = adb(&[
         "shell",
         "am",
@@ -217,7 +266,7 @@ fn serve_drive(args: &[&str]) -> ExitCode {
         Ok(v) => v,
         Err(e) => return fail(&e),
     };
-    let Ok(mut s) = Session::start(file, ms, ms_json) else {
+    let Ok(mut s) = Session::start(file, ms, ms_json, api_args(args).unwrap_or_default()) else {
         return ExitCode::FAILURE;
     };
     let Ok(listener) = TcpListener::bind(("127.0.0.1", 0)) else {

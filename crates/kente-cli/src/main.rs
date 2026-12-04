@@ -5,6 +5,7 @@ mod build;
 mod check;
 mod doctor;
 mod fmt;
+mod mockserver;
 mod probe;
 mod render;
 mod run;
@@ -33,6 +34,8 @@ Commands:
   build android <app.kn> [--aab]          Release build: APK per ABI (or AAB) with a size report
   test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
   drive <command>         Drive a running app like a user: `kente drive help`
+  mock-server <mocks.json> [--port 7701]   A real HTTP server answering from mocks
+  (run and dev take `--api https://api.example.com=http://localhost:7701` to send requests elsewhere)
   doctor [--json]   Check the tools needed to build for Android and iOS
   explain <code>    Explain an error code, e.g. `kente explain E0702`
   --version         Print the version";
@@ -61,6 +64,7 @@ fn main() -> ExitCode {
         ["dev", rest @ ..] => run::dev(rest),
         ["test", rest @ ..] => test::run(rest, color()),
         ["drive", rest @ ..] => run::drive(rest, color()),
+        ["mock-server", rest @ ..] => mockserver::run(rest),
         ["explain", code] => explain(code),
         ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),
         [other, ..] => usage_error(

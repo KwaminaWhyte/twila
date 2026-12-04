@@ -34,6 +34,8 @@ pub struct Session {
     version: u64,
     /// The mocks as JSON, for device hosts.
     mocks_json: String,
+    /// `--api` origins sent elsewhere, for device hosts.
+    rewrites: Vec<(String, String)>,
     /// Device hosts waiting (`GET /next?v=N`) for a version after N.
     waiting: Vec<(TcpStream, u64)>,
 }
@@ -43,9 +45,15 @@ fn stamp(p: &PathBuf) -> Option<SystemTime> {
 }
 
 impl Session {
-    pub fn start(path: PathBuf, mocks: Vec<Mock>, mocks_json: String) -> Result<Session, String> {
+    pub fn start(
+        path: PathBuf,
+        mocks: Vec<Mock>,
+        mocks_json: String,
+        rewrites: Vec<(String, String)>,
+    ) -> Result<Session, String> {
         let b = build(&path, false)?;
         let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), mocks);
+        crate::run::connect(&mut h, rewrites.clone());
         h.launch();
         h.take_applied();
         Ok(Session {
@@ -62,6 +70,7 @@ impl Session {
             stop: false,
             version: 1,
             mocks_json,
+            rewrites,
             waiting: Vec::new(),
         })
     }
@@ -270,6 +279,14 @@ impl Session {
             ("GET", "/version") => {
                 let v = self.version.to_string();
                 reply(&mut stream, "200 OK", "text/plain", &v);
+            }
+            ("GET", "/rewrites") => {
+                let r: String = self
+                    .rewrites
+                    .iter()
+                    .map(|(a, b)| format!("{a} {b}\n"))
+                    .collect();
+                reply(&mut stream, "200 OK", "text/plain", &r);
             }
             ("GET", "/mocks") => {
                 let m = self.mocks_json.clone();

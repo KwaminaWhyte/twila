@@ -211,3 +211,55 @@ fn scroll_takes_its_space_and_content_overflows() {
         "content runs past the scroll: {last:?}"
     );
 }
+
+/// Measures every text 150.4 wide.
+struct Fractional;
+
+impl Measure for Fractional {
+    fn text(&mut self, _: &str, _: f32, _: Option<f32>) -> (f32, f32) {
+        (150.4, 20.0)
+    }
+}
+
+#[test]
+fn text_keeps_its_measured_width() {
+    let mut l = Layout::default();
+    l.apply(&[
+        create(1, "Column"),
+        set(1, "align", Prop::Token("center".into())),
+        create(2, "Text"),
+        set(2, "value", Prop::Str("Paid. Receipt r-123".into())),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Fractional);
+    assert!(l.frame(2).unwrap().width >= 150.4, "{:?}", l.frame(2));
+}
+
+#[test]
+fn a_banners_children_go_below_its_message() {
+    let mut l = Layout::default();
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "Banner"),
+        set(
+            2,
+            "message",
+            Prop::Str("Payment failed: server error".into()),
+        ),
+        create(3, "Button"),
+        set(3, "label", Prop::Str("Try again".into())),
+        insert(2, 0, 3),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let button = l.frame(3).unwrap();
+    // Padding, a line of message, the gap.
+    assert!(button.y >= 12.0 + 18.0 + 8.0, "{button:?}");
+    let banner = l.frame(2).unwrap();
+    assert!(
+        banner.height >= button.y + button.height + 12.0 - banner.y,
+        "{banner:?}"
+    );
+}

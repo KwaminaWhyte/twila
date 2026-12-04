@@ -10,6 +10,7 @@
 
 pub mod headless;
 mod mock;
+pub mod net;
 mod persist;
 mod render;
 pub mod testing;
@@ -25,6 +26,7 @@ use kente_vm::bytecode::Module;
 use kente_vm::mir::{FnId, Nav, UiId, UiKind, UiMember};
 use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Seg, UiRef, Value, Vm};
 
+pub use net::{HttpReply, HttpRequest, Net};
 pub use render::Mounted;
 use render::{Differ, RNode};
 
@@ -106,6 +108,10 @@ pub struct Runtime {
     storage: Box<dyn Storage>,
     unsaved: HashSet<(InstanceId, u32)>,
     mocks: Vec<Mock>,
+    /// Where requests go when no mock answers them.
+    net: Option<Box<dyn Net>>,
+    /// URL prefixes to send elsewhere (dev builds against a local server).
+    pub rewrites: Vec<(String, String)>,
     /// Virtual seconds since launch.
     now: f64,
     next_pending: u64,
@@ -149,6 +155,8 @@ impl Runtime {
             storage,
             unsaved: HashSet::new(),
             mocks: Vec::new(),
+            net: None,
+            rewrites: Vec::new(),
             now: 0.0,
             next_pending: 0,
             timers: BTreeMap::new(),
@@ -201,6 +209,11 @@ impl Runtime {
 
     pub fn add_mock(&mut self, m: Mock) {
         self.mocks.push(m);
+    }
+
+    /// Send requests no mock answers over the network.
+    pub fn set_net(&mut self, net: Box<dyn Net>) {
+        self.net = Some(net);
     }
 
     /// Start the app: its own view, or the screen its `start` names. With
@@ -421,6 +434,8 @@ impl Runtime {
 
         let mut new = Runtime::new(module, self.storage);
         new.mocks = self.mocks;
+        new.net = self.net;
+        new.rewrites = self.rewrites;
         new.now = self.now;
         new.log = self.log;
         new.log.push("reloaded".into());
@@ -542,6 +557,11 @@ impl Runtime {
     /// Let `seconds` of virtual time pass: finished requests and sleeps
     /// resume their tasks.
     pub fn advance(&mut self, seconds: f64) {
+        let replies = self.net.as_mut().map(|n| n.poll()).unwrap_or_default();
+        for (id, r) in replies {
+            self.log.push(format!("reply {}", r.status));
+            self.complete(id, http_result(r.status, &r.body));
+        }
         let until = self.now + seconds.max(0.0);
         loop {
             let next = self
@@ -555,17 +575,7 @@ impl Runtime {
             let (_, timer) = self.timers.remove(&id).expect("listed above");
             let result = match timer {
                 Timer::Sleep => Value::Unit,
-                Timer::Http { status, body } if status < 400 => Object::value(
-                    "Response",
-                    vec![("status", Value::Int(status)), ("body", Value::str(&body))],
-                ),
-                Timer::Http { status, body } => Value::Err(Rc::new(Object::value(
-                    "HttpError",
-                    vec![
-                        ("message", Value::str(&http_message(status, &body))),
-                        ("status", Value::Int(status)),
-                    ],
-                ))),
+                Timer::Http { status, body } => http_result(status, &body),
             };
             self.complete(id, result);
         }
@@ -1054,6 +1064,28 @@ fn prop(v: &Value) -> Option<Prop> {
     })
 }
 
+/// A `Response`, or an `HttpError` for a failure status (0: no response).
+fn http_result(status: i64, body: &str) -> Value {
+    if (200..400).contains(&status) {
+        return Object::value(
+            "Response",
+            vec![("status", Value::Int(status)), ("body", Value::str(body))],
+        );
+    }
+    let message = if status == 0 {
+        body.to_string()
+    } else {
+        http_message(status, body)
+    };
+    Value::Err(Rc::new(Object::value(
+        "HttpError",
+        vec![
+            ("message", Value::str(&message)),
+            ("status", Value::Int(status)),
+        ],
+    )))
+}
+
 fn http_message(status: i64, body: &str) -> String {
     let reason = match status {
         400 => "bad request",
@@ -1230,7 +1262,7 @@ impl Host for Runtime {
 
     fn call(
         &mut self,
-        _vm: &Vm,
+        vm: &Vm,
         module: &str,
         name: &str,
         args: &[Value],
@@ -1244,13 +1276,25 @@ impl Host for Runtime {
         match (module, name) {
             ("http", method) => {
                 let method = method.to_uppercase();
-                let url = text(0);
+                let mut url = text(0);
+                if let Some((from, to)) = self.rewrites.iter().find(|r| url.starts_with(&r.0)) {
+                    url = format!("{to}{}", &url[from.len()..]);
+                }
                 let mock = self
                     .mocks
                     .iter()
                     .find(|m| m.method == method && url.starts_with(&m.url))
                     .cloned();
                 self.log.push(format!("{method} {url}"));
+                if mock.is_none()
+                    && let Some(net) = self.net.as_mut()
+                {
+                    let body = args.get(1).map(|v| kente_vm::json::encode(vm, v));
+                    self.next_pending += 1;
+                    let id = self.next_pending;
+                    net.send(id, HttpRequest { method, url, body });
+                    return Some(Ok(Value::Pending(id)));
+                }
                 let (status, body, delay) = match mock {
                     Some(m) => (m.status, m.body, m.delay),
                     None => (

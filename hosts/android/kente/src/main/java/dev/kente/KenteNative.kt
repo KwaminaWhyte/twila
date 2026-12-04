@@ -19,6 +19,8 @@ object KenteNative {
 
     /** Build `source` (dev mode) and launch it on a [width] x [height] dp screen. */
     external fun start(source: String, mocks: String, width: Float, height: Float): ByteBuffer?
+    /** "from to" per line: requests to `from` go to `to` (dev builds). */
+    external fun setRewrites(lines: String)
     /** Launch the program built into a release library. */
     external fun startEmbedded(width: Float, height: Float): ByteBuffer?
     /** New code, same state. */

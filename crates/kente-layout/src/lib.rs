@@ -84,6 +84,9 @@ struct Node {
     kind: String,
     props: BTreeMap<String, Prop>,
     t: taffy::NodeId,
+    /// Text the host draws inside the node itself (a Banner's message):
+    /// a leaf before the node's children, so they go below it.
+    label: Option<taffy::NodeId>,
     /// The frame last given to the host.
     sent: Option<[f32; 4]>,
 }
@@ -110,6 +113,10 @@ impl Layout {
     /// A screen of `width` by `height` points.
     pub fn new(width: f32, height: f32) -> Layout {
         let mut taffy = TaffyTree::new();
+        // Frames stay fractional; hosts round to their own pixels. Rounding
+        // to whole points here can make text a fraction narrower than it
+        // measured, and the view then wraps it.
+        taffy.disable_rounding();
         let viewport = taffy
             .new_leaf(viewport_style(width, height))
             .expect("taffy can always make a node");
@@ -150,12 +157,19 @@ impl Layout {
                 if let Some(c) = content(kind, &props) {
                     let _ = self.taffy.set_node_context(t, Some(c));
                 }
+                let label = (kind == "Banner")
+                    .then(|| self.taffy.new_leaf(Style::default()).ok())
+                    .flatten();
+                if let Some(l) = label {
+                    let _ = self.taffy.add_child(t, l);
+                }
                 self.nodes.insert(
                     *id,
                     Node {
                         kind: kind.clone(),
                         props,
                         t,
+                        label,
                         sent: None,
                     },
                 );
@@ -178,7 +192,7 @@ impl Layout {
                 child,
             } => {
                 if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
-                    let at = (*index as usize).min(self.taffy.child_count(p));
+                    let at = (*index as usize + self.skip(*parent)).min(self.taffy.child_count(p));
                     let _ = self.taffy.insert_child_at_index(p, at, c);
                 }
             }
@@ -195,7 +209,7 @@ impl Layout {
             } => {
                 if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
                     let _ = self.taffy.remove_child(p, c);
-                    let at = (*index as usize).min(self.taffy.child_count(p));
+                    let at = (*index as usize + self.skip(*parent)).min(self.taffy.child_count(p));
                     let _ = self.taffy.insert_child_at_index(p, at, c);
                 }
             }
@@ -217,6 +231,13 @@ impl Layout {
         self.nodes.get(&id).map(|n| n.t)
     }
 
+    /// Taffy children before the node's real ones.
+    fn skip(&self, id: NodeId) -> usize {
+        self.nodes
+            .get(&id)
+            .map_or(0, |n| n.label.is_some() as usize)
+    }
+
     fn restyle(&mut self, id: NodeId) {
         let Some(n) = self.nodes.get(&id) else { return };
         let mut st = style(&n.kind, &n.props);
@@ -228,6 +249,17 @@ impl Layout {
         let c = content(&n.kind, &n.props);
         if self.taffy.get_node_context(n.t) != c.as_ref() {
             let _ = self.taffy.set_node_context(n.t, c);
+        }
+        if let Some(l) = n.label {
+            let text = text(&n.props, "message");
+            let c = (!text.is_empty()).then(|| Content {
+                text: text.to_string(),
+                font: 16.0,
+                extra: (0.0, 0.0),
+            });
+            if self.taffy.get_node_context(l) != c.as_ref() {
+                let _ = self.taffy.set_node_context(l, c);
+            }
         }
     }
 
@@ -508,7 +540,10 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             s.padding = pad(12.0, 10.0);
             s.min_size.width = length(80.0);
         }
-        "Banner" => s.padding = pad(14.0, 12.0),
+        "Banner" => {
+            s.padding = pad(14.0, 12.0);
+            s.gap.height = length(8.0);
+        }
         // Native screens draw a toolbar with the title above the content.
         "Screen" => {
             let tall = props.contains_key("subtitle");

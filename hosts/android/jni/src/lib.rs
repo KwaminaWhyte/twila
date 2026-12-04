@@ -21,6 +21,7 @@ use kente_ui_proto::Prop;
 use kente_vm::bytecode::Module;
 
 mod app;
+mod net;
 pub use app::App;
 
 thread_local! {
@@ -171,6 +172,9 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
             for m in kente_runtime::Mock::parse_list(&mocks).unwrap_or_default() {
                 app.rt.add_mock(m);
             }
+            if let Some(w) = net::worker(&mut env) {
+                app.rt.set_net(Box::new(w));
+            }
             app.launch();
             APP.set(Some(app));
             frame(&mut env, |_| {})
@@ -180,6 +184,26 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
             std::ptr::null_mut()
         }
     }
+}
+
+/// `setRewrites(lines)`: "from to" per line; requests to `from` go to `to`
+/// (dev builds against a local server).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setRewrites<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    lines: JString<'l>,
+) {
+    let text = string(&mut env, &lines);
+    APP.with_borrow_mut(|app| {
+        if let Some(app) = app.as_mut() {
+            app.rt.rewrites = text
+                .lines()
+                .filter_map(|l| l.split_once(' '))
+                .map(|(a, b)| (a.to_string(), b.to_string()))
+                .collect();
+        }
+    });
 }
 
 /// `startEmbedded(width, height)`: launch the program built into this
@@ -204,6 +228,9 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
     ERROR.set(None);
     let vm = kente_vm::Vm::with_natives(module, natives);
     let mut app = App::with_vm(vm, width, height);
+    if let Some(w) = net::worker(&mut env) {
+        app.rt.set_net(Box::new(w));
+    }
     app.launch();
     APP.set(Some(app));
     frame(&mut env, |_| {})

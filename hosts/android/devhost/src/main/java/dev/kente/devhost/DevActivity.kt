@@ -31,12 +31,17 @@ class DevActivity : KenteActivity() {
 
     override fun mocks(): String = mockJson ?: "[]"
 
+    @Volatile private var rewriteLines: String? = null
+
+    override fun rewrites(): String = rewriteLines ?: ""
+
     override fun source(): String {
         var fetched: String? = null
         val t = Thread {
             version = get("/version")
             fetched = get("/source")
             mockJson = get("/mocks")
+            rewriteLines = get("/rewrites")
         }
         t.start()
         t.join(2000)

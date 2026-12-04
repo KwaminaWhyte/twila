@@ -8,3 +8,11 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+kente-runtime = { path = "../kente-runtime" }
+
+[dev-dependencies]
+kente-types.workspace = true
+kente-mir.workspace = true
+kente-vm = { path = "../kente-vm" }

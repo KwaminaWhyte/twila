@@ -113,6 +113,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     val w = b.float
                     val h = b.float
                     nodes[id]?.let { n ->
+                        // The message fills the banner above its children,
+                        // whose frames start below the space layout made for it.
+                        if (n.kind == "Banner") n.message?.let { place(it, 14f, 12f, w - 28f, h - 24f, density) }
                         if (n.parent != 0) {
                             place(n.view, x, y, w, h, density)
                         } else if (n.kind == "Cell") {
@@ -250,7 +253,6 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 val box = KenteBox(c).apply { background = rounded(INFO_BG) }
                 val msg = TextView(c).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f) }
                 box.addView(msg)
-                place(msg, 14f, 10f, 320f, 24f, density)
                 Node(id, kind, box, box).also { it.message = msg }
             }
             "Scroll" -> {
