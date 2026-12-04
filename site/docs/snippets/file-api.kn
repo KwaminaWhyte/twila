@@ -1,0 +1,4 @@
+extern module files {
+  fn read(path: String) async -> String ! FileError
+  fn write(path: String, text: String) async ! FileError
+}

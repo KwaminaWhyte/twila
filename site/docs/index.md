@@ -2,7 +2,7 @@
 layout: home
 markdownStyles: false
 title: Native apps, woven in one language
-description: One language for native mobile apps and games. Android first, in early development.
+description: One language for native mobile apps and games. Android and iOS, in early development.
 ---
 
 <LandingPage>

@@ -1,0 +1,7 @@
+interface Priced {
+  price: Money
+}
+
+fn total<T: Priced>(items: List<T>) -> Money {
+  items.sum(.price)
+}

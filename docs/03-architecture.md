@@ -42,9 +42,10 @@
 | `kente-tasks` | Structured async (tasks owned by screens, auto-cancel), worker pool for `background {}` |
 | `kente-layout` | Flexbox/grid via `taffy`; incremental (only dirty subtrees); **text measured by the native host** so it matches exactly |
 | `kente-ui-proto` | The **mount-op buffer**: a compact binary list of `create / set / insert / remove / move` operations |
+| `kente-host` | Shared native app session: storage, layout frames, view updates and driver commands, wrapped by Android JNI and the iOS C ABI |
 | `kente-canvas` | 2D renderer on `wgpu` (Metal / Vulkan / GLES fallback): sprite batching, text atlas, particles |
 | `kente-std` | `http` (rustls), `json`, `storage` (SQLite via `rusqlite`), `files`, `time`, `money`, `crypto`, `device` |
-| `kente-vm` | Bytecode interpreter, **dev builds only** (never shipped in release; App Store safe) |
+| `kente-vm` | Bytecode interpreter for development and shared operation semantics for the first Rust release backend (ADR-015) |
 
 Memory model (ADR-004): values are reference-counted with the compiler removing most count updates; `type`s are copy-on-write. No tracing GC means no GC pauses and a flat, predictable memory line.
 
@@ -59,16 +60,18 @@ Memory model (ADR-004): values are reference-counted with the compiler removing 
 - `KenteListAdapter`: `onBindViewHolder` calls Rust **synchronously** to fill the recycled cell before the frame is drawn, so rows never show up blank
 - Built for `arm64-v8a` **and** `armeabi-v7a` (many budget phones in Africa are 32-bit); R8 shrinking **on by default**
 
-### iOS (`hosts/ios`, Swift package)
+### iOS (`hosts/ios`, Swift/UIKit and C ABI)
 
-- `KenteViewController` + `UIKitRenderer` apply ops via a plain C ABI (no bridge cost)
+- `KenteViewController` + `UIKitRenderer` apply ops via a plain C ABI
 - `UICollectionView` with the same synchronous cell-filling contract
 - Text measured with TextKit; SF Symbols for `Icon`
 - Rust compiled to an `.xcframework`
 
+The implemented iOS host and its C ABI wrap the same `kente-host` session used by Android. Dev mode runs on a connected iPhone over Wi-Fi or in the simulator; `kente test --ios` drives that native dev host with the same UI test blocks as Android and headless runs. See [hosts/ios/README.md](../hosts/ios/README.md) for setup and build commands.
+
 ### Generated native projects (ADR-009)
 
-`kente build` generates the Gradle and Xcode projects from `kente.toml` (app name, ID, icons, permissions) into `.kente/` (not committed to git), similar to Expo's prebuild. Developers never edit native projects unless they opt in with `kente eject`.
+ADR-009 defines the target workflow: generate Gradle and Xcode projects from `kente.toml` into `.kente/`, with an optional `kente eject` workflow for developers who need to edit native projects. The currently implemented metadata subset is the app name, ID, version and icon. Permission and package configuration, and `kente eject`, remain future work. Use the implemented CLI's reported output location and `--out` option when following the current build guides.
 
 ## 4. Threading model (ADR-006)
 
@@ -121,7 +124,7 @@ kente/
 │   └── kente-mcp/       MCP server for AI agents
 ├── hosts/
 │   ├── android/         Kotlin library + JNI glue
-│   └── ios/             Swift package + C header
+│   └── ios/             Swift/UIKit sources + C ABI and header
 ├── editors/vscode/      VS Code extension (syntax, LSP client)
 ├── docs/                this plan → later the language reference
 ├── examples/            target programs; CI keeps them compiling

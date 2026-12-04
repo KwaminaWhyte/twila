@@ -8,34 +8,62 @@ next: {"text": "Key ideas", "link": "/docs/key-ideas"}
 
 # Quick start
 
-There is no public release yet. The install script, Homebrew and `kente new` are coming later.
+Run the Counter app in a browser, change its source and see the update. A browser preview needs the CLI and a desktop browser; native targets need their additional platform tools.
 
-## Installation
+%STATUS% The install script, Homebrew and `kente new` are coming later.
 
-<InstallCommand />
+## Build the CLI from source
 
-<!-- TODO: Add installation steps when the alpha is available. -->
+Install Rust 1.88 or newer with Cargo and a native C/C++ build toolchain. The repository uses Rust edition 2024 and bundled SQLite, so building needs a system linker and C compiler. On a Mac, these come with the Xcode command-line tools. Android and iOS builds require the additional SDKs in their platform guides.
 
-## With a local compiler
-
-If you already have a local compiler, save the supplied example as `counter.kn`.
+Clone the repository and run from its root:
 
 ```sh
-kente doctor
-kente check counter.kn
-kente dev --web counter.kn
+git clone %GITHUB%.git
+cd kente
+cargo build --locked -p kente-cli
+cargo run -p kente-cli -- check examples/counter.kn
+cargo run -p kente-cli -- dev --web examples/counter.kn
 ```
 
-## On Android
+Open the preview URL printed by the CLI. Keep that terminal running. The first build downloads and compiles dependencies, so it takes longer than subsequent edits.
 
-Dev mode runs on a phone or emulator and supports hot reload.
+These commands run directly from the checkout. If you want the `kente` command on your PATH, install the local package:
 
 ```sh
-kente dev --android counter.kn
+cargo install --locked --path crates/kente-cli
 ```
 
-<!-- TODO: Document source build and Android setup prerequisites. -->
+The remaining guides use `kente` as that installed command. You can also replace it with `cargo run -p kente-cli --` while working in the repository.
 
-## In the supplied example
+## Understand the app
 
 <<< @/snippets/counter.kn
+
+The app owns a count, displays it in a label and increments it from a button handler. Tap the button a few times. In `examples/counter.kn`, change the label text or the column gap and save. The preview reloads and keeps compatible state, so your count should remain.
+
+The repository's Counter also includes a Reset button and a UI test. The compact excerpt above focuses on the first interaction.
+
+## Check and test
+
+```sh
+kente check examples/counter.kn
+kente fmt --check examples/counter.kn
+kente test examples/counter.kn
+```
+
+`check` reports source errors, `fmt --check` reports formatting differences and `test` drives the Counter UI headlessly. A passing headless test verifies app behavior; inspect a native target for its platform appearance.
+
+## Run on a device
+
+Run `kente doctor` to inspect the installed tools. It checks more than the browser preview needs, so a missing Android or iOS SDK does not prevent the web-only steps above.
+
+After following [Android setup](/docs/android), run:
+
+```sh
+kente dev --android examples/counter.kn
+```
+
+On a Mac with Xcode and the [iOS dev host](/docs/ios) installed, use `kente dev --ios examples/counter.kn` for a connected iPhone or append `--simulator` for a simulator. Native dev sessions also reload on save. See [dev mode](/docs/dev-mode) for state preservation and local APIs, or continue to [Key ideas](/docs/key-ideas).
+
+<!-- TODO: Add installation steps when the alpha is available. -->

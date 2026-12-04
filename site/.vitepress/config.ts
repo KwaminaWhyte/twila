@@ -43,7 +43,7 @@ export default defineConfig({
     languages: [grammar],
     config(md) {
       md.core.ruler.before('normalize', 'site-settings', state => {
-        state.src = state.src.replaceAll('%PRODUCT%', settings.name).replaceAll('%GITHUB%', settings.githubUrl)
+        state.src = state.src.replaceAll('%PRODUCT%', settings.name).replaceAll('%GITHUB%', settings.githubUrl).replaceAll('%PLATFORMS%', settings.status.label).replaceAll('%STATUS%', settings.status.summary)
       })
     }
   },

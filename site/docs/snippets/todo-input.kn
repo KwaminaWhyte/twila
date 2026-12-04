@@ -1,0 +1,4 @@
+Row(gap: 8, padding: 16) {
+  TextField("What needs doing?", text: $draft, grow: 1)
+  Button("Add", enabled: !draft.trim().isEmpty) { add() }
+}

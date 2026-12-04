@@ -15,8 +15,8 @@ through a plain C ABI (docs/03 §3).
 rustup target add aarch64-apple-ios-sim
 xcrun simctl boot "iPhone 17" && open -a Simulator
 hosts/ios/devhost/build.sh            # builds and installs the dev host
-kente dev --ios examples/todos.kn     # edits show on save, state kept
-kente drive tap "Add"                 # drives the app in the simulator
+kente dev --ios examples/todos.kn --simulator   # edits show on save, state kept
+kente drive tree                              # reads the app in the simulator
 ```
 
 The simulator shares the Mac's network, so `--api https://api.example.com=http://localhost:8788`
@@ -74,7 +74,9 @@ version = "1.0.0"
 icon = "icon.png"   # square PNG, 1024 x 1024; no transparency for the App Store
 ```
 
-The build number is the time (`YYYYMMDDHHMM`), so each upload's is higher.
+The generated build number uses the UTC time (`YYYYMMDDHHMM`), separately from
+the configured version. Its precision is one minute; rebuilding within the
+same minute can reuse the number.
 
 ### TestFlight
 

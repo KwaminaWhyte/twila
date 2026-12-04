@@ -8,7 +8,7 @@ next: { text: Tests, link: /docs/tests }
 
 # Small programs. Real ideas.
 
-These include the supplied language examples and a verbatim copy of the repository's Notes example. Android is the current native target. iOS and games are coming later.
+These include the supplied language examples and a verbatim copy of the repository's Notes example. %STATUS% Game runtime, rendering and initial iOS canvas integration are in development; see [Games](/docs/games) for remaining platform and audio work.
 
 ## Counter
 

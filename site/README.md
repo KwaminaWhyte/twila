@@ -1,6 +1,6 @@
 # Website and documentation
 
-The landing page and documentation are one VitePress site. The visual design uses a system sans, lighter heading weights, a centered hero, soft cloth-inspired accents and rounded documentation cards. This folder has its own npm package and does not participate in the compiler build.
+The landing page and documentation are one VitePress site. The visual design uses a system sans, a centered woven identity, coloured section headings, a shared cloth-inspired background and rounded documentation cards. This folder has its own npm package and does not participate in the compiler build.
 
 ## Run locally
 
@@ -21,9 +21,17 @@ npm run preview
 
 `check` runs Vue and TypeScript checks, prepares content and builds the site. The production output is `site/.vitepress/dist`.
 
+## Navigation and motion
+
+The search trigger has one shared position per breakpoint across the landing page, docs, examples and blog. Keep its containing block at `.VPNavBar`; `.content` and `.content-body` must not introduce route-specific positioning. `experience.css` holds these rules and the shared visual treatment.
+
+`useSiteMotion.ts` provides staggered scroll reveals, hero parallax, reading progress and pointer highlights. It reconnects observers after VitePress navigation, uses passive listeners and animation frames for scrolling, and cleans up on unmount. Already visible content is never delayed. Hidden reveal targets become visible on keyboard focus.
+
+With `prefers-reduced-motion: reduce`, content stays visible and custom animation, parallax and transitions stop. Do not add motion that bypasses that preference. Inspect desktop, tablet and phone widths after changing the header, including navigation between pages with and without a sidebar.
+
 ## Configuration
 
-Edit `site.config.json` for the name, tagline, GitHub URL, branch, install command, public URL, fallback content date and licence placeholder. Components read these values. Markdown uses `%PRODUCT%` and `%GITHUB%`, replaced at render time. Keep `installCommand` set to `null` until a real alpha installer exists.
+Edit `site.config.json` for the name, tagline, GitHub URL, branch, install command, public URL, fallback content date, licence placeholder and shared platform status. Components read these values. Markdown uses `%PRODUCT%`, `%GITHUB%`, `%PLATFORMS%` and `%STATUS%`, replaced at render time. Keep `installCommand` set to `null` until a real alpha installer exists. The `status` block supplies the platform label, release summary and landing-page availability lists. Update it when capabilities change so the hero, page status, social card and generated AI index stay consistent.
 
 The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` to the real public origin before deployment. It drives canonical URLs, social metadata and the sitemap. The GitHub URL comes from this repository's remote. The edit-link branch assumes `main`.
 
@@ -34,7 +42,7 @@ The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` 
 - `docs/index.md`: landing page and VitePress snippet includes.
 - `docs/docs/`: documentation index and individual reference pages.
 - `docs/snippets/`: exact supplied samples, the error message, verbatim to-do excerpts for tabs and a copy of `examples/notes.kn` from pushed commit `f1febfd`.
-- `.vitepress/navigation.json`: documentation groups, cards, descriptions and sidebar order.
+- `.vitepress/navigation.json`: documentation groups, cards, descriptions and sidebar order. Page prose lives only in Markdown.
 - `.vitepress/theme/`: Vue components, accessible tabs and CSS.
 - `.vitepress/kente.tmLanguage.json`: the local TextMate grammar registered with Shiki.
 - `TODOS.md`: every unfinished content item, grouped by page.
@@ -42,7 +50,7 @@ The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` 
 
 The original content and design brief is preserved in [`../website-prompt.md`](../website-prompt.md). The current visual treatment was refined after inspecting the reference pages; it keeps the supplied facts and code samples.
 
-New documentation can draw on the pushed repository examples and implementation as well as the original brief. Record the source revision for added samples and copy them without syntax changes. Only use verified language samples. Add a TODO comment when a sample or reference detail is missing. Planned features get a Coming later badge and a short page. There are no measured benchmark claims.
+New documentation can draw on the pushed repository examples and implementation as well as the original brief. Record the source revision for added samples and copy them without syntax changes. Focused guide excerpts and their source line ranges are listed in `docs/snippets/README.md`. Some excerpts are function bodies or API signatures and must be read in their documented scope. Only use verified language samples. Add a TODO comment when a sample or reference detail is missing. Planned features get a Coming later badge and a page explaining their purpose and current boundary. Partially implemented features should state which pieces work and which still need implementation. Performance claims must link to an existing device record or be labelled as goals.
 
 `npm run prepare:content` generates `public/llms.txt`, Markdown exports at `public/docs/*.md`, the SVG favicon and a local SVG social card. Build and dev run this step automatically. Run it again after editing docs during development to refresh raw exports. These outputs are ignored by Git and included in the production build. The index describes the documentation honestly as incomplete, not as the complete language specification.
 

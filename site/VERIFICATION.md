@@ -12,7 +12,7 @@ Inspected the live Elysia landing page and table of contents in a browser. Revis
 
 ## Lighthouse
 
-Production preview at `http://localhost:4173`, default simulated mobile and the desktop preset:
+Local production preview, default simulated mobile and the desktop preset. The latest motion revision was checked at `http://localhost:4176`:
 
 | Category | Mobile | Desktop |
 | --- | --- | --- |
@@ -32,11 +32,25 @@ npx --yes lighthouse http://localhost:4173 --preset=desktop --chrome-flags='--he
 
 ## Accessibility and responsive layouts
 
-Axe WCAG 2 A/AA and WCAG 2.1 AA checks report no violations on `/`, `/docs/` and `/docs/state` in light and dark mode. Checks ran after theme transitions completed. Dark syntax blocks retain their background in both modes. Comment colors were adjusted for contrast.
+Axe WCAG 2 A/AA and WCAG 2.1 AA checks report no violations on `/`, `/docs/` and `/docs/quick-start` in light and dark mode for the motion revision. Checks ran after theme transitions completed. Dark syntax blocks retain their background in both modes. Comment colors were adjusted for contrast.
 
 Checked at 390 x 844 and 1440 x 1000. No page-level horizontal overflow. Code blocks scroll within their window. Mobile sidebar menu opens. Appearance switch changes theme. Reduced-motion preferences disable custom animation and smooth scrolling.
 
 Automated checks do not replace a full manual accessibility audit.
+
+## Search position
+
+The old centering rule excluded pages with a sidebar. The shared header now uses the same containing block and breakpoint rules on every route. Checked Home, Docs, Quick Start, Examples and Blog at widths 1440, 1024, 820 and 390. The search trigger had identical x/y coordinates and width across all five routes at each viewport. No page-level horizontal overflow occurred.
+
+Also sampled 55 animation frames during client-side navigation from Home to Docs at 1440 pixels: the trigger stayed at x = 600, y = 43, width = 240 throughout. Local search still returns results and supports keyboard input.
+
+## Motion and scroll
+
+Inspected Elysia's At a Glance, Quick Start, Routing, Error Handling, table of contents and lower landing-page sections before the revision. The site now has staggered fade-and-rise reveals, pointer highlights, hero drift and floating ribbons, a scroll cue and a reading-progress line.
+
+Observed a principle card change from pending to visible, with intermediate opacity and translation during entry. Reading progress advanced after scrolling. Route changes reconnect the observers. Already visible content is not delayed, keyboard focus reveals pending targets immediately, and content stays visible without motion JavaScript.
+
+With reduced motion enabled, all reveal targets stay visible, running custom animations stop and hero parallax is disabled. Verified the preference both on initial load and when changed during a session. Checked light and dark layouts on desktop and mobile, including a 320-pixel phone width.
 
 ## Browser interactions
 
@@ -48,11 +62,11 @@ Automated checks do not replace a full manual accessibility audit.
 ## Content and exports
 
 - Counter, Todos, Checkout and the E0204 text match the supplied brief exactly. Notes matches `examples/notes.kn` at pushed commit `f1febfd` exactly.
-- The extra to-do snippet files are verbatim excerpts for the tabs.
-- All 42 docs pages have generated Markdown exports.
-- All 42 Markdown URLs in `llms.txt` return HTTP 200 and Markdown content.
+- The original to-do snippet files are verbatim excerpts for the tabs. The focused guide excerpts and their source ranges are recorded in `docs/snippets/README.md`.
+- All 44 docs pages have generated Markdown exports, including app configuration and E0708.
+- The generated `llms.txt` links to all 44 Markdown pages. The platform refresh checks their local production responses below.
 - Authored Markdown has no em or en dashes. Vue components have no hardcoded product name.
-- 39 content TODO comments are listed by page in `TODOS.md`. Configuration placeholders are listed separately.
+- 7 content TODO comments are listed by page in `TODOS.md`. Configuration placeholders are listed separately.
 
 ## Repository checks before committing
 
@@ -72,7 +86,36 @@ At the initial website commit, all four root examples type-checked and were form
 
 Fetched `origin` and reviewed pushed commits `6f2e409` and `f1febfd`. The docs now cover launch-specific ID seeding, API redirects before Android's first screen, the offline Notes retry loop and device-driver commands. The S24 demo result is attributed to the existing device record; the Pixel 8a exit check remains open.
 
-The existing local compiler checked and formatted all five root examples, and all four UI tests passed, including the Notes test with its companion mock. `npm run check` passed after the documentation changes. The earlier Lighthouse and browser results above describe the visual revision; those audits were not rerun for this text update. No new phone run was performed.
+The existing local compiler checked and formatted all five root examples, and all four UI tests passed, including the Notes test with its companion mock. `npm run check` passed after the documentation changes. The Lighthouse and browser results above now describe the later motion and navigation revision. The Notes text update itself did not require a new visual audit. No new phone run was performed.
+
+## Platform and build documentation refresh
+
+Reviewed the pushed source through `50163f3`, including iOS dev mode, native UI tests, platform-aware driving, app metadata and App Store export/upload options. The site now labels Android and iOS as available in development. The platform summary and availability lists live in `site.config.json`; the hero, docs status, social card and AI index read that shared status.
+
+Added app-configuration and E0708 guides, expanded the iOS, testing and CLI guides, and corrected Android-only crash collection. The TOML snippet is copied exactly from the iOS host README. The original Kente samples are unchanged. Navigation metadata no longer duplicates the Markdown page prose.
+
+The current CLI's help and iOS build help were checked. All five root examples type-check and are formatted, and all four headless UI tests pass. The site passes `npm run check`. Device and store commands were documented from the source and recorded runs; no phone installation, native archive, store export or upload was performed for this documentation update.
+
+All 44 AI-index Markdown URLs returned HTTP 200 and Markdown content. The iOS page has no Coming later badge, app configuration appears in local search and the sidebar, and previous/next links work. Header search coordinates stay equal between Home and iOS on desktop and mobile. The updated iOS, app-configuration and E0708 pages report no automated WCAG A/AA violations in light or dark mode. No page-level horizontal overflow was observed at 390 pixels.
+
+Phase 4's Pixel 8a benchmark gate remains open. Phase 5's launch target and successful TestFlight-upload gate remain open. Prior device measurements are attributed to the repository records rather than presented as new website benchmark claims.
+
+## Explanatory guide expansion
+
+Expanded the language, UI, data and tooling guides from brief feature descriptions into explanations of purpose, usage, execution flow and common mistakes. Added source-build onboarding, input bindings through list rows, enum-driven UI, optional handling, typed errors, task ownership, worker boundaries, navigation, dark-mode tokens, persistence, files, HTTP retry policy, JSON decoding and test isolation. Existing supplied snippets remain unchanged; 22 focused excerpts are copied from the language spec, examples, runtime test apps and standard library declarations. Their inclusive source line ranges are recorded beside the snippets.
+
+Reviewed game changes through `fd93da0`: runtime, renderer and initial iOS integration are described as development work, with remaining platform and audio work called out. The games guide now lives under In development rather than marking all game functionality as future work.
+
+Validation for this content revision:
+
+- `npm run check` and `npm run report:todos` pass. Seven content TODOs remain for unreleased or unverified workflows.
+- All five repository examples type-check and remain formatted; all four headless app UI tests pass.
+- Eight standalone documentation samples type-check. The basics statements type-check inside their documented function scope. The files example from the runtime tests also type-checks. Declaration and member excerpts are reference fragments rather than standalone programs.
+- All 22 focused excerpts match their source after removal of common indentation. All 44 authored guides have resolving internal guide links, with no empty Reference details sections or prohibited dashes.
+- Seven expanded guides were checked at 1440 x 1000 and 390 x 844 with no page-level horizontal overflow, unresolved status macros or browser page errors. Desktop Bindings and dark mobile HTTP screenshots were visually inspected.
+- All 44 Markdown exports return HTTP 200, expand their snippets and contain no unresolved substitutions. Local search for two-way binding returns the expanded Bindings guide; its outline links resolve. The games card displays its partial implementation status.
+
+Lighthouse scores above belong to the earlier motion revision; they were not rerun for this prose expansion. No native host build, device installation or store upload was performed for this content revision.
 
 ## Before public deployment
 

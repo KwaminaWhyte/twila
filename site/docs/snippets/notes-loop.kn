@@ -1,0 +1,12 @@
+on appear {
+  while true {
+    if waiting == 0 {
+      await time.sleep(1.0)
+    } else {
+      let sent = await sendNext()
+      if !sent {
+        await time.sleep(3.0)
+      }
+    }
+  }
+}

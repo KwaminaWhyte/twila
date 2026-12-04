@@ -8,22 +8,36 @@ next: {"text": "HTTP and JSON", "link": "/docs/http-json"}
 
 # State and stored state
 
-`state` holds changing values. `stored state` is saved on the device, survives a crash or kill mid-write, and is restored on launch. `derived` values update on their own.
+State is changing data owned by an app, screen or component. Choose its declaration based on whether it must update the UI, survive a restart or be calculated from other data.
 
-## In the supplied example
+| Declaration | Use it for | Lifetime |
+| --- | --- | --- |
+| `let` | A fixed local value | Its scope |
+| `var` | A changing local calculation | Its scope |
+| `state` | Reactive UI data | Its owning instance |
+| `stored state` | Reactive data persisted on the device | Restored across app launches |
+| `derived` | A cached calculation from reactive inputs | Recomputed when inputs change |
 
-<<< @/snippets/todos.kn
+## Separate saved data from temporary input
 
-## Queue work while offline
+<<< @/snippets/todo-state.kn
 
-The [Notes example](/examples#offline-first-notes) stores notes on the device before sending them. Its `synced` field stays false until the server returns HTTP 200. A screen task retries failed sends while the app is open.
+The to-do collection survives a restart. The draft is temporary, so reopening starts with an empty field. The number left is calculated from saved tasks and needs no independent storage.
 
-This sync policy is written in the example. `stored state` provides persistence; it does not upload data on its own. The S24 demo recorded unsent notes surviving a force-stop and reopening, followed by a successful sync when the test server returned.
+`List<Todo>` tells the compiler what the empty list will contain. The default `[]` is the starting value when there is no saved data for that state. `derived left` uses a predicate to count only tasks whose `done` flag is false.
 
-## IDs across launches
+## Change state through an event
 
-Notes creates an ID once when saving a record, then sends that same ID on retries. `Id.new()` now uses a fresh seed on first use instead of repeating the same fixed ID sequence on every launch. Keep the stored ID when updating a record so retries refer to the same note.
+<<< @/snippets/todo-add.kn
 
-## Reference details
+The handler appends one new value and clears the draft. Controls that read those values update after the event. A bound checkbox can also change a field in a stored collection, triggering the same update and persistence path.
 
-<!-- TODO: fill from docs/02-language.md §12 -->
+Do not change state while constructing a view. E0411 catches that pattern. Derive values instead of writing manual synchronization handlers whenever the result can be calculated from existing state.
+
+## Understand what persistence guarantees
+
+Stored state uses the platform storage backend, including SQLite on native devices, with atomic writes. Persistence is local to the app; it does not upload data or resolve server conflicts. A state schema change may produce a migration warning, so check upgrade behavior when changing saved models.
+
+The [Notes example](/examples#offline-first-notes) combines stored state with an explicit upload loop. Saving happens locally first; each note keeps an unsynced flag until a server response confirms it. Keeping those responsibilities separate lets the app remain useful offline.
+
+For shared in-memory data, app-owned state is accessible from screens through `app.name`. For text documents rather than structured app state, see [files](/docs/storage-files).

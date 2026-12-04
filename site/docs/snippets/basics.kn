@@ -1,0 +1,10 @@
+let name = "Ama"            // immutable; type inferred as String
+var taps = 0                // mutable Int
+let ratio: Float = 0.75     // explicit type
+let big = 1_000_000
+
+let greeting = "Hello, {name}! You tapped {taps} times."
+let poem = """
+  Multi-line strings
+  strip the shared indentation
+  """

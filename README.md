@@ -56,6 +56,8 @@ Kente is **done end-to-end** when a developer (or an AI agent) can:
 
 The latest example is [offline-first Notes](examples/notes.kn): notes are saved on the device, survive a restart and upload when the server is available again. The [example guide](examples/README.md#offline-first-notes) explains how to run it with mocks or a local server. The [S24 demo record](bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect) documents the device run; it does not replace the pending Pixel 8a check.
 
+Both native builders now read app metadata from [`kente.toml`](site/docs/docs/app-configuration.md). iOS supports development-signed builds, App Store export with `--store` and upload tooling with `--upload`; the successful TestFlight-upload exit check is still open. See the [iOS build guide](site/docs/docs/ios.md) for signing and account prerequisites.
+
 ## Website and documentation
 
 The landing page and documentation live in [`site/`](site/README.md), an independent VitePress project. To run them locally with Node.js 22.12 or newer:

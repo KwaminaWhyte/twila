@@ -6,5 +6,26 @@
   "installCommand": null,
   "siteUrl": "https://kente.example",
   "updated": "2026-12-04",
-  "license": "Licence to be confirmed"
+  "license": "Licence to be confirmed",
+  "status": {
+    "label": "Android and iOS",
+    "summary": "Android and iOS are available in development. No public release yet.",
+    "worksToday": [
+      "Check, format, test, explain and doctor",
+      "Browser, Android and iOS dev modes with hot reload",
+      "Headless UI tests and tests on Android and iOS",
+      "kente drive on previews, phones and simulators",
+      "Android APK/AAB and signed iOS .ipa builds",
+      "kente.toml metadata, App Store export and upload tooling",
+      "Game runtime, GPU renderer and initial iOS canvas integration",
+      "Mock server and Android crash reports"
+    ],
+    "comingLater": [
+      "Complete game platform support and audio",
+      "Native modules",
+      "Language server and VS Code extension",
+      "kente mcp, kente new and kente bench",
+      "Install script and Homebrew"
+    ]
+  }
 }

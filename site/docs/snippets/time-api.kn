@@ -1,0 +1,7 @@
+extern module time {
+  fn sleep(seconds: Float) async
+  fn seconds(count: Float) -> Duration
+  fn minutes(count: Float) -> Duration
+  fn hours(count: Float) -> Duration
+  fn days(count: Float) -> Duration
+}

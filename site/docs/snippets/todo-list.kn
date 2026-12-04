@@ -1,0 +1,3 @@
+List($todos, swipeToDelete: true) { $todo in
+  TodoRow($todo)
+}

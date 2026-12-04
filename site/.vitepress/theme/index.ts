@@ -5,6 +5,7 @@ import LandingPage from './components/LandingPage.vue'
 import DocsIndex from './components/DocsIndex.vue'
 import InstallCommand from './components/InstallCommand.vue'
 import './style.css'
+import './experience.css'
 
 export default {
   extends: DefaultTheme,

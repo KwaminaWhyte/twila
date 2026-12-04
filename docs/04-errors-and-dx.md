@@ -151,11 +151,11 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 |---|---|
 | `kente new <name> [--template app\|game\|tabs]` | New project with `AGENTS.md`, tests and CI config |
 | `kente doctor` | Checks JDK, Android SDK/NDK, Xcode, Rust targets, signing; offers to fix each |
-| `kente dev --android\|--web <app.kn>` | Available dev hosts + hot reload; iOS is planned |
+| `kente dev --android\|--ios\|--web <app.kn>` | Dev hosts + hot reload; `--ios --simulator` selects the iOS simulator |
 | `kente check` | Type-check only (fast; what agents run in a loop) |
 | `kente fmt` | The one formatter; no options |
 | `kente fix` | Apply suggested fixes |
-| `kente test` | Unit tests + headless UI tests |
+| `kente test` / `kente test --ios` / `kente test --android` | Run UI tests headless, on an iPhone or simulator, or on Android |
 | `kente run --headless` | Run the app with no screen, for tests and agents |
 | `kente drive` | Control a running app (see 05-ai-native.md) |
 | `kente build android\|ios` | Release build + size report |
@@ -177,7 +177,13 @@ kente dev --android examples/notes.kn --api https://api.example.com=http://local
 
 The Android dev host applies redirects before launching the first screen, including on a cold start, and configures `adb reverse` for localhost destinations. Redirects are applied before mock matching. Without a redirect, the companion `examples/notes.mocks.json` supplies the demo's successful response.
 
-While Android dev mode is running, `kente drive` commands operate on the phone's app. Run them from another terminal in the same directory. See the [Notes walkthrough](../examples/README.md#offline-first-notes) for the server, driver commands and expected states.
+While Android or iOS dev mode is running, `kente drive` commands operate on the selected native app. Browser dev mode uses its preview session. Run driver commands from another terminal in the same directory. On a real iPhone, the dev host reaches the Mac over Wi-Fi; localhost API destinations are rewritten to the Mac's network address. The simulator shares the Mac's network. See the [Notes walkthrough](../examples/README.md#offline-first-notes) and [iOS host guide](../hosts/ios/README.md).
+
+### App metadata and release options
+
+Both native builders read `[app]` in `kente.toml` beside the app file. Supported keys are `name`, `id`, `version` and `icon`; permissions and packages remain future work. `--id` overrides the configured application or bundle ID. The [app configuration guide](../site/docs/docs/app-configuration.md) describes defaults and icon requirements.
+
+`kente build ios app.kn --simulator` needs no signing. Phone builds use `--team TEAMID` or `KENTE_TEAM`. `--store` selects App Store export, and `--upload` also sends the build to App Store Connect for TestFlight. The latter options need the account, signing and icon setup in the [iOS build guide](../site/docs/docs/ios.md). The command being implemented does not mean the roadmap's successful TestFlight-upload exit check has passed.
 
 ## 7. Editor support (Phase 7)
 
@@ -191,6 +197,8 @@ Language server (`kente-lsp`) on the same incremental engine as the compiler:
 VS Code extension first, then Zed and JetBrains via LSP.
 
 ## 8. Docs that teach
+
+The target for the alpha is:
 
 - **Tour** (30 min): from `kente new` to an app on your phone
 - **Guides:** lists, forms, networking, offline storage, navigation, games, publishing

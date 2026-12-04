@@ -10,16 +10,20 @@ site/
   .vitepress/theme/components/LandingPage.vue
   .vitepress/theme/components/Wordmark.vue
   .vitepress/theme/components/WovenEmblem.vue
+  .vitepress/theme/composables/useSiteMotion.ts
+  .vitepress/theme/experience.css
   .vitepress/theme/index.ts
   .vitepress/theme/style.css
   AGENTS.md
   ASSUMPTIONS.md
+  FILE_TREE.txt
   README.md
   TODOS.md
   VERIFICATION.md
   docs/blog.md
   docs/docs/agents.md
   docs/docs/android.md
+  docs/docs/app-configuration.md
   docs/docs/async.md
   docs/docs/basics.md
   docs/docs/bindings.md
@@ -30,6 +34,7 @@ site/
   docs/docs/dev-mode.md
   docs/docs/drive.md
   docs/docs/e0204.md
+  docs/docs/e0708.md
   docs/docs/editor.md
   docs/docs/entities.md
   docs/docs/enums.md
@@ -62,19 +67,44 @@ site/
   docs/docs/views.md
   docs/examples.md
   docs/index.md
+  docs/snippets/README.md
+  docs/snippets/background-app.kn
+  docs/snippets/basics.kn
   docs/snippets/checkout.kn
   docs/snippets/counter.kn
   docs/snippets/error.txt
+  docs/snippets/file-api.kn
+  docs/snippets/file-save.kn
+  docs/snippets/greet.kn
+  docs/snippets/kente.toml
+  docs/snippets/notes-loop.kn
   docs/snippets/notes.kn
+  docs/snippets/optional.kn
+  docs/snippets/pay-function.kn
+  docs/snippets/pay-match.kn
+  docs/snippets/pay-status.kn
+  docs/snippets/pay-submit.kn
+  docs/snippets/player.kn
+  docs/snippets/priced.kn
+  docs/snippets/shop-start.kn
+  docs/snippets/themed-app.kn
+  docs/snippets/time-api.kn
+  docs/snippets/todo-add.kn
+  docs/snippets/todo-input.kn
+  docs/snippets/todo-list.kn
+  docs/snippets/todo-row.kn
+  docs/snippets/todo-state.kn
   docs/snippets/todos-app.kn
   docs/snippets/todos-test.kn
   docs/snippets/todos.kn
+  docs/snippets/value-type.kn
   netlify.toml
   package-lock.json
   package.json
   public/_headers
   public/docs/agents.md
   public/docs/android.md
+  public/docs/app-configuration.md
   public/docs/async.md
   public/docs/basics.md
   public/docs/bindings.md
@@ -85,6 +115,7 @@ site/
   public/docs/dev-mode.md
   public/docs/drive.md
   public/docs/e0204.md
+  public/docs/e0708.md
   public/docs/editor.md
   public/docs/entities.md
   public/docs/enums.md
@@ -122,4 +153,3 @@ site/
   scripts/report-todos.mjs
   site.config.json
   tsconfig.json
-  FILE_TREE.txt

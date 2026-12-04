@@ -50,6 +50,20 @@ Then use `kente drive wait "All synced" 10` to observe the retry succeed. The An
 
 The test server stores notes in memory and uses the note ID to avoid inserting a duplicate on retries. Restarting the server clears its data. The [S24 demo record](../bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect) also covers force-stopping and reopening the app while the server was down.
 
+### Use iOS or run native UI tests
+
+With the [iOS dev host](../hosts/ios/README.md) installed, the same example runs on a connected iPhone or the simulator:
+
+```sh
+kente dev --ios examples/notes.kn
+kente dev --ios examples/notes.kn --simulator
+kente test --ios examples/
+kente test --ios --simulator examples/
+kente test --android examples/
+```
+
+For a real server on iOS, append `--api https://api.example.com=http://localhost:8788` to the dev command. The simulator shares the Mac's network; a real iPhone uses the Mac's address over Wi-Fi. Driver commands operate on the native platform selected by that dev session.
+
 ## To add in Phase 0
 
 - [ ] `login.kn`: form validation, secure text field, focus handling

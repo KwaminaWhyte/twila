@@ -1,0 +1,6 @@
+type Todo {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+  created: Date = Date.now()
+}

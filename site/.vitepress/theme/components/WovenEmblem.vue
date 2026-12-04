@@ -6,7 +6,7 @@
       <linearGradient id="ribbon-red" x1="110" y1="15" x2="180" y2="140" gradientUnits="userSpaceOnUse"><stop stop-color="#EC9B8C"/><stop offset="1" stop-color="#C95043"/></linearGradient>
       <filter id="ribbon-shadow" x="0" y="0" width="200" height="180" filterUnits="userSpaceOnUse"><feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#765A23" flood-opacity=".13"/></filter>
     </defs>
-    <g transform="translate(100 80) rotate(-14) translate(-100 -80)" filter="url(#ribbon-shadow)">
+    <g class="emblem-ribbons" transform="translate(100 80) rotate(-14) translate(-100 -80)" filter="url(#ribbon-shadow)">
       <rect x="34" y="34" width="132" height="25" rx="5" fill="url(#ribbon-gold)"/>
       <rect x="34" y="76" width="132" height="25" rx="5" fill="url(#ribbon-gold)"/>
       <rect x="64" y="15" width="25" height="126" rx="5" fill="url(#ribbon-green)"/>

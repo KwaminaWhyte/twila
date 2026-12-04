@@ -154,7 +154,13 @@
 - Chat benchmark meets the iOS targets within 1.2×
 - TestFlight build uploaded successfully
 
+**Exit check status:** the iOS host, view mappings, phone and simulator dev modes, signed release builds and device-test commands are implemented. Example UI tests are recorded as passing on iPhone. The [iPhone 17 benchmark record](../bench/results/2026-12-04-iphone-17.md) includes scrolling checks, but its 140 ms launch result misses the 90 ms goal and the 1.2× exit threshold. A successful TestFlight upload remains unrecorded in the [iOS host guide](../hosts/ios/README.md#not-yet). Phase 5 is not complete.
+
+Both release builders now read the app name, ID, version and icon from `kente.toml`. App Store export and upload tooling is implemented; its availability is separate from the successful-upload exit check. See the [app configuration](../site/docs/docs/app-configuration.md) and [iOS build](../site/docs/docs/ios.md) guides.
+
 ## Phase 6: Games and native modules (weeks 25–29)
+
+**Implementation status:** the fixed-step game runtime, scenes and input, Canvas embedding, wgpu renderer and initial iOS Metal canvas integration have landed. Android canvas integration, audio and the required device runs remain unfinished. The unchecked tasks below are not complete solely because the runtime and renderer are present. See the [games guide](../site/docs/docs/games.md).
 
 - [ ] `kente-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
 - [ ] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits`

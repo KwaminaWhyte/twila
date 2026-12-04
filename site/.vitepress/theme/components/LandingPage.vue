@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
 import settings from '../../../site.config.json'
 import CodeWindow from './CodeWindow.vue'
 import InstallCommand from './InstallCommand.vue'
@@ -25,27 +24,18 @@ const goals = [
   ['Memory after 60 s, Pixel', '110 MB or less'],
   ['Blank rows while scrolling', 'zero, always']
 ]
-const today = ['Check, format, test, explain and doctor', 'Browser preview and Android hot reload', 'Headless runs and kente drive', 'Android release APKs and AABs, with size reports', 'Mock server and crash reports']
-const later = ['iOS builds', 'Games, canvas and audio', 'Native modules', 'Language server and VS Code extension', 'kente mcp, kente new and kente bench', 'Install script and Homebrew']
-let observer: IntersectionObserver | undefined
-onMounted(() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  observer = new IntersectionObserver(entries => entries.forEach(entry => {
-    if (entry.isIntersecting) { entry.target.classList.add('revealed'); observer?.unobserve(entry.target) }
-  }), { threshold: 0.08 })
-  document.querySelectorAll('.reveal').forEach(element => observer?.observe(element))
-})
-onUnmounted(() => observer?.disconnect())
+const today = settings.status.worksToday
+const later = settings.status.comingLater
 </script>
 
 <template>
   <div class="landing"><main>
     <section class="hero section-shell" aria-labelledby="hero-title">
-      <div class="hero-weave" aria-hidden="true"></div>
+      <div class="hero-weave" aria-hidden="true"></div><div class="hero-orbits" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="hero-copy">
-        <div class="hero-identity"><WovenEmblem /><span>{{ settings.name }}</span></div>
-        <p class="hero-status"><span></span> Android first. In early development.</p>
-        <h1 id="hero-title">Native apps,<br><span class="woven-word">woven in one language.</span></h1>
+        <div class="hero-identity"><WovenEmblem /><span>{{ settings.name }}</span><i class="identity-spark spark-one" aria-hidden="true">✧</i><i class="identity-spark spark-two" aria-hidden="true">✳</i></div>
+        <p class="hero-status"><span></span> {{ settings.status.label }}. In early development.</p>
+        <h1 id="hero-title">Native apps,<br><span class="woven-word">woven in one language.</span><span class="headline-spark" aria-hidden="true">✧</span></h1>
         <p class="hero-subtitle">{{ settings.tagline }}<br>Beautiful to write. Kind when you make mistakes.<br class="subtitle-break"> Fast on a cheap Android phone.</p>
         <div class="actions"><a class="button primary" href="/docs/">Read the docs</a><a class="button secondary" :href="settings.githubUrl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3L7 14.2l-5-4.9 6.9-1z"/></svg>Star on GitHub</a></div>
         <InstallCommand />
@@ -55,7 +45,7 @@ onUnmounted(() => observer?.disconnect())
         <CodeWindow label="counter.kn"><slot name="counter" /></CodeWindow>
         <p class="code-caption">Becomes a real TextView and Button on Android.<br>No JavaScript, no WebView.</p>
       </div>
-      <div class="hero-foot"><span>Ahead-of-time compiled</span><span>Real platform views</span><span>Made for everyday phones</span></div>
+      <a class="explore-cue" href="#principles-title"><span>Discover the threads</span><span class="scroll-stitch" aria-hidden="true"></span></a><div class="hero-foot"><span>Ahead-of-time compiled</span><span>Real platform views</span><span>Made for everyday phones</span></div>
     </section>
 
     <div class="woven-divider" aria-hidden="true"></div>
@@ -76,7 +66,7 @@ onUnmounted(() => observer?.disconnect())
       </ol>
     </section>
 
-    <section class="tinted-section"><div class="section-shell section-space reveal">
+    <section class="tinted-section native-section"><div class="section-shell section-space reveal">
       <div class="split-heading"><div><p class="eyebrow">Small language. Real apps.</p><h2>Write it once,<br>it's native.</h2></div><p>A to-do list with memory, a native list and a test. The pieces belong together.</p></div>
       <div class="demo-grid"><CodeWindow label="todos" :tabs="['todos.kn', 'test']"><template #panel-0><slot name="todos" /></template><template #panel-1><slot name="test" /></template></CodeWindow>
         <div class="feature-stack"><article v-for="(feature, index) in features" :key="feature[0]"><span class="feature-glyph" aria-hidden="true">{{ ['▤', '☷', '$', '✓'][index] }}</span><div><h3>{{ feature[0] }}</h3><p>{{ feature[1] }}</p></div></article><a class="text-link" href="/examples#offline-first-to-do-list">Explore the full example</a></div>
@@ -84,14 +74,14 @@ onUnmounted(() => observer?.disconnect())
       <p class="section-aside">Compile-time reactivity updates only the views that read a value. <a href="/docs/reactivity">See how reactivity works</a></p>
     </div></section>
 
-    <section class="section-shell section-space reveal split-section">
+    <section class="section-shell section-space reveal split-section errors-section">
       <div class="section-heading"><p class="eyebrow">A compiler on your side</p><h2>Errors that<br><span class="green-text">teach.</span></h2><p>Every error says what happened, why, and how to fix it, with a fix the editor can apply.</p><p class="muted-note">Editor support is coming later. Clear diagnostics are available in the CLI today.</p><a class="text-link" href="/docs/e0204">Read about E0204</a></div>
       <CodeWindow label="terminal"><slot name="error" /></CodeWindow>
     </section>
 
     <div class="woven-divider narrow" aria-hidden="true"></div>
 
-    <section class="section-shell section-space reveal">
+    <section class="section-shell section-space reveal failures-section">
       <div class="split-heading"><div><p class="eyebrow">Make room for the unexpected</p><h2>Failures you<br>can't forget.</h2></div><p>A payment can fail. Your types say so. Your screen knows what to show next.</p></div>
       <div class="demo-grid checkout-grid"><CodeWindow label="checkout.kn"><slot name="checkout" /></CodeWindow><div class="notes-stack"><article><code>! HttpError</code><h3>A failure has a type.</h3><p>The function tells you it can fail. The compiler makes sure you handle it.</p></article><article><code>catch</code><h3>Handle the hard part.</h3><p>Give the failure a place in your app, with a message and a way to try again.</p></article><article><code>match</code><h3>Every state, covered.</h3><p>Idle, paying, paid or failed. An exhaustive match connects each state to its UI.</p></article><p class="muted-note">Sample endpoint only. No payment provider is connected.</p></div></div>
     </section>
@@ -108,8 +98,8 @@ onUnmounted(() => observer?.disconnect())
     </section>
 
     <section class="tinted-section"><div class="section-shell section-space reveal">
-      <div class="split-heading"><div><p class="eyebrow">Out in the open</p><h2>A work in progress.<br>Here's where we are.</h2></div><p>Android first. No public release yet. A small language being built with care.</p></div>
-      <div class="status-grid"><article class="today"><div class="status-heading"><h3>Works today</h3><span class="pill available">Android first</span></div><ul><li v-for="item in today" :key="item"><span aria-hidden="true">✓</span>{{ item }}</li></ul><a class="text-link" href="/docs/cli">Explore available commands</a></article><article class="later"><div class="status-heading"><h3>Coming later</h3><span class="pill">Planned</span></div><ul><li v-for="item in later" :key="item"><span aria-hidden="true">○</span>{{ item }}</li></ul></article></div>
+      <div class="split-heading"><div><p class="eyebrow">Out in the open</p><h2>A work in progress.<br>Here's where we are.</h2></div><p>{{ settings.status.summary }} A small language being built with care.</p></div>
+      <div class="status-grid"><article class="today"><div class="status-heading"><h3>Works today</h3><span class="pill available">{{ settings.status.label }}</span></div><ul><li v-for="item in today" :key="item"><span aria-hidden="true">✓</span>{{ item }}</li></ul><a class="text-link" href="/docs/cli">Explore available commands</a></article><article class="later"><div class="status-heading"><h3>Coming later</h3><span class="pill">Planned</span></div><ul><li v-for="item in later" :key="item"><span aria-hidden="true">○</span>{{ item }}</li></ul></article></div>
     </div></section>
 
     <section class="section-shell closing reveal"><span class="tiny-weave" aria-hidden="true"></span><p class="eyebrow">Pick up a thread</p><h2>Your next app<br>starts with a little code.</h2><div class="actions"><a class="button primary" href="/docs/">Read the docs</a><a class="button secondary" :href="settings.githubUrl">Star on GitHub</a></div><p>{{ settings.name }} is a working name. Apps and games, woven from the same threads.</p></section>

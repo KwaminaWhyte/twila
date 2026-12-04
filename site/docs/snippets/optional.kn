@@ -1,0 +1,4 @@
+let unsent = notes.filter { !it.synced }
+if let next = unsent.first {
+  return await send(next)
+}

@@ -24,6 +24,19 @@ kente dev --android app.kn
 
 Run on a phone or emulator with hot reload. While this session is running, `kente drive` commands control the app on the phone. Run them from another terminal in the same directory.
 
+## iOS
+
+On a Mac with Xcode and the [iOS dev host](/docs/ios) installed:
+
+```sh
+kente dev --ios app.kn
+kente dev --ios app.kn --simulator
+```
+
+A connected iPhone is preferred by default. `--simulator` explicitly selects the simulator. Both reload on save and keep compatible state. The phone and Mac must share a network; the phone reaches the dev server over Wi-Fi.
+
+Driver commands control the app on the platform started by the dev session. Use another terminal in the same directory.
+
 ## Use a local API
 
 From the repository root, run the Notes example against a local server:
@@ -34,10 +47,16 @@ kente dev --android examples/notes.kn --api https://api.example.com=http://local
 
 Start the server in another terminal with `python3 bench/syncserver.py`. The Android dev command sets up `adb reverse` for localhost destinations. The redirect is installed before the first screen launches, so its first request goes to the local server too.
 
-The same `--api origin=url` option is available for browser preview and headless runs. Requests are redirected before matching mocks. With no redirect, a companion `.mocks.json` file is loaded automatically if present.
+The same `--api origin=url` option is available for browser preview, iOS and headless runs. An iOS simulator shares the Mac's network. For an iPhone, localhost API destinations are rewritten to the Mac's network address. Requests are redirected before matching mocks. With no redirect, a companion `.mocks.json` file is loaded automatically if present.
 
 See [Driving an app](/docs/drive) for commands to use with this session.
 
-## Reference details
+## Understand reload and state
 
-<!-- TODO: Add verified API details from the relevant specification and CLI documentation. -->
+A save rebuilds the source and loads the updated program into the active dev host. Compatible state is retained so changes to spacing, labels and handlers can be tried without repeating the same setup. Invalid source reports diagnostics; fix those before expecting the next reload.
+
+Hot reload is a development aid, not a persistence test. Use a full restart to check `stored state`, and test changes to saved data models with existing app data. Transient screen state is only expected to live with its owner.
+
+The browser preview uses HTML to represent views. It is useful for logic and layout iteration, while Android and iOS runs verify actual native controls. A release build uses packaged assets and its own app identity; confirm important behavior in that environment too.
+
+Stop the session with Ctrl-C in its terminal or `kente drive stop` from the same directory. Starting a new driver launch replaces the session associated with that directory.

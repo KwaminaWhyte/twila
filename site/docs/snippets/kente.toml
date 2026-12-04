@@ -1,0 +1,5 @@
+[app]
+name = "Todos"
+id = "com.example.todos"
+version = "1.0.0"
+icon = "icon.png"   # square PNG, 1024 x 1024; no transparency for the App Store

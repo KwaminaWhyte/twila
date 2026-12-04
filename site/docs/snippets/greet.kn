@@ -1,0 +1,3 @@
+fn greet(name: String, excited: Bool = false) -> String {
+  if excited { "Hello, {name}!" } else { "Hello, {name}." }
+}

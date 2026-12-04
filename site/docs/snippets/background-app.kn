@@ -1,0 +1,32 @@
+type Point3 {
+  x: Int
+  y: Int
+}
+
+fn crunch(n: Int) -> Int {
+  var t = 0
+  for i in 0..<n {
+    t += i
+  }
+  return t
+}
+
+app Bg {
+  state result = 0
+  state far = Point3(x: 0, y: 0)
+
+  view {
+    Column {
+      Text("sum {result}")
+      Text("far {far.x},{far.y}")
+      Button("Go") {
+        let n = 1000
+        result = await background { crunch(n) }
+      }
+      Button("Record") {
+        let p = far
+        far = await background { Point3(x: p.x + 1, y: p.y + 2) }
+      }
+    }
+  }
+}
