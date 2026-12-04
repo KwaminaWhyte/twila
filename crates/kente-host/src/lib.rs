@@ -1,9 +1,37 @@
-//! One running app: the runtime plus layout, without JNI, so it can be
-//! tested on the desktop.
+//! One running app on a device host: the runtime plus layout, crash log
+//! and `kente drive`, with no platform code. The Android (JNI) and iOS
+//! (C ABI) hosts wrap it, and it's tested on the desktop.
 
 use kente_layout::{Layout, Measure};
 use kente_runtime::{MemoryStorage, Runtime};
 use kente_vm::bytecode::Module;
+
+/// The app's private files folder, where stored state lives: set by the
+/// host before the app starts.
+pub static FILES: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// Check and compile a dev build on the device.
+#[cfg(not(feature = "dev"))]
+pub fn compile(_: &str) -> Result<Module, String> {
+    Err("this is a release build: it runs the program it was built with".into())
+}
+
+/// Check and compile a dev build on the device.
+#[cfg(feature = "dev")]
+pub fn compile(source: &str) -> Result<Module, String> {
+    let checked = kente_types::check_single(source);
+    let mut errors = String::new();
+    for (id, file) in checked.user_files() {
+        for d in checked.diagnostics(id) {
+            let line = file.text[..d.span.start as usize].matches('\n').count() + 1;
+            errors.push_str(&format!("{}:{line}: {}\n", d.code, d.message));
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    Ok(kente_vm::bytecode::compile(kente_mir::lower(&checked)))
+}
 
 pub struct App {
     pub rt: Runtime,
@@ -28,6 +56,8 @@ pub enum Drive {
     Done(String),
     /// The host types this into the field, as a person would.
     Type(u32, String),
+    /// The host flips this checkbox or toggle, as a person's tap would.
+    Toggle(u32),
     Failed(String),
 }
 
@@ -39,7 +69,7 @@ impl App {
     /// A release build's app, with its native code.
     pub fn with_vm(vm: kente_vm::Vm, width: f32, height: f32) -> App {
         let mut problem = None;
-        let storage: Box<dyn kente_runtime::Storage> = match crate::FILES.get() {
+        let storage: Box<dyn kente_runtime::Storage> = match FILES.get() {
             Some(dir) => {
                 let s = kente_std::storage::SqliteStorage::open(dir.join("kente").join("state.db"));
                 problem = s.problem.clone();
@@ -48,7 +78,7 @@ impl App {
             None => Box::new(MemoryStorage::default()),
         };
         let mut rt = Runtime::with_vm(vm, storage);
-        rt.files_dir = crate::FILES.get().map(|d| d.join("files"));
+        rt.files_dir = FILES.get().map(|d| d.join("files"));
         rt.log.extend(problem);
         rt.start_workers();
         // Lists are RecyclerViews: rows are bound as they show.
@@ -71,7 +101,7 @@ impl App {
             return;
         }
         let new = std::mem::take(&mut self.rt.crash_reports);
-        if let Some(dir) = crate::FILES.get() {
+        if let Some(dir) = FILES.get() {
             let path = dir.join("kente").join("crashes.log");
             let mut text = std::fs::read_to_string(&path).unwrap_or_default();
             for r in &new {
@@ -107,6 +137,18 @@ impl App {
         self.rt = old.reload(module);
     }
 
+    /// A control's new value from the person using it. Dev builds note it in
+    /// the mirror too: the runtime doesn't send back what a control shows.
+    pub fn change(&mut self, id: u32, value: kente_ui_proto::Prop) {
+        #[cfg(feature = "dev")]
+        for name in self.rt.bound_props(id) {
+            if let Some(n) = self.mirror.nodes.get_mut(&id) {
+                n.props.insert(name, value.clone());
+            }
+        }
+        self.event(|rt| rt.change(id, value));
+    }
+
     /// A user event. Its failure (a stale node) is logged, not fatal.
     pub fn event(&mut self, f: impl FnOnce(&mut Runtime) -> Result<(), String>) {
         if let Err(e) = f(&mut self.rt) {
@@ -118,6 +160,7 @@ impl App {
     pub fn flush(&mut self, m: &mut dyn Measure) -> Vec<u8> {
         self.store_crashes();
         let mut ops = self.rt.take_ops();
+
         #[cfg(feature = "dev")]
         if let Err(e) = self.mirror.apply_all(&ops) {
             self.rt.log.push(format!("host: {}", e.0));
@@ -147,10 +190,10 @@ impl App {
             tree: &self.mirror,
         };
         let r = match a.as_slice() {
-            ["tree"] => Ok(self.mirror.dump()),
+            ["tree"] => Ok(screen.dump(&|_| String::new())),
             ["tree", "--frames"] => {
                 let layout = &self.layout;
-                Ok(self.mirror.dump_with(&|id| match layout.frame(id) {
+                Ok(screen.dump(&|id| match layout.frame(id) {
                     Some(f) => format!(" {f}"),
                     None => String::new(),
                 }))
@@ -159,21 +202,17 @@ impl App {
                 if screen.sees(text) {
                     Ok(format!("saw \"{text}\"\n"))
                 } else {
-                    Err(self.mirror.dump())
+                    Err(screen.dump(&|_| String::new()))
                 }
             }
-            ["tap", q] => screen.tap_target(q).and_then(|t| {
-                let (id, r) = match t {
-                    Tap::Tap(id) => (id, self.rt.tap(id)),
-                    Tap::Flip(id, on) => (id, self.rt.change(id, kente_ui_proto::Prop::Bool(on))),
-                };
-                let what = Screen {
-                    rt: &self.rt,
-                    tree: &self.mirror,
+            ["tap", q] => match screen.tap_target(q) {
+                Ok(Tap::Flip(id, _)) => return Drive::Toggle(id),
+                Ok(Tap::Tap(id)) => {
+                    let what = screen.describe(id);
+                    self.rt.tap(id).map(|()| format!("tapped {what}\n"))
                 }
-                .describe(id);
-                r.map(|()| format!("tapped {what}\n"))
-            }),
+                Err(e) => Err(e),
+            },
             ["type", q, text] => {
                 return match screen.find(q, "change") {
                     Ok(id) => Drive::Type(id, text.to_string()),
@@ -204,7 +243,7 @@ mod tests {
     fn list_rows_get_frames() {
         let src = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../bench/list10k.kn"
+            "/../../bench/list10k.kn"
         ))
         .unwrap();
         let mut app = App::new(crate::compile(&src).unwrap(), 360.0, 640.0);
@@ -235,7 +274,7 @@ mod tests {
     fn drive_finds_and_taps_what_the_phone_shows() {
         let src = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../examples/todos.kn"
+            "/../../examples/todos.kn"
         ))
         .unwrap();
         let mut app = App::new(crate::compile(&src).unwrap(), 360.0, 640.0);
@@ -278,7 +317,7 @@ mod tests {
     fn todos_flush_with_frames() {
         let src = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../examples/todos.kn"
+            "/../../examples/todos.kn"
         ))
         .unwrap();
         let module = crate::compile(&src).unwrap();

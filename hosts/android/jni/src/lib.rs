@@ -20,9 +20,11 @@ use kente_layout::Measure;
 use kente_ui_proto::Prop;
 use kente_vm::bytecode::Module;
 
-mod app;
 mod net;
-pub use app::App;
+pub use kente_host::App;
+#[cfg(feature = "dev")]
+use kente_host::Drive;
+use kente_host::FILES;
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
@@ -141,28 +143,7 @@ pub fn embed(module: &'static [u8], natives: &'static [Option<kente_vm::Native>]
     let _ = EMBEDDED.set((module, natives));
 }
 
-/// Check and compile a dev build on the device.
-#[cfg(not(feature = "dev"))]
-fn compile(_: &str) -> Result<Module, String> {
-    Err("this is a release build: it runs the program it was built with".into())
-}
-
-/// Check and compile a dev build on the device.
-#[cfg(feature = "dev")]
-fn compile(source: &str) -> Result<Module, String> {
-    let checked = kente_types::check_single(source);
-    let mut errors = String::new();
-    for (id, file) in checked.user_files() {
-        for d in checked.diagnostics(id) {
-            let line = file.text[..d.span.start as usize].matches('\n').count() + 1;
-            errors.push_str(&format!("{}:{line}: {}\n", d.code, d.message));
-        }
-    }
-    if !errors.is_empty() {
-        return Err(errors);
-    }
-    Ok(kente_vm::bytecode::compile(kente_mir::lower(&checked)))
-}
+use kente_host::compile;
 
 // ------------------------------------------------------------ entry points
 
@@ -204,9 +185,6 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
         }
     }
 }
-
-/// The app's private files folder, where stored state lives.
-pub(crate) static FILES: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 
 /// `setFilesDir(path)`: call before `start`.
 #[unsafe(no_mangle)]
@@ -406,9 +384,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_changeText<'l>(
     text: JString<'l>,
 ) -> jobject {
     let text = string(&mut env, &text);
-    frame(&mut env, |app| {
-        app.event(|rt| rt.change(node as u32, Prop::Str(text)))
-    })
+    frame(&mut env, |app| app.change(node as u32, Prop::Str(text)))
 }
 
 #[unsafe(no_mangle)]
@@ -418,9 +394,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_changeBool<'l>(
     node: jint,
     on: jboolean,
 ) -> jobject {
-    frame(&mut env, |app| {
-        app.event(|rt| rt.change(node as u32, Prop::Bool(on != 0)))
-    })
+    frame(&mut env, |app| app.change(node as u32, Prop::Bool(on != 0)))
 }
 
 #[unsafe(no_mangle)]
@@ -430,9 +404,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_changeNumber<'l>(
     node: jint,
     value: jdouble,
 ) -> jobject {
-    frame(&mut env, |app| {
-        app.event(|rt| rt.change(node as u32, Prop::Num(value)))
-    })
+    frame(&mut env, |app| app.change(node as u32, Prop::Num(value)))
 }
 
 /// `bindRow(list, index, recycled)`: row `index` of a RecyclerView list,
@@ -596,9 +568,10 @@ pub extern "system" fn Java_dev_kente_KenteNative_drive<'l>(
     DRIVE.set("err\nthe app isn't running".into());
     frame(&mut env, |app| {
         let reply = match app.drive(&args) {
-            app::Drive::Done(t) => format!("ok\n{t}"),
-            app::Drive::Failed(e) => format!("err\n{e}"),
-            app::Drive::Type(id, text) => format!("type\n{id}\n{text}"),
+            Drive::Done(t) => format!("ok\n{t}"),
+            Drive::Failed(e) => format!("err\n{e}"),
+            Drive::Type(id, text) => format!("type\n{id}\n{text}"),
+            Drive::Toggle(id) => format!("toggle\n{id}"),
         };
         DRIVE.set(reply);
     })
