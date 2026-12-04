@@ -61,3 +61,38 @@ pub fn quote(s: &str) -> String {
     out.push('"');
     out
 }
+
+/// The `assets` folder beside the app's file, if it has one.
+pub fn assets_dir(app: &Path) -> Option<std::path::PathBuf> {
+    let dir = app.parent().unwrap_or(Path::new(".")).join("assets");
+    dir.is_dir().then_some(dir)
+}
+
+/// The program has a `game` (so release builds carry the canvas).
+pub fn has_game(m: &kente_vm::bytecode::Module) -> bool {
+    m.program
+        .uis
+        .iter()
+        .any(|u| u.kind == kente_vm::mir::UiKind::Game)
+}
+
+/// Copy the files of `from` (not hidden ones) into `to`, folders too.
+pub fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(to).map_err(|e| format!("can't create `{}`: {e}", to.display()))?;
+    let entries =
+        std::fs::read_dir(from).map_err(|e| format!("can't read `{}`: {e}", from.display()))?;
+    for e in entries.flatten() {
+        let name = e.file_name();
+        if name.to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let (src, dst) = (e.path(), to.join(&name));
+        if src.is_dir() {
+            copy_dir(&src, &dst)?;
+        } else {
+            std::fs::copy(&src, &dst)
+                .map_err(|e| format!("can't copy `{}`: {e}", src.display()))?;
+        }
+    }
+    Ok(())
+}

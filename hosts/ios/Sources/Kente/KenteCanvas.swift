@@ -8,6 +8,9 @@ import UIKit
 /// screen, and passes touches and the phone's tilt to the game.
 final class KenteCanvasView: UIView {
     override class var layerClass: AnyClass { CAMetalLayer.self }
+    /// Log frame rate, frame work and memory while a game runs: the dev
+    /// host turns it on, and `KENTE_BENCH=game` in a release build.
+    static var stats = ProcessInfo.processInfo.environment["KENTE_BENCH"] == "game"
 
     let game: UInt32
     /// Runs a native call and applies its ops (the renderer's `send`).
@@ -17,6 +20,12 @@ final class KenteCanvasView: UIView {
     private var last: CFTimeInterval = 0
     private var touchIds: [ObjectIdentifier: UInt64] = [:]
     private var nextTouch: UInt64 = 1
+    // Stats: frames, late ones (over 1.5 refreshes), and time spent in Kente.
+    private var frames = 0
+    private var late = 0
+    private var work: Double = 0
+    private var workMax: Double = 0
+    private var since: CFTimeInterval = 0
 
     init(game: UInt32) {
         self.game = game
@@ -29,7 +38,10 @@ final class KenteCanvasView: UIView {
     required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 
     private var pixels: (Float, Float, Float) {
-        let s = window?.screen.scale ?? UIScreen.main.scale
+        // At most 2 pixels a point: a game's art is drawn for game units, and
+        // 3x drawables would take more than twice the memory for no
+        // sharper picture.
+        let s = min(2, window?.screen.scale ?? UIScreen.main.scale)
         return (Float(bounds.width * s), Float(bounds.height * s), Float(s))
     }
 
@@ -70,6 +82,7 @@ final class KenteCanvasView: UIView {
     }
 
     private func stop() {
+        report()
         link?.invalidate()
         link = nil
         if attached {
@@ -90,7 +103,35 @@ final class KenteCanvasView: UIView {
         last = now
         if let g = Tilt.shared.gravity { kente_set_tilt(g.x, g.y) }
         let game = self.game
+        let t0 = CACurrentMediaTime()
         send { KenteNative.canvasFrame(game, dt) }
+        guard Self.stats else { return }
+        let w = CACurrentMediaTime() - t0
+        frames += 1
+        work += w
+        workMax = max(workMax, w)
+        if frames > 1 && dt > (l.targetTimestamp - l.timestamp) * 1.5 + 0.0005 { late += 1 }
+        if since == 0 { since = now }
+        if now - since >= 10 { report() }
+    }
+
+    private func report() {
+        guard Self.stats, frames > 1 else { return }
+        let secs = max(0.001, last - since)
+        kente_note(String(format: "game %u: %.1f fps over %.1f s, %d late of %d frames, work %.2f ms avg %.2f ms max, %.1f MB",
+                          game, Double(frames) / secs, secs, late, frames, work / Double(frames) * 1000, workMax * 1000, KenteCanvasView.footprintMB()))
+        (frames, late, work, workMax, since) = (0, 0, 0, 0, 0)
+    }
+
+    static func footprintMB() -> Double {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let r = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return r == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : -1
     }
 
     // ------------------------------------------------------------- touches

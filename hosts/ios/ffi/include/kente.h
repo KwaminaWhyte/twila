@@ -64,6 +64,8 @@ void kente_canvas_touch(uint32_t game, int32_t phase, uint64_t id, float x, floa
 void kente_canvas_detach(uint32_t game);
 /* Gravity's x and y, -1 to 1. */
 void kente_set_tilt(double x, double y);
+/* A line for the app's log (`kente drive logs`). */
+void kente_note(const char *line);
 
 void kente_free_string(char *s);
 

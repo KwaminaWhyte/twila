@@ -88,6 +88,9 @@ enum Target {
 }
 
 /// Draws scenes onto one surface (a game's canvas view) or offscreen.
+/// Frames the CPU may get ahead of the GPU.
+const IN_FLIGHT: usize = 2;
+
 pub struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -103,6 +106,16 @@ pub struct Renderer {
     atlas_texture: Option<wgpu::Texture>,
     vertex_buf: wgpu::Buffer,
     vertex_cap: usize,
+    /// Reused staging memory for each frame's vertices. `queue.write_buffer`
+    /// makes a new staging buffer every call, and Metal keeps the freed
+    /// pages: tens of MB after a few frames on an iPhone.
+    belt: wgpu::util::StagingBelt,
+    /// The size the uniforms hold, so they're written only when it changes.
+    uniform_size: [f32; 4],
+    /// Frames sent to the GPU and not known to be done, oldest first. At
+    /// most `IN_FLIGHT`: the CPU never runs further ahead, so staging and
+    /// command memory stays bounded even without a display to pace it.
+    in_flight: std::collections::VecDeque<wgpu::SubmissionIndex>,
     assets: Rc<dyn Assets>,
     particles: particles::System,
     /// Size in pixels, and pixels per view point.
@@ -129,6 +142,11 @@ impl std::fmt::Display for Error {
 pub fn instance() -> wgpu::Instance {
     let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
     desc.backends = wgpu::Backends::METAL | wgpu::Backends::VULKAN | wgpu::Backends::GL;
+    // No indirect draws, so no indirect-call validation: it sets up compute
+    // pipelines and buffers of its own. Debug builds keep wgpu's checks.
+    if !cfg!(debug_assertions) {
+        desc.flags = wgpu::InstanceFlags::empty();
+    }
     wgpu::Instance::new(desc)
 }
 
@@ -156,6 +174,7 @@ impl Renderer {
             .ok_or_else(|| Error("the surface isn't supported by the GPU".into()))?;
         config.format = format;
         config.present_mode = wgpu::PresentMode::Fifo;
+        config.desired_maximum_frame_latency = 2;
         config.alpha_mode = caps
             .alpha_modes
             .first()
@@ -334,7 +353,11 @@ impl Renderer {
         });
         let vertex_cap = 6 * 512;
         let vertex_buf = Self::vertex_buffer(&device, vertex_cap);
+        let belt = wgpu::util::StagingBelt::new(device.clone(), 256 * 1024);
         let mut r = Renderer {
+            belt,
+            uniform_size: [0.0; 4],
+            in_flight: Default::default(),
             device,
             queue,
             target,
@@ -547,13 +570,12 @@ impl Renderer {
             self.vertex_cap = verts.len().next_power_of_two();
             self.vertex_buf = Self::vertex_buffer(&self.device, self.vertex_cap);
         }
-        if !verts.is_empty() {
-            self.queue
-                .write_buffer(&self.vertex_buf, 0, bytemuck::cast_slice(&verts));
-        }
         let size = [self.width as f32, self.height as f32, 0.0, 0.0];
-        self.queue
-            .write_buffer(&self.uniforms, 0, bytemuck::cast_slice(&size));
+        if size != self.uniform_size {
+            self.uniform_size = size;
+            self.queue
+                .write_buffer(&self.uniforms, 0, bytemuck::cast_slice(&size));
+        }
 
         let frame = match &self.target {
             Target::Surface(surface, _) => match surface.get_current_texture() {
@@ -571,6 +593,12 @@ impl Renderer {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
+        let bytes: &[u8] = bytemuck::cast_slice(&verts);
+        if let Some(n) = wgpu::BufferSize::new(bytes.len() as u64) {
+            self.belt
+                .write_buffer(&mut encoder, &self.vertex_buf, 0, n)
+                .copy_from_slice(bytes);
+        }
         {
             let [r, g, b, a] = scene.clear.0;
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -613,7 +641,21 @@ impl Renderer {
                 self.draws += 1;
             }
         }
-        self.queue.submit([encoder.finish()]);
+        self.belt.finish();
+        self.in_flight
+            .push_back(self.queue.submit([encoder.finish()]));
+        self.belt.recall();
+        // Wait for the frame before last if it's still drawing; otherwise
+        // just collect what the GPU has finished (the belt's chunks too).
+        let wait = if self.in_flight.len() > IN_FLIGHT {
+            self.in_flight.pop_front().map(|i| wgpu::PollType::Wait {
+                submission_index: Some(i),
+                timeout: None,
+            })
+        } else {
+            None
+        };
+        let _ = self.device.poll(wait.unwrap_or(wgpu::PollType::Poll));
         if let Some(f) = frame {
             self.queue.present(f);
         }
@@ -1034,6 +1076,61 @@ mod tests {
         e.set_color(png::ColorType::Rgba);
         e.set_depth(png::BitDepth::Eight);
         e.write_header().unwrap().write_image_data(&px).unwrap();
+    }
+
+    /// Memory stays flat over many frames (staging is reused, the CPU stays
+    /// at most two frames ahead). Needs a GPU, so only when asked:
+    /// `KENTE_LEAK=1 cargo test -p kente-canvas --features gpu --release leak -- --nocapture`
+    #[test]
+    fn leak() {
+        if std::env::var("KENTE_LEAK").is_err() {
+            return;
+        }
+        let mut r = Renderer::offscreen(804, 1748, examples()).unwrap();
+        let mut s = Scene::new(360.0, 640.0, Fit::Contain);
+        s.items.push(Item::Background {
+            image: "space.png".into(),
+        });
+        for i in 0..20 {
+            s.items.push(Item::Sprite {
+                id: i,
+                image: "rock.png".into(),
+                x: 18.0 * i as f32,
+                y: 300.0,
+                w: 36.0,
+                h: 36.0,
+                rotation: 0.0,
+                alpha: 1.0,
+            });
+        }
+        s.items.push(Item::Text {
+            text: "12s".into(),
+            x: 16.0,
+            y: 16.0,
+            size: 28.0,
+            color: Rgba::WHITE,
+        });
+        let rss = || {
+            let out = std::process::Command::new("ps")
+                .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+                .output()
+                .unwrap();
+            String::from_utf8_lossy(&out.stdout)
+                .trim()
+                .parse::<f64>()
+                .unwrap()
+                / 1024.0
+        };
+        let mut first = 0.0;
+        for i in 0..3000 {
+            r.render(&s, 1.0 / 120.0);
+            if i == 500 {
+                first = rss();
+            }
+        }
+        let last = rss();
+        eprintln!("after 500 frames {first:.1} MB, after 3000 {last:.1} MB");
+        assert!(last - first < 4.0, "memory grows while drawing");
     }
 
     #[test]

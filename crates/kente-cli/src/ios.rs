@@ -181,6 +181,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         icon,
         store,
         upload,
+        assets: crate::build::assets_dir(&file),
+        game: crate::build::has_game(&b.module),
     };
     let place = if simulator {
         "the iOS simulator"
@@ -224,6 +226,10 @@ struct Project {
     store: bool,
     /// Sent to App Store Connect after export.
     upload: bool,
+    /// The `assets` folder beside the app (a game's images and sounds).
+    assets: Option<PathBuf>,
+    /// The app has a game: the runtime carries the wgpu canvas.
+    game: bool,
 }
 
 /// The build number: the time, `YYYYMMDDHHMM` (UTC), so each build's is
@@ -309,7 +315,7 @@ crate-type = ["staticlib"]
 path = "lib.rs"
 
 [dependencies]
-kente-ios = {{ path = {ffi:?}, default-features = false }}
+kente-ios = {{ path = {ffi:?}, default-features = false{features} }}
 kente-vm = {{ path = {vm:?} }}
 
 # Its own workspace: the app's release settings apply.
@@ -326,6 +332,11 @@ strip = "debuginfo"
 opt-level = "s"
 "#,
             ffi = self.home.join("hosts/ios/ffi").display().to_string(),
+            features = if self.game {
+                ", features = [\"game\"]"
+            } else {
+                ""
+            },
             vm = self.home.join("crates/kente-vm").display().to_string(),
         );
         write(&rust.join("Cargo.toml"), &toml)?;
@@ -546,6 +557,19 @@ opt-level = "s"
                 &format!("\t\t{assets_build} = {{isa = PBXBuildFile; fileRef = {assets}; }};\n");
             group.push(assets);
             resources.push(assets_build);
+        }
+        // The game's images and sounds, copied in as a folder `assets`.
+        if let Some(src) = &self.assets {
+            let to = self.dir.join("App/assets");
+            let _ = std::fs::remove_dir_all(&to);
+            crate::build::copy_dir(src, &to)?;
+            let (f, fb) = (oid(2, 104), oid(1, 104));
+            file_refs += &format!(
+                "\t\t{f} = {{isa = PBXFileReference; lastKnownFileType = folder; path = App/assets; sourceTree = SOURCE_ROOT; }};\n"
+            );
+            build_files += &format!("\t\t{fb} = {{isa = PBXBuildFile; fileRef = {f}; }};\n");
+            group.push(f);
+            resources.push(fb);
         }
         let icon_setting = if self.icon.is_some() {
             "\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n"

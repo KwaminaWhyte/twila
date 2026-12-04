@@ -607,6 +607,17 @@ pub extern "C" fn kente_set_tilt(x: f64, y: f64) {
     });
 }
 
+/// A line from the host for the app's log (`kente drive logs`).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_note(line: *const c_char) {
+    let line = text(line);
+    APP.with_borrow_mut(|a| {
+        if let Some(a) = a.as_mut() {
+            a.rt.log.push(line);
+        }
+    });
+}
+
 /// Free a string this library gave the host.
 ///
 /// # Safety

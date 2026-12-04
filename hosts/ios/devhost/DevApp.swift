@@ -16,6 +16,7 @@ final class DevViewController: KenteViewController {
     private var running = true
 
     override func viewDidLoad() {
+        KenteCanvasView.stats = true
         super.viewDidLoad()
         Thread { [weak self] in self?.watch() }.start()
         Thread { [weak self] in self?.driveLoop() }.start()
