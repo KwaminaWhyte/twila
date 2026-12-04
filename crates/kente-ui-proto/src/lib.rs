@@ -322,6 +322,18 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<Op>, DecodeError> {
 
 // ------------------------------------------------------------------ tree
 
+/// The kind of a node for an app's own screen, component or game
+/// (`@Menu`): never a built-in view's, whatever the app calls it, so hosts
+/// and layout treat it as a plain container. Dumps show the bare name.
+pub fn ui_kind(name: &str) -> String {
+    format!("@{name}")
+}
+
+/// Whether `kind` is an app's own screen, component or game.
+pub fn is_ui_kind(kind: &str) -> bool {
+    kind.starts_with('@')
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Node {
     pub kind: String,
@@ -526,7 +538,8 @@ impl Tree {
         let Some(n) = self.nodes.get(&id) else {
             return;
         };
-        let _ = write!(out, "{}{} #{id}{}", "  ".repeat(depth), n.kind, extra(id));
+        let kind = n.kind.strip_prefix('@').unwrap_or(&n.kind);
+        let _ = write!(out, "{}{kind} #{id}{}", "  ".repeat(depth), extra(id));
         for (k, v) in &n.props {
             let _ = write!(out, " {k}={v}");
         }

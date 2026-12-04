@@ -722,3 +722,14 @@ fn game_ticks_are_fixed_steps() {
     h.sync();
     assert!(h.sees("35"), "{}", h.dump());
 }
+
+/// Dodge's first screen is called `Menu`, like the built-in view: hosts
+/// and layout get it as `@Menu`, a plain container, and dumps say `Menu`.
+#[test]
+fn a_screen_named_like_a_view_is_a_container() {
+    let h = dodge();
+    let kinds: Vec<&str> = h.tree.nodes.values().map(|n| n.kind.as_str()).collect();
+    assert!(kinds.contains(&"@Menu"), "{kinds:?}");
+    assert!(!kinds.contains(&"Menu"), "{kinds:?}");
+    assert!(h.dump().contains("  Menu #2 depth=1"), "{}", h.dump());
+}

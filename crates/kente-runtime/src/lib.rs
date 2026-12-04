@@ -1039,8 +1039,8 @@ impl Runtime {
             let n = self.crash_node(&c);
             root.children.push(n);
         } else if let Some(screen) = self.screen() {
-            let name = self.ui_name(screen).unwrap_or("Screen").to_string();
-            let mut n = RNode::new(name, format!("screen{}", screen.0));
+            let name = self.ui_name(screen).unwrap_or("Screen");
+            let mut n = RNode::new(kente_ui_proto::ui_kind(name), format!("screen{}", screen.0));
             n.props
                 .insert("depth".into(), Prop::Num(self.screens.len() as f64));
             n.subs.region = Some(Region {
@@ -1489,9 +1489,9 @@ impl Runtime {
                 out.push(n);
             }
             Value::Ui(r) => {
-                let name = self.vm.module.program.ui(r.ui).name.clone();
+                let kind = kente_ui_proto::ui_kind(&self.vm.module.program.ui(r.ui).name);
                 let inst = self.component(&r, owner, path);
-                let mut n = RNode::new(name, format!("{path}:c"));
+                let mut n = RNode::new(kind, format!("{path}:c"));
                 n.subs.region = Some(Region {
                     owner: inst,
                     parts: vec![Part::View(inst)],
