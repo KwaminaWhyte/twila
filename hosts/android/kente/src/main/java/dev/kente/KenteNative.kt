@@ -22,6 +22,12 @@ object KenteNative {
     /** The app's files folder, for stored state; before [start]. */
     external fun setFilesDir(path: String)
     external fun setUtcOffset(seconds: Long)
+    /** Before `start`: the mode to start in. After: switch, and get the whole tree again. */
+    external fun setDark(dark: Boolean): ByteBuffer?
+    /** The theme's colors for the current mode, "name #hex" per line. */
+    external fun palette(): String
+    /** The whole tree again, for a host that dropped its views. */
+    external fun remount(): ByteBuffer?
     /** "from to" per line: requests to `from` go to `to` (dev builds). */
     external fun setRewrites(lines: String)
     /** Launch the program built into a release library. */

@@ -127,7 +127,7 @@
 - [x] `kente-std`: `http` (timeouts, retries, offline detection), `json` (typed decode), `storage` (SQLite), `files`, `time`, `money`
 - [x] `stored state` with atomic persistence and schema migration warnings
 - [x] More views: Tabs, Sheet, Alert, Picker, DatePicker, Slider, Grid, Image loading + caching
-- [ ] Theming + dark mode
+- [x] Theming + dark mode
 - [ ] Crash boundaries + release crash reports
 - [ ] Build the **chat benchmark app** in Kente
 

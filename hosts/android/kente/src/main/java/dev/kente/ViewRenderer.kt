@@ -199,11 +199,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "TextField", "TextArea" -> {
                 val e = EditText(c).apply {
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                    background = rounded(Color.WHITE, LINE)
+                    background = rounded(FIELD, LINE)
                     setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
                     minHeight = 0
                     minimumHeight = 0
                     isSingleLine = kind == "TextField"
+                    setTextColor(INK)
+                    setHintTextColor(MUTED)
                 }
                 val n = Node(id, kind, e, null)
                 e.addTextChangedListener(object : TextWatcher {
@@ -221,6 +223,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 b.minimumHeight = 0
                 b.setPadding(0, 0, 0, 0)
                 b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                b.setTextColor(INK)
                 val n = Node(id, kind, b, null)
                 b.setOnCheckedChangeListener { _, on ->
                     if (!n.updating) send { KenteNative.changeBool(id, on) }
@@ -260,7 +263,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 val t = TextView(c).apply {
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                     setTextColor(INK)
-                    background = rounded(Color.WHITE, LINE)
+                    background = rounded(FIELD, LINE)
                     setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
                     isSingleLine = true
                 }
@@ -293,21 +296,21 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 Node(id, kind, frame, content).also { it.bar = bar }
             }
             "Sheet" -> {
-                val box = KenteBox(c).apply { setBackgroundColor(Color.WHITE) }
+                val box = KenteBox(c).apply { setBackgroundColor(BG) }
                 Node(id, kind, box, box)
             }
             "Alert" -> Node(id, kind, View(c), null)
             "Divider" -> Node(id, kind, View(c).apply { setBackgroundColor(LINE) }, null)
             "Spacer" -> Node(id, kind, View(c), null)
             "Screen" -> {
-                val frame = FrameLayout(c).apply { setBackgroundColor(Color.WHITE) }
+                val frame = FrameLayout(c).apply { setBackgroundColor(BG) }
                 val scroll = ScrollView(c).apply { isFillViewport = true }
                 val content = KenteBox(c)
                 scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 frame.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
                 val bar = LinearLayout(c).apply {
                     orientation = LinearLayout.VERTICAL
-                    setBackgroundColor(Color.WHITE)
+                    setBackgroundColor(BG)
                     setPadding(dp(16f), dp(10f), dp(16f), dp(8f))
                 }
                 val title = TextView(c).apply {
@@ -376,8 +379,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 when (name) {
                     "value" -> t.text = value as? String ?: ""
                     "message" -> { t.text = "Crash: ${value ?: ""}"; t.setTextColor(DANGER) }
-                    "style" -> textStyle(t, (value as? Tok)?.name)
-                    "color" -> t.setTextColor(color(value) ?: INK)
+                    "style", "color", "fontSize", "fontWeight", "italic" -> textStyle(n)
                     "strike" -> t.paintFlags = if (value == true)
                         t.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                     else t.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
@@ -397,8 +399,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "label" -> t.text = value as? String ?: ""
                     "enabled" -> { t.isEnabled = value != false; t.alpha = if (value == false) 0.45f else 1f }
                     "style" -> when ((value as? Tok)?.name) {
-                        "primary" -> { t.background = rounded(PRIMARY); t.setTextColor(Color.WHITE) }
-                        "destructive" -> { t.background = rounded(DANGER); t.setTextColor(Color.WHITE) }
+                        "primary" -> { t.background = rounded(PRIMARY); t.setTextColor(ON_PRIMARY) }
+                        "destructive" -> { t.background = rounded(DANGER); t.setTextColor(ON_PRIMARY) }
                         "plain" -> { t.background = null; t.setTextColor(PRIMARY) }
                         else -> { t.background = rounded(SURFACE, LINE); t.setTextColor(INK) }
                     }
@@ -482,19 +484,31 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }
     }
 
-    private fun textStyle(t: TextView, style: String?) {
-        val (size, bold, col) = when (style) {
-            "display" -> Triple(40f, true, INK)
-            "title" -> Triple(28f, true, INK)
-            "score" -> Triple(24f, true, INK)
-            "headline" -> Triple(18f, true, INK)
-            "caption" -> Triple(12f, false, MUTED)
-            "muted" -> Triple(16f, false, MUTED)
-            else -> Triple(16f, false, INK)
-        }
+    /** A text's look from all its props: its style, then a theme's size,
+     *  weight and italic, then its own color, whatever order they came in. */
+    private fun textStyle(n: Node) {
+        val t = n.view as TextView
+        val style = (n.props["style"] as? Tok)?.name
+        val (builtSize, builtBold, builtColor) = builtin(style)
+        val size = (n.props["fontSize"] as? Double)?.toFloat() ?: builtSize
+        val weight = n.props["fontWeight"] as? String
+        val bold = if (weight != null) weight == "bold" || weight == "semibold" else size >= 18f && builtBold
+        val italic = n.props["italic"] == true
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-        t.typeface = if (bold) TextMeasurer.typeface(size) else Typeface.DEFAULT
-        t.setTextColor(col)
+        t.typeface = if (weight == null && !italic) {
+            if (bold) TextMeasurer.typeface(size) else Typeface.DEFAULT
+        } else TextMeasurer.typeface(bold, italic)
+        t.setTextColor(color(n.props["color"]) ?: color(n.props["style"]) ?: builtColor)
+    }
+
+    private fun builtin(style: String?): Triple<Float, Boolean, Int> = when (style) {
+        "display" -> Triple(40f, true, INK)
+        "title" -> Triple(28f, true, INK)
+        "score" -> Triple(24f, true, INK)
+        "headline" -> Triple(18f, true, INK)
+        "caption" -> Triple(12f, false, MUTED)
+        "muted" -> Triple(16f, false, MUTED)
+        else -> Triple(16f, false, INK)
     }
 
     private fun color(v: Any?): Int? = when (v) {
@@ -522,7 +536,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun pick(n: Node) {
         val options = (n.props["options"] as? String)?.split('\n')?.toTypedArray() ?: return
         val i = ((n.props["selected"] as? Double) ?: -1.0).toInt()
-        android.app.AlertDialog.Builder(context)
+        android.app.AlertDialog.Builder(context, dialogTheme())
             .setTitle(n.props["label"] as? String ?: "")
             .setSingleChoiceItems(options, i) { d, which ->
                 d.dismiss()
@@ -534,7 +548,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun pickDate(n: Node) {
         val cal = java.util.Calendar.getInstance()
         cal.timeInMillis = (((n.props["date"] as? Double) ?: 0.0) * 1000).toLong()
-        android.app.DatePickerDialog(context, { _, y, m, d ->
+        android.app.DatePickerDialog(context, dialogTheme(), { _, y, m, d ->
             // Keep the time of day; change the date.
             cal.set(y, m, d)
             send { KenteNative.changeNumber(n.id, cal.timeInMillis / 1000.0) }
@@ -543,7 +557,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     /** A menu's buttons, as a native popup; picking one taps it. */
     private fun menu(n: Node) {
-        val popup = android.widget.PopupMenu(context, n.view)
+        val popup = android.widget.PopupMenu(themed(), n.view)
         for ((i, child) in n.children.withIndex()) {
             val label = nodes[child]?.props?.get("label") as? String ?: continue
             popup.menu.add(0, child, i, label)
@@ -574,14 +588,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** A sheet over the screen while `isPresented`; closing it says so. */
     private fun showSheet(n: Node, show: Boolean) {
         if (show && n.dialog == null) {
-            val d = android.app.Dialog(context)
+            val d = android.app.Dialog(context, dialogTheme())
             (n.view.parent as? ViewGroup)?.removeView(n.view)
             val scroll = ScrollView(context).apply { addView(n.view) }
             d.setContentView(scroll)
             d.window?.apply {
                 setGravity(Gravity.BOTTOM)
                 setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                setBackgroundDrawable(rounded(Color.WHITE))
+                setBackgroundDrawable(rounded(BG))
             }
             d.setOnDismissListener {
                 if (n.dialog === d) {
@@ -598,7 +612,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     private fun showAlert(n: Node, show: Boolean) {
         if (show && n.dialog == null) {
-            val d = android.app.AlertDialog.Builder(context)
+            val d = android.app.AlertDialog.Builder(context, dialogTheme())
                 .setTitle(n.props["title"] as? String ?: "")
                 .setMessage(n.props["message"] as? String ?: "")
                 .setPositiveButton("OK", null)
@@ -693,19 +707,82 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         onCall?.invoke(r)
     }
 
+    /** Forget every view: the runtime is about to send a whole new tree. */
+    fun reset() {
+        for (n in nodes.values) n.dialog?.let { n.dialog = null; it.dismiss() }
+        nodes.clear()
+        host.removeAllViews()
+    }
+
+    private fun dialogTheme() =
+        if (dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert
+
+    private fun themed() = android.view.ContextThemeWrapper(
+        context,
+        if (dark) android.R.style.Theme_Material else android.R.style.Theme_Material_Light,
+    )
+
     companion object {
-        val INK = Color.parseColor("#1D1D1B")
-        val MUTED = Color.parseColor("#6B6A66")
-        val LINE = Color.parseColor("#E4E2DC")
-        val SURFACE = Color.parseColor("#F7F6F3")
-        val PRIMARY = Color.parseColor("#0B6E4F")
-        val DANGER = Color.parseColor("#B3261E")
-        val SUCCESS = Color.parseColor("#1E7A46")
-        val WARN = Color.parseColor("#8A5A00")
-        val INFO_BG = Color.parseColor("#EEF4FF")
-        val ERROR_BG = Color.parseColor("#FDECEA")
-        val SUCCESS_BG = Color.parseColor("#E6F4EA")
-        val WARN_BG = Color.parseColor("#FFF4E0")
+        var dark = false
+            private set
+        var INK = 0; private set
+        var MUTED = 0; private set
+        var LINE = 0; private set
+        var SURFACE = 0; private set
+        var BG = 0; private set
+        var FIELD = 0; private set
+        var PRIMARY = 0; private set
+        var ON_PRIMARY = 0; private set
+        var DANGER = 0; private set
+        var SUCCESS = 0; private set
+        var WARN = 0; private set
+        var INFO_BG = 0; private set
+        var ERROR_BG = 0; private set
+        var SUCCESS_BG = 0; private set
+        var WARN_BG = 0; private set
+
+        init { applyPalette(false, "") }
+
+        /**
+         * The built-in colors for light or dark mode, then the app theme's
+         * ("name #hex" per line): `primary`, `danger`, `success`, `warning`,
+         * `muted`, `text`, `background`, `surface` and `line` replace ours.
+         */
+        fun applyPalette(isDark: Boolean, theme: String) {
+            dark = isDark
+            fun c(light: String, darkHex: String) = Color.parseColor(if (isDark) darkHex else light)
+            INK = c("#1D1D1B", "#ECEAE4")
+            MUTED = c("#6B6A66", "#A8A6A0")
+            LINE = c("#E4E2DC", "#3A3936")
+            SURFACE = c("#F7F6F3", "#232322")
+            BG = c("#FFFFFF", "#121212")
+            FIELD = c("#FFFFFF", "#1C1C1B")
+            PRIMARY = c("#0B6E4F", "#3DDC97")
+            ON_PRIMARY = c("#FFFFFF", "#00311B")
+            DANGER = c("#B3261E", "#F2B8B5")
+            SUCCESS = c("#1E7A46", "#7DD3A0")
+            WARN = c("#8A5A00", "#F5C26B")
+            INFO_BG = c("#EEF4FF", "#1E2A3D")
+            ERROR_BG = c("#FDECEA", "#3B1F1D")
+            SUCCESS_BG = c("#E6F4EA", "#1C3326")
+            WARN_BG = c("#FFF4E0", "#3A2E14")
+            for (line in theme.lines()) {
+                val parts = line.trim().split(' ')
+                if (parts.size != 2) continue
+                val col = try { Color.parseColor(parts[1]) } catch (_: IllegalArgumentException) { continue }
+                when (parts[0]) {
+                    "primary" -> PRIMARY = col
+                    "danger", "error" -> DANGER = col
+                    "success" -> SUCCESS = col
+                    "warning" -> WARN = col
+                    "muted", "secondary" -> MUTED = col
+                    "text", "ink" -> INK = col
+                    "background" -> { BG = col; FIELD = col }
+                    "surface" -> SURFACE = col
+                    "line", "border" -> LINE = col
+                }
+            }
+        }
         val ICONS = mapOf(
             "checkmark.circle" to "✅", "xmark.circle" to "❌", "star" to "★", "heart" to "♥",
             "plus" to "+", "trash" to "🗑", "gear" to "⚙", "person" to "👤", "cart" to "🛒",

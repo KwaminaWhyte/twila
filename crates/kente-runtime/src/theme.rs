@@ -1,0 +1,110 @@
+//! The app's `theme { }`, applied to props before they reach a host, so
+//! hosts and layout see plain values: a color token becomes the color for
+//! the current mode, `space` and `radius` tokens become numbers, and a
+//! `text` token in `style:` becomes `fontSize`, `fontWeight` and `italic`.
+//! Tokens the theme doesn't set pass through: hosts give them platform
+//! defaults (docs/02 "Theming").
+
+use std::collections::{BTreeMap, HashMap};
+
+use kente_ui_proto::Prop;
+use kente_vm::mir::ThemeToken;
+
+#[derive(Default, Clone)]
+pub struct Theme {
+    /// Light, and dark if it differs.
+    colors: HashMap<String, (String, Option<String>)>,
+    numbers: HashMap<String, f64>,
+    /// Size, weight, italic.
+    texts: HashMap<String, (f64, Option<String>, bool)>,
+}
+
+impl Theme {
+    pub fn new(tokens: &[ThemeToken]) -> Theme {
+        let mut t = Theme::default();
+        for tok in tokens {
+            let vals: Vec<&str> = tok.values.iter().map(String::as_str).collect();
+            match tok.kind.as_str() {
+                "color" => {
+                    let mut parts = vals.split(|v| *v == "/");
+                    let light = parts.next().and_then(|p| p.first()).map(|c| c.to_string());
+                    let dark = parts.next().and_then(|p| p.first()).map(|c| c.to_string());
+                    if let Some(light) = light {
+                        t.colors.insert(tok.name.clone(), (light, dark));
+                    }
+                }
+                "space" | "radius" => {
+                    if let Some(n) = vals.first().and_then(|v| v.parse().ok()) {
+                        t.numbers.insert(tok.name.clone(), n);
+                    }
+                }
+                "text" => {
+                    if let Some(size) = vals.first().and_then(|v| v.parse().ok()) {
+                        let weight = vals
+                            .iter()
+                            .find(|v| matches!(**v, "regular" | "medium" | "semibold" | "bold"))
+                            .map(|w| w.to_string());
+                        t.texts
+                            .insert(tok.name.clone(), (size, weight, vals.contains(&"italic")));
+                    }
+                }
+                _ => {}
+            }
+        }
+        t
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.colors.is_empty() && self.numbers.is_empty() && self.texts.is_empty()
+    }
+
+    fn color(&self, name: &str, dark: bool) -> Option<&str> {
+        self.colors
+            .get(name)
+            .map(|(l, d)| if dark { d.as_deref().unwrap_or(l) } else { l })
+    }
+
+    /// Resolve the theme's tokens in a node's props.
+    pub fn apply(&self, props: &mut BTreeMap<String, Prop>, dark: bool) {
+        if self.is_empty() {
+            return;
+        }
+        let mut add = Vec::new();
+        for (key, p) in props.iter_mut() {
+            let Prop::Token(name) = p else { continue };
+            if key == "style" {
+                // A text style; `style: .primary` on a button stays a style.
+                if let Some((size, weight, italic)) = self.texts.get(name.as_str()) {
+                    add.push(("fontSize", Prop::Num(*size)));
+                    if let Some(w) = weight {
+                        add.push(("fontWeight", Prop::Str(w.clone())));
+                    }
+                    if *italic {
+                        add.push(("italic", Prop::Bool(true)));
+                    }
+                }
+                continue;
+            }
+            if let Some(c) = self.color(name, dark) {
+                *p = Prop::Color(c.to_string());
+            } else if let Some(n) = self.numbers.get(name.as_str()) {
+                *p = Prop::Num(*n);
+            }
+        }
+        for (k, v) in add {
+            props.insert(k.to_string(), v);
+        }
+    }
+
+    /// Every color for this mode, "name #hex" per line: hosts use them for
+    /// their own parts (a primary button, the screen's background).
+    pub fn palette(&self, dark: bool) -> String {
+        let mut names: Vec<&String> = self.colors.keys().collect();
+        names.sort();
+        names
+            .into_iter()
+            .filter_map(|n| Some(format!("{n} {}", self.color(n, dark)?)))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}

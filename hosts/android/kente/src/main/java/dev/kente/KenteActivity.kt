@@ -2,6 +2,8 @@ package dev.kente
 
 import android.app.Activity
 import android.graphics.Color
+import android.content.res.Configuration
+import android.view.View
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
@@ -49,12 +51,16 @@ abstract class KenteActivity : Activity() {
         super.onCreate(savedInstanceState)
         KenteNative.setFilesDir(filesDir.path)
         KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
-        root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
+        dark = isDark(resources.configuration)
+        KenteNative.setDark(dark)
+        ViewRenderer.applyPalette(dark, "")
+        root = FrameLayout(this).apply { setBackgroundColor(ViewRenderer.BG) }
         renderer = ViewRenderer(this, root)
         renderer.onCall = { afterCall(it) }
-        val shell = FrameLayout(this)
+        shell = FrameLayout(this)
         shell.addView(root)
         setContentView(shell)
+        systemBars()
         shell.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
@@ -104,6 +110,9 @@ abstract class KenteActivity : Activity() {
                 return
             }
             rewrites().takeIf { it.isNotBlank() }?.let { KenteNative.setRewrites(it) }
+            // The theme is known now: colors first, then the views.
+            usePalette()
+            systemBars()
             call(ops)
             onStarted((System.nanoTime() - start) / 1_000_000.0)
         } else {
@@ -119,7 +128,71 @@ abstract class KenteActivity : Activity() {
         if (!started) return
         val ops = KenteNative.reload(source)
         val error = KenteNative.error()
-        if (error != null) showError(error) else { hideError(); call(ops) }
+        if (error != null) {
+            showError(error)
+        } else {
+            hideError()
+            call(ops)
+            // An edited theme: rebuild every view in its colors.
+            if (usePalette()) {
+                renderer.reset()
+                call(KenteNative.remount())
+            }
+        }
+    }
+
+    private var dark = false
+    private var palette = ""
+    private lateinit var shell: FrameLayout
+
+    private fun isDark(c: Configuration) =
+        (c.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    /** Take the theme's colors for this mode; true if they changed. */
+    private fun usePalette(): Boolean {
+        val p = KenteNative.palette()
+        val changed = p != palette
+        palette = p
+        ViewRenderer.applyPalette(dark, p)
+        root.setBackgroundColor(ViewRenderer.BG)
+        if (::shell.isInitialized) shell.setBackgroundColor(ViewRenderer.BG)
+        return changed
+    }
+
+    /** Status and navigation bar icons that show on the background. */
+    private fun systemBars() {
+        // Behind the bars is the shell (its padding is their insets).
+        if (::shell.isInitialized) shell.setBackgroundColor(ViewRenderer.BG)
+        window.decorView.setBackgroundColor(ViewRenderer.BG)
+        if (Build.VERSION.SDK_INT >= 30) {
+            val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else light, light)
+        } else {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = ViewRenderer.BG
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = ViewRenderer.BG
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (dark) 0 else
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+        }
+    }
+
+    /** Rotation, resizing and dark mode don't restart the activity (the
+     *  manifest says so); size changes come through layout, dark mode here. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val d = isDark(newConfig)
+        if (d == dark) return
+        dark = d
+        val ops = KenteNative.setDark(d)
+        usePalette()
+        systemBars()
+        if (started) {
+            renderer.reset()
+            call(ops)
+        }
     }
 
     protected fun call(ops: ByteBuffer?) {

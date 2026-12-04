@@ -199,6 +199,13 @@ impl<'c> Lower<'c> {
                 }
                 ItemKind::Adt(a) => self.adt(d, a, &name),
                 ItemKind::Ui(u) => self.ui(d, u, &name),
+                ItemKind::Theme(tokens) => {
+                    self.out.theme.extend(tokens.iter().map(|t| ThemeToken {
+                        kind: t.kind.text.clone(),
+                        name: t.name.text.clone(),
+                        values: t.values.clone(),
+                    }));
+                }
                 ItemKind::Test(body, title) => {
                     let name = title.clone();
                     let f = self.reserve(format!("test \"{name}\""));
@@ -913,6 +920,16 @@ impl<'c> Lower<'c> {
             && let Some(k) = self.out.ty(t).cases.iter().position(|c| c.name == name)
         {
             return Expr::Case(t, k as u32, args);
+        }
+        // `padding: .gutter`: the theme's number, known now.
+        if (self.is_std(t, "Float") || self.is_std(t, "Int"))
+            && let Some(n) = kente_types::theme_number(&self.c.program, self.c.std, name)
+        {
+            return if self.is_std(t, "Int") {
+                Expr::Lit(Lit::Int(n as i64))
+            } else {
+                Expr::Lit(Lit::Float(n))
+            };
         }
         Expr::Token(name.into())
     }

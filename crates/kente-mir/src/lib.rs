@@ -48,6 +48,17 @@ pub struct Program {
     /// What `json.decode` and `Response.json` decode into, one per call;
     /// the call passes its index as a last, hidden argument.
     pub shapes: Vec<Shape>,
+    /// The `theme { }` tokens, in the order written.
+    pub theme: Vec<ThemeToken>,
+}
+
+/// `color primary = #0B6E4F / #3DDC97`: kind, name, and the values as
+/// written (`["#0B6E4F", "#3DDC97"]`, `["28", "bold"]`).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ThemeToken {
+    pub kind: String,
+    pub name: String,
+    pub values: Vec<String>,
 }
 
 /// A type as decoding sees it: what JSON fits it, and what it becomes.

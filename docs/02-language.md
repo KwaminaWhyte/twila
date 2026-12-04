@@ -289,7 +289,9 @@ theme {
 }
 ```
 
-Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults.
+Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults. A `space` or `radius` token works wherever a number does (`padding: .gutter`, `.gutter * 2`).
+
+Light or dark follows the device and switches while the app runs, keeping its state. Colors with these names also restyle the built-in controls: `primary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface`, `line`.
 
 Token kinds: `color` (one value, or light / dark), `text` (size, then optionally `regular`, `medium`, `semibold` or `bold`, then optionally `italic`), `radius`, `space`.
 

@@ -38,6 +38,20 @@ impl std::fmt::Display for Frame {
 pub trait Measure {
     /// The size of `text` at `font` points, wrapped to `max_width` if given.
     fn text(&mut self, text: &str, font: f32, max_width: Option<f32>) -> (f32, f32);
+
+    /// [`Measure::text`] in a bold or regular face. Hosts that draw text
+    /// at 18 points and up in bold, and smaller text regular, can keep the
+    /// default; a theme's `text` tokens can ask for either at any size.
+    fn styled_text(
+        &mut self,
+        text: &str,
+        font: f32,
+        bold: bool,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
+        let _ = bold;
+        self.text(text, font, max_width)
+    }
 }
 
 /// A stand-in for the platform's text engine: fixed-width glyphs, greedy
@@ -76,6 +90,7 @@ impl Measure for Approx {
 struct Content {
     text: String,
     font: f32,
+    bold: bool,
     /// Extra width (a checkbox's box) and the least height.
     extra: (f32, f32),
 }
@@ -103,8 +118,9 @@ pub struct Layout {
     cache: Cache,
     /// Host measurements asked for, for budgets and tests.
     pub measured: usize,
-    /// `Sheet`s, laid out on their own at the screen's width.
-    sheets: Vec<NodeId>,
+    /// Nodes outside their parent's flow, with the parent: `Sheet`s (laid
+    /// out on their own at the screen's width) and a `Menu`'s items.
+    detached: Vec<(NodeId, NodeId)>,
 }
 
 impl Default for Layout {
@@ -132,7 +148,7 @@ impl Layout {
             size: (width, height),
             cache: HashMap::new(),
             measured: 0,
-            sheets: Vec::new(),
+            detached: Vec::new(),
         }
     }
 
@@ -200,8 +216,8 @@ impl Layout {
                 let kinds = (self.kind(*parent), self.kind(*child));
                 if let (Some(pk), Some(ck)) = kinds {
                     if detached(&pk, &ck) {
-                        if ck == "Sheet" && !self.sheets.contains(child) {
-                            self.sheets.push(*child);
+                        if !self.detached.iter().any(|d| d.0 == *child) {
+                            self.detached.push((*child, *parent));
                         }
                         return;
                     }
@@ -218,7 +234,7 @@ impl Layout {
                 }
             }
             Op::Remove { parent, child } => {
-                self.sheets.retain(|s| s != child);
+                self.detached.retain(|d| d.0 != *child);
                 if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
                     let _ = self.taffy.remove_child(p, c);
                 }
@@ -240,8 +256,11 @@ impl Layout {
                 if let Some(t) = self.t(*id) {
                     let _ = self.taffy.set_children(self.viewport, &[t]);
                     let old = self.root.replace(*id);
-                    if let Some(old) = old {
-                        self.restyle(old);
+                    // A new tree (a new app, dark mode): the old one is gone.
+                    if let Some(old) = old
+                        && old != *id
+                    {
+                        self.destroy(old);
                     }
                     self.restyle(*id);
                 }
@@ -284,6 +303,7 @@ impl Layout {
             let c = (!text.is_empty()).then(|| Content {
                 text: text.to_string(),
                 font: 16.0,
+                bold: false,
                 extra: (0.0, 0.0),
             });
             if self.taffy.get_node_context(l) != c.as_ref() {
@@ -307,6 +327,16 @@ impl Layout {
         for t in gone {
             let _ = self.taffy.remove(t);
         }
+        // Detached nodes whose parent went with it.
+        let nodes = &self.nodes;
+        let (orphans, kept): (Vec<_>, Vec<_>) = self
+            .detached
+            .iter()
+            .partition(|d| !nodes.contains_key(&d.1));
+        self.detached = kept;
+        for (child, _) in orphans {
+            self.destroy(child);
+        }
     }
 
     /// Lay out what changed since the last call.
@@ -329,7 +359,13 @@ impl Layout {
                 )
             },
         );
-        for sheet in self.sheets.clone() {
+        let sheets: Vec<NodeId> = self
+            .detached
+            .iter()
+            .filter(|d| self.nodes.get(&d.0).is_some_and(|n| n.kind == "Sheet"))
+            .map(|d| d.0)
+            .collect();
+        for sheet in sheets {
             self.compute_root(sheet, w, m);
         }
     }
@@ -414,7 +450,7 @@ impl Layout {
     }
 }
 
-type Cache = HashMap<(String, u32, u32), (f32, f32)>;
+type Cache = HashMap<(String, u32, bool, u32), (f32, f32)>;
 
 /// A leaf's size: its text, measured by the host once per string, font and
 /// width, plus room for its control.
@@ -440,11 +476,12 @@ fn measure_leaf(
         let key = (
             c.text.clone(),
             c.font.to_bits(),
+            c.bold,
             max.unwrap_or(-1.0).to_bits(),
         );
         *cache.entry(key).or_insert_with(|| {
             *measured += 1;
-            m.text(&c.text, c.font, max)
+            m.styled_text(&c.text, c.font, c.bold, max)
         })
     };
     Size {
@@ -488,6 +525,17 @@ fn text<'a>(props: &'a BTreeMap<String, Prop>, k: &str) -> &'a str {
 }
 
 /// The font size a text style is drawn at.
+/// A text's size, and whether it's bold: a theme's `fontSize` and
+/// `fontWeight`, or the built-in style's (18 points and up are bold).
+fn font_face(props: &BTreeMap<String, Prop>) -> (f32, bool) {
+    let size = num(props, "fontSize").unwrap_or_else(|| font(props));
+    let bold = match props.get("fontWeight") {
+        Some(Prop::Str(w)) => matches!(w.as_str(), "bold" | "semibold"),
+        _ => size >= 18.0,
+    };
+    (size, bold)
+}
+
 fn font(props: &BTreeMap<String, Prop>) -> f32 {
     match token(props, "style") {
         Some("display") => 40.0,
@@ -505,11 +553,20 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
         Some(Content {
             text: text.to_string(),
             font,
+            bold: font >= 18.0,
             extra,
         })
     };
     match kind {
-        "Text" => c(text(props, "value"), font(props), (0.0, 0.0)),
+        "Text" => {
+            let (size, bold) = font_face(props);
+            Some(Content {
+                text: text(props, "value").to_string(),
+                font: size,
+                bold,
+                extra: (0.0, 0.0),
+            })
+        }
         "Button" | "Menu" => c(text(props, "label"), 16.0, (0.0, 20.0)),
         "TextField" | "TextArea" => {
             let shown = match text(props, "text") {

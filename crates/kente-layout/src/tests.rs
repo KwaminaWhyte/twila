@@ -328,3 +328,30 @@ fn grids_tabs_sheets_and_alerts() {
         );
     }
 }
+
+#[test]
+fn a_new_root_frees_the_old_tree_and_its_sheets() {
+    let mut l = Layout::new(300.0, 600.0);
+    let tree = |base: u32| {
+        vec![
+            create(base, "Column"),
+            create(base + 1, "Sheet"),
+            create(base + 2, "Text"),
+            set(base + 2, "value", Prop::Str("in the sheet".into())),
+            insert(base + 1, 0, base + 2),
+            insert(base, 0, base + 1),
+            Op::Root { id: base },
+        ]
+    };
+    l.apply(&tree(1));
+    l.compute(&mut Approx);
+    assert!(l.frame(2).is_some());
+    l.apply(&tree(10));
+    l.compute(&mut Approx);
+    for gone in [1, 2, 3] {
+        assert!(l.frame(gone).is_none(), "node {gone} outlived its tree");
+    }
+    // The new tree's sheet, inserted before its root op, is laid out.
+    assert_eq!(l.frame(11).unwrap().width, 300.0);
+    assert!(l.frame(12).unwrap().height > 0.0);
+}

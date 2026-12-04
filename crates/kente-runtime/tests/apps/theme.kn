@@ -1,0 +1,20 @@
+app Themed {
+  start Home()
+}
+
+theme {
+  color brand = #0B6E4F / #3DDC97
+  color primary = #7B1FA2
+  text title = 30 semibold italic
+  space gutter = 20
+}
+
+screen Home {
+  view {
+    Column(padding: .gutter) {
+      Text("Hello", style: .title)
+      Text("Brand", color: .brand)
+      Button("Go", style: .primary) {}
+    }
+  }
+}

@@ -18,9 +18,9 @@ object TextMeasurer {
 
     /** Size in dp, packed: width's float bits high, height's low. */
     @JvmStatic
-    fun measure(text: String, font: Float, maxWidth: Float): Long {
+    fun measure(text: String, font: Float, bold: Boolean, maxWidth: Float): Long {
         paint.textSize = font * scaled
-        paint.typeface = if (font >= 18f) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         val limit = if (maxWidth > 0f) (maxWidth * density).toInt() else Int.MAX_VALUE / 2
         val natural = ceil(Layout.getDesiredWidth(text, paint)).toInt()
         val width = maxOf(1, minOf(natural, limit))
@@ -38,4 +38,15 @@ object TextMeasurer {
 
     /** The typeface [measure] assumed for this size, for views to match. */
     fun typeface(font: Float): Typeface = if (font >= 18f) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+
+    /** A theme's text token: bold for `semibold` and `bold`, as measured. */
+    fun typeface(bold: Boolean, italic: Boolean): Typeface = Typeface.create(
+        Typeface.DEFAULT,
+        when {
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        },
+    )
 }

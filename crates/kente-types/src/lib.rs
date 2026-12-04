@@ -18,6 +18,7 @@ use kente_diagnostics::{Diagnostic, LineIndex};
 use kente_hir::Program;
 use kente_hir::hir::{ExprId, FileId};
 
+pub use check::theme_number;
 pub use ty::{Def, FnTy, Ty};
 
 /// The built-ins, as the checker sees them.

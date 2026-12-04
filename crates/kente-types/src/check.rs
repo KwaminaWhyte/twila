@@ -1846,6 +1846,9 @@ impl<'p> Checker<'p> {
                 }
             };
         }
+        if self.is_number(&target) && self.theme_number(&name.text).is_some() {
+            return target;
+        }
         match &target {
             Ty::Error => Ty::Error,
             Ty::Named(d, _) if self.std.open.contains(d) => target,
@@ -1904,6 +1907,11 @@ impl<'p> Checker<'p> {
                 Ty::Error
             }
         }
+    }
+
+    /// A `space` or `radius` token of the theme: `padding: .gutter`.
+    pub(crate) fn theme_number(&self, name: &str) -> Option<f64> {
+        theme_number(self.p, self.std.file, name)
     }
 
     fn unknown_case(&mut self, d: Def, name: &Name) {
@@ -4345,4 +4353,21 @@ fn numeric_literal(text: &str) -> Option<String> {
     let inner = text.strip_prefix('"')?.strip_suffix('"')?;
     (!inner.is_empty() && inner.parse::<f64>().is_ok() && !inner.contains(char::is_whitespace))
         .then(|| inner.to_string())
+}
+
+/// The value of the theme's `space` or `radius` token `name`, in any user
+/// file of `p`.
+pub fn theme_number(p: &Program, std: FileId, name: &str) -> Option<f64> {
+    p.files
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| FileId(*i as u32) != std)
+        .flat_map(|(_, f)| f.module.items.iter())
+        .filter_map(|it| match &it.kind {
+            ItemKind::Theme(tokens) => Some(tokens),
+            _ => None,
+        })
+        .flatten()
+        .find(|t| t.name.text == name && matches!(t.kind.text.as_str(), "space" | "radius"))
+        .and_then(|t| t.values.first()?.parse().ok())
 }

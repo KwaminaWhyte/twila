@@ -15,6 +15,7 @@ mod persist;
 pub mod pool;
 mod render;
 pub mod testing;
+pub mod theme;
 
 #[cfg(test)]
 mod tests;
@@ -149,6 +150,9 @@ pub struct Runtime {
     /// memory (tests, previews).
     pub files_dir: Option<std::path::PathBuf>,
     mem_files: BTreeMap<String, String>,
+    theme: theme::Theme,
+    /// The device is in dark mode (the host says).
+    dark: bool,
 }
 
 impl Runtime {
@@ -158,7 +162,10 @@ impl Runtime {
 
     /// A runtime on a given VM (a release build's, with native code).
     pub fn with_vm(vm: Vm, storage: Box<dyn Storage>) -> Runtime {
+        let theme = theme::Theme::new(&vm.module.program.theme);
         Runtime {
+            theme,
+            dark: false,
             vm: Rc::new(vm),
             instances: HashMap::new(),
             next_instance: 0,
@@ -469,6 +476,7 @@ impl Runtime {
         new.mocks = self.mocks;
         new.net = self.net;
         new.files_dir = self.files_dir;
+        new.dark = self.dark;
         new.mem_files = self.mem_files;
         // Workers run the old code: new ones for the new build.
         if self.pool.is_some() {
@@ -746,6 +754,38 @@ impl Runtime {
         Some(&self.vm.module.program.ui(i.ui).name)
     }
 
+    /// Light or dark mode changed: theme colors resolve again, and the
+    /// whole tree is sent fresh, so the host can rebuild its views in the
+    /// new mode's colors.
+    pub fn set_dark(&mut self, dark: bool) {
+        if self.dark != dark {
+            self.dark = dark;
+            self.remount();
+        }
+    }
+
+    pub fn dark(&self) -> bool {
+        self.dark
+    }
+
+    /// Send the whole tree again, as if new (the host dropped its views).
+    /// Before launch there's nothing shown yet, so nothing to do.
+    pub fn remount(&mut self) {
+        if self.mounted.is_none() {
+            return;
+        }
+        self.mounted = None;
+        self.handlers.clear();
+        self.bound.clear();
+        self.dirty = false;
+        self.render();
+    }
+
+    /// The theme's colors for the current mode, "name #hex" per line.
+    pub fn palette(&self) -> String {
+        self.theme.palette(self.dark)
+    }
+
     /// The mount ops since the last call.
     pub fn take_ops(&mut self) -> Vec<Op> {
         std::mem::take(&mut self.ops)
@@ -908,6 +948,7 @@ impl Runtime {
                         }
                     }
                 }
+                self.theme.apply(&mut n.props, self.dark);
                 if &*node.kind == "Picker" {
                     self.picker(&node, &mut n);
                 }

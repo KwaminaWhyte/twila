@@ -446,3 +446,36 @@ fn files_stay_in_the_apps_folder() {
     assert!(!dir.join("../outside.txt").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn theme_tokens_resolve_and_dark_mode_remounts() {
+    let mut h = Headless::new(
+        test_app("theme.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    let tree = h.dump();
+    assert!(tree.contains("padding=20"), "{tree}");
+    assert!(
+        tree.contains("fontSize=30")
+            && tree.contains("fontWeight=\"semibold\"")
+            && tree.contains("italic=true"),
+        "{tree}"
+    );
+    assert!(tree.contains("color=#0B6E4F"), "{tree}");
+    // A button's style stays a style; the host colors it from the palette.
+    assert!(tree.contains("style=.primary"), "{tree}");
+    assert_eq!(h.rt.palette(), "brand #0B6E4F\nprimary #7B1FA2");
+    h.rt.set_dark(true);
+    h.sync();
+    let ops = h.take_applied();
+    assert!(
+        ops.iter()
+            .any(|o| matches!(o, kente_ui_proto::Op::Root { .. })),
+        "dark mode sends a fresh tree"
+    );
+    assert!(h.dump().contains("color=#3DDC97"), "{}", h.dump());
+    // One value means both modes.
+    assert_eq!(h.rt.palette(), "brand #3DDC97\nprimary #7B1FA2");
+}

@@ -39,6 +39,16 @@ struct Jni<'a, 'l> {
 
 impl Measure for Jni<'_, '_> {
     fn text(&mut self, text: &str, font: f32, max_width: Option<f32>) -> (f32, f32) {
+        self.styled_text(text, font, font >= 18.0, max_width)
+    }
+
+    fn styled_text(
+        &mut self,
+        text: &str,
+        font: f32,
+        bold: bool,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
         let r = (|| {
             let s = self.env.new_string(text).ok()?;
             let packed = self
@@ -46,10 +56,11 @@ impl Measure for Jni<'_, '_> {
                 .call_static_method(
                     "dev/kente/TextMeasurer",
                     "measure",
-                    "(Ljava/lang/String;FF)J",
+                    "(Ljava/lang/String;FZF)J",
                     &[
                         JValue::Object(&s),
                         JValue::Float(font),
+                        JValue::Bool(u8::from(bold)),
                         JValue::Float(max_width.unwrap_or(-1.0)),
                     ],
                 )
@@ -175,6 +186,8 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
             if let Some(w) = net::worker(&mut env) {
                 app.rt.set_net(Box::new(w));
             }
+            app.rt
+                .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
             app.launch();
             APP.set(Some(app));
             frame(&mut env, |_| {})
@@ -198,6 +211,47 @@ pub extern "system" fn Java_dev_kente_KenteNative_setFilesDir<'l>(
 ) {
     let p = string(&mut env, &path);
     let _ = FILES.set(std::path::PathBuf::from(p));
+}
+
+/// Dark mode, as the host last said; a new app starts in it.
+static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// `setDark(dark)`: before `start`, the mode to start in; after, the app
+/// switches and sends its whole tree again (the host has dropped its views).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setDark<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    dark: jni::sys::jboolean,
+) -> jobject {
+    let dark = dark != 0;
+    DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
+    if APP.with_borrow(|a| a.is_none()) {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| app.rt.set_dark(dark))
+}
+
+/// `remount()`: the whole tree again (the theme changed in a reload).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_remount<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    frame(&mut env, |app| app.rt.remount())
+}
+
+/// `palette()`: the theme's colors for the current mode, "name #hex" per line.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_palette<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    let text = APP
+        .with_borrow(|a| a.as_ref().map(|a| a.rt.palette()))
+        .unwrap_or_default();
+    env.new_string(text)
+        .map_or(std::ptr::null_mut(), |s| s.into_raw())
 }
 
 /// `setUtcOffset(seconds)`: the device's time zone now, for showing dates.
@@ -255,6 +309,8 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
     if let Some(w) = net::worker(&mut env) {
         app.rt.set_net(Box::new(w));
     }
+    app.rt
+        .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
     app.launch();
     APP.set(Some(app));
     frame(&mut env, |_| {})
