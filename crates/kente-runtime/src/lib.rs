@@ -143,6 +143,8 @@ pub struct Runtime {
     pub crash: Option<Crash>,
     /// Lines for `kente drive logs`.
     pub log: Vec<String>,
+    /// How many times a `derived` was computed (for tests and budgets).
+    pub derived_runs: u64,
 }
 
 impl Runtime {
@@ -180,6 +182,7 @@ impl Runtime {
             seen_components: HashSet::new(),
             crash: None,
             log: Vec::new(),
+            derived_runs: 0,
         }
     }
 
@@ -1231,6 +1234,7 @@ impl Host for Runtime {
                     return Err(Crash::new(format!("`{name}` depends on itself")));
                 }
                 let compute = *compute;
+                self.derived_runs += 1;
                 let r = vm.call_fn(compute, vec![Value::Instance(inst)], self);
                 self.computing.remove(&(inst, k));
                 let v = r?;

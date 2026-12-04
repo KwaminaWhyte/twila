@@ -371,3 +371,27 @@ fn leaving_a_screen_cancels_its_tasks() {
     assert!(h.sees("Open") && !h.sees("done"), "{}", h.dump());
     assert!(h.rt.crash.is_none());
 }
+
+#[test]
+fn derived_values_are_cached_until_state_changes() {
+    let mut h = Headless::new(
+        test_app("derived.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(h.sees("total 5") && h.sees("again 5"), "{}", h.dump());
+    // Read twice in the view, computed once.
+    assert_eq!(h.rt.derived_runs, 1);
+    h.tap("Add").unwrap();
+    assert!(h.sees("total 10") && h.sees("again 10"), "{}", h.dump());
+    assert_eq!(h.rt.derived_runs, 2);
+    // A derived that depends on itself crashes with its name, not a hang.
+    h.tap("Loop").unwrap();
+    let crash =
+        h.rt.crash
+            .as_ref()
+            .map(|c| c.message.clone())
+            .unwrap_or_default();
+    assert!(crash.contains("`loop_` depends on itself"), "{crash}");
+}

@@ -122,7 +122,7 @@
 **Goal:** build real apps, not demos.
 
 - [ ] Compile-time reactivity (update plans) replaces runtime tracking in release builds
-- [ ] `derived` values
+- [x] `derived` values
 - [x] Structured async: tasks per screen, cancellation, `background {}` worker pool
 - [ ] `kente-std`: `http` (timeouts, retries, offline detection), `json` (typed decode), `storage` (SQLite), `files`, `time`, `money`
 - [x] `stored state` with atomic persistence and schema migration warnings

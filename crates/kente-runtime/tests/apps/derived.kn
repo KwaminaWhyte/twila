@@ -1,0 +1,20 @@
+app Totals {
+  start Cart()
+}
+
+screen Cart {
+  state items: List<Int> = [2, 3]
+  state note = ""
+  derived total = items.sum { it }
+  derived loop_: Int = loop_ + 1
+
+  view {
+    Column {
+      Text("total {total}")
+      Text("again {total}")
+      Text("note {note}")
+      Button("Add") { items.append(5) }
+      Button("Loop") { note = "{loop_}" }
+    }
+  }
+}

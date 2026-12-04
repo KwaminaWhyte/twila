@@ -1042,6 +1042,9 @@ impl<'p> Checker<'p> {
             let declared = ty.map(|t| this.lower(ui.file, t));
             match (declared, value) {
                 (Some(t), Some(v)) => {
+                    // Known before the value is checked, so the value
+                    // can mention it.
+                    this.members.insert((ui, index), t.clone());
                     this.check(*v, &t);
                     t
                 }

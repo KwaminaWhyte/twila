@@ -101,6 +101,8 @@ fn valid_programs_have_no_errors() {
         "component TodoRow(title: String, bind done: Bool) {\n  view {\n    Row {\n      Checkbox(checked: $done)\n      Text(title, strike: done, padding: 8)\n    }\n  }\n}\nscreen Home {\n  state done = false\n  view {\n    TodoRow(title: \"Milk\", done: $done)\n  }\n}\n",
         // Values go into `background`, and its result comes back.
         "type Photo {\n  size: Int\n}\nscreen Gallery {\n  state total = 0\n  on appear {\n    let photos = [Photo(size: 2)]\n    total = await background {\n      let sizes = photos.map { p in p.size * 2 }\n      sizes.sum { it }\n    }\n  }\n  view {\n    Text(\"{total}\")\n  }\n}\n",
+        // A `derived` with its type written may mention itself (E0205's fix-it).
+        "screen Home {\n  derived n: Int = n + 1\n  view {\n    Text(\"{n}\")\n  }\n}\n",
     ];
     for p in programs {
         let errs = errors_in(p);
