@@ -357,11 +357,10 @@ name = "kente-android"
 version = "0.0.0"
 dependencies = [
  "jni",
+ "kente-host",
  "kente-layout",
- "kente-mir",
  "kente-runtime",
  "kente-std",
- "kente-types",
  "kente-ui-proto",
  "kente-vm",
 ]
@@ -427,6 +426,31 @@ dependencies = [
  "kente-diagnostics",
  "kente-syntax",
  "rowan",
+]
+
+[[package]]
+name = "kente-host"
+version = "0.0.0"
+dependencies = [
+ "kente-layout",
+ "kente-mir",
+ "kente-runtime",
+ "kente-std",
+ "kente-types",
+ "kente-ui-proto",
+ "kente-vm",
+]
+
+[[package]]
+name = "kente-ios"
+version = "0.0.0"
+dependencies = [
+ "kente-host",
+ "kente-layout",
+ "kente-runtime",
+ "kente-std",
+ "kente-ui-proto",
+ "kente-vm",
 ]
 
 [[package]]
