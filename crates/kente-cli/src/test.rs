@@ -1,17 +1,25 @@
-//! `kente test`: runs the `test` blocks in `.kn` files on the headless host.
+//! `kente test`: runs the `test` blocks in `.kn` files on the headless host,
+//! or with `--ios` / `--android` on a phone: the test code runs here and
+//! drives the app on the phone's dev host, as `kente drive` would.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
-use kente_runtime::testing::run_tests;
+use kente_runtime::Mock;
+use kente_runtime::testing::{Device, TestResult, run_tests, run_tests_on};
+use kente_vm::bytecode::Module;
 
 use crate::build::{build, mocks};
+use crate::run::Target;
+use crate::session::request;
 
 pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut roots = Vec::new();
     let mut mock_file = None;
     let mut only = None;
+    let mut target = None;
     let mut i = 0;
     while i < args.len() {
         match args[i] {
@@ -27,10 +35,13 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 }
                 i += 1;
             }
-            "--device" => {
-                eprintln!("error: `kente test --device` comes with the device hosts (Phase 3)");
-                return ExitCode::FAILURE;
+            "--ios" => {
+                target = Some(Target::Ios {
+                    simulator: args.contains(&"--simulator"),
+                })
             }
+            "--android" => target = Some(Target::Android),
+            "--simulator" if args.contains(&"--ios") => {}
             a if a.starts_with('-') => {
                 eprintln!("error: `kente test` doesn't take `{a}`");
                 return ExitCode::FAILURE;
@@ -67,10 +78,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         }
         // Canned HTTP: `--mocks`, else `<app>.mocks.json` beside the file.
         let beside = file.with_extension("mocks.json");
-        let ms = match mock_file
+        let mock_path = mock_file
             .as_deref()
-            .or(beside.exists().then_some(beside.as_path()))
-        {
+            .or(beside.exists().then_some(beside.as_path()));
+        let ms = match mock_path {
             Some(f) => match mocks(f) {
                 Ok(m) => m,
                 Err(e) => {
@@ -80,8 +91,30 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             },
             None => Vec::new(),
         };
-        println!("{}", file.display());
-        for r in run_tests(Rc::new(b.module), &ms, only.as_deref()) {
+        let results = match target {
+            None => {
+                println!("{}", file.display());
+                run_tests(Rc::new(b.module), &ms, only.as_deref())
+            }
+            Some(t) => {
+                let json = mock_path
+                    .and_then(|f| std::fs::read_to_string(f).ok())
+                    .unwrap_or_else(|| "[]".into());
+                let place = match t {
+                    Target::Android => "Android",
+                    _ => "iOS",
+                };
+                println!("{} on {place}", file.display());
+                match on_device(file, b.module, ms, json, t, only.as_deref()) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        eprint!("{e}");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
+        };
+        for r in results {
             match r.failure {
                 None => {
                     passed += 1;
@@ -106,4 +139,64 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         println!("✗ {failed} failed, {passed} passed");
         ExitCode::FAILURE
     }
+}
+
+/// The dev host on a phone, reached through a `kente dev` session.
+struct Phone {
+    port: u16,
+}
+
+impl Device for Phone {
+    fn drive(&mut self, args: &[&str]) -> Result<String, String> {
+        match request(self.port, args)? {
+            (true, text) => Ok(text),
+            (false, text) => Err(text.trim_end().to_string()),
+        }
+    }
+}
+
+/// Run `module`'s tests on the phone: a session serves `file` to its dev
+/// host, and each `launch(...)` starts the app over there.
+fn on_device(
+    file: &Path,
+    module: Module,
+    ms: Vec<Mock>,
+    ms_json: String,
+    target: Target,
+    only: Option<&str>,
+) -> Result<Vec<TestResult>, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let path = file.to_path_buf();
+    let server = std::thread::spawn(move || {
+        match crate::run::open(path, ms, ms_json, Vec::new(), target, 7700) {
+            Ok((mut s, listener, port)) => {
+                let _ = tx.send(Ok(port));
+                s.serve(listener, false);
+            }
+            Err(e) => {
+                let _ = tx.send(Err(e));
+            }
+        }
+    });
+    let port = rx
+        .recv()
+        .map_err(|_| "error: the dev session didn't start\n".to_string())??;
+    // The phone fetches the code, builds it and connects.
+    let start = Instant::now();
+    loop {
+        match request(port, &["tree"]) {
+            Ok((true, _)) => break,
+            Ok((false, e)) if start.elapsed() > Duration::from_secs(90) => {
+                let _ = request(port, &["stop"]);
+                let _ = server.join();
+                return Err(format!("error: {}\n", e.trim_end()));
+            }
+            Err(e) => return Err(format!("error: {e}\n")),
+            _ => std::thread::sleep(Duration::from_millis(500)),
+        }
+    }
+    let results = run_tests_on(Rc::new(module), &mut Phone { port }, only);
+    let _ = request(port, &["stop"]);
+    let _ = server.join();
+    Ok(results)
 }

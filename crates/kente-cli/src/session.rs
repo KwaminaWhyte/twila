@@ -30,8 +30,12 @@ pub struct Session {
     /// Log lines already given to `kente drive logs`.
     log_seen: usize,
     stop: bool,
-    /// Bumped on each successful rebuild; device hosts poll it.
+    /// Bumped on each successful rebuild; device hosts poll it. It starts
+    /// from the clock, so a phone can say which session's code it runs.
     version: u64,
+    /// The first version: a phone running an older one runs another
+    /// session's code (or its own bundled app).
+    pub first_version: u64,
     /// The mocks as JSON, for device hosts.
     mocks_json: String,
     /// `--api` origins sent elsewhere, for device hosts.
@@ -45,6 +49,10 @@ pub struct Session {
     /// A real iPhone: this Mac's network address, which replaces
     /// `localhost` in the `--api` targets it's given.
     pub lan: Option<String>,
+    /// The id given to the iOS dev host this session started: only it
+    /// gets driver commands, not another one that also reaches this Mac
+    /// (the simulator's, while an iPhone is driven).
+    pub host_id: Option<String>,
     /// A driver command the phone hasn't picked up yet, and since when.
     drive_cmd: Option<(String, Instant)>,
     /// The `kente drive` waiting for the phone's answer, until a deadline.
@@ -72,6 +80,9 @@ impl Session {
         crate::run::connect(&mut h, rewrites.clone());
         h.launch();
         h.take_applied();
+        let version = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map_or(1, |d| d.as_millis() as u64);
         Ok(Session {
             files: b
                 .files
@@ -84,12 +95,14 @@ impl Session {
             clients: Vec::new(),
             log_seen: 0,
             stop: false,
-            version: 1,
+            version,
+            first_version: version,
             mocks_json,
             rewrites,
             waiting: Vec::new(),
             device: None,
             lan: None,
+            host_id: None,
             drive_cmd: None,
             drive_client: None,
             drive_poll: None,
@@ -337,8 +350,27 @@ impl Session {
             },
             // The phone's dev host asks for driver commands and answers them.
             ("GET", p) if p.starts_with("/drive-next") => {
-                let host = p.split_once("host=").map(|(_, h)| h);
-                if host != self.device {
+                let param = |k: &str| {
+                    p.split(['?', '&'])
+                        .find_map(|kv| kv.strip_prefix(k)?.strip_prefix('='))
+                };
+                let old_code = param("v")
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .is_some_and(|v| v < self.first_version);
+                let other_host = self
+                    .host_id
+                    .as_deref()
+                    .is_some_and(|id| param("id") != Some(id));
+                if old_code || other_host {
+                    reply(
+                        &mut stream,
+                        "409 Conflict",
+                        "text/plain",
+                        "this session drives another device",
+                    );
+                    return;
+                }
+                if param("host") != self.device {
                     reply(
                         &mut stream,
                         "404 Not Found",

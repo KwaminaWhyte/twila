@@ -97,7 +97,7 @@ Matches the video so results are comparable, then goes further.
 | Compiler unit tests | `cargo test` | every commit |
 | Diagnostics snapshots | `insta` | every commit |
 | Kente programs, headless | `kente test` | every commit |
-| UI tests with the driver | `kente test --device` | every merge to `main` |
+| UI tests with the driver | `kente test --ios`, `kente test --android` | every merge to `main` |
 | Benchmarks | `kente bench` | nightly + before releases |
 | Fuzzing | `cargo-fuzz` | nightly, 1 h per target |
 | Agent evals | `bench/agent-evals` | monthly |

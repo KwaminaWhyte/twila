@@ -305,6 +305,12 @@ open class KenteViewController: UIViewController {
         guard started else { return "err\nthe app hasn't started yet" }
         call(KenteNative.drive(command))
         let reply = KenteNative.driveReply()
+        if reply == "relaunch" {
+            // `kente test`'s `launch(...)`: the app starts over in new views.
+            renderer.reset()
+            call(KenteNative.relaunch())
+            return "ok\nlaunched\n"
+        }
         if reply.hasPrefix("toggle\n"), let id = Int(reply.dropFirst(7)) {
             // Flip the real control, as a finger would.
             if let c = renderer.view(of: id) as? KenteCheck {

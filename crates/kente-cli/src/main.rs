@@ -36,6 +36,7 @@ Commands:
   build android <app.kn> [--aab]          Release build: APK per ABI (or AAB) with a size report
   build ios <app.kn> [--team ID]          Release build: signed .ipa (or --simulator) with a size report
   test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
+  test --ios [--simulator] | --android <paths>  Run them on an iPhone, the simulator or an Android phone
   drive <command>         Drive a running app like a user: `kente drive help`
   crashes [--clear]       Crash reports from the connected phone's apps (`--clear` forgets them)
   mock-server <mocks.json> [--port 7701]   A real HTTP server answering from mocks

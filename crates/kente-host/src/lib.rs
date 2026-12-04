@@ -46,6 +46,10 @@ pub struct App {
     /// `kente drive logs`.
     #[cfg(feature = "dev")]
     pub drive_log: Vec<String>,
+    /// Dev builds: where a `kente test` `launch(...)` starts the app over,
+    /// once the host has cleared its views (see [`App::relaunch`]).
+    #[cfg(feature = "dev")]
+    relaunch_at: Option<Option<kente_vm::Value>>,
 }
 
 /// What a `kente drive` command does on the device.
@@ -58,6 +62,8 @@ pub enum Drive {
     Type(u32, String),
     /// The host flips this checkbox or toggle, as a person's tap would.
     Toggle(u32),
+    /// The host clears its views, then calls [`App::relaunch`].
+    Relaunch,
     Failed(String),
 }
 
@@ -91,6 +97,8 @@ impl App {
             mirror: Default::default(),
             #[cfg(feature = "dev")]
             drive_log: Vec::new(),
+            #[cfg(feature = "dev")]
+            relaunch_at: None,
         }
     }
 
@@ -189,8 +197,25 @@ impl App {
             rt: &self.rt,
             tree: &self.mirror,
         };
+        if let Some(c) = &self.rt.crash
+            && matches!(a.first(), Some(&("tap" | "type" | "sees")))
+        {
+            return Drive::Failed(format!(
+                "the app crashed: {c}. The screen shows:\n{}",
+                screen.dump(&|_| String::new())
+            ));
+        }
         let r = match a.as_slice() {
             ["tree"] => Ok(screen.dump(&|_| String::new())),
+            ["launch", at @ ..] => {
+                return match kente_runtime::testing::launch_target(self.rt.program(), at) {
+                    Ok(at) => {
+                        self.relaunch_at = Some(at);
+                        Drive::Relaunch
+                    }
+                    Err(e) => Drive::Failed(e),
+                };
+            }
             ["tree", "--frames"] => {
                 let layout = &self.layout;
                 Ok(screen.dump(&|id| match layout.frame(id) {
@@ -235,6 +260,23 @@ impl App {
             Err(e) => Drive::Failed(e),
         }
     }
+
+    /// Start the app over for a `kente test` `launch(...)`, as if just
+    /// installed: state in memory, at the screen the command gave.
+    pub fn relaunch(&mut self) {
+        let Some(at) = self.relaunch_at.take() else {
+            return;
+        };
+        let placeholder = Runtime::new(
+            kente_vm::bytecode::compile(Default::default()),
+            Box::new(MemoryStorage::default()),
+        );
+        let old = std::mem::replace(&mut self.rt, placeholder);
+        self.rt = old.restart(Box::new(MemoryStorage::default()), at);
+        self.mirror = Default::default();
+        let (w, h) = self.layout.size();
+        self.layout = Layout::new(w, h);
+    }
 }
 
 #[cfg(test)]
@@ -268,6 +310,7 @@ mod tests {
     }
 
     use super::*;
+    use kente_runtime::testing::launch_target;
     use kente_ui_proto::{Op, Tree, decode};
 
     #[test]
@@ -330,5 +373,159 @@ mod tests {
         // Every node got a frame.
         assert!(tree.nodes.values().all(|n| n.frame.is_some()));
         assert!(crate::compile("app A { view { Text(1 + ) } }").is_err());
+    }
+
+    /// A phone for `kente test --ios`, in process: it answers drive
+    /// commands as the iOS and Android hosts do (typing into the field,
+    /// flipping the control, clearing views on launch, binding the rows a
+    /// list shows, waiting on its own clock).
+    struct Phone {
+        app: App,
+        rows: std::collections::HashMap<(u32, usize), u32>,
+    }
+
+    impl Phone {
+        fn settle(&mut self) {
+            use kente_ui_proto::Prop;
+            self.app.flush(&mut kente_layout::Approx);
+            let lists: Vec<(u32, usize)> = self
+                .app
+                .mirror
+                .nodes
+                .iter()
+                .filter(|(_, n)| n.kind == "List")
+                .map(|(id, n)| match n.props.get("count") {
+                    Some(Prop::Num(c)) => (*id, *c as usize),
+                    _ => (*id, 0),
+                })
+                .collect();
+            for (list, count) in lists {
+                for i in 0..count {
+                    let old = self.rows.get(&(list, i)).copied();
+                    if let Some(c) = self.app.rt.bind_row(list, i, old) {
+                        self.rows.insert((list, i), c);
+                    }
+                }
+            }
+            self.app.flush(&mut kente_layout::Approx);
+        }
+    }
+
+    impl kente_runtime::testing::Device for Phone {
+        fn drive(&mut self, args: &[&str]) -> Result<String, String> {
+            use kente_ui_proto::Prop;
+            if let ["wait", text, secs] = args {
+                let secs: f64 = secs.parse().unwrap();
+                let mut waited = 0.0;
+                loop {
+                    match self.drive(&["sees", text]) {
+                        Ok(r) => return Ok(r),
+                        Err(e) if e.starts_with("the app crashed") => return Err(e),
+                        Err(e) if waited >= secs => {
+                            return Err(format!(
+                                "\"{text}\" didn't show within {secs} s. The screen shows:\n{e}"
+                            ));
+                        }
+                        Err(_) => {}
+                    }
+                    self.app.rt.advance(0.05);
+                    waited += 0.05;
+                    self.settle();
+                }
+            }
+            let owned: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+            let r = match self.app.drive(&owned) {
+                Drive::Done(t) => Ok(t),
+                Drive::Failed(e) => Err(e),
+                Drive::Type(id, text) => {
+                    self.app.change(id, Prop::Str(text));
+                    Ok("typed".into())
+                }
+                Drive::Toggle(id) => {
+                    let on = self.app.mirror.nodes[&id]
+                        .props
+                        .values()
+                        .any(|p| *p == Prop::Bool(true));
+                    self.app.change(id, Prop::Bool(!on));
+                    Ok("flipped".into())
+                }
+                Drive::Relaunch => {
+                    self.rows.clear();
+                    self.app.relaunch();
+                    Ok("launched".into())
+                }
+            };
+            self.settle();
+            r
+        }
+    }
+
+    /// Every example's tests pass on a phone as they do headless, and
+    /// each `launch(...)` starts afresh.
+    #[test]
+    fn example_tests_pass_on_a_phone() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples");
+        let mut ran = 0;
+        for name in ["counter", "todos", "checkout", "notes"] {
+            let src = std::fs::read_to_string(format!("{dir}/{name}.kn")).unwrap();
+            let module = crate::compile(&src).unwrap();
+            let mut app = App::new(module.clone(), 390.0, 844.0);
+            if let Ok(m) = std::fs::read_to_string(format!("{dir}/{name}.mocks.json")) {
+                for m in kente_runtime::Mock::parse_list(&m).unwrap() {
+                    app.rt.add_mock(m);
+                }
+            }
+            app.launch();
+            let mut phone = Phone {
+                app,
+                rows: Default::default(),
+            };
+            phone.settle();
+            // Run twice: the second run starts from nothing too.
+            for _ in 0..2 {
+                let rs = kente_runtime::testing::run_tests_on(
+                    std::rc::Rc::new(module.clone()),
+                    &mut phone,
+                    None,
+                );
+                for r in rs {
+                    assert!(r.failure.is_none(), "{name}: {}: {:?}", r.name, r.failure);
+                    ran += 1;
+                }
+            }
+        }
+        assert_eq!(ran, 8);
+
+        // A failure says what the phone showed.
+        let src = "app A {\n  view { Button(\"Go\") { } }\n}\n\ntest \"waits\" {\n  let a = launch(A())\n  a.tap(\"Go\")\n  a.waitFor(text: \"Gone\", timeout: 0.2)\n}\n";
+        let module = crate::compile(src).unwrap();
+        let mut app = App::new(module.clone(), 390.0, 844.0);
+        app.launch();
+        let mut phone = Phone {
+            app,
+            rows: Default::default(),
+        };
+        let rs = kente_runtime::testing::run_tests_on(std::rc::Rc::new(module), &mut phone, None);
+        let why = rs[0].failure.as_deref().unwrap_or_default();
+        assert!(why.contains("didn't show within 0.2 s"), "{why}");
+        assert!(
+            why.contains("the screen shows:") && why.contains("Go"),
+            "{why}"
+        );
+    }
+
+    #[test]
+    fn launch_names_a_screen_of_this_build() {
+        let src = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../examples/checkout.kn"
+        ))
+        .unwrap();
+        let module = crate::compile(&src).unwrap();
+        let p = &module.program;
+        // (Arguments that fit are covered by `example_tests_pass_on_a_phone`.)
+        assert!(launch_target(p, &["Nowhere"]).is_err());
+        assert!(launch_target(p, &["Checkout", "{not json"]).is_err());
+        assert!(matches!(launch_target(p, &[]), Ok(None)));
     }
 }

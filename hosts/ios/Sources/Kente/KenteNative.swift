@@ -59,6 +59,7 @@ enum KenteNative {
     static func crashReports() -> String? { string(kente_crash_reports()) }
     static func drive(_ command: String) -> Ops? { ops(kente_drive(command)) }
     static func driveReply() -> String { string(kente_drive_reply()) ?? "err\nno answer" }
+    static func relaunch() -> Ops? { ops(kente_relaunch()) }
 }
 
 /// Text measured as `UILabel` draws it (TextKit), in points.

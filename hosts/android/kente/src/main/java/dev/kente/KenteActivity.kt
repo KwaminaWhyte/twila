@@ -278,6 +278,12 @@ abstract class KenteActivity : Activity() {
         if (!started) return "err\nthe app hasn't started yet"
         call(KenteNative.drive(command))
         val reply = KenteNative.driveReply()
+        if (reply == "relaunch") {
+            // `kente test`'s `launch(...)`: the app starts over in new views.
+            renderer.reset()
+            call(KenteNative.relaunch())
+            return "ok\nlaunched\n"
+        }
         if (reply.startsWith("toggle\n")) {
             // Flip the real control, as a finger would.
             val id = reply.removePrefix("toggle\n").trim().toInt()

@@ -572,9 +572,21 @@ pub extern "system" fn Java_dev_kente_KenteNative_drive<'l>(
             Drive::Failed(e) => format!("err\n{e}"),
             Drive::Type(id, text) => format!("type\n{id}\n{text}"),
             Drive::Toggle(id) => format!("toggle\n{id}"),
+            Drive::Relaunch => "relaunch".into(),
         };
         DRIVE.set(reply);
     })
+}
+
+/// `relaunch()`: after a `relaunch` reply, once Kotlin has cleared its
+/// views, the app starts over (`kente test` on a device).
+#[cfg(feature = "dev")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_relaunch<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    frame(&mut env, |app| app.relaunch())
 }
 
 #[cfg(feature = "dev")]

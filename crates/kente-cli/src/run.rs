@@ -176,71 +176,39 @@ pub fn dev(args: &[&str]) -> ExitCode {
         Ok(r) => r,
         Err(e) => return fail(&e),
     };
-    let mut s = match Session::start(file.clone(), ms, ms_json, rewrites.clone()) {
-        Ok(s) => s,
+    let target = if android {
+        Target::Android
+    } else if ios {
+        Target::Ios {
+            simulator: args.contains(&"--simulator"),
+        }
+    } else {
+        Target::Web
+    };
+    let (mut s, listener, port) = match open(file.clone(), ms, ms_json, rewrites, target, port) {
+        Ok(v) => v,
         Err(e) => {
             eprint!("{e}");
             return ExitCode::FAILURE;
         }
     };
-    // A real iPhone reaches this Mac over Wi-Fi (there's no USB port
-    // forwarding as with `adb reverse`): only then is the server on the network.
-    let iphone = if ios && !args.contains(&"--simulator") {
-        connected_iphone()
-    } else {
-        None
-    };
-    let lan = match &iphone {
-        Some(_) => match lan_address() {
-            Some(a) => Some(a),
-            None => {
-                return fail(
-                    "the iPhone reaches this Mac over Wi-Fi, but this Mac has no Wi-Fi address: join the same network as the phone",
-                );
-            }
-        },
-        None => None,
-    };
-    let host = if lan.is_some() {
-        "0.0.0.0"
-    } else {
-        "127.0.0.1"
-    };
-    let Some(listener) = (port..port + 20).find_map(|p| TcpListener::bind((host, p)).ok()) else {
-        return fail(&format!("ports {port}-{} are all busy", port + 19));
-    };
-    let port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
-    if android {
-        if let Err(e) = android_dev(port, &rewrites) {
-            return fail(&e);
-        }
-        s.device = Some("android");
-        println!(
+    match target {
+        Target::Web => {}
+        Target::Android => println!(
             "Running {} on the device: edits show on save, state kept.",
             file.display()
-        );
-    }
-    if ios {
-        let r = match (&iphone, &lan) {
-            (Some(id), Some(ip)) => {
-                s.lan = Some(ip.clone());
-                iphone_dev(id, ip, port)
-            }
-            _ => ios_dev(port),
-        };
-        if let Err(e) = r {
-            return fail(&e);
+        ),
+        Target::Ios { .. } => {
+            let place = if s.lan.is_some() {
+                "on the iPhone"
+            } else {
+                "in the simulator"
+            };
+            println!(
+                "Running {} {place}: edits show on save, state kept.",
+                file.display()
+            );
         }
-        s.device = Some("ios");
-        let place = if iphone.is_some() {
-            "on the iPhone"
-        } else {
-            "in the simulator"
-        };
-        println!(
-            "Running {} {place}: edits show on save, state kept.",
-            file.display()
-        );
     }
     // `kente drive` commands go to this session too, so an agent can
     // drive what the browser shows.
@@ -256,6 +224,73 @@ pub fn dev(args: &[&str]) -> ExitCode {
     s.serve(listener, true);
     let _ = std::fs::remove_file(session_file());
     ExitCode::SUCCESS
+}
+
+/// Where `kente dev` and `kente test` run the app.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Target {
+    Web,
+    Android,
+    /// A connected iPhone, else (or with `simulator`) the booted simulator.
+    Ios {
+        simulator: bool,
+    },
+}
+
+/// A session for `file` on a port from `port` up, with the dev host on
+/// the phone started and pointed at it. Build errors come back as they'd
+/// print.
+pub fn open(
+    file: PathBuf,
+    ms: Vec<Mock>,
+    ms_json: String,
+    rewrites: Vec<(String, String)>,
+    target: Target,
+    port: u16,
+) -> Result<(Session, TcpListener, u16), String> {
+    let mut s = Session::start(file, ms, ms_json, rewrites.clone())?;
+    let err = |e: String| format!("error: {e}\n");
+    // A real iPhone reaches this Mac over Wi-Fi (there's no USB port
+    // forwarding as with `adb reverse`): only then is the server on the network.
+    let iphone = match target {
+        Target::Ios { simulator: false } => connected_iphone(),
+        _ => None,
+    };
+    let lan = match &iphone {
+        Some(_) => Some(lan_address().ok_or_else(|| {
+            err("the iPhone reaches this Mac over Wi-Fi, but this Mac has no Wi-Fi address: join the same network as the phone".into())
+        })?),
+        None => None,
+    };
+    let host = if lan.is_some() {
+        "0.0.0.0"
+    } else {
+        "127.0.0.1"
+    };
+    let listener = (port..port + 20)
+        .find_map(|p| TcpListener::bind((host, p)).ok())
+        .ok_or_else(|| err(format!("ports {port}-{} are all busy", port + 19)))?;
+    let port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
+    match target {
+        Target::Web => {}
+        Target::Android => {
+            android_dev(port, &rewrites).map_err(err)?;
+            s.device = Some("android");
+        }
+        Target::Ios { .. } => {
+            let host_id = format!("{:x}", s.first_version);
+            match (&iphone, &lan) {
+                (Some(id), Some(ip)) => {
+                    s.lan = Some(ip.clone());
+                    iphone_dev(id, ip, port, &host_id).map_err(err)?;
+                }
+                _ => ios_dev(port, &host_id).map_err(err)?,
+            }
+            s.device = Some("ios");
+            s.host_id = Some(host_id);
+        }
+    }
+    Ok((s, listener, port))
 }
 
 /// Point the device's dev host at this session and start it.
@@ -335,8 +370,9 @@ fn lan_address() -> Option<String> {
 }
 
 /// Start the dev host on a connected iPhone, pointed at this Mac over Wi-Fi.
-fn iphone_dev(id: &str, ip: &str, port: u16) -> Result<(), String> {
-    let env = format!("{{\"KENTE_DEV_SERVER\":\"http://{ip}:{port}\"}}");
+fn iphone_dev(id: &str, ip: &str, port: u16, host_id: &str) -> Result<(), String> {
+    let env =
+        format!("{{\"KENTE_DEV_SERVER\":\"http://{ip}:{port}\",\"KENTE_DEV_ID\":\"{host_id}\"}}");
     let out = std::process::Command::new("xcrun")
         .args([
             "devicectl",
@@ -379,7 +415,7 @@ fn iphone_dev(id: &str, ip: &str, port: u16) -> Result<(), String> {
 
 /// Start the dev host in the booted iOS simulator, pointed at this session
 /// (the simulator shares the Mac's network: no port forwarding).
-fn ios_dev(port: u16) -> Result<(), String> {
+fn ios_dev(port: u16, host_id: &str) -> Result<(), String> {
     let simctl = |args: &[&str]| {
         std::process::Command::new("xcrun")
             .arg("simctl")
@@ -388,6 +424,7 @@ fn ios_dev(port: u16) -> Result<(), String> {
                 "SIMCTL_CHILD_KENTE_DEV_SERVER",
                 format!("http://127.0.0.1:{port}"),
             )
+            .env("SIMCTL_CHILD_KENTE_DEV_ID", host_id)
             .output()
             .map_err(|_| "`xcrun` isn't there: install Xcode (`kente doctor` checks)".to_string())
     };

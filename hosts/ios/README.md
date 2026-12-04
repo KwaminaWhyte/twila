@@ -37,6 +37,17 @@ The phone reaches `kente dev` over Wi-Fi, so it must be on the Mac's network. Th
 server listens on the network, not only on localhost. `--api` targets on `localhost` are
 rewritten to the Mac's address. `--simulator` uses the simulator even with a phone connected.
 
+## UI tests on the phone
+
+```
+kente test --ios examples/               # the connected iPhone (or the simulator if none)
+kente test --ios --simulator examples/   # the simulator
+```
+
+The `test` blocks run on the Mac, as in `kente test`, and drive the dev host on the phone.
+Each `launch(...)` starts the app over there with empty storage, at the screen it names.
+`kente test --android` does the same on an Android phone.
+
 ## Release builds
 
 ```
@@ -58,4 +69,4 @@ Xcode is installed and that a valid Apple Development certificate is in the keyc
 - `kente drive` can't switch tabs (on Android either): the selected tab lives in the native
   tab bar, and `sees` also finds text on tabs that aren't showing
 - App icons and App Store export (TestFlight)
-- The chat benchmark on iOS
+- Scrolling measurements for the chat benchmark (see `bench/results/2026-12-04-iphone-17.md`)

@@ -472,6 +472,7 @@ pub extern "C" fn kente_drive(command: *const c_char) -> KenteBytes {
             kente_host::Drive::Failed(e) => format!("err\n{e}"),
             kente_host::Drive::Type(id, t) => format!("type\n{id}\n{t}"),
             kente_host::Drive::Toggle(id) => format!("toggle\n{id}"),
+            kente_host::Drive::Relaunch => "relaunch".into(),
         };
         DRIVE.set(reply);
     })
@@ -483,10 +484,24 @@ pub extern "C" fn kente_drive_reply() -> *mut c_char {
     owned(Some(DRIVE.with_borrow(|d| d.clone())))
 }
 
+/// After a `relaunch` reply, once the host has cleared its views: the app
+/// starts over (`kente test` on a device).
+#[cfg(feature = "dev")]
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_relaunch() -> KenteBytes {
+    frame(|app| app.relaunch())
+}
+
 /// Release builds: nothing drives them, but the host's code links the same.
 #[cfg(not(feature = "dev"))]
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_drive(_command: *const c_char) -> KenteBytes {
+    NONE
+}
+
+#[cfg(not(feature = "dev"))]
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_relaunch() -> KenteBytes {
     NONE
 }
 

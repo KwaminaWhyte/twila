@@ -1,12 +1,12 @@
 //! `kente test`: runs each `test` block. `launch(...)` starts the app on
-//! the headless host and gives a `TestApp`; a test passes when it ends
-//! without crashing.
+//! the headless host, or on a phone (`kente test --ios`), and gives a
+//! `TestApp`; a test passes when it ends without crashing.
 
 use std::rc::Rc;
 use std::time::Instant;
 
 use kente_vm::bytecode::Module;
-use kente_vm::mir::{Nav, UiId};
+use kente_vm::mir::{Nav, Program, UiId};
 use kente_vm::{Crash, Host, InstanceId, Native, Object, Outcome, Value, Vm};
 
 use crate::headless::Headless;
@@ -32,6 +32,71 @@ pub fn run_tests_native(
     mocks: &[Mock],
     only: Option<&str>,
 ) -> Vec<TestResult> {
+    run(module, natives, mocks, None, only)
+}
+
+/// A phone that runs the app for `kente test --ios` and `--android`: it
+/// answers `kente drive` commands (`["tap", "Add"]`) with text, or with
+/// why it couldn't.
+pub trait Device {
+    fn drive(&mut self, args: &[&str]) -> Result<String, String>;
+}
+
+/// [`run_tests`] with the apps on a phone: the test code runs here, and
+/// each `launch(...)` starts the app afresh there (`["launch", ...]`).
+pub fn run_tests_on(
+    module: Rc<Module>,
+    device: &mut dyn Device,
+    only: Option<&str>,
+) -> Vec<TestResult> {
+    run(module, &[], &[], Some(device), only)
+}
+
+/// The command that starts the app on a phone at `at`: `["launch"]` for
+/// its first screen, else `["launch", "Checkout", <each argument as
+/// tagged JSON>]`.
+pub fn launch_command(p: &Program, at: Option<&Value>) -> Vec<String> {
+    let mut cmd = vec!["launch".to_string()];
+    if let Some(Value::Ui(r)) = at
+        && Some(r.ui) != p.app
+    {
+        cmd.push(p.ui(r.ui).name.clone());
+        cmd.extend(r.args.iter().map(|a| crate::persist::encode(p, a)));
+    }
+    cmd
+}
+
+/// Where a `["launch", ...]` command starts the app (see
+/// [`launch_command`]): `None` for its first screen.
+pub fn launch_target(p: &Program, args: &[&str]) -> Result<Option<Value>, String> {
+    let Some((name, rest)) = args.split_first() else {
+        return Ok(None);
+    };
+    let ui = p
+        .uis
+        .iter()
+        .position(|u| u.name == *name)
+        .ok_or_else(|| format!("this build has no screen `{name}`"))?;
+    let args = rest
+        .iter()
+        .map(|a| {
+            crate::persist::decode(p, a)
+                .ok_or_else(|| format!("`{name}`'s arguments don't fit this build"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Some(Value::Ui(Rc::new(kente_vm::UiRef {
+        ui: UiId(ui as u32),
+        args,
+    }))))
+}
+
+fn run(
+    module: Rc<Module>,
+    natives: &[Option<Native>],
+    mocks: &[Mock],
+    mut device: Option<&mut dyn Device>,
+    only: Option<&str>,
+) -> Vec<TestResult> {
     let vm = Vm::with_natives(module.clone(), natives);
     let mut out = Vec::new();
     for t in &module.program.tests {
@@ -44,6 +109,11 @@ pub fn run_tests_native(
             natives: natives.to_vec(),
             mocks: mocks.to_vec(),
             apps: Vec::new(),
+            device: match &mut device {
+                Some(d) => Some(&mut **d),
+                None => None,
+            },
+            launched: 0,
         };
         let failure = match vm.start_fn(t.func, Vec::new(), &mut host) {
             Ok(Outcome::Done(Value::Err(e))) => Some(format!("it failed: {}", Value::Err(e))),
@@ -70,21 +140,28 @@ fn show_crash(c: &Crash) -> String {
     s
 }
 
-struct TestHost {
+struct TestHost<'d> {
     module: Rc<Module>,
     natives: Vec<Option<Native>>,
     mocks: Vec<Mock>,
     apps: Vec<Headless>,
+    /// The phone the apps run on, instead of the headless host.
+    device: Option<&'d mut (dyn Device + 'd)>,
+    /// Apps launched on the phone: only the last one is still there.
+    launched: usize,
 }
 
-impl TestHost {
+fn app_index(recv: &Value) -> i64 {
+    match recv {
+        Value::Object(o) => o.borrow().get("app").and_then(Value::as_int).unwrap_or(-1),
+        _ => -1,
+    }
+}
+
+impl TestHost<'_> {
     fn app(&mut self, recv: &Value) -> kente_vm::Result<&mut Headless> {
-        let Value::Object(o) = recv else {
-            return Err(Crash::new("not a launched app"));
-        };
-        let i = o.borrow().get("app").and_then(Value::as_int).unwrap_or(-1);
         self.apps
-            .get_mut(i as usize)
+            .get_mut(app_index(recv) as usize)
             .ok_or_else(|| Crash::new("not a launched app"))
     }
 
@@ -94,6 +171,14 @@ impl TestHost {
             Some(v) => v.to_string(),
             None => String::new(),
         };
+        if let Some(d) = self.device.as_deref_mut() {
+            if app_index(&args[0]) != self.launched as i64 - 1 {
+                return Err(Crash::new(
+                    "on a phone only the app launched last is still running",
+                ));
+            }
+            return on_device(d, name, &text, args);
+        }
         let h = self.app(&args[0])?;
         let crashed = |h: &Headless| -> kente_vm::Result<()> {
             match &h.rt.crash {
@@ -130,6 +215,57 @@ impl TestHost {
     }
 }
 
+/// A `TestApp` call on the phone, as `kente drive` commands.
+fn on_device(
+    d: &mut dyn Device,
+    name: &str,
+    text: &dyn Fn(usize) -> String,
+    args: &[Value],
+) -> kente_vm::Result<Value> {
+    // A failure with the screen it happened on, as on the headless host.
+    let fail = |d: &mut dyn Device, msg: String| -> Crash {
+        if msg.contains("The screen shows:") || msg.starts_with("the app crashed") {
+            let (msg, tree) = msg
+                .split_once(". The screen shows:\n")
+                .unwrap_or((&msg, ""));
+            return with_tree(msg.to_string(), tree);
+        }
+        let tree = d.drive(&["tree"]).unwrap_or_default();
+        with_tree(msg, &tree)
+    };
+    match name {
+        "tap" => match d.drive(&["tap", &text(1)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "enter" => match d.drive(&["type", &text(2), &text(1)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "sees" => match d.drive(&["sees", &text(1)]) {
+            Ok(_) => Ok(Value::Bool(true)),
+            Err(e) if e.starts_with("the app crashed") => Err(fail(d, e)),
+            Err(_) => Ok(Value::Bool(false)),
+        },
+        "waitFor" => {
+            let secs = args.get(2).and_then(Value::as_f64).unwrap_or(5.0);
+            match d.drive(&["wait", &text(1), &secs.to_string()]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        _ => Err(Crash::new(format!("a TestApp has no `{name}`"))),
+    }
+}
+
+fn with_tree(msg: String, tree: &str) -> Crash {
+    if tree.is_empty() {
+        return Crash::new(msg);
+    }
+    let tree: String = tree.lines().map(|l| format!("\n      {l}")).collect();
+    Crash::new(format!("{msg}\n    the screen shows:{tree}"))
+}
+
 /// A failure with the screen it happened on.
 fn shown(h: &Headless, msg: String) -> Crash {
     let tree: String = h.dump().lines().map(|l| format!("\n      {l}")).collect();
@@ -138,7 +274,7 @@ fn shown(h: &Headless, msg: String) -> Crash {
 
 const NOT_HERE: &str = "a test can only reach the app through `launch(...)`";
 
-impl Host for TestHost {
+impl Host for TestHost<'_> {
     fn member(&mut self, _: &Vm, _: InstanceId, _: u32) -> kente_vm::Result<Value> {
         Err(Crash::new(NOT_HERE))
     }
@@ -171,6 +307,20 @@ impl Host for TestHost {
         args: &[Value],
     ) -> Option<kente_vm::Result<Value>> {
         match (module, name) {
+            ("global", "launch") if self.device.is_some() => {
+                let p = &self.module.program;
+                let cmd = launch_command(p, args.first());
+                let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
+                let d = self.device.as_deref_mut()?;
+                if let Err(e) = d.drive(&cmd) {
+                    return Some(Err(Crash::new(format!("the app didn't start: {e}"))));
+                }
+                self.launched += 1;
+                Some(Ok(Object::value(
+                    "TestApp",
+                    vec![("app", Value::Int(self.launched as i64 - 1))],
+                )))
+            }
             ("global", "launch") => {
                 let mut h = Headless::with_vm(
                     Vm::with_natives(self.module.clone(), &self.natives),

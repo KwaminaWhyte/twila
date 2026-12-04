@@ -179,11 +179,15 @@ impl Runtime {
 
     /// A runtime on a given VM (a release build's, with native code).
     pub fn with_vm(vm: Vm, storage: Box<dyn Storage>) -> Runtime {
+        Runtime::on(Rc::new(vm), storage)
+    }
+
+    fn on(vm: Rc<Vm>, storage: Box<dyn Storage>) -> Runtime {
         let theme = theme::Theme::new(&vm.module.program.theme);
         Runtime {
             theme,
             dark: false,
-            vm: Rc::new(vm),
+            vm,
             instances: HashMap::new(),
             next_instance: 0,
             app: None,
@@ -284,6 +288,36 @@ impl Runtime {
         }
         self.dirty = true;
         self.end_event();
+    }
+
+    /// The app from the start, as if just installed, with `storage`: the
+    /// same build and settings (mocks, network, rewrites, dark mode), new
+    /// state, at `at` or the first screen. Node ids and request numbers
+    /// carry on, so nothing left over from before is taken for new.
+    /// (`kente test` on a device: each `launch(...)`.)
+    pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>) -> Runtime {
+        let mut new = Runtime::on(self.vm.clone(), storage);
+        new.mocks = self.mocks;
+        new.net = self.net;
+        new.dark = self.dark;
+        if self.pool.is_some() {
+            new.start_workers();
+        }
+        new.rewrites = self.rewrites;
+        new.now = self.now;
+        new.next_pending = self.next_pending;
+        new.next_node = self.next_node;
+        new.log = self.log;
+        new.virtual_lists = self.virtual_lists;
+        new.check_plans = self.check_plans;
+        new.release = self.release;
+        new.launch(at);
+        new
+    }
+
+    /// The program this runs.
+    pub fn program(&self) -> &kente_vm::mir::Program {
+        &self.vm.module.program
     }
 
     /// A copy of what's in storage (for tests that restart the app).

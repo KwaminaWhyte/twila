@@ -152,6 +152,11 @@ impl Layout {
         }
     }
 
+    /// The screen's width and height, in points.
+    pub fn size(&self) -> (f32, f32) {
+        self.size
+    }
+
     pub fn resize(&mut self, width: f32, height: f32) {
         if self.size != (width, height) {
             self.size = (width, height);

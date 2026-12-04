@@ -61,6 +61,8 @@ object KenteNative {
 
     /** One `kente drive` command, `["tap", "Add"]` (dev builds); then [driveReply]. */
     external fun drive(command: String): ByteBuffer?
-    /** `ok\n<text>`, `err\n<text>`, `type\n<node>\n<text>` or `toggle\n<node>`. */
+    /** `ok\n<text>`, `err\n<text>`, `type\n<node>\n<text>`, `toggle\n<node>` or `relaunch`. */
     external fun driveReply(): String
+    /** After a `relaunch` reply, once the views are cleared: the app starts over. */
+    external fun relaunch(): ByteBuffer?
 }

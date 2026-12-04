@@ -5,7 +5,11 @@ import UIKit
 /// network). When the code changes it reloads in place, keeping state. With
 /// no dev server it runs the bundled `app.kn`.
 final class DevViewController: KenteViewController {
-    private let server = ProcessInfo.processInfo.environment["KENTE_DEV_SERVER"] ?? "http://127.0.0.1:7700"
+    /// Set when `kente dev` or `kente test` started this app.
+    private let given = ProcessInfo.processInfo.environment["KENTE_DEV_SERVER"]
+    private var server: String { given ?? "http://127.0.0.1:7700" }
+    /// Given with the server: the session drives only the host it started.
+    private let hostId = ProcessInfo.processInfo.environment["KENTE_DEV_ID"] ?? ""
     private var version: String?
     private var mockJson: String?
     private var rewriteLines: String?
@@ -21,17 +25,28 @@ final class DevViewController: KenteViewController {
     override func rewrites() -> String { rewriteLines ?? "" }
 
     override func source() -> String? {
-        var fetched: String?
+        var got: (String?, String?, String?, String?)
         let done = DispatchSemaphore(value: 0)
+        // Over Wi-Fi the first requests can be slow: wait longer for the
+        // server that started this app.
+        let wait = given == nil ? 2.0 : 10.0
+        let deadline = Date().addingTimeInterval(wait)
         Thread { [self] in
-            version = get("/version")
-            fetched = get("/source")
-            mockJson = get("/mocks")
-            rewriteLines = get("/rewrites")
+            // Just launched, the phone's network may not be up yet: retry.
+            repeat {
+                got = (get("/version"), get("/source"), get("/mocks"), get("/rewrites"))
+                if got.1 != nil && got.2 != nil { break }
+                Thread.sleep(forTimeInterval: 0.2)
+            } while given != nil && Date() < deadline
             done.signal()
         }.start()
-        _ = done.wait(timeout: .now() + 2)
-        if let fetched { return fetched }
+        if done.wait(timeout: .now() + wait) == .success, let src = got.1 {
+            (version, mockJson, rewriteLines) = (got.0, got.2, got.3)
+            return src
+        }
+        // The bundled app; the server's code comes as a reload, and drive
+        // commands wait for it.
+        version = "0"
         return Bundle.main.path(forResource: "app", ofType: "kn").flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
     }
 
@@ -64,7 +79,9 @@ final class DevViewController: KenteViewController {
     /// `kente drive` commands: the server holds `/drive-next` until one comes.
     private func driveLoop() {
         while running {
-            guard let cmd = get("/drive-next?host=ios", timeout: 35) else {
+            // The id and version say which session started this and which
+            // code it runs: a session ignores other hosts and old code.
+            guard let cmd = get("/drive-next?host=ios&id=\(hostId)&v=\(version ?? "0")", timeout: 35) else {
                 Thread.sleep(forTimeInterval: 0.5)
                 continue
             }
@@ -88,7 +105,7 @@ final class DevViewController: KenteViewController {
         let deadline = Date().addingTimeInterval(secs)
         while true {
             let r = onMain { self.drive(sees) }
-            if r.hasPrefix("ok\n") { return r }
+            if r.hasPrefix("ok\n") || r.hasPrefix("err\nthe app crashed") { return r }
             if Date() > deadline {
                 return "err\n\"\(text)\" didn't show within \(given) s. The screen shows:\n" + r.drop { $0 != "\n" }.dropFirst()
             }

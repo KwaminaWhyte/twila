@@ -48,6 +48,8 @@ char *kente_logs(void);
 char *kente_crash_reports(void);
 KenteBytes kente_drive(const char *command);
 char *kente_drive_reply(void);
+/* After a `relaunch` reply, once the host has cleared its views: start the app over. */
+KenteBytes kente_relaunch(void);
 void kente_free_string(char *s);
 
 #endif

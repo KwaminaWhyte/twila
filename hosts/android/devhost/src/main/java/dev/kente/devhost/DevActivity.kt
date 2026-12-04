@@ -40,16 +40,23 @@ class DevActivity : KenteActivity() {
     override fun rewrites(): String = rewriteLines ?: ""
 
     override fun source(): String {
-        var fetched: String? = null
+        var got: List<String?>? = null
         val t = Thread {
-            version = get("/version")
-            fetched = get("/source")
-            mockJson = get("/mocks")
-            rewriteLines = get("/rewrites")
+            got = listOf(get("/version"), get("/source"), get("/mocks"), get("/rewrites"))
         }
         t.start()
         t.join(2000)
-        return fetched ?: assets.open("app.kn").bufferedReader().readText()
+        val g = got
+        if (g != null && g[1] != null) {
+            version = g[0]
+            mockJson = g[2]
+            rewriteLines = g[3]
+            return g[1]!!
+        }
+        // The bundled app; the server's code comes as a reload, and drive
+        // commands wait for it.
+        version = "0"
+        return assets.open("app.kn").bufferedReader().readText()
     }
 
     override fun onStarted(ms: Double) {
@@ -84,7 +91,9 @@ class DevActivity : KenteActivity() {
     /** `kente drive` commands: the server holds `/drive-next` until one comes. */
     private fun driveLoop() {
         while (running) {
-            val cmd = get("/drive-next?host=android", 35_000)
+            // The version says which code this runs: a session ignores
+            // a phone still running another one's.
+            val cmd = get("/drive-next?host=android&v=${version ?: "0"}", 35_000)
             if (cmd == null) {
                 Thread.sleep(500)
                 continue
@@ -110,7 +119,7 @@ class DevActivity : KenteActivity() {
         val deadline = System.nanoTime() + (secs * 1e9).toLong()
         while (true) {
             val r = onUi { drive(sees) }
-            if (r.startsWith("ok\n")) return r
+            if (r.startsWith("ok\n") || r.startsWith("err\nthe app crashed")) return r
             if (System.nanoTime() > deadline) {
                 return "err\n\"$text\" didn't show within $given s. The screen shows:\n" + r.substringAfter('\n')
             }
