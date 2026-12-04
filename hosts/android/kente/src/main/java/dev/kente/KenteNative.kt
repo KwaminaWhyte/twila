@@ -51,6 +51,9 @@ object KenteNative {
     external fun tick(seconds: Double): ByteBuffer?
     external fun resize(width: Float, height: Float): ByteBuffer?
     external fun busy(): Boolean
+
+    /** Seconds until a tick is needed: -1 when nothing waits, 0 for every frame. */
+    external fun wakeIn(): Double
     /** Runtime log lines since the last call. */
     external fun logs(): String?
     /** A build error or crash to show. */

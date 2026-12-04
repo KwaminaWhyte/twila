@@ -474,6 +474,16 @@ pub extern "system" fn Java_dev_kente_KenteNative_resize<'l>(
     frame(&mut env, |app| app.layout.resize(width, height))
 }
 
+/// Seconds until the runtime needs a tick: -1 when nothing waits, 0 for
+/// every frame (a request or `background { }` is out).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_wakeIn<'l>(
+    _: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jdouble {
+    APP.with_borrow(|a| a.as_ref().and_then(|a| a.rt.wake_in()).unwrap_or(-1.0))
+}
+
 /// Whether async work or timers are pending, so Kotlin keeps ticking.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_busy<'l>(

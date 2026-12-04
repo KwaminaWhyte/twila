@@ -788,6 +788,24 @@ impl Runtime {
         !self.tasks.is_empty()
     }
 
+    /// How many seconds the host may wait before calling
+    /// [`Runtime::advance`] again: `None` when nothing waits, `0` when a
+    /// request or `background { }` is out (poll every frame), else until
+    /// the next sleep ends. A task waiting on a sleep costs nothing until then.
+    pub fn wake_in(&self) -> Option<f64> {
+        if self.tasks.is_empty() {
+            return None;
+        }
+        if self.tasks.keys().any(|id| !self.timers.contains_key(id)) {
+            return Some(0.0);
+        }
+        self.timers
+            .values()
+            .map(|(at, _)| (at - self.now).max(0.0))
+            .min_by(f64::total_cmp)
+            .or(Some(0.0))
+    }
+
     fn complete(&mut self, id: u64, result: Value) {
         let Some(task) = self.tasks.remove(&id) else {
             return;

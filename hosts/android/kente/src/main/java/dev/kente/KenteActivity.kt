@@ -114,10 +114,26 @@ abstract class KenteActivity : Activity() {
             usePalette()
             systemBars()
             call(ops)
+            contentDrawn()
             onStarted((System.nanoTime() - start) / 1_000_000.0)
         } else {
             root.post { call(KenteNative.resize(w, h)) }
         }
+    }
+
+    /** Tell Android when the first frame with content is drawn (lists'
+     *  rows included): launch time as `am start -W` and Play report it. */
+    private fun contentDrawn() {
+        val vto = root.viewTreeObserver
+        val listener = object : android.view.ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                root.post {
+                    root.viewTreeObserver.removeOnDrawListener(this)
+                    reportFullyDrawn()
+                }
+            }
+        }
+        vto.addOnDrawListener(listener)
     }
 
     /** First frame applied; [ms] spent in the runtime and renderer. */
@@ -223,10 +239,13 @@ abstract class KenteActivity : Activity() {
                 lastTick = now
                 renderer.apply(KenteNative.tick(dt))
                 logCrashes()
-                if (KenteNative.busy()) {
-                    Choreographer.getInstance().postFrameCallback(this)
-                } else {
-                    ticking = false
+                // A sleep needs nothing until it ends; a request or
+                // background work is polled each frame.
+                val wait = KenteNative.wakeIn()
+                when {
+                    wait < 0 -> ticking = false
+                    wait < 0.008 -> Choreographer.getInstance().postFrameCallback(this)
+                    else -> Choreographer.getInstance().postFrameCallbackDelayed(this, (wait * 1000).toLong())
                 }
             }
         })

@@ -615,3 +615,21 @@ fn random_changes_match_a_fresh_render() {
         }
     }
 }
+
+#[test]
+fn a_sleeping_task_needs_no_ticks_until_it_wakes() {
+    let mut h = Headless::new(
+        test_app("nav.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert_eq!(h.rt.wake_in(), None, "nothing waits");
+    h.tap("Open").unwrap();
+    h.tap("Wait").unwrap();
+    assert_eq!(h.rt.wake_in(), Some(5.0));
+    h.rt.advance(2.0);
+    assert_eq!(h.rt.wake_in(), Some(3.0));
+    h.rt.advance(3.0);
+    assert_eq!(h.rt.wake_in(), None, "it woke and finished");
+}
