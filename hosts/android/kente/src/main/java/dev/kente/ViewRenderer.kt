@@ -378,7 +378,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 val t = v as TextView
                 when (name) {
                     "value" -> t.text = value as? String ?: ""
-                    "message" -> { t.text = "Crash: ${value ?: ""}"; t.setTextColor(DANGER) }
+                    "message", "retry" -> crashLook(n)
                     "style", "color", "fontSize", "fontWeight", "italic" -> textStyle(n)
                     "strike" -> t.paintFlags = if (value == true)
                         t.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
@@ -481,6 +481,23 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     n.message?.setTextColor(fg)
                 }
             }
+        }
+    }
+
+    /** Dev builds: what went wrong. Release builds: a friendly message
+     *  filling the screen; tapping it tries the screen again. */
+    private fun crashLook(n: Node) {
+        val t = n.view as TextView
+        val msg = n.props["message"] as? String ?: ""
+        if (n.props["retry"] == true) {
+            t.text = "$msg\n\nTap to try again"
+            t.gravity = Gravity.CENTER
+            t.setTextColor(INK)
+            t.setPadding(dp(24f), dp(24f), dp(24f), dp(24f))
+            t.setOnClickListener { send { KenteNative.tap(n.id) } }
+        } else {
+            t.text = "Crash: $msg"
+            t.setTextColor(DANGER)
         }
     }
 

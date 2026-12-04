@@ -8,6 +8,8 @@ use kente_vm::bytecode::Module;
 pub struct App {
     pub rt: Runtime,
     pub layout: Layout,
+    /// Crash reports stored but not yet given to the host's log.
+    pub unlogged: Vec<String>,
 }
 
 impl App {
@@ -35,7 +37,38 @@ impl App {
         App {
             rt,
             layout: Layout::new(width, height),
+            unlogged: Vec::new(),
         }
+    }
+
+    /// New crash reports go to `kente/crashes.log` in the app's files
+    /// (the last 64 KB are kept) and wait for the host's log.
+    fn store_crashes(&mut self) {
+        if self.rt.crash_reports.is_empty() {
+            return;
+        }
+        let new = std::mem::take(&mut self.rt.crash_reports);
+        if let Some(dir) = crate::FILES.get() {
+            let path = dir.join("kente").join("crashes.log");
+            let mut text = std::fs::read_to_string(&path).unwrap_or_default();
+            for r in &new {
+                text.push_str(r);
+                text.push_str("\n\n");
+            }
+            const KEEP: usize = 64 * 1024;
+            if text.len() > KEEP {
+                // Drop whole reports from the front.
+                let cut = text.len() - KEEP;
+                let at = text[cut..].find("\n\n").map_or(text.len(), |i| cut + i + 2);
+                text.drain(..at);
+            }
+            let _ = std::fs::create_dir_all(path.parent().expect("has a parent"));
+            let tmp = path.with_extension("tmp");
+            if std::fs::write(&tmp, &text).is_ok() {
+                let _ = std::fs::rename(&tmp, &path);
+            }
+        }
+        self.unlogged.extend(new);
     }
 
     pub fn launch(&mut self) {
@@ -60,6 +93,7 @@ impl App {
 
     /// Ops since the last flush, with frames for what moved, encoded.
     pub fn flush(&mut self, m: &mut dyn Measure) -> Vec<u8> {
+        self.store_crashes();
         let mut ops = self.rt.take_ops();
         self.layout.apply(&ops);
         self.layout.compute(m);

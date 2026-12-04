@@ -128,7 +128,7 @@
 - [x] `stored state` with atomic persistence and schema migration warnings
 - [x] More views: Tabs, Sheet, Alert, Picker, DatePicker, Slider, Grid, Image loading + caching
 - [x] Theming + dark mode
-- [ ] Crash boundaries + release crash reports
+- [x] Crash boundaries + release crash reports
 - [ ] Build the **chat benchmark app** in Kente
 
 **Exit criteria**

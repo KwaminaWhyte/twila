@@ -309,11 +309,32 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
     if let Some(w) = net::worker(&mut env) {
         app.rt.set_net(Box::new(w));
     }
+    // A release build: crashes show "Something went wrong" and are stored.
+    app.rt.release = true;
     app.rt
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
     app.launch();
     APP.set(Some(app));
     frame(&mut env, |_| {})
+}
+
+/// `crashReports()`: reports since the last call, for the host's log
+/// (they're already stored in `kente/crashes.log`); null if none.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_crashReports<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    let text = APP.with_borrow_mut(|a| {
+        let a = a.as_mut()?;
+        (!a.unlogged.is_empty()).then(|| std::mem::take(&mut a.unlogged).join("\n\n"))
+    });
+    match text {
+        Some(t) => env
+            .new_string(t)
+            .map_or(std::ptr::null_mut(), |s| s.into_raw()),
+        None => std::ptr::null_mut(),
+    }
 }
 
 /// `reload(source)`: swap in new code, keeping state.
@@ -470,7 +491,9 @@ pub extern "system" fn Java_dev_kente_KenteNative_error<'l>(
 ) -> jobject {
     let msg = ERROR.with_borrow(|e| e.clone()).or_else(|| {
         APP.with_borrow(|a| {
+            // A release build shows its own crash view, not the details.
             a.as_ref()
+                .filter(|a| !a.rt.release)
                 .and_then(|a| a.rt.crash.as_ref().map(|c| c.to_string()))
         })
     });

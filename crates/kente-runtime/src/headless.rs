@@ -170,7 +170,10 @@ impl Headless {
         for exact in [true, false] {
             for id in &order {
                 let n = &self.tree.nodes[id];
-                if Self::shows(n, query, exact) && self.rt.handler(*id, event).is_some() {
+                // A release build's crash view: tapping it tries again.
+                let retry = event == "tap" && n.props.get("retry") == Some(&Prop::Bool(true));
+                if Self::shows(n, query, exact) && (retry || self.rt.handler(*id, event).is_some())
+                {
                     return Ok(*id);
                 }
             }

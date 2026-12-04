@@ -202,8 +202,14 @@ abstract class KenteActivity : Activity() {
 
     private fun afterCall(@Suppress("UNUSED_PARAMETER") ops: ByteBuffer?) {
         KenteNative.logs()?.lines()?.forEach { android.util.Log.i("Kente", it) }
+        logCrashes()
         KenteNative.error()?.let { showError(it) }
         if (KenteNative.busy()) ticking()
+    }
+
+    /** `kente crashes` reads these from logcat. */
+    private fun logCrashes() {
+        KenteNative.crashReports()?.let { android.util.Log.e("KenteCrash", it) }
     }
 
     private var ticking = false
@@ -216,6 +222,7 @@ abstract class KenteActivity : Activity() {
                 val dt = (now - lastTick).coerceAtLeast(0) / 1e9
                 lastTick = now
                 renderer.apply(KenteNative.tick(dt))
+                logCrashes()
                 if (KenteNative.busy()) {
                     Choreographer.getInstance().postFrameCallback(this)
                 } else {

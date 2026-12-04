@@ -1,0 +1,31 @@
+app Crashy {
+  start Home()
+}
+
+screen Home {
+  state visits = 0
+
+  view {
+    Screen(title: "Home") {
+      Text("visits {visits}")
+      Button("Add") { visits += 1 }
+      Button("Open") { go Pay() }
+    }
+  }
+}
+
+screen Pay {
+  state tries = 0
+
+  fn charge() {
+    fail("card declined")
+  }
+
+  view {
+    Screen(title: "Pay") {
+      Text("tries {tries}")
+      Button("Try") { tries += 1 }
+      Button("Pay") { charge() }
+    }
+  }
+}

@@ -479,3 +479,49 @@ fn theme_tokens_resolve_and_dark_mode_remounts() {
     // One value means both modes.
     assert_eq!(h.rt.palette(), "brand #3DDC97\nprimary #7B1FA2");
 }
+
+#[test]
+fn a_release_crash_shows_try_again_and_reports_where() {
+    let mut h = Headless::new(
+        test_app("crash.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.rt.release = true;
+    h.launch();
+    h.tap("Add").unwrap();
+    h.tap("Open").unwrap();
+    h.tap("Try").unwrap();
+    assert!(h.sees("tries 1"));
+    h.tap("Pay").unwrap();
+    // The screen is replaced by a friendly view; no message or trace.
+    assert!(h.sees("Something went wrong"), "{}", h.dump());
+    assert!(!h.dump().contains("card declined"), "{}", h.dump());
+    // The report says which screen, what, and where in the source.
+    let r = h.rt.crash_reports.join("\n");
+    assert!(r.contains("crash on Pay: fail: card declined"), "{r}");
+    assert!(r.contains("Pay.charge (main.kn:20)"), "{r}");
+    // Trying again starts that screen over; the screen below kept its state.
+    h.tap("Something went wrong").unwrap();
+    assert!(h.sees("tries 0"), "{}", h.dump());
+    h.rt.back();
+    h.sync();
+    assert!(h.sees("visits 1"), "{}", h.dump());
+}
+
+#[test]
+fn a_dev_crash_shows_the_message_and_trace() {
+    let mut h = Headless::new(
+        test_app("crash.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Open").unwrap();
+    h.tap("Pay").unwrap();
+    let tree = h.dump();
+    assert!(
+        tree.contains("card declined") && tree.contains("Pay.charge (main.kn:20)"),
+        "{tree}"
+    );
+}

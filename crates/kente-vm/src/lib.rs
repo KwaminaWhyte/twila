@@ -189,7 +189,7 @@ impl Vm {
         let r = nf(self, args, host);
         self.depth.set(self.depth.get() - 1);
         r.map_err(|mut c| {
-            c.trace.push(self.module.code(f).name.clone());
+            c.trace.push(self.frame_name(f));
             c
         })
     }
@@ -334,13 +334,8 @@ impl Vm {
                 // Natives add their names as the crash passes through them;
                 // a nested run has already added its frames.
                 if !c.traced {
-                    c.trace.extend(
-                        fiber
-                            .frames
-                            .iter()
-                            .rev()
-                            .map(|f| self.module.code(f.func).name.clone()),
-                    );
+                    c.trace
+                        .extend(fiber.frames.iter().rev().map(|f| self.frame_name(f.func)));
                     c.traced = true;
                 }
                 Err(c)
@@ -917,6 +912,21 @@ impl Vm {
                 "{} has no `{name}` to change",
                 c.kind()
             ))),
+        }
+    }
+
+    /// A trace line: `Checkout.pay (checkout.kn:29)`.
+    fn frame_name(&self, f: FnId) -> String {
+        let name = &self.module.code(f).name;
+        match self
+            .module
+            .program
+            .fns
+            .get(f.index())
+            .map(|x| x.at.as_str())
+        {
+            Some(at) if !at.is_empty() => format!("{name} ({at})"),
+            _ => name.clone(),
         }
     }
 

@@ -34,6 +34,7 @@ Commands:
   build android <app.kn> [--aab]          Release build: APK per ABI (or AAB) with a size report
   test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
   drive <command>         Drive a running app like a user: `kente drive help`
+  crashes [--clear]       Crash reports from the connected phone's apps (`--clear` forgets them)
   mock-server <mocks.json> [--port 7701]   A real HTTP server answering from mocks
   (run and dev take `--api https://api.example.com=http://localhost:7701` to send requests elsewhere)
   doctor [--json]   Check the tools needed to build for Android and iOS
@@ -65,12 +66,63 @@ fn main() -> ExitCode {
         ["test", rest @ ..] => test::run(rest, color()),
         ["drive", rest @ ..] => run::drive(rest, color()),
         ["mock-server", rest @ ..] => mockserver::run(rest),
+        ["crashes", rest @ ..] => crashes(rest),
         ["explain", code] => explain(code),
         ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),
         [other, ..] => usage_error(
             &format!("`kente` doesn't have a command called `{other}`"),
             "kente help",
         ),
+    }
+}
+
+/// Crash reports Kente apps logged on the connected device (tag
+/// `KenteCrash`); each app also keeps its own in `files/kente/crashes.log`.
+fn crashes(flags: &[&str]) -> ExitCode {
+    let clear = match flags {
+        [] => false,
+        ["--clear"] => true,
+        [flag, ..] => {
+            return usage_error(
+                &format!("`kente crashes` doesn't take `{flag}`"),
+                "kente crashes",
+            );
+        }
+    };
+    let args: &[&str] = if clear {
+        &["logcat", "-b", "main", "-c"]
+    } else {
+        &["logcat", "-d", "-v", "time", "-s", "KenteCrash:E"]
+    };
+    match std::process::Command::new("adb").args(args).output() {
+        Ok(out) if out.status.success() => {
+            if clear {
+                return ExitCode::SUCCESS;
+            }
+            let text = String::from_utf8_lossy(&out.stdout);
+            let lines: Vec<&str> = text
+                .lines()
+                .filter(|l| l.contains("KenteCrash"))
+                .map(|l| l.split_once("): ").map_or(l, |(_, m)| m))
+                .collect();
+            if lines.is_empty() {
+                println!("No crashes reported.");
+            } else {
+                println!("{}", lines.join("\n"));
+            }
+            ExitCode::SUCCESS
+        }
+        Ok(out) => {
+            eprintln!(
+                "error: adb failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+            ExitCode::FAILURE
+        }
+        Err(e) => {
+            eprintln!("error: can't run adb ({e}); `kente doctor` checks the Android tools");
+            ExitCode::FAILURE
+        }
     }
 }
 

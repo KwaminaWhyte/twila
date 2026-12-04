@@ -126,6 +126,8 @@ pub struct Func {
     pub locals: Vec<LocalInfo>,
     pub is_async: bool,
     pub body: Expr,
+    /// Where it's written, for crash reports: `checkout.kn:29`.
+    pub at: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

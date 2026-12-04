@@ -141,7 +141,8 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 ## 5. Runtime errors
 
 - **Dev builds:** a full-screen overlay on the phone with the Kente source location, the values involved, and buttons: *Open in editor* · *Reload* · *Copy for AI*
-- **Release builds:** a crash boundary around each screen shows a friendly "Something went wrong. Try again" view and logs a symbolicated report with `.kn` file and line. The app keeps running.
+- **Release builds:** a crash boundary around each screen shows a friendly "Something went wrong. Tap to try again" view and logs a symbolicated report with `.kn` file and line. The app keeps running. Trying again starts that screen over from its arguments; screens below it and stored state are untouched.
+- **Crash reports:** each report has the time, the screen, the message, and a trace with `file.kn:line` per frame. Android apps keep the last 64 KB in `files/kente/crashes.log` and log each one under the `KenteCrash` tag; `kente crashes` prints them from the connected device (`--clear` forgets them).
 - Panics inside Rust runtime code are bugs in Kente; they're caught at the FFI boundary and reported with full context.
 
 ## 6. The `kente` CLI

@@ -22,6 +22,8 @@ object KenteNative {
     /** The app's files folder, for stored state; before [start]. */
     external fun setFilesDir(path: String)
     external fun setUtcOffset(seconds: Long)
+    /** Crash reports since the last call (also kept in files/kente/crashes.log). */
+    external fun crashReports(): String?
     /** Before `start`: the mode to start in. After: switch, and get the whole tree again. */
     external fun setDark(dark: Boolean): ByteBuffer?
     /** The theme's colors for the current mode, "name #hex" per line. */

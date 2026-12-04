@@ -103,8 +103,28 @@ impl<'c> Lower<'c> {
             locals: Vec::new(),
             is_async: false,
             body: Expr::unit(),
+            at: String::new(),
         });
         FnId(self.out.fns.len() as u32 - 1)
+    }
+
+    /// Record where `f` is written: the file's name and the line of `span`.
+    fn locate(&mut self, f: FnId, file: FileId, span: kente_diagnostics::Span) {
+        let src = &self.c.program.files[file.index()];
+        let line = src.text[..(span.start as usize).min(src.text.len())]
+            .bytes()
+            .filter(|b| *b == b'\n')
+            .count()
+            + 1;
+        let name = src
+            .path
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        self.out.fns[f.index()].at = format!("{name}:{line}");
+    }
+
+    fn expr_span(&self, file: FileId, e: ExprId) -> kente_diagnostics::Span {
+        self.c.program.files[file.index()].module.expr_spans[e.index()]
     }
 
     // ------------------------------------------------------------ items
@@ -138,6 +158,7 @@ impl<'c> Lower<'c> {
                     });
                     for (k, m) in a.methods.iter().enumerate() {
                         let f = self.reserve(format!("{name}.{}", m.name.text));
+                        self.locate(f, d.file, m.name.span);
                         self.fns.insert((d, k as u32), f);
                     }
                 }
@@ -165,12 +186,14 @@ impl<'c> Lower<'c> {
                     for (k, m) in u.members.iter().enumerate() {
                         if let hir::MemberKind::Fn(m) = &m.kind {
                             let f = self.reserve(format!("{name}.{}", m.name.text));
+                            self.locate(f, d.file, m.name.span);
                             self.fns.insert((d, k as u32), f);
                         }
                     }
                 }
                 ItemKind::Fn(_) => {
                     let f = self.reserve(name);
+                    self.locate(f, d.file, it.span);
                     self.fns.insert((d, TOP), f);
                 }
                 ItemKind::Const { .. } => {
@@ -209,6 +232,7 @@ impl<'c> Lower<'c> {
                 ItemKind::Test(body, title) => {
                     let name = title.clone();
                     let f = self.reserve(format!("test \"{name}\""));
+                    self.locate(f, d.file, it.span);
                     let body = *body;
                     self.body(f, Vec::new(), true, false, |l| l.expr(body));
                     self.out.tests.push(TestDef { name, func: f });
@@ -310,6 +334,7 @@ impl<'c> Lower<'c> {
                 }
                 hir::MemberKind::Derived { name: n, value, .. } => {
                     let f = self.reserve(format!("{name}.{}", n.text));
+                    self.locate(f, d.file, n.span);
                     let v = *value;
                     self.body(f, this(), false, false, |l| l.opt_expr(v));
                     UiMember::Derived {
@@ -319,6 +344,7 @@ impl<'c> Lower<'c> {
                 }
                 hir::MemberKind::Let { name: n, value, .. } => {
                     let f = self.reserve(format!("{name}.{}", n.text));
+                    self.locate(f, d.file, n.span);
                     let v = *value;
                     self.body(f, this(), false, false, |l| l.opt_expr(v));
                     UiMember::Let {
@@ -337,6 +363,7 @@ impl<'c> Lower<'c> {
                 hir::MemberKind::View(e) => {
                     let f = self.reserve(format!("{name}.view"));
                     let e = *e;
+                    self.locate(f, d.file, self.expr_span(d.file, e));
                     self.body(f, this(), false, true, |l| l.expr(e));
                     view = Some(f);
                     UiMember::Other
@@ -347,6 +374,7 @@ impl<'c> Lower<'c> {
                     body,
                 } => {
                     let f = self.reserve(format!("{name}.on {}", event.text));
+                    self.locate(f, d.file, event.span);
                     let mut ps = this();
                     for p in params {
                         ps.push((
@@ -1188,6 +1216,7 @@ impl<'c> Lower<'c> {
             _ => (false, false),
         };
         let f = self.reserve("closure".into());
+        self.locate(f, self.file, self.expr_span(self.file, e));
         let file = self.file;
         let m = self.m();
         let ps = params

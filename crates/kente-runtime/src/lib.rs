@@ -153,6 +153,13 @@ pub struct Runtime {
     theme: theme::Theme,
     /// The device is in dark mode (the host says).
     dark: bool,
+    /// A release build: a crash shows "Something went wrong" and a way to
+    /// try the screen again, not the message and trace.
+    pub release: bool,
+    /// Crash reports not yet taken by the host, newest last.
+    pub crash_reports: Vec<String>,
+    /// A crash view is showing, so a tap on it tries again.
+    crash_shown: bool,
 }
 
 impl Runtime {
@@ -196,7 +203,73 @@ impl Runtime {
             derived_runs: 0,
             files_dir: None,
             mem_files: BTreeMap::new(),
+            release: false,
+            crash_reports: Vec::new(),
+            crash_shown: false,
         }
+    }
+
+    /// Keep a report of `c` for the host to store: when, which screen,
+    /// the message, and where in the `.kn` source each frame was.
+    fn report(&mut self, c: &Crash) {
+        let when = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0.0, |d| d.as_secs_f64());
+        let (y, mo, d, h, mi, s, _) = kente_vm::value::date_parts(when);
+        let screen = self
+            .screen()
+            .and_then(|i| self.ui_name(i))
+            .unwrap_or("app")
+            .to_string();
+        let mut r = format!(
+            "{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02} crash on {screen}: {}",
+            c.message
+        );
+        for t in &c.trace {
+            r.push_str("\n  in ");
+            r.push_str(t);
+        }
+        self.crash_reports.push(r);
+        // A release app keeps the last few; the host stores them.
+        if self.crash_reports.len() > 20 {
+            self.crash_reports.remove(0);
+        }
+    }
+
+    /// The crash view: in a release build a friendly message to tap for
+    /// another try, in a dev build what went wrong and where.
+    fn crash_node(&mut self, c: &Crash) -> RNode {
+        self.crash_shown = true;
+        let mut n = RNode::new("Crash", "crash".into());
+        if self.release {
+            n.props
+                .insert("message".into(), Prop::Str("Something went wrong".into()));
+            n.props.insert("retry".into(), Prop::Bool(true));
+        } else {
+            n.props
+                .insert("message".into(), Prop::Str(c.message.clone()));
+            n.props
+                .insert("trace".into(), Prop::Str(c.trace.join(" < ")));
+        }
+        n
+    }
+
+    /// "Try again": the crashed screen starts over, from its arguments;
+    /// the rest of the app (other screens, stored state) is as it was.
+    pub fn retry(&mut self) {
+        self.crash = None;
+        if let Some(top) = self.screens.pop() {
+            let (ui, params) = {
+                let i = &self.instances[&top];
+                (i.ui, i.params.clone())
+            };
+            self.leave(top);
+            let id = self.create(ui, params, None);
+            self.screens.push(id);
+            self.appear(id);
+        }
+        self.dirty = true;
+        self.end_event();
     }
 
     /// A copy of what's in storage (for tests that restart the app).
@@ -343,6 +416,7 @@ impl Runtime {
             Ok(v) => Some(v),
             Err(c) => {
                 self.log.push(format!("crash: {c}"));
+                self.report(&c);
                 self.crash = Some(c);
                 self.dirty = true;
                 None
@@ -364,6 +438,7 @@ impl Runtime {
             }
             Err(c) => {
                 self.log.push(format!("crash: {c}"));
+                self.report(&c);
                 self.crash = Some(c);
                 self.dirty = true;
             }
@@ -389,6 +464,7 @@ impl Runtime {
                     }
                     Err(c) => {
                         self.log.push(format!("crash: {c}"));
+                        self.report(&c);
                         self.crash = Some(c);
                         self.dirty = true;
                     }
@@ -546,9 +622,13 @@ impl Runtime {
 
     /// Tap a node: its `tap` handler runs.
     pub fn tap(&mut self, node: NodeId) -> Result<(), String> {
-        let f = self
-            .handler(node, "tap")
-            .ok_or_else(|| format!("node {node} can't be tapped"))?;
+        let Some(f) = self.handler(node, "tap") else {
+            if self.release && self.crash_shown {
+                self.retry();
+                return Ok(());
+            }
+            return Err(format!("node {node} can't be tapped"));
+        };
         self.crash = None;
         self.run_handler(f, Vec::new());
         self.end_event();
@@ -590,6 +670,7 @@ impl Runtime {
         self.crash = None;
         let vm = self.vm.clone();
         if let Err(c) = vm.set_binding(&b, v, self) {
+            self.report(&c);
             self.crash = Some(c);
             self.dirty = true;
         }
@@ -606,6 +687,7 @@ impl Runtime {
     pub fn back(&mut self) {
         self.crash = None;
         if let Err(c) = self.nav(Nav::Back, None) {
+            self.report(&c);
             self.crash = Some(c);
         }
         self.end_event();
@@ -688,6 +770,7 @@ impl Runtime {
             }
             Err(c) => {
                 self.log.push(format!("crash: {c}"));
+                self.report(&c);
                 self.crash = Some(c);
                 self.dirty = true;
             }
@@ -700,6 +783,7 @@ impl Runtime {
             && self.instances.contains_key(&task.screen)
         {
             self.log.push(format!("crash: {c}"));
+            self.report(&c);
             self.crash = Some(c);
             self.dirty = true;
         }
@@ -800,12 +884,9 @@ impl Runtime {
     fn render(&mut self) {
         self.seen_components.clear();
         let mut root = RNode::new("App", "app".into());
-        if let Some(c) = &self.crash {
-            let mut n = RNode::new("Crash", "crash".into());
-            n.props
-                .insert("message".into(), Prop::Str(c.message.clone()));
-            n.props
-                .insert("trace".into(), Prop::Str(c.trace.join(" < ")));
+        self.crash_shown = false;
+        if let Some(c) = self.crash.clone() {
+            let n = self.crash_node(&c);
             root.children.push(n);
         } else if let Some(screen) = self.screen() {
             let name = self.ui_name(screen).unwrap_or("Screen").to_string();
@@ -864,9 +945,8 @@ impl Runtime {
             Ok(v) => self.expand(v, inst, "", &mut into.children),
             Err(c) => {
                 self.log.push(format!("crash: {c}"));
-                let mut n = RNode::new("Crash", "crash".into());
-                n.props
-                    .insert("message".into(), Prop::Str(c.message.clone()));
+                self.report(&c);
+                let n = self.crash_node(&c);
                 into.children.push(n);
             }
         }
@@ -1157,8 +1237,8 @@ impl Runtime {
 
     fn inline_crash(&mut self, c: Crash, out: &mut Vec<RNode>) {
         self.log.push(format!("crash: {c}"));
-        let mut n = RNode::new("Crash", "crash".into());
-        n.props.insert("message".into(), Prop::Str(c.message));
+        self.report(&c);
+        let n = self.crash_node(&c);
         out.push(n);
     }
 

@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+kente-diagnostics.workspace = true
 serde.workspace = true
 kente-hir.workspace = true
 kente-types.workspace = true
