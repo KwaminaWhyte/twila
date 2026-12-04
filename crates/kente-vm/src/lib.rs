@@ -135,6 +135,11 @@ impl Vm {
         vm
     }
 
+    /// The native code table (empty for dev builds).
+    pub fn natives(&self) -> &[Option<Native>] {
+        &self.natives
+    }
+
     /// How many functions run as native code.
     pub fn native_count(&self) -> usize {
         self.natives.iter().flatten().count()

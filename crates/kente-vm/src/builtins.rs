@@ -392,6 +392,10 @@ impl Vm {
         if let Some(r) = host.call(self, module, name, &args) {
             return r;
         }
+        // A host without workers runs `background { }` right here.
+        if (module, name) == ("background", "run") {
+            return self.call(&arg(&args, 0), Vec::new(), host);
+        }
         let a = &args;
         Ok(match (module, name) {
             ("id", "init") => Value::Id(str_arg(a, 0).into()),

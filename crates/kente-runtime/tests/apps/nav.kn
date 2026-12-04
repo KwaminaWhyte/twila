@@ -1,0 +1,27 @@
+use time
+
+app Nav {
+  start Home()
+}
+
+screen Home {
+  view {
+    Screen(title: "Home") {
+      Button("Open") { go Detail() }
+    }
+  }
+}
+
+screen Detail {
+  state status = "waiting"
+
+  view {
+    Screen(title: "Detail") {
+      Text(status)
+      Button("Wait") {
+        await time.sleep(5.0)
+        status = "done"
+      }
+    }
+  }
+}

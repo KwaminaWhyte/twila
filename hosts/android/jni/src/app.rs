@@ -28,6 +28,7 @@ impl App {
         };
         let mut rt = Runtime::with_vm(vm, storage);
         rt.log.extend(problem);
+        rt.start_workers();
         // Lists are RecyclerViews: rows are bound as they show.
         rt.virtual_lists = true;
         App {

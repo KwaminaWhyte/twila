@@ -560,8 +560,10 @@ impl Compiler<'_> {
                 self.op(Op::Await);
             }
             Expr::Background(c) => {
+                // The host runs it on a worker; `await` waits for it.
                 self.expr(c);
-                self.op(Op::CallValue(0));
+                let (m, n) = (self.names.get("background"), self.names.get("run"));
+                self.op(Op::CallBuiltin(m, n, 1));
             }
             Expr::Fail(args) => {
                 for a in args {

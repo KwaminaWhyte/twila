@@ -92,6 +92,7 @@ pub fn connect(h: &mut Headless, rewrites: Vec<(String, String)>) {
         kente_std::http::Policy::default(),
     )));
     h.rt.rewrites = rewrites;
+    h.rt.start_workers();
 }
 
 fn fail(msg: &str) -> ExitCode {
@@ -127,11 +128,19 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     }
     h.launch();
     // Let startup work (`on appear` requests) finish.
+    // Mocks and timers finish in virtual time; network and background
+    // work in real time.
     let mut waited = 0.0;
-    while h.rt.busy() && waited < 10.0 {
-        h.rt.advance(0.1);
+    let start = Instant::now();
+    while h.rt.busy() && start.elapsed() < Duration::from_secs(10) {
+        if waited < 10.0 {
+            h.rt.advance(0.1);
+            waited += 0.1;
+        } else {
+            h.rt.advance(0.0);
+        }
         h.sync();
-        waited += 0.1;
+        std::thread::sleep(Duration::from_millis(1));
     }
     if args.contains(&"--frames") {
         print!("{}", h.dump_frames());

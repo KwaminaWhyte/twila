@@ -12,6 +12,7 @@ pub mod headless;
 mod mock;
 pub mod net;
 mod persist;
+pub mod pool;
 mod render;
 pub mod testing;
 
@@ -113,6 +114,8 @@ pub struct Runtime {
     mocks: Vec<Mock>,
     /// Where requests go when no mock answers them.
     net: Option<Box<dyn Net>>,
+    /// Workers for `background { }`; without them it runs inline.
+    pool: Option<pool::Pool>,
     /// URL prefixes to send elsewhere (dev builds against a local server).
     pub rewrites: Vec<(String, String)>,
     /// Virtual seconds since launch.
@@ -159,6 +162,7 @@ impl Runtime {
             unsaved: HashSet::new(),
             mocks: Vec::new(),
             net: None,
+            pool: None,
             rewrites: Vec::new(),
             now: 0.0,
             next_pending: 0,
@@ -212,6 +216,18 @@ impl Runtime {
 
     pub fn add_mock(&mut self, m: Mock) {
         self.mocks.push(m);
+    }
+
+    /// Run `background { }` blocks on these workers.
+    pub fn set_pool(&mut self, pool: pool::Pool) {
+        self.pool = Some(pool);
+    }
+
+    /// Run `background { }` on worker threads, as many as the device has
+    /// spare cores (devices and previews; tests run it inline).
+    pub fn start_workers(&mut self) {
+        let bytes = std::sync::Arc::new(self.vm.module.to_bytes());
+        self.pool = Some(pool::Pool::sized(bytes, self.vm.natives().to_vec()));
     }
 
     /// Send requests no mock answers over the network.
@@ -443,6 +459,10 @@ impl Runtime {
         let mut new = Runtime::new(module, self.storage);
         new.mocks = self.mocks;
         new.net = self.net;
+        // Workers run the old code: new ones for the new build.
+        if self.pool.is_some() {
+            new.start_workers();
+        }
         new.rewrites = self.rewrites;
         new.now = self.now;
         new.log = self.log;
@@ -570,6 +590,18 @@ impl Runtime {
             self.log.push(format!("reply {}", r.status));
             self.complete(id, http_result(r.status, &r.body));
         }
+        let finished = self.pool.as_ref().map(|p| p.poll()).unwrap_or_default();
+        for (id, r) in finished {
+            let program = &self.vm.module.program;
+            let v = r.and_then(|text| {
+                persist::decode(program, &text)
+                    .ok_or_else(|| "the result didn't survive the trip".into())
+            });
+            match v {
+                Ok(v) => self.complete(id, v),
+                Err(e) => self.fail_task(id, Crash::new(format!("in background: {e}"))),
+            }
+        }
         let until = self.now + seconds.max(0.0);
         loop {
             let next = self
@@ -621,6 +653,17 @@ impl Runtime {
                 self.crash = Some(c);
                 self.dirty = true;
             }
+        }
+    }
+
+    /// A task's background work crashed: the task crashes with it.
+    fn fail_task(&mut self, id: u64, c: Crash) {
+        if let Some(task) = self.tasks.remove(&id)
+            && self.instances.contains_key(&task.screen)
+        {
+            self.log.push(format!("crash: {c}"));
+            self.crash = Some(c);
+            self.dirty = true;
         }
     }
 
@@ -1322,6 +1365,19 @@ impl Host for Runtime {
                     ),
                 };
                 Some(Ok(self.pending(delay, Timer::Http { status, body })))
+            }
+            ("background", "run") if self.pool.is_some() => {
+                self.next_pending += 1;
+                let id = self.next_pending;
+                let block = args.first().cloned().unwrap_or_default();
+                let r = self
+                    .pool
+                    .as_ref()
+                    .map(|p| p.run(id, &vm.module.program, &block));
+                Some(match r {
+                    Some(Err(e)) => Err(Crash::new(e)),
+                    _ => Ok(Value::Pending(id)),
+                })
             }
             ("time", "sleep") => {
                 let s = args.first().and_then(Value::as_f64).unwrap_or(0.0);

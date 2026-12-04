@@ -284,3 +284,90 @@ fn virtual_lists_bind_rows_on_demand() {
         tree.dump()
     );
 }
+
+fn test_app(name: &str) -> kente_vm::bytecode::Module {
+    let src = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/apps")
+            .join(name),
+    )
+    .unwrap();
+    let c = kente_types::check_single(&src);
+    kente_vm::bytecode::compile(kente_mir::lower(&c))
+}
+
+/// Let real time pass until `text` shows (work on other threads).
+fn wait_real(h: &mut Headless, text: &str) -> bool {
+    let start = std::time::Instant::now();
+    while start.elapsed() < std::time::Duration::from_secs(5) {
+        h.rt.advance(0.0);
+        h.sync();
+        if h.sees(text) {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    false
+}
+
+#[test]
+fn background_runs_on_workers() {
+    let m = test_app("bg.kn");
+    let bytes = std::sync::Arc::new(m.to_bytes());
+    let mut h = Headless::new(m, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.set_pool(crate::pool::Pool::new(bytes, Vec::new(), 2));
+    h.launch();
+    h.tap("Go").unwrap();
+    // Not done yet: the result comes on a later tick.
+    assert!(h.rt.busy());
+    assert!(wait_real(&mut h, "sum 499500"), "{}", h.dump());
+    // Records go in and come back.
+    h.tap("Record").unwrap();
+    assert!(wait_real(&mut h, "far 1,2"), "{}", h.dump());
+    h.tap("Record").unwrap();
+    assert!(wait_real(&mut h, "far 2,4"), "{}", h.dump());
+    assert!(h.rt.crash.is_none());
+}
+
+#[test]
+fn background_without_workers_runs_inline() {
+    let mut h = Headless::new(
+        test_app("bg.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Go").unwrap();
+    assert!(h.sees("sum 499500"), "{}", h.dump());
+}
+
+#[test]
+fn only_values_go_to_background() {
+    use kente_vm::Value;
+    assert!(crate::pool::sendable(&Value::list(vec![Value::Int(1)])).is_ok());
+    let closure = Value::BuiltinFn("time".into(), "sleep".into());
+    let e = crate::pool::sendable(&Value::list(vec![closure])).unwrap_err();
+    assert!(e.contains("only values"), "{e}");
+}
+
+#[test]
+fn leaving_a_screen_cancels_its_tasks() {
+    let mut h = Headless::new(
+        test_app("nav.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Open").unwrap();
+    h.tap("Wait").unwrap();
+    assert!(h.rt.busy());
+    h.rt.back();
+    h.sync();
+    // Its task is gone: nothing left to wait for, and finishing the sleep
+    // later updates nothing.
+    assert!(!h.rt.busy());
+    h.rt.advance(10.0);
+    h.sync();
+    assert!(h.sees("Open") && !h.sees("done"), "{}", h.dump());
+    assert!(h.rt.crash.is_none());
+}
