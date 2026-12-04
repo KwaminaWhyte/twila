@@ -47,7 +47,15 @@ abstract class KenteActivity : Activity() {
     /** API origins sent elsewhere, "from to" per line (dev builds). */
     open fun rewrites(): String = ""
 
+    /** Launch milestones, ms since the process started. */
+    private val marks = StringBuilder()
+    private fun mark(name: String) {
+        val ms = android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()
+        marks.append(name).append(' ').append(ms).append(", ")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        mark("onCreate")
         super.onCreate(savedInstanceState)
         KenteNative.setFilesDir(filesDir.path)
         KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
@@ -102,6 +110,7 @@ abstract class KenteActivity : Activity() {
         val h = heightPx / d
         if (!started) {
             started = true
+            mark("sized")
             val start = System.nanoTime()
             val src = source()
             val ops = if (src == null) KenteNative.startEmbedded(w, h) else KenteNative.start(src, mocks(), w, h)
@@ -111,9 +120,11 @@ abstract class KenteActivity : Activity() {
             }
             rewrites().takeIf { it.isNotBlank() }?.let { KenteNative.setRewrites(it) }
             // The theme is known now: colors first, then the views.
+            mark("native")
             usePalette()
             systemBars()
             call(ops)
+            mark("applied")
             contentDrawn()
             onStarted((System.nanoTime() - start) / 1_000_000.0)
         } else {
@@ -126,10 +137,16 @@ abstract class KenteActivity : Activity() {
     private fun contentDrawn() {
         val vto = root.viewTreeObserver
         val listener = object : android.view.ViewTreeObserver.OnDrawListener {
+            var seen = false
             override fun onDraw() {
+                // Draws can come again before the posted removal runs.
+                if (seen) return
+                seen = true
                 root.post {
                     root.viewTreeObserver.removeOnDrawListener(this)
                     reportFullyDrawn()
+                    mark("drawn")
+                    android.util.Log.i("Kente", "launch (ms since process start): $marks")
                 }
             }
         }

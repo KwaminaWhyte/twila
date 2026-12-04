@@ -169,3 +169,37 @@ fn money_is_exact() {
         "12.34"
     );
 }
+
+#[test]
+fn appending_in_a_loop_is_linear() {
+    // Each `append` used to copy the list: 100,000 took minutes.
+    let src = "fn main() -> Int {\n  var out: List<Int> = []\n  for i in 0..<100000 {\n    out.append(i)\n  }\n  out.count\n}\n";
+    let t = std::time::Instant::now();
+    assert_eq!(show(src), "100000");
+    assert!(t.elapsed().as_secs_f64() < 5.0, "{:?}", t.elapsed());
+}
+
+#[test]
+fn appending_keeps_its_meaning() {
+    // The argument reads the list being changed.
+    assert_eq!(
+        show(
+            "fn main() -> String {\n  var out: List<Int> = [1]\n  out.append(out.count)\n  out.append(out[0] + 10)\n  \"{out}\"\n}\n"
+        ),
+        "[1, 1, 11]"
+    );
+    // A closure shares the variable.
+    assert_eq!(
+        show(
+            "fn main() -> Int {\n  var out: List<Int> = []\n  let add: fn(Int) = { x in out.append(x) }\n  add(1)\n  out.append(2)\n  add(3)\n  out.count\n}\n"
+        ),
+        "3"
+    );
+    // A copy taken before stays as it was.
+    assert_eq!(
+        show(
+            "fn main() -> String {\n  var out: List<Int> = [1]\n  let before = out\n  out.append(2)\n  \"{before} {out}\"\n}\n"
+        ),
+        "[1] [1, 2]"
+    );
+}

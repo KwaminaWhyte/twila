@@ -127,6 +127,10 @@ fn op(out: &mut String, m: &Module, f: usize, pc: usize, op: Op) -> bool {
             ),
         ),
         Op::Load(slot) => w(out, format!("s.push(s[{slot}].clone());")),
+        Op::Take(slot) => w(
+            out,
+            format!("let v = std::mem::take(&mut s[{slot}]); s.push(v);"),
+        ),
         Op::Store(slot) => w(out, format!("s[{slot}] = {POP};")),
         Op::Pop => w(out, format!("{POP};")),
         Op::Dup => w(

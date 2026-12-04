@@ -490,6 +490,10 @@ impl Vm {
                 let v = pop!();
                 s[base + slot as usize] = v;
             }
+            Op::Take(slot) => {
+                let v = std::mem::take(&mut s[base + slot as usize]);
+                s.push(v);
+            }
             Op::LoadBox(slot) => {
                 let v = match &s[base + slot as usize] {
                     Value::Box(b) => b.borrow().clone(),

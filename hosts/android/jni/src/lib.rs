@@ -297,25 +297,48 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
         ERROR.set(Some("no program is built into this library".into()));
         return std::ptr::null_mut();
     };
+    // Where launch time goes, logged once (`kente bench` reads it).
+    let t = std::time::Instant::now();
+    let mut steps: Vec<(&str, f64)> = Vec::new();
+    let lap = |name, steps: &mut Vec<(&str, f64)>| {
+        steps.push((name, t.elapsed().as_secs_f64() * 1000.0));
+    };
     let Some(module) = Module::from_bytes(bytes) else {
         ERROR.set(Some(
             "the built-in program doesn't match this runtime".into(),
         ));
         return std::ptr::null_mut();
     };
+    lap("decode", &mut steps);
     ERROR.set(None);
     let vm = kente_vm::Vm::with_natives(module, natives);
     let mut app = App::with_vm(vm, width, height);
+    lap("storage+workers", &mut steps);
     if let Some(w) = net::worker(&mut env) {
         app.rt.set_net(Box::new(w));
     }
+    lap("net", &mut steps);
     // A release build: crashes show "Something went wrong" and are stored.
     app.rt.release = true;
     app.rt
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
     app.launch();
+    lap("launch", &mut steps);
     APP.set(Some(app));
-    frame(&mut env, |_| {})
+    let out = frame(&mut env, |_| {});
+    lap("layout+ops", &mut steps);
+    let line = steps
+        .iter()
+        .map(|(n, ms)| format!("{n} {ms:.1}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    APP.with_borrow_mut(|a| {
+        if let Some(a) = a.as_mut() {
+            a.rt.log
+                .push(format!("startup (ms since native start): {line}"));
+        }
+    });
+    out
 }
 
 /// `crashReports()`: reports since the last call, for the host's log

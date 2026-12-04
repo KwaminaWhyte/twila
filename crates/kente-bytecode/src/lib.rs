@@ -38,6 +38,9 @@ pub enum Op {
     /// Through a boxed slot's box.
     LoadBox(Slot),
     StoreBox(Slot),
+    /// Push a slot's value and leave it empty: the value has one owner, so
+    /// a change to it (`out.append(x)`) happens in place, not on a copy.
+    Take(Slot),
     /// Put the value in a new box in the slot.
     NewBox(Slot),
     Pop,
@@ -175,6 +178,20 @@ impl Module {
     pub fn code(&self, f: FnId) -> &Code {
         &self.code[f.index()]
     }
+}
+
+/// Whether any of `args` reads local `slot`.
+fn mentions(args: &[Option<Expr>], slot: Slot) -> bool {
+    let mut found = false;
+    for a in args.iter().flatten() {
+        a.walk(&mut |e| match e {
+            Expr::Local(s) => found |= *s == slot,
+            Expr::Closure(_, caps) => found |= caps.contains(&slot),
+            Expr::Binding(Place::Local(s) | Place::Deref(s)) => found |= *s == slot,
+            _ => {}
+        });
+    }
+    found
 }
 
 pub fn compile(program: Program) -> Module {
@@ -591,7 +608,16 @@ impl Compiler<'_> {
                 self.op(Op::Unit);
             }
             Expr::Mutate(p, name, args) => {
-                self.read(p);
+                // A local list changed in place: take it out of its slot so
+                // nothing else holds it and the change doesn't copy it (a
+                // loop of `append`s stays linear). Not when the arguments
+                // read the same local, or a closure shares it (boxed).
+                match p {
+                    Place::Local(s) if !self.boxed[*s as usize] && !mentions(args, *s) => {
+                        self.op(Op::Take(*s));
+                    }
+                    _ => self.read(p),
+                }
                 let n = self.args(args);
                 let name = self.name(name);
                 self.op(Op::Mutate(name, n));
