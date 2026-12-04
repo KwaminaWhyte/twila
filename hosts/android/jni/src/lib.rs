@@ -790,3 +790,51 @@ pub extern "system" fn Java_dev_kente_KenteNative_nativeEvent<'l>(
         app.event(|rt| rt.native_event(node as u32, &event, &args))
     })
 }
+
+/// `refresh(list)`: a list pulled down runs its `refresh`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_refresh<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    list: jint,
+) -> jobject {
+    frame(&mut env, |app| app.event(|rt| rt.pull_refresh(list as u32)))
+}
+
+/// `rowActions(list, index)`: "label\tstyle" per line, for a swiped row.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_rowActions<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+    list: jint,
+    index: jint,
+) -> jni::sys::jstring {
+    let text = APP.with_borrow_mut(|app| {
+        app.as_mut()
+            .and_then(|a| a.rt.row_actions(list as u32, index as usize).ok())
+            .map(|a| {
+                a.iter()
+                    .map(|(l, s)| format!("{}\t{s}", l.replace(['\t', '\n'], " ")))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            })
+            .unwrap_or_default()
+    });
+    env.new_string(text)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
+}
+
+/// `rowAction(list, index, k)`: a swiped row's button `k` was tapped.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_rowAction<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    list: jint,
+    index: jint,
+    k: jint,
+) -> jobject {
+    frame(&mut env, |app| {
+        app.event(|rt| rt.row_action(list as u32, index as usize, k as usize))
+    })
+}

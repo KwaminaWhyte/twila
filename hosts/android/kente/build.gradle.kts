@@ -26,4 +26,6 @@ dependencies {
     // camera.takePhoto's FileProvider (ADR-017). RecyclerView brings it
     // already: named here because Kente uses it directly. Adds nothing.
     implementation("androidx.core:core:1.13.1")
+    // List(refresh:): Android's own pull-to-refresh; the platform has none.
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 }

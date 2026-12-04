@@ -22,6 +22,37 @@ internal class KenteListAdapter(
     var count = 0
         private set
 
+    /** Shows a swiped row's actions: (row view, index). */
+    var swipe: ((android.view.View, Int) -> Unit)? = null
+    private var helper: androidx.recyclerview.widget.ItemTouchHelper? = null
+
+    /** `swipeToDelete` or `swipeActions`: swiping a row left shows its
+     *  actions in a menu; the row comes back. */
+    fun swipeable(rv: RecyclerView, on: Boolean) {
+        if (on == (helper != null)) return
+        if (!on) {
+            helper?.attachToRecyclerView(null)
+            helper = null
+            return
+        }
+        val h = androidx.recyclerview.widget.ItemTouchHelper(object :
+            androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(0, androidx.recyclerview.widget.ItemTouchHelper.LEFT) {
+            override fun onMove(rv: RecyclerView, a: RecyclerView.ViewHolder, b: RecyclerView.ViewHolder) = false
+            override fun onSwiped(vh: RecyclerView.ViewHolder, dir: Int) {
+                val i = vh.bindingAdapterPosition
+                // The row comes back: the helper keeps drawing a swiped row
+                // as gone until it's detached, which clears its state.
+                helper?.attachToRecyclerView(null)
+                helper?.attachToRecyclerView(rv)
+                notifyItemChanged(i)
+                if (i >= 0) swipe?.invoke(vh.itemView, i)
+            }
+            override fun getSwipeThreshold(vh: RecyclerView.ViewHolder) = 0.3f
+        })
+        h.attachToRecyclerView(rv)
+        helper = h
+    }
+
     /** The first item's key, to tell items added at the end from older
      *  ones loaded above. */
     private var head: String? = null

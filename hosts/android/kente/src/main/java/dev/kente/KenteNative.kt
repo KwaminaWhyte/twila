@@ -77,6 +77,11 @@ object KenteNative {
     external fun canvasDetach(game: Int)
     /** Where the phone leans: gravity's x and y, -1 to 1. */
     external fun setTilt(x: Double, y: Double)
+    /** A list pulled down: its `refresh` runs; `refreshing` false comes when it's done. */
+    external fun refresh(list: Int): ByteBuffer?
+    /** What swiping row [index] shows: "label\tstyle" per line. */
+    external fun rowActions(list: Int, index: Int): String
+    external fun rowAction(list: Int, index: Int, k: Int): ByteBuffer?
     /** Native code answers call [id] with [json] (ADR-017); after the call returned. */
     external fun nativeReply(id: Long, json: String): ByteBuffer?
     /** A native view's event: its `fn(...)` parameter [event], [args] a JSON list. */

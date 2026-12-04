@@ -22,8 +22,13 @@ open class KenteBox(context: Context) : ViewGroup(context) {
     var contentHeight = 0
         private set
 
+    /** Width of the content: the rightmost child's edge (a sideways scroll). */
+    var contentWidth = 0
+        private set
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         contentHeight = 0
+        contentWidth = 0
         for (i in 0 until childCount) {
             val c = getChildAt(i)
             val p = c.layoutParams as? Params ?: continue
@@ -32,8 +37,12 @@ open class KenteBox(context: Context) : ViewGroup(context) {
                 MeasureSpec.makeMeasureSpec(p.height.coerceAtLeast(0), MeasureSpec.EXACTLY),
             )
             contentHeight = maxOf(contentHeight, p.y + p.height)
+            contentWidth = maxOf(contentWidth, p.x + p.width)
         }
-        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val w = when (MeasureSpec.getMode(widthMeasureSpec)) {
+            MeasureSpec.UNSPECIFIED -> contentWidth
+            else -> MeasureSpec.getSize(widthMeasureSpec)
+        }
         val h = when (MeasureSpec.getMode(heightMeasureSpec)) {
             MeasureSpec.UNSPECIFIED -> contentHeight
             else -> MeasureSpec.getSize(heightMeasureSpec)

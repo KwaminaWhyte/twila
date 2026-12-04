@@ -47,6 +47,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         var dialog: android.app.Dialog? = null
         /** A native view's arguments (`+Stars`, ADR-017). */
         var native: KenteProps? = null
+        /** `List`: the RecyclerView inside its pull-to-refresh frame. */
+        var list: androidx.recyclerview.widget.RecyclerView? = null
+        /** `Picker(style: .segmented)`: its buttons. */
+        var segments: LinearLayout? = null
     }
 
     private val nodes = HashMap<Int, Node>()
@@ -162,7 +166,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         // Lists change once all their properties are in.
         if (changedLists.isNotEmpty()) {
             for (n in changedLists) {
-                val rv = n.view as androidx.recyclerview.widget.RecyclerView
+                val rv = n.list ?: continue
                 (rv.adapter as KenteListAdapter).update(
                     rv,
                     ((n.props["count"] as? Double) ?: 0.0).toInt(),
@@ -305,9 +309,19 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
                     isSingleLine = true
                 }
-                val n = Node(id, kind, t, null)
-                t.setOnClickListener { if (kind == "Picker") pick(n) else pickDate(n) }
-                n
+                if (kind == "Picker") {
+                    // A frame: the label, or the segments for `style: .segmented`.
+                    val frame = FrameLayout(c)
+                    frame.addView(t, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                    val n = Node(id, kind, frame, null)
+                    n.message = t
+                    t.setOnClickListener { pick(n) }
+                    n
+                } else {
+                    val n = Node(id, kind, t, null)
+                    t.setOnClickListener { pickDate(n) }
+                    n
+                }
             }
             "Menu" -> {
                 val t = TextView(c).apply {
@@ -371,18 +385,29 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 Node(id, kind, box, box).also { it.message = msg }
             }
             "Scroll" -> {
+                // Vertical until `axis: .horizontal` says otherwise.
+                val frame = FrameLayout(c)
                 val scroll = ScrollView(c)
                 val content = KenteBox(c)
                 scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                Node(id, kind, scroll, content)
+                frame.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                Node(id, kind, frame, content)
             }
             "List" -> {
                 val rv = androidx.recyclerview.widget.RecyclerView(c)
                 rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(c)
                 rv.setHasFixedSize(true)
                 rv.itemAnimator = null
-                rv.adapter = KenteListAdapter(id, this)
-                Node(id, kind, rv, null)
+                val adapter = KenteListAdapter(id, this)
+                rv.adapter = adapter
+                // Pulling down runs `refresh:`; off until the list has one.
+                val pull = androidx.swiperefreshlayout.widget.SwipeRefreshLayout(c)
+                pull.isEnabled = false
+                pull.setColorSchemeColors(PRIMARY)
+                pull.setOnRefreshListener { send { KenteNative.refresh(id) } }
+                pull.addView(rv, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                adapter.swipe = { row, index -> rowActions(id, row, index) }
+                Node(id, kind, pull, null).also { it.list = rv }
             }
             "Cell" -> {
                 val box = KenteBox(c)
@@ -476,6 +501,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                             n.updating = false
                         }
                     }
+                    "keyboard", "secure" -> inputType(n, e)
                 }
             }
             "Checkbox", "Toggle" -> {
@@ -501,11 +527,15 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
                 )
             }
+            "Scroll" -> if (name == "axis" || name == "paging") sideways(n)
             "Progress" -> if (name == "value") (v as ProgressBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
             "List" -> when (name) {
                 "count", "head" -> changedLists.add(n)
+                "refreshable" -> (v as androidx.swiperefreshlayout.widget.SwipeRefreshLayout).isEnabled = value == true
+                "refreshing" -> if (value == false) (v as androidx.swiperefreshlayout.widget.SwipeRefreshLayout).isRefreshing = false
+                "swipeable" -> (n.list?.adapter as? KenteListAdapter)?.swipeable(n.list!!, value == true)
                 "anchor" -> {
-                    val rv = v as androidx.recyclerview.widget.RecyclerView
+                    val rv = n.list!!
                     val bottom = (value as? Tok)?.name == "bottom"
                     (rv.layoutManager as androidx.recyclerview.widget.LinearLayoutManager).stackFromEnd = bottom
                     (rv.adapter as KenteListAdapter).bottom = bottom
@@ -515,7 +545,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Picker" -> {
                 val options = (n.props["options"] as? String)?.split('\n') ?: emptyList()
                 val i = ((n.props["selected"] as? Double) ?: -1.0).toInt()
-                (v as TextView).text = "${n.props["label"] ?: ""}: ${options.getOrNull(i) ?: "Choose"} ▾"
+                if ((n.props["style"] as? Tok)?.name == "segmented") {
+                    segmented(n, options, i)
+                    return
+                }
+                n.segments?.let { (v as FrameLayout).removeView(it); n.segments = null }
+                n.message?.visibility = View.VISIBLE
+                n.message!!.text = "${n.props["label"] ?: ""}: ${options.getOrNull(i) ?: "Choose"} ▾"
             }
             "DatePicker" -> {
                 val secs = (n.props["date"] as? Double) ?: 0.0
@@ -536,6 +572,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     text = value as? String ?: ""
                     visibility = if (value == null) View.GONE else View.VISIBLE
                 }
+                "search" -> searchField(n, value as? String)
             }
             "Banner" -> when (name) {
                 "message" -> n.message?.text = value as? String ?: ""
@@ -616,6 +653,139 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         if (source.isNotEmpty() && (n.view.tag != source)) {
             ImageLoader.load(context, source, n.view as ImageView, dp(widthDp))
         }
+    }
+
+    /** `TextField(keyboard:, secure:)`: the keyboard it brings up. */
+    private fun inputType(n: Node, e: EditText) {
+        if (n.kind != "TextField") return
+        val secure = n.props["secure"] == true
+        e.inputType = when ((n.props["keyboard"] as? Tok)?.name) {
+            "number" -> android.text.InputType.TYPE_CLASS_NUMBER or
+                (if (secure) android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD else 0)
+            "decimal" -> android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            "phone" -> android.text.InputType.TYPE_CLASS_PHONE
+            "email" -> android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            else -> android.text.InputType.TYPE_CLASS_TEXT or
+                (if (secure) android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD else 0)
+        }
+        e.transformationMethod = if (secure) android.text.method.PasswordTransformationMethod.getInstance() else null
+        // Password input types switch to a monospace face: keep the app's.
+        e.typeface = Typeface.DEFAULT
+    }
+
+    /** `Picker(style: .segmented)`: the choices side by side, one selected. */
+    private fun segmented(n: Node, options: List<String>, selected: Int) {
+        val frame = n.view as FrameLayout
+        n.message?.visibility = View.GONE
+        var row = n.segments
+        if (row == null || row.childCount != options.size ||
+            options.indices.any { (row!!.getChildAt(it) as TextView).text != options[it] }
+        ) {
+            row?.let { frame.removeView(it) }
+            row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                background = rounded(FIELD, LINE)
+                setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
+            }
+            options.forEachIndexed { i, o ->
+                row.addView(TextView(context).apply {
+                    text = o
+                    gravity = android.view.Gravity.CENTER
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setOnClickListener { send { KenteNative.changeNumber(n.id, i.toDouble()) } }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            }
+            frame.addView(row, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            n.segments = row
+        }
+        for (k in 0 until row.childCount) {
+            val b = row.getChildAt(k) as TextView
+            val on = k == selected
+            b.background = if (on) rounded(SURFACE, LINE) else null
+            b.setTextColor(if (on) INK else MUTED)
+            b.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+        }
+    }
+
+    /** `Screen(search: $q)`: a search field under the title. */
+    private fun searchField(n: Node, text: String?) {
+        val bar = n.title?.parent as? LinearLayout ?: return
+        var field = bar.findViewWithTag<EditText>("search")
+        if (text == null) {
+            field?.let { bar.removeView(it) }
+            return
+        }
+        if (field == null) {
+            field = EditText(context).apply {
+                tag = "search"
+                hint = "Search"
+                isSingleLine = true
+                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextColor(INK)
+                setHintTextColor(MUTED)
+                background = rounded(FIELD, LINE)
+                setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
+                setCompoundDrawablesRelativeWithIntrinsicBounds(android.R.drawable.ic_menu_search, 0, 0, 0)
+                compoundDrawablePadding = dp(6f)
+            }
+            field.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    if (!n.updating) send { KenteNative.changeText(n.id, s.toString()) }
+                }
+            })
+            bar.addView(field, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40f)).apply { topMargin = dp(8f) })
+        }
+        if (field.text.toString() != text) {
+            n.updating = true
+            field.setText(text)
+            n.updating = false
+        }
+    }
+
+    /** `Scroll(.horizontal, paging:)`: the content runs on sideways. */
+    private fun sideways(n: Node) {
+        val frame = n.view as FrameLayout
+        val content = n.slot ?: return
+        val horizontal = (n.props["axis"] as? Tok)?.name == "horizontal"
+        val paging = n.props["paging"] == true
+        val inner = frame.getChildAt(0)
+        val want = when {
+            !horizontal && inner is ScrollView -> return
+            horizontal && inner is PagingScroll -> { inner.paging = paging; return }
+            horizontal -> PagingScroll(context).also { it.paging = paging; it.isHorizontalScrollBarEnabled = false }
+            else -> ScrollView(context)
+        }
+        (content.parent as? ViewGroup)?.removeView(content)
+        frame.removeAllViews()
+        want.addView(content, ViewGroup.LayoutParams(
+            if (horizontal) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+            if (horizontal) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+        frame.addView(want, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    /** A swiped row's actions in a menu by the row; the row comes back. */
+    private fun rowActions(list: Int, row: View, index: Int) {
+        val actions = KenteNative.rowActions(list, index).split('\n').filter { it.isNotEmpty() }
+        if (actions.isEmpty()) return
+        val menu = android.widget.PopupMenu(context, row, android.view.Gravity.END)
+        actions.forEachIndexed { k, a ->
+            val (label, style) = a.split('\t').let { it[0] to it.getOrElse(1) { "standard" } }
+            val title = if (style == "destructive") {
+                android.text.SpannableString(label).apply {
+                    setSpan(android.text.style.ForegroundColorSpan(DANGER), 0, label.length, 0)
+                }
+            } else label
+            menu.menu.add(0, k, k, title)
+        }
+        menu.setOnMenuItemClickListener { item ->
+            send { KenteNative.rowAction(list, index, item.itemId) }
+            true
+        }
+        menu.show()
     }
 
     /** A picker's choices in a native dialog; the runtime gets the index. */
@@ -898,5 +1068,27 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "checkmark.circle" to "✅", "xmark.circle" to "❌", "star" to "★", "heart" to "♥",
             "plus" to "+", "trash" to "🗑", "gear" to "⚙", "person" to "👤", "cart" to "🛒",
         )
+    }
+}
+
+/** A sideways scroll that settles on whole pages when [paging]. */
+internal class PagingScroll(context: Context) : android.widget.HorizontalScrollView(context) {
+    var paging = false
+    private var flung = false
+
+    override fun fling(velocityX: Int) {
+        if (!paging || width == 0) return super.fling(velocityX)
+        flung = true
+        val page = scrollX / width + if (velocityX > 0) 1 else 0
+        smoothScrollTo(page * width, 0)
+    }
+
+    override fun onTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.action == android.view.MotionEvent.ACTION_DOWN) flung = false
+        val r = super.onTouchEvent(ev)
+        val up = ev.action == android.view.MotionEvent.ACTION_UP || ev.action == android.view.MotionEvent.ACTION_CANCEL
+        // A slow drag that wasn't flung: settle on the nearest page.
+        if (paging && up && !flung && width > 0) smoothScrollTo(((scrollX + width / 2) / width) * width, 0)
+        return r
     }
 }
