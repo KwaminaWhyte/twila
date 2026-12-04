@@ -22,6 +22,7 @@ pub fn lower(c: &Checked) -> Program {
     };
     l.declare();
     l.define();
+    l.std_natives();
     l.out
 }
 
@@ -231,6 +232,7 @@ impl<'c> Lower<'c> {
                         values: t.values.clone(),
                     }));
                 }
+                ItemKind::Extern(x) => self.natives(d, x, &name, false),
                 ItemKind::Test(body, title) => {
                     let name = title.clone();
                     let f = self.reserve(format!("test \"{name}\""));
@@ -241,6 +243,65 @@ impl<'c> Lower<'c> {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// The built-in modules the hosts answer (`sound`, `haptics`, ...).
+    fn std_natives(&mut self) {
+        let std = self.c.std;
+        let items = &self.c.program.files[std.index()].module.items;
+        for (i, it) in items.iter().enumerate() {
+            let (Some(name), ItemKind::Extern(x)) = (&it.name, &it.kind) else {
+                continue;
+            };
+            if NATIVE_STD.contains(&name.text.as_str()) {
+                let d = Def {
+                    file: std,
+                    item: ItemId(i as u32),
+                };
+                self.file = std;
+                self.natives(d, x, &name.text, true);
+            }
+        }
+    }
+
+    /// Record what native code answers for `extern module` or
+    /// `extern component` `name` (ADR-017).
+    fn natives(&mut self, d: Def, x: &'c hir::Extern, name: &str, std: bool) {
+        let m = &self.c.program.files[d.file.index()].module;
+        for f in &x.fns {
+            let ty = |t: Option<hir::TypeId>| t.and_then(|t| self.c.type_tys.get(&(d.file, t)));
+            let params = f
+                .func
+                .params
+                .iter()
+                .map(|p| {
+                    let t = ty(p.ty);
+                    NativeParam {
+                        name: m.local(p.local).name.text.clone(),
+                        shape: t.map_or(Shape::Any, |t| self.shape(t)),
+                        event: match t {
+                            Some(Ty::Fn(f)) => {
+                                Some(f.params.iter().map(|a| self.shape(a)).collect())
+                            }
+                            _ => None,
+                        },
+                        default: p.default.and_then(|e| literal_json(m.expr(e))),
+                    }
+                })
+                .collect();
+            let ret = ty(f.func.ret)
+                .filter(|t| !matches!(t, Ty::Unit))
+                .map(|t| self.shape(t));
+            self.out.natives.push(NativeDef {
+                module: name.to_string(),
+                name: f.name.text.clone(),
+                component: x.component,
+                std,
+                params,
+                ret,
+                is_async: f.func.is_async,
+            });
         }
     }
 
@@ -1006,6 +1067,10 @@ impl<'c> Lower<'c> {
                     let d = Def { file: *f, item: *i };
                     if let Some(f) = self.fns.get(&(d, TOP)) {
                         Callee::Fn(*f)
+                    } else if matches!(&self.item(d).kind, ItemKind::Extern(x) if x.component) {
+                        // A native view (ADR-017): `+Stars`, never a built-in's kind.
+                        let params = self.c.call_args[&(self.file, e)].params.clone();
+                        Callee::View(format!("+{}", name.text), params)
                     } else if let Some(t) = self.types.get(&d) {
                         Callee::Ctor(*t)
                     } else if let Some(u) = self.uis.get(&d) {
@@ -1067,6 +1132,17 @@ impl<'c> Lower<'c> {
                         res: Res::Module(md),
                         ..
                     } => Callee::Builtin(md.to_string(), name.text.clone()),
+                    // An app's own `extern module` (ADR-017).
+                    hir::Expr::Name {
+                        name: module,
+                        res: Res::Item(f, i),
+                    } if matches!(
+                        &self.item(Def { file: *f, item: *i }).kind,
+                        ItemKind::Extern(x) if !x.component
+                    ) =>
+                    {
+                        Callee::Builtin(module.text.clone(), name.text.clone())
+                    }
                     hir::Expr::Name {
                         res: Res::Builtin(b),
                         ..
@@ -1605,4 +1681,28 @@ fn renumber_place(p: Place, new_of: &[Slot]) -> Place {
         Place::Index(p, i) => Place::Index(Box::new(renumber_place(*p, new_of)), r(i)),
         Place::Value(e) => Place::Value(r(e)),
     }
+}
+
+/// A default argument that is a plain literal, as JSON: what a native
+/// call sends when the argument is left out (ADR-017).
+fn literal_json(e: &hir::Expr) -> Option<String> {
+    let quote = |s: &str| format!("{:?}", s);
+    Some(match e {
+        hir::Expr::Literal(hir::Literal::Int(n) | hir::Literal::Float(n)) => n.replace('_', ""),
+        hir::Expr::Literal(hir::Literal::Bool(b)) => b.to_string(),
+        hir::Expr::Literal(hir::Literal::None) => "null".into(),
+        hir::Expr::Literal(hir::Literal::Color(c)) => quote(c),
+        hir::Expr::ImplicitMember(n) => quote(&n.text),
+        hir::Expr::Str(parts) => {
+            let mut s = String::new();
+            for p in parts {
+                match p {
+                    hir::StrPart::Text(t) => s.push_str(t),
+                    _ => return None,
+                }
+            }
+            quote(&s)
+        }
+        _ => return None,
+    })
 }

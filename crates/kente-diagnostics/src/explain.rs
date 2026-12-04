@@ -363,7 +363,10 @@ Right:
 
     let next = count + 1
 
-An `enum` isn't made with `( )`: use one of its cases, like `Status.idle`.",
+An `enum` isn't made with `( )`: use one of its cases, like `Status.idle`.
+
+An `extern component` is shown through its `fn init(...)`: declare one with
+the parameters the native view takes.",
     },
     Entry {
         code: "E0208",

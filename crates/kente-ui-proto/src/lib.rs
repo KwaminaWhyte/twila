@@ -538,7 +538,8 @@ impl Tree {
         let Some(n) = self.nodes.get(&id) else {
             return;
         };
-        let kind = n.kind.strip_prefix('@').unwrap_or(&n.kind);
+        // `@Menu` (an app's own UI) and `+Stars` (a native view) show bare.
+        let kind = n.kind.trim_start_matches(['@', '+']);
         let _ = write!(out, "{}{kind} #{id}{}", "  ".repeat(depth), extra(id));
         for (k, v) in &n.props {
             let _ = write!(out, " {k}={v}");

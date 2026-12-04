@@ -11,6 +11,7 @@
 mod game;
 pub mod headless;
 mod mock;
+mod native;
 pub mod net;
 mod persist;
 pub mod pool;
@@ -31,6 +32,7 @@ use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Root, Seg, UiRef
 
 pub use game::{GameState, Touch};
 pub use kente_canvas as canvas;
+pub use native::{Answer as NativeAnswer, Native};
 pub use net::{HttpReply, HttpRequest, Net};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
@@ -101,8 +103,13 @@ struct Task {
 }
 
 enum Timer {
-    Http { status: i64, body: String },
+    Http {
+        status: i64,
+        body: String,
+    },
     Sleep,
+    /// A native call's answer (mocked, or given at once to an `async` fn).
+    Native(Result<Value, String>),
 }
 
 pub struct Runtime {
@@ -182,6 +189,12 @@ pub struct Runtime {
     canvas_args: Option<Vec<Value>>,
     /// A game's images and sounds (`Sprite("ship.png", ...)`).
     pub assets: Option<Rc<dyn kente_canvas::Assets>>,
+    /// The host's native code (ADR-017); none in previews and tests.
+    pub native: Option<Box<dyn Native>>,
+    /// `async` native calls out, by id, with what their reply decodes into.
+    native_waits: HashMap<u64, Option<kente_vm::mir::Shape>>,
+    /// Native functions already warned about (nothing answers them).
+    native_warned: HashSet<String>,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
 }
 
@@ -242,6 +255,9 @@ impl Runtime {
             tilt: (0.0, 0.0),
             canvas_args: None,
             assets: None,
+            native: None,
+            native_waits: HashMap::new(),
+            native_warned: HashSet::new(),
             image_sizes: HashMap::new(),
         }
     }
@@ -331,6 +347,7 @@ impl Runtime {
         new.check_plans = self.check_plans;
         new.release = self.release;
         new.assets = self.assets;
+        new.native = self.native;
         new.launch(at);
         new
     }
@@ -644,6 +661,7 @@ impl Runtime {
         new.bound = self.bound;
         new.check_plans = self.check_plans;
         new.assets = self.assets.clone();
+        new.native = self.native;
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -831,6 +849,11 @@ impl Runtime {
             let result = match timer {
                 Timer::Sleep => Value::Unit,
                 Timer::Http { status, body } => http_result(status, &body),
+                Timer::Native(Ok(v)) => v,
+                Timer::Native(Err(e)) => {
+                    self.fail_task(id, Crash::new(e));
+                    continue;
+                }
             };
             self.complete(id, result);
         }
@@ -851,14 +874,19 @@ impl Runtime {
         if self.tasks.is_empty() {
             return None;
         }
-        if self.tasks.keys().any(|id| !self.timers.contains_key(id)) {
+        // Native code answers when it does (`native_reply`): no need to poll.
+        if self
+            .tasks
+            .keys()
+            .any(|id| !self.timers.contains_key(id) && !self.native_waits.contains_key(id))
+        {
             return Some(0.0);
         }
+        // The rest wait on timers, or on native code (which calls back).
         self.timers
             .values()
             .map(|(at, _)| (at - self.now).max(0.0))
             .min_by(f64::total_cmp)
-            .or(Some(0.0))
     }
 
     fn complete(&mut self, id: u64, result: Value) {
@@ -1167,6 +1195,11 @@ impl Runtime {
     }
 
     /// The mounted node `id`, on the screen or in a list's row.
+    /// The kind of node `id`, if it's showing.
+    fn mounted_kind(&mut self, id: NodeId) -> Option<String> {
+        self.mounted_mut(id).map(|m| m.kind.clone())
+    }
+
     fn mounted_mut(&mut self, id: NodeId) -> Option<&mut Mounted> {
         fn find(m: &mut Mounted, id: NodeId) -> Option<&mut Mounted> {
             if m.id == id {
@@ -1433,6 +1466,10 @@ impl Runtime {
                         ("row", f) if is_fn(f) => row = Some(f.clone()),
                         ("items", v) => items = Some(v.clone()),
                         ("action", f) if is_fn(f) => n.handlers.push(("tap", f.clone())),
+                        // A native view's `fn(...)` parameter: an event it sends.
+                        (_, f) if is_fn(f) && node.kind.starts_with('+') => n
+                            .handlers
+                            .push(("event", Value::list(vec![Value::str(name), f.clone()]))),
                         (_, Value::Binding(_)) => {
                             match vm.deref(val.clone(), self) {
                                 // Dates cross as seconds, and come back as dates.
@@ -2068,6 +2105,9 @@ impl Host for Runtime {
                 .unwrap_or("")
                 .to_string()
         };
+        if let Some(def) = vm.module.program.native(module, name).cloned() {
+            return Some(self.native_call(vm, &def, args));
+        }
         match (module, name) {
             ("http", method) => {
                 let method = method.to_uppercase();
@@ -2154,10 +2194,6 @@ impl Host for Runtime {
             }
             ("stage", "canvas") => {
                 self.canvas_args = Some(args.to_vec());
-                Some(Ok(Value::Unit))
-            }
-            ("sound", "play") => {
-                self.log.push(format!("sound {}", text(0)));
                 Some(Ok(Value::Unit))
             }
             _ => None,

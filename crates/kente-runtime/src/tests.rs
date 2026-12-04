@@ -674,7 +674,13 @@ fn dodge_plays_until_a_rock_hits() {
     assert!(h.wait_for("Game over", 120.0), "{}", h.dump());
     assert!(h.rt.games().is_empty());
     assert!(h.sees("New record!"), "{}", h.dump());
-    assert!(h.rt.log.iter().any(|l| l == "sound crash.wav"));
+    assert!(
+        h.rt.log
+            .iter()
+            .any(|l| l == r#"native sound.play {"file":"crash.wav","volume":1.0}"#),
+        "{:?}",
+        h.rt.log
+    );
     h.tap("Menu").unwrap();
     assert!(!h.sees("Best: 0s"), "{}", h.dump());
 }
@@ -732,4 +738,129 @@ fn a_screen_named_like_a_view_is_a_container() {
     assert!(kinds.contains(&"@Menu"), "{kinds:?}");
     assert!(!kinds.contains(&"Menu"), "{kinds:?}");
     assert!(h.dump().contains("  Menu #2 depth=1"), "{}", h.dump());
+}
+
+fn natives(mocks: &str, native: Option<Box<dyn crate::Native>>) -> Headless {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/natives.kn");
+    let c = kente_types::check_files(&[path]);
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mocks = Mock::parse_list(mocks).unwrap();
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), mocks);
+    h.rt.native = native;
+    h.launch();
+    assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+    h
+}
+
+#[test]
+fn native_calls_are_mocked_or_empty() {
+    let mut h = natives(
+        r#"[{"native": "Wallet.balance", "result": 120},
+            {"native": "Wallet.pay", "result": true, "delay": 1}]"#,
+        None,
+    );
+    h.tap("Load").unwrap();
+    assert!(h.sees("Balance 120"), "{}", h.dump());
+    assert!(
+        h.rt.log
+            .iter()
+            .any(|l| l == r#"native Wallet.balance {"account":"main"}"#)
+    );
+    h.tap("Pay").unwrap();
+    assert!(h.sees("Paid: not yet"));
+    h.pass(1.0);
+    assert!(h.sees("Paid: yes"), "{}", h.dump());
+    // Nothing answers `label`: it gives "" and says so once.
+    h.tap("Label").unwrap();
+    assert!(h.sees("Label "), "{}", h.dump());
+    let warned = |h: &Headless| {
+        h.rt.log
+            .iter()
+            .filter(|l| l.contains("nothing here answers Wallet.label"))
+            .count()
+    };
+    h.tap("Label").unwrap();
+    assert_eq!(warned(&h), 1);
+    // Built-in modules just log in a preview, with their defaults.
+    h.tap("Buzz").unwrap();
+    assert!(
+        h.rt.log
+            .iter()
+            .any(|l| l == r#"native haptics.impact {"style":"medium"}"#),
+        "{:?}",
+        h.rt.log
+    );
+}
+
+/// A host's native code: answers `balance` at once, `pay` later.
+struct Phone(std::rc::Rc<std::cell::RefCell<Vec<String>>>);
+
+impl crate::Native for Phone {
+    fn call(&mut self, id: u64, module: &str, name: &str, args: &str) -> crate::NativeAnswer {
+        self.0
+            .borrow_mut()
+            .push(format!("{id} {module}.{name} {args}"));
+        match name {
+            "balance" => crate::NativeAnswer::Now("75".into()),
+            "pay" => crate::NativeAnswer::Later,
+            _ => crate::NativeAnswer::Missing,
+        }
+    }
+}
+
+#[test]
+fn native_code_answers_now_or_later() {
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = natives("[]", Some(Box::new(Phone(calls.clone()))));
+    h.tap("Load").unwrap();
+    assert!(h.sees("Balance 75"), "{}", h.dump());
+    h.tap("Pay").unwrap();
+    let id: u64 = {
+        let c = calls.borrow();
+        let last = c.last().unwrap();
+        assert!(
+            last.ends_with(r#"Wallet.pay {"to":"Ama","amount":5}"#),
+            "{last}"
+        );
+        last.split(' ').next().unwrap().parse().unwrap()
+    };
+    // Waiting on native code doesn't need frames.
+    assert!(h.rt.busy());
+    assert_eq!(h.rt.wake_in(), None);
+    h.rt.native_reply(id, "false");
+    h.sync();
+    assert!(h.sees("Paid: no"), "{}", h.dump());
+    // A reply of the wrong shape crashes the task, with what was wrong.
+    h.tap("Pay").unwrap();
+    let id = id + 1;
+    h.rt.native_reply(id, "\"maybe\"");
+    assert!(
+        h.rt.crash
+            .as_ref()
+            .is_some_and(|c| c.to_string().contains("wrong shape")),
+        "{:?}",
+        h.rt.crash
+    );
+}
+
+#[test]
+fn a_native_view_sends_events() {
+    let mut h = natives("[]", None);
+    let node = h
+        .tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.kind == "+Stars")
+        .map(|(id, _)| *id)
+        .expect("the native view is mounted");
+    assert!(h.dump().contains("  Stars #"), "{}", h.dump());
+    assert_eq!(
+        h.tree.nodes[&node].props.get("count"),
+        Some(&Prop::Num(5.0))
+    );
+    h.rt.native_event(node, "onPick", "[4]").unwrap();
+    h.sync();
+    assert!(h.sees("Picked 4"), "{}", h.dump());
+    assert!(h.rt.native_event(node, "onNope", "[]").is_err());
+    assert!(h.rt.native_event(node, "onPick", "[\"x\"]").is_err());
 }

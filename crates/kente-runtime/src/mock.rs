@@ -23,6 +23,17 @@ impl Mock {
                 return Err(bad());
             };
             let get = |k: &str| kv.iter().find(|e| e.0.as_str() == Some(k)).map(|e| &e.1);
+            // A native function's answer (ADR-017): `{"native": "Wallet.balance", "result": 120}`.
+            if let Some(native) = get("native").and_then(Value::as_str) {
+                out.push(Mock {
+                    method: "NATIVE".into(),
+                    url: native.to_string(),
+                    status: 200,
+                    body: get("result").map_or_else(|| "null".into(), json),
+                    delay: get("delay").and_then(Value::as_f64).unwrap_or(0.0),
+                });
+                continue;
+            }
             out.push(Mock {
                 method: get("method")
                     .and_then(Value::as_str)

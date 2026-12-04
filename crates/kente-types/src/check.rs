@@ -707,10 +707,21 @@ impl<'p> Checker<'p> {
         let mut out = HashMap::new();
         for (f, file) in self.p.files.iter().enumerate() {
             let fid = FileId(f as u32);
-            if fid == self.std.file {
-                continue;
-            }
             for item in &file.module.items {
+                // Native functions' parameter and result types (ADR-017),
+                // the built-in ones' too.
+                if let ItemKind::Extern(x) = &item.kind {
+                    for m in &x.fns {
+                        let tys = m.func.params.iter().filter_map(|p| p.ty);
+                        for t in tys.chain(m.func.ret) {
+                            out.insert((fid, t), Ty::Unit);
+                        }
+                    }
+                    continue;
+                }
+                if fid == self.std.file {
+                    continue;
+                }
                 let ItemKind::Adt(a) = &item.kind else {
                     continue;
                 };
@@ -3764,6 +3775,29 @@ impl<'p> Checker<'p> {
                 self.ctor(d)
             }
             Ty::Error => None,
+            // `extern component Stars { fn init(...) }`: `Stars(...)` is a
+            // view made by native code (ADR-017).
+            Ty::Module(d) if matches!(&self.item(d).kind, ItemKind::Extern(e) if e.component) => {
+                let ItemKind::Extern(e) = &self.item(d).kind else {
+                    unreachable!("matched above")
+                };
+                let Some(init) = e.fns.iter().find(|f| f.name.text == "init") else {
+                    let span = self.span(callee);
+                    self.report(
+                        Diagnostic::error(
+                            "E0207",
+                            format!("`{name}` has no `fn init(...)`, so it can't be shown"),
+                            span,
+                        )
+                        .with_label("an extern component is made by its `init`"),
+                    );
+                    return None;
+                };
+                let mut s = self.sig(d.file, &init.func, format!("`{name}`"), &HashMap::new());
+                s.ret = self.view();
+                s.view = true;
+                Some(s)
+            }
             other => {
                 let what = self.describe(&other);
                 let span = self.span(callee);

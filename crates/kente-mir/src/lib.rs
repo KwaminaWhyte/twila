@@ -53,6 +53,53 @@ pub struct Program {
     /// What views read, by [`Func::reads`] (`kente-reactive` fills it in).
     #[serde(default)]
     pub reads: Vec<Reads>,
+    /// Functions native code answers: an app's `extern module`s and
+    /// `extern component`s, and the built-in modules only a phone can do
+    /// (ADR-017).
+    #[serde(default)]
+    pub natives: Vec<NativeDef>,
+}
+
+/// A native function or component (ADR-017).
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct NativeDef {
+    /// The module (`Wallet`, `haptics`) or component (`Stars`).
+    pub module: String,
+    /// The function; `init` for a component.
+    pub name: String,
+    pub component: bool,
+    /// Declared in `std/core.kn`: the hosts implement it themselves.
+    pub std: bool,
+    pub params: Vec<NativeParam>,
+    /// What the reply is decoded into; `None` when it gives nothing.
+    pub ret: Option<Shape>,
+    pub is_async: bool,
+}
+
+/// A parameter of a native function: its JSON shape, or for a
+/// component's `fn(...)` parameter, the event's argument shapes.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct NativeParam {
+    pub name: String,
+    pub shape: Shape,
+    pub event: Option<Vec<Shape>>,
+    /// The declared default as JSON (`1.0`, `"medium"`, `null`), sent when
+    /// the call leaves the argument out.
+    #[serde(default)]
+    pub default: Option<String>,
+}
+
+/// The built-in modules whose functions native code answers: they go
+/// through the same bridge as an app's own (ADR-017).
+pub const NATIVE_STD: &[&str] = &["sound", "haptics", "share", "camera", "notifications"];
+
+impl Program {
+    /// The native function `module.name`, if it is one.
+    pub fn native(&self, module: &str, name: &str) -> Option<&NativeDef> {
+        self.natives
+            .iter()
+            .find(|n| n.module == module && n.name == name)
+    }
 }
 
 /// The `state` a part of a view reads, so a change re-runs only the parts

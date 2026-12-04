@@ -1,0 +1,9 @@
+extern component Stars {
+  fn count() -> Int
+}
+
+app Demo {
+  view {
+    Stars()
+  }
+}

@@ -1,0 +1,35 @@
+// Native code (ADR-017): an app module, an async call, a native view.
+
+extern module Wallet {
+  fn balance(account: String) -> Int
+  fn pay(to: String, amount: Int) async -> Bool
+  fn label() -> String
+}
+
+extern component Stars {
+  fn init(count: Int, onPick: fn(Int))
+}
+
+app Demo {
+  state balance = 0
+  state paid = "not yet"
+  state picked = 0
+  state label = "?"
+
+  view {
+    Screen(title: "Demo") {
+      Text("Balance {balance}")
+      Text("Paid: {paid}")
+      Text("Picked {picked}")
+      Text("Label {label}")
+      Button("Load") { balance = Wallet.balance(account: "main") }
+      Button("Pay") {
+        let ok = await Wallet.pay(to: "Ama", amount: 5)
+        paid = if ok { "yes" } else { "no" }
+      }
+      Button("Label") { label = Wallet.label() }
+      Button("Buzz") { Haptics.impact() }
+      Stars(count: 5, onPick: { n in picked = n }, height: 40)
+    }
+  }
+}
