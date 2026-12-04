@@ -7,9 +7,13 @@
 //! id = "com.example.todos"    # bundle / application id
 //! version = "1.2.0"           # what the stores show (default 1.0.0)
 //! icon = "icon.png"           # square PNG, 1024 x 1024
+//!
+//! [android]
+//! compose = true              # native views in native/android use Jetpack Compose
 //! ```
 //!
-//! Only this much TOML is read: `[sections]`, `key = "text"` and comments.
+//! Only this much TOML is read: `[sections]`, `key = "text"`, `key = true`
+//! and comments.
 
 use std::path::{Path, PathBuf};
 
@@ -20,6 +24,8 @@ pub struct AppConfig {
     pub version: Option<String>,
     /// Resolved against the file's folder.
     pub icon: Option<PathBuf>,
+    /// `[android] compose`: build Jetpack Compose in (ADR-017).
+    pub compose: bool,
 }
 
 const KEYS: &str = "name, id, version and icon";
@@ -53,12 +59,28 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
         let Some((key, value)) = line.split_once('=') else {
             return Err(format!("line {at}: write `key = \"value\"`"));
         };
+        let key = key.trim();
+        let value = value.trim();
+        if section == "android" {
+            match (key, value) {
+                ("compose", "true" | "false") => c.compose = value == "true",
+                ("compose", _) => {
+                    return Err(format!(
+                        "line {at}: write `compose = true` or `compose = false`"
+                    ));
+                }
+                _ => {
+                    return Err(format!(
+                        "line {at}: `[android]` has no `{key}`: it takes compose"
+                    ));
+                }
+            }
+            continue;
+        }
         if section != "app" {
             // Other tables (packages, permissions) are for later phases.
             continue;
         }
-        let key = key.trim();
-        let value = value.trim();
         let Some(value) = value
             .strip_prefix('"')
             .and_then(|v| v.strip_suffix('"'))
@@ -181,6 +203,20 @@ mod tests {
         assert!(e("[app]\nname = Todos").contains("needs text in quotes"));
         assert!(e("[app]\nversion = \"1.x\"").contains("isn't a version"));
         assert!(e("[app\n").contains("line 1"));
+    }
+
+    #[test]
+    fn reads_compose() {
+        let c = parse(
+            "[app]\nname = \"Pay\"\n[android]\ncompose = true\n",
+            Path::new("."),
+        )
+        .unwrap();
+        assert!(c.compose);
+        let e = parse("[android]\ncompose = \"yes\"", Path::new(".")).unwrap_err();
+        assert!(e.contains("compose = true"), "{e}");
+        let e = parse("[android]\nkotlin = true", Path::new(".")).unwrap_err();
+        assert!(e.contains("has no `kotlin`"), "{e}");
     }
 
     #[test]

@@ -170,6 +170,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         Ok(d) => d,
         Err(e) => return fail(&format!("can't create `{}`: {e}", dir.display())),
     };
+    let natives = match crate::bindings::native_files(&file, &b.module.program, "ios", "swift") {
+        Ok(f) => f,
+        Err(e) => return fail(&e),
+    };
     let p = Project {
         dir,
         home,
@@ -183,6 +187,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         upload,
         assets: crate::build::assets_dir(&file),
         game: crate::build::has_game(&b.module),
+        natives,
     };
     let place = if simulator {
         "the iOS simulator"
@@ -230,6 +235,8 @@ struct Project {
     assets: Option<PathBuf>,
     /// The app has a game: the runtime carries the wgpu canvas.
     game: bool,
+    /// The app's own native code (native/ios), ADR-017.
+    natives: Vec<PathBuf>,
 }
 
 /// The build number: the time, `YYYYMMDDHHMM` (UTC), so each build's is
@@ -382,6 +389,12 @@ opt-level = "s"
             "module KenteFFI {\n    header \"kente.h\"\n    header \"kente_app.h\"\n    export *\n}\n",
         )?;
 
+        // The app's native declarations as Swift protocols (ADR-017).
+        write(
+            &self.dir.join("App/KenteNatives.swift"),
+            &crate::bindings::swift(&module.program),
+        )?;
+
         // The app's own Swift: launch, one window, the program's screens.
         write(
             &self.dir.join("App/App.swift"),
@@ -392,6 +405,7 @@ opt-level = "s"
              final class AppDelegate: UIResponder, UIApplicationDelegate {\n\
              \x20   func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {\n\
              \x20       KenteViewController.mark(\"didFinishLaunching\")\n\
+             \x20       KenteNatives.register()\n\
              \x20       kente_app_embed()\n\
              \x20       return true\n\
              \x20   }\n\n\
@@ -433,6 +447,7 @@ opt-level = "s"
     <key>CFBundleShortVersionString</key><string>{version}</string>
     <key>CFBundleVersion</key><string>{build}</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
+    <key>NSCameraUsageDescription</key><string>To take a photo when you ask.</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>UILaunchScreen</key><dict/>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
@@ -511,6 +526,8 @@ opt-level = "s"
             .collect();
         swift.sort();
         swift.push(self.dir.join("App/App.swift"));
+        swift.push(self.dir.join("App/KenteNatives.swift"));
+        swift.extend(self.natives.iter().cloned());
 
         // Stable object ids: a prefix per kind, a number per object.
         let oid = |kind: u32, n: usize| format!("{kind:08X}{n:016X}");

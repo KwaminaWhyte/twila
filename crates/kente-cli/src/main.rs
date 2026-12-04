@@ -1,6 +1,7 @@
 //! The `kente` command-line tool.
 
 mod android;
+mod bindings;
 mod build;
 mod check;
 mod config;
