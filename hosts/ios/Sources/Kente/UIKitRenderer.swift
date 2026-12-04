@@ -238,6 +238,7 @@ final class UIKitRenderer {
             node = n
         case "Slider":
             let s = UISlider()
+            s.minimumTrackTintColor = Palette.primary
             let n = Node(id, kind, s, nil)
             s.addAction(UIAction { [weak self, weak n] _ in
                 guard let n, !n.updating else { return }
@@ -245,7 +246,9 @@ final class UIKitRenderer {
             }, for: .valueChanged)
             node = n
         case "Progress":
-            node = Node(id, kind, UIProgressView(progressViewStyle: .default), nil)
+            let p = UIProgressView(progressViewStyle: .default)
+            p.progressTintColor = Palette.primary
+            node = Node(id, kind, p, nil)
         case "Spinner":
             let row = UIView()
             let spin = UIActivityIndicatorView(style: .medium)
@@ -282,6 +285,11 @@ final class UIKitRenderer {
             bar.axis = .horizontal
             bar.distribution = .fillEqually
             bar.backgroundColor = Palette.surface
+            // The bar's color runs on under the home indicator, outside the safe area.
+            let skirt = UIView(frame: CGRect(x: 0, y: 56, width: 0, height: 200))
+            skirt.backgroundColor = Palette.surface
+            skirt.autoresizingMask = [.flexibleWidth]
+            bar.addSubview(skirt)
             frame.addSubview(bar)
             node = Node(id, kind, frame, content)
             node.bar = bar
@@ -764,7 +772,8 @@ final class UIKitRenderer {
                 if let d = a.props["depth"] as? Double { depth = d; break }
                 p = nodes[a.parent]
             }
-            n.backButton?.isHidden = depth < 1
+            // `depth` counts the screens on the stack: the first is 1.
+            n.backButton?.isHidden = depth < 2
             (n.view as? ScreenView)?.setNeedsLayout()
         }
     }
@@ -846,16 +855,38 @@ final class InsetLabel: UILabel {
 /// A multi-line field that reports each change.
 final class KenteTextArea: UITextView, UITextViewDelegate {
     var changed: ((String) -> Void)?
-    var placeholder = ""
+    private let hint = UILabel()
+    var placeholder = "" {
+        didSet { hint.text = placeholder }
+    }
+
+    override var text: String! {
+        didSet { hint.isHidden = !(text ?? "").isEmpty }
+    }
 
     init() {
         super.init(frame: .zero, textContainer: nil)
         delegate = self
+        hint.textColor = Palette.muted
+        hint.font = .systemFont(ofSize: 16)
+        addSubview(hint)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func textViewDidChange(_ t: UITextView) { changed?(t.text) }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let inset = textContainerInset
+        let pad = textContainer.lineFragmentPadding
+        hint.frame = CGRect(
+            x: inset.left + pad, y: inset.top,
+            width: max(0, bounds.width - inset.left - inset.right - 2 * pad), height: 20)
+    }
+
+    func textViewDidChange(_ t: UITextView) {
+        hint.isHidden = !t.text.isEmpty
+        changed?(t.text)
+    }
 }
 
 /// A checkbox (a square that fills when on) or a switch, with its label.
@@ -878,6 +909,7 @@ final class KenteCheck: UIControl {
         label.textColor = Palette.ink
         addSubview(label)
         if let t = toggle {
+            t.onTintColor = Palette.primary
             addSubview(t)
             t.addAction(UIAction { [weak self] _ in
                 guard let self else { return }
@@ -903,10 +935,18 @@ final class KenteCheck: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let control: CGFloat = toggle == nil ? 32 : 51
-        toggle?.frame.origin = CGPoint(x: 0, y: (bounds.height - 31) / 2)
-        box.frame = CGRect(x: 4, y: (bounds.height - 24) / 2, width: 24, height: 24)
-        label.frame = CGRect(x: control + 8, y: 0, width: max(0, bounds.width - control - 8), height: bounds.height)
+        if let t = toggle {
+            // A switch: the label, then the switch at the far end.
+            let size = t.intrinsicContentSize
+            t.frame = CGRect(
+                x: bounds.width - size.width, y: (bounds.height - size.height) / 2,
+                width: size.width, height: size.height)
+            label.frame = CGRect(x: 0, y: 0, width: max(0, bounds.width - size.width - 12), height: bounds.height)
+        } else {
+            // A checkbox: the box, then its label.
+            box.frame = CGRect(x: 4, y: (bounds.height - 24) / 2, width: 24, height: 24)
+            label.frame = CGRect(x: 40, y: 0, width: max(0, bounds.width - 40), height: bounds.height)
+        }
     }
 }
 

@@ -55,5 +55,7 @@ Xcode is installed and that a valid Apple Development certificate is in the keyc
 
 ## Not yet
 
+- `kente drive` can't switch tabs (on Android either): the selected tab lives in the native
+  tab bar, and `sees` also finds text on tabs that aren't showing
 - App icons and App Store export (TestFlight)
 - The chat benchmark on iOS

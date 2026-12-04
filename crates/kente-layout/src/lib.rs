@@ -722,6 +722,11 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             s.padding.top = length(if tall { 72.0 } else { 56.0 });
         }
         "Spinner" => s.padding = pad(16.0, 16.0),
+        // Clear of the dialog's rounded corners and grabber; its parts apart.
+        "Sheet" => {
+            s.padding = pad(20.0, 24.0);
+            s.gap.height = length(12.0);
+        }
         _ => {}
     }
     // A screen, the native `Screen` inside it, and a native list (rows

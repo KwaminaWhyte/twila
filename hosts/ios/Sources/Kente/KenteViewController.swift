@@ -236,6 +236,9 @@ open class KenteViewController: UIViewController {
         if let f = renderer.view(of: id) as? UITextField {
             f.text = text
             f.sendActions(for: .editingChanged)
+        } else if let t = renderer.view(of: id) as? KenteTextArea {
+            t.text = text
+            t.textViewDidChange(t)
         } else {
             call(KenteNative.changeText(id, text))
         }

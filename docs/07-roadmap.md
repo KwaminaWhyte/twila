@@ -144,7 +144,7 @@
 
 - [x] iOS host: `KenteViewController`, `UIKitRenderer`, C ABI
 - [x] TextKit measurement; `UICollectionView` lists with synchronous cells
-- [ ] All view mappings from Phases 3–4
+- [x] All view mappings from Phases 3–4
 - [x] `.xcframework` build; generated Xcode project; signing checks in `kente doctor`
 - [x] Dev mode on simulator and device with hot reload
 - [x] `kente build ios` → `.ipa`

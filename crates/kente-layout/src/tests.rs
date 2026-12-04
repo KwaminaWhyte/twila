@@ -307,6 +307,8 @@ fn grids_tabs_sheets_and_alerts() {
     // The sheet has its own layout at the screen's width.
     assert_eq!(f(4).width, 300.0);
     assert!(f(40).height >= 40.0);
+    // Its content keeps clear of the dialog's rounded edges.
+    assert_eq!((f(40).x, f(40).y, f(40).width), (20.0, 24.0, 260.0));
 
     // Tabs: each tab fills the area above the bar.
     let mut l = Layout::new(300.0, 600.0);
