@@ -56,6 +56,24 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     var timed = 0
         private set
 
+    /** Main-thread CPU time per event: what the work costs, without the
+     *  time the thread spent waiting for a busy CPU. */
+    private val cpuTimings = LongArray(4096)
+    private var cpuTimed = 0
+
+    fun recordCpu(nanos: Long) {
+        cpuTimings[cpuTimed % cpuTimings.size] = nanos
+        cpuTimed++
+    }
+
+    fun cpuReport(): String {
+        val n = minOf(cpuTimed, cpuTimings.size)
+        if (n == 0) return "no events"
+        val s = cpuTimings.copyOf(n).sorted()
+        fun ms(i: Int) = "%.2f".format(s[i.coerceIn(0, n - 1)] / 1e6)
+        return "n=$n, p50=${ms(n / 2)} ms, p95=${ms(n * 95 / 100)} ms, max=${ms(n - 1)} ms"
+    }
+
     fun record(nanos: Long) {
         timings[timed % timings.size] = nanos
         timed++
@@ -468,9 +486,22 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     private fun send(call: () -> ByteBuffer?) {
         val start = System.nanoTime()
+        val cpu = android.os.Debug.threadCpuTimeNanos()
         val r = call()
+        val mid = System.nanoTime()
+        val midCpu = android.os.Debug.threadCpuTimeNanos()
         apply(r)
-        record(System.nanoTime() - start)
+        val end = System.nanoTime()
+        record(end - start)
+        recordCpu(android.os.Debug.threadCpuTimeNanos() - cpu)
+        if (end - start > 8_000_000) {
+            android.util.Log.w(
+                "Kente",
+                "slow event: runtime %.1f ms (cpu %.1f), views %.1f ms (%d bytes)".format(
+                    (mid - start) / 1e6, (midCpu - cpu) / 1e6, (end - mid) / 1e6, r?.limit() ?: 0,
+                ),
+            )
+        }
         onCall?.invoke(r)
     }
 

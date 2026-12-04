@@ -53,7 +53,9 @@ internal class KenteListAdapter(
             holder.frame.addView(v)
         }
         renderer.bindNanos += System.nanoTime() - start
-        renderer.record(System.nanoTime() - start)
+        val took = System.nanoTime() - start
+        renderer.record(took)
+        if (took > 8_000_000) android.util.Log.w("Kente", "slow row bind: %.1f ms (row %d)".format(took / 1e6, position))
         renderer.binds++
     }
 }

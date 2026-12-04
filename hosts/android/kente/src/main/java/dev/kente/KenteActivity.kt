@@ -47,6 +47,7 @@ abstract class KenteActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        KenteNative.setFilesDir(filesDir.path)
         root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         renderer = ViewRenderer(this, root)
         renderer.onCall = { afterCall(it) }
@@ -77,6 +78,7 @@ abstract class KenteActivity : Activity() {
     override fun onPause() {
         super.onPause()
         android.util.Log.i("Kente", "main thread per event or row: " + renderer.timingReport())
+        android.util.Log.i("Kente", "main thread CPU per event: " + renderer.cpuReport())
     }
 
     @Deprecated("Android 12 and older")

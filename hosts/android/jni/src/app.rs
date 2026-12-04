@@ -17,7 +17,17 @@ impl App {
 
     /// A release build's app, with its native code.
     pub fn with_vm(vm: kente_vm::Vm, width: f32, height: f32) -> App {
-        let mut rt = Runtime::with_vm(vm, Box::new(MemoryStorage::default()));
+        let mut problem = None;
+        let storage: Box<dyn kente_runtime::Storage> = match crate::FILES.get() {
+            Some(dir) => {
+                let s = kente_std::storage::FileStorage::open(dir.join("kente").join("state"));
+                problem = s.problem.clone();
+                Box::new(s)
+            }
+            None => Box::new(MemoryStorage::default()),
+        };
+        let mut rt = Runtime::with_vm(vm, storage);
+        rt.log.extend(problem);
         // Lists are RecyclerViews: rows are bound as they show.
         rt.virtual_lists = true;
         App {

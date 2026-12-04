@@ -35,6 +35,9 @@ pub trait Storage {
     fn get(&self, key: &str) -> Option<String>;
     fn set(&mut self, key: &str, value: String);
     fn clear(&mut self);
+    /// Make the `set`s since the last commit durable, all or none. Called
+    /// once at the end of each event that changed stored state.
+    fn commit(&mut self) {}
 }
 
 /// Storage in memory (tests, headless runs).
@@ -366,6 +369,7 @@ impl Runtime {
     /// anything changed, render.
     fn end_event(&mut self) {
         self.run_queued();
+        let mut saved = false;
         for (inst, k) in std::mem::take(&mut self.unsaved) {
             if let Some(key) = self.stored_key(inst, k)
                 && let Some(Slot::Value(v)) =
@@ -373,7 +377,11 @@ impl Runtime {
             {
                 let text = persist::encode(&self.vm.module.program, v);
                 self.storage.set(&key, text);
+                saved = true;
             }
+        }
+        if saved {
+            self.storage.commit();
         }
         if self.dirty {
             self.dirty = false;
@@ -1147,9 +1155,19 @@ impl Host for Runtime {
                     UiMember::Let { init, .. } => (Some(*init), None),
                     _ => (None, None),
                 };
-                let restored = stored_key
-                    .and_then(|key| self.storage.get(&key))
-                    .and_then(|text| persist::decode(&vm.module.program, &text));
+                let saved = stored_key
+                    .as_ref()
+                    .and_then(|key| Some((key, self.storage.get(key)?)));
+                let restored = saved.as_ref().and_then(|(key, text)| {
+                    let v = persist::decode(&vm.module.program, text);
+                    if v.is_none() {
+                        // The type changed in a way old data can't follow.
+                        self.log.push(format!(
+                            "warning: stored `{key}` doesn't fit its type any more; it starts from its initial value"
+                        ));
+                    }
+                    v
+                });
                 let v = match (restored, init) {
                     (Some(v), _) => v,
                     (None, Some(f)) => vm.call_fn(f, vec![Value::Instance(inst)], self)?,
@@ -1311,6 +1329,7 @@ impl Host for Runtime {
             }
             ("storage", "clear") => {
                 self.storage.clear();
+                self.storage.commit();
                 Some(Ok(Value::Unit))
             }
             ("sound", "play") => {

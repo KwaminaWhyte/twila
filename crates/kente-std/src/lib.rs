@@ -4,3 +4,4 @@
 //! declared in `kente-types/std/core.kn`.
 
 pub mod http;
+pub mod storage;

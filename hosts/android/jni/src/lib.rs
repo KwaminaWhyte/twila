@@ -186,6 +186,20 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
     }
 }
 
+/// The app's private files folder, where stored state lives.
+pub(crate) static FILES: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// `setFilesDir(path)`: call before `start`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setFilesDir<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    path: JString<'l>,
+) {
+    let p = string(&mut env, &path);
+    let _ = FILES.set(std::path::PathBuf::from(p));
+}
+
 /// `setRewrites(lines)`: "from to" per line; requests to `from` go to `to`
 /// (dev builds against a local server).
 #[unsafe(no_mangle)]
