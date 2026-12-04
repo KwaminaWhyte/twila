@@ -61,9 +61,35 @@ The command generates `build/ios/<app>/` with these parts:
 - `App.xcodeproj`, using `Sources/Kente` where it is.
 - `App/App.swift`.
 
-It then archives the app and exports a development-signed `.ipa`. `kente doctor` checks that
+It then archives the app and exports a development-signed `.ipa`.
+
+`kente.toml` beside the app sets what the build calls it and shows on the home screen
+(Android reads it too):
+
+```toml
+[app]
+name = "Todos"
+id = "com.example.todos"
+version = "1.0.0"
+icon = "icon.png"   # square PNG, 1024 x 1024; no transparency for the App Store
+```
+
+The build number is the time (`YYYYMMDDHHMM`), so each upload's is higher.
+
+### TestFlight
+
+```
+kente build ios app.kn --team <team ID> --store    # an App Store .ipa
+kente build ios app.kn --team <team ID> --upload   # and send it to App Store Connect
+```
+
+These need a paid Developer Program team, an app created in App Store Connect with the same
+bundle id, and either an Apple account in that team signed in to Xcode or an API key:
+`KENTE_ASC_KEY_ID` and `KENTE_ASC_ISSUER_ID` (the `.p8` file is read from
+`~/.appstoreconnect/private_keys/`, or `KENTE_ASC_KEY_PATH`). `kente doctor` checks that
 Xcode is installed and that a valid Apple Development certificate is in the keychain.
 
 ## Not yet
 
-- App icons and App Store export (TestFlight)
+- A TestFlight upload has been built and signed up to the App Store export, but not sent:
+  the team's Account Holder must first accept Apple's latest Program License Agreement

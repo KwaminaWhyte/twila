@@ -16,13 +16,25 @@ use crate::android::{SQLITE_FLAGS, kente_home, rel, valid_id, write};
 use crate::build::build;
 
 const USAGE: &str = "\
-Usage: kente build ios <app.kn> [--team TEAMID] [--simulator] [--id com.example.app] [--out dir]
+Usage: kente build ios <app.kn> [--team TEAMID] [--simulator | --store | --upload] [--id com.example.app] [--out dir]
 
   Builds a release .ipa for iPhone, signed for development by your Apple
   Developer team (`--team`, or KENTE_TEAM), and reports its size. Xcode
   registers the app id and your devices the first time.
   `--simulator` builds for the iOS simulator instead (no signing) and
-  installs it on the booted one.";
+  installs it on the booted one.
+  `--store` signs it for the App Store (a paid Developer Program team);
+  `--upload` also sends it to App Store Connect for TestFlight, with the
+  Apple account signed in to Xcode, or an API key: KENTE_ASC_KEY_ID and
+  KENTE_ASC_ISSUER_ID (the .p8 file from ~/.appstoreconnect/private_keys,
+  or KENTE_ASC_KEY_PATH).
+
+  `kente.toml` beside the app sets its name, id, version and icon:
+    [app]
+    name = \"Todos\"
+    id = \"com.example.todos\"
+    version = \"1.0.0\"
+    icon = \"icon.png\"    # square PNG, 1024 x 1024";
 
 fn fail(msg: &str) -> ExitCode {
     eprintln!("error: {msg}");
@@ -32,6 +44,8 @@ fn fail(msg: &str) -> ExitCode {
 pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut file = None;
     let mut simulator = false;
+    let mut store = false;
+    let mut upload = false;
     let mut id = None;
     let mut out = None;
     let mut team = std::env::var("KENTE_TEAM").ok().filter(|t| !t.is_empty());
@@ -43,6 +57,11 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--simulator" => simulator = true,
+            "--store" => store = true,
+            "--upload" => {
+                store = true;
+                upload = true;
+            }
             "--id" | "--out" | "--team" => {
                 let Some(v) = args.get(i + 1) else {
                     return fail(&format!("`{}` needs a value\n\n{USAGE}", args[i]));
@@ -69,6 +88,31 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     if !file.exists() {
         return fail(&format!("`{}` doesn't exist", file.display()));
     }
+    if simulator && store {
+        return fail("`--simulator` builds can't go to the App Store: drop one of the two");
+    }
+    let config = match crate::config::load(&file) {
+        Ok(c) => c,
+        Err(e) => return fail(&e),
+    };
+    let icon = match &config.icon {
+        Some(path) => match crate::config::check_icon(path) {
+            Ok(true) if store => {
+                return fail(&format!(
+                    "the App Store refuses icons with transparency, and `{}` has some: save it without an alpha channel",
+                    path.display()
+                ));
+            }
+            Ok(_) => Some(path.clone()),
+            Err(e) => return fail(&e),
+        },
+        None if store => {
+            return fail(
+                "the App Store needs an icon: add `icon = \"icon.png\"` (a 1024 x 1024 PNG) under `[app]` in kente.toml beside the app",
+            );
+        }
+        None => None,
+    };
     if !simulator && team.is_none() {
         return fail(
             "an iPhone build is signed by your Apple Developer team: pass `--team TEAMID` (Xcode > Settings > Accounts shows it) or set KENTE_TEAM; `--simulator` needs no team",
@@ -105,7 +149,9 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         .unwrap_or("app")
         .to_lowercase()
         .replace(|c: char| !c.is_ascii_alphanumeric(), "");
-    let id = id.unwrap_or(format!("dev.kente.app.{stem}"));
+    let id = id
+        .or(config.id.clone())
+        .unwrap_or(format!("dev.kente.app.{stem}"));
     if !valid_id(&id) {
         return fail(&format!(
             "`{id}` isn't a bundle id: use dotted lowercase words, like `com.example.todos`"
@@ -127,16 +173,23 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let p = Project {
         dir,
         home,
-        app,
+        name: config.name.clone().unwrap_or(app),
         id,
         team,
+        version: config.version.clone().unwrap_or_else(|| "1.0.0".into()),
+        build_number: build_number(),
+        icon,
+        store,
+        upload,
     };
     let place = if simulator {
         "the iOS simulator"
+    } else if store {
+        "the App Store"
     } else {
         "iPhone"
     };
-    println!("Building {} for {place} in {}", p.app, rel(&p.dir));
+    println!("Building {} for {place} in {}", p.name, rel(&p.dir));
     let steps = || -> Result<(), String> {
         p.write(&b.module)?;
         p.compile_rust(simulator)?;
@@ -158,9 +211,49 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
 struct Project {
     dir: PathBuf,
     home: PathBuf,
-    app: String,
+    /// What the home screen shows (kente.toml `name`, else `app`).
+    name: String,
     id: String,
     team: Option<String>,
+    version: String,
+    /// Higher on every build, as App Store Connect wants for each upload.
+    build_number: String,
+    /// A checked 1024 x 1024 PNG.
+    icon: Option<PathBuf>,
+    /// Signed for the App Store, not for development.
+    store: bool,
+    /// Sent to App Store Connect after export.
+    upload: bool,
+}
+
+/// The build number: the time, `YYYYMMDDHHMM` (UTC), so each build's is
+/// higher.
+fn build_number() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64());
+    let days = (now / 86_400.0).floor() as i64;
+    let (y, m, d) = civil(days);
+    let secs = now as i64 % 86_400;
+    format!(
+        "{y:04}{m:02}{d:02}{:02}{:02}",
+        secs / 3600,
+        secs % 3600 / 60
+    )
+}
+
+/// Year, month and day of a day count since 1970 (Howard Hinnant's
+/// `civil_from_days`).
+fn civil(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
 const DEVICE: &str = "aarch64-apple-ios";
@@ -326,8 +419,9 @@ opt-level = "s"
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>{name}</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>{version}</string>
+    <key>CFBundleVersion</key><string>{build}</string>
+    <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>UILaunchScreen</key><dict/>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
@@ -340,7 +434,9 @@ opt-level = "s"
 </dict>
 </plist>
 "#,
-                name = plist_escape(&self.app)
+                name = plist_escape(&self.name),
+                version = plist_escape(&self.version),
+                build = plist_escape(&self.build_number),
             ),
         )?;
         write(
@@ -350,16 +446,47 @@ opt-level = "s"
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>method</key><string>debugging</string>
+    <key>method</key><string>{method}</string>
+    <key>destination</key><string>{destination}</string>
     <key>signingStyle</key><string>automatic</string>
-    <key>teamID</key><string>{}</string>
+    <key>teamID</key><string>{team}</string>
+    <key>manageAppVersionAndBuildNumber</key><false/>
 </dict>
 </plist>
 "#,
-                plist_escape(self.team.as_deref().unwrap_or(""))
+                method = if self.store {
+                    "app-store-connect"
+                } else {
+                    "debugging"
+                },
+                destination = if self.upload { "upload" } else { "export" },
+                team = plist_escape(self.team.as_deref().unwrap_or(""))
             ),
         )?;
+        self.write_icon()?;
         self.write_xcode()
+    }
+
+    /// `App/Assets.xcassets` with the icon, one 1024-point image that Xcode
+    /// makes every size from.
+    fn write_icon(&self) -> Result<(), String> {
+        let assets = self.dir.join("App/Assets.xcassets");
+        let _ = std::fs::remove_dir_all(&assets);
+        let Some(icon) = &self.icon else {
+            return Ok(());
+        };
+        let set = assets.join("AppIcon.appiconset");
+        write(
+            &assets.join("Contents.json"),
+            "{\"info\":{\"author\":\"kente\",\"version\":1}}\n",
+        )?;
+        write(
+            &set.join("Contents.json"),
+            "{\"images\":[{\"filename\":\"icon.png\",\"idiom\":\"universal\",\"platform\":\"ios\",\"size\":\"1024x1024\"}],\"info\":{\"author\":\"kente\",\"version\":1}}\n",
+        )?;
+        std::fs::copy(icon, set.join("icon.png"))
+            .map(|_| ())
+            .map_err(|e| format!("can't copy the icon `{}`: {e}", icon.display()))
     }
 
     /// The Xcode project: the host's Swift files where they are, the app's
@@ -408,6 +535,23 @@ opt-level = "s"
         build_files += &format!("\t\t{xcf_build} = {{isa = PBXBuildFile; fileRef = {xcf}; }};\n");
         group.push(xcf.clone());
         group.push(plist);
+        // The icon's asset catalog, when there's an icon.
+        let mut resources = Vec::new();
+        if self.icon.is_some() {
+            let (assets, assets_build) = (oid(2, 103), oid(1, 103));
+            file_refs += &format!(
+                "\t\t{assets} = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = App/Assets.xcassets; sourceTree = SOURCE_ROOT; }};\n"
+            );
+            build_files +=
+                &format!("\t\t{assets_build} = {{isa = PBXBuildFile; fileRef = {assets}; }};\n");
+            group.push(assets);
+            resources.push(assets_build);
+        }
+        let icon_setting = if self.icon.is_some() {
+            "\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;\n"
+        } else {
+            ""
+        };
         let settings = |release: bool| {
             format!(
                 "\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\
@@ -424,7 +568,7 @@ opt-level = "s"
                  \t\t\t\tSWIFT_OPTIMIZATION_LEVEL = {opt};\n\
                  \t\t\t\tSWIFT_COMPILATION_MODE = wholemodule;\n\
                  \t\t\t\tDEAD_CODE_STRIPPING = YES;\n\
-                 \t\t\t\tTARGETED_DEVICE_FAMILY = 1;\n",
+                 \t\t\t\tTARGETED_DEVICE_FAMILY = 1;\n{icon_setting}",
                 team = pbx(self.team.as_deref().unwrap_or("")),
                 id = pbx(&self.id),
                 opt = if release { "\"-O\"" } else { "\"-Onone\"" },
@@ -436,9 +580,10 @@ opt-level = "s"
              {build_files}{file_refs}\
              \t\t{fw_phase} = {{isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ({xcf_build}); runOnlyForDeploymentPostprocessing = 0; }};\n\
              \t\t{src_phase} = {{isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({sources}); runOnlyForDeploymentPostprocessing = 0; }};\n\
+             \t\t{res_phase} = {{isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ({resources}); runOnlyForDeploymentPostprocessing = 0; }};\n\
              \t\t{main_group} = {{isa = PBXGroup; children = ({group}, {products}); sourceTree = \"<group>\"; }};\n\
              \t\t{products} = {{isa = PBXGroup; children = ({product}); name = Products; sourceTree = \"<group>\"; }};\n\
-             \t\t{target} = {{isa = PBXNativeTarget; buildConfigurationList = {target_cfgs}; buildPhases = ({src_phase}, {fw_phase}); buildRules = (); dependencies = (); name = App; productName = App; productReference = {product}; productType = \"com.apple.product-type.application\"; }};\n\
+             \t\t{target} = {{isa = PBXNativeTarget; buildConfigurationList = {target_cfgs}; buildPhases = ({src_phase}, {fw_phase}, {res_phase}); buildRules = (); dependencies = (); name = App; productName = App; productReference = {product}; productType = \"com.apple.product-type.application\"; }};\n\
              \t\t{project} = {{isa = PBXProject; attributes = {{BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; }}; buildConfigurationList = {project_cfgs}; compatibilityVersion = \"Xcode 14.0\"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = {main_group}; productRefGroup = {products}; projectDirPath = \"\"; projectRoot = \"\"; targets = ({target}); }};\n\
              \t\t{p_debug} = {{isa = XCBuildConfiguration; buildSettings = {{ SDKROOT = iphoneos; }}; name = Debug; }};\n\
              \t\t{p_release} = {{isa = XCBuildConfiguration; buildSettings = {{ SDKROOT = iphoneos; }}; name = Release; }};\n\
@@ -449,6 +594,8 @@ opt-level = "s"
              \t}};\n\trootObject = {project};\n}}\n",
             fw_phase = oid(6, 1),
             src_phase = oid(6, 2),
+            res_phase = oid(6, 3),
+            resources = resources.join(", "),
             main_group = oid(4, 1),
             products = oid(4, 2),
             target = oid(5, 1),
@@ -581,6 +728,36 @@ opt-level = "s"
         self.dir.join("App.xcarchive")
     }
 
+    /// An App Store Connect API key, for signing and uploading without an
+    /// Apple account signed in to Xcode: `KENTE_ASC_KEY_ID` and
+    /// `KENTE_ASC_ISSUER_ID` (App Store Connect > Users and Access >
+    /// Integrations), and the key file, `KENTE_ASC_KEY_PATH` or
+    /// `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`.
+    fn api_key(&self, cmd: &mut Command) -> Result<(), String> {
+        let var = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+        let (Some(id), Some(issuer)) = (var("KENTE_ASC_KEY_ID"), var("KENTE_ASC_ISSUER_ID")) else {
+            return Ok(());
+        };
+        let path = match var("KENTE_ASC_KEY_PATH") {
+            Some(p) => PathBuf::from(p),
+            None => PathBuf::from(std::env::var("HOME").unwrap_or_default())
+                .join(format!(".appstoreconnect/private_keys/AuthKey_{id}.p8")),
+        };
+        if !path.exists() {
+            return Err(format!(
+                "the App Store Connect key `{}` isn't there: set KENTE_ASC_KEY_PATH to the .p8 file",
+                path.display()
+            ));
+        }
+        cmd.arg("-authenticationKeyPath").arg(path).args([
+            "-authenticationKeyID",
+            &id,
+            "-authenticationKeyIssuerID",
+            &issuer,
+        ]);
+        Ok(())
+    }
+
     fn archive(&self) -> Result<(), String> {
         println!("Archiving and signing with Xcode...");
         let _ = std::fs::remove_dir_all(self.archive_path());
@@ -588,6 +765,7 @@ opt-level = "s"
         cmd.args(["-destination", "generic/platform=iOS", "-archivePath"])
             .arg(self.archive_path())
             .args(["archive", "-allowProvisioningUpdates"]);
+        self.api_key(&mut cmd)?;
         run_tool(&mut cmd, "xcodebuild archive")?;
         let export = self.dir.join("ipa");
         let _ = std::fs::remove_dir_all(&export);
@@ -599,7 +777,29 @@ opt-level = "s"
             .arg("-exportOptionsPlist")
             .arg(self.dir.join("ExportOptions.plist"))
             .arg("-allowProvisioningUpdates");
-        run_tool(&mut cmd, "xcodebuild -exportArchive")
+        self.api_key(&mut cmd)?;
+        let out = cmd
+            .output()
+            .map_err(|e| format!("can't run xcodebuild -exportArchive ({e})"))?;
+        if out.status.success() {
+            return Ok(());
+        }
+        let text = String::from_utf8_lossy(&out.stdout).to_string()
+            + &String::from_utf8_lossy(&out.stderr);
+        let errors: Vec<&str> = text
+            .lines()
+            .filter(|l| l.starts_with("error:") || l.starts_with("  "))
+            .collect();
+        eprintln!("{}", errors.join("\n"));
+        Err(if text.contains("Program License Agreement") {
+            "Apple is waiting for the team's Account Holder to accept the latest Program License Agreement (developer.apple.com > Account); until then nobody on the team can sign for the App Store or upload".into()
+        } else if self.store && text.contains("does not have permission to create") {
+            "this team can't sign for the App Store: TestFlight and the App Store need a paid Apple Developer Program team (developer.apple.com/programs). Pass that team with `--team`".into()
+        } else if self.upload && (text.contains("authenticat") || text.contains("account")) {
+            "App Store Connect didn't accept the upload: sign in to Xcode (Settings > Accounts) with an account in the app's team, and create the app in App Store Connect with this bundle id".into()
+        } else {
+            "xcodebuild -exportArchive failed (above)".into()
+        })
     }
 
     fn report(&self, simulator: bool) {
@@ -636,9 +836,21 @@ opt-level = "s"
             "app binary (runtime, program, UIKit host)",
             mb(size(&exe))
         );
-        println!(
-            "\nInstall on a connected iPhone: xcrun devicectl device install app --device <id> {}",
-            rel(&ipa)
-        );
+        if self.upload {
+            println!(
+                "\nSent to App Store Connect as version {} ({}): it shows in TestFlight once Apple has processed it, usually within 30 minutes.",
+                self.version, self.build_number
+            );
+        } else if self.store {
+            println!(
+                "\nFor the App Store, version {} ({}). Upload it with `--upload`, or with Transporter.",
+                self.version, self.build_number
+            );
+        } else {
+            println!(
+                "\nInstall on a connected iPhone: xcrun devicectl device install app --device <id> {}",
+                rel(&ipa)
+            );
+        }
     }
 }

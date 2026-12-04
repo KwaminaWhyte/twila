@@ -18,7 +18,10 @@ Usage: kente build android <app.kn> [--aab] [--id com.example.app] [--out dir]
   Builds a release APK per ABI (arm64-v8a, armeabi-v7a), shrunk with R8, and
   reports its size. `--aab` builds an App Bundle for Google Play instead.
   It's signed with the debug key so it installs; sign with your own key
-  before publishing.";
+  before publishing.
+
+  `kente.toml` beside the app sets its name, id, version and icon
+  (`[app]`, see `kente build ios --help`).";
 
 /// Where the Kente sources are: the Android host library and the runtime.
 pub(crate) fn kente_home() -> PathBuf {
@@ -96,7 +99,18 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         .unwrap_or("app")
         .to_lowercase()
         .replace(|c: char| !c.is_ascii_alphanumeric(), "");
-    let id = id.unwrap_or(format!("dev.kente.app.{stem}"));
+    let config = match crate::config::load(&file) {
+        Ok(c) => c,
+        Err(e) => return fail(&e),
+    };
+    if let Some(icon) = &config.icon
+        && let Err(e) = crate::config::check_icon(icon)
+    {
+        return fail(&e);
+    }
+    let id = id
+        .or(config.id.clone())
+        .unwrap_or(format!("dev.kente.app.{stem}"));
     if !valid_id(&id) {
         return fail(&format!(
             "`{id}` isn't an application id: use dotted lowercase words, like `com.example.todos`"
@@ -114,8 +128,11 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let p = Project {
         dir: dir.clone(),
         home,
+        name: config.name.clone().unwrap_or_else(|| app.clone()),
         app,
         id,
+        version: config.version.clone().unwrap_or_else(|| "1.0.0".into()),
+        icon: config.icon.clone(),
     };
     println!("Building {} for Android in {}", p.app, dir.display());
     if let Err(e) = p.write(&b.module) {
@@ -147,7 +164,30 @@ struct Project {
     dir: PathBuf,
     home: PathBuf,
     app: String,
+    /// Under the icon (kente.toml `name`, else `app`).
+    name: String,
     id: String,
+    version: String,
+    /// A checked 1024 x 1024 PNG.
+    icon: Option<PathBuf>,
+}
+
+/// The launcher icon's size at each screen density.
+const ICON_SIZES: [(&str, u32); 5] = [
+    ("mdpi", 48),
+    ("hdpi", 72),
+    ("xhdpi", 96),
+    ("xxhdpi", 144),
+    ("xxxhdpi", 192),
+];
+
+/// The version code: minutes since 1970, higher on every build, as
+/// Google Play wants for each upload (and under its 2,100,000,000 limit
+/// until the year 5900).
+fn version_code() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(1, |d| d.as_secs() / 60)
 }
 
 const ABIS: [&str; 2] = ["arm64-v8a", "armeabi-v7a"];
@@ -209,6 +249,32 @@ fn ndk(sdk: &Path) -> Option<PathBuf> {
 }
 
 impl Project {
+    /// The launcher icon at each density, from the 1024 x 1024 one
+    /// (resized with macOS's `sips`; elsewhere Android scales the original).
+    fn write_icon(&self, d: &Path) -> Result<(), String> {
+        let res = d.join("app/src/main/res");
+        for (density, _) in ICON_SIZES {
+            let _ = std::fs::remove_file(res.join(format!("mipmap-{density}/ic_launcher.png")));
+        }
+        let Some(icon) = &self.icon else {
+            return Ok(());
+        };
+        for (density, size) in ICON_SIZES {
+            let dir = res.join(format!("mipmap-{density}"));
+            std::fs::create_dir_all(&dir)
+                .map_err(|e| format!("can't create `{}`: {e}", dir.display()))?;
+            let to = dir.join("ic_launcher.png");
+            if crate::config::resize(icon, &to, size).is_err() {
+                let to = res.join("mipmap-xxxhdpi/ic_launcher.png");
+                std::fs::create_dir_all(to.parent().expect("has a parent"))
+                    .map_err(|e| e.to_string())?;
+                std::fs::copy(icon, &to).map_err(|e| format!("can't copy the icon: {e}"))?;
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+
     fn rust(&self) -> PathBuf {
         self.dir.join("rust")
     }
@@ -330,8 +396,8 @@ android {{
         applicationId = "{id}"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = {code}
+        versionName = "{version}"
     }}
     buildTypes {{
         release {{
@@ -364,9 +430,12 @@ dependencies {{
     implementation(project(":kente"))
 }}
 "#,
-                id = self.id
+                id = self.id,
+                code = version_code(),
+                version = self.version,
             ),
         )?;
+        self.write_icon(d)?;
         write(
             &d.join("app/src/main/AndroidManifest.xml"),
             &format!(
@@ -375,7 +444,7 @@ dependencies {{
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="{name}"
+        android:label="{name}"{icon}
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -392,7 +461,12 @@ dependencies {{
     </application>
 </manifest>
 "#,
-                name = xml_escape(&self.app)
+                name = xml_escape(&self.name),
+                icon = if self.icon.is_some() {
+                    "\n        android:icon=\"@mipmap/ic_launcher\""
+                } else {
+                    ""
+                },
             ),
         )?;
         write(

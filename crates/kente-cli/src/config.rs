@@ -1,0 +1,201 @@
+//! `kente.toml` beside the app's `.kn` file: what release builds call the
+//! app and show on the home screen.
+//!
+//! ```toml
+//! [app]
+//! name = "Todos"              # under the icon (default: the `app`'s name)
+//! id = "com.example.todos"    # bundle / application id
+//! version = "1.2.0"           # what the stores show (default 1.0.0)
+//! icon = "icon.png"           # square PNG, 1024 x 1024
+//! ```
+//!
+//! Only this much TOML is read: `[sections]`, `key = "text"` and comments.
+
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Default, PartialEq)]
+pub struct AppConfig {
+    pub name: Option<String>,
+    pub id: Option<String>,
+    pub version: Option<String>,
+    /// Resolved against the file's folder.
+    pub icon: Option<PathBuf>,
+}
+
+const KEYS: &str = "name, id, version and icon";
+
+/// The `[app]` table of the `kente.toml` beside `app`, if there is one.
+pub fn load(app: &Path) -> Result<AppConfig, String> {
+    let dir = app.parent().unwrap_or(Path::new("."));
+    let path = dir.join("kente.toml");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Ok(AppConfig::default());
+    };
+    parse(&text, dir).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
+    let mut c = AppConfig::default();
+    let mut section = String::new();
+    for (n, raw) in text.lines().enumerate() {
+        let line = strip_comment(raw).trim();
+        let at = n + 1;
+        if line.is_empty() {
+            continue;
+        }
+        if let Some(s) = line.strip_prefix('[') {
+            let Some(name) = s.strip_suffix(']') else {
+                return Err(format!("line {at}: a section is written `[app]`"));
+            };
+            section = name.trim().to_string();
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            return Err(format!("line {at}: write `key = \"value\"`"));
+        };
+        if section != "app" {
+            // Other tables (packages, permissions) are for later phases.
+            continue;
+        }
+        let key = key.trim();
+        let value = value.trim();
+        let Some(value) = value
+            .strip_prefix('"')
+            .and_then(|v| v.strip_suffix('"'))
+            .filter(|v| !v.contains('"'))
+        else {
+            return Err(format!(
+                "line {at}: `{key}` needs text in quotes, like `{key} = \"...\"`"
+            ));
+        };
+        let value = value.to_string();
+        match key {
+            "name" => c.name = Some(value),
+            "id" => c.id = Some(value),
+            "version" => {
+                let ok = !value.is_empty()
+                    && value.split('.').count() <= 3
+                    && value
+                        .split('.')
+                        .all(|p| !p.is_empty() && p.chars().all(|ch| ch.is_ascii_digit()));
+                if !ok {
+                    return Err(format!(
+                        "line {at}: `{value}` isn't a version: use up to three numbers, like `1.2.0`"
+                    ));
+                }
+                c.version = Some(value);
+            }
+            "icon" => c.icon = Some(dir.join(value)),
+            _ => {
+                return Err(format!(
+                    "line {at}: `[app]` has no `{key}`: it takes {KEYS}"
+                ));
+            }
+        }
+    }
+    Ok(c)
+}
+
+/// The line without a `#` comment (outside quotes).
+fn strip_comment(line: &str) -> &str {
+    let mut quoted = false;
+    for (i, ch) in line.char_indices() {
+        match ch {
+            '"' => quoted = !quoted,
+            '#' if !quoted => return &line[..i],
+            _ => {}
+        }
+    }
+    line
+}
+
+/// An icon PNG's width, height and whether it has transparency, from its
+/// header.
+pub fn png_info(path: &Path) -> Result<(u32, u32, bool), String> {
+    let bytes =
+        std::fs::read(path).map_err(|_| format!("the icon `{}` doesn't exist", path.display()))?;
+    if bytes.len() < 26 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" || &bytes[12..16] != b"IHDR" {
+        return Err(format!("the icon `{}` isn't a PNG", path.display()));
+    }
+    let be = |i: usize| u32::from_be_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]);
+    // Colour types 4 and 6 carry alpha; a `tRNS` chunk adds it to others.
+    let alpha = matches!(bytes[25], 4 | 6) || bytes.windows(4).any(|w| w == b"tRNS");
+    Ok((be(16), be(20), alpha))
+}
+
+/// Check the icon: a square PNG, 1024 x 1024 (the size the App Store asks
+/// for, from which every other size is made).
+pub fn check_icon(path: &Path) -> Result<bool, String> {
+    let (w, h, alpha) = png_info(path)?;
+    if (w, h) != (1024, 1024) {
+        return Err(format!(
+            "the icon `{}` is {w} x {h}: it needs to be 1024 x 1024",
+            path.display()
+        ));
+    }
+    Ok(alpha)
+}
+
+/// Make a `size` x `size` copy of `from` at `to` with `sips` (macOS).
+pub fn resize(from: &Path, to: &Path, size: u32) -> Result<(), String> {
+    let out = std::process::Command::new("sips")
+        .args(["-z", &size.to_string(), &size.to_string()])
+        .arg(from)
+        .arg("--out")
+        .arg(to)
+        .output()
+        .map_err(|_| "resizing the icon needs `sips`, which comes with macOS".to_string())?;
+    if !out.status.success() {
+        return Err(format!(
+            "couldn't resize the icon: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_app_table() {
+        let c = parse(
+            "# my app\n[app]\nname = \"Todos #1\" # shown\nid = \"com.example.todos\"\nversion = \"1.2.0\"\nicon = \"art/icon.png\"\n\n[packages]\ncharts = \"1.0\"\n",
+            Path::new("/p"),
+        )
+        .unwrap();
+        assert_eq!(c.name.as_deref(), Some("Todos #1"));
+        assert_eq!(c.id.as_deref(), Some("com.example.todos"));
+        assert_eq!(c.version.as_deref(), Some("1.2.0"));
+        assert_eq!(c.icon, Some(PathBuf::from("/p/art/icon.png")));
+    }
+
+    #[test]
+    fn says_what_is_wrong() {
+        let e = |t: &str| parse(t, Path::new(".")).unwrap_err();
+        assert!(
+            e("[app]\ncolour = \"red\"")
+                .contains("has no `colour`: it takes name, id, version and icon")
+        );
+        assert!(e("[app]\nname = Todos").contains("needs text in quotes"));
+        assert!(e("[app]\nversion = \"1.x\"").contains("isn't a version"));
+        assert!(e("[app\n").contains("line 1"));
+    }
+
+    #[test]
+    fn png_header() {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+        png.extend(1024u32.to_be_bytes());
+        png.extend(1024u32.to_be_bytes());
+        png.extend([8, 2, 0, 0, 0]);
+        let path = std::env::temp_dir().join(format!("kente-icon-{}.png", std::process::id()));
+        std::fs::write(&path, &png).unwrap();
+        assert_eq!(png_info(&path).unwrap(), (1024, 1024, false));
+        assert!(!check_icon(&path).unwrap());
+        png[25] = 6;
+        std::fs::write(&path, &png).unwrap();
+        assert!(check_icon(&path).unwrap());
+        let _ = std::fs::remove_file(&path);
+    }
+}

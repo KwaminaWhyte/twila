@@ -3,6 +3,7 @@
 mod android;
 mod build;
 mod check;
+mod config;
 mod doctor;
 mod fmt;
 mod ios;
@@ -34,7 +35,7 @@ Commands:
   dev --android <app.kn>                    Run on a phone or emulator (dev host app); edits show on save
   dev --ios <app.kn> [--simulator]          Run on a connected iPhone (over Wi-Fi) or the iOS simulator; edits show on save
   build android <app.kn> [--aab]          Release build: APK per ABI (or AAB) with a size report
-  build ios <app.kn> [--team ID]          Release build: signed .ipa (or --simulator) with a size report
+  build ios <app.kn> [--team ID]          Release build: signed .ipa (or --simulator, --store, --upload) with a size report
   test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
   test --ios [--simulator] | --android <paths>  Run them on an iPhone, the simulator or an Android phone
   drive <command>         Drive a running app like a user: `kente drive help`
