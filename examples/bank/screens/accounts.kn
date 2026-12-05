@@ -1,0 +1,16 @@
+use "../model" { cedis }
+
+pub screen Accounts {
+  view {
+    Screen(title: "Accounts") {
+      for a in app.accounts {
+        Column(gap: 4, padding: 16) {
+          Text(a.name, style: .headline)
+          Text(a.number, style: .caption)
+          Text(if app.hideBalance { "GHS ••••••" } else { cedis(a.balance) }, style: .title)
+        }
+        Divider()
+      }
+    }
+  }
+}

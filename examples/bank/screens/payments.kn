@@ -1,0 +1,65 @@
+use "../components" { PayeeRow, ServiceRow }
+use "../model" { Txn, cedis, digits }
+use "./activity" { Activity }
+use "./send" { Amount, Recipients }
+
+pub component PaymentsTab {
+  view {
+    Screen(title: "Payments") {
+      Column(gap: 12, padding: 16) {
+        Text("Send money", style: .headline)
+        ServiceRow(icon: "arrow.up.right", title: "Mobile money", detail: "To any MTN, Telecel or AirtelTigo wallet") { go Recipients() }
+        ServiceRow(icon: "phone", title: "Airtime", detail: "Top up any network") { go Airtime() }
+        Text("Manage", style: .headline)
+        ServiceRow(icon: "person.2", title: "Saved recipients", detail: "{app.payees.count} saved") { go Payees() }
+        ServiceRow(icon: "list.bullet", title: "All activity", detail: "Search, filter and share receipts") { go Activity() }
+      }
+    }
+  }
+}
+
+pub screen Airtime {
+  state phone = "024 480 1122"
+  state network = "MTN"
+  state amount = "10"
+  state status = ""
+
+  derived value = Float.parse(amount) catch { 0.0 }
+
+  view {
+    Screen(title: "Airtime") {
+      Column(gap: 14, padding: .gutter) {
+        TextField("Mobile number", text: $phone, keyboard: .phone)
+        Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)
+        Picker("Amount", selection: $amount, options: ["5", "10", "20", "50"], style: .segmented)
+        Text("No fee on airtime. It comes from Savings.", style: .caption)
+        if !status.isEmpty {
+          Banner(status, kind: .success)
+        }
+        Button("Buy {cedis(value)} airtime", style: .primary, enabled: digits(phone).count == 10) { buy() }
+      }
+    }
+  }
+
+  fn buy() {
+    app.accounts[0].balance -= value
+    app.txns.insert(Txn(title: "Airtime", party: phone, amount: value, date: Date.now(), kind: .airtime, reference: "TX-{app.txns.count + 830200}"), at: 0)
+    Haptics.notify(kind: .success)
+    status = "{cedis(value)} of {network} airtime is on {phone}."
+  }
+}
+
+pub screen Payees {
+  state query = ""
+
+  view {
+    Screen(title: "Saved recipients", search: $query) {
+      Text("Swipe a recipient to send or remove.", style: .caption, padding: 16)
+      List($app.payees, swipeToDelete: true, swipeActions: { p in
+        Button("Send") { go Amount(payee: p) }
+      }) { $p in
+        PayeeRow(payee: p)
+      }
+    }
+  }
+}

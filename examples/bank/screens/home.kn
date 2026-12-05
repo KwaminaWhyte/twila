@@ -1,0 +1,83 @@
+use "../chart" { SpendingChart }
+use "../components" { QuickAction, TxnRow }
+use "../model" { Txn, cedis }
+use "./accounts" { Accounts }
+use "./activity" { Activity }
+use "./forex" { Forex }
+use "./payments" { Airtime }
+use "./send" { Recipients }
+
+pub component HomeTab {
+  state period = "Week"
+  state picked = -1
+  derived total = app.accounts.sum(.balance)
+
+  view {
+    Screen(title: "Home", subtitle: "Welcome back, {app.customer}") {
+      Column(padding: 16) {
+        Column(gap: 10, padding: .gutter, background: .ink, radius: .card) {
+          Row {
+            Text("Total balance", color: .onInkMuted)
+            Spacer()
+            Button(if app.hideBalance { "Show" } else { "Hide" }, style: .plain, color: .gold) {
+              app.hideBalance = !app.hideBalance
+            }
+          }
+          Text(if app.hideBalance { "GHS ••••••" } else { cedis(total) }, style: .amount, color: .onInk)
+          Text("{app.accounts.count} accounts", color: .onInkMuted)
+        }
+      }
+      Grid(columns: 4, padding: 16) {
+        QuickAction(icon: "arrow.up.right", label: "Send") { go Recipients() }
+        QuickAction(icon: "phone", label: "Airtime") { go Airtime() }
+        QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() }
+        QuickAction(icon: "dollarsign.circle", label: "Forex") { go Forex() }
+      }
+      Column(gap: 8, padding: 16) {
+        Row {
+          Text("Spending", style: .headline)
+          Spacer()
+          Text(spentLabel(), style: .caption)
+        }
+        Picker("Period", selection: $period, options: ["Week", "Month"], style: .segmented)
+        SpendingChart(values: spending(), labels: spendingLabels(), onPick: { i in picked = i }, height: 180)
+      }
+      Row(padding: 16) {
+        Text("Recent activity", style: .headline)
+        Spacer()
+        Button("View all", style: .plain) { go Activity() }
+      }
+      for t in recent() {
+        TxnRow(txn: t)
+      }
+    }
+  }
+
+  // Newest first: payments go in at the top.
+  fn recent() -> List<Txn> {
+    var out: List<Txn> = []
+    for t in app.txns {
+      if out.count < 4 {
+        out.append(t)
+      }
+    }
+    out
+  }
+
+  fn spending() -> List<Float> {
+    if period == "Week" { [120.0, 64.5, 20.0, 600.0, 170.0, 16.0, 45.0] } else { [1840.0, 2210.0, 1395.0, 2520.5] }
+  }
+
+  fn spendingLabels() -> List<String> {
+    if period == "Week" { ["M", "T", "W", "T", "F", "S", "S"] } else { ["W1", "W2", "W3", "W4"] }
+  }
+
+  fn spentLabel() -> String {
+    let values = spending()
+    if picked >= 0 && picked < values.count {
+      "{spendingLabels()[picked]}: {cedis(values[picked])}"
+    } else {
+      "{cedis(values.sum { it })} this {period.lowercase()}"
+    }
+  }
+}

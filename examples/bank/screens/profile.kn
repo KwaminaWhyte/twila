@@ -1,0 +1,21 @@
+use "../components" { ServiceRow }
+use "./forex" { Forex }
+use "./payments" { Payees }
+use "./signin" { SignIn }
+
+pub component ProfileTab {
+  view {
+    Screen(title: "Profile", subtitle: "Efua Asante · 024 480 1122") {
+      Column(gap: 12, padding: 16) {
+        Text("Settings", style: .headline)
+        Toggle("Hide balances on Home", on: $app.hideBalance)
+        Toggle("Payment alerts", on: $app.alerts)
+        ServiceRow(icon: "person.2", title: "Saved recipients", detail: "Add, remove or star") { go Payees() }
+        ServiceRow(icon: "dollarsign.circle", title: "Exchange rates", detail: "Today's buying and selling rates") { go Forex() }
+        Text("Help", style: .headline)
+        ServiceRow(icon: "message", title: "Chat with us", detail: "WhatsApp 050 000 0000, every day 7am to 10pm") { await Share.text(text: "Hello, I need help with my account.") }
+        Button("Sign out", style: .destructive) { replace SignIn() }
+      }
+    }
+  }
+}

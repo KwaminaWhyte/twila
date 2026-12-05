@@ -1,0 +1,23 @@
+use "./cards" { CardsTab }
+use "./home" { HomeTab }
+use "./payments" { PaymentsTab }
+use "./profile" { ProfileTab }
+
+pub screen Main {
+  view {
+    Tabs {
+      Tab("Home", icon: "house") {
+        HomeTab()
+      }
+      Tab("Payments", icon: "arrow.left.arrow.right") {
+        PaymentsTab()
+      }
+      Tab("Cards", icon: "creditcard") {
+        CardsTab()
+      }
+      Tab("Profile", icon: "person") {
+        ProfileTab()
+      }
+    }
+  }
+}

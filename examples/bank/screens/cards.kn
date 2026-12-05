@@ -1,0 +1,61 @@
+use "../components" { CardFace, ServiceRow }
+use "../model" { Card, cedis }
+
+pub component CardsTab {
+  view {
+    Screen(title: "Cards") {
+      Scroll(.horizontal, paging: true) {
+        Row(gap: 12, padding: 16) {
+          for c in app.cards {
+            CardFace(card: c, width: 320)
+          }
+        }
+      }
+      Column(gap: 4, padding: 16) {
+        Text("Tap a card to freeze it, top it up or see its activity.", style: .caption)
+      }
+      Column(gap: 8, padding: 16) {
+        for c in app.cards {
+          ServiceRow(icon: "creditcard", title: "{c.label} •••• {c.last4}", detail: cardState(c)) { go CardDetail(cardId: c.id) }
+        }
+      }
+    }
+  }
+
+  fn cardState(c: Card) -> String {
+    if c.frozen { "Frozen" } else { "{cedis(c.balance)} available" }
+  }
+}
+
+pub screen CardDetail(cardId: Id) {
+  state showNumber = false
+
+  view {
+    Screen(title: "Card") {
+      for i in indices() {
+        Column(gap: 14, padding: 16) {
+          CardFace(card: app.cards[i])
+          Toggle("Freeze card", on: $app.cards[i].frozen)
+          Toggle("Online payments", on: $app.cards[i].online)
+          if app.cards[i].frozen {
+            Banner("Frozen: payments with this card are declined until you unfreeze it. Your balance is safe.", kind: .info)
+          }
+          Button(if showNumber { "Hide details" } else { "Show card details" }) { showNumber = !showNumber }
+          if showNumber {
+            Text("4839 8800 1888 {app.cards[i].last4} · CVV on the back of your welcome letter", style: .caption)
+          }
+        }
+      }
+    }
+  }
+
+  fn indices() -> List<Int> {
+    var out: List<Int> = []
+    for i in 0..<app.cards.count {
+      if app.cards[i].id == cardId {
+        out.append(i)
+      }
+    }
+    out
+  }
+}

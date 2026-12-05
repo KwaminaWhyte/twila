@@ -1,6 +1,17 @@
 # Ridge Bank example
 
-A multi-screen demonstration of Kente UI and native integration. `bank.kn` uses sample accounts, recipients, cards and transaction data. `bank.mocks.json` supplies HTTP responses for development and tests. It is not connected to a bank, mobile-money network or payment provider.
+A multi-screen demonstration of Kente UI and native integration, split into files the way an app grows:
+
+| File | What it holds |
+|---|---|
+| `bank.kn` | The app: theme, shared state, and the UI tests |
+| `model.kn` | Types (accounts, payments, cards) and helpers that format and price them |
+| `sample.kn` | The made-up accounts, recipients, cards and transactions it starts with |
+| `components.kn` | Rows and the card face the screens share |
+| `chart.kn` | The native `SpendingChart` declaration |
+| `screens/` | One file per tab (`home`, `payments`, `cards`, `profile`), the send-money flow (`send`), sign-in and the lists |
+
+Files bring in what they use with `use "../model" { Txn, cedis }` and mark it `pub` where it's declared. Commands take `bank.kn`; it pulls in the rest. The tests live in `bank.kn` because they launch the app. `bank.mocks.json` supplies HTTP responses for development and tests. It is not connected to a bank, mobile-money network or payment provider.
 
 ## Run from the repository root
 

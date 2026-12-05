@@ -1,0 +1,45 @@
+use http
+
+use "../components" { TxnRow }
+use "../model" { Txn, api }
+
+pub screen Activity {
+  state query = ""
+  state kind = "All"
+  state refreshed = "Updated just now"
+
+  view {
+    Screen(title: "Activity", subtitle: refreshed, search: $query) {
+      Picker("Show", selection: $kind, options: ["All", "Transfers", "Cards", "Bills"], style: .segmented, padding: 12)
+      if shown().isEmpty {
+        Text("Nothing here yet. Payments you make show up here.", style: .muted, padding: 24)
+      }
+      List(shown(), refresh: { await reload() }) { t in
+        TxnRow(txn: t)
+      }
+    }
+  }
+
+  fn shown() -> List<Txn> {
+    let q = query.lowercase()
+    app.txns
+      .filter { kind == "All" || (kind == "Transfers" && it.kind == .transfer) || (kind == "Cards" && it.kind == .card) || (kind == "Bills" && (it.kind == .bill || it.kind == .airtime)) }
+      .filter { q.isEmpty || it.party.lowercase().contains(q) || it.title.lowercase().contains(q) || it.reference.lowercase().contains(q) }
+  }
+
+  fn reload() async {
+    let res = await http.get("{api}/transactions") catch e {
+      refreshed = "Offline: showing what we had"
+      return
+    }
+    let fresh = res.json<List<Txn>>() catch {
+      []
+    }
+    for t in fresh {
+      if !app.txns.any { it.reference == t.reference } {
+        app.txns.insert(t, at: 0)
+      }
+    }
+    refreshed = "Updated just now"
+  }
+}

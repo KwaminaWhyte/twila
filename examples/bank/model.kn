@@ -1,0 +1,109 @@
+// What the bank works with: accounts, payments, cards, and the helpers
+// that format and price them.
+
+use money
+
+pub enum Network {
+  mtn
+  telecel
+  airteltigo
+}
+
+pub enum TxnKind {
+  transfer
+  card
+  airtime
+  bill
+}
+
+pub type Account {
+  id: Id = Id.new()
+  name: String
+  number: String
+  balance: Float
+}
+
+pub type Txn {
+  id: Id = Id.new()
+  title: String
+  party: String
+  amount: Float
+  fee: Float = 0.0
+  date: Date
+  kind: TxnKind
+  reference: String
+}
+
+pub type Payee {
+  id: Id = Id.new()
+  name: String
+  phone: String
+  network: Network
+}
+
+pub type Card {
+  id: Id = Id.new()
+  label: String
+  last4: String
+  expiry: String
+  balance: Float
+  frozen: Bool = false
+  online: Bool = true
+}
+
+pub type Rate {
+  currency: String
+  buying: Float
+  selling: Float
+}
+
+// What the review screen sends.
+pub type Payment {
+  to: Payee
+  amount: Float
+  fee: Float
+  note: String
+  from: String
+}
+
+pub type Lookup {
+  name: String
+}
+
+pub type Sent {
+  reference: String
+}
+
+pub enum SendStatus {
+  idle
+  sending
+  failed(message: String)
+  unknown
+}
+
+pub let api = "https://api.example.com"
+
+pub fn day(text: String) -> Date {
+  Date.parse(text) catch { Date.now() }
+}
+
+pub fn cedis(amount: Float) -> String {
+  GHS(amount).format()
+}
+
+pub fn networkName(n: Network) -> String {
+  match n {
+    .mtn => "MTN"
+    .telecel => "Telecel"
+    .airteltigo => "AirtelTigo"
+  }
+}
+
+// 1%, at least GHS 0.50 and at most GHS 10.
+pub fn transferFee(amount: Float) -> Float {
+  (amount * 0.01).clamp(0.5..10.0)
+}
+
+pub fn digits(text: String) -> String {
+  text.replacing(" ", with: "")
+}

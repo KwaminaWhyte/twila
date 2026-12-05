@@ -1,0 +1,34 @@
+use "../model" { cedis }
+use "../sample" { sampleRates }
+
+pub screen Forex {
+  state amount = "100"
+  state currency = "USD"
+
+  derived value = Float.parse(amount) catch { 0.0 }
+  derived rate = sampleRates.find { it.currency == currency }
+
+  view {
+    Screen(title: "Exchange rates", subtitle: "Indicative, updated 9am today") {
+      Column(gap: 12, padding: 16) {
+        TextField("Amount", text: $amount, keyboard: .decimal)
+        Picker("Currency", selection: $currency, options: sampleRates.map(.currency), style: .segmented)
+        Text(converted(), style: .headline)
+      }
+      List(sampleRates) { r in
+        Row(padding: 14) {
+          Text(r.currency, style: .headline, width: 60)
+          Text("Buy {r.buying.format()}", grow: 1)
+          Text("Sell {r.selling.format()}")
+        }
+      }
+    }
+  }
+
+  fn converted() -> String {
+    if let r = rate {
+      return "{currency} {amount} costs {cedis(value * r.selling)}"
+    }
+    ""
+  }
+}

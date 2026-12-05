@@ -1,0 +1,6 @@
+// A native chart: Swift Charts on iOS, a Compose Canvas on Android
+// (native/ios/SpendingChart.swift, native/android/SpendingChart.kt).
+
+pub extern component SpendingChart {
+  fn init(values: List<Float>, labels: List<String>, onPick: fn(Int))
+}

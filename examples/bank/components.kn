@@ -1,0 +1,96 @@
+// Small pieces the screens share.
+
+use "./model" { Card, Payee, Txn, TxnKind, cedis, networkName }
+use "./screens/send" { Amount, Receipt }
+
+pub component QuickAction(icon: String, label: String, action: fn()) {
+  on tap { action() }
+
+  view {
+    Column(gap: 6, align: .center) {
+      Icon(icon, size: 26, color: .primary)
+      Text(label, style: .caption)
+    }
+  }
+}
+
+pub component ServiceRow(icon: String, title: String, detail: String, action: fn() async) {
+  on tap { await action() }
+
+  view {
+    Row(gap: 12, padding: 14, background: .surface, radius: 14) {
+      Icon(icon, size: 22, color: .primary)
+      Column(gap: 2, grow: 1) {
+        Text(title)
+        Text(detail, style: .caption)
+      }
+      Text("›", style: .muted)
+    }
+  }
+}
+
+pub component TxnRow(txn: Txn) {
+  on tap { go Receipt(txn: txn, fresh: false) }
+
+  view {
+    Row(gap: 12, padding: 14) {
+      Icon(kindIcon(txn.kind), size: 22, color: .muted)
+      Column(gap: 2, grow: 1) {
+        Text(txn.title)
+        Text("{txn.party} · {txn.date.format()}", style: .caption)
+      }
+      Text("-{cedis(txn.amount)}")
+    }
+  }
+}
+
+pub fn kindIcon(k: TxnKind) -> String {
+  match k {
+    .transfer => "arrow.up.right"
+    .card => "creditcard"
+    .airtime => "phone"
+    .bill => "doc.text"
+  }
+}
+
+pub component CardFace(card: Card) {
+  view {
+    Column(gap: 18, padding: .gutter, background: .ink, radius: .card) {
+      Row {
+        Text(card.label, color: .onInk)
+        Spacer()
+        Text(if card.frozen { "Frozen" } else { "Active" }, color: .gold)
+      }
+      Text("•••• •••• •••• {card.last4}", style: .headline, color: .onInk)
+      Row(gap: 12) {
+        Text("Expires {card.expiry}", color: .onInkMuted)
+        Spacer()
+        Text(cedis(card.balance), color: .onInk)
+      }
+    }
+  }
+}
+
+pub component PayeeRow(payee: Payee) {
+  on tap { go Amount(payee: payee) }
+
+  view {
+    Row(gap: 12, padding: 14) {
+      Column(gap: 2, grow: 1) {
+        Text(payee.name)
+        Text("{networkName(payee.network)} · {payee.phone}", style: .caption)
+      }
+      Text("›", style: .muted)
+    }
+  }
+}
+
+pub component Line(label: String, value: String) {
+  view {
+    Row {
+      Text(label, style: .muted)
+      Spacer()
+      Text(value)
+    }
+  }
+}
