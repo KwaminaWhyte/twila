@@ -13,6 +13,7 @@
 | 4 Real apps on Android | 16–19 | 22 Mar – 18 Apr | Async, stdlib, offline storage, chat benchmark on Android |
 | 5 iOS | 20–24 | 19 Apr – 23 May | Everything on iPhone |
 | 6 Games + native modules | 25–29 | 24 May – 27 Jun | Game canvas, escape hatch to Swift/Kotlin |
+| C1–C6 Capability track | +24 | before Phase 8 | What a team needs to ship a real app without leaving Kente (below) |
 | 7 Tooling and AI | 30–34 | 28 Jun – 1 Aug | LSP, VS Code, MCP, agent evals |
 | 8 Benchmark and optimize | 35–38 | 2 – 29 Aug | Public scorecard; targets met |
 | 9 Alpha release | 39–42 | 30 Aug – 26 Sep | Docs, templates, showcase apps, launch |
@@ -177,6 +178,100 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 **Demo:** a game with a native menu, native store screen and saved high scores, all in one `.kn` project.
 
+## Capability track: no thin alpha (C1–C6)
+
+**Why:** the compiler, runtime, both phones and the escape hatch work, but an app team coming from React Native (with Expo) or Flutter would hit a wall in the first week: no modal or custom screen transitions, no animation, no gestures past `tap`, an `http` with no headers, no secure storage, no deep links, no accessibility, no localization. The alpha ships only when the everyday needs of a real app are covered *in the language*, not left to `extern`. The full gap analysis, with what RN/Expo and Flutter offer for each item, is in [plans/capabilities.html](plans/capabilities.html).
+
+**Rules for this track**
+- Platform behaviour comes as view and screen arguments (ADR-018) before new syntax. Anything that needs new syntax gets a proposal in 02 §17 and the owner's yes first (AGENTS.md rule 8).
+- Every item ships on iOS, Android, the web preview and the headless driver, with a driver API so tests can reach it, docs in 02 and a use in an example.
+- Phases can overlap with Phase 7 (tooling). Each phase ends with its demo running on both phones.
+
+### C1: Navigation and presentation (4 weeks)
+
+- [x] Stack keeps the screens below mounted; native back on each platform (iOS chevron and edge swipe, Android up arrow and system back)
+- [ ] Presentation per screen: push (default), modal, full-screen modal, sheet with detents (`.medium`, `.large`); modals cover the tab bar, dismiss by swipe down
+- [ ] Transitions: platform default, `.fade`, `.slideUp`, `.none`; per screen, overridable per `go`
+- [ ] Navigation bar: trailing and leading buttons, large title, hidden bar, transparent bar over content
+- [ ] A screen that returns a value: open a picker screen and wait for what the user chose
+- [ ] Leaving guards: confirm before discarding a half-filled form (back, swipe and system back)
+- [ ] Tabs: badges, switch tab from code, tap the current tab to scroll to top, optional stack per tab (tab bar stays under a detail)
+- [ ] Deep links and universal/app links: a URL opens a screen with its arguments; `kente.toml` declares the scheme and domains
+- [ ] Driver: `app.back()`, `app.dismiss()`, `app.open(url:)`, screen stack in `drive tree`
+
+**Demo:** Ridge Bank with a modal "New payment" flow, a payee picker that returns a payee, a deep link `ridge://card/9967` and a "discard this payment?" guard.
+
+### C2: Motion and gestures (3 weeks)
+
+- [ ] Animated state changes: changes made inside an animation block animate every view they move, resize or recolour (spring and ease curves, duration)
+- [ ] Appear and disappear transitions on views shown by `if`/`for` (fade, slide, scale, combined)
+- [ ] Animatable properties: opacity, scale, rotation, offset, colour, size, corner radius
+- [ ] Gestures on any view: long press, double tap, swipe, drag (pan) with position and velocity, pinch, rotate
+- [ ] Context menus on long press (native on both platforms)
+- [ ] Reduce-motion respected by default
+- [ ] Shared element transition between a list row and its detail screen (P1)
+- [ ] Lottie playback through a built-in view (P1)
+- [ ] Budget: animations run on the platform's animation system, 60 fps on the low-end phone, no VM work per frame
+
+**Demo:** a card that flips on tap, a draggable bottom card with velocity snap, swipe-to-archive, all at 60 fps on the low-end phone.
+
+### C3: UI completeness: layout, forms, accessibility, localization (5 weeks)
+
+- [ ] Layout: safe areas, keyboard avoidance, overlays and absolute positioning, z-order, aspect ratio, min/max sizes, wrapping rows
+- [ ] Responsive: size classes, orientation, tablet layouts (two panes)
+- [ ] Styling: custom fonts in `theme`, gradients, blur/material backgrounds, opacity, text truncation and line limits, rich text spans, dynamic type
+- [ ] Views: remote `Image` with caching and placeholder, `Video`, `WebView`, `Map` (native maps), `Badge`, `Toast`/snackbar, skeleton loading, `Stepper`, time picker, sectioned `List` with sticky headers, lazy `Grid`, `Link`
+- [ ] Forms: validation with messages, focus order (next / done on the keyboard), submit on return, input masks (phone, money, card), one-time-code field with SMS autofill, autofill hints (password, email, name)
+- [ ] Accessibility: every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `kente check` warns on unlabelled icons and low contrast
+- [ ] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
+- [ ] Tests: `app.snapshot()` view snapshots; accessibility tree assertions
+
+**Demo:** the bank app in English and French with right-to-left Arabic, with VoiceOver and TalkBack reading every control, a sign-up form with masks, validation, focus order and OTP autofill.
+
+### C4: Data, network and auth (5 weeks)
+
+- [ ] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh)
+- [ ] WebSocket and server-sent events, reconnecting
+- [ ] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations
+- [ ] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
+- [ ] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read
+- [ ] Response caching with stale-while-revalidate
+- [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, biometric unlock (Face ID, fingerprint)
+- [ ] Background work: background fetch and tasks that run after the app leaves the screen
+- [ ] Driver: network mocks for every method and status (exists for JSON), offline simulation, clock control
+
+**Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
+
+### C5: Device, media and platform services (4 weeks)
+
+- [ ] One permissions model: status, ask, open settings; `kente.toml` writes the usage strings and manifest entries
+- [ ] Location (one-off and updates), geofencing (P1)
+- [ ] Photo library and file pickers (images, video, documents); camera video capture
+- [ ] QR and barcode scanning (MoMo and ticket flows)
+- [ ] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links)
+- [ ] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt
+- [ ] Audio and video playback outside games; recording audio
+- [ ] In-app purchases and subscriptions (P1)
+- [ ] Contacts and calendar (P2)
+
+**Demo:** a merchant app that scans a QR to pay, attaches a receipt photo, gets a push when the payment clears and opens its receipt from the push.
+
+### C6: Packages, release and operations (3 weeks)
+
+- [ ] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin
+- [ ] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text)
+- [ ] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules
+- [ ] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar
+- [ ] Analytics and feature-flag hooks
+- [ ] App icon, splash screen and adaptive icon generated from one image in `kente.toml`
+
+**Demo:** ship a fix to an installed release build over the air; a crash in it shows up with its `.kn` line.
+
+**Exit criteria for the track**
+- [ ] Each C-phase demo runs on both phones and passes its driver tests on iOS, Android and headless
+- [ ] Rebuild three real apps end to end in Kente without `extern` for anything a mainstream app needs: Ridge Bank (fintech), a chat app, a delivery tracker (maps, location, push)
+- [ ] Every feature in [plans/capabilities.html](plans/capabilities.html) marked P0 is done
+
 ## Phase 7: Tooling and AI (weeks 30–34)
 
 - [ ] `kente-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format
@@ -207,7 +302,8 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 - [x] Build the website and docs site: landing page, tour, guides, reference pages and error index ([setup](../site/README.md))
 - [ ] Fill the remaining reference content in [site/TODOS.md](../site/TODOS.md), confirm the public domain and licence, and publish the docs for the alpha
-- [ ] Templates: `app`, `tabs`, `game`, `offline-first`
+- [ ] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat`
+- [ ] Capability track C1–C6 done (no thin alpha)
 - [ ] Install script (`curl … | sh`) and Homebrew formula
 - [ ] 3 showcase apps on the Play Store (one offline-first app for the Ghanaian market, one game, one MoMo-style checkout flow)
 - [ ] Launch: blog post with the scorecard, demo video, GitHub release, community channel

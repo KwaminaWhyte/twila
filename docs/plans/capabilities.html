@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kente: capability plan before alpha</title>
+<style>
+  :root { --ink:#16181d; --muted:#5d6470; --line:#e3e1dc; --bg:#f7f6f3; --card:#fff;
+          --have:#1f7a4d; --have-bg:#e3f3ea; --part:#9a6200; --part-bg:#fbf0d9; --miss:#b3261e; --miss-bg:#fbe5e3;
+          --p0:#16181d; --accent:#0e5e8a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:40px 24px 8px; max-width:1180px; margin:auto; }
+  h1 { font-size:30px; margin:0 0 6px; letter-spacing:-.01em; }
+  h2 { font-size:21px; margin:40px 0 10px; }
+  h3 { font-size:16px; margin:22px 0 6px; }
+  p.lead { color:var(--muted); max-width:760px; margin:0; }
+  main { max-width:1180px; margin:auto; padding:0 24px 80px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 0; }
+  nav.toc a { font-size:13px; padding:5px 11px; border:1px solid var(--line); border-radius:99px; background:var(--card); color:var(--ink); text-decoration:none; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin:24px 0; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .stat b { display:block; font-size:26px; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px; align-items:center; }
+  .filters button { font:inherit; font-size:13px; padding:5px 12px; border-radius:99px; border:1px solid var(--line); background:var(--card); cursor:pointer; }
+  .filters button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:14px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#efede8; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); position:sticky; top:0; }
+  tr.area td { background:#f3f1ec; font-weight:600; font-size:13px; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:99px; white-space:nowrap; }
+  .have { color:var(--have); background:var(--have-bg); }
+  .part { color:var(--part); background:var(--part-bg); }
+  .miss { color:var(--miss); background:var(--miss-bg); }
+  .pri { font-weight:700; font-size:12px; }
+  .P0 { color:var(--miss); } .P1 { color:var(--part); } .P2 { color:var(--muted); }
+  .muted { color:var(--muted); }
+  .phases { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  .phase { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .phase h3 { margin:0 0 4px; }
+  .phase .wk { color:var(--muted); font-size:13px; }
+  .decision { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:14px 18px; margin:12px 0; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; margin-top:8px; }
+  .opt { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fcfcfa; }
+  .opt.rec { border-color:var(--have); background:#f4fbf7; }
+  .opt b { display:block; margin-bottom:4px; }
+  pre { margin:6px 0; padding:10px 12px; background:#1d1f24; color:#e8e6e1; border-radius:8px; overflow:auto; font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  svg text { font-family:inherit; }
+  @media (max-width:700px){ th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4) { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Capability plan: no thin alpha</h1>
+  <p class="lead">What a team coming from React Native (with Expo) or Flutter expects in its first month, what Kente has today, and the phases that close the gap before the alpha. Written 5 Dec 2026 from the repo as of commit <code>840745f</code>. The roadmap (<code>docs/07-roadmap.md</code>, "Capability track") is the checklist; this page is the reasoning.</p>
+  <nav class="toc">
+    <a href="#summary">Summary</a><a href="#timeline">Timeline</a><a href="#matrix">Gap matrix</a><a href="#decisions">Decisions for you</a><a href="#principles">Principles</a>
+  </nav>
+</header>
+<main>
+
+<h2 id="summary">Where Kente stands</h2>
+<div class="stats" id="stats"></div>
+<p>The core is strong for its age: a typed language with good errors, a VM and a Rust backend, native UI on both phones with hot reload, a driver for tests, games on wgpu and a native escape hatch. What's thin is the <b>surface a product team touches every day</b>: how screens are presented, motion, gestures, forms, accessibility, localization, networking past the basics, auth, device services and shipping. Today most of those need <code>extern</code> Swift and Kotlin, which defeats the point of the language.</p>
+
+<h2 id="timeline">Timeline</h2>
+<p class="muted">About 24 weeks at the current pace, overlapping with Phase 7 (tooling) where they don't compete. Order is by what blocks real apps first.</p>
+<svg viewBox="0 0 1000 250" width="100%" role="img" aria-label="Capability track timeline">
+  <g font-size="12" fill="#5d6470">
+    <text x="150" y="18">wk 1</text><text x="300" y="18">wk 6</text><text x="450" y="18">wk 11</text><text x="600" y="18">wk 16</text><text x="750" y="18">wk 21</text><text x="900" y="18">wk 24</text>
+  </g>
+  <g stroke="#e3e1dc"><line x1="150" y1="24" x2="150" y2="240"/><line x1="300" y1="24" x2="300" y2="240"/><line x1="450" y1="24" x2="450" y2="240"/><line x1="600" y1="24" x2="600" y2="240"/><line x1="750" y1="24" x2="750" y2="240"/><line x1="900" y1="24" x2="900" y2="240"/></g>
+  <g font-size="13">
+    <text x="0" y="48">C1 Navigation</text><rect x="150" y="34" width="120" height="20" rx="5" fill="#0e5e8a"/>
+    <text x="0" y="80">C2 Motion, gestures</text><rect x="270" y="66" width="90" height="20" rx="5" fill="#2f7fae"/>
+    <text x="0" y="112">C3 UI completeness</text><rect x="330" y="98" width="150" height="20" rx="5" fill="#1f7a4d"/>
+    <text x="0" y="144">C4 Data, network, auth</text><rect x="480" y="130" width="150" height="20" rx="5" fill="#9a6200"/>
+    <text x="0" y="176">C5 Device, media</text><rect x="630" y="162" width="120" height="20" rx="5" fill="#b3261e"/>
+    <text x="0" y="208">C6 Packages, release</text><rect x="750" y="194" width="90" height="20" rx="5" fill="#5d6470"/>
+    <text x="0" y="240" fill="#5d6470">Phase 7 tooling</text><rect x="420" y="226" width="300" height="14" rx="5" fill="#d9d6cf"/>
+  </g>
+</svg>
+<div class="phases" id="phases"></div>
+
+<h2 id="matrix">Gap matrix</h2>
+<p class="muted">P0 is required for the alpha. P1 is expected soon after; P2 is later. "Kente today" is from the source, not the docs.</p>
+<div class="filters" id="filters"></div>
+<table>
+  <thead><tr><th>Capability</th><th>Kente today</th><th>React Native + Expo</th><th>Flutter</th><th>Phase</th><th>Priority</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<h2 id="decisions">Decisions for you</h2>
+<p class="muted">AGENTS.md rule 8: no new syntax without your yes. These are the ones the track needs first. Each has a recommendation; nothing here is implemented yet.</p>
+<div id="decs"></div>
+
+<h2 id="principles">Principles for the track</h2>
+<ul>
+  <li><b>Arguments before syntax.</b> Platform behaviour comes as view and screen arguments (ADR-018), so most of this needs no new keywords and agents learn one pattern.</li>
+  <li><b>Native, not imitated.</b> Modals are the system's sheets, context menus the system's menus, animations the platform's animation system. Hand-drawn chrome only where the platform has none.</li>
+  <li><b>Every feature reaches the driver.</b> If a person can do it, a test can: <code>app.back()</code>, <code>app.dismiss()</code>, <code>app.drag()</code>, <code>app.open(url:)</code>.</li>
+  <li><b>Every feature on four hosts.</b> iOS, Android, the web preview and headless, in the same change.</li>
+  <li><b>Budgets hold.</b> Animations and gestures cost no VM work per frame; the low-end Android budgets in doc 06 still gate every phase.</li>
+</ul>
+
+<script>
+const S = { have:["have","Has it"], part:["part","Partly"], miss:["miss","Missing"] };
+const rows = [
+ ["Navigation and presentation", [
+  ["Push a screen over the one showing, kept mounted underneath","have","Native back chevron, edge swipe, Android up arrow (840745f)","Stack navigator","Navigator / go_router","C1","P0"],
+  ["Modal, full-screen modal, sheet with detents","part","Sheet view only; screens can't be presented modally","presentation: 'modal' | 'formSheet', detents","showModalBottomSheet, fullscreenDialog","C1","P0"],
+  ["Transition styles per screen (fade, slide up, none)","miss","Slide only","animation: 'fade' | 'slide_from_bottom' | 'none'","PageRouteBuilder transitions","C1","P0"],
+  ["Nav bar buttons, large title, hidden or transparent bar","part","Title, subtitle, search only","headerRight, headerLargeTitle, headerShown, headerTransparent","AppBar actions, SliverAppBar","C1","P0"],
+  ["Screen that returns a result","miss","No","navigation params / callbacks","await Navigator.push()","C1","P0"],
+  ["Guard before leaving (unsaved changes)","miss","No","beforeRemove / usePreventRemove","PopScope","C1","P0"],
+  ["Tab badges, switch tab in code, tap tab to scroll top, stack per tab","part","Tabs with icons and titles","tabBarBadge, jumpTo, nested stacks","NavigationBar + nested Navigators","C1","P0"],
+  ["Deep links and universal / app links","miss","No","Linking config, expo-linking","go_router deep links","C1","P0"],
+ ]],
+ ["Motion and gestures", [
+  ["Animated state changes (spring, ease)","miss","No animation API","Reanimated, LayoutAnimation","AnimatedContainer, implicit animations","C2","P0"],
+  ["Appear / disappear transitions","miss","No","Reanimated entering/exiting","AnimatedSwitcher","C2","P0"],
+  ["Long press, double tap, swipe, drag, pinch","part","tap, list swipe actions, pull to refresh","react-native-gesture-handler","GestureDetector","C2","P0"],
+  ["Context menu","miss","Menu view (tap) only","react-native-context-menu-view, zeego","CupertinoContextMenu","C2","P1"],
+  ["Shared element transitions","miss","No","Reanimated shared transitions","Hero","C2","P1"],
+  ["Lottie","miss","No","lottie-react-native","lottie","C2","P1"],
+ ]],
+ ["Layout, styling and views", [
+  ["Safe areas, keyboard avoidance","part","Handled inside Screen and Tabs; not exposed","react-native-safe-area-context, KeyboardAvoidingView","SafeArea, resizeToAvoidBottomInset","C3","P0"],
+  ["Overlay, absolute position, z-order, aspect ratio, min/max","part","Stack view; no absolute or aspect ratio","Flexbox + position absolute","Stack, Positioned, AspectRatio","C3","P0"],
+  ["Responsive: orientation, tablet, size classes","miss","No","useWindowDimensions","LayoutBuilder, MediaQuery","C3","P1"],
+  ["Custom fonts, gradients, blur, opacity, line limits, rich text","part","Theme colours, radius, shadow, text styles","expo-font, expo-linear-gradient, expo-blur","Full painting API","C3","P0"],
+  ["Dark mode","have","Theme light/dark","useColorScheme","ThemeMode","","" ],
+  ["Remote images with cache and placeholder","part","Image loads URLs; no cache control or placeholder","expo-image","cached_network_image","C3","P0"],
+  ["Video, WebView, Map","miss","No (extern only)","expo-video, react-native-webview, react-native-maps","video_player, webview_flutter, google_maps_flutter","C3","P0"],
+  ["Toast, badge, skeleton, stepper, time picker, sectioned list","miss","Banner, Spinner, Progress, DatePicker","Community libraries","Material widgets","C3","P1"],
+ ]],
+ ["Forms, accessibility, localization", [
+  ["Validation, focus order, return key, masks, OTP autofill","miss","TextField with keyboard and secure","react-hook-form, textContentType","Form, FocusNode, autofillHints","C3","P0"],
+  ["Accessibility labels, roles, screen-reader tests","miss","Nothing set","accessibilityLabel, role","Semantics","C3","P0"],
+  ["Localization, plurals, right-to-left","miss","Open question in 02 §17","i18next, expo-localization","intl, ARB files","C3","P0"],
+  ["Locale formatting of numbers, dates, money","part","Money with currencies","Intl","intl","C3","P0"],
+ ]],
+ ["Data, network and auth", [
+  ["HTTP headers, query, timeouts, cancel, retries, interceptors","miss","get/post/put/delete with a JSON body only","fetch, axios","http, dio","C4","P0"],
+  ["File upload (multipart) and download progress","miss","No","fetch FormData, expo-file-system","dio","C4","P0"],
+  ["WebSocket, server-sent events","miss","No","WebSocket","web_socket_channel","C4","P0"],
+  ["Local database with queries and migrations","part","stored state (key-value), files","expo-sqlite, WatermelonDB","sqflite, drift","C4","P0"],
+  ["Secure storage for tokens","miss","No","expo-secure-store","flutter_secure_storage","C4","P0"],
+  ["Offline write queue, connectivity state","part","Offline-first example; no built-in queue","NetInfo, TanStack Query","connectivity_plus","C4","P0"],
+  ["OAuth / OIDC, Apple and Google sign-in","miss","No","expo-auth-session, expo-apple-authentication","flutter_appauth, google_sign_in","C4","P0"],
+  ["Biometric unlock","miss","No","expo-local-authentication","local_auth","C4","P0"],
+  ["Background fetch and tasks","part","background work on threads; not after the app leaves","expo-background-task","workmanager","C4","P1"],
+ ]],
+ ["Device and platform services", [
+  ["Permissions model","part","Per API (notifications.ask)","expo permissions per module","permission_handler","C5","P0"],
+  ["Location","miss","No","expo-location","geolocator","C5","P0"],
+  ["Photo, video and document pickers","part","camera.takePhoto only","expo-image-picker, expo-document-picker","image_picker, file_picker","C5","P0"],
+  ["QR and barcode scanning","miss","No","expo-camera barcode","mobile_scanner","C5","P0"],
+  ["Push notifications (APNs, FCM)","miss","Local notifications only","expo-notifications","firebase_messaging","C5","P0"],
+  ["Clipboard, open URL, call, SMS, store review","part","share sheet only","expo-clipboard, Linking","url_launcher","C5","P0"],
+  ["Haptics, share, local notifications","have","Built in","expo-haptics, Share","Community","","" ],
+  ["Audio and video outside games","part","sound in games","expo-audio, expo-video","just_audio","C5","P1"],
+  ["In-app purchases","miss","No","react-native-iap, RevenueCat","in_app_purchase","C5","P1"],
+  ["Contacts, calendar","miss","No","expo-contacts, expo-calendar","contacts_service","C5","P2"],
+ ]],
+ ["Packages, release and operations", [
+  ["Package manager and registry","miss","use ./file only","npm","pub.dev","C6","P0"],
+  ["Native modules in Swift and Kotlin","have","extern module / extern component","Expo Modules API","Platform channels","","" ],
+  ["Environments and build-time secrets","miss","kente.toml app identity only","app.config, EAS env","--dart-define, flavors","C6","P0"],
+  ["Over-the-air updates","miss","No (bytecode makes it natural)","EAS Update","Shorebird","C6","P1"],
+  ["Crash reports and logs from release builds","part","Crash screen, report log in dev","Sentry, expo-insights","Crashlytics","C6","P0"],
+  ["App icon and splash from one image","part","Icon from kente.toml","expo icon, splash","flutter_launcher_icons","C6","P0"],
+  ["Hot reload keeping state","have","Both phones and web","Fast Refresh","Hot reload","","" ],
+  ["UI test driver","have","kente drive, tests on device","Detox, Maestro","integration_test","","" ],
+ ]],
+];
+const all = rows.flatMap(([a, r]) => r);
+const count = s => all.filter(r => r[1] === s).length;
+const p0 = all.filter(r => r[6] === "P0" && r[1] !== "have").length;
+document.getElementById("stats").innerHTML = [
+  [count("have"), "capabilities in place"], [count("part"), "partly there"], [count("miss"), "missing"], [p0, "P0 gaps before alpha"],
+].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+
+let filter = "all";
+function draw() {
+  const tb = document.getElementById("rows");
+  tb.innerHTML = "";
+  for (const [area, list] of rows) {
+    const shown = list.filter(r => filter === "all" || r[1] === filter || r[6] === filter || r[5] === filter);
+    if (!shown.length) continue;
+    tb.insertAdjacentHTML("beforeend", `<tr class="area"><td colspan="6">${area}</td></tr>`);
+    for (const [cap, st, today, rn, fl, ph, pr] of shown) {
+      tb.insertAdjacentHTML("beforeend", `<tr><td>${cap}</td><td><span class="tag ${S[st][0]}">${S[st][1]}</span><br><span class="muted">${today}</span></td><td>${rn}</td><td>${fl}</td><td>${ph}</td><td class="pri ${pr}">${pr}</td></tr>`);
+    }
+  }
+}
+const fs = [["all","All"],["miss","Missing"],["part","Partly"],["have","Has it"],["P0","P0"],["C1","C1"],["C2","C2"],["C3","C3"],["C4","C4"],["C5","C5"],["C6","C6"]];
+document.getElementById("filters").innerHTML = fs.map(([k, l]) => `<button data-k="${k}" class="${k === "all" ? "on" : ""}">${l}</button>`).join("");
+document.getElementById("filters").onclick = e => {
+  const k = e.target.dataset.k; if (!k) return;
+  filter = k;
+  document.querySelectorAll("#filters button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  draw();
+};
+draw();
+
+const phases = [
+  ["C1 Navigation and presentation","4 weeks","Modals, sheets, transitions, nav bar buttons, results, guards, tab badges and stacks, deep links."],
+  ["C2 Motion and gestures","3 weeks","Animated state changes, view transitions, drag, pinch, long press, context menus."],
+  ["C3 UI completeness","5 weeks","Layout, fonts, media views, forms, accessibility, localization, snapshots."],
+  ["C4 Data, network and auth","5 weeks","Full HTTP, WebSocket, SQLite entities, secure storage, offline queue, OAuth, biometrics."],
+  ["C5 Device and media","4 weeks","Permissions, location, pickers, QR, push, clipboard and links, audio and video."],
+  ["C6 Packages and release","3 weeks","Package manager, environments, OTA updates, crash reports, icons and splash."],
+];
+document.getElementById("phases").innerHTML = phases.map(([t, w, d]) => `<div class="phase"><h3>${t}</h3><div class="wk">${w}</div><p>${d}</p></div>`).join("");
+
+const decs = [
+  ["1. Where a screen's presentation and transition are chosen", "React Native sets them per screen in the navigator, with an override when navigating. Kente has no navigator config, so the screen itself is the natural home.", [
+    ["Screen arguments, override on go", "Recommended. No new keywords (ADR-018). The screen says how it usually appears; a call can differ.", 'Screen(title: "New payment",\n       presentation: .modal,\n       transition: .slideUp) { ... }\n\ngo NewPayment(to: p)            // as the screen says\ngo NewPayment(to: p) as .sheet  // this time, a sheet', true],
+    ["Only at the call site", "Each go says how; screens stay neutral. More repetition, and agents must remember it at every call.", 'go NewPayment(to: p) as .modal', false],
+    ["Only on the screen", "Simplest. No per-call override; a screen shown two ways needs two screens.", 'Screen(title: "New payment", presentation: .modal)', false],
+  ]],
+  ["2. A screen that returns a value", "Picking a payee, a date, a photo: open a screen, wait for what was chosen.", [
+    ["await go, back with a value", "Recommended. Reads top to bottom; the type of the result comes from the screen.", 'let payee = await go PickPayee()   // Payee?\n\n// in PickPayee\nback with p', true],
+    ["A callback argument", "Works today with function values, but splits the flow.", 'go PickPayee(onPick: { p in payee = p })', false],
+  ]],
+  ["3. How animation is written", "SwiftUI animates what changes inside withAnimation; Flutter uses implicit animated widgets.", [
+    ["An animate block", "Recommended. Every view a change moves animates; one place says how.", 'animate(.spring) { expanded = !expanded }\n\nif expanded {\n  Details().transition(.slide)\n}', true],
+    ["Animation arguments on views", "Each view says how it animates when its values change. More control, more to write.", 'Column(height: h, animation: .spring)', false],
+  ]],
+  ["4. Gestures on any view", "Today components take on tap. Drag and pinch need values (position, velocity, scale).", [
+    ["More on handlers", "Recommended. Same shape as on tap, works on components and views.", 'on longPress { menu = true }\non drag(d) { offset = d.translation }\non dragEnd(d) { snap(d.velocity) }', true],
+    ["Gesture arguments", "Fits ADR-018 for built-in views, but closures with values in arguments read worse.", 'Image(src, onDrag: { d in ... })', false],
+  ]],
+];
+document.getElementById("decs").innerHTML = decs.map(([t, why, opts]) => `<div class="decision"><h3>${t}</h3><p class="muted">${why}</p><div class="opts">${opts.map(([n, d, code, rec]) => `<div class="opt ${rec ? "rec" : ""}"><b>${n}</b><span class="muted">${d}</span><pre>${code}</pre></div>`).join("")}</div></div>`).join("");
+</script>
+</main>
+</body>
+</html>
