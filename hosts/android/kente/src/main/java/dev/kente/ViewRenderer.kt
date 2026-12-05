@@ -511,7 +511,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                             n.updating = false
                         }
                     }
-                    "keyboard", "secure" -> inputType(n, e)
+                    // Changing the input type re-sets the field's text, which
+                    // fires its watcher: with the text not set yet, that
+                    // would send "" over the app's value.
+                    "keyboard", "secure" -> {
+                        n.updating = true
+                        inputType(n, e)
+                        n.updating = false
+                    }
                 }
             }
             "Checkbox", "Toggle" -> {
