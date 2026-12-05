@@ -162,18 +162,18 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ## Phase 6: Games and native modules (weeks 25–29)
 
-**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The required game performance run and SwiftUI/Compose integration demo are still unrecorded, so this phase and its unchecked acceptance work remain open. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
+**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: `examples/bank` embeds `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones. The game performance run (Dodge on the low-end phone) is still unrecorded, so the game items stay open until it is. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
 
 - [ ] `kente-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
 - [ ] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits`
 - [ ] Audio on Android and iOS (implemented through platform players per ADR-019; verify in the native game demo)
 - [ ] `Canvas(...)` embedding a game inside native UI; navigation between game and screens
-- [ ] `extern module` / `extern component` with generated Swift and Kotlin bindings
+- [x] `extern module` / `extern component` with generated Swift and Kotlin bindings
 - [ ] First native modules: haptics, camera, share sheet, notifications
 
 **Exit criteria**
-- Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone
-- A SwiftUI-only view and a Compose-only view embedded via `extern component`
+- [ ] Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone
+- [x] A SwiftUI-only view and a Compose-only view embedded via `extern component`
 
 **Demo:** a game with a native menu, native store screen and saved high scores, all in one `.kn` project.
 
