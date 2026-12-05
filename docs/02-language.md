@@ -296,7 +296,7 @@ component TodoRow(bind todo: Todo) {
 List($todos) { $todo in TodoRow($todo) }   // rows get bindings; items with an `id` are keyed automatically
 ```
 
-`Tabs` holds one `Tab` per item in the bar: `Tab("Home", icon: "house") { HomeTab() }`. The icon is an SF Symbol name, as for `Icon`; Android and the web preview draw the matching Material glyph (`tools/icons/gen.py` keeps the table; an unknown name draws nothing). On iOS `Tabs` is the system tab bar controller (Liquid Glass on iOS 26, floating above the home indicator); on Android it is a Material 3 navigation bar. A tab without `Tab` takes its label from its first `Screen`'s title.
+`Tabs` holds one `Tab` per item in the bar: `Tab("Home", icon: "house") { HomeTab() }`. The icon is an SF Symbol name, as for `Icon`; Android and the web preview draw the matching Material glyph (`tools/icons/gen.py` keeps the table; an unknown name draws nothing). On iOS `Tabs` is the system tab bar controller: the Liquid Glass bar floats above the home indicator and tab content scrolls on under it, to the screen's edge. On Android it is a Material 3 navigation bar beside the content. A tab without `Tab` takes its label from its first `Screen`'s title.
 
 A binding names a place: a state, then fields and indexes. `$app.alerts` binds app state from any screen; `$app.cards[i].frozen` binds one field of one list item.
 

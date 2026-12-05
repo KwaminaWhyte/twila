@@ -54,6 +54,9 @@ thread_local! {
     static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
     static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     static DRIVE: RefCell<String> = const { RefCell::new(String::new()) };
+    /// Room the tab bar takes under a tab's content (`kente_tab_bar`), for
+    /// every app started from now on.
+    static TAB_ROOM: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
 }
 
 static MEASURE: OnceLock<MeasureFn> = OnceLock::new();
@@ -229,6 +232,9 @@ fn fetch(req: &HttpRequest, timeout: Duration) -> HttpReply {
 }
 
 fn prepare(app: &mut App) {
+    if let Some(room) = TAB_ROOM.get() {
+        app.layout.set_tab_bar(room);
+    }
     if FETCH.get().is_some() {
         app.rt.set_net(Box::new(kente_std::http::Worker::new(
             Arc::new(fetch),
@@ -506,6 +512,15 @@ pub extern "C" fn kente_tick(seconds: f64) -> KenteBytes {
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_resize(width: f32, height: f32) -> KenteBytes {
     frame(|app| app.layout.resize(width, height))
+}
+
+/// Room the system tab bar takes under a tab's content: none, or less than
+/// none, for a bar floating over it (iOS 26) and reaching to the screen's
+/// edge. Kept for apps started later.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_tab_bar(room: f32) -> KenteBytes {
+    TAB_ROOM.set(Some(room));
+    frame(|app| app.layout.set_tab_bar(room))
 }
 
 /// Seconds until a tick is needed: -1 when nothing waits, 0 for every frame.

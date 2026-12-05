@@ -7,6 +7,7 @@ import UIKit
 open class KenteViewController: UIViewController {
     /// Where the app's views go: the safe area, above the keyboard.
     let root = KenteBox()
+    private var tabRoom: Float?
     private(set) var renderer: UIKitRenderer!
     private(set) var started = false
     private var dark = false
@@ -73,6 +74,13 @@ open class KenteViewController: UIViewController {
         let safe = view.bounds.inset(by: view.safeAreaInsets)
         let bottom = max(view.safeAreaInsets.bottom, keyboard)
         root.frame = CGRect(x: safe.minX, y: safe.minY, width: safe.width, height: view.bounds.height - safe.minY - bottom)
+        // The system tab bar floats over tab content (Liquid Glass): the
+        // content runs down past the app's area to the screen's edge.
+        let room = -Float(view.bounds.height - root.frame.maxY)
+        if room != tabRoom {
+            tabRoom = room
+            call(KenteNative.tabBar(room: room))
+        }
         if root.bounds.size != size {
             size = root.bounds.size
             sized()

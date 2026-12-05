@@ -127,6 +127,8 @@ pub struct Layout {
     /// Nodes outside their parent's flow, with the parent: `Sheet`s (laid
     /// out on their own at the screen's width) and a `Menu`'s items.
     detached: Vec<(NodeId, NodeId)>,
+    /// Room kept under a tab's content for the tab bar (`set_tab_bar`).
+    tab_bar: f32,
 }
 
 impl Default for Layout {
@@ -155,6 +157,7 @@ impl Layout {
             cache: HashMap::new(),
             measured: 0,
             detached: Vec::new(),
+            tab_bar: TAB_BAR,
         }
     }
 
@@ -172,6 +175,28 @@ impl Layout {
         }
     }
 
+    /// Room the host's tab bar takes under each tab's content: `TAB_BAR`
+    /// for a bar beside the content (Android, the web preview). A bar that
+    /// floats over the content (iOS 26 Liquid Glass) takes none, or less
+    /// than none to reach past the bottom of the screen the app is laid out
+    /// in, down to the screen's edge; the host then insets scroll views so
+    /// their content scrolls on past the bar.
+    pub fn set_tab_bar(&mut self, room: f32) {
+        if self.tab_bar == room {
+            return;
+        }
+        self.tab_bar = room;
+        let ids: Vec<NodeId> = self
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.tab || n.kind == "Tabs")
+            .map(|(id, _)| *id)
+            .collect();
+        for id in ids {
+            self.restyle(id);
+        }
+    }
+
     /// Follow the host's tree. Ops the host would reject are skipped.
     pub fn apply(&mut self, ops: &[Op]) {
         for op in ops {
@@ -183,7 +208,11 @@ impl Layout {
         match op {
             Op::Create { id, kind } => {
                 let props = BTreeMap::new();
-                let Ok(t) = self.taffy.new_leaf(style(kind, &props)) else {
+                let mut st = style(kind, &props);
+                if kind == "Tabs" {
+                    st.padding.bottom = length(self.tab_bar.max(0.0));
+                }
+                let Ok(t) = self.taffy.new_leaf(st) else {
                     return;
                 };
                 if let Some(c) = content(kind, &props) {
@@ -319,8 +348,11 @@ impl Layout {
     fn restyle(&mut self, id: NodeId) {
         let Some(n) = self.nodes.get(&id) else { return };
         let mut st = style(&n.kind, &n.props);
+        if n.kind == "Tabs" {
+            st.padding.bottom = length(self.tab_bar.max(0.0));
+        }
         if n.tab {
-            st = tab_style(st);
+            st = tab_style(st, self.tab_bar);
         }
         if n.sideways {
             st.flex_shrink = 0.0;
@@ -686,13 +718,13 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
 pub const TAB_BAR: f32 = 56.0;
 
 /// A tab of `Tabs`: on top of the others, filling the area.
-fn tab_style(mut s: Style) -> Style {
+fn tab_style(mut s: Style, bar: f32) -> Style {
     s.position = taffy::Position::Absolute;
     s.inset = taffy::Rect {
         left: length(0.0),
         right: length(0.0),
         top: length(0.0),
-        bottom: length(TAB_BAR),
+        bottom: length(bar),
     };
     s
 }
@@ -740,11 +772,9 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
                 vec![taffy::style_helpers::fr(1.0)],
             )];
         }
-        // Each tab fills the area above the native tab bar.
-        "Tabs" => {
-            s.flex_grow = 1.0;
-            s.padding.bottom = length(TAB_BAR);
-        }
+        // Each tab fills the area above the native tab bar (padding set
+        // in `restyle`, from `set_tab_bar`).
+        "Tabs" => s.flex_grow = 1.0,
         // The native dialog draws it; it takes no room.
         "Alert" => s.display = Display::None,
         // Sized like a button; its items show in a native popup.

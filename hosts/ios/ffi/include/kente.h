@@ -57,6 +57,7 @@ KenteBytes kente_bind_row(uint32_t list, int32_t index, int32_t recycled);
 KenteBytes kente_back(void);
 KenteBytes kente_tick(double seconds);
 KenteBytes kente_resize(float width, float height);
+KenteBytes kente_tab_bar(float room);
 double kente_wake_in(void);
 bool kente_busy(void);
 

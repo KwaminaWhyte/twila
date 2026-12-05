@@ -65,6 +65,9 @@ enum KenteNative {
     static func back() -> Ops? { ops(kente_back()) }
     static func tick(_ seconds: Double) -> Ops? { ops(kente_tick(seconds)) }
     static func resize(width: Float, height: Float) -> Ops? { ops(kente_resize(width, height)) }
+    /// Room the tab bar takes under a tab's content; less than none reaches
+    /// past the laid out screen.
+    static func tabBar(room: Float) -> Ops? { ops(kente_tab_bar(room)) }
     /// Seconds until a tick is needed: -1 when nothing waits, 0 for every frame.
     static func wakeIn() -> Double { kente_wake_in() }
     static func busy() -> Bool { kente_busy() }

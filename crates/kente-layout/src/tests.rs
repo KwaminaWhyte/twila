@@ -419,6 +419,17 @@ fn a_long_screen_in_a_tab_stays_above_the_bar() {
         assert_eq!((t.y, t.height), (0.0, 600.0 - TAB_BAR), "node {id}: {t:?}");
     }
 
+    // Under a bar that floats over it (iOS 26), the tab reaches the bottom,
+    // or past it to the screen's edge.
+    for (room, h) in [(0.0, 600.0), (-34.0, 634.0)] {
+        l.set_tab_bar(room);
+        l.compute(&mut Approx);
+        for id in [2, 3, 4] {
+            let t = l.frame(id).unwrap();
+            assert_eq!((t.y, t.height), (0.0, h), "room {room}, node {id}: {t:?}");
+        }
+    }
+
     // A pushed screen inside a component (`depth`) fills the app too.
     let mut l = Layout::new(300.0, 600.0);
     l.apply(&[

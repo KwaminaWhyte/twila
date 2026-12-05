@@ -39,14 +39,12 @@ final class UIKitRenderer {
         var scroll: UIScrollView?
         /// `Tabs`: the system tab bar controller (Liquid Glass on iOS 26), a
         /// page per tab, what the bar shows (to set it only on a change), its
-        /// delegate, the frame layout gave it, and how far the bar reaches
-        /// above the room layout kept for it.
+        /// delegate, and the frame layout gave it.
         var tabs: UITabBarController?
         var tabPages: [Int: UIViewController] = [:]
         var barItems: [String] = []
         var barHandler: TabBarHandler?
         var laidOut: CGRect = .zero
-        var barOverlap: CGFloat = 0
         var selected = 0
         var shown: UIViewController?
         weak var controller: UIViewController?
@@ -887,25 +885,11 @@ final class UIKitRenderer {
             f.size.height = max(f.height, bottom - f.minY)
         }
         if tc.view.frame != f { tc.view.frame = f }
-        tc.view.layoutIfNeeded()
-        // Content ends where layout kept room for a bar (TAB_BAR); a bar
-        // reaching higher floats over it, and scroll views go on past it.
-        let overlap = max(0, n.laidOut.height - 56 - tc.tabBar.frame.minY)
-        if overlap != n.barOverlap {
-            n.barOverlap = overlap
-            for c in n.children { inset(c, by: overlap) }
-        }
+        // Tab content runs under the floating bar (`kente_tab_bar`); the
+        // bar is in each page's safe area, so scroll views inset their
+        // content past it as in any app.
     }
 
-    /// Room at the bottom of every scroll view in `id`, for a bar over it.
-    private func inset(_ id: Int, by bottom: CGFloat) {
-        guard let n = nodes[id] else { return }
-        if let s = n.scroll ?? (n.view as? UIScrollView) {
-            s.contentInset.bottom = bottom
-            s.verticalScrollIndicatorInsets.bottom = bottom
-        }
-        for c in n.children { inset(c, by: bottom) }
-    }
 
     /// A sheet over the screen while `isPresented`; closing it says so.
     private func showSheet(_ n: Node, _ show: Bool) {
@@ -974,8 +958,6 @@ final class UIKitRenderer {
             tabBar(p)
         } else if c.kind == "Screen" || c.kind == "Tab", let t = tabsAbove(child) {
             tabBar(t)
-        } else if c.scroll != nil || c.view is UIScrollView, let t = tabsAbove(child) {
-            inset(child, by: t.barOverlap)
         }
         backButtons()
     }
@@ -1063,6 +1045,10 @@ final class ScreenView: UIView {
     /// `search:`; the layout leaves room for it under the title.
     var search: UISearchBar?
     var searchDelegate: SearchDelegate?
+    /// Behind the toolbar once content scrolls under it, as iOS 26's scroll
+    /// edge effect: the screen's color, fading out at its bottom edge.
+    private let shade = CAGradientLayer()
+    private var scrolled: NSKeyValueObservation?
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -1071,14 +1057,43 @@ final class ScreenView: UIView {
         back.frame = CGRect(x: 4, y: 10, width: 40, height: 32)
         title.frame = CGRect(x: inset, y: 10, width: bounds.width - inset - 16, height: 30)
         sub.frame = CGRect(x: inset, y: 42, width: bounds.width - inset - 16, height: 22)
-        for v in subviews where v is UIScrollView { v.frame = bounds }
+        let scroll = subviews.first { $0 is UIScrollView } as? UIScrollView
+        scroll?.frame = bounds
+        var bottom = sub.isHidden ? title.frame.maxY : sub.frame.maxY
+        if let s = search {
+            s.frame = CGRect(x: 8, y: sub.isHidden ? 50 : 66, width: bounds.width - 16, height: 48)
+            bottom = s.frame.maxY
+        }
+        // Over the content, under the toolbar.
+        if shade.superlayer == nil { layer.addSublayer(shade) }
+        if let s = scroll { layer.insertSublayer(shade, above: s.layer) }
+        let fade: CGFloat = 16
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shade.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bottom + 6 + fade)
+        let c = (backgroundColor ?? .systemBackground).resolvedColor(with: traitCollection)
+        shade.colors = [c.cgColor, c.cgColor, c.withAlphaComponent(0).cgColor]
+        shade.locations = [0, NSNumber(value: Double((shade.frame.height - fade) / shade.frame.height)), 1]
+        CATransaction.commit()
+        if scrolled == nil, let s = scroll {
+            scrolled = s.observe(\.contentOffset, options: [.initial, .new]) { [weak self] s, _ in
+                self?.shadeFor(s)
+            }
+        }
+        if let s = scroll { shadeFor(s) }
         bringSubviewToFront(title)
         bringSubviewToFront(sub)
         bringSubviewToFront(back)
-        if let s = search {
-            s.frame = CGRect(x: 8, y: sub.isHidden ? 50 : 66, width: bounds.width - 16, height: 48)
-            bringSubviewToFront(s)
-        }
+        if let s = search { bringSubviewToFront(s) }
+    }
+
+    /// The shade shows as content reaches the toolbar.
+    private func shadeFor(_ s: UIScrollView) {
+        let y = s.contentOffset.y + s.adjustedContentInset.top
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shade.opacity = Float(min(1, max(0, y / 12)))
+        CATransaction.commit()
     }
 }
 
