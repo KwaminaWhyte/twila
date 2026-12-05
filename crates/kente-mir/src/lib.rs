@@ -353,6 +353,10 @@ pub struct ConstDef {
 pub struct TestDef {
     pub name: String,
     pub func: FnId,
+    /// The file it's written in, as the program names it
+    /// (`examples/bank/screens/send.kn`), so `kente test` can say where
+    /// each test lives and run one file's tests.
+    pub file: String,
 }
 
 // ------------------------------------------------------------------ code

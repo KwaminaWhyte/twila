@@ -14,6 +14,8 @@ use crate::{MemoryStorage, Mock};
 
 pub struct TestResult {
     pub name: String,
+    /// The file the test is written in.
+    pub file: String,
     /// Why it failed.
     pub failure: Option<String>,
     pub ms: u128,
@@ -125,6 +127,7 @@ fn run(
         };
         out.push(TestResult {
             name: t.name.clone(),
+            file: t.file.clone(),
             failure,
             ms: start.elapsed().as_millis(),
         });

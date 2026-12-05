@@ -11,7 +11,8 @@ use kente_runtime::Mock;
 use kente_runtime::testing::{Device, TestResult, run_tests, run_tests_on};
 use kente_vm::bytecode::Module;
 
-use crate::build::{build, mocks};
+use crate::build::{build_all, mocks};
+use crate::check::normalize;
 use crate::run::Target;
 use crate::session::request;
 
@@ -53,29 +54,46 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     if roots.is_empty() {
         roots.push(".");
     }
-    let mut files = Vec::new();
-    for root in &roots {
-        let path = Path::new(root);
-        if !path.exists() {
-            eprintln!("error: `{root}` doesn't exist");
+    let files = match crate::check::gather(&roots) {
+        Ok(f) => f,
+        Err(e) => {
+            eprintln!("error: {e}");
             return ExitCode::FAILURE;
         }
-        crate::check::collect(path, &mut files);
-    }
-    files.sort();
+    };
+    let named: std::collections::HashSet<PathBuf> =
+        files.named.iter().map(|f| normalize(f)).collect();
 
     let (mut passed, mut failed) = (0, 0);
-    for file in &files {
-        let b = match build(file, color) {
+    // Each app with the files it imports: a screen's tests run in its app.
+    for program in crate::check::programs(&files.all) {
+        let file = &program[0];
+        let mut b = match build_all(&program, color) {
             Ok(b) => b,
             Err(e) => {
                 eprint!("{e}");
                 return ExitCode::FAILURE;
             }
         };
+        // Only the tests in the files asked for; all of them for an app
+        // asked for by its entry file.
+        if !program.iter().any(|f| named.contains(&normalize(f))) {
+            b.module
+                .program
+                .tests
+                .retain(|t| named.contains(&normalize(Path::new(&t.file))));
+        }
         if b.module.program.tests.is_empty() {
             continue;
         }
+        // Tests grouped by file: the entry's first, then by path (a stable
+        // sort keeps each file's own order).
+        let entry = normalize(file);
+        b.module
+            .program
+            .tests
+            .sort_by_key(|t| (normalize(Path::new(&t.file)) != entry, t.file.clone()));
+        let file = &entry;
         // Canned HTTP: `--mocks`, else `<app>.mocks.json` beside the file.
         let beside = file.with_extension("mocks.json");
         let mock_path = mock_file
@@ -91,6 +109,13 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             },
             None => Vec::new(),
         };
+        // Name the files when any test isn't in the entry.
+        let several = b
+            .module
+            .program
+            .tests
+            .iter()
+            .any(|t| normalize(Path::new(&t.file)) != entry);
         let results = match target {
             None => {
                 println!("{}", file.display());
@@ -114,15 +139,24 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 }
             }
         };
+        let dir = file.parent().unwrap_or(Path::new(""));
+        let mut last = None;
         for r in results {
+            // With tests in several files, say which file each group is in.
+            let pad = if several { "    " } else { "  " };
+            if several && last.as_ref() != Some(&r.file) {
+                let f = Path::new(&r.file);
+                println!("  {}", f.strip_prefix(dir).unwrap_or(f).display());
+                last = Some(r.file.clone());
+            }
             match r.failure {
                 None => {
                     passed += 1;
-                    println!("  ✓ {} ({} ms)", r.name, r.ms);
+                    println!("{pad}✓ {} ({} ms)", r.name, r.ms);
                 }
                 Some(why) => {
                     failed += 1;
-                    println!("  ✗ {}\n    {why}", r.name);
+                    println!("{pad}✗ {}\n{pad}  {why}", r.name);
                 }
             }
         }

@@ -15,7 +15,12 @@ pub struct Build {
 
 /// Check and compile; on errors, give them rendered as `kente check` would.
 pub fn build(path: &Path, color: bool) -> Result<Build, String> {
-    let checked = kente_types::check_files(&[path.to_path_buf()]);
+    build_all(&[path.to_path_buf()], color)
+}
+
+/// [`build`] for a program with several entry files.
+pub fn build_all(roots: &[PathBuf], color: bool) -> Result<Build, String> {
+    let checked = kente_types::check_files(roots);
     let mut errors = String::new();
     let mut files = Vec::new();
     for (id, file) in checked.user_files() {

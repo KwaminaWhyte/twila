@@ -239,7 +239,15 @@ impl<'c> Lower<'c> {
                     self.locate(f, d.file, it.span);
                     let body = *body;
                     self.body(f, Vec::new(), true, false, |l| l.expr(body));
-                    self.out.tests.push(TestDef { name, func: f });
+                    let file = self.c.program.files[d.file.index()]
+                        .path
+                        .display()
+                        .to_string();
+                    self.out.tests.push(TestDef {
+                        name,
+                        func: f,
+                        file,
+                    });
                 }
                 _ => {}
             }

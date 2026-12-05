@@ -20,19 +20,13 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         roots.push(".");
     }
 
-    let mut files = Vec::new();
-    for root in &roots {
-        let path = Path::new(root);
-        if !path.exists() {
-            eprintln!("error: `{root}` doesn't exist");
+    let files = match gather(&roots) {
+        Ok(f) => f.all,
+        Err(e) => {
+            eprintln!("error: {e}");
             return ExitCode::FAILURE;
         }
-        // A file of an app split into files is checked with its app.
-        let app = path.is_file().then(|| app_folder(path)).flatten();
-        collect(app.as_deref().unwrap_or(path), &mut files);
-    }
-    files.sort();
-    files.dedup();
+    };
     if files.is_empty() {
         eprintln!("error: no `.kn` files in {}", roots.join(", "));
         return ExitCode::FAILURE;
@@ -96,11 +90,39 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     }
 }
 
+/// The `.kn` files a command was given.
+pub(crate) struct Gathered {
+    /// The files named, and those in the folders named.
+    pub named: Vec<PathBuf>,
+    /// Those, and every file of the apps they belong to: a screen file or
+    /// folder of an app split into files comes with its app (see
+    /// [`app_folder`]).
+    pub all: Vec<PathBuf>,
+}
+
+pub(crate) fn gather(roots: &[&str]) -> Result<Gathered, String> {
+    let (mut named, mut all) = (Vec::new(), Vec::new());
+    for root in roots {
+        let path = Path::new(root);
+        if !path.exists() {
+            return Err(format!("`{root}` doesn't exist"));
+        }
+        collect(path, &mut named);
+        let app = app_folder(path);
+        collect(app.as_deref().unwrap_or(path), &mut all);
+    }
+    for list in [&mut named, &mut all] {
+        list.sort();
+        list.dedup();
+    }
+    Ok(Gathered { named, all })
+}
+
 /// The programs among `files`: each file no other one imports starts one,
 /// with the files it imports. An app split into files (`bank.kn` and its
 /// `screens/`) is checked as one program, so its screens see its `app` and
 /// `theme`, and two apps in one folder don't see each other's.
-fn programs(files: &[PathBuf]) -> Vec<Vec<PathBuf>> {
+pub(crate) fn programs(files: &[PathBuf]) -> Vec<Vec<PathBuf>> {
     let imports: Vec<Vec<PathBuf>> = files
         .iter()
         .map(|f| {
@@ -130,13 +152,12 @@ fn programs(files: &[PathBuf]) -> Vec<Vec<PathBuf>> {
     roots
 }
 
-/// The folder of the app `file` belongs to: the nearest one above it with a
-/// `kente.toml`.
-fn app_folder(file: &Path) -> Option<PathBuf> {
-    let file = std::path::absolute(file).ok()?;
-    let found = file
+/// The folder of the app `path` (a file or folder) belongs to: the nearest
+/// one with a `kente.toml`, itself or above it.
+fn app_folder(path: &Path) -> Option<PathBuf> {
+    let path = std::path::absolute(path).ok()?;
+    let found = path
         .ancestors()
-        .skip(1)
         .find(|d| d.join("kente.toml").is_file())?
         .to_path_buf();
     // Shown relative, as the user typed it.
@@ -173,7 +194,7 @@ fn reach(
 }
 
 /// `./a/../b.kn` → `b.kn`, as imports are resolved.
-fn normalize(p: &Path) -> PathBuf {
+pub(crate) fn normalize(p: &Path) -> PathBuf {
     use std::path::Component;
     let mut out = PathBuf::new();
     for c in p.components() {
@@ -230,7 +251,7 @@ mod tests {
         );
         write(
             "screens/home.kn",
-            "pub screen Home {\n  view {\n    Text(\"{app.txns.count}\")\n  }\n}\n",
+            "pub screen Home {\n  view {\n    Text(\"{app.txns.count}\")\n  }\n}\n\ntest \"home counts\" {\n  let bank = launch(Home())\n  bank.waitFor(text: \"2\")\n}\n",
         );
         write(
             "other.kn",
@@ -247,6 +268,18 @@ mod tests {
                 assert!(checked.diagnostics(id).is_empty(), "{}", f.path.display());
             }
         }
+        // A screen's test runs in its app, and says which file it's in.
+        let bank = progs.iter().find(|p| p[0].ends_with("bank.kn")).unwrap();
+        let b = crate::build::build_all(bank, false).unwrap();
+        let tests = &b.module.program.tests;
+        assert_eq!(tests.len(), 1);
+        assert!(
+            tests[0].file.ends_with("screens/home.kn"),
+            "{}",
+            tests[0].file
+        );
+        let results = kente_runtime::testing::run_tests(std::rc::Rc::new(b.module), &[], None);
+        assert!(results[0].failure.is_none(), "{:?}", results[0].failure);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
