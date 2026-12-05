@@ -24,7 +24,7 @@
 **Goal:** know exactly what we're building before writing the compiler.
 
 - [ ] Review `docs/02-language.md` together; settle the open questions in §17
-- [ ] Write 10 target programs in `examples/` (5 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
+- [ ] Write 10 target programs in `examples/` (6 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
 - [x] Write the grammar (EBNF) in `docs/spec/grammar.md` (draft; awaiting review)
 - [ ] Draft the first 30 error messages (text + fix-it) in `docs/spec/errors.md`, using the format in 04
 - [ ] Name check: domain, GitHub org, trademark search; reserve `kente` on crates.io (or pick a new name)
@@ -162,7 +162,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ## Phase 6: Games and native modules (weeks 25–29)
 
-**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: `examples/bank` embeds `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones. The game performance run (Dodge on the low-end phone) is still unrecorded, so the game items stay open until it is. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
+**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: [Ridge Bank](../examples/bank/README.md) embeds `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones. The game performance run (Dodge on the low-end phone) is still unrecorded, so the game items stay open until it is. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
 
 - [ ] `kente-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
 - [ ] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits`

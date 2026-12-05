@@ -1,7 +1,7 @@
 ---
 title: "Bindings"
 description: "Connect controls to changing values."
-lastUpdated: 1796342400000
+lastUpdated: 1796428800000
 prev: {"text": "Platform interactions", "link": "/docs/platform-interactions"}
 next: {"text": "Lists", "link": "/docs/lists"}
 ---
@@ -29,6 +29,20 @@ Use bindings for editable values. Use ordinary parameters for content a componen
 `bind todo: Todo` is the component's contract: it edits a Todo belonging to its caller. `$todo.done` narrows that connection to one boolean field. The checkbox writes through it, so the parent list changes. `Text` reads the same field to decide whether to strike through the title.
 
 This matters because `Todo` is a value type. Passing a plain `todo` to a display-only component would not grant permission to mutate the parent's copy.
+
+## Bind app state and indexed fields
+
+A binding names a writable place: a state value followed by fields and collection indexes. It can refer to app-owned state from a screen or component. Profile in Ridge Bank connects its controls directly to shared settings:
+
+<<< @/snippets/bank-app-bindings.kn
+
+The card detail screen narrows that path to one field of an item:
+
+<<< @/snippets/bank-card-bindings.kn
+
+Here `i` comes from the screen's loop over matching card indexes. Toggling one control changes that field in `app.cards`; it does not replace every card's flag. Use a valid current index. Reading an out-of-range list index remains a programming error, so resolve the item before building its control.
+
+The owner still determines the lifetime: Bank declares its visibility and alert preferences as stored state, while the sample card collection is ordinary app state. A binding itself does not add persistence.
 
 ## Bind search and selection
 

@@ -5,7 +5,7 @@
   "branch": "main",
   "installCommand": null,
   "siteUrl": "https://kente.example",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "license": "Licence to be confirmed",
   "status": {
     "label": "Android and iOS",
@@ -20,6 +20,7 @@
       "Android and iOS GPU game canvases, assets and sound",
       "Native modules and views with generated Swift/Kotlin bindings",
       "Search, refresh, row actions, paging and keyboard options",
+      "Labelled native tabs and mapped icons across hosts",
       "Mock server and Android crash reports"
     ],
     "comingLater": [

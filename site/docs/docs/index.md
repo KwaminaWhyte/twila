@@ -1,7 +1,7 @@
 ---
 title: Documentation
 description: A tour, guides and reference for native apps.
-lastUpdated: 1796342400000
+lastUpdated: 1796428800000
 prev: false
 next: { text: Introduction, link: /docs/introduction }
 ---
@@ -12,7 +12,7 @@ A small app is a good place to begin. Follow the quick start, explore the langua
 
 <div class="docs-welcome">
 <a href="/docs/quick-start" class="welcome-card"><strong>Start small. Build something native.</strong><span>Meet the language, run a small app and see what fits together.</span></a>
-<a href="/examples" class="welcome-card examples-welcome"><strong>A little code goes a long way.</strong><span>A counter, offline notes, a to-do list and a checkout, ready to explore.</span></a>
+<a href="/examples" class="welcome-card examples-welcome"><strong>A little code goes a long way.</strong><span>A counter, offline notes, a to-do list, checkout and Ridge Bank, ready to explore.</span></a>
 </div>
 
 ## Start here

@@ -1,0 +1,2 @@
+Toggle("Hide balances on Home", on: $app.hideBalance)
+Toggle("Payment alerts", on: $app.alerts)

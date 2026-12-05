@@ -1,7 +1,7 @@
 ---
 title: "Games"
 description: "Game runtime, renderer, current host integration and remaining work."
-lastUpdated: 1796342400000
+lastUpdated: 1796428800000
 prev: {"text": "Building for iOS", "link": "/docs/ios"}
 next: {"text": "Native modules", "link": "/docs/native-modules"}
 ---
@@ -10,7 +10,7 @@ next: {"text": "Native modules", "link": "/docs/native-modules"}
 
 <Badge type="warning" text="In development" />
 
-Games use a fixed-step simulation and a canvas scene rather than a tree of native controls. The fixed-step runtime, wgpu renderer, iOS Metal canvas and Android SurfaceView canvas are implemented in source. Native builds include games and assets, and both phone hosts implement sound effects. The Phase 6 device performance and native-view exit checks remain open; implementation availability does not certify those results.
+Games use a fixed-step simulation and a canvas scene rather than a tree of native controls. The fixed-step runtime, wgpu renderer, iOS Metal canvas and Android SurfaceView canvas are implemented in source. Native builds include games and assets, and both phone hosts implement sound effects. The Phase 6 low-end game-performance check remains open. The separate SwiftUI/Compose integration criterion is now marked complete through the [Bank chart](/docs/native-modules#follow-the-bank-chart-implementation); it is not a game-performance result.
 
 ## Understand the game loop
 
@@ -53,4 +53,4 @@ For release builds, use `kente build android examples/dodge.kn` or `kente build 
 
 The renderer now bounds temporary frame memory and caches drawing resources, but that implementation change is not a new benchmark result. The 60 fps and memory figures in the roadmap remain goals until the required device run is recorded.
 
-<!-- TODO: Record the required Phase 6 native game device run and native-view integration demo. -->
+<!-- TODO: Record the required Phase 6 low-end native game performance run. -->

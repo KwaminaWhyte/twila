@@ -1,0 +1,42 @@
+# Ridge Bank example
+
+A multi-screen demonstration of Kente UI and native integration. `bank.kn` uses sample accounts, recipients, cards and transaction data. `bank.mocks.json` supplies HTTP responses for development and tests. It is not connected to a bank, mobile-money network or payment provider.
+
+## Run from the repository root
+
+With a locally built `kente` on PATH:
+
+```sh
+kente check examples/bank/bank.kn
+kente test examples/bank/bank.kn
+kente dev --web examples/bank/bank.kn
+```
+
+Enter the demo PIN `1234` and choose Sign in. The PIN is a local string comparison, not an authentication service. The failure text mentions a lockout, but the example does not implement a lockout timer.
+
+Home, Payments, Cards and Profile are explicit `Tab` items. Home and Profile share app settings; Cards demonstrates bindings into indexed app state. Activity has search, segmented filtering and refresh. Saved recipients have row actions. Send money walks through lookup, review and success, declined or uncertain mock responses.
+
+The source contains eleven UI tests. These cover sign-in, request outcomes, filtering/refresh, row actions, a card flag and balance visibility. Run them headlessly or use `kente test --android examples/bank/bank.kn` / `kente test --ios examples/bank/bank.kn` after installing the current native dev host.
+
+## Run the native chart
+
+The app declares `extern component SpendingChart`. Its inputs are computed values and labels; selecting a bar sends an index to Kente through `onPick`.
+
+- `native/ios/SpendingChart.swift` implements the generated contract using SwiftUI and Swift Charts.
+- `native/android/SpendingChart.kt` returns a ComposeView and watches incoming props to update Compose state.
+- `kente.toml` enables `[android] compose = true`; the generated Android activity supplies the Compose lifecycle.
+
+Standard dev hosts and the browser show a placeholder for this custom component. To include the implementation, build a release app:
+
+```sh
+kente build android examples/bank/bank.kn
+kente build ios examples/bank/bank.kn --team YOURTEAMID
+```
+
+Choose the target you need and replace the iOS team placeholder. Follow the [Android](../../site/docs/docs/android.md) or [iOS](../../site/docs/docs/ios.md) toolchain and signing guide first. Companion HTTP mocks apply to development/tests; the release builders do not package `bank.mocks.json`, so the release commands are not the same mocked network workflow.
+
+The [roadmap](../../docs/07-roadmap.md) records the SwiftUI/Compose release integration criterion as complete on both phones. That result is separate from the still-open low-end Dodge performance check.
+
+## Follow the implementation
+
+Read the [site walkthrough](../../site/docs/examples.md#ridge-bank), [tabs and icons guide](../../site/docs/docs/tabs-icons.md), [binding guide](../../site/docs/docs/bindings.md) and [native chart guide](../../site/docs/docs/native-modules.md#follow-the-bank-chart-implementation). The tab labels use SF Symbol names; Android and web display the mapped Material glyphs. The set is limited to the mapping in `tools/icons/gen.py`.

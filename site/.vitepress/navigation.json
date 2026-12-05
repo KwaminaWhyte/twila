@@ -105,7 +105,7 @@
       {
         "slug": "built-in-views",
         "title": "Built-in views",
-        "description": "The building blocks in the supplied examples.",
+        "description": "Native controls, layout and platform behavior arguments.",
         "coming": false
       },
       {
@@ -130,6 +130,12 @@
         "slug": "navigation",
         "title": "Navigation and screens",
         "description": "Structure an app into screens.",
+        "coming": false
+      },
+      {
+        "slug": "tabs-icons",
+        "title": "Tabs and icons",
+        "description": "Label tabs, choose icons and understand native bar layout.",
         "coming": false
       },
       {

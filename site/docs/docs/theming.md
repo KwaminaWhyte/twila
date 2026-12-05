@@ -1,8 +1,8 @@
 ---
 title: "Theming and dark mode"
 description: "Platform screens with built-in theming."
-lastUpdated: 1796342400000
-prev: {"text": "Navigation and screens", "link": "/docs/navigation"}
+lastUpdated: 1796428800000
+prev: {"text": "Tabs and icons", "link": "/docs/tabs-icons"}
 next: {"text": "Reactivity", "link": "/docs/reactivity"}
 ---
 
@@ -36,6 +36,12 @@ Text weights are `regular`, `medium`, `semibold` and `bold`. A radius or space t
 Colors named `primary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface` and `line` also restyle the corresponding built-in controls. A custom color such as `brand` is available when explicitly selected.
 
 Unset tokens fall back to platform defaults. Start with the semantic tokens needed by the app, then add specific tokens when several views need the same choice.
+
+## Name a semantic token
+
+A theme token may use a keyword's name. Ridge Bank defines `color background = #F6F5F1 / #0E1420` and uses the normal `.background` token form. This also applies to names such as `text` and `surface`; a semantic name does not require a separate alias.
+
+Use the same token consistently, then verify its light and dark pair with the native controls that sit over it.
 
 ## Test both appearances
 

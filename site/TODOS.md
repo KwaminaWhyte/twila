@@ -20,7 +20,7 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 ## docs/docs/games.md
 
-- Record the required Phase 6 native game device run and native-view integration demo.
+- Record the required Phase 6 low-end native game performance run.
 
 ## docs/docs/llms.md
 

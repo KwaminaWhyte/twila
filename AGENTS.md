@@ -16,7 +16,7 @@ Read `README.md`, then `docs/07-roadmap.md` to find the current phase. Only work
 4. **Performance budgets** in `docs/06-performance-and-reliability.md` are CI gates. Don't raise a limit without an ADR.
 5. **Both backends** (VM and Rust codegen) must pass `tests/run/`. A feature isn't done until it works on both.
 6. Rust: edition 2024, `cargo fmt`, `cargo clippy -- -D warnings`, no new dependency without saying why in the PR.
-7. Small commits; tick the roadmap checkbox in the same PR that completes a task.
+7. Small commits; tick the roadmap checkbox in the same PR that completes a task. Commit completed, verified work automatically without waiting for a separate commit request. Include only changes belonging to the task.
 8. When unsure about language design, **ask**. Don't invent syntax.
 
 ## Commands

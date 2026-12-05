@@ -185,6 +185,10 @@ Both native builders read `[app]` in `kente.toml` beside the app file. Supported
 
 `kente build ios app.kn --simulator` needs no signing. Phone builds use `--team TEAMID` or `KENTE_TEAM`. `--store` selects App Store export, and `--upload` also sends the build to App Store Connect for TestFlight. The latter options need the account, signing and icon setup in the [iOS build guide](../site/docs/docs/ios.md). The command being implemented does not mean the roadmap's successful TestFlight-upload exit check has passed.
 
+### Labelled tabs and native layout
+
+Use `Tab(title, icon:)` inside `Tabs` to name a destination independently from its Screen title. iOS now uses its system tab bar controller and manages content beneath the floating bar; Android and web use mapped Material glyphs for the same SF Symbol names. Rebuild older phone dev hosts when adopting these renderer changes. See [Tabs and icons](../site/docs/docs/tabs-icons.md) and the [Bank walkthrough](../examples/bank/README.md).
+
 ### Native integration and view interactions
 
 `kente build` now generates typed Swift and Kotlin contracts for the app's `extern` declarations, includes native sources from the app's `native/ios/` or `native/android/` folder, and registers implementations at startup. Standard dev hosts and previews use logged, mocked or empty results for app-specific calls. Built-in device APIs are implemented by the native hosts. See the [native guide](../site/docs/docs/native-modules.md).

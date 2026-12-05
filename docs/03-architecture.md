@@ -64,10 +64,16 @@ Memory model (ADR-004): values are reference-counted with the compiler removing 
 
 - `KenteViewController` + `UIKitRenderer` apply ops via a plain C ABI
 - `UICollectionView` with the same synchronous cell-filling contract
-- Text measured with TextKit; SF Symbols for `Icon`
+- Text measured with TextKit; SF Symbols for `Icon` and explicit `Tab` icons
 - Rust compiled to an `.xcframework`
 
 The implemented iOS host and its C ABI wrap the same `kente-host` session used by Android. Dev mode runs on a connected iPhone over Wi-Fi or in the simulator; `kente test --ios` drives that native dev host with the same UI test blocks as Android and headless runs. See [hosts/ios/README.md](../hosts/ios/README.md) for setup and build commands.
+
+### Tabs and icon mappings
+
+`Tabs` contains explicit `Tab(title, icon:)` items or existing screen/component content whose first Screen supplies its label. iOS uses UITabBarController: on iOS 26 the Liquid Glass bar floats above the home indicator, with content extending underneath and scroll insets managed by the host. Android presents a Material-style native bar, and the HTML preview uses matching labels and mapped SVG glyphs. Long Screen content remains scrollable when nested inside a tab component.
+
+Kente icon names are SF Symbol names. iOS resolves them through the system; Android and web share generated Material path tables from `tools/icons/gen.py`. Unknown names draw no glyph on those two hosts. The generator and `hosts/android/kente/NOTICE` record the mapping and licence. See the [tab and icon guide](../site/docs/docs/tabs-icons.md).
 
 ### Generated native projects (ADR-009)
 
@@ -81,7 +87,7 @@ Built-in sound, haptics, sharing, camera and local notifications use that bridge
 
 ADR-018 keeps platform behavior on its owning view: refresh and row actions on List, search on Screen, style on Picker, axis/paging on Scroll and keyboard/secure on TextField. Hosts map these props to their controls; the browser preview exposes development equivalents. Native driver commands and the test DSL reach refresh, row actions and the Search binding.
 
-Both phone hosts render games through wgpu canvases. Release builds enable the game feature when the program contains a game and package the app's `assets/` folder. Dev hosts include the renderer and transfer top-level assets. Source integration is separate from the Phase 6 performance and native-view exit checks.
+Both phone hosts render games through wgpu canvases. Release builds enable the game feature when the program contains a game and package the app's `assets/` folder. Dev hosts include the renderer and transfer top-level assets. The roadmap records the Bank example's SwiftUI/Compose integration criterion as complete. The separate low-end game-performance exit check remains open.
 
 ## 4. Threading model (ADR-006)
 

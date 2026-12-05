@@ -1,9 +1,9 @@
 ---
 title: "Navigation and screens"
 description: "Structure an app into screens."
-lastUpdated: 1796342400000
+lastUpdated: 1796428800000
 prev: {"text": "Lists", "link": "/docs/lists"}
-next: {"text": "Theming and dark mode", "link": "/docs/theming"}
+next: {"text": "Tabs and icons", "link": "/docs/tabs-icons"}
 ---
 
 # Navigation and screens
@@ -30,6 +30,12 @@ The capitalized `Screen(title: "Checkout")` inside its view is a native UI conta
 | `back to Menu` | Pop back to a screen of that kind |
 
 These forms come from the language reference. Choose `go` when returning to the previous screen should remain possible, and `replace` when the current step has finished and should leave the stack. The checkout's paid branch uses `Button("Done") { back }` to return to its caller.
+
+## Choose top-level tabs
+
+`Tabs` groups peer destinations. Give each one an explicit `Tab(title, icon:)` wrapper, then place its screen or component inside. Ridge Bank uses Home, Payments, Cards and Profile this way, while pushing review and receipt screens through normal navigation.
+
+See [Tabs and icons](/docs/tabs-icons) for the complete source, fallback labels, platform layout and icon mapping.
 
 ## Put search on the screen
 

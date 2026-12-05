@@ -1,6 +1,6 @@
 # Verification
 
-Checked on 4 December 2026 with Node.js 24.13.0, VitePress 1.6.4 and local Chrome. Compiler and native host code were not changed by this website task. Website verification and repository checks are recorded separately below.
+Verification records from 4 and 5 December 2026 use Node.js 24.13.0, VitePress 1.6.4 and local Chrome. Compiler and native host code were not changed by this website task. Website verification and repository checks are recorded separately below.
 
 ## Visual revision
 
@@ -63,8 +63,8 @@ With reduced motion enabled, all reveal targets stay visible, running custom ani
 
 - Counter, Todos, Checkout and the E0204 text match the supplied brief exactly. Notes matches `examples/notes.kn` at pushed commit `f1febfd` exactly.
 - The original to-do snippet files are verbatim excerpts for the tabs. The focused guide excerpts and their source ranges are recorded in `docs/snippets/README.md`.
-- All 46 docs pages have generated Markdown exports, including platform interactions, device APIs, app configuration and E0708.
-- The generated `llms.txt` links to all 46 Markdown pages. The refresh records below distinguish earlier checks from the latest content revision.
+- All 47 docs pages have generated Markdown exports, including tabs and icons, platform interactions, device APIs, app configuration and E0708.
+- The generated `llms.txt` links to all 47 Markdown pages. The refresh records below distinguish earlier checks from the latest content revision.
 - Authored Markdown has no em or en dashes. Vue components have no hardcoded product name.
 - 7 content TODO comments are listed by page in `TODOS.md`. Configuration placeholders are listed separately.
 
@@ -133,6 +133,24 @@ Validation for this revision:
 Browser validation used an isolated local Chrome session because the shared browser profile was busy. Checked Home, Platform interactions, Device APIs, Native modules, Games, App configuration and Driving an app at 1440 x 1000 and 390 x 844 in light and dark mode: 28 route/viewport/theme checks, no page-level horizontal overflow, unresolved substitutions or browser page errors. Header search coordinates match across routes. Local search for SoundPool finds Device APIs, the interaction outline links resolve and the native module card no longer carries a Coming later badge. All 46 indexed Markdown exports return HTTP 200 with snippets and substitutions expanded. Desktop and dark mobile screenshots were visually inspected; detailed local results are in `artifacts/refresh-browser-checks.json`.
 
 No native release archive, custom Swift/Kotlin compilation, phone install, device performance run or store upload was performed for this documentation revision. Earlier Lighthouse and device records remain historical checks.
+
+## Tabs, icon mapping and Bank refresh (5 December)
+
+Reviewed local commits after `0246a58` through `affc392`: labelled Tab declarations, iOS system tab-bar layout, mapped Material glyphs on Android/web, and the roadmap's completed SwiftUI/Compose integration criterion. Fetching origin found its main branch still at `c577a06`; this revision documents the local implementation through `affc392` rather than claiming all those changes were already pushed.
+
+Added a Tabs and icons guide, a Bank walkthrough on Examples, and `examples/bank/README.md`. Expanded app/indexed bindings and keyword theme-token explanations. Linked the real native chart implementations and corrected active status notes: the native-view criterion is recorded complete, while low-end Dodge performance remains open. The game TODO now asks only for the remaining game performance run. Existing supplied samples are unchanged. Six new Bank excerpts are verbatim slices of the recorded revision; the manifest now records a revision per excerpt.
+
+Validation for this revision:
+
+- `npm run check` passes, and `npm run report:todos` refreshes the seven remaining content TODOs.
+- All six repository examples type-check and remain formatted. All 15 headless app UI tests pass, including Bank's 11.
+- `cargo test -p kente-layout a_long_screen_in_a_tab_stays_above_the_bar` passes, including the full-height floating-bar cases and component nesting.
+- `cargo test -p kente-native-tests ui_tests_pass_on_both_backends` passes for the VM and generated Rust suites, including Bank.
+- All 35 focused excerpts match their exact source revision and line range. All ten documented icon names appear in the shared generator mapping. Navigation, snippet includes and guide links resolve across the 47 authored guides, and `git diff --check` passes.
+
+An isolated Chrome production-preview check covered Home, Docs, Tabs and icons, Bindings, Native modules and Examples at 1440 x 1000 and 390 x 844 in light and dark mode: 24 route/viewport/theme checks with no page-level horizontal overflow, unresolved substitutions or browser page errors. Search coordinates remain equal across routes. Liquid Glass search results include the new guide; its outline, previous/next links and 5 December update date work. The Bank anchor resolves. All 47 indexed Markdown exports return HTTP 200 with their excerpts expanded. The desktop tab guide and dark mobile Bank section were visually inspected. Detailed local QA output is in `artifacts/tabs-browser-checks.json`.
+
+The roadmap's phone integration result is attributed to its existing record. This documentation refresh performs no new phone installation, native chart release build, device benchmark or store upload. Earlier Lighthouse scores remain historical.
 
 ## Before public deployment
 

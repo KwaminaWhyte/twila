@@ -1,7 +1,7 @@
 ---
 title: "Native modules"
 description: "Implement app-specific Swift and Kotlin modules and native views."
-lastUpdated: 1796342400000
+lastUpdated: 1796428800000
 prev: {"text": "Games", "link": "/docs/games"}
 next: {"text": "Device APIs", "link": "/docs/device-apis"}
 ---
@@ -67,6 +67,22 @@ Use normal `width`, `height` and `grow` layout arguments to size the native view
 | Release app with native sources | Generated bridge calls the implementation | Registered native view |
 
 Built-in device modules are already implemented in the phone hosts. A standard dev host cannot dynamically compile your app's Swift or Kotlin during a `.kn` hot reload; rebuild a custom host or use a release app to exercise that code.
+
+## Follow the Bank chart implementation
+
+The [Ridge Bank example](/examples#ridge-bank) includes a complete `SpendingChart` integration. Its declaration passes a list of values, labels and an event callback:
+
+<<< @/snippets/bank-chart.kn
+
+The Home component supplies computed lists and stores the selected bar index:
+
+<<< @/snippets/bank-chart-use.kn
+
+The SwiftUI implementation observes `SpendingChartProps` and draws with Swift Charts. The Android implementation watches props, updates Compose state and returns a ComposeView. Both send the picked index through `onPick`, which updates the Kente label. Changing Week to Month sends new values and labels to the native view.
+
+Read the [Swift implementation](%GITHUB%/blob/main/examples/bank/native/ios/SpendingChart.swift) and [Kotlin implementation](%GITHUB%/blob/main/examples/bank/native/android/SpendingChart.kt) alongside the generated contracts. The example's `kente.toml` enables Compose; the generated Android activity provides the lifecycle needed by ComposeView.
+
+The [roadmap record](%GITHUB%/blob/main/docs/07-roadmap.md) marks the SwiftUI/Compose release integration criterion complete on both phones. That is an existing project record, not a new device run from this documentation update. The low-end Dodge performance criterion remains open.
 
 ## Mock custom calls
 

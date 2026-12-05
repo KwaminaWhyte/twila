@@ -54,11 +54,11 @@ Kente is **done end-to-end** when a developer (or an AI agent) can:
 - **Started:** 3 Dec 2026
 - **Next milestone:** Phase 5, iOS (see the roadmap)
 
-The latest example is [offline-first Notes](examples/notes.kn): notes are saved on the device, survive a restart and upload when the server is available again. The [example guide](examples/README.md#offline-first-notes) explains how to run it with mocks or a local server. The [S24 demo record](bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect) documents the device run; it does not replace the pending Pixel 8a check.
+[Offline-first Notes](examples/notes.kn): notes are saved on the device, survive a restart and upload when the server is available again. The [example guide](examples/README.md#offline-first-notes) explains how to run it with mocks or a local server. The [S24 demo record](bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect) documents the device run; it does not replace the pending Pixel 8a check.
 
 Both native builders now read app metadata from [`kente.toml`](site/docs/docs/app-configuration.md). iOS supports development-signed builds, App Store export with `--store` and upload tooling with `--upload`; the successful TestFlight-upload exit check is still open. See the [iOS build guide](site/docs/docs/ios.md) for signing and account prerequisites.
 
-The platform hosts also implement native game canvases and sound, [custom Swift/Kotlin modules and views](site/docs/docs/native-modules.md), and [search, refresh, row actions, paging and keyboard options](site/docs/docs/platform-interactions.md). Built-in [device APIs](site/docs/docs/device-apis.md) cover haptics, sharing, camera and local notifications. These are development capabilities; Phase 6 device and native-view exit checks remain open.
+The platform hosts also implement native game canvases and sound, [custom Swift/Kotlin modules and views](site/docs/docs/native-modules.md), and [search, refresh, row actions, paging and keyboard options](site/docs/docs/platform-interactions.md). Built-in [device APIs](site/docs/docs/device-apis.md) cover haptics, sharing, camera and local notifications. The [Ridge Bank example](examples/bank/README.md) now demonstrates labelled tabs, mapped icons and the recorded SwiftUI/Compose chart integration. Phase 6's low-end game-performance check remains open.
 
 ## Website and documentation
 

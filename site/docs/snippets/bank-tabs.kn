@@ -1,0 +1,18 @@
+screen Main {
+  view {
+    Tabs {
+      Tab("Home", icon: "house") {
+        HomeTab()
+      }
+      Tab("Payments", icon: "arrow.left.arrow.right") {
+        PaymentsTab()
+      }
+      Tab("Cards", icon: "creditcard") {
+        CardsTab()
+      }
+      Tab("Profile", icon: "person") {
+        ProfileTab()
+      }
+    }
+  }
+}

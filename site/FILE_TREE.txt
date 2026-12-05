@@ -62,6 +62,7 @@ site/
   docs/docs/reactivity.md
   docs/docs/state.md
   docs/docs/storage-files.md
+  docs/docs/tabs-icons.md
   docs/docs/tests.md
   docs/docs/theming.md
   docs/docs/time-money.md
@@ -71,6 +72,12 @@ site/
   docs/index.md
   docs/snippets/README.md
   docs/snippets/background-app.kn
+  docs/snippets/bank-app-bindings.kn
+  docs/snippets/bank-card-bindings.kn
+  docs/snippets/bank-chart-use.kn
+  docs/snippets/bank-chart.kn
+  docs/snippets/bank-pin-test.kn
+  docs/snippets/bank-tabs.kn
   docs/snippets/basics.kn
   docs/snippets/checkout.kn
   docs/snippets/counter.kn
@@ -152,6 +159,7 @@ site/
   public/docs/reactivity.md
   public/docs/state.md
   public/docs/storage-files.md
+  public/docs/tabs-icons.md
   public/docs/tests.md
   public/docs/theming.md
   public/docs/time-money.md

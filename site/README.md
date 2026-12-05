@@ -41,7 +41,7 @@ The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` 
 
 - `docs/index.md`: landing page and VitePress snippet includes.
 - `docs/docs/`: documentation index and guides, including platform interactions, native modules and device APIs.
-- `docs/snippets/`: original supplied samples and error message, the Notes copy, focused source excerpts and their provenance manifest. New platform examples are copied from the runtime fixtures reviewed through `c577a06`.
+- `docs/snippets/`: original supplied samples and error message, the Notes copy, focused source excerpts and their provenance manifest. Source excerpts include runtime fixtures and Ridge Bank; their exact revisions are recorded in the snippet manifest.
 - `.vitepress/navigation.json`: documentation groups, cards, descriptions and sidebar order. Page prose lives only in Markdown.
 - `.vitepress/theme/`: Vue components, accessible tabs and CSS.
 - `.vitepress/kente.tmLanguage.json`: the local TextMate grammar registered with Shiki.

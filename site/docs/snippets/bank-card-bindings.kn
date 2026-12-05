@@ -1,0 +1,2 @@
+Toggle("Freeze card", on: $app.cards[i].frozen)
+Toggle("Online payments", on: $app.cards[i].online)
