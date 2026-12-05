@@ -538,7 +538,8 @@ impl Screen<'_> {
             })
     }
 
-    /// Inside a `Sheet` that isn't showing, or a tab that isn't.
+    /// Inside a `Sheet` that isn't showing, a tab that isn't, or a screen
+    /// under the top of the navigation stack.
     fn hidden(&self, id: NodeId) -> bool {
         let mut at = Some(id);
         while let Some(a) = at {
@@ -546,6 +547,9 @@ impl Screen<'_> {
                 return false;
             };
             if n.kind == "Sheet" && n.props.get("isPresented") != Some(&Prop::Bool(true)) {
+                return true;
+            }
+            if self.tree.under_top(a) {
                 return true;
             }
             if let Some(p) = n.parent.and_then(|p| self.tree.nodes.get(&p))

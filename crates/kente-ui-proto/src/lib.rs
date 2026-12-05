@@ -544,10 +544,25 @@ impl Tree {
         for (k, v) in &n.props {
             let _ = write!(out, " {k}={v}");
         }
+        // A screen under the top of the navigation stack (the `App`
+        // root's children, bottom first): one line, as it isn't showing.
+        if self.under_top(id) {
+            out.push_str(" (under the screen showing)\n");
+            return;
+        }
         out.push('\n');
         for c in n.children.iter().copied().chain(rows(id)) {
             self.dump_node(c, depth + 1, extra, rows, out);
         }
+    }
+
+    /// A screen the runtime keeps mounted under the one showing: a child of
+    /// the `App` root other than its last.
+    pub fn under_top(&self, id: NodeId) -> bool {
+        let Some(app) = self.root.and_then(|r| self.nodes.get(&r)) else {
+            return false;
+        };
+        app.kind == "App" && app.children.contains(&id) && app.children.last() != Some(&id)
     }
 
     /// Nodes in depth-first order from the root.

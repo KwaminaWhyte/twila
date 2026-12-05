@@ -277,6 +277,8 @@ Screen(title: "Payees", search: $query) {            // the native search field
 
 Controls are **platform-adaptive**: `Button` is a `UIButton` on iOS and a Material button on Android, `Tabs` is the native tab bar, `Screen(title:)` is the native navigation bar.
 
+**Navigation stack.** `go Detail(id: x)` puts a screen on top of the one showing, which stays as it was underneath: its state, its tab bar's chosen tab and its scroll position. `back` (or the platform's own back) returns to it. A screen deeper than the first gets a back button in its navigation bar with nothing to write: a chevron on iOS, which also goes back on a swipe from the screen's leading edge, and Material's up arrow on Android, beside the system back gesture. A pushed screen slides in over the one it covers and slides away on `back`; `replace` swaps the top screen in place, and `back to Main` returns to the nearest `Main` below.
+
 ### Bindings
 
 `$name` makes a two-way binding:

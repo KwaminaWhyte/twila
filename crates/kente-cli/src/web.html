@@ -32,6 +32,11 @@
   .screen-head .back { border: 0; background: none; color: var(--primary); font-size: 16px;
                        padding: 0; margin-bottom: 6px; cursor: pointer; }
   .screen-body { display: flex; flex-direction: column; flex: 1; }
+  /* The app's children are the navigation stack: the last one shows, and a
+     screen has a back button when it isn't the first. */
+  .k-App > :not(:last-child) { display: none; }
+  .screen-head .back { display: none; }
+  [data-depth]:not([data-depth="1"]) .back { display: inline; }
   .k-Tabs, #root *:has(.k-Tabs) { flex: 1; min-height: 0; }
   .tab-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
   .tabbar { position: sticky; bottom: 0; display: flex; border-top: 1px solid var(--line); background: var(--surface, white); }
@@ -271,7 +276,6 @@ function make(id, kind) {
       el = document.createElement("div"); el.className = "col";
       const head = document.createElement("div"); head.className = "screen-head";
       n.back = Object.assign(document.createElement("button"), { className: "back", textContent: "‹ Back" });
-      n.back.style.display = "none";
       n.back.onclick = () => send("/back", {});
       n.title = document.createElement("h1"); n.sub = document.createElement("p");
       n.search = Object.assign(document.createElement("input"), { className: "search", type: "search", placeholder: "Search" });
@@ -397,7 +401,7 @@ function set(n, name, v) {
       if (name === "trace") el.title = v;
       return;
   }
-  if (name === "depth") document.querySelectorAll(".back").forEach(b => b.style.display = v > 1 ? "" : "none");
+  if (name === "depth") el.dataset.depth = v;
 }
 
 // `Tabs`: a button per tab, labelled by its `Tab("Home")` title (else the

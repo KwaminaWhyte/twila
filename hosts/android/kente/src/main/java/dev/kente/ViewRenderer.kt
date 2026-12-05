@@ -40,6 +40,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         var updating = false
         var title: TextView? = null
         var subtitle: TextView? = null
+        /** A `Screen`'s up arrow: shown on a screen deeper than the first. */
+        var back: View? = null
         var message: TextView? = null
         /** `Tabs`: the bar and which tab shows (the host's own state). */
         var bar: LinearLayout? = null
@@ -55,6 +57,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     }
 
     private val nodes = HashMap<Int, Node>()
+    /** The navigation stack: the root `App`'s children, bottom first, as
+     *  last shown. The runtime keeps them all mounted; the top one shows. */
+    private var rootId = 0
+    private var stack: List<Int> = emptyList()
     private val changedLists = LinkedHashSet<Node>()
 
     /** Ops applied, for budgets. */
@@ -175,6 +181,53 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 )
             }
             changedLists.clear()
+        }
+        settleStack()
+    }
+
+    /** Show the top of the navigation stack: a pushed screen slides in over
+     *  the one it covers (which stays as it was, hidden); `remove` slides a
+     *  popped one away. Screens deeper than the first show the up arrow. */
+    private fun settleStack() {
+        val app = nodes[rootId] ?: return
+        val ids = app.children.filter { nodes[it] != null }
+        val old = stack
+        stack = ids
+        if (ids == old) return
+        val top = nodes[ids.lastOrNull() ?: return] ?: return
+        val below = old.lastOrNull()?.takeIf { it != top.id && it in ids }?.let { nodes[it] }
+        for (id in ids.dropLast(1)) if (id != below?.id) nodes[id]?.view?.visibility = View.INVISIBLE
+        top.view.visibility = View.VISIBLE
+        top.view.animate().cancel()
+        top.view.translationX = 0f
+        top.view.alpha = 1f
+        val w = (app.slot?.width ?: 0).toFloat()
+        if (below != null && w > 0) {
+            top.view.translationX = w * 0.25f
+            top.view.alpha = 0f
+            top.view.animate().translationX(0f).alpha(1f).setDuration(250)
+                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                .withEndAction { if (stack.lastOrNull() != below.id) below.view.visibility = View.INVISIBLE }
+                .start()
+        }
+        backButtons()
+    }
+
+    private fun backButtons() {
+        for (n in nodes.values) {
+            val up = n.back ?: continue
+            var depth = 0.0
+            var p = nodes[n.parent]
+            while (p != null) {
+                val d = p.props["depth"] as? Double
+                if (d != null) { depth = d; break }
+                p = nodes[p.parent]
+            }
+            val show = depth >= 2
+            up.visibility = if (show) View.VISIBLE else View.GONE
+            (n.title?.parent as? View)?.let { bar ->
+                bar.setPadding(dp(if (show) 56f else 16f), bar.paddingTop, bar.paddingRight, bar.paddingBottom)
+            }
         }
     }
 
@@ -382,7 +435,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 bar.addView(title)
                 bar.addView(sub)
                 frame.addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-                Node(id, kind, frame, content).also { it.title = title; it.subtitle = sub }
+                // Material's up arrow, before the title (`backButtons`).
+                val up = ImageView(c).apply {
+                    setImageDrawable(IconDrawable(INK).apply { name = "arrow.left" })
+                    setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+                    contentDescription = "Back"
+                    visibility = View.GONE
+                    setOnClickListener { send { KenteNative.back() } }
+                }
+                frame.addView(up, FrameLayout.LayoutParams(dp(48f), dp(48f)).apply { leftMargin = dp(4f); topMargin = dp(4f) })
+                Node(id, kind, frame, content).also { it.title = title; it.subtitle = sub; it.back = up }
             }
             "Banner" -> {
                 val box = KenteBox(c).apply { background = rounded(INFO_BG) }
@@ -980,7 +1042,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun remove(parent: Int, child: Int) {
         val p = nodes[parent] ?: return
         val c = nodes[child] ?: return
-        p.slot?.removeView(c.view)
+        val slot = p.slot
+        if (parent == rootId && child == stack.lastOrNull() && slot != null && slot.width > 0) {
+            // The screen showing slides away, then goes.
+            val v = c.view
+            v.animate().translationX(slot.width.toFloat()).alpha(0f).setDuration(250)
+                .setInterpolator(android.view.animation.AccelerateInterpolator())
+                .withEndAction { slot.removeView(v) }.start()
+        } else {
+            slot?.removeView(c.view)
+        }
         p.children.remove(child)
         forget(child)
         if (p.kind == "Tabs") tabBar(p)
@@ -1005,6 +1076,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     private fun root(id: Int) {
         val n = nodes[id] ?: return
+        rootId = id
+        stack = emptyList()
         (n.view.parent as? ViewGroup)?.removeView(n.view)
         host.removeAllViews()
         host.addView(n.view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))

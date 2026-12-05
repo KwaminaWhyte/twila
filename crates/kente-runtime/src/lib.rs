@@ -1107,18 +1107,29 @@ impl Runtime {
         self.drop_components();
     }
 
-    /// The whole tree, as the views draw it now.
+    /// The whole tree, as the views draw it now: every screen on the
+    /// navigation stack, bottom first, under the root. Hosts show the last;
+    /// the ones below stay mounted, so going back finds them as they were
+    /// (their nodes, and what the host keeps on them: a tab bar's chosen
+    /// tab, a scroll position).
     fn build(&mut self) -> RNode {
         let mut root = RNode::new("App", "app".into());
         self.crash_shown = false;
         if let Some(c) = self.crash.clone() {
             let n = self.crash_node(&c);
             root.children.push(n);
-        } else if let Some(screen) = self.screen() {
+            return root;
+        }
+        let stack: Vec<InstanceId> = if self.screens.is_empty() {
+            self.app.into_iter().collect()
+        } else {
+            self.screens.clone()
+        };
+        for (i, screen) in stack.into_iter().enumerate() {
             let name = self.ui_name(screen).unwrap_or("Screen");
             let mut n = RNode::new(kente_ui_proto::ui_kind(name), format!("screen{}", screen.0));
-            n.props
-                .insert("depth".into(), Prop::Num(self.screens.len() as f64));
+            // 1 for the first screen.
+            n.props.insert("depth".into(), Prop::Num((i + 1) as f64));
             n.subs.region = Some(Region {
                 owner: screen,
                 parts: vec![Part::View(screen)],

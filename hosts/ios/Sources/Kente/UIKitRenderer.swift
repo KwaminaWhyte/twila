@@ -69,6 +69,15 @@ final class UIKitRenderer {
     private(set) var nodes: [Int: Node] = [:]
     private var changedLists: [Int] = []
     private var scrolls: Set<Int> = []
+    /// The navigation stack: the root `App`'s children, bottom first. The
+    /// runtime keeps them all mounted; the top one shows. `stack` is the
+    /// children as last shown; `leaving` a top removed in this batch, still
+    /// on screen until it slides away; `swiped` a top the back swipe
+    /// already moved off.
+    private var rootId = 0
+    private var stack: [Int] = []
+    private var leaving: UIView?
+    private var swiped = false
     /// Run one native call and apply what it returns; set by the controller.
     var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
 
@@ -159,6 +168,7 @@ final class UIKitRenderer {
         }
         changedLists.removeAll()
         for id in scrolls { if let n = nodes[id] { fitScroll(n) } }
+        settleStack()
     }
 
     private func place(_ n: Node, _ f: CGRect) {
@@ -964,7 +974,13 @@ final class UIKitRenderer {
 
     private func remove(parent: Int, child: Int) {
         guard let p = nodes[parent], let c = nodes[child] else { return }
-        if c.view.superview === p.slot || p.kind == "Tabs" { c.view.removeFromSuperview() }
+        if parent == rootId, child == stack.last, c.view.superview === p.slot {
+            // The screen showing: it slides away once the batch is in.
+            leaving?.removeFromSuperview()
+            leaving = c.view
+        } else if c.view.superview === p.slot || p.kind == "Tabs" {
+            c.view.removeFromSuperview()
+        }
         p.children.removeAll { $0 == child }
         p.tabPages[child] = nil
         forget(child)
@@ -996,6 +1012,10 @@ final class UIKitRenderer {
 
     private func root(_ id: Int) {
         guard let n = nodes[id] else { return }
+        rootId = id
+        stack = []
+        leaving?.removeFromSuperview()
+        leaving = nil
         host.subviews.forEach { $0.removeFromSuperview() }
         n.view.frame = host.bounds
         n.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -1017,9 +1037,109 @@ final class UIKitRenderer {
         }
     }
 
+    // ------------------------------------------------------ navigation stack
+
+    /// Show the top of the stack, as a navigation controller does: a pushed
+    /// screen slides in from the trailing edge over the one it covers, which
+    /// drifts back; going back slides it away again. A `replace` swaps in
+    /// place. The screens under the top stay as they were, hidden.
+    private func settleStack() {
+        guard let app = nodes[rootId], let slot = app.slot else { return }
+        let ids = app.children.filter { nodes[$0] != nil }
+        let old = stack
+        stack = ids
+        let gone = leaving
+        leaving = nil
+        guard let topId = ids.last, let top = nodes[topId] else {
+            gone?.removeFromSuperview()
+            return
+        }
+        for id in ids.dropLast() where id != old.last { nodes[id]?.view.isHidden = true }
+        top.view.isHidden = false
+        let w = slot.bounds.width
+        let animate = UIView.areAnimationsEnabled && w > 0 && !old.isEmpty
+        if old.last == topId {
+            gone?.removeFromSuperview()
+        } else if let below = old.last.flatMap({ nodes[$0] }), ids.contains(below.id), animate {
+            // Pushed: in from the right, over the one below.
+            slot.bringSubviewToFront(top.view)
+            top.view.transform = CGAffineTransform(translationX: w, y: 0)
+            shadow(top.view, true)
+            UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+                top.view.transform = .identity
+                below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+            } completion: { _ in
+                below.view.transform = .identity
+                below.view.isHidden = self.stack.last != below.id
+                self.shadow(top.view, false)
+            }
+        } else if let gone, old.contains(topId), animate, !swiped {
+            // Back: the screen showing slides off to the right.
+            slot.bringSubviewToFront(gone)
+            top.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+            shadow(gone, true)
+            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+                gone.transform = CGAffineTransform(translationX: w, y: 0)
+                top.view.transform = .identity
+            } completion: { _ in
+                gone.removeFromSuperview()
+            }
+        } else {
+            gone?.removeFromSuperview()
+            top.view.transform = .identity
+            if let o = old.last, o != topId { nodes[o]?.view.isHidden = ids.last != o }
+        }
+        swiped = false
+    }
+
+    /// The edge a pushed screen casts on the one below while it moves.
+    private func shadow(_ v: UIView, _ on: Bool) {
+        v.layer.shadowColor = UIColor.black.cgColor
+        v.layer.shadowOpacity = on ? 0.12 : 0
+        v.layer.shadowRadius = 10
+        v.layer.shadowOffset = CGSize(width: -3, height: 0)
+    }
+
+    /// The back swipe from the leading edge: the screen follows the finger,
+    /// showing the one below; let go past halfway (or flicked) and it goes
+    /// back, else it settles back in place.
+    func edgeSwipe(_ g: UIScreenEdgePanGestureRecognizer) {
+        guard stack.count > 1, let top = nodes[stack[stack.count - 1]],
+              let below = nodes[stack[stack.count - 2]], let slot = nodes[rootId]?.slot
+        else { return }
+        let w = max(slot.bounds.width, 1)
+        let x = max(0, min(w, g.translation(in: slot).x))
+        switch g.state {
+        case .began, .changed:
+            below.view.isHidden = false
+            shadow(top.view, true)
+            top.view.transform = CGAffineTransform(translationX: x, y: 0)
+            below.view.transform = CGAffineTransform(translationX: -w * 0.3 * (1 - x / w), y: 0)
+        case .ended where x > w / 2 || g.velocity(in: slot).x > 500:
+            UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+                top.view.transform = CGAffineTransform(translationX: w, y: 0)
+                below.view.transform = .identity
+            } completion: { _ in
+                self.swiped = true
+                self.goBack()
+            }
+        default:
+            UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+                top.view.transform = .identity
+                below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+            } completion: { _ in
+                below.view.transform = .identity
+                below.view.isHidden = self.stack.last != below.id
+                self.shadow(top.view, false)
+            }
+        }
+    }
+
     func goBack() {
         if let ops = KenteNative.back() {
             send { ops }
+        } else {
+            swiped = false
         }
     }
 
@@ -1029,6 +1149,9 @@ final class UIKitRenderer {
         for n in nodes.values { if let tc = n.tabs { tc.willMove(toParent: nil); tc.removeFromParent() } }
         nodes.removeAll()
         scrolls.removeAll()
+        rootId = 0
+        stack = []
+        leaving = nil
         host.subviews.forEach { $0.removeFromSuperview() }
     }
 

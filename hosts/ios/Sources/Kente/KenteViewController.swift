@@ -307,7 +307,7 @@ open class KenteViewController: UIViewController {
     // ---------------------------------------------------------------- input
 
     @objc private func edgeSwipe(_ g: UIScreenEdgePanGestureRecognizer) {
-        if g.state == .ended { renderer.goBack() }
+        renderer.edgeSwipe(g)
     }
 
     @objc private func keyboardChanged(_ n: Notification) {

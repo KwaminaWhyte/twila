@@ -354,6 +354,11 @@ impl Layout {
         if n.tab {
             st = tab_style(st, self.tab_bar);
         }
+        // A screen of the navigation stack fills the root, on top of the
+        // ones under it (the runtime keeps them mounted; hosts show the top).
+        if n.props.contains_key("depth") {
+            st = tab_style(st, 0.0);
+        }
         if n.sideways {
             st.flex_shrink = 0.0;
             st.min_size.width = auto();

@@ -249,6 +249,68 @@ app Demo {
     assert_eq!(tabs(&h), before, "{}", h.dump());
 }
 
+/// A detail screen goes over the one it was opened from, which stays
+/// mounted: going back finds the same nodes, so the host's tab bar is still
+/// on the tab it was on, and what the detail changed shows there.
+#[test]
+fn back_finds_the_screen_below_as_it_was() {
+    let src = r#"screen Main {
+  view {
+    Tabs {
+      Tab("One", icon: "house") {
+        Text("first")
+      }
+      Tab("Two", icon: "person") {
+        Text("starred {app.starred}")
+        Button("Open") { go Detail(name: "Ama") }
+      }
+    }
+  }
+}
+
+screen Detail(name: String) {
+  view {
+    Screen(title: name) {
+      Button("Star") {
+        app.starred = true
+        back
+      }
+    }
+  }
+}
+
+app Demo {
+  state starred = false
+  start Main()
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Two").unwrap();
+    let tabs = |h: &Headless| {
+        h.tree
+            .walk()
+            .into_iter()
+            .find(|id| h.tree.nodes[id].kind == "Tabs")
+            .expect("a Tabs node")
+    };
+    let before = tabs(&h);
+    h.tap("Open").unwrap();
+    assert!(h.sees("Star"), "{}", h.dump());
+    // Under the detail: mounted, but not showing.
+    assert_eq!(tabs(&h), before);
+    assert!(!h.sees("starred false"), "{}", h.dump());
+    assert!(h.tap("Open").is_err());
+    h.tap("Star").unwrap();
+    assert_eq!(tabs(&h), before, "{}", h.dump());
+    assert!(h.sees("starred true"), "{}", h.dump());
+}
+
 #[test]
 fn reload_into_a_different_app_starts_it() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");

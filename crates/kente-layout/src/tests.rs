@@ -448,6 +448,20 @@ fn a_long_screen_in_a_tab_stays_above_the_bar() {
     for id in [2, 3] {
         assert_eq!(l.frame(id).unwrap().height, 600.0, "node {id}");
     }
+
+    // A screen pushed on it (the stack stays mounted): each fills the app.
+    l.apply(&[
+        create(5, "Detail"),
+        set(5, "depth", Prop::Num(2.0)),
+        create(6, "Screen"),
+        insert(5, 0, 6),
+        insert(1, 1, 5),
+    ]);
+    l.compute(&mut Approx);
+    for id in [2, 5, 6] {
+        let f = l.frame(id).unwrap();
+        assert_eq!((f.y, f.height), (0.0, 600.0), "node {id}");
+    }
 }
 
 #[test]
