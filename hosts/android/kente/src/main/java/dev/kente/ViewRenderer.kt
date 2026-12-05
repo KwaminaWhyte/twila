@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import androidx.core.graphics.ColorUtils
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.TypedValue
@@ -223,7 +224,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }
         val c = context
         val node: Node = when (kind) {
-            "Text", "Icon", "Crash" -> Node(id, kind, TextView(c).apply {
+            // A Material glyph for the SF Symbol name (Icons.kt), tinted.
+            "Icon" -> Node(id, kind, ImageView(c).apply {
+                setImageDrawable(IconDrawable(INK))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }, null)
+            "Text", "Crash" -> Node(id, kind, TextView(c).apply {
                 includeFontPadding = true
                 setTextColor(INK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
@@ -468,12 +474,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
             }
             "Icon" -> {
-                val t = v as TextView
+                val d = (v as ImageView).drawable as IconDrawable
                 when (name) {
-                    "name" -> t.text = ICONS[value as? String] ?: "◆"
-                    "size" -> t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, ((value as? Double) ?: 24.0).toFloat() * 0.8f)
-                    "color" -> t.setTextColor(color(value) ?: INK)
+                    "name" -> d.name = value as? String
+                    "color" -> d.color = color(value) ?: INK
                 }
+                v.invalidate()
             }
             "Button" -> {
                 val t = v as TextView
@@ -565,7 +571,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Menu" -> if (name == "label") (v as TextView).text = "${value ?: ""} ▾"
             "Image" -> if (name == "source" && v.width > 0) loadImage(n, value as? String ?: "", v.width / density)
             "Tabs" -> {}
-            "Tab" -> if (name == "title") tabsAbove(n.id)?.let { tabBar(it) }
+            "Tab" -> if (name == "title" || name == "icon") tabsAbove(n.id)?.let { tabBar(it) }
             "Sheet" -> if (name == "isPresented") showSheet(n, value == true)
             "Alert" -> if (name == "isPresented") showAlert(n, value == true)
             "Screen" -> when (name) {
@@ -861,18 +867,39 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         bar.removeAllViews()
         n.selected = n.selected.coerceIn(0, maxOf(0, n.children.size - 1))
         for ((i, child) in n.children.withIndex()) {
-            val tab = TextView(context).apply {
-                text = tabTitle(child) ?: "Tab ${i + 1}"
+            // As a Material 3 navigation bar: the icon over the label, a
+            // pill behind the picked tab's icon.
+            val on = i == n.selected
+            val icon = nodes[child]?.props?.get("icon") as? String
+            val tab = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                setTypeface(if (i == n.selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
-                setTextColor(if (i == n.selected) PRIMARY else MUTED)
                 setOnClickListener {
                     n.selected = i
                     tabBar(n)
                     KenteNative.tabShown(n.id, i)
                 }
             }
+            if (icon != null) {
+                val pill = FrameLayout(context).apply {
+                    background = if (on) GradientDrawable().apply {
+                        cornerRadius = dp(14f).toFloat()
+                        setColor(ColorUtils.setAlphaComponent(PRIMARY, 0x24))
+                    } else null
+                }
+                pill.addView(ImageView(context).apply {
+                    setImageDrawable(IconDrawable(if (on) PRIMARY else MUTED).also { it.name = icon })
+                }, FrameLayout.LayoutParams(dp(22f), dp(22f), Gravity.CENTER))
+                tab.addView(pill, LinearLayout.LayoutParams(dp(56f), dp(28f)))
+            }
+            tab.addView(TextView(context).apply {
+                text = tabTitle(child) ?: "Tab ${i + 1}"
+                gravity = Gravity.CENTER
+                isSingleLine = true
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (icon != null) 12f else 14f)
+                setTypeface(if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT)
+                setTextColor(if (on) PRIMARY else MUTED)
+            })
             bar.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
             nodes[child]?.view?.visibility = if (i == n.selected) View.VISIBLE else View.GONE
         }
@@ -1089,10 +1116,6 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
             }
         }
-        val ICONS = mapOf(
-            "checkmark.circle" to "✅", "xmark.circle" to "❌", "star" to "★", "heart" to "♥",
-            "plus" to "+", "trash" to "🗑", "gear" to "⚙", "person" to "👤", "cart" to "🛒",
-        )
     }
 }
 
@@ -1116,4 +1139,38 @@ internal class PagingScroll(context: Context) : android.widget.HorizontalScrollV
         if (paging && up && !flung && width > 0) smoothScrollTo(((scrollX + width / 2) / width) * width, 0)
         return r
     }
+}
+
+/** An `Icon`: the glyph for an SF Symbol name (Icons.kt, 24x24 path data)
+ *  scaled to its bounds and filled with [color]. An unknown name draws
+ *  nothing. */
+internal class IconDrawable(color: Int) : android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private var path: android.graphics.Path? = null
+    private val drawn = android.graphics.Path()
+    private val m = android.graphics.Matrix()
+
+    var name: String? = null
+        set(v) {
+            field = v
+            path = Icons.PATHS[v]?.let { androidx.core.graphics.PathParser.createPathFromPathData(it) }
+            invalidateSelf()
+        }
+    var color: Int
+        get() = paint.color
+        set(v) { paint.color = v; invalidateSelf() }
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val p = path ?: return
+        val b = bounds
+        val side = minOf(b.width(), b.height()).toFloat()
+        m.setScale(side / 24f, side / 24f)
+        m.postTranslate(b.left + (b.width() - side) / 2f, b.top + (b.height() - side) / 2f)
+        p.transform(m, drawn)
+        canvas.drawPath(drawn, paint)
+    }
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
