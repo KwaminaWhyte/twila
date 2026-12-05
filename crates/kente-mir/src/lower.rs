@@ -75,6 +75,21 @@ impl<'c> Lower<'c> {
         &self.c.program.files[d.file.index()].module.items[d.item.index()]
     }
 
+    /// The app's member called `name`: its index, as in the app's
+    /// [`UiDef::members`]. From the app's declaration, so a screen lowered
+    /// before the app (declared above it) finds it too.
+    fn app_member(&self, name: &str) -> Option<u32> {
+        let app = self.out.app?;
+        let (d, _) = self.uis.iter().find(|(_, u)| **u == app)?;
+        let ItemKind::Ui(u) = &self.item(*d).kind else {
+            return None;
+        };
+        u.members
+            .iter()
+            .position(|m| m.kind.name().is_some_and(|n| n.text == name))
+            .map(|k| k as u32)
+    }
+
     fn user_items(&self) -> Vec<(Def, &'c hir::Item)> {
         let c = self.c;
         c.user_files()
@@ -960,10 +975,10 @@ impl<'c> Lower<'c> {
         let m = self.m();
         match m.expr(base) {
             hir::Expr::AppRef => {
-                let Some(app) = self.out.app else {
+                if self.out.app.is_none() {
                     return Expr::Trap("there's no app".into());
-                };
-                match self.out.ui(app).member(name) {
+                }
+                match self.app_member(name) {
                     Some(k) => Expr::Member(Box::new(Expr::App), k),
                     None => Expr::Trap(format!("the app has no `{name}`")),
                 }
@@ -1491,7 +1506,7 @@ impl<'c> Lower<'c> {
             } => Place::Field(Box::new(Place::Value(Box::new(self.this()))), n.clone()),
             hir::Expr::Field { base, name, .. } => {
                 if matches!(m.expr(*base), hir::Expr::AppRef) {
-                    return match self.out.app.and_then(|a| self.out.ui(a).member(&name.text)) {
+                    return match self.app_member(&name.text) {
                         Some(k) => Place::Member(Box::new(Expr::App), k),
                         None => Place::Value(Box::new(Expr::Trap("no such app state".into()))),
                     };
