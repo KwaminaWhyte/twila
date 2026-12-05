@@ -203,6 +203,52 @@ fn examples_ui_tests_pass() {
     assert_eq!(ran, 3);
 }
 
+/// A screen reached later keeps its nodes over a reload, so the host keeps
+/// what it holds there (the tab bar's chosen tab).
+#[test]
+fn hot_reload_keeps_a_later_screens_nodes() {
+    let src = r#"screen Start {
+  view {
+    Button("Go") { replace Main() }
+  }
+}
+
+screen Main {
+  view {
+    Tabs {
+      Tab("One", icon: "house") {
+        Text("first")
+      }
+      Tab("Two", icon: "person") {
+        Text("second")
+      }
+    }
+  }
+}
+
+app Demo {
+  start Start()
+}
+"#;
+    let build = |text: &str| {
+        let c = kente_types::check_single(text);
+        kente_vm::bytecode::compile(kente_mir::lower(&c))
+    };
+    let mut h = Headless::new(build(src), Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    h.tap("Go").unwrap();
+    let tabs = |h: &Headless| {
+        h.tree
+            .walk()
+            .into_iter()
+            .find(|id| h.tree.nodes[id].kind == "Tabs")
+            .expect("a Tabs node")
+    };
+    let before = tabs(&h);
+    h.reload(build(&src.replace("\"second\"", "\"second!\"")));
+    assert_eq!(tabs(&h), before, "{}", h.dump());
+}
+
 #[test]
 fn reload_into_a_different_app_starts_it() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");

@@ -458,14 +458,21 @@ impl Runtime {
         }
     }
 
-    fn create(
+    fn create(&mut self, ui: UiId, params: Vec<Value>, screen: Option<InstanceId>) -> InstanceId {
+        let id = InstanceId(self.next_instance);
+        self.next_instance += 1;
+        self.create_as(id, ui, params, screen)
+    }
+
+    /// [`Self::create`] under a given id: a reload keeps each screen's id,
+    /// since its node's key holds it (see [`Self::reload`]).
+    fn create_as(
         &mut self,
+        id: InstanceId,
         ui: UiId,
         mut params: Vec<Value>,
         screen: Option<InstanceId>,
     ) -> InstanceId {
-        let id = InstanceId(self.next_instance);
-        self.next_instance += 1;
         let def = self.vm.module.program.ui(ui);
         params.resize(def.params.len(), Value::None);
         let slots = def
@@ -648,12 +655,14 @@ impl Runtime {
                 .collect()
         };
         let app_state = self.app.map(|a| states(&self, a)).unwrap_or_default();
-        let screens: Vec<(String, Vec<String>, Vec<Saved>)> = self
+        let app_id = self.app;
+        let screens: Vec<(InstanceId, String, Vec<String>, Vec<Saved>)> = self
             .screens
             .iter()
             .filter_map(|s| {
                 let i = self.instances.get(s)?;
                 Some((
+                    *s,
                     old.ui(i.ui).name.clone(),
                     i.params.iter().map(|p| persist::encode(old, p)).collect(),
                     states(&self, *s),
@@ -676,6 +685,8 @@ impl Runtime {
         new.log = self.log;
         new.log.push("reloaded".into());
         new.next_node = self.next_node;
+        // New instances get new ids; the app and screens keep theirs (below).
+        new.next_instance = self.next_instance;
         new.mounted = self.mounted;
         new.virtual_lists = self.virtual_lists;
         new.bound = self.bound;
@@ -698,11 +709,16 @@ impl Runtime {
             }
         };
         if let Some(app) = program.app {
-            let id = new.create(app, Vec::new(), None);
+            let id = match app_id {
+                Some(old_id) => new.create_as(old_id, app, Vec::new(), None),
+                None => new.create(app, Vec::new(), None),
+            };
             new.app = Some(id);
             restore(&mut new, id, &app_state);
         }
-        for (name, params, saved) in &screens {
+        // Each screen keeps its id, so its node keeps its key and the host
+        // keeps what it holds there: a tab bar's chosen tab, a scroll spot.
+        for (old_id, name, params, saved) in &screens {
             let Some(ui) = program.ui_named(name) else {
                 break;
             };
@@ -716,7 +732,7 @@ impl Runtime {
             else {
                 break;
             };
-            let id = new.create(ui, args, None);
+            let id = new.create_as(*old_id, ui, args, None);
             new.screens.push(id);
             restore(&mut new, id, saved);
         }
