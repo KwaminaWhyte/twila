@@ -5,6 +5,17 @@ import UIKit
 class KenteBox: UIView {
     /// Height of the content: the lowest child's bottom.
     var contentHeight: CGFloat { subviews.reduce(0) { max($0, $1.frame.maxY) } }
+
+    /// Touches reach a child drawn outside this box, as it's seen: a `Tabs`
+    /// bar reaches down past the safe area the app is laid out in.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        if super.point(inside: point, with: event) { return true }
+        if clipsToBounds { return false }
+        return subviews.contains {
+            !$0.isHidden && $0.alpha > 0.01 && $0.isUserInteractionEnabled
+                && $0.point(inside: convert(point, to: $0), with: event)
+        }
+    }
 }
 
 /// Applies mount ops from Rust to real UIKit views: one buffer per event or
@@ -26,12 +37,15 @@ final class UIKitRenderer {
         var message: UILabel?
         var backButton: UIButton?
         var scroll: UIScrollView?
-        /// `Tabs`: the system tab bar (Liquid Glass on iOS 26), what it
-        /// shows (to rebuild only on a change) and its delegate.
-        var bar: UITabBar?
+        /// `Tabs`: the system tab bar controller (Liquid Glass on iOS 26), a
+        /// page per tab, what the bar shows (to set it only on a change), its
+        /// delegate, the frame layout gave it, and how far the bar reaches
+        /// above the room layout kept for it.
+        var tabs: UITabBarController?
+        var tabPages: [Int: UIViewController] = [:]
         var barItems: [String] = []
         var barHandler: TabBarHandler?
-        /// How far the bar reaches above the space layout kept for it.
+        var laidOut: CGRect = .zero
         var barOverlap: CGFloat = 0
         var selected = 0
         var shown: UIViewController?
@@ -155,6 +169,8 @@ final class UIKitRenderer {
         }
         if n.kind == "Sheet" {
             n.view.frame = CGRect(x: 0, y: 0, width: f.width, height: f.height)
+        } else if n.kind == "Tabs" {
+            n.laidOut = f
         } else if n.parent != 0 {
             n.view.frame = f
             if n.kind == "Image", let src = n.props["source"] as? String { loadImage(n, src) }
@@ -301,24 +317,26 @@ final class UIKitRenderer {
             }, for: .touchUpInside)
             node = n
         case "Tabs":
-            let frame = UIView()
-            let content = KenteBox()
-            frame.addSubview(content)
-            // The system tab bar: it draws itself as the platform does
-            // (Liquid Glass on iOS 26), and says which tab was picked.
-            let bar = UITabBar()
-            bar.tintColor = Palette.primary
-            frame.addSubview(bar)
-            let n = Node(id, kind, frame, content)
-            n.bar = bar
+            // The system tab bar controller: it places and draws the bar
+            // as the platform does (Liquid Glass on iOS 26). Each tab's
+            // content is in a page of its own.
+            let tc = UITabBarController()
+            tc.tabBar.tintColor = Palette.primary
+            tc.view.backgroundColor = .clear
+            let n = Node(id, kind, tc.view, nil)
+            n.tabs = tc
             let handler = TabBarHandler { [weak self, weak n] i in
                 guard let self, let n else { return }
                 n.selected = i
                 self.tabBar(n)
                 KenteNative.tabShown(n.id, i)
             }
-            bar.delegate = handler
+            tc.delegate = handler
             n.barHandler = handler
+            if let c = controller {
+                c.addChild(tc)
+                tc.didMove(toParent: c)
+            }
             node = n
         case "Sheet":
             let box = KenteBox()
@@ -837,40 +855,45 @@ final class UIKitRenderer {
         return nil
     }
 
-    /// The tab bar: an item per tab, with its title and SF Symbol icon
-    /// (`Tab("Home", icon: "house")`), and only the picked tab showing.
+    /// The tab bar: a page per tab, each with its title and SF Symbol icon
+    /// (`Tab("Home", icon: "house")`), and the picked one showing.
     private func tabBar(_ n: Node) {
-        guard let bar = n.bar else { return }
+        guard let tc = n.tabs else { return }
         n.selected = min(max(0, n.selected), max(0, n.children.count - 1))
+        let pages = n.children.compactMap { n.tabPages[$0] }
+        if tc.viewControllers ?? [] != pages { tc.setViewControllers(pages, animated: false) }
         let tabs = n.children.enumerated().map { i, child in
             (tabTitle(child) ?? "Tab \(i + 1)", nodes[child]?.props["icon"] as? String)
         }
         let key = tabs.map { "\($0.0)\u{1}\($0.1 ?? "")" }
         if key != n.barItems {
             n.barItems = key
-            bar.setItems(tabs.enumerated().map { i, t in
-                UITabBarItem(title: t.0, image: t.1.flatMap { UIImage(systemName: $0) }, tag: i)
-            }, animated: false)
+            for (i, page) in pages.enumerated() where i < tabs.count {
+                page.tabBarItem = UITabBarItem(
+                    title: tabs[i].0, image: tabs[i].1.flatMap { UIImage(systemName: $0) }, tag: i)
+            }
         }
-        if let items = bar.items, n.selected < items.count { bar.selectedItem = items[n.selected] }
-        for (i, child) in n.children.enumerated() { nodes[child]?.view.isHidden = i != n.selected }
+        if !pages.isEmpty, tc.selectedIndex != n.selected { tc.selectedIndex = n.selected }
         layoutTabs(n)
     }
 
     private func layoutTabs(_ n: Node) {
-        let b = n.view.bounds
-        n.slot?.frame = b
-        // As tall as the system draws it; its bottom on the safe area's.
-        if let bar = n.bar {
-            let h = bar.sizeThatFits(CGSize(width: b.width, height: .greatestFiniteMagnitude)).height
-            bar.frame = CGRect(x: 0, y: b.height - h, width: b.width, height: h)
-            // Taller than layout kept room for (TAB_BAR): content scrolls
-            // under the glass, and on far enough to clear it.
-            let overlap = max(0, h - 56)
-            if overlap != n.barOverlap {
-                n.barOverlap = overlap
-                for c in n.children { inset(c, by: overlap) }
-            }
+        guard let tc = n.tabs else { return }
+        // Down to the bottom of the screen: the controller keeps the bar
+        // clear of the home indicator (its safe area), as in any app.
+        var f = n.laidOut
+        if let w = tc.view.window, let sup = tc.view.superview {
+            let bottom = sup.convert(CGPoint(x: 0, y: w.bounds.maxY), from: w).y
+            f.size.height = max(f.height, bottom - f.minY)
+        }
+        if tc.view.frame != f { tc.view.frame = f }
+        tc.view.layoutIfNeeded()
+        // Content ends where layout kept room for a bar (TAB_BAR); a bar
+        // reaching higher floats over it, and scroll views go on past it.
+        let overlap = max(0, n.laidOut.height - 56 - tc.tabBar.frame.minY)
+        if overlap != n.barOverlap {
+            n.barOverlap = overlap
+            for c in n.children { inset(c, by: overlap) }
         }
     }
 
@@ -922,6 +945,19 @@ final class UIKitRenderer {
 
     private func insert(parent: Int, index: Int, child: Int) {
         guard let p = nodes[parent], let c = nodes[child] else { return }
+        if p.kind == "Tabs" {
+            // A tab's content goes in a page of the tab bar controller.
+            let page = p.tabPages[child] ?? UIViewController()
+            page.view.backgroundColor = .clear
+            c.view.removeFromSuperview()
+            page.view.addSubview(c.view)
+            p.tabPages[child] = page
+            p.children.insert(child, at: min(index, p.children.count))
+            c.parent = parent
+            tabBar(p)
+            backButtons()
+            return
+        }
         if c.kind == "Sheet" || p.kind == "Menu" {
             // Shown in a sheet or an action sheet, not in the parent.
             p.children.insert(child, at: min(index, p.children.count))
@@ -946,8 +982,9 @@ final class UIKitRenderer {
 
     private func remove(parent: Int, child: Int) {
         guard let p = nodes[parent], let c = nodes[child] else { return }
-        if c.view.superview === p.slot { c.view.removeFromSuperview() }
+        if c.view.superview === p.slot || p.kind == "Tabs" { c.view.removeFromSuperview() }
         p.children.removeAll { $0 == child }
+        p.tabPages[child] = nil
         forget(child)
         if p.kind == "Tabs" { tabBar(p) }
     }
@@ -955,11 +992,18 @@ final class UIKitRenderer {
     private func forget(_ id: Int) {
         guard let n = nodes.removeValue(forKey: id) else { return }
         if let vc = n.shown { n.shown = nil; vc.dismiss(animated: false) }
+        if let tc = n.tabs { tc.willMove(toParent: nil); tc.removeFromParent() }
         scrolls.remove(id)
         for c in n.children { forget(c) }
     }
 
     private func move(parent: Int, child: Int, index: Int) {
+        if let p = nodes[parent], p.kind == "Tabs" {
+            p.children.removeAll { $0 == child }
+            p.children.insert(child, at: min(index, p.children.count))
+            tabBar(p)
+            return
+        }
         guard let p = nodes[parent], let c = nodes[child], let slot = p.slot else { return }
         c.view.removeFromSuperview()
         let offset = p.kind == "Banner" ? 1 : 0
@@ -1000,6 +1044,7 @@ final class UIKitRenderer {
     /// Forget every view: the runtime is about to send a whole new tree.
     func reset() {
         for n in nodes.values { if let vc = n.shown { n.shown = nil; vc.dismiss(animated: false) } }
+        for n in nodes.values { if let tc = n.tabs { tc.willMove(toParent: nil); tc.removeFromParent() } }
         nodes.removeAll()
         scrolls.removeAll()
         host.subviews.forEach { $0.removeFromSuperview() }
@@ -1307,9 +1352,11 @@ enum Palette {
     }
 }
 
-/// A `Tabs` bar's delegate: reports the picked tab's index.
-final class TabBarHandler: NSObject, UITabBarDelegate {
+/// A `Tabs` controller's delegate: reports the picked tab's index.
+final class TabBarHandler: NSObject, UITabBarControllerDelegate {
     let picked: (Int) -> Void
     init(_ picked: @escaping (Int) -> Void) { self.picked = picked }
-    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) { picked(item.tag) }
+    func tabBarController(_ tc: UITabBarController, didSelect vc: UIViewController) {
+        if let i = tc.viewControllers?.firstIndex(of: vc) { picked(i) }
+    }
 }

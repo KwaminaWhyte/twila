@@ -6,7 +6,7 @@ import UIKit
 /// `source()`, which it gets from `kente dev`.
 open class KenteViewController: UIViewController {
     /// Where the app's views go: the safe area, above the keyboard.
-    let root = UIView()
+    let root = KenteBox()
     private(set) var renderer: UIKitRenderer!
     private(set) var started = false
     private var dark = false
