@@ -30,8 +30,9 @@ fn main() {
         for p in files {
             println!("cargo::rerun-if-changed={}", p.display());
             let stem = p.file_stem().unwrap().to_str().unwrap().to_string();
-            let src = std::fs::read_to_string(&p).unwrap();
-            let m = kente_bytecode::compile(kente_mir::lower(&kente_types::check_single(&src)));
+            // With the files it imports (`bank/screens/...`).
+            let checked = kente_types::check_files(std::slice::from_ref(&p));
+            let m = kente_bytecode::compile(kente_mir::lower(&checked));
             std::fs::write(format!("{out}/{stem}.bin"), m.to_bytes()).unwrap();
             std::fs::write(format!("{out}/{stem}.rs"), kente_codegen_rust::generate(&m)).unwrap();
             let _ = writeln!(

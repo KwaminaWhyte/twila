@@ -5,6 +5,7 @@
 //! body. Type errors are E02xx (types), E03xx (errors and `async`) and E04xx
 //! (views).
 
+pub mod bundle;
 mod check;
 mod ty;
 
@@ -19,6 +20,7 @@ use kente_hir::Program;
 use kente_hir::hir::{ExprId, FileId};
 
 pub use check::theme_number;
+pub use kente_hir::local_imports;
 pub use ty::{Def, FnTy, Ty};
 
 /// The built-ins, as the checker sees them.
@@ -160,6 +162,16 @@ pub fn check_files(roots: &[PathBuf]) -> Checked {
             .map(|entries| entries.flatten().map(|e| e.path()).collect())
             .unwrap_or_default()
     })
+}
+
+/// A phone's dev build: a [`bundle`] of files, or one file on its own.
+pub fn check_bundle(text: &str) -> Checked {
+    let Some(files) = bundle::decode(text) else {
+        return check_single(text);
+    };
+    let entry = files[0].0.clone();
+    let files: HashMap<PathBuf, String> = files.into_iter().collect();
+    check_with(&[entry], &move |p| files.get(p).cloned(), &|_| Vec::new())
 }
 
 /// One file on its own, for tests and tools.

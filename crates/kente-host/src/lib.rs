@@ -16,15 +16,17 @@ pub fn compile(_: &str) -> Result<Module, String> {
     Err("this is a release build: it runs the program it was built with".into())
 }
 
-/// Check and compile a dev build on the device.
+/// Check and compile a dev build on the device: one file, or a
+/// [`kente_types::bundle`] of the program's files.
 #[cfg(feature = "dev")]
 pub fn compile(source: &str) -> Result<Module, String> {
-    let checked = kente_types::check_single(source);
+    let checked = kente_types::check_bundle(source);
     let mut errors = String::new();
     for (id, file) in checked.user_files() {
         for d in checked.diagnostics(id) {
             let line = file.text[..d.span.start as usize].matches('\n').count() + 1;
-            errors.push_str(&format!("{}:{line}: {}\n", d.code, d.message));
+            let path = file.path.display();
+            errors.push_str(&format!("{path}:{line}: {}: {}\n", d.code, d.message));
         }
     }
     if !errors.is_empty() {

@@ -170,3 +170,39 @@ fn fuzz_finds_stay_fixed() {
         crate::check_single(&String::from_utf8_lossy(&bytes));
     }
 }
+
+#[test]
+fn a_bundle_carries_every_file_of_a_program() {
+    let files = vec![
+        (
+            PathBuf::from("app/main.kn"),
+            "use \"./screens/home\" { Home }\n\napp Demo {\n  start Home\n}\n".to_string(),
+        ),
+        (
+            PathBuf::from("app/screens/home.kn"),
+            "pub screen Home {\n  view {\n    Text(\"Akwaaba é\")\n  }\n}\n".to_string(),
+        ),
+    ];
+    let text = crate::bundle::encode(&files);
+    let back = crate::bundle::decode(&text).unwrap();
+    assert_eq!(back[0], (PathBuf::from("main.kn"), files[0].1.clone()));
+    assert_eq!(
+        back[1],
+        (PathBuf::from("screens/home.kn"), files[1].1.clone())
+    );
+
+    let checked = crate::check_bundle(&text);
+    let mut errors = 0;
+    for (id, _) in checked.user_files() {
+        errors += checked.diagnostics(id).len();
+    }
+    assert_eq!(checked.user_files().count(), 2);
+    assert_eq!(errors, 0);
+}
+
+#[test]
+fn a_plain_file_is_not_a_bundle() {
+    assert!(crate::bundle::decode("app A {}\n").is_none());
+    let checked = crate::check_bundle("app Demo {\n  view {\n    Text(\"hi\")\n  }\n}\n");
+    assert_eq!(checked.user_files().count(), 1);
+}

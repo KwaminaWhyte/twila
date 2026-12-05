@@ -144,10 +144,24 @@ impl Session {
         Some(t.elapsed())
     }
 
+    /// What a phone's dev host builds: the app's file, or with imports a
+    /// bundle of every file of the program, entry first
+    /// ([`kente_types::bundle`]).
+    fn source(&self) -> std::io::Result<String> {
+        if self.files.len() < 2 {
+            return std::fs::read_to_string(&self.path);
+        }
+        let mut files = Vec::with_capacity(self.files.len());
+        for (p, _) in &self.files {
+            files.push((p.clone(), std::fs::read_to_string(p)?));
+        }
+        Ok(kente_types::bundle::encode(&files))
+    }
+
     /// Give device hosts waiting for a newer version the new source:
     /// `<version>\n<source>`.
     fn answer_waiting(&mut self) {
-        let Ok(src) = std::fs::read_to_string(&self.path) else {
+        let Ok(src) = self.source() else {
             return;
         };
         let body = format!("{}\n{src}", self.version);
@@ -418,7 +432,7 @@ impl Session {
                     _ => reply(&mut stream, "404 Not Found", "text/plain", "no such asset"),
                 }
             }
-            ("GET", "/source") => match std::fs::read_to_string(&self.path) {
+            ("GET", "/source") => match self.source() {
                 Ok(src) => reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &src),
                 Err(e) => reply(
                     &mut stream,

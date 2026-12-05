@@ -27,9 +27,12 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             eprintln!("error: `{root}` doesn't exist");
             return ExitCode::FAILURE;
         }
-        collect(path, &mut files);
+        // A file of an app split into files is checked with its app.
+        let app = path.is_file().then(|| app_folder(path)).flatten();
+        collect(app.as_deref().unwrap_or(path), &mut files);
     }
     files.sort();
+    files.dedup();
     if files.is_empty() {
         eprintln!("error: no `.kn` files in {}", roots.join(", "));
         return ExitCode::FAILURE;
@@ -46,22 +49,27 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             return ExitCode::FAILURE;
         }
     }
-    let checked = kente_types::check_files(&files);
     let mut n = 0;
-    for (id, file) in checked.user_files() {
-        n += 1;
-        let shown = file.path.to_string_lossy();
-        let found = checked.diagnostics(id);
-        if !found.is_empty() {
-            bad_files += 1;
-        }
-        for d in found {
-            errors += 1;
-            if json {
-                items.push(to_json(d, &shown, &file.text));
-            } else {
-                human.push_str(&render(d, &shown, &file.text, style));
-                human.push('\n');
+    let mut seen = std::collections::HashSet::new();
+    for checked in programs(&files).iter().map(|r| kente_types::check_files(r)) {
+        for (id, file) in checked.user_files() {
+            if !seen.insert(normalize(&file.path)) {
+                continue;
+            }
+            n += 1;
+            let shown = file.path.to_string_lossy();
+            let found = checked.diagnostics(id);
+            if !found.is_empty() {
+                bad_files += 1;
+            }
+            for d in found {
+                errors += 1;
+                if json {
+                    items.push(to_json(d, &shown, &file.text));
+                } else {
+                    human.push_str(&render(d, &shown, &file.text, style));
+                    human.push('\n');
+                }
             }
         }
     }
@@ -88,6 +96,100 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     }
 }
 
+/// The programs among `files`: each file no other one imports starts one,
+/// with the files it imports. An app split into files (`bank.kn` and its
+/// `screens/`) is checked as one program, so its screens see its `app` and
+/// `theme`, and two apps in one folder don't see each other's.
+fn programs(files: &[PathBuf]) -> Vec<Vec<PathBuf>> {
+    let imports: Vec<Vec<PathBuf>> = files
+        .iter()
+        .map(|f| {
+            let text = std::fs::read_to_string(f).unwrap_or_default();
+            kente_types::local_imports(f, &text)
+                .iter()
+                .map(|p| normalize(p))
+                .collect()
+        })
+        .collect();
+    let imported: std::collections::HashSet<&PathBuf> = imports.iter().flatten().collect();
+    let mut roots: Vec<Vec<PathBuf>> = files
+        .iter()
+        .filter(|f| !imported.contains(&normalize(f)))
+        .map(|f| vec![f.clone()])
+        .collect();
+    // Files that only import each other: check them together.
+    let reached: std::collections::HashSet<PathBuf> = reach(files, &imports, &roots);
+    let rest: Vec<PathBuf> = files
+        .iter()
+        .filter(|f| !reached.contains(&normalize(f)))
+        .cloned()
+        .collect();
+    if !rest.is_empty() {
+        roots.push(rest);
+    }
+    roots
+}
+
+/// The folder of the app `file` belongs to: the nearest one above it with a
+/// `kente.toml`.
+fn app_folder(file: &Path) -> Option<PathBuf> {
+    let file = std::path::absolute(file).ok()?;
+    let found = file
+        .ancestors()
+        .skip(1)
+        .find(|d| d.join("kente.toml").is_file())?
+        .to_path_buf();
+    // Shown relative, as the user typed it.
+    let cwd = std::env::current_dir().ok()?;
+    match found.strip_prefix(&cwd) {
+        Ok(p) if p.as_os_str().is_empty() => Some(PathBuf::from(".")),
+        Ok(p) => Some(p.to_path_buf()),
+        Err(_) => Some(found),
+    }
+}
+
+/// Every collected file a program of `roots` takes in.
+fn reach(
+    files: &[PathBuf],
+    imports: &[Vec<PathBuf>],
+    roots: &[Vec<PathBuf>],
+) -> std::collections::HashSet<PathBuf> {
+    let index: std::collections::HashMap<PathBuf, usize> = files
+        .iter()
+        .enumerate()
+        .map(|(i, f)| (normalize(f), i))
+        .collect();
+    let mut seen = std::collections::HashSet::new();
+    let mut stack: Vec<PathBuf> = roots.iter().flatten().map(|f| normalize(f)).collect();
+    while let Some(p) = stack.pop() {
+        if !seen.insert(p.clone()) {
+            continue;
+        }
+        if let Some(&i) = index.get(&p) {
+            stack.extend(imports[i].iter().cloned());
+        }
+    }
+    seen
+}
+
+/// `./a/../b.kn` → `b.kn`, as imports are resolved.
+fn normalize(p: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for c in p.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    out.push("..");
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 /// `.kn` files under `path`, skipping hidden folders, `target` and `.kente`.
 pub(crate) fn collect(path: &Path, out: &mut Vec<PathBuf>) {
     if path.is_file() {
@@ -107,5 +209,44 @@ pub(crate) fn collect(path: &Path, out: &mut Vec<PathBuf>) {
             continue;
         }
         collect(&p, out);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two apps in one folder, one of them split into files: each is its own
+    /// program, so the split app's screen sees its own `app`.
+    #[test]
+    fn each_app_is_checked_with_its_own_files() {
+        let dir = std::env::temp_dir().join(format!("kente-check-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("screens")).unwrap();
+        let write = |p: &str, t: &str| std::fs::write(dir.join(p), t).unwrap();
+        write(
+            "bank.kn",
+            "use \"./screens/home\" { Home }\n\napp Bank {\n  state txns = [1, 2]\n  start Home()\n}\n",
+        );
+        write(
+            "screens/home.kn",
+            "pub screen Home {\n  view {\n    Text(\"{app.txns.count}\")\n  }\n}\n",
+        );
+        write(
+            "other.kn",
+            "app Other {\n  state name = \"x\"\n  view {\n    Text(name)\n  }\n}\n",
+        );
+        let mut files = Vec::new();
+        collect(&dir, &mut files);
+        files.sort();
+        let progs = programs(&files);
+        assert_eq!(progs.len(), 2, "{progs:?}");
+        for p in &progs {
+            let checked = kente_types::check_files(p);
+            for (id, f) in checked.user_files() {
+                assert!(checked.diagnostics(id).is_empty(), "{}", f.path.display());
+            }
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

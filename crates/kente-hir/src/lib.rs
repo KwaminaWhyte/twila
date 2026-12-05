@@ -165,6 +165,16 @@ impl Program {
 }
 
 /// The `"./models"` of every `use "./models" { ... }`.
+/// The local files `text` (the file at `path`) imports with `use "./x"`,
+/// as paths beside `path`.
+pub fn local_imports(path: &Path, text: &str) -> Vec<PathBuf> {
+    let parse = kente_syntax::parse(text);
+    file_imports(&parse.syntax())
+        .iter()
+        .map(|i| import_path(path, i))
+        .collect()
+}
+
 fn file_imports(root: &SyntaxNode) -> Vec<String> {
     root.children()
         .filter(|c| c.kind() == USE_DECL)
