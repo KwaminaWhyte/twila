@@ -21,3 +21,13 @@ pub screen Main {
     }
   }
 }
+
+test "each tab shows its own page" {
+  let bank = launch(Main())
+  bank.tap("Payments")
+  bank.waitFor(text: "Send money")
+  bank.tap("Cards")
+  bank.waitFor(text: "Tap a card to freeze it")
+  bank.tap("Home")
+  bank.waitFor(text: "Recent activity")
+}

@@ -63,3 +63,19 @@ pub screen Payees {
     }
   }
 }
+
+test "saved recipients swipe to send or remove" {
+  let bank = launch(Payees())
+  bank.swipe("Yaw Darko", action: "Delete")
+  if bank.sees("Yaw Darko") {
+    fail("the recipient is still there")
+  }
+  bank.swipe("Esi Owusu", action: "Send")
+  bank.waitFor(text: "Send to Esi Owusu")
+}
+
+test "airtime comes off Savings with no fee" {
+  let bank = launch(Airtime())
+  bank.tap("Buy GHS 10.00 airtime")
+  bank.waitFor(text: "GHS 10.00 of MTN airtime is on 024 480 1122.")
+}

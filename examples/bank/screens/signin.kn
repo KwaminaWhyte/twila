@@ -29,3 +29,17 @@ pub screen SignIn {
     replace Main()
   }
 }
+
+test "the right PIN opens Home" {
+  let bank = launch(SignIn())
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "a wrong PIN says what happens next" {
+  let bank = launch(SignIn())
+  bank.enter("9999", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "2 tries left")
+}

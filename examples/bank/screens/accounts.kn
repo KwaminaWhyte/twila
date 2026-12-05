@@ -14,3 +14,9 @@ pub screen Accounts {
     }
   }
 }
+
+test "each account shows its number and balance" {
+  let bank = launch(Accounts())
+  bank.waitFor(text: "1020 4471 0063")
+  bank.waitFor(text: "GHS 3,260.00")
+}

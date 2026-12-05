@@ -1,5 +1,6 @@
 use "../components" { ServiceRow }
 use "./forex" { Forex }
+use "./main" { Main }
 use "./payments" { Payees }
 use "./signin" { SignIn }
 
@@ -18,4 +19,11 @@ pub component ProfileTab {
       }
     }
   }
+}
+
+test "sign out goes back to the PIN" {
+  let bank = launch(Main())
+  bank.tap("Profile")
+  bank.tap("Sign out")
+  bank.waitFor(text: "Sign in with the PIN you chose")
 }

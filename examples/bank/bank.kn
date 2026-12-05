@@ -3,12 +3,13 @@
 // freeze, forex, and a native spending chart (Swift Charts on iOS, Compose
 // on Android) through `extern component`.
 //
-// This file is the app: its theme, its shared state and its tests. The rest:
+// This file is the app: its theme and its shared state. The rest:
 //   model.kn       the types, and helpers that format and price them
 //   sample.kn      the made-up data it starts with
 //   components.kn  rows and cards the screens share
 //   chart.kn       the native spending chart
-//   screens/       one file per tab, plus the send-money flow and the lists
+//   screens/       one file per tab, plus the send-money flow and the lists,
+//                  each with the tests for its screens
 
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
 use "./screens/main" { Main }
@@ -44,114 +45,4 @@ app Bank {
   stored state alerts = true
   state customer = "Efua"
   start SignIn()
-}
-
-// Tests launch the app, so they live here with it.
-
-test "the right PIN opens Home" {
-  let bank = launch(Bank())
-  bank.enter("1234", into: "PIN")
-  bank.tap("Sign in")
-  bank.waitFor(text: "Welcome back, Efua")
-}
-
-test "a wrong PIN says what happens next" {
-  let bank = launch(Bank())
-  bank.enter("9999", into: "PIN")
-  bank.tap("Sign in")
-  bank.waitFor(text: "2 tries left")
-}
-
-test "sending to a new number shows the wallet's name first" {
-  let bank = launch(Main())
-  bank.tap("Send")
-  bank.enter("0244 987 654", into: "Mobile number")
-  bank.tap("Continue")
-  bank.waitFor(text: "Send to Akua Sarpong")
-  bank.enter("200", into: "Amount in GHS")
-  bank.waitFor(text: "GHS 202.00")
-  bank.tap("Review")
-  bank.tap("Send GHS 200.00")
-  bank.waitFor(text: "is on its way to Akua Sarpong")
-  bank.tap("Done")
-  bank.waitFor(text: "Akua Sarpong")
-}
-
-test "a number with no wallet stops before any money moves" {
-  let bank = launch(Main())
-  bank.tap("Send")
-  bank.enter("0200 000 000", into: "Mobile number")
-  bank.tap("Continue")
-  bank.waitFor(text: "There's no MTN wallet")
-}
-
-test "a declined transfer says no money left" {
-  let bank = launch(Main())
-  bank.tap("Send")
-  bank.tap("Yaw Darko")
-  bank.enter("50", into: "Amount in GHS")
-  bank.tap("Review")
-  bank.tap("Send GHS 50.00")
-  bank.waitFor(text: "No money left your account")
-}
-
-test "no answer from the network means don't send it again" {
-  let bank = launch(Main())
-  bank.tap("Send")
-  bank.tap("Kofi Boateng")
-  bank.enter("20", into: "Amount in GHS")
-  bank.tap("Review")
-  bank.tap("Send GHS 20.00")
-  bank.waitFor(text: "Don't send it again")
-}
-
-test "more than the balance can't be reviewed" {
-  let bank = launch(Main())
-  bank.tap("Send")
-  bank.tap("Ama Mensah")
-  bank.enter("4000", into: "Amount in GHS")
-  bank.enter("Current", into: "From")
-  bank.waitFor(text: "more than Current has")
-}
-
-test "activity searches, filters and refreshes" {
-  let bank = launch(Main())
-  bank.tap("View all")
-  bank.enter("kofi", into: "Search")
-  bank.waitFor(text: "Kofi Boateng")
-  if bank.sees("Esi Owusu") {
-    fail("the search didn't filter")
-  }
-  bank.enter("", into: "Search")
-  bank.enter("Bills", into: "Show")
-  bank.waitFor(text: "Electricity")
-  bank.enter("All", into: "Show")
-  bank.refresh()
-  bank.waitFor(text: "Internet")
-}
-
-test "saved recipients swipe to send or remove" {
-  let bank = launch(Main())
-  bank.tap("Payments")
-  bank.tap("Saved recipients")
-  bank.swipe("Yaw Darko", action: "Delete")
-  if bank.sees("Yaw Darko") {
-    fail("the recipient is still there")
-  }
-  bank.swipe("Esi Owusu", action: "Send")
-  bank.waitFor(text: "Send to Esi Owusu")
-}
-
-test "a card freezes in one tap" {
-  let bank = launch(Main())
-  bank.tap("Cards")
-  bank.tap("Visa prepaid •••• 9967")
-  bank.tap("Freeze card")
-  bank.waitFor(text: "payments with this card are declined")
-}
-
-test "balances hide on Home" {
-  let bank = launch(Main())
-  bank.tap("Hide")
-  bank.waitFor(text: "GHS ••••••")
 }

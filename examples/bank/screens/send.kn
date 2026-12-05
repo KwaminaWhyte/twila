@@ -196,3 +196,51 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
     }
   }
 }
+
+test "sending to a new number shows the wallet's name first" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.enter("0244 987 654", into: "Mobile number")
+  bank.tap("Continue")
+  bank.waitFor(text: "Send to Akua Sarpong")
+  bank.enter("200", into: "Amount in GHS")
+  bank.waitFor(text: "GHS 202.00")
+  bank.tap("Review")
+  bank.tap("Send GHS 200.00")
+  bank.waitFor(text: "is on its way to Akua Sarpong")
+  bank.tap("Done")
+  bank.waitFor(text: "Akua Sarpong")
+}
+
+test "a number with no wallet stops before any money moves" {
+  let bank = launch(Recipients())
+  bank.enter("0200 000 000", into: "Mobile number")
+  bank.tap("Continue")
+  bank.waitFor(text: "There's no MTN wallet")
+}
+
+test "a declined transfer says no money left" {
+  let bank = launch(Recipients())
+  bank.tap("Yaw Darko")
+  bank.enter("50", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 50.00")
+  bank.waitFor(text: "No money left your account")
+}
+
+test "no answer from the network means don't send it again" {
+  let bank = launch(Recipients())
+  bank.tap("Kofi Boateng")
+  bank.enter("20", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 20.00")
+  bank.waitFor(text: "Don't send it again")
+}
+
+test "more than the balance can't be reviewed" {
+  let bank = launch(Recipients())
+  bank.tap("Ama Mensah")
+  bank.enter("4000", into: "Amount in GHS")
+  bank.enter("Current", into: "From")
+  bank.waitFor(text: "more than Current has")
+}

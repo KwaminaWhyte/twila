@@ -32,3 +32,10 @@ pub screen Forex {
     ""
   }
 }
+
+test "rates convert at the selling rate" {
+  let bank = launch(Forex())
+  bank.waitFor(text: "USD 100 costs GHS 1,175.00")
+  bank.enter("EUR", into: "Currency")
+  bank.waitFor(text: "EUR 100 costs GHS 1,346.00")
+}

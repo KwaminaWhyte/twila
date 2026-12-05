@@ -4,14 +4,14 @@ A multi-screen demonstration of Kente UI and native integration, split into file
 
 | File | What it holds |
 |---|---|
-| `bank.kn` | The app: theme, shared state, and the UI tests |
+| `bank.kn` | The app: theme and shared state |
 | `model.kn` | Types (accounts, payments, cards) and helpers that format and price them |
 | `sample.kn` | The made-up accounts, recipients, cards and transactions it starts with |
 | `components.kn` | Rows and the card face the screens share |
 | `chart.kn` | The native `SpendingChart` declaration |
-| `screens/` | One file per tab (`home`, `payments`, `cards`, `profile`), the send-money flow (`send`), sign-in and the lists |
+| `screens/` | One file per tab (`home`, `payments`, `cards`, `profile`), the send-money flow (`send`), sign-in and the lists, each with the tests for its screens |
 
-Files bring in what they use with `use "../model" { Txn, cedis }` and mark it `pub` where it's declared. Commands take `bank.kn`; it pulls in the rest. The tests live in `bank.kn` because they launch the app. `bank.mocks.json` supplies HTTP responses for development and tests. It is not connected to a bank, mobile-money network or payment provider.
+Files bring in what they use with `use "../model" { Txn, cedis }` and mark it `pub` where it's declared. Commands take `bank.kn`; it pulls in the rest. `kente test examples/bank/bank.kn` runs all of the app's tests, grouped by file; `kente test examples/bank/screens/send.kn` runs one screen's. `bank.mocks.json` supplies HTTP responses for development and tests. It is not connected to a bank, mobile-money network or payment provider.
 
 ## Run from the repository root
 
@@ -27,7 +27,7 @@ Enter the demo PIN `1234` and choose Sign in. The PIN is a local string comparis
 
 Home, Payments, Cards and Profile are explicit `Tab` items. Home and Profile share app settings; Cards demonstrates bindings into indexed app state. Activity has search, segmented filtering and refresh. Saved recipients have row actions. Send money walks through lookup, review and success, declined or uncertain mock responses.
 
-The source contains eleven UI tests. These cover sign-in, request outcomes, filtering/refresh, row actions, a card flag and balance visibility. Run them headlessly or use `kente test --android examples/bank/bank.kn` / `kente test --ios examples/bank/bank.kn` after installing the current native dev host.
+Every screen file has its own UI tests, sixteen in all. They cover sign-in, each tab, request outcomes, filtering/refresh, row actions, a card flag, balance visibility, airtime, forex and accounts. Run them headlessly or use `kente test --android examples/bank/bank.kn` / `kente test --ios examples/bank/bank.kn` after installing the current native dev host.
 
 ## Run the native chart
 

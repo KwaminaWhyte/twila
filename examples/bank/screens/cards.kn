@@ -1,5 +1,6 @@
 use "../components" { CardFace, ServiceRow }
 use "../model" { Card, cedis }
+use "./main" { Main }
 
 pub component CardsTab {
   view {
@@ -58,4 +59,12 @@ pub screen CardDetail(cardId: Id) {
     }
     out
   }
+}
+
+test "a card freezes in one tap" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.tap("Freeze card")
+  bank.waitFor(text: "payments with this card are declined")
 }

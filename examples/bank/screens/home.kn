@@ -4,6 +4,7 @@ use "../model" { Txn, cedis }
 use "./accounts" { Accounts }
 use "./activity" { Activity }
 use "./forex" { Forex }
+use "./main" { Main }
 use "./payments" { Airtime }
 use "./send" { Recipients }
 
@@ -80,4 +81,10 @@ pub component HomeTab {
       "{cedis(values.sum { it })} this {period.lowercase()}"
     }
   }
+}
+
+test "balances hide on Home" {
+  let bank = launch(Main())
+  bank.tap("Hide")
+  bank.waitFor(text: "GHS ••••••")
 }

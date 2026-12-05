@@ -43,3 +43,18 @@ pub screen Activity {
     refreshed = "Updated just now"
   }
 }
+
+test "activity searches, filters and refreshes" {
+  let bank = launch(Activity())
+  bank.enter("kofi", into: "Search")
+  bank.waitFor(text: "Kofi Boateng")
+  if bank.sees("Esi Owusu") {
+    fail("the search didn't filter")
+  }
+  bank.enter("", into: "Search")
+  bank.enter("Bills", into: "Show")
+  bank.waitFor(text: "Electricity")
+  bank.enter("All", into: "Show")
+  bank.refresh()
+  bank.waitFor(text: "Internet")
+}
