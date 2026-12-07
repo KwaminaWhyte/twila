@@ -1325,7 +1325,7 @@ screen Main {
       }
       Button("Plain") { open = !open }
       if open {
-        Text("Hello")
+        Text("Hello", transition: .scale)
       }
     }
   }
@@ -1354,6 +1354,7 @@ app Demo {
         "{ops:?}"
     );
     assert!(h.sees("Hello"));
+    assert!(h.dump().contains("transition=.scale"), "{}", h.dump());
     h.tap("Plain").unwrap();
     let ops = h.take_applied();
     assert!(

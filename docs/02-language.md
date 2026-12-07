@@ -311,7 +311,7 @@ app Bank {
 
 The app's own `fn`s are called from screens as `app.showCard(last4)`. A test opens a link with `app.open("ridge://card/9967")`; `kente drive open URL` does the same.
 
-**Animation.** Wrap a change in `animate` and what it moves, resizes or recolours animates on the phone's own animation system: `animate(.spring) { showNumber = !showNumber }`. The style is `.smooth` (the default), `.spring`, `.bouncy` or `.quick`; `duration:` sets the seconds. Views the change brings in fade in where they belong. Nothing runs in Kente per frame, and with Reduce Motion on (iOS) or animations off (Android) the change just happens.
+**Animation.** Wrap a change in `animate` and what it moves, resizes or recolours animates on the phone's own animation system: `animate(.spring) { showNumber = !showNumber }`. The style is `.smooth` (the default), `.spring`, `.bouncy` or `.quick`; `duration:` sets the seconds. Views the change brings in fade in where they belong. A view an `if` or `for` shows or hides can say how it comes and goes: `Text("Saved", transition: .slideUp)`, with `.fade`, `.slide`, `.slideUp`, `.scale` or `.instant`; it animates whether or not the change was in `animate`. Nothing runs in Kente per frame, and with Reduce Motion on (iOS) or animations off (Android) the change just happens.
 
 **The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map).
 

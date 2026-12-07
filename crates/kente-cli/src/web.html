@@ -384,6 +384,11 @@ const color = v => v && v.color ? v.color : (tok(v) ? `var(--${tok(v)}, ${tok(v)
 const ALIGN = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
 const JUSTIFY = { start: "flex-start", center: "center", end: "flex-end", spaceBetween: "space-between" };
 
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Where a view with `transition:` comes from and goes to.
+const offstage = t => ({ opacity: 0, transform: ({ slide: "translateX(32px)", slideUp: "translateY(24px)",
+  scale: "scale(.85)" })[t] || "none" });
+
 function set(n, name, v) {
   n.props[name] = v;
   const el = n.el, s = el.style;
@@ -615,11 +620,25 @@ function apply(op) {
       if (p && c && c.kind === "Bar" && p.head) p.head.append(c.el);
       else if (p && c) p.slot.insertBefore(c.el, p.slot.children[op.index] || null);
       if (p && c) { if (p.kind === "Tabs") tabBar(p); else refreshTabs(c.el); }
+      // `transition:`: it comes in, if what it joins is on screen.
+      const t = c && tok(c.props.transition);
+      if (t && t !== "instant" && p.el.isConnected && !calm()) {
+        c.el.animate([offstage(t), { opacity: 1, transform: "none" }],
+          { duration: 300, easing: "cubic-bezier(.2,.9,.3,1)" });
+      }
       break;
     }
     case "remove": {
       const c = nodes.get(op.child);
-      if (c) { c.el.remove(); forget(c.el); }
+      const t = c && tok(c.props.transition);
+      if (t && t !== "instant" && c.el.isConnected && !calm()) {
+        // It goes the way it came, then goes.
+        const el = c.el;
+        el.style.pointerEvents = "none";
+        el.animate([{ opacity: 1, transform: "none" }, offstage(t)], { duration: 200, easing: "ease-in" })
+          .onfinish = () => el.remove();
+        forget(el);
+      } else if (c) { c.el.remove(); forget(c.el); }
       break;
     }
     case "move": {

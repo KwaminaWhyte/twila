@@ -45,7 +45,7 @@ pub screen CardDetail(cardId: Id) {
             animate(.spring) { showNumber = !showNumber }
           }
           if showNumber {
-            Text("4839 8800 1888 {app.cards[i].last4} · CVV on the back of your welcome letter", style: .caption)
+            Text("4839 8800 1888 {app.cards[i].last4} · CVV on the back of your welcome letter", style: .caption, transition: .slideUp)
           }
         }
       }

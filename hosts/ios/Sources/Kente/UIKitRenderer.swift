@@ -39,6 +39,9 @@ final class UIKitRenderer {
         var scroll: UIScrollView?
         /// An expandable sheet the person dragged up to full height.
         var expanded = false
+        /// Shown by an `if` or `for` with `transition:`: comes in once it
+        /// has a frame.
+        var appearing = false
         /// `Tabs`: the system tab bar controller (Liquid Glass on iOS 26), a
         /// page per tab, what the bar shows (to set it only on a change), its
         /// delegate, and the frame layout gave it.
@@ -204,10 +207,11 @@ final class UIKitRenderer {
                 if let n = nodes[id] {
                     if born.contains(id) {
                         UIView.performWithoutAnimation { place(n, f); n.view.layoutIfNeeded() }
-                        n.view.alpha = 1
+                        if !n.appearing { n.view.alpha = 1 }
                     } else {
                         place(n, f)
                     }
+                    if n.appearing { appear(n) }
                 }
             case 9:
                 // Only first in a buffer means anything (above).
@@ -1059,6 +1063,12 @@ final class UIKitRenderer {
         }
         guard let slot = p.slot else { return }
         c.view.removeFromSuperview()
+        // `transition:`: it comes in, if what it joins is on screen.
+        if let t = (c.props["transition"] as? Tok)?.name, t != "instant", p.view.window != nil,
+           !UIAccessibility.isReduceMotionEnabled {
+            c.appearing = true
+            UIView.performWithoutAnimation { c.view.alpha = 0 }
+        }
         let offset = p.kind == "Banner" ? 1 : 0
         slot.insertSubview(c.view, at: min(index + offset, slot.subviews.count))
         p.children.insert(child, at: min(index, p.children.count))
@@ -1078,6 +1088,16 @@ final class UIKitRenderer {
             leaving?.removeFromSuperview()
             leaving = c.view
             leavingStyle = style(c)
+        } else if let t = (c.props["transition"] as? Tok)?.name, t != "instant",
+                  c.view.superview === p.slot, c.view.window != nil, !UIAccessibility.isReduceMotionEnabled {
+            // `transition:`: it goes the way it came, then goes.
+            let v = c.view
+            v.isUserInteractionEnabled = false
+            UIView.animate(withDuration: 0.2, delay: 0,
+                           options: [.curveEaseIn, .overrideInheritedDuration, .overrideInheritedCurve]) {
+                v.alpha = 0
+                v.transform = Self.offstage(t)
+            } completion: { _ in v.removeFromSuperview() }
         } else if c.view.superview === p.slot || p.kind == "Tabs" {
             c.view.removeFromSuperview()
         }
@@ -1085,6 +1105,31 @@ final class UIKitRenderer {
         p.tabPages[child] = nil
         forget(child)
         if p.kind == "Tabs" { tabBar(p) }
+    }
+
+    /// Where a view with `transition:` comes from and goes to.
+    static func offstage(_ t: String) -> CGAffineTransform {
+        switch t {
+        case "slide": CGAffineTransform(translationX: 32, y: 0)
+        case "slideUp": CGAffineTransform(translationX: 0, y: 24)
+        case "scale": CGAffineTransform(scaleX: 0.85, y: 0.85)
+        default: .identity
+        }
+    }
+
+    /// A view shown by `if` or `for` comes in, now that it has a frame.
+    private func appear(_ n: Node) {
+        n.appearing = false
+        let t = (n.props["transition"] as? Tok)?.name ?? "fade"
+        UIView.performWithoutAnimation {
+            n.view.alpha = 0
+            n.view.transform = Self.offstage(t)
+        }
+        UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0,
+                       options: [.allowUserInteraction, .overrideInheritedDuration, .overrideInheritedCurve]) {
+            n.view.alpha = 1
+            n.view.transform = .identity
+        }
     }
 
     private func forget(_ id: Int) {

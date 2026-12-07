@@ -254,6 +254,28 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         return present to move
     }
 
+    /** Animations are on (the system's animator scale isn't 0). */
+    private fun motion(): Boolean = android.provider.Settings.Global.getFloat(
+        context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+    ) > 0f
+
+    /** Where a view with `transition:` comes from and goes to: x, y (px), scale. */
+    private fun offsets(t: String): Triple<Float, Float, Float> = when (t) {
+        "slide" -> Triple(dp(32f).toFloat(), 0f, 1f)
+        "slideUp" -> Triple(0f, dp(24f).toFloat(), 1f)
+        "scale" -> Triple(0f, 0f, 0.85f)
+        else -> Triple(0f, 0f, 1f)
+    }
+
+    private fun offstage(v: View, t: String) {
+        val (dx, dy, sc) = offsets(t)
+        v.alpha = 0f
+        v.translationX = dx
+        v.translationY = dy
+        v.scaleX = sc
+        v.scaleY = sc
+    }
+
     /** How far down an expandable sheet (`Screen(expands: true)`) sits while
      *  it shows its lower part: it's laid out full height (kente-layout:
      *  a sheet is 55% of the screen; a full one starts 12 dp from the top). */
@@ -1305,6 +1327,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         slot.addView(c.view, slotIndex(p, slot, index))
         p.children.add(index.coerceAtMost(p.children.size), child)
         c.parent = parent
+        // `transition:`: it comes in, if what it joins is on screen.
+        val t = (c.props["transition"] as? Tok)?.name
+        if (t != null && t != "instant" && slot.isAttachedToWindow && motion()) {
+            offstage(c.view, t)
+            c.view.animate().alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(300).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        }
         if (p.kind == "Tabs") tabBar(p) else if (c.kind == "Screen" || c.kind == "Tab") tabsAbove(child)?.let { tabBar(it) }
     }
 
@@ -1326,6 +1355,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 else -> a.translationX(slot.width.toFloat()).alpha(0f).start()
             }
             if (overlays(c)) scrim?.animate()?.alpha(0f)?.setDuration(250)?.start()
+        } else if ((c.props["transition"] as? Tok)?.name.let { it != null && it != "instant" } &&
+            slot != null && c.view.isAttachedToWindow && motion()
+        ) {
+            // `transition:`: it goes the way it came, then goes.
+            val v = c.view
+            v.isEnabled = false
+            val (dx, dy, sc) = offsets((c.props["transition"] as Tok).name)
+            v.animate().alpha(0f).translationX(dx).translationY(dy).scaleX(sc).scaleY(sc).setDuration(200)
+                .setInterpolator(android.view.animation.AccelerateInterpolator())
+                .withEndAction { slot.removeView(v) }.start()
         } else {
             slot?.removeView(c.view)
         }
