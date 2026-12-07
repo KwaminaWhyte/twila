@@ -7,7 +7,75 @@ use kente_vm::bytecode::Module;
 
 use kente_vm::{Value, Vm};
 
-use crate::{Mock, Runtime, Storage};
+use crate::{Gesture, Mock, Runtime, Storage};
+
+/// The gestures a driver's `verb` makes (`drag` moves twice, then lets
+/// go), from its words: `swipe left`, `drag 0 120`, `pinch 2`.
+pub fn gesture_steps(verb: &str, args: &[&str]) -> Result<Vec<Gesture>, String> {
+    let num = |i: usize, what: &str| -> Result<f64, String> {
+        args.get(i)
+            .and_then(|a| a.parse::<f64>().ok())
+            .ok_or_else(|| format!("`{verb}` needs {what}"))
+    };
+    Ok(match verb {
+        "doubleTap" => vec![Gesture::DoubleTap],
+        "longPress" => vec![Gesture::LongPress],
+        "swipe" => {
+            let (dx, dy) = match args.first().copied().unwrap_or("left") {
+                "left" => (-200.0, 0.0),
+                "right" => (200.0, 0.0),
+                "up" => (0.0, -200.0),
+                "down" => (0.0, 200.0),
+                other => {
+                    return Err(format!(
+                        "swipe goes left, right, up or down, not \"{other}\""
+                    ));
+                }
+            };
+            vec![Gesture::Swipe(dx, dy)]
+        }
+        "drag" => {
+            let (dx, dy) = (num(0, "how far across")?, num(1, "how far down")?);
+            // A quarter of a second: the velocity a person's drag has.
+            let step = |f: f64, end: bool| Gesture::Drag {
+                end,
+                location: (dx * f, dy * f),
+                translation: (dx * f, dy * f),
+                velocity: if end {
+                    (dx * 4.0, dy * 4.0)
+                } else {
+                    (0.0, 0.0)
+                },
+            };
+            vec![step(0.5, false), step(1.0, false), step(1.0, true)]
+        }
+        "pinch" => {
+            let scale = num(0, "a scale")?;
+            vec![
+                Gesture::Pinch {
+                    scale: (1.0 + scale) / 2.0,
+                    velocity: 0.0,
+                },
+                Gesture::Pinch {
+                    scale,
+                    velocity: 0.0,
+                },
+            ]
+        }
+        _ => return Err(format!("no gesture `{verb}`")),
+    })
+}
+
+/// The `on` handler a gesture `verb` finds its view by.
+pub fn gesture_event(verb: &str) -> &'static str {
+    match verb {
+        "doubleTap" => "doubleTap",
+        "longPress" => "longPress",
+        "swipe" => "swipe",
+        "pinch" => "pinch",
+        _ => "drag",
+    }
+}
 
 pub struct Headless {
     pub rt: Runtime,
@@ -235,6 +303,18 @@ impl Headless {
         Ok(())
     }
 
+    /// A gesture on what shows `query`: `gesture("Card", "drag", &["0", "120"])`.
+    pub fn gesture(&mut self, query: &str, verb: &str, args: &[&str]) -> Result<(), String> {
+        let id = self.screen().gesture_target(query, verb)?;
+        for g in gesture_steps(verb, args)? {
+            if self.rt.handler(id, g.event()).is_some() {
+                self.rt.gesture(id, g)?;
+                self.sync();
+            }
+        }
+        Ok(())
+    }
+
     pub fn tap(&mut self, query: &str) -> Result<(), String> {
         match self.screen().tap_target(query)? {
             Tap::Tap(id) => self.rt.tap(id)?,
@@ -436,6 +516,16 @@ impl Screen<'_> {
             })
     }
 
+    /// What a gesture `verb` on `query` acts on: what shows it and has
+    /// the handler (`on drag` or `on dragEnd` for a drag).
+    pub fn gesture_target(&self, query: &str, verb: &str) -> Result<NodeId, String> {
+        let event = gesture_event(verb);
+        self.find(query, event).or_else(|e| match event {
+            "drag" => self.find(query, "dragEnd"),
+            _ => Err(e),
+        })
+    }
+
     /// What tapping `query` does: a disabled control is an error.
     pub fn tap_target(&self, query: &str) -> Result<Tap, String> {
         if let Ok(id) = self.find(query, "tap") {
@@ -574,8 +664,16 @@ impl Screen<'_> {
                 }
             }
         }
-        let verb = if event == "tap" { "tap" } else { "type into" };
-        Err(format!("nothing to {verb} shows \"{query}\""))
+        let verb = match event {
+            "tap" => "nothing to tap",
+            "change" => "nothing to type into",
+            "doubleTap" => "nothing with `on doubleTap`",
+            "longPress" => "nothing with `on longPress`",
+            "swipe" => "nothing with `on swipe`",
+            "pinch" => "nothing with `on pinch`",
+            _ => "nothing with `on drag`",
+        };
+        Err(format!("{verb} shows \"{query}\""))
     }
 
     /// Nodes under `id` that handle `event`.

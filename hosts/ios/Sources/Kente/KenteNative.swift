@@ -41,6 +41,10 @@ enum KenteNative {
     }
     static func reload(_ source: String) -> Ops? { ops(kente_reload(source)) }
     static func tap(_ node: Int) -> Ops? { ops(kente_tap(UInt32(node))) }
+    /// A gesture on a component: `kind` and `v` (six numbers) as `kente_gesture`.
+    static func gesture(_ node: Int, _ kind: UInt32, _ v: [Float]) -> Ops? {
+        ops(kente_gesture(UInt32(node), kind, v[0], v[1], v[2], v[3], v[4], v[5]))
+    }
     static func refresh(_ list: Int) -> Ops? { ops(kente_refresh(UInt32(list))) }
     /// What swiping row `index` shows: (label, style) per button.
     static func rowActions(_ list: Int, _ index: Int) -> [(String, String)] {

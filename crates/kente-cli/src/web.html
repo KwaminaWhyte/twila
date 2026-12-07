@@ -389,6 +389,90 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const offstage = t => ({ opacity: 0, transform: ({ slide: "translateX(32px)", slideUp: "translateY(24px)",
   scale: "scale(.85)" })[t] || "none" });
 
+// `offset:`, `rotation:` (degrees) and `scale:`, around the centre.
+function moved(n) {
+  const o = n.props.offset && n.props.offset.point, r = n.props.rotation, k = n.props.scale;
+  return [o ? `translate(${o[0]}px, ${o[1]}px)` : "", typeof r === "number" ? `rotate(${r}deg)` : "",
+          typeof k === "number" ? `scale(${k})` : ""].join(" ").trim();
+}
+
+// Gestures go one after another, as they happened; a drag that moves
+// again before the last move was sent replaces it.
+let gestureChain = Promise.resolve(), pendingDrag = null;
+function gesture(id, kind, v = []) {
+  if (kind === 4) {
+    const queued = pendingDrag;
+    pendingDrag = { id, kind, v };
+    if (queued) return;
+    gestureChain = gestureChain.then(() => {
+      const d = pendingDrag; pendingDrag = null;
+      return d && send("/gesture", d);
+    });
+    return;
+  }
+  gestureChain = gestureChain.then(() => {
+    const d = pendingDrag; pendingDrag = null;
+    return (d ? send("/gesture", d) : Promise.resolve()).then(() => send("/gesture", { id, kind, v }));
+  });
+}
+
+// The gestures a component's `on` handlers hear. Pinch is ctrl and the
+// wheel (a trackpad pinch).
+function listen(n, names) {
+  const el = n.el, id = n.id, has = new Set(names);
+  const drags = has.has("drag") || has.has("dragEnd");
+  el.classList.toggle("tappable", has.has("tap") || has.has("doubleTap"));
+  el.style.touchAction = drags || has.has("pinch") ? "none" : "";
+  el.onclick = el.ondblclick = el.onpointerdown = el.onwheel = null;
+  if (!names.length) return;
+  let moved = false, held = false, later = 0;
+  if (has.has("tap")) el.onclick = e => {
+    e.stopPropagation();
+    if (moved || held) return;
+    if (has.has("doubleTap")) { clearTimeout(later); later = setTimeout(() => send("/tap", { id }), 250); }
+    else send("/tap", { id });
+  };
+  if (has.has("doubleTap")) el.ondblclick = e => { e.stopPropagation(); clearTimeout(later); gesture(id, 1); };
+  el.onpointerdown = e => {
+    if (e.button !== 0) return;
+    moved = held = false;
+    const x0 = e.clientX, y0 = e.clientY;
+    let last = { x: x0, y: y0, t: performance.now() }, vel = { x: 0, y: 0 }, dragging = false;
+    const hold = has.has("longPress") ? setTimeout(() => { if (!dragging) { held = true; gesture(id, 2); } }, 500) : 0;
+    const at = m => { const r = el.getBoundingClientRect(); return [m.clientX - r.left, m.clientY - r.top]; };
+    const move = m => {
+      const now = performance.now(), dt = Math.max((now - last.t) / 1000, 0.008);
+      vel = { x: (m.clientX - last.x) / dt, y: (m.clientY - last.y) / dt };
+      last = { x: m.clientX, y: m.clientY, t: now };
+      const dx = m.clientX - x0, dy = m.clientY - y0;
+      if (!dragging && Math.hypot(dx, dy) > 8) { dragging = moved = true; clearTimeout(hold); }
+      if (dragging && has.has("drag")) gesture(id, 4, [...at(m), dx, dy, vel.x, vel.y]);
+    };
+    const up = u => {
+      clearTimeout(hold);
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      if (!dragging) return;
+      // Still for a moment before letting go: not a flick.
+      if (performance.now() - last.t > 80) vel = { x: 0, y: 0 };
+      const dx = u.clientX - x0, dy = u.clientY - y0;
+      if (has.has("dragEnd")) gesture(id, 5, [...at(u), dx, dy, vel.x, vel.y]);
+      if (has.has("swipe") && Math.max(Math.abs(vel.x), Math.abs(vel.y)) > 600) gesture(id, 3, [vel.x, vel.y]);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+  };
+  if (has.has("pinch")) {
+    let k = 1;
+    el.onwheel = e => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      k *= Math.exp(-e.deltaY / 100);
+      gesture(id, 6, [k, 0]);
+    };
+  }
+}
+
 function set(n, name, v) {
   n.props[name] = v;
   const el = n.el, s = el.style;
@@ -399,6 +483,10 @@ function set(n, name, v) {
     case "height": s.height = px(v); return;
     case "grow": s.flexGrow = v; s.minWidth = "0"; return;
     case "radius": s.borderRadius = px(v); return;
+    // Animatable: inside `animate { }` they ease there.
+    case "opacity": s.opacity = typeof v === "number" ? Math.min(1, Math.max(0, v)) : ""; return;
+    case "scale": case "rotation": case "offset": s.transform = moved(n); return;
+    case "gestures": listen(n, typeof v === "string" ? v.split(" ").filter(Boolean) : []); return;
     case "shadow": s.boxShadow = v ? `0 ${v}px ${v * 3}px rgba(0,0,0,.15)` : ""; return;
     case "align": s.alignItems = ALIGN[tok(v)] || ""; return;
     case "justify": s.justifyContent = JUSTIFY[tok(v)] || ""; return;

@@ -808,6 +808,17 @@ impl Runtime {
         Ok(())
     }
 
+    /// A gesture on a component: its `on doubleTap`, `on drag(d)`... runs.
+    pub fn gesture(&mut self, node: NodeId, g: Gesture) -> Result<(), String> {
+        let Some(f) = self.handler(node, g.event()) else {
+            return Err(format!("node {node} doesn't handle `on {}`", g.event()));
+        };
+        self.crash = None;
+        self.run_handler(f, g.arg().into_iter().collect());
+        self.end_event();
+        Ok(())
+    }
+
     /// The user changed a control's value (typed, toggled, picked).
     pub fn change(&mut self, node: NodeId, value: Prop) -> Result<(), String> {
         let b = self
@@ -1914,10 +1925,18 @@ impl Runtime {
                     owner: inst,
                     parts: vec![Part::View(inst)],
                 });
-                if let Some(h) = self.vm.module.program.ui(r.ui).handler("tap") {
-                    let _ = h;
-                    n.handlers
-                        .push(("tap", Value::Bound(h, Rc::new(Value::Instance(inst)))));
+                // `on tap`, `on drag(d)`...: the host listens for those.
+                let mut heard = Vec::new();
+                for g in GESTURES {
+                    if let Some(h) = self.vm.module.program.ui(r.ui).handler(g) {
+                        n.handlers
+                            .push((g, Value::Bound(h, Rc::new(Value::Instance(inst)))));
+                        heard.push(g);
+                    }
+                }
+                if !heard.is_empty() {
+                    n.props
+                        .insert("gestures".into(), Prop::Str(heard.join(" ")));
                 }
                 self.render_instance(inst, &mut n);
                 out.push(n);
@@ -2676,6 +2695,112 @@ impl Host for Runtime {
 /// for `ridge://card/9967` the part after `://`, for
 /// `https://ridge.example/card/9967` the part after the domain; without
 /// slashes at either end, the `?` query or a `#`.
+/// The gestures a component can handle, as `on` handlers.
+pub const GESTURES: [&str; 7] = [
+    "tap",
+    "doubleTap",
+    "longPress",
+    "swipe",
+    "drag",
+    "dragEnd",
+    "pinch",
+];
+
+/// What the person did to a component, past a tap.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Gesture {
+    DoubleTap,
+    LongPress,
+    /// Which way, from how far it went: `(dx, dy)`.
+    Swipe(f64, f64),
+    /// A drag moving (`end` false) or let go: where the finger is, how
+    /// far it went, how fast.
+    Drag {
+        end: bool,
+        location: (f64, f64),
+        translation: (f64, f64),
+        velocity: (f64, f64),
+    },
+    Pinch {
+        scale: f64,
+        velocity: f64,
+    },
+}
+
+impl Gesture {
+    /// From a host: `kind` 1 double tap, 2 long press, 3 swipe (dx, dy),
+    /// 4 drag and 5 drag end (location, translation, velocity), 6 pinch
+    /// (scale, velocity).
+    pub fn from_host(kind: u32, v: [f32; 6]) -> Option<Gesture> {
+        let v = v.map(f64::from);
+        Some(match kind {
+            1 => Gesture::DoubleTap,
+            2 => Gesture::LongPress,
+            3 => Gesture::Swipe(v[0], v[1]),
+            4 | 5 => Gesture::Drag {
+                end: kind == 5,
+                location: (v[0], v[1]),
+                translation: (v[2], v[3]),
+                velocity: (v[4], v[5]),
+            },
+            6 => Gesture::Pinch {
+                scale: v[0],
+                velocity: v[1],
+            },
+            _ => return None,
+        })
+    }
+
+    pub fn event(&self) -> &'static str {
+        match self {
+            Gesture::DoubleTap => "doubleTap",
+            Gesture::LongPress => "longPress",
+            Gesture::Swipe(..) => "swipe",
+            Gesture::Drag { end: false, .. } => "drag",
+            Gesture::Drag { end: true, .. } => "dragEnd",
+            Gesture::Pinch { .. } => "pinch",
+        }
+    }
+
+    /// The value the handler gets: a `Direction`, `Drag` or `Pinch`.
+    fn arg(&self) -> Option<Value> {
+        let point = |(x, y): (f64, f64)| Value::Point(x, y);
+        match *self {
+            Gesture::DoubleTap | Gesture::LongPress => None,
+            Gesture::Swipe(dx, dy) => Some(Value::Token(
+                if dx.abs() >= dy.abs() {
+                    if dx < 0.0 { "left" } else { "right" }
+                } else if dy < 0.0 {
+                    "up"
+                } else {
+                    "down"
+                }
+                .into(),
+            )),
+            Gesture::Drag {
+                location,
+                translation,
+                velocity,
+                ..
+            } => Some(kente_vm::Object::value(
+                "Drag",
+                vec![
+                    ("translation", point(translation)),
+                    ("location", point(location)),
+                    ("velocity", point(velocity)),
+                ],
+            )),
+            Gesture::Pinch { scale, velocity } => Some(kente_vm::Object::value(
+                "Pinch",
+                vec![
+                    ("scale", Value::Float(scale)),
+                    ("velocity", Value::Float(velocity)),
+                ],
+            )),
+        }
+    }
+}
+
 fn link(url: &str) -> Value {
     let whole = url.split('#').next().unwrap_or("");
     let (before, query) = whole.split_once('?').unwrap_or((whole, ""));

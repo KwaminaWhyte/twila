@@ -206,8 +206,21 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "swipe" if text(2).is_empty() => {
+                h.gesture(&text(1), "swipe", &[text(3).trim_start_matches('.')])
+                    .map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "swipe" => {
                 h.swipe(&text(1), &text(2)).map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "longPress" | "doubleTap" | "drag" | "pinch" => {
+                let words = gesture_words(name, args);
+                let words: Vec<&str> = words.iter().map(String::as_str).collect();
+                h.gesture(&text(1), name, &words).map_err(|e| shown(h, e))?;
                 crashed(h)?;
                 Ok(Value::Unit)
             }
@@ -243,6 +256,16 @@ impl TestHost<'_> {
     }
 }
 
+/// A gesture call's arguments past the label, as driver words:
+/// `drag("Card", by: (0, 120))` is `0 120`.
+fn gesture_words(name: &str, args: &[Value]) -> Vec<String> {
+    match (name, args.get(2)) {
+        ("drag", Some(Value::Point(x, y))) => vec![x.to_string(), y.to_string()],
+        ("pinch", Some(v)) => vec![v.as_f64().unwrap_or(1.0).to_string()],
+        _ => Vec::new(),
+    }
+}
+
 /// A `TestApp` call on the phone, as `kente drive` commands.
 fn on_device(
     d: &mut dyn Device,
@@ -274,10 +297,25 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
+        "swipe" if text(2).is_empty() => {
+            match act(d, &["swipe", &text(1), text(3).trim_start_matches('.')]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "swipe" => match act(d, &["swipe", &text(1), &text(2)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
+        "longPress" | "doubleTap" | "drag" | "pinch" => {
+            let mut cmd = vec![name.to_string(), text(1)];
+            cmd.extend(gesture_words(name, args));
+            let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
+            match act(d, &cmd) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "open" => match act(d, &["open", &text(1)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),

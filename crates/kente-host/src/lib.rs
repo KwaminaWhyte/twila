@@ -201,6 +201,22 @@ impl App {
 
 #[cfg(feature = "dev")]
 impl App {
+    /// A driver's gesture on the node `id` found: each step its handler hears.
+    fn gesture(
+        &mut self,
+        id: &Result<kente_ui_proto::NodeId, String>,
+        verb: &str,
+        args: &[&str],
+    ) -> Result<String, String> {
+        let id = id.clone()?;
+        for g in kente_runtime::headless::gesture_steps(verb, args)? {
+            if self.rt.handler(id, g.event()).is_some() {
+                self.rt.gesture(id, g)?;
+            }
+        }
+        Ok(format!("{verb} #{id}\n"))
+    }
+
     /// One `kente drive` command, run on the device's own runtime: what a
     /// tap or a field shows is what the phone shows.
     pub fn drive(&mut self, args: &[String]) -> Drive {
@@ -214,7 +230,18 @@ impl App {
             && matches!(
                 a.first(),
                 Some(
-                    &("tap" | "type" | "sees" | "swipe" | "refresh" | "back" | "dismiss" | "open")
+                    &("tap"
+                        | "type"
+                        | "sees"
+                        | "swipe"
+                        | "refresh"
+                        | "back"
+                        | "dismiss"
+                        | "open"
+                        | "longPress"
+                        | "doubleTap"
+                        | "drag"
+                        | "pinch")
                 )
             )
         {
@@ -282,6 +309,18 @@ impl App {
                     .map(|()| "refreshed\n".to_string()),
                 Err(e) => Err(e),
             },
+            // A swipe gesture (`on swipe(dir)`), when something shows `row`
+            // and handles it; else a list row's swipe action.
+            ["swipe", q, dir @ ("left" | "right" | "up" | "down")]
+                if screen.gesture_target(q, "swipe").is_ok() =>
+            {
+                self.gesture(&screen.gesture_target(q, "swipe"), "swipe", &[dir])
+            }
+            [
+                verb @ ("longPress" | "doubleTap" | "drag" | "pinch"),
+                q,
+                rest @ ..,
+            ] => self.gesture(&screen.gesture_target(q, verb), verb, rest),
             ["swipe", row, action] => match screen.row(row) {
                 Ok((list, index)) => self
                     .rt

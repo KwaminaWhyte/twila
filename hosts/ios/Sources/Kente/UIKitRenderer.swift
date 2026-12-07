@@ -42,6 +42,8 @@ final class UIKitRenderer {
         /// Shown by an `if` or `for` with `transition:`: comes in once it
         /// has a frame.
         var appearing = false
+        /// What its `gestures` prop asked for (`on drag`, `on pinch`...).
+        var recognizers: [UIGestureRecognizer] = []
         /// `Tabs`: the system tab bar controller (Liquid Glass on iOS 26), a
         /// page per tab, what the bar shows (to set it only on a change), its
         /// delegate, and the frame layout gave it.
@@ -207,7 +209,7 @@ final class UIKitRenderer {
                 if let n = nodes[id] {
                     if born.contains(id) {
                         UIView.performWithoutAnimation { place(n, f); n.view.layoutIfNeeded() }
-                        if !n.appearing { n.view.alpha = 1 }
+                        if !n.appearing { n.view.alpha = Self.opacity(n) }
                     } else {
                         place(n, f)
                     }
@@ -249,6 +251,11 @@ final class UIKitRenderer {
             let bottom = slot.convert(CGPoint(x: 0, y: w.bounds.maxY), from: w).y
             f.size.height = max(f.height, bottom - f.minY)
             n.view.frame = f
+        } else if n.parent != 0, !n.view.transform.isIdentity {
+            // Scaled, turned or moved: its frame is what layout gave it
+            // before that.
+            n.view.bounds.size = f.size
+            n.view.center = CGPoint(x: f.midX, y: f.midY)
         } else if n.parent != 0 {
             n.view.frame = f
             if n.kind == "Image", let src = n.props["source"] as? String { loadImage(n, src) }
@@ -550,7 +557,17 @@ final class UIKitRenderer {
                 (l as? InsetLabel)?.inset = p
             }
             return
-        case "gap", "grow", "width", "height", "align", "justify":
+        case "gap", "grow", "width", "height", "align", "justify", "transition":
+            return
+        // Animatable: inside `animate { }` they move there.
+        case "opacity":
+            v.alpha = Self.opacity(n)
+            return
+        case "scale", "rotation", "offset":
+            v.transform = Self.transform(n)
+            return
+        case "gestures":
+            listen(n, (value as? String ?? "").split(separator: " ").map(String.init))
             return
         default:
             break
@@ -1107,6 +1124,86 @@ final class UIKitRenderer {
         if p.kind == "Tabs" { tabBar(p) }
     }
 
+    /// `opacity:`, 1 when not given.
+    static func opacity(_ n: Node) -> CGFloat {
+        CGFloat(min(1, max(0, n.props["opacity"] as? Double ?? 1)))
+    }
+
+    /// `offset:`, `rotation:` (degrees) and `scale:`, around the centre.
+    static func transform(_ n: Node) -> CGAffineTransform {
+        var t = CGAffineTransform.identity
+        if let o = n.props["offset"] as? CGPoint { t = t.translatedBy(x: o.x, y: o.y) }
+        if let r = n.props["rotation"] as? Double { t = t.rotated(by: CGFloat(r) * .pi / 180) }
+        if let k = n.props["scale"] as? Double { t = t.scaledBy(x: CGFloat(k), y: CGFloat(k)) }
+        return t
+    }
+
+    /// The gestures a component's `on` handlers hear, as recognizers.
+    private func listen(_ n: Node, _ names: [String]) {
+        for r in n.recognizers { n.view.removeGestureRecognizer(r) }
+        n.recognizers.removeAll()
+        let id = n.id, v = n.view
+        v.isUserInteractionEnabled = true
+        let has = Set(names)
+        func gesture(_ kind: UInt32, _ a: CGFloat = 0, _ b: CGFloat = 0, _ c: CGFloat = 0,
+                     _ d: CGFloat = 0, _ e: CGFloat = 0, _ f: CGFloat = 0) {
+            send { KenteNative.gesture(id, kind, [a, b, c, d, e, f].map(Float.init)) }
+        }
+        var double: UITapGestureRecognizer?
+        if has.contains("doubleTap") {
+            let g = recognize(UITapGestureRecognizer.self) { _ in gesture(1) }
+            g.numberOfTapsRequired = 2
+            double = g
+            n.recognizers.append(g)
+        }
+        if has.contains("tap") {
+            let g = TapRecognizer { [weak self] in self?.send { KenteNative.tap(id) } }
+            if let double { g.require(toFail: double) }
+            n.recognizers.append(g)
+        }
+        if has.contains("longPress") {
+            n.recognizers.append(recognize(UILongPressGestureRecognizer.self) { g in
+                if g.state == .began {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    gesture(2)
+                }
+            })
+        }
+        let drags = has.contains("drag") || has.contains("dragEnd")
+        if drags {
+            n.recognizers.append(recognize(UIPanGestureRecognizer.self) { g in
+                let pan = g as! UIPanGestureRecognizer
+                let at = pan.location(in: v), by = pan.translation(in: v.superview)
+                let speed = pan.velocity(in: v.superview)
+                switch pan.state {
+                case .changed:
+                    if has.contains("drag") { gesture(4, at.x, at.y, by.x, by.y, speed.x, speed.y) }
+                case .ended, .cancelled:
+                    if has.contains("dragEnd") { gesture(5, at.x, at.y, by.x, by.y, speed.x, speed.y) }
+                    // A quick flick is a swipe too.
+                    if has.contains("swipe"), pan.state == .ended, max(abs(speed.x), abs(speed.y)) > 600 {
+                        gesture(3, speed.x, speed.y)
+                    }
+                default: break
+                }
+            })
+        } else if has.contains("swipe") {
+            for (dir, dx, dy) in [(UISwipeGestureRecognizer.Direction.left, -1, 0), (.right, 1, 0),
+                                  (.up, 0, -1), (.down, 0, 1)] as [(UISwipeGestureRecognizer.Direction, CGFloat, CGFloat)] {
+                let g = recognize(UISwipeGestureRecognizer.self) { _ in gesture(3, dx, dy) }
+                g.direction = dir
+                n.recognizers.append(g)
+            }
+        }
+        if has.contains("pinch") {
+            n.recognizers.append(recognize(UIPinchGestureRecognizer.self) { g in
+                let p = g as! UIPinchGestureRecognizer
+                if p.state == .changed || p.state == .ended { gesture(6, p.scale, p.velocity) }
+            })
+        }
+        for r in n.recognizers { v.addGestureRecognizer(r) }
+    }
+
     /// Where a view with `transition:` comes from and goes to.
     static func offstage(_ t: String) -> CGAffineTransform {
         switch t {
@@ -1127,8 +1224,8 @@ final class UIKitRenderer {
         }
         UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0,
                        options: [.allowUserInteraction, .overrideInheritedDuration, .overrideInheritedCurve]) {
-            n.view.alpha = 1
-            n.view.transform = .identity
+            n.view.alpha = Self.opacity(n)
+            n.view.transform = Self.transform(n)
         }
     }
 
@@ -1827,6 +1924,22 @@ final class DismissPan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
 }
 
 /// A tap that runs a closure.
+/// A recognizer of any kind that calls back with itself.
+func recognize<G: UIGestureRecognizer>(_ type: G.Type, _ action: @escaping (UIGestureRecognizer) -> Void) -> G {
+    let g = G(target: nil, action: nil)
+    let target = RecognizerTarget(action)
+    g.addTarget(target, action: #selector(RecognizerTarget.fire(_:)))
+    objc_setAssociatedObject(g, &RecognizerTarget.key, target, .OBJC_ASSOCIATION_RETAIN)
+    return g
+}
+
+final class RecognizerTarget: NSObject {
+    nonisolated(unsafe) static var key = 0
+    let action: (UIGestureRecognizer) -> Void
+    init(_ action: @escaping (UIGestureRecognizer) -> Void) { self.action = action }
+    @objc func fire(_ g: UIGestureRecognizer) { action(g) }
+}
+
 final class TapRecognizer: UITapGestureRecognizer {
     private let action: () -> Void
 

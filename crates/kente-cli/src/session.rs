@@ -304,6 +304,35 @@ impl Session {
                     Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
                 }
             }
+            // A gesture on a component: `{"id": 4, "kind": 4, "v": [6 numbers]}`
+            // (kinds as `Gesture::from_host`).
+            ("POST", "/gesture") => {
+                let v = kente_vm::json::parse(&body);
+                let get = |k: &str| match &v {
+                    Some(Value::Map(kv)) => kv
+                        .iter()
+                        .find(|e| e.0.as_str() == Some(k))
+                        .map(|e| e.1.clone()),
+                    _ => None,
+                };
+                let id = get("id").and_then(|v| v.as_int()).unwrap_or(-1) as u32;
+                let kind = get("kind").and_then(|v| v.as_int()).unwrap_or(0) as u32;
+                let mut nums = [0f32; 6];
+                if let Some(Value::List(l)) = get("v") {
+                    for (n, x) in nums.iter_mut().zip(l.iter()) {
+                        *n = x.as_f64().unwrap_or(0.0) as f32;
+                    }
+                }
+                let r = match kente_runtime::Gesture::from_host(kind, nums) {
+                    Some(g) => self.h.rt.gesture(id, g),
+                    None => Err(format!("no gesture {kind}")),
+                };
+                self.h.sync();
+                match r {
+                    Ok(()) => reply(&mut stream, "200 OK", "text/plain", "ok"),
+                    Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
+                }
+            }
             // List(refresh:) and swipe actions (ADR-018).
             ("POST", "/refresh" | "/actions" | "/action") => {
                 let v = kente_vm::json::parse(&body);
@@ -601,10 +630,25 @@ impl Session {
             }
             ["back"] => self.h.back().map(|()| "went back\n".into()),
             ["refresh"] => self.h.refresh().map(|()| "refreshed\n".into()),
+            ["swipe", q, dir @ ("left" | "right" | "up" | "down")]
+                if self.h.screen().gesture_target(q, "swipe").is_ok() =>
+            {
+                self.h
+                    .gesture(q, "swipe", &[dir])
+                    .map(|()| format!("swiped \"{q}\" {dir}\n"))
+            }
             ["swipe", row, action] => self
                 .h
                 .swipe(row, action)
                 .map(|()| format!("swiped \"{row}\": {action}\n")),
+            [
+                verb @ ("longPress" | "doubleTap" | "drag" | "pinch"),
+                q,
+                rest @ ..,
+            ] => self
+                .h
+                .gesture(q, verb, rest)
+                .map(|()| format!("{verb} \"{q}\"\n")),
             ["dismiss"] => self.h.dismiss().map(|()| "dismissed\n".into()),
             ["open", url] => self.h.open(url).map(|()| format!("opened {url}\n")),
             ["wait", text] => self.wait(text, 5.0),

@@ -518,6 +518,11 @@ Usage: kente drive <command>
   open <url>                      Open the app with a link (its `on open(link)`)
   refresh                         Pull the list showing down (its `refresh:`)
   swipe <row> <action>            Swipe a list row and tap one of its actions
+  swipe <text> <left|right|up|down>  Swipe what shows this text (its `on swipe`)
+  longPress <text>                Press and hold (its `on longPress`)
+  doubleTap <text>                Tap twice (its `on doubleTap`)
+  drag <text> <dx> <dy>           Drag by dx, dy points and let go (`on drag`, `on dragEnd`)
+  pinch <text> <scale>            Pinch to this scale (its `on pinch`)
   state                           The showing screen's state
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app

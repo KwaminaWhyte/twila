@@ -450,6 +450,24 @@ pub extern "C" fn kente_tap(node: u32) -> KenteBytes {
     frame(|app| app.event(|rt| rt.tap(node)))
 }
 
+/// A gesture on a component: `kind` and `v` as `Gesture::from_host`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_gesture(
+    node: u32,
+    kind: u32,
+    a: f32,
+    b: f32,
+    c: f32,
+    d: f32,
+    e: f32,
+    f: f32,
+) -> KenteBytes {
+    let Some(g) = kente_runtime::Gesture::from_host(kind, [a, b, c, d, e, f]) else {
+        return NONE;
+    };
+    frame(|app| app.event(|rt| rt.gesture(node, g)))
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_change_text(node: u32, value: *const c_char) -> KenteBytes {
     let value = text(value);

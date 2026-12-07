@@ -254,6 +254,148 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         return present to move
     }
 
+    /** `opacity:`, 1 when not given. */
+    private fun opacity(n: Node): Float = ((n.props["opacity"] as? Double) ?: 1.0).toFloat().coerceIn(0f, 1f)
+
+    /** `offset:`, `rotation:` (degrees) and `scale:`, around the centre. */
+    private fun moved(n: Node) {
+        val v = n.view
+        val at = n.props["offset"] as? Pair<*, *>
+        v.translationX = dp(((at?.first as? Double) ?: 0.0).toFloat()).toFloat()
+        v.translationY = dp(((at?.second as? Double) ?: 0.0).toFloat()).toFloat()
+        v.rotation = ((n.props["rotation"] as? Double) ?: 0.0).toFloat()
+        val k = ((n.props["scale"] as? Double) ?: 1.0).toFloat()
+        v.scaleX = k
+        v.scaleY = k
+        // Moved past its box, it still shows (iOS boxes don't clip either),
+        // up to the scroll view it's in.
+        var p = v.parent
+        while (p is KenteBox) {
+            p.clipChildren = false
+            p = p.parent
+        }
+    }
+
+    /** The gestures a component's `on` handlers hear: one touch listener
+     *  that tells taps, holds, flicks, drags and pinches apart. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun listen(n: Node, has: Set<String>) {
+        val v = n.view
+        val id = n.id
+        if (has.isEmpty()) {
+            v.setOnTouchListener(null)
+            v.setOnClickListener(null)
+            v.isClickable = false
+            return
+        }
+        val d = context.resources.displayMetrics.density
+        fun g(kind: Int, a: Float = 0f, b: Float = 0f, c: Float = 0f, e: Float = 0f, f: Float = 0f, h: Float = 0f) =
+            send { KenteNative.gesture(id, kind, a, b, c, e, f, h) }
+        // TalkBack's double tap clicks it.
+        if ("tap" in has) v.setOnClickListener { send { KenteNative.tap(id) } }
+        val drags = "drag" in has || "dragEnd" in has
+        var dragging = false
+        var pinching = false
+        val detector = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: android.view.MotionEvent) = true
+            override fun onSingleTapUp(e: android.view.MotionEvent): Boolean {
+                if ("tap" in has && "doubleTap" !in has) v.performClick()
+                return true
+            }
+            override fun onSingleTapConfirmed(e: android.view.MotionEvent): Boolean {
+                if ("tap" in has && "doubleTap" in has) v.performClick()
+                return true
+            }
+            override fun onDoubleTap(e: android.view.MotionEvent): Boolean {
+                if ("doubleTap" in has) g(1)
+                return true
+            }
+            override fun onLongPress(e: android.view.MotionEvent) {
+                if ("longPress" in has && !dragging && !pinching) {
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    g(2)
+                }
+            }
+            override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
+                // With a drag, the swipe comes after its end (below), as on iOS.
+                if ("swipe" in has && !drags && !pinching && maxOf(kotlin.math.abs(vx), kotlin.math.abs(vy)) / d > 600f) {
+                    g(3, vx / d, vy / d)
+                }
+                return true
+            }
+        })
+        var scale = 1f
+        val pinch = android.view.ScaleGestureDetector(context, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScaleBegin(s: android.view.ScaleGestureDetector): Boolean {
+                pinching = true
+                scale = 1f
+                return "pinch" in has
+            }
+            override fun onScale(s: android.view.ScaleGestureDetector): Boolean {
+                scale *= s.scaleFactor
+                g(6, scale)
+                return true
+            }
+        })
+        val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+        var x0 = 0f
+        var y0 = 0f
+        var tracker: android.view.VelocityTracker? = null
+        v.setOnTouchListener { _, e ->
+            pinch.onTouchEvent(e)
+            detector.onTouchEvent(e)
+            if (drags) {
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        x0 = e.rawX
+                        y0 = e.rawY
+                        dragging = false
+                        pinching = false
+                        tracker?.recycle()
+                        tracker = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
+                    }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        tracker?.addMovement(e)
+                        val dx = e.rawX - x0
+                        val dy = e.rawY - y0
+                        if (!dragging && !pinching && kotlin.math.hypot(dx, dy) > slop) {
+                            dragging = true
+                            v.parent?.requestDisallowInterceptTouchEvent(true)
+                        }
+                        if (dragging && "drag" in has) {
+                            tracker?.computeCurrentVelocity(1000)
+                            g(4, e.x / d, e.y / d, dx / d, dy / d, (tracker?.xVelocity ?: 0f) / d, (tracker?.yVelocity ?: 0f) / d)
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                        tracker?.addMovement(e)
+                        tracker?.computeCurrentVelocity(1000)
+                        val dx = e.rawX - x0
+                        val dy = e.rawY - y0
+                        var vx = tracker?.xVelocity ?: 0f
+                        var vy = tracker?.yVelocity ?: 0f
+                        // Too few moves to measure: the whole drag's pace.
+                        if (vx == 0f && vy == 0f) {
+                            val secs = (e.eventTime - e.downTime).coerceAtLeast(16) / 1000f
+                            vx = dx / secs
+                            vy = dy / secs
+                        }
+                        if (dragging && "dragEnd" in has) g(5, e.x / d, e.y / d, dx / d, dy / d, vx / d, vy / d)
+                        if (dragging && "swipe" in has && e.actionMasked == android.view.MotionEvent.ACTION_UP &&
+                            maxOf(kotlin.math.abs(vx), kotlin.math.abs(vy)) / d > 600f
+                        ) {
+                            g(3, vx / d, vy / d)
+                        }
+                        dragging = false
+                        tracker?.recycle()
+                        tracker = null
+                    }
+                }
+            }
+            true
+        }
+    }
+
     /** Animations are on (the system's animator scale isn't 0). */
     private fun motion(): Boolean = android.provider.Settings.Global.getFloat(
         context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
@@ -776,7 +918,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 return
             }
-            "gap", "grow", "width", "height", "align", "justify" -> return // layout
+            "gap", "grow", "width", "height", "align", "justify", "transition" -> return // layout
+            // Animatable: inside `animate { }` they move there.
+            "opacity" -> { v.alpha = opacity(n); return }
+            "scale", "rotation", "offset" -> { moved(n); return }
+            "gestures" -> {
+                listen(n, (value as? String ?: "").split(" ").filter { it.isNotEmpty() }.toSet())
+                return
+            }
         }
         when (n.kind) {
             "Text", "Crash" -> {
@@ -1331,7 +1480,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val t = (c.props["transition"] as? Tok)?.name
         if (t != null && t != "instant" && slot.isAttachedToWindow && motion()) {
             offstage(c.view, t)
-            c.view.animate().alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f)
+            val k = ((c.props["scale"] as? Double) ?: 1.0).toFloat()
+            val at = c.props["offset"] as? Pair<*, *>
+            c.view.animate().alpha(opacity(c))
+                .translationX(dp(((at?.first as? Double) ?: 0.0).toFloat()).toFloat())
+                .translationY(dp(((at?.second as? Double) ?: 0.0).toFloat()).toFloat())
+                .scaleX(k).scaleY(k)
                 .setDuration(300).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         }
         if (p.kind == "Tabs") tabBar(p) else if (c.kind == "Screen" || c.kind == "Tab") tabsAbove(child)?.let { tabBar(it) }

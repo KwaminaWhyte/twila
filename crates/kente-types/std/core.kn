@@ -268,6 +268,33 @@ extern module device {
 
 // ------------------------------------------------------------ docs/02 §12 views
 
+// A drag on a component: `on drag(d)` as the finger moves, `on dragEnd(d)`
+// when it lifts. In points, from the component's top left.
+interface Drag {
+  // How far the finger has moved since the drag began.
+  translation: Point
+  // Where the finger is.
+  location: Point
+  // How fast it moves, in points per second: use it to fling.
+  velocity: Point
+}
+
+// A pinch on a component: `on pinch(p)`.
+interface Pinch {
+  // 1 at the start; above 1 the fingers spread, below they close.
+  scale: Float
+  // How fast the scale changes, per second.
+  velocity: Float
+}
+
+// Which way a swipe went: `on swipe(dir)`.
+enum Direction {
+  left
+  right
+  up
+  down
+}
+
 interface View {
 }
 
@@ -402,6 +429,16 @@ interface ViewArgs {
   style: TextStyle
   // How it comes and goes when an `if` or `for` shows or hides it.
   transition: Transition
+  // These four move it after layout, without moving what's around it;
+  // inside `animate { }` they animate.
+  // See-through, from 0 (invisible) to 1.
+  opacity: Float
+  // Bigger or smaller, around its centre: 1 is as laid out.
+  scale: Float
+  // Turned clockwise, in degrees.
+  rotation: Float
+  // Moved by (x, y) points.
+  offset: Point
 }
 
 extern module views {
@@ -588,8 +625,16 @@ interface TestApp {
   fn enter(text: String, into: String)
   // Pull the list showing down (its `refresh`).
   fn refresh()
-  // Swipe the list row showing `row` and tap its button `action`.
-  fn swipe(row: String, action: String)
+  // Swipe the list row showing `row` and tap its button `action`; with no
+  // action, swipe what shows `row` the way `to` says (its `on swipe`).
+  fn swipe(row: String, action: String = "", to: Direction = .left)
+  // Press and hold what shows `label` (its `on longPress`).
+  fn longPress(label: String)
+  fn doubleTap(label: String)
+  // Drag what shows `label` by `by` points, then let go: its `on drag`
+  // and `on dragEnd`.
+  fn drag(label: String, by: Point)
+  fn pinch(label: String, scale: Float)
   // Go back as the person would: a `Screen(confirmLeave:)` asks first.
   fn goBack()
   // Close the modal or sheet showing, as its close mark does.

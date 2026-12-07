@@ -37,6 +37,10 @@ object KenteNative {
     /** New code, same state. */
     external fun reload(source: String): ByteBuffer?
     external fun tap(node: Int): ByteBuffer?
+
+    /** A gesture on a component: kind 1 double tap, 2 long press, 3 swipe (dx, dy),
+     *  4 drag and 5 drag end (location, translation, velocity), 6 pinch (scale, velocity). */
+    external fun gesture(node: Int, kind: Int, a: Float, b: Float, c: Float, d: Float, e: Float, f: Float): ByteBuffer?
     external fun changeText(node: Int, text: String): ByteBuffer?
     external fun changeBool(node: Int, on: Boolean): ByteBuffer?
     external fun changeNumber(node: Int, value: Double): ByteBuffer?

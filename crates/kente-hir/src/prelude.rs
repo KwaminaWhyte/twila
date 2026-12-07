@@ -147,7 +147,17 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("resume", 0),
             ("background", 0),
         ],
-        Component => &[("appear", 0), ("disappear", 0), ("tap", 0)],
+        Component => &[
+            ("appear", 0),
+            ("disappear", 0),
+            ("tap", 0),
+            ("doubleTap", 0),
+            ("longPress", 0),
+            ("swipe", 1),
+            ("drag", 1),
+            ("dragEnd", 1),
+            ("pinch", 1),
+        ],
         Game => &[
             ("appear", 0),
             ("disappear", 0),

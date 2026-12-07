@@ -1014,9 +1014,18 @@ impl<'p> Checker<'p> {
                     for p in params {
                         // `on open(link)`: the link that opened the app.
                         // `on tick(dt)`: seconds, a Float (docs/02 §13).
-                        let ty = match (event.text.as_str(), self.std.types.get("Link")) {
-                            ("open", Some(link)) => self.named(*link),
-                            _ => self.float(),
+                        // `on drag(d)`, `on pinch(p)`, `on swipe(dir)`: what
+                        // the gesture did.
+                        let std = match event.text.as_str() {
+                            "open" => "Link",
+                            "drag" | "dragEnd" => "Drag",
+                            "pinch" => "Pinch",
+                            "swipe" => "Direction",
+                            _ => "",
+                        };
+                        let ty = match self.std.types.get(std) {
+                            Some(t) => self.named(*t),
+                            None => self.float(),
                         };
                         self.locals.insert((file, *p), ty);
                     }

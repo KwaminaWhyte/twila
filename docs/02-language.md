@@ -313,6 +313,25 @@ The app's own `fn`s are called from screens as `app.showCard(last4)`. A test ope
 
 **Animation.** Wrap a change in `animate` and what it moves, resizes or recolours animates on the phone's own animation system: `animate(.spring) { showNumber = !showNumber }`. The style is `.smooth` (the default), `.spring`, `.bouncy` or `.quick`; `duration:` sets the seconds. Views the change brings in fade in where they belong. A view an `if` or `for` shows or hides can say how it comes and goes: `Text("Saved", transition: .slideUp)`, with `.fade`, `.slide`, `.slideUp`, `.scale` or `.instant`; it animates whether or not the change was in `animate`. Nothing runs in Kente per frame, and with Reduce Motion on (iOS) or animations off (Android) the change just happens.
 
+**Moving a view after layout.** Any view takes `opacity:` (0 to 1), `scale:` (1 is as laid out), `rotation:` (degrees, clockwise) and `offset: (x, y)` (points). They move the view without moving what's around it, and inside `animate { }` they animate: `Column(offset: (0, y), scale: size) { ... }`.
+
+**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), and `on pinch(p)` (a `Pinch`: `scale` and `velocity`). Each runs once per touch event the platform reports, never per frame on its own. Tests use `app.longPress("Card")`, `app.doubleTap(...)`, `app.swipe("Card", to: .right)`, `app.drag("Card", by: (0, 120))` and `app.pinch("Card", scale: 2)`; `kente drive` has the same verbs.
+
+```kente
+component Card() {
+  state y = 0.0
+  on drag(d) { y = d.translation.y }
+  on dragEnd(d) {
+    animate(.spring) { y = 0 }
+  }
+  view {
+    Column(padding: 24, background: .primary, radius: 20, offset: (0, y)) {
+      Text("Pull me")
+    }
+  }
+}
+```
+
 **The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map).
 
 ```kente

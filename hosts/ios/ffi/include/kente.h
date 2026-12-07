@@ -50,6 +50,11 @@ KenteBytes kente_start_embedded(float width, float height);
 KenteBytes kente_reload(const char *source);
 
 KenteBytes kente_tap(uint32_t node);
+/* A gesture on a component: kind 1 double tap, 2 long press, 3 swipe
+   (dx, dy), 4 drag and 5 drag end (location, translation, velocity),
+   6 pinch (scale, velocity). */
+KenteBytes kente_gesture(uint32_t node, uint32_t kind, float a, float b, float c,
+                         float d, float e, float f);
 KenteBytes kente_change_text(uint32_t node, const char *text);
 KenteBytes kente_change_bool(uint32_t node, bool on);
 KenteBytes kente_change_number(uint32_t node, double value);

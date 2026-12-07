@@ -1363,3 +1363,71 @@ app Demo {
         "{ops:?}"
     );
 }
+
+#[test]
+fn gestures_reach_a_components_handlers() {
+    let src = r#"
+component Card(label: String) {
+  state log = ""
+  state y = 0.0
+  state size = 1.0
+  on doubleTap { log = "double" }
+  on longPress { log = "held" }
+  on swipe(dir) {
+    log = match dir {
+      .left => "went left"
+      .right => "went right"
+      _ => "went {dir}"
+    }
+  }
+  on drag(d) { y = d.translation.y }
+  on dragEnd(d) { log = "let go at {y} moving {d.velocity.y}" }
+  on pinch(p) { size = p.scale }
+
+  view {
+    Column {
+      Text(label)
+      Text(log)
+      Text("size {size}")
+    }
+  }
+}
+
+screen Main {
+  view {
+    Screen(title: "Gestures") {
+      Card(label: "Card")
+    }
+  }
+}
+
+app Demo {
+  start Main()
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(
+        h.dump()
+            .contains("gestures=\"doubleTap longPress swipe drag dragEnd pinch\""),
+        "{}",
+        h.dump()
+    );
+    h.gesture("Card", "doubleTap", &[]).unwrap();
+    assert!(h.sees("double"), "{}", h.dump());
+    h.gesture("Card", "longPress", &[]).unwrap();
+    assert!(h.sees("held"));
+    h.gesture("Card", "swipe", &["right"]).unwrap();
+    assert!(h.sees("went right"));
+    h.gesture("Card", "drag", &["0", "120"]).unwrap();
+    assert!(h.sees("let go at 120 moving 480"), "{}", h.dump());
+    h.gesture("Card", "pinch", &["2"]).unwrap();
+    assert!(h.sees("size 2"), "{}", h.dump());
+    let e = h.gesture("Gestures", "longPress", &[]).unwrap_err();
+    assert!(e.contains("nothing with `on longPress`"), "{e}");
+}

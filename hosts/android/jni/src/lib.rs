@@ -384,6 +384,27 @@ pub extern "system" fn Java_dev_kente_KenteNative_reload<'l>(
     }
 }
 
+/// A gesture on a component: `kind` and the numbers as `Gesture::from_host`.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_dev_kente_KenteNative_gesture<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    node: jint,
+    kind: jint,
+    a: jfloat,
+    b: jfloat,
+    c: jfloat,
+    d: jfloat,
+    e: jfloat,
+    f: jfloat,
+) -> jobject {
+    let Some(g) = kente_runtime::Gesture::from_host(kind as u32, [a, b, c, d, e, f]) else {
+        return std::ptr::null_mut();
+    };
+    frame(&mut env, |app| app.event(|rt| rt.gesture(node as u32, g)))
+}
+
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_tap<'l>(
     mut env: JNIEnv<'l>,
