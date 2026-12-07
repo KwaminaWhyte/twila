@@ -1,28 +1,53 @@
-use "../model" { cedis }
+use http
+
+use "../model" { Rate, api, cedis }
 use "../sample" { sampleRates }
 
 pub screen Forex {
   state amount = "100"
   state currency = "USD"
+  state rates: List<Rate> = []
+  state loading = true
 
   derived value = Float.parse(amount) catch { 0.0 }
-  derived rate = sampleRates.find { it.currency == currency }
+  derived rate = rates.find { it.currency == currency }
 
   view {
     Screen(title: "Exchange rates", subtitle: "Indicative, updated 9am today", presentation: .sheet) {
-      Column(gap: 12, padding: 16) {
-        TextField("Amount", text: $amount, keyboard: .decimal)
-        Picker("Currency", selection: $currency, options: sampleRates.map(.currency), style: .segmented)
-        Text(converted(), style: .headline)
-      }
-      List(sampleRates) { r in
-        Row(padding: 14) {
-          Text(r.currency, style: .headline, width: 60)
-          Text("Buy {r.buying.format()}", grow: 1)
-          Text("Sell {r.selling.format()}")
+      if loading {
+        // Where the rates go, while today's come in.
+        Column(gap: 24, padding: 16) {
+          Skeleton(lines: 2)
+          Skeleton(lines: 4)
+        }
+      } else {
+        Column(gap: 12, padding: 16) {
+          TextField("Amount", text: $amount, keyboard: .decimal)
+          Picker("Currency", selection: $currency, options: rates.map(.currency), style: .segmented)
+          Text(converted(), style: .headline)
+        }
+        List(rates) { r in
+          Row(padding: 14) {
+            Text(r.currency, style: .headline, width: 60)
+            Text("Buy {r.buying.format(decimals: 2)}", grow: 1)
+            Text("Sell {r.selling.format(decimals: 2)}")
+          }
         }
       }
     }
+  }
+
+  // Today's rates; offline, the last ones the app shipped with.
+  on appear {
+    let res = await http.get("{api}/rates") catch {
+      rates = sampleRates
+      loading = false
+      return
+    }
+    rates = res.json<List<Rate>>() catch {
+      sampleRates
+    }
+    loading = false
   }
 
   fn converted() -> String {
@@ -36,6 +61,7 @@ pub screen Forex {
 test "rates convert at the selling rate" {
   let bank = launch(Forex())
   bank.waitFor(text: "USD 100 costs GHS 1,175.00")
+  bank.waitFor(text: "Buy 11.40")
   bank.enter("EUR", into: "Currency")
   bank.waitFor(text: "EUR 100 costs GHS 1,346.00")
 }

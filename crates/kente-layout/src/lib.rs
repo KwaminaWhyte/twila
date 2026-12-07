@@ -850,6 +850,11 @@ fn font(props: &BTreeMap<String, Prop>) -> f32 {
 }
 
 /// What a kind of view measures, if it's a leaf.
+/// A `Skeleton`'s lines: as tall as body text, this far apart. Hosts draw
+/// them the same.
+pub const SKELETON_LINE: f32 = 16.0;
+pub const SKELETON_GAP: f32 = 8.0;
+
 /// How far a toast sits above the bottom of the screen: over a tab bar.
 pub const TOAST_BOTTOM: f32 = 100.0;
 
@@ -919,6 +924,15 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
         // The label, then the platform's − and + (UIStepper is 94 by 32).
         "Stepper" => c(text(props, "label"), 16.0, (94.0 + 8.0, 32.0)),
         "Toast" => c(text(props, "message"), 15.0, (0.0, 0.0)),
+        // Lines as tall as body text, 8 apart; as wide as it's given.
+        "Skeleton" => {
+            let n = num(props, "lines").unwrap_or(1.0).max(1.0);
+            c(
+                "",
+                16.0,
+                (0.0, n * SKELETON_LINE + (n - 1.0) * SKELETON_GAP),
+            )
+        }
         // A field showing "Label: choice ▾"; the choice is a line of `options`.
         "Picker" => {
             let i = num(props, "selected").unwrap_or(-1.0);

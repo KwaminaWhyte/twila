@@ -84,6 +84,17 @@ fn arithmetic_and_strings() {
 }
 
 #[test]
+fn floats_format_with_or_without_set_places() {
+    let f = |expr: &str| show(&format!("fn main() -> String {{\n  {expr}\n}}\n"));
+    assert_eq!(f("let x = 1175.5\n  x.format()"), "1,175.5");
+    assert_eq!(f("let x = 1175.5\n  x.format(decimals: 2)"), "1,175.50");
+    assert_eq!(f("let x = 11.4\n  x.format(decimals: 2)"), "11.40");
+    assert_eq!(f("let x = 2.5\n  x.format(decimals: 0)"), "2");
+    assert_eq!(f("let x = -0.004\n  x.format(decimals: 2)"), "0.00");
+    assert_eq!(f("let x = -1234.567\n  x.format(decimals: 1)"), "-1,234.6");
+}
+
+#[test]
 fn defaults_and_named_arguments() {
     let src = "fn greet(name: String, excited: Bool = false) -> String {\n  if excited { \"Hello, {name}!\" } else { \"Hello, {name}.\" }\n}\nfn main() -> String {\n  greet(\"Kofi\") + \" \" + greet(\"Ama\", excited: true)\n}\n";
     assert_eq!(show(src), "Hello, Kofi. Hello, Ama!");

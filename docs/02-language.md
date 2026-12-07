@@ -259,6 +259,10 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `DatePicker("Day", date: $day)` picks a date with the system's own picker; `shows: .time` picks the time of day instead (the date stays), and `shows: .dateAndTime` both. The label shows the pick the phone's way: "7 Dec 2026", "10:30 PM".
 
+`Skeleton(lines: 3)` stands where text will be while it loads: grey lines that pulse (still, when the phone asks for less motion), the last one shorter. Screen readers say "Loading".
+
+`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50".
+
 `toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
 
 Layout args: `gap`, `padding`, `align`, `justify`, `width`, `height`, `grow`

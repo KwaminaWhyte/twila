@@ -763,6 +763,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 n
             }
+            "Skeleton" -> Node(id, kind, SkeletonView(c, LINE), null)
             // Its label, then − and + (Android has no stepper of its own).
             "Stepper" -> {
                 val row = LinearLayout(c).apply {
@@ -1137,6 +1138,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 (v as SeekBar).progress = if (hi > lo) (((x - lo) / (hi - lo)) * 1000).toInt() else 0
                 n.updating = false
             }
+            "Skeleton" -> if (name == "lines") (v as SkeletonView).lines = ((value as? Double) ?: 1.0).toInt().coerceAtLeast(1)
             "Stepper" -> {
                 if (name == "label") n.message?.text = value as? String ?: ""
                 // At an end, its button dims.
@@ -1953,6 +1955,35 @@ internal class PagingScroll(context: Context) : android.widget.HorizontalScrollV
         // A slow drag that wasn't flung: settle on the nearest page.
         if (paging && up && !flung && width > 0) smoothScrollTo(((scrollX + width / 2) / width) * width, 0)
         return r
+    }
+}
+
+/** `Skeleton(lines:)`: grey bars where text will be, the last one shorter,
+ *  pulsing (still when animations are off). TalkBack says "Loading". */
+internal class SkeletonView(context: android.content.Context, color: Int) : View(context) {
+    var lines = 1
+        set(v) { field = v; invalidate() }
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+    private val d = resources.displayMetrics.density
+    private val pulse = android.animation.ObjectAnimator.ofFloat(this, "alpha", 1f, 0.45f).apply {
+        duration = 800
+        repeatMode = android.animation.ValueAnimator.REVERSE
+        repeatCount = android.animation.ValueAnimator.INFINITE
+    }
+
+    init { contentDescription = "Loading" }
+
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); pulse.start() }
+    override fun onDetachedFromWindow() { pulse.cancel(); alpha = 1f; super.onDetachedFromWindow() }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val line = 16f * d
+        val gap = 8f * d
+        for (i in 0 until lines) {
+            val w = if (i == lines - 1 && lines > 1) width * 0.6f else width.toFloat()
+            val top = i * (line + gap)
+            canvas.drawRoundRect(0f, top, w, top + line, 6f * d, 6f * d, paint)
+        }
     }
 }
 

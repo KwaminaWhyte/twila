@@ -379,6 +379,8 @@ final class UIKitRenderer {
                 self?.send { KenteNative.changeBool(id, on) }
             }
             node = n
+        case "Skeleton":
+            node = Node(id, kind, KenteSkeleton(), nil)
         case "Stepper":
             let st = KenteStepper()
             let n = Node(id, kind, st, nil)
@@ -762,6 +764,8 @@ final class UIKitRenderer {
             default: break
             }
             n.updating = false
+        case "Skeleton":
+            if name == "lines" { (v as! KenteSkeleton).lines = max(1, Int((value as? Double) ?? 1)) }
         case "Stepper":
             let s = (v as! KenteStepper).stepper
             n.updating = true
@@ -2135,6 +2139,53 @@ final class KenteCheck: UIControl {
             // A checkbox: the box, then its label.
             box.frame = CGRect(x: 4, y: (bounds.height - 24) / 2, width: 24, height: 24)
             label.frame = CGRect(x: 40, y: 0, width: max(0, bounds.width - 40), height: bounds.height)
+        }
+    }
+}
+
+/// `Skeleton(lines:)`: grey bars where text will be, the last one shorter,
+/// pulsing (still, with Reduce Motion on). VoiceOver says "Loading".
+final class KenteSkeleton: UIView {
+    var lines = 1 { didSet { setNeedsLayout() } }
+    private var bars: [UIView] = []
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = true
+        accessibilityLabel = "Loading"
+        accessibilityTraits = .updatesFrequently
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        layer.removeAllAnimations()
+        guard window != nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        let a = CABasicAnimation(keyPath: "opacity")
+        a.fromValue = 1
+        a.toValue = 0.45
+        a.duration = 0.8
+        a.autoreverses = true
+        a.repeatCount = .infinity
+        a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        layer.add(a, forKey: "pulse")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        while bars.count < lines {
+            let b = UIView()
+            b.backgroundColor = Palette.line
+            b.layer.cornerRadius = 6
+            addSubview(b)
+            bars.append(b)
+        }
+        while bars.count > lines { bars.removeLast().removeFromSuperview() }
+        let line: CGFloat = 16, gap: CGFloat = 8
+        for (i, b) in bars.enumerated() {
+            let last = i == lines - 1 && lines > 1
+            b.frame = CGRect(x: 0, y: CGFloat(i) * (line + gap), width: bounds.width * (last ? 0.6 : 1), height: line)
         }
     }
 }

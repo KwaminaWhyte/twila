@@ -28,7 +28,8 @@ extern module int {
 }
 
 interface Float {
-  fn format() -> String
+  // "1,175.5"; `decimals: 2` keeps that many places: "1,175.50".
+  fn format(decimals: Int? = none) -> String
   fn floor() -> Int
   fn ceil() -> Int
   fn round() -> Int
@@ -505,6 +506,9 @@ extern module views {
   fn Image(source: String) -> View
   fn Icon(name: String, size: Float = 24) -> View
   fn Spinner(label: String? = none) -> View
+  // Grey lines that pulse where text will be, while it loads:
+  // `if loading { Skeleton(lines: 3) }`.
+  fn Skeleton(lines: Int = 1) -> View
   // A small pill: a count or a word like "New". `background:` and
   // `color:` change it.
   fn Badge(value: String) -> View

@@ -38,6 +38,11 @@
              border-radius: 14px; background: var(--ink, #111); color: var(--phone, #fff); opacity: .94;
              text-align: center; font-size: 15px; pointer-events: none; animation: toast-in .2s ease-out; }
   @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+  .k-Skeleton { display: flex; flex-direction: column; gap: 8px; animation: pulse .8s ease-in-out infinite alternate; }
+  .k-Skeleton > i { display: block; height: 16px; border-radius: 6px; background: var(--line); }
+  .k-Skeleton > i:last-child:not(:first-child) { width: 60%; }
+  @keyframes pulse { to { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .k-Skeleton { animation: none; } }
   .stepper { gap: 4px; }
   .datepick input { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line);
                     border-radius: 8px; padding: 4px 8px; }
@@ -429,6 +434,7 @@ function make(id, kind) {
     case "Grid": el = document.createElement("div"); el.className = "grid"; break;
     case "Text": case "Badge": el = document.createElement("span"); break;
     case "Toast": el = document.createElement("div"); el.setAttribute("role", "status"); break;
+    case "Skeleton": el = document.createElement("div"); el.setAttribute("aria-label", "Loading"); el.setAttribute("role", "status"); el.append(document.createElement("i")); break;
     case "Link": el = document.createElement("a"); el.target = "_blank"; el.rel = "noopener"; break;
     case "Icon": el = document.createElement("span"); el.style.width = el.style.height = "24px"; break;
     default: el = document.createElement("div"); el.className = "col";
@@ -644,6 +650,7 @@ function set(n, name, v) {
     case "wrap": s.flexWrap = v === true ? "wrap" : ""; return;
     case "place": placed(n); return;
     case "lines":
+      if (n.kind === "Skeleton") break;  // its bars, not a text clamp
       s.display = typeof v === "number" && v > 0 ? "-webkit-box" : "";
       s.webkitBoxOrient = typeof v === "number" && v > 0 ? "vertical" : "";
       s.webkitLineClamp = typeof v === "number" && v > 0 ? String(v) : "";
@@ -677,6 +684,9 @@ function set(n, name, v) {
   switch (n.kind) {
     case "Badge": if (name === "value") el.textContent = v; return;
     case "Toast": if (name === "message") el.textContent = v; return;
+    case "Skeleton":
+      if (name === "lines") el.replaceChildren(...Array.from({ length: Math.max(1, v | 0) }, () => document.createElement("i")));
+      return;
     case "Grid": if (name === "columns") el.style.gridTemplateColumns = `repeat(${Math.max(1, v | 0)}, minmax(0, 1fr))`; return;
     case "Link":
       if (name === "value") el.textContent = v;

@@ -98,7 +98,10 @@ impl Vm {
             (Value::Int(_) | Value::Float(_), "clamp") => {
                 clamp(&recv, &arg(a, 0)).ok_or_else(|| wrong(name, &recv))?
             }
-            (Value::Float(x), "format") => Value::Str(format_float(*x).into()),
+            (Value::Float(x), "format") => match arg(a, 0).as_int() {
+                Some(d) => Value::Str(format_places(*x, d.clamp(0, 12) as usize).into()),
+                None => Value::Str(format_float(*x).into()),
+            },
             (Value::Float(x), "floor") => Value::Int(x.floor() as i64),
             (Value::Float(x), "ceil") => Value::Int(x.ceil() as i64),
             (Value::Float(x), "round") => Value::Int(x.round() as i64),
@@ -650,6 +653,23 @@ fn format_int(n: i64) -> String {
         out.push(c);
     }
     if n < 0 { format!("-{out}") } else { out }
+}
+
+/// `x.format(decimals: 2)`: grouped, with exactly that many places.
+fn format_places(x: f64, places: usize) -> String {
+    let s = format!("{:.*}", places, x.abs());
+    let (whole, frac) = s.split_once('.').unwrap_or((&s, ""));
+    let whole: i64 = whole.parse().unwrap_or(0);
+    let sign = if x < 0.0 && s.chars().any(|c| c.is_ascii_digit() && c != '0') {
+        "-"
+    } else {
+        ""
+    };
+    if frac.is_empty() {
+        format!("{sign}{}", format_int(whole))
+    } else {
+        format!("{sign}{}.{frac}", format_int(whole))
+    }
 }
 
 fn format_float(x: f64) -> String {
