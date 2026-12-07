@@ -42,7 +42,7 @@ kente test --ios --simulator examples/
 | `tap("Save")` | Taps the button, row, checkbox or tab showing that text |
 | `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
 | `enter("5", into: "Guests")` | Sets the [stepper](/docs/views#steppers-and-sliders) whose label starts with that text to 5 |
-| `waitFor(text: "Saved")` | Waits until the text shows; 5 seconds unless you pass `timeout:` |
+| `waitFor(text: "Saved")` | Waits until the text shows; 5 seconds unless you pass `timeout:`. An [`Image`](/docs/views#images) shows its `description:` |
 | `sees("Saved")` | `true` if the text shows right now |
 | `refresh()` | Pulls the list showing down |
 | `swipe("Kofi", action: "Star")` | Taps one of a row's swipe actions |

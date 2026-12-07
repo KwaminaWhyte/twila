@@ -116,6 +116,21 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 
 [HTTP and JSON](/docs/http-json#show-a-loading-state) shows how it loads them.
 
+## Images
+
+`Image` shows a picture from a web address or an asset's name. An asset is a file in the app's `assets` folder.
+
+<<< @/snippets/standalone/images.kn
+
+- Once loaded, the picture is kept on the phone. Next time it shows at once, even offline.
+- It's decoded at the size it shows, so a big photo in a small frame stays light.
+- While it loads, its frame pulses softly. When the phone asks for less motion, it stays still.
+- If it can't load, a picture glyph shows instead. When it does load, it fades in.
+- `description:` is what a screen reader says, and what a test finds it by: `profile.waitFor(text: "Ama's photo")`. Leave it out for decoration.
+- `fit: .fit` shows the whole picture. `.fill` (the default) fills the frame and crops.
+- Size it with `width:` and `height:`. `radius:` rounds the corners; half the size makes a circle.
+- It works the same on iOS, Android and the web preview.
+
 ## Steppers and sliders
 
 A `Stepper` shows a label with − and + buttons that change a whole number. A `Slider` picks any number in a range.

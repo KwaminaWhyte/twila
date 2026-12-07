@@ -30,7 +30,7 @@ How to read the tables: the first argument may be written without its name, as i
 | View | Arguments | Use for |
 | --- | --- | --- |
 | `Text` | `value: String`, `strike: Bool = false`, `lines: Int? = none`, `markdown: Bool = false`, `at: Point? = none` | Text; `lines:` shows at most that many, the last cut short with "…"; `markdown: true` shows `**bold**`, `*italic*`, `~~struck~~`, `` `code` `` and `[links](url)` (see [Markdown text](/docs/theming#markdown-text)); `at:` places it in a game canvas |
-| `Image` | `source: String` | An image from `assets/` or a file path |
+| `Image` | `source: String`, `description: String? = none`, `fit: ImageFit = .fill` | A picture from a web address or the app's `assets` folder; kept on the phone once loaded. `description:` is what a screen reader says. See [Images](/docs/views#images) |
 | `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names) |
 | `Spinner` | `label: String? = none` | Work of unknown length |
 | `Skeleton` | `lines: Int = 1` | Grey lines that pulse where text will be while it loads; screen readers say "Loading". See [Loading states](/docs/views#loading-states) |
@@ -111,6 +111,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `ListAnchor` | `.top`, `.bottom` |
 | `PickerStyle` | `.menu`, `.segmented` |
 | `DateParts` | `.date`, `.time`, `.dateAndTime` |
+| `ImageFit` | `.fill`, `.fit` |
 | `Keyboard` | `.text`, `.number`, `.decimal`, `.phone`, `.email` |
 | `BannerKind` | `.info`, `.success`, `.warning`, `.error` |
 | `Presentation` | `.push`, `.modal`, `.fullScreen`, `.sheet` |

@@ -1,0 +1,14 @@
+app Profile {
+  view {
+    Column(gap: 16, padding: 16) {
+      Image("https://ridge.example/ama.jpg", description: "Ama's photo", width: 64, height: 64, radius: 32)
+      Image("logo.png", fit: .fit, width: 120, height: 40)
+      Image("pattern.png", height: 120)
+    }
+  }
+}
+
+test "the photo has a description" {
+  let profile = launch(Profile())
+  profile.waitFor(text: "Ama's photo")
+}
