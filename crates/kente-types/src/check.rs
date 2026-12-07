@@ -1644,10 +1644,10 @@ impl<'p> Checker<'p> {
                                 "`await` isn't needed: this screen doesn't hand anything back",
                                 at,
                             )
+                            // No fix-it: `let p = go X()` wouldn't parse either.
                             .with_label(format!(
                                 "to wait for a value, give it one: `screen {name} returns T` and close it with `back with value`"
-                            ))
-                            .with_fix(Fix::remove("remove `await`", at)),
+                            )),
                         );
                         Ty::Unit
                     }

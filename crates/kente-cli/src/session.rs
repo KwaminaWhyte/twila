@@ -348,6 +348,17 @@ impl Session {
                 let id = get("id").unwrap_or(-1) as u32;
                 let index = get("index").unwrap_or(0).max(0) as usize;
                 kente_runtime::headless::show_tab(&mut self.h.tree, id, index);
+                // `Tabs(selection: $tab)` hears of it.
+                if self
+                    .h
+                    .tree
+                    .nodes
+                    .get(&id)
+                    .is_some_and(|n| n.props.contains_key("selection"))
+                {
+                    let _ = self.h.rt.change(id, Prop::Num(index as f64));
+                    self.h.sync();
+                }
                 reply(&mut stream, "200 OK", "text/plain", "ok");
             }
             ("POST", "/back") => {
@@ -589,6 +600,11 @@ impl Session {
                 Ok(format!("typed into {what}\n"))
             }
             ["back"] => self.h.back().map(|()| "went back\n".into()),
+            ["refresh"] => self.h.refresh().map(|()| "refreshed\n".into()),
+            ["swipe", row, action] => self
+                .h
+                .swipe(row, action)
+                .map(|()| format!("swiped \"{row}\": {action}\n")),
             ["dismiss"] => self.h.dismiss().map(|()| "dismissed\n".into()),
             ["wait", text] => self.wait(text, 5.0),
             ["wait", text, secs] => {

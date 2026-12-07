@@ -745,7 +745,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Menu" -> if (name == "label") (v as TextView).text = "${value ?: ""} ▾"
             "Image" -> if (name == "source" && v.width > 0) loadImage(n, value as? String ?: "", v.width / density)
             "Tabs" -> {}
-            "Tab" -> if (name == "title" || name == "icon") tabsAbove(n.id)?.let { tabBar(it) }
+            "Tab" -> if (name == "title" || name == "icon" || name == "badge") tabsAbove(n.id)?.let { tabBar(it) }
+            "Tabs" -> if (name == "selection") (value as? Double)?.let { n.selected = it.toInt(); tabBar(n) }
             "Sheet" -> if (name == "isPresented") showSheet(n, value == true)
             "Alert" -> if (name == "isPresented") showAlert(n, value == true)
             "Screen" -> when (name) {
@@ -1036,6 +1037,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }
     }
 
+    private fun firstScroll(v: View): ScrollView? {
+        if (v is ScrollView && v.visibility == View.VISIBLE) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) firstScroll(v.getChildAt(i))?.let { return it }
+        return null
+    }
+
     private fun tabBar(n: Node) {
         val bar = n.bar ?: return
         bar.removeAllViews()
@@ -1049,9 +1056,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setOnClickListener {
+                    if (n.selected == i) {
+                        // The tab showing, tapped again: back to its top.
+                        nodes[child]?.view?.let { firstScroll(it) }?.smoothScrollTo(0, 0)
+                        return@setOnClickListener
+                    }
                     n.selected = i
                     tabBar(n)
                     KenteNative.tabShown(n.id, i)
+                    // `Tabs(selection: $tab)` hears of it.
+                    if (n.props.containsKey("selection")) send { KenteNative.changeNumber(n.id, i.toDouble()) }
                 }
             }
             if (icon != null) {
@@ -1065,6 +1079,19 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     setImageDrawable(IconDrawable(if (on) PRIMARY else MUTED).also { it.name = icon })
                 }, FrameLayout.LayoutParams(dp(22f), dp(22f), Gravity.CENTER))
                 tab.addView(pill, LinearLayout.LayoutParams(dp(56f), dp(28f)))
+                // `Tab(badge: "3")`: a small count on the icon's corner.
+                (nodes[child]?.props?.get("badge") as? String)?.let { b ->
+                    pill.addView(TextView(context).apply {
+                        text = b
+                        gravity = Gravity.CENTER
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+                        setTypeface(Typeface.DEFAULT_BOLD)
+                        setTextColor(Color.WHITE)
+                        minWidth = dp(16f)
+                        setPadding(dp(4f), 0, dp(4f), 0)
+                        background = GradientDrawable().apply { cornerRadius = dp(8f).toFloat(); setColor(DANGER) }
+                    }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(16f), Gravity.TOP or Gravity.END))
+                }
             }
             tab.addView(TextView(context).apply {
                 text = tabTitle(child) ?: "Tab ${i + 1}"

@@ -513,6 +513,10 @@ Usage: kente drive <command>
   tap <text|#id>                  Tap what shows this text (a button, a row, a checkbox)
   type <text|#id> <value>         Type into the field with this placeholder
   wait <text> [seconds]           Wait until this text shows (default 5 s)
+  back                            Go back as the person would (`confirmLeave:` asks first)
+  dismiss                         Close the modal or sheet showing
+  refresh                         Pull the list showing down (its `refresh:`)
+  swipe <row> <action>            Swipe a list row and tap one of its actions
   state                           The showing screen's state
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app

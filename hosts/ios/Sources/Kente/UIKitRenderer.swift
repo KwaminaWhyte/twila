@@ -173,8 +173,11 @@ final class UIKitRenderer {
     }
 
     private func place(_ n: Node, _ f: CGRect) {
-        if n.kind == "Banner" {
-            n.message?.frame = CGRect(x: 14, y: 12, width: f.width - 28, height: f.height - 24)
+        if n.kind == "Banner", let m = n.message {
+            // At the top: the banner's buttons go under it.
+            let w = f.width - 28
+            let h = m.sizeThatFits(CGSize(width: w, height: .greatestFiniteMagnitude)).height
+            m.frame = CGRect(x: 14, y: 12, width: w, height: min(ceil(h), max(0, f.height - 24)))
         }
         if n.kind == "Sheet" {
             n.view.frame = CGRect(x: 0, y: 0, width: f.width, height: f.height)
@@ -347,6 +350,8 @@ final class UIKitRenderer {
                 n.selected = i
                 self.tabBar(n)
                 KenteNative.tabShown(n.id, i)
+                // `Tabs(selection: $tab)` hears of it.
+                if n.props["selection"] != nil { self.send { KenteNative.changeNumber(n.id, Double(i)) } }
             }
             tc.delegate = handler
             n.barHandler = handler
@@ -635,7 +640,12 @@ final class UIKitRenderer {
         case "Alert":
             if name == "isPresented" { showAlert(n, value as? Bool == true) }
         case "Tab":
-            if name == "title" || name == "icon", let t = tabsAbove(n.id) { tabBar(t) }
+            if name == "title" || name == "icon" || name == "badge", let t = tabsAbove(n.id) { tabBar(t) }
+        case "Tabs":
+            if name == "selection", let i = value as? Double {
+                n.selected = Int(i)
+                tabBar(n)
+            }
         case "Screen":
             switch name {
             case "title":
@@ -894,6 +904,11 @@ final class UIKitRenderer {
                 page.tabBarItem = UITabBarItem(
                     title: tabs[i].0, image: tabs[i].1.flatMap { UIImage(systemName: $0) }, tag: i)
             }
+        }
+        // `Tab(badge: "3")`: the red count on its icon.
+        for (i, page) in pages.enumerated() where i < n.children.count {
+            let badge = nodes[n.children[i]]?.props["badge"] as? String
+            if page.tabBarItem.badgeValue != badge { page.tabBarItem.badgeValue = badge }
         }
         if !pages.isEmpty, tc.selectedIndex != n.selected { tc.selectedIndex = n.selected }
         layoutTabs(n)
@@ -1761,5 +1776,23 @@ final class TabBarHandler: NSObject, UITabBarControllerDelegate {
     init(_ picked: @escaping (Int) -> Void) { self.picked = picked }
     func tabBarController(_ tc: UITabBarController, didSelect vc: UIViewController) {
         if let i = tc.viewControllers?.firstIndex(of: vc) { picked(i) }
+    }
+
+    /// The tab showing, tapped again: its content scrolls back to the top.
+    func tabBarController(_ tc: UITabBarController, shouldSelect vc: UIViewController) -> Bool {
+        if vc === tc.selectedViewController, let s = firstScroll(in: vc.view) {
+            s.setContentOffset(CGPoint(x: 0, y: -s.adjustedContentInset.top), animated: true)
+        }
+        return true
+    }
+
+    private func firstScroll(in v: UIView) -> UIScrollView? {
+        var queue = [v]
+        while !queue.isEmpty {
+            let x = queue.removeFirst()
+            if let s = x as? UIScrollView, !x.isHidden { return s }
+            queue.append(contentsOf: x.subviews)
+        }
+        return nil
     }
 }

@@ -44,5 +44,7 @@ app Bank {
   stored state hideBalance = false
   stored state alerts = true
   state customer = "Efua"
+  // The tab showing: 0 is Home.
+  state tab = 0
   start SignIn()
 }

@@ -8,8 +8,4 @@ error[E0306]: `await` isn't needed: this screen doesn't hand anything back
  4 │       await go Details()
    │       ^^^^^^ to wait for a value, give it one: `screen Details returns T` and close it with `back with value`
    │
-help: remove `await`
-   │
- 4 │       go Details()
-   │
    = more: kente explain E0306

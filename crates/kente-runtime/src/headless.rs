@@ -232,7 +232,18 @@ impl Headless {
         match self.screen().tap_target(query)? {
             Tap::Tap(id) => self.rt.tap(id)?,
             Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
-            Tap::Tab(id, i) => show_tab(&mut self.tree, id, i),
+            Tap::Tab(id, i) => {
+                show_tab(&mut self.tree, id, i);
+                // `Tabs(selection: $tab)` hears of it.
+                if self
+                    .tree
+                    .nodes
+                    .get(&id)
+                    .is_some_and(|n| n.props.contains_key("selection"))
+                {
+                    self.rt.change(id, Prop::Num(i as f64))?;
+                }
+            }
         }
         self.sync();
         Ok(())
@@ -294,9 +305,23 @@ pub enum Tap {
 pub const SHOWN_TAB: &str = "shownTab";
 
 /// Note that the tab bar `tabs` shows tab `index`.
+/// The tab a `Tabs` shows: what `selection:` says when it's bound, else
+/// the one last picked.
+pub fn shown_tab(tabs: &Node) -> usize {
+    match tabs.props.get("selection").or(tabs.props.get(SHOWN_TAB)) {
+        Some(Prop::Num(i)) => i.max(0.0) as usize,
+        _ => 0,
+    }
+}
+
 pub fn show_tab(tree: &mut Tree, tabs: NodeId, index: usize) {
     if let Some(n) = tree.nodes.get_mut(&tabs) {
         n.props.insert(SHOWN_TAB.into(), Prop::Num(index as f64));
+        // A bound `selection` shows the pick too (the runtime doesn't echo
+        // a control's own change back to it).
+        if n.props.contains_key("selection") {
+            n.props.insert("selection".into(), Prop::Num(index as f64));
+        }
     }
 }
 
@@ -606,10 +631,7 @@ impl Screen<'_> {
             if let Some(p) = n.parent.and_then(|p| self.tree.nodes.get(&p))
                 && p.kind == "Tabs"
             {
-                let shown = match p.props.get(SHOWN_TAB) {
-                    Some(Prop::Num(i)) => *i as usize,
-                    _ => 0,
-                };
+                let shown = shown_tab(p);
                 if p.children.get(shown) != Some(&a) {
                     return true;
                 }

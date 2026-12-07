@@ -71,6 +71,8 @@
   .tabbar { position: sticky; bottom: 0; display: flex; border-top: 1px solid var(--line); background: var(--surface, white); }
   .tabbar button { flex: 1; font: inherit; font-size: 14px; border: 0; background: none; padding: 14px 4px; color: var(--muted); }
   .tabbar button.on { color: var(--primary); font-weight: 600; }
+  .tabbar button { position: relative; }
+  .tabbar .badge { position: absolute; top: 4px; left: 55%; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--danger); color: white; font-size: 10px; font-weight: 700; line-height: 16px; }
   .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; padding: 8px 4px 10px; }
   .tab-icon { display: block; width: 22px; height: 22px; }
   .k-Icon { display: inline-block; flex-shrink: 0; }
@@ -429,7 +431,10 @@ function set(n, name, v) {
       if (name === "subtitle") n.sub.textContent = v;
       return;
     case "Tab":
-      if (name === "title" || name === "icon") refreshTabs(el);
+      if (name === "title" || name === "icon" || name === "badge") refreshTabs(el);
+      return;
+    case "Tabs":
+      if (name === "selection" && typeof v === "number") { n.selected = v; tabBar(n); }
       return;
     case "Confirm":
       if (name === "title") n.title.textContent = v;
@@ -481,8 +486,16 @@ function tabBar(n) {
     const icon = tabIcon(t);
     if (icon) { const s = document.createElement("span"); s.className = "tab-icon"; s.append(iconSvg(icon)); b.append(s); }
     b.append(tabTitle(t) || `Tab ${i + 1}`);
+    const tn = t.dataset.id && nodes.get(Number(t.dataset.id));
+    if (tn && typeof tn.props.badge === "string") {
+      b.append(Object.assign(document.createElement("span"), { className: "badge", textContent: tn.props.badge }));
+    }
     b.classList.toggle("on", i === n.selected);
-    b.onclick = () => { n.selected = i; tabBar(n); send("/tab", { id: n.id, index: i }); };
+    b.onclick = () => {
+      // The tab showing, tapped again: back to its top.
+      if (i === n.selected) { t.querySelectorAll("*").forEach(e => { if (e.scrollTop) e.scrollTo({ top: 0, behavior: "smooth" }); }); return; }
+      n.selected = i; tabBar(n); send("/tab", { id: n.id, index: i });
+    };
     return b;
   }));
   tabs.forEach((t, i) => t.style.display = i === n.selected ? "" : "none");

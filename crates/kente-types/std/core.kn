@@ -385,8 +385,8 @@ extern module views {
   fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
   fn DatePicker(label: String, date: Binding<Date>) -> View
   fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, content: fn() -> View) -> View
-  fn Tabs(content: fn() -> View) -> View
-  fn Tab(title: String, icon: String? = none, content: fn() -> View) -> View
+  fn Tabs(selection: Binding<Int>? = none, content: fn() -> View) -> View
+  fn Tab(title: String, icon: String? = none, badge: String? = none, content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
   fn Alert(title: String, message: String = "", isPresented: Binding<Bool>) -> View
   fn Menu(label: String, content: fn() -> View) -> View

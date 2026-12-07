@@ -43,6 +43,11 @@ pub component HomeTab {
         Picker("Period", selection: $period, options: ["Week", "Month"], style: .segmented)
         SpendingChart(values: spending(), labels: spendingLabels(), onPick: { i in picked = i }, height: 180)
       }
+      if app.cards.any { it.frozen } {
+        Banner("A card is frozen: payments with it are declined.", kind: .warning) {
+          Button("Manage cards") { app.tab = 2 }
+        }
+      }
       Row(padding: 16) {
         Text("Recent activity", style: .headline)
         Spacer()

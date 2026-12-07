@@ -839,10 +839,12 @@ impl Runtime {
                 .cloned()
                 .ok_or_else(|| format!("option {i} isn't there"))?;
         }
-        if let (Some(Value::Token(t)), Value::Float(x)) = (self.handler(node, "as"), &v)
-            && &*t == "date"
-        {
-            v = Value::Date(*x);
+        if let (Some(Value::Token(t)), Value::Float(x)) = (self.handler(node, "as"), &v) {
+            match &*t {
+                "date" => v = Value::Date(*x),
+                "int" => v = Value::Int(x.round() as i64),
+                _ => {}
+            }
         }
         self.crash = None;
         let vm = self.vm.clone();
@@ -1789,6 +1791,10 @@ impl Runtime {
                                     n.handlers.push(("as", Value::Token("date".into())));
                                 }
                                 Ok(v) => {
+                                    // Whole numbers come back whole (a tab's index).
+                                    if matches!(v, Value::Int(_)) {
+                                        n.handlers.push(("as", Value::Token("int".into())));
+                                    }
                                     if let Some(p) = view_prop(&vm, &node.kind, &v) {
                                         n.props.insert(name.to_string(), p);
                                     }

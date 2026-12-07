@@ -5,20 +5,26 @@ use "./profile" { ProfileTab }
 
 pub screen Main {
   view {
-    Tabs {
+    Tabs(selection: $app.tab) {
       Tab("Home", icon: "house") {
         HomeTab()
       }
       Tab("Payments", icon: "arrow.left.arrow.right") {
         PaymentsTab()
       }
-      Tab("Cards", icon: "creditcard") {
+      Tab("Cards", icon: "creditcard", badge: frozenBadge()) {
         CardsTab()
       }
       Tab("Profile", icon: "person") {
         ProfileTab()
       }
     }
+  }
+
+  // How many cards are frozen, on the Cards tab; nothing when none are.
+  fn frozenBadge() -> String? {
+    let n = app.cards.filter { it.frozen }.count
+    if n == 0 { none } else { "{n}" }
   }
 }
 
@@ -30,4 +36,16 @@ test "each tab shows its own page" {
   bank.waitFor(text: "Tap a card to freeze it")
   bank.tap("Home")
   bank.waitFor(text: "Recent activity")
+}
+
+test "a frozen card shows on the Cards tab and Home links to it" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.tap("Freeze card")
+  bank.goBack()
+  bank.tap("Home")
+  bank.waitFor(text: "A card is frozen")
+  bank.tap("Manage cards")
+  bank.waitFor(text: "Tap a card to freeze it")
 }
