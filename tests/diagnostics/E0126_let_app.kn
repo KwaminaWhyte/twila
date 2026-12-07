@@ -1,0 +1,10 @@
+app Mail {
+  view {
+    Text("Inbox")
+  }
+}
+
+test "the inbox shows" {
+  let app = launch(Mail())
+  app.waitFor(text: "Inbox")
+}

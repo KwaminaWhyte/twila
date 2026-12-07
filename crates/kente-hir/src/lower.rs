@@ -196,6 +196,9 @@ pub(crate) struct Lowerer<'a> {
     imports: HashMap<String, (Res, Span)>,
     scopes: Vec<Vec<(String, LocalId)>>,
     closures: Vec<ClosureFrame>,
+    /// A `let app = ...` the parser rejected (E0126): later `app.x` meant
+    /// that name, so they aren't errors of their own.
+    app_named: bool,
     ui: UiCtx,
     adt: AdtCtx,
     generics: Vec<String>,
@@ -215,6 +218,7 @@ impl<'a> Lowerer<'a> {
             imports: HashMap::new(),
             scopes: Vec::new(),
             closures: Vec::new(),
+            app_named: false,
             ui: UiCtx::default(),
             adt: AdtCtx::default(),
             generics: Vec::new(),
@@ -1662,6 +1666,16 @@ impl<'a> Lowerer<'a> {
                 // The value is lowered before the name exists: `let x = x + 1`
                 // reads an outer `x`.
                 let value = first_expr(node).map(|e| self.lower_expr(&e));
+                if name_of(node).is_none()
+                    && node
+                        .children()
+                        .filter(|c| c.kind() == ERROR)
+                        .flat_map(|c| c.children_with_tokens())
+                        .find(|t| !t.kind().is_trivia())
+                        .is_some_and(|t| t.kind() == APP_KW)
+                {
+                    self.app_named = true;
+                }
                 let name = name_of(node)?;
                 let local = self.declare(name, node.kind() == VAR_DECL, false);
                 Expr::Let { local, ty, value }
@@ -2163,6 +2177,9 @@ impl<'a> Lowerer<'a> {
     }
 
     fn check_app_member(&mut self, name: &Name) {
+        if self.app_named {
+            return;
+        }
         let Some((file, id)) = self.index.app_for(self.file) else {
             return;
         };
