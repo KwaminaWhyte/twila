@@ -497,6 +497,11 @@ extern module views {
   fn Image(source: String) -> View
   fn Icon(name: String, size: Float = 24) -> View
   fn Spinner(label: String? = none) -> View
+  // A small pill: a count or a word like "New". `background:` and
+  // `color:` change it.
+  fn Badge(value: String) -> View
+  // Text that opens `to` (a web address, `mailto:` or `tel:`) when tapped.
+  fn Link(value: String, to: String) -> View
   fn Progress(value: Float) -> View
   fn Banner(message: String, kind: BannerKind = .info, actions: (fn() -> View)? = none) -> View
   fn Button(label: String, style: ButtonStyle = .standard, enabled: Bool = true, action: fn() async) -> View

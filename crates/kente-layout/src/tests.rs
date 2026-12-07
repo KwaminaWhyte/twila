@@ -270,6 +270,25 @@ fn text_keeps_its_measured_width() {
 }
 
 #[test]
+fn a_badge_is_as_wide_as_its_words() {
+    let mut l = Layout::default();
+    l.apply(&[
+        create(1, "Column"),
+        set(1, "width", Prop::Num(300.0)),
+        create(2, "Badge"),
+        set(2, "value", Prop::Str("New".into())),
+        set(2, "fontSize", Prop::Num(12.0)),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let badge = l.frame(2).unwrap();
+    // The words and 8 points each side, not the column's 300.
+    assert!(badge.width > 16.0 && badge.width < 100.0, "{badge:?}");
+    assert!(badge.height > 6.0 + 12.0, "{badge:?}");
+}
+
+#[test]
 fn a_banners_children_go_below_its_message() {
     let mut l = Layout::default();
     l.apply(&[

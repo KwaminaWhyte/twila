@@ -1925,6 +1925,7 @@ impl Runtime {
                         }
                     }
                 }
+                styled(&mut n);
                 self.theme.apply(&mut n.props, self.dark);
                 if &*node.kind == "Picker" {
                     self.picker(&node, &mut n);
@@ -2293,6 +2294,29 @@ fn view_prop(vm: &Vm, kind: &str, v: &Value) -> Option<Prop> {
 }
 
 /// What a host can show of a value.
+/// A view's own look, under what the app sets: a `Badge` is a small pill
+/// in the theme's main color, a `Link` is text in it.
+fn styled(n: &mut RNode) {
+    let own: Vec<(&str, Prop)> = match n.kind.as_str() {
+        "Badge" => vec![
+            ("background", Prop::Token("primary".into())),
+            ("color", Prop::Token("onPrimary".into())),
+            ("radius", Prop::Num(10.0)),
+            ("fontSize", Prop::Num(12.0)),
+        ],
+        "Link" => vec![("color", Prop::Token("primary".into()))],
+        _ => return,
+    };
+    for (k, v) in own {
+        n.props.entry(k.to_string()).or_insert(v);
+    }
+    if n.kind == "Badge" && !n.props.contains_key("style") {
+        n.props
+            .entry("fontWeight".into())
+            .or_insert_with(|| Prop::Str("semibold".into()));
+    }
+}
+
 fn prop(v: &Value) -> Option<Prop> {
     Some(match v {
         Value::Str(s) | Value::Id(s) => Prop::Str(s.to_string()),

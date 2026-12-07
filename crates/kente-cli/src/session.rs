@@ -628,13 +628,24 @@ impl Session {
         match a.as_slice() {
             ["tree"] => Ok(self.h.dump()),
             ["tree", "--frames"] => Ok(self.h.dump_frames()),
+            // What a test's `tap` finds: a button, a row, a checkbox, a tab.
             ["tap", q] => {
-                let id = match self.h.find(q, "tap") {
-                    Ok(id) => id,
-                    Err(e) => self.h.find(q, "change").map_err(|_| e)?,
+                use kente_runtime::headless::Tap;
+                let target = self.h.screen().tap_target(q)?;
+                let what = match target {
+                    Tap::Tap(id) | Tap::Flip(id, _) => self.h.describe(id),
+                    Tap::Tab(..) => format!("the tab \"{q}\""),
                 };
-                let what = self.h.describe(id);
                 self.h.tap(q)?;
+                // The tab bar is the preview's own: it shows the tab too.
+                if let Tap::Tab(id, i) = target {
+                    let op = kente_ui_proto::Op::Set {
+                        id,
+                        name: kente_runtime::headless::SHOWN_TAB.into(),
+                        value: Prop::Num(i as f64),
+                    };
+                    self.broadcast(&format!("{{\"ops\":{}}}", ops_json(&[op])));
+                }
                 Ok(format!("tapped {what}\n"))
             }
             ["type", q, text] => {

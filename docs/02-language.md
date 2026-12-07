@@ -248,10 +248,12 @@ State declared on the `app` is shared by every screen as `app.name` (e.g. `app.b
 ### Built-in views (all map to real native controls)
 
 Layout: `Column`, `Row`, `Stack`, `Grid`, `Scroll`, `List` (virtualized via `RecyclerView` / `UICollectionView`), `Spacer`, `Divider`
-Content: `Text`, `Image`, `Icon`, `Spinner`, `Progress`, `Banner`
+Content: `Text`, `Image`, `Icon`, `Spinner`, `Progress`, `Banner`, `Badge`, `Link`
 Input: `Button`, `TextField`, `TextArea`, `Toggle`, `Checkbox`, `Slider`, `Picker`, `DatePicker`
 Structure: `Screen` (native nav bar), `Tabs` (native tab bar), `Tab`, `Sheet`, `Alert`, `Menu`
 Games: `Canvas` (embeds a `game` inside any UI)
+
+`Badge("3")` is a small pill in the theme's `primary` color (`background:` and `color:` change it); in a `Stack` over an icon, `place: .topTrailing` puts it on the corner. `Link("Fees", to: "https://ridge.example/fees")` is underlined text that opens a web address, `mailto:` or `tel:` link in the phone's own app.
 
 Layout args: `gap`, `padding`, `align`, `justify`, `width`, `height`, `grow`
 Style args: `color`, `background`, `radius`, `border`, `shadow`, `style` (theme token)

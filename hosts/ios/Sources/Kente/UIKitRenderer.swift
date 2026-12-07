@@ -320,6 +320,21 @@ final class UIKitRenderer {
         switch kind {
         case "Text", "Crash":
             node = Node(id, kind, label(), nil)
+        // The layout pads it; the words sit in the middle.
+        case "Badge":
+            let l = label()
+            l.textAlignment = .center
+            node = Node(id, kind, l, nil)
+        // Text that opens its `to` when tapped.
+        case "Link":
+            let l = label()
+            l.isUserInteractionEnabled = true
+            l.accessibilityTraits = .link
+            let n = Node(id, kind, l, nil)
+            l.addGestureRecognizer(TapRecognizer { [weak n] in
+                if let url = n?.link { UIApplication.shared.open(url) }
+            })
+            node = n
         case "Icon":
             let v = UIImageView()
             v.contentMode = .scaleAspectFit
@@ -618,10 +633,11 @@ final class UIKitRenderer {
                 c.send = { [weak self] call in self?.send(call) }
                 v.addSubview(c)
             }
-        case "Text", "Crash":
+        case "Text", "Crash", "Badge", "Link":
             let t = v as! UILabel
             switch name {
             case "value": t.text = value as? String ?? ""
+            case "to": n.link = (value as? String).flatMap { URL(string: $0) }
             // `lines:`: at most that many, the last cut short.
             case "lines":
                 t.numberOfLines = (value as? Double).map { max(0, Int($0)) } ?? 0
@@ -636,6 +652,13 @@ final class UIKitRenderer {
             default: break
             }
             if name == "value", n.props["strike"] as? Bool == true { set(n, "strike", true) }
+            // A link is underlined, whatever the theme's colors.
+            if n.kind == "Link", ["value", "style", "color", "fontSize", "fontWeight", "italic", "fontFamily"].contains(name) {
+                t.attributedText = NSAttributedString(string: t.text ?? "", attributes: [
+                    .underlineStyle: NSUnderlineStyle.single.rawValue,
+                    .font: t.font as Any, .foregroundColor: t.textColor as Any,
+                ])
+            }
             if ["value", "markdown", "style", "color", "fontSize", "fontWeight", "italic", "fontFamily"].contains(name),
                n.props["markdown"] as? Bool == true { rich(n) }
         case "Icon":

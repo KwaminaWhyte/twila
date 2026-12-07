@@ -30,6 +30,11 @@
   .col { display: flex; flex-direction: column; }
   .row { display: flex; flex-direction: row; align-items: center; }
   .stack { display: grid; } .stack > * { grid-area: 1 / 1; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k-Badge { padding: 3px 8px; text-align: center; }
+  .col > .k-Badge { align-self: flex-start; }
+  .stack > .k-Badge { justify-self: start; align-self: start; }
+  .k-Link { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
   .k-Text a { color: var(--primary); } .k-Text code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; }
   .screen-head { padding: 52px 20px 12px; border-bottom: 1px solid var(--line); }
   .screen-head h1 { margin: 0; font-size: 28px; }
@@ -379,7 +384,9 @@ function make(id, kind) {
       break;
     case "Row": el = document.createElement("div"); el.className = "row"; break;
     case "Stack": el = document.createElement("div"); el.className = "stack"; break;
-    case "Text": el = document.createElement("span"); break;
+    case "Grid": el = document.createElement("div"); el.className = "grid"; break;
+    case "Text": case "Badge": el = document.createElement("span"); break;
+    case "Link": el = document.createElement("a"); el.target = "_blank"; el.rel = "noopener"; break;
     case "Icon": el = document.createElement("span"); el.style.width = el.style.height = "24px"; break;
     default: el = document.createElement("div"); el.className = "col";
   }
@@ -625,6 +632,13 @@ function set(n, name, v) {
       return;
   }
   switch (n.kind) {
+    case "Badge": if (name === "value") el.textContent = v; return;
+    case "Grid": if (name === "columns") el.style.gridTemplateColumns = `repeat(${Math.max(1, v | 0)}, minmax(0, 1fr))`; return;
+    case "Link":
+      if (name === "value") el.textContent = v;
+      // Only web, mail and phone links: never `javascript:`.
+      if (name === "to") { if (/^(https?:|mailto:|tel:)/.test(v)) el.href = v; else el.removeAttribute("href"); }
+      return;
     case "Text":
       if (name === "value" || name === "markdown") {
         if (n.props.markdown === true) el.replaceChildren(...rich(n.props.value || ""));
@@ -679,7 +693,7 @@ function set(n, name, v) {
       if (name === "title" || name === "icon" || name === "badge") refreshTabs(el);
       return;
     case "Tabs":
-      if (name === "selection" && typeof v === "number") { n.selected = v; tabBar(n); }
+      if ((name === "selection" || name === "shownTab") && typeof v === "number") { n.selected = v; tabBar(n); }
       return;
     case "Confirm":
       if (name === "title") n.title.textContent = v;

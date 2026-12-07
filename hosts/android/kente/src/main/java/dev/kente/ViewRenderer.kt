@@ -707,10 +707,17 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 setImageDrawable(IconDrawable(INK))
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }, null)
-            "Text", "Crash" -> Node(id, kind, TextView(c).apply {
+            "Text", "Crash", "Badge", "Link" -> Node(id, kind, TextView(c).apply {
                 includeFontPadding = true
                 setTextColor(INK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                // The layout pads a badge; its words sit in the middle.
+                if (kind == "Badge") gravity = Gravity.CENTER
+                if (kind == "Link") {
+                    // Underlined, whatever the theme's colors.
+                    paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                    setOnClickListener { v -> open(v, (v.tag as? String) ?: return@setOnClickListener) }
+                }
             }, null)
             "Button" -> Node(id, kind, TextView(c).apply {
                 gravity = Gravity.CENTER
@@ -989,10 +996,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
         }
         when (n.kind) {
-            "Text", "Crash" -> {
+            "Text", "Crash", "Badge", "Link" -> {
                 val t = v as TextView
                 when (name) {
                     "value" -> t.text = value as? String ?: ""
+                    "to" -> t.tag = value as? String
                     // `lines:`: at most that many, the last cut short.
                     "lines" -> {
                         val k = (value as? Double)?.toInt() ?: 0
@@ -1214,11 +1222,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         flush()
         t.text = out
         val url = first
-        if (url != null) t.setOnClickListener {
-            try {
-                t.context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-            } catch (_: android.content.ActivityNotFoundException) {}
-        }
+        if (url != null) t.setOnClickListener { open(t, url) }
+    }
+
+    /** A web address, `mailto:` or `tel:` in the app that opens it. */
+    private fun open(v: View, url: String) {
+        try {
+            v.context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        } catch (_: android.content.ActivityNotFoundException) {}
     }
 
     private fun textStyle(n: Node) {

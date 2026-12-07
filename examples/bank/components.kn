@@ -64,7 +64,7 @@ pub component CardFace(card: Card) {
       Row {
         Text(card.label, color: .onInk)
         Spacer()
-        Text(if card.frozen { "Frozen" } else { "Active" }, color: .gold)
+        Badge(if card.frozen { "Frozen" } else { "Active" }, background: .gold, color: .ink)
       }
       Text("•••• •••• •••• {card.last4}", style: .headline, color: .onInk)
       Row(gap: 12) {

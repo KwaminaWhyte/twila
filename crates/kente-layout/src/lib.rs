@@ -473,6 +473,17 @@ impl Layout {
             st.grid_row = one.clone();
             st.grid_column = one;
         }
+        // A badge is as wide as its words, not the column.
+        if n.kind == "Badge" {
+            match n.parent {
+                Parent::Column => st.align_self = Some(AlignItems::START),
+                Parent::Stack => {
+                    st.justify_self = Some(AlignItems::START);
+                    st.align_self = Some(AlignItems::START);
+                }
+                Parent::Row => {}
+            }
+        }
         // `place:`: across a column or a row; both ways in a `Stack`.
         if let Some(p) = token(&n.props, "place") {
             let h = if p.ends_with("eading") {
@@ -854,7 +865,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
         })
     };
     match kind {
-        "Text" => {
+        "Text" | "Badge" | "Link" => {
             let (size, bold) = font_face(props);
             let value = text(props, "value");
             Some(Content {
@@ -1089,6 +1100,7 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             }
         }
         "Spinner" => s.padding = pad(16.0, 16.0),
+        "Badge" => s.padding = pad(8.0, 3.0),
         // Clear of the dialog's rounded corners and grabber; its parts apart.
         "Sheet" => {
             s.padding = pad(20.0, 24.0);
