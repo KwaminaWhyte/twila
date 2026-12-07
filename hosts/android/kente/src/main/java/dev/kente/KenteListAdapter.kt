@@ -70,6 +70,8 @@ internal class KenteListAdapter(
         // that stops a little short, or an arrival mid-fling, still counts).
         val atEnd = old == 0 || !rv.canScrollVertically(1) ||
             lm.findLastVisibleItemPosition() >= old - 1
+        // At the top, as after pulling to refresh.
+        val atTop = !rv.canScrollVertically(-1)
         count = n
         head = newHead
         val added = n - old
@@ -79,8 +81,10 @@ internal class KenteListAdapter(
                 notifyItemRangeInserted(old, added)
                 if (bottom && atEnd) rv.scrollToPosition(n - 1)
             }
-            // Older items loaded above: what's on screen stays where it is.
-            added > 0 && old > 0 && oldHead != null -> {
+            // Items loaded above while the person reads further down (or
+            // older messages above a chat): what's on screen stays put. At
+            // the top, the new ones show.
+            added > 0 && old > 0 && oldHead != null && (bottom || !atTop) -> {
                 val first = lm.findFirstVisibleItemPosition()
                 val top = lm.findViewByPosition(first)?.top ?: 0
                 notifyDataSetChanged()

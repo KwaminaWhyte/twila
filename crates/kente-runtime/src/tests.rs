@@ -1542,3 +1542,43 @@ app Notes {
     h.menu("Rent", "Delete").unwrap();
     assert!(!h.sees("Rent"));
 }
+
+#[test]
+fn a_toast_shows_over_the_screen_then_goes() {
+    let src = r#"
+app Notes {
+  state saved = false
+
+  view {
+    Column {
+      Button("Save") {
+        saved = true
+        toast("Saved")
+      }
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Save").unwrap();
+    assert!(h.sees("Saved"), "{}", h.dump());
+    // The host wakes for it to go.
+    assert!(h.rt.wake_in().is_some_and(|s| s > 1.0));
+    h.pass(1.0);
+    assert!(h.sees("Saved"));
+    h.pass(2.0);
+    assert!(!h.sees("Saved"), "{}", h.dump());
+    assert!(!h.rt.busy());
+}

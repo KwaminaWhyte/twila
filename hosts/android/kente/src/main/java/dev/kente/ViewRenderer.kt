@@ -884,6 +884,17 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 frame.addView(bars, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
                 Node(id, kind, frame, content).also { it.title = title; it.subtitle = sub; it.back = up; it.bars = bars }
             }
+            // `toast("Saved")`: a dark pill near the bottom that fades in;
+            // TalkBack reads it out.
+            "Toast" -> Node(id, kind, TextView(c).apply {
+                gravity = Gravity.CENTER
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextColor(BG)
+                background = rounded((INK and 0x00FFFFFF) or (0xEB shl 24))
+                elevation = 6f * density
+                alpha = 0f
+                animate().alpha(1f).setDuration(200).start()
+            }, null)
             "Banner" -> {
                 val box = KenteBox(c).apply { background = rounded(INFO_BG) }
                 val msg = TextView(c).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f) }
@@ -1136,6 +1147,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 "search" -> searchField(n, value as? String)
                 "bar" -> backButtons()
+            }
+            "Toast" -> if (name == "message") {
+                val t = v as TextView
+                t.text = value as? String ?: ""
+                t.announceForAccessibility(t.text)
             }
             "Banner" -> when (name) {
                 "message" -> n.message?.text = value as? String ?: ""
@@ -1860,6 +1876,18 @@ internal class PagingScroll(context: Context) : android.widget.HorizontalScrollV
     }
 }
 
+/** The glyph for an SF Symbol name; a variant the table lacks draws as its
+ *  base (`doc.text` as `doc`, `star.circle.fill` as `star`). */
+internal fun glyph(name: String?): String? {
+    var n = name ?: return null
+    while (true) {
+        Icons.PATHS[n]?.let { return it }
+        val dot = n.lastIndexOf('.')
+        if (dot < 0) return null
+        n = n.substring(0, dot)
+    }
+}
+
 /** An `Icon`: the glyph for an SF Symbol name (Icons.kt, 24x24 path data)
  *  scaled to its bounds and filled with [color]. An unknown name draws
  *  nothing. */
@@ -1872,7 +1900,7 @@ internal class IconDrawable(color: Int) : android.graphics.drawable.Drawable() {
     var name: String? = null
         set(v) {
             field = v
-            path = Icons.PATHS[v]?.let { androidx.core.graphics.PathParser.createPathFromPathData(it) }
+            path = glyph(v)?.let { androidx.core.graphics.PathParser.createPathFromPathData(it) }
             invalidateSelf()
         }
     var color: Int

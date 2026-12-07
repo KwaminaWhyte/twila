@@ -287,11 +287,11 @@ fn gesture_words(name: &str, args: &[Value]) -> Vec<String> {
     }
 }
 
-/// A `TestApp` call on the phone, as `kente drive` commands.
 /// A test that can't run where it's run starts its failure with this: the
 /// runner counts it as skipped, not failed.
 pub const SKIPPED: &str = "skipped: ";
 
+/// A `TestApp` call on the phone, as `kente drive` commands.
 fn on_device(
     d: &mut dyn Device,
     name: &str,

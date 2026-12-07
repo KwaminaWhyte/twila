@@ -707,5 +707,8 @@ extern module global {
   // A color that runs from `from` to `to`, toward `toward`:
   // `background: gradient(.primary, to: .gold)`.
   fn gradient(from: Color, to: Color, toward: Place = .bottom) -> Color
+  // A short message near the bottom of the screen that goes away by
+  // itself: `toast("Copied")`. A newer one takes its place.
+  fn toast(message: String)
   fn launch<S>(screen_: S) -> TestApp
 }

@@ -850,6 +850,9 @@ fn font(props: &BTreeMap<String, Prop>) -> f32 {
 }
 
 /// What a kind of view measures, if it's a leaf.
+/// How far a toast sits above the bottom of the screen: over a tab bar.
+pub const TOAST_BOTTOM: f32 = 100.0;
+
 /// Under a release build's crash message; hosts show the same words.
 pub const CRASH_RETRY: &str = "Tap to try again";
 
@@ -913,6 +916,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
             )
         }
         "Spinner" => c(text(props, "label"), 16.0, (28.0, 20.0)),
+        "Toast" => c(text(props, "message"), 15.0, (0.0, 0.0)),
         // A field showing "Label: choice ▾"; the choice is a line of `options`.
         "Picker" => {
             let i = num(props, "selected").unwrap_or(-1.0);
@@ -1084,6 +1088,15 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
                 }
             };
             s.padding.top = length(top + search);
+        }
+        // `toast("Saved")`: across the screen near the bottom, clear of a
+        // tab bar, over what's there.
+        "Toast" => {
+            s.position = Position::Absolute;
+            s.padding = pad(16.0, 12.0);
+            s.inset.left = length(16.0);
+            s.inset.right = length(16.0);
+            s.inset.bottom = length(TOAST_BOTTOM);
         }
         // `Screen(leading:, trailing:)`: a row of buttons at one end of the bar.
         "Bar" => {

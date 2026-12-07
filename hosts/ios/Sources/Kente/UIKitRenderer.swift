@@ -494,6 +494,16 @@ final class UIKitRenderer {
             node.subtitle = sub
             node.backButton = back
             node.scroll = scroll
+        // `toast("Saved")`: a dark pill near the bottom that fades in;
+        // VoiceOver reads it out.
+        case "Toast":
+            let l = label(15, color: Palette.bg)
+            l.textAlignment = .center
+            rounded(l, fill: Palette.ink.withAlphaComponent(0.92), radius: 14)
+            l.isUserInteractionEnabled = false
+            l.alpha = 0
+            UIView.animate(withDuration: 0.2) { l.alpha = 1 }
+            node = Node(id, kind, l, nil)
         case "Banner":
             let box = KenteBox()
             rounded(box, fill: Palette.infoBg)
@@ -813,6 +823,11 @@ final class UIKitRenderer {
                 }
                 screen.setNeedsLayout()
             default: break
+            }
+        case "Toast":
+            if name == "message", let text = value as? String {
+                (v as? UILabel)?.text = text
+                UIAccessibility.post(notification: .announcement, argument: text)
             }
         case "Banner":
             switch name {

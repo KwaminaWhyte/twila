@@ -34,6 +34,10 @@
   .k-Badge { padding: 3px 8px; text-align: center; }
   .col > .k-Badge { align-self: flex-start; }
   .stack > .k-Badge { justify-self: start; align-self: start; }
+  .k-Toast { position: absolute; left: 16px; right: 16px; bottom: 100px; z-index: 6; padding: 12px 16px;
+             border-radius: 14px; background: var(--ink, #111); color: var(--phone, #fff); opacity: .94;
+             text-align: center; font-size: 15px; pointer-events: none; animation: toast-in .2s ease-out; }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
   .k-Link { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
   .k-Text a { color: var(--primary); } .k-Text code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; }
   .screen-head { padding: 52px 20px 12px; border-bottom: 1px solid var(--line); }
@@ -386,6 +390,7 @@ function make(id, kind) {
     case "Stack": el = document.createElement("div"); el.className = "stack"; break;
     case "Grid": el = document.createElement("div"); el.className = "grid"; break;
     case "Text": case "Badge": el = document.createElement("span"); break;
+    case "Toast": el = document.createElement("div"); el.setAttribute("role", "status"); break;
     case "Link": el = document.createElement("a"); el.target = "_blank"; el.rel = "noopener"; break;
     case "Icon": el = document.createElement("span"); el.style.width = el.style.height = "24px"; break;
     default: el = document.createElement("div"); el.className = "col";
@@ -633,6 +638,7 @@ function set(n, name, v) {
   }
   switch (n.kind) {
     case "Badge": if (name === "value") el.textContent = v; return;
+    case "Toast": if (name === "message") el.textContent = v; return;
     case "Grid": if (name === "columns") el.style.gridTemplateColumns = `repeat(${Math.max(1, v | 0)}, minmax(0, 1fr))`; return;
     case "Link":
       if (name === "value") el.textContent = v;
@@ -726,7 +732,9 @@ function iconSvg(name) {
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("fill", "currentColor");
   svg.style.width = svg.style.height = "100%";
-  const d = ICON_PATHS[name];
+  // A variant the table lacks draws as its base: `doc.text` as `doc`.
+  let base = name || "", d = ICON_PATHS[base];
+  while (!d && base.includes(".")) { base = base.slice(0, base.lastIndexOf(".")); d = ICON_PATHS[base]; }
   if (d) {
     const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
     p.setAttribute("d", d);

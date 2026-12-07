@@ -94,6 +94,11 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
         contentOffset.y + bounds.height >= contentSize.height - 8
     }
 
+    /// At the top, or pulled past it to refresh.
+    private var atTop: Bool {
+        contentOffset.y <= -adjustedContentInset.top + 8
+    }
+
     func update(_ n: UIKitRenderer.Node) {
         let new = Int((n.props["count"] as? Double) ?? 0)
         let newHead = n.props["head"] as? String
@@ -109,8 +114,10 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
             UIView.performWithoutAnimation {
                 insertItems(at: (old..<new).map { IndexPath(item: $0, section: 0) })
             }
-        } else if added > 0, old > 0, oldHead != nil {
-            // Older items loaded above: what's on screen stays where it is.
+        } else if added > 0, old > 0, oldHead != nil, bottom || !atTop {
+            // Items loaded above while the person reads further down (or
+            // older messages above a chat): what's on screen stays put. At
+            // the top, as after pulling to refresh, the new ones show.
             let before = contentSize.height
             reloadData()
             layoutIfNeeded()

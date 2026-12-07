@@ -255,6 +255,8 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `Badge("3")` is a small pill in the theme's `primary` color (`background:` and `color:` change it); in a `Stack` over an icon, `place: .topTrailing` puts it on the corner. `Link("Fees", to: "https://ridge.example/fees")` is underlined text that opens a web address, `mailto:` or `tel:` link in the phone's own app.
 
+`toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
+
 Layout args: `gap`, `padding`, `align`, `justify`, `width`, `height`, `grow`
 Style args: `color`, `background`, `radius`, `border`, `shadow`, `style` (theme token)
 

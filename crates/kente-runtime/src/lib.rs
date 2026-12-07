@@ -171,6 +171,8 @@ pub struct Runtime {
     full: bool,
     /// The app's window, in points: `device.window()`.
     window: (f32, f32),
+    /// `toast("Saved")`: its message, and when it goes.
+    toast: Option<(String, f64)>,
     /// After each update, render everything afresh too and panic if the
     /// two differ (tests: the update plans must miss nothing).
     pub check_plans: bool,
@@ -251,6 +253,7 @@ impl Runtime {
             queued: Vec::new(),
             animation: None,
             window: (390.0, 844.0),
+            toast: None,
             mounted: None,
             handlers: HashMap::new(),
             virtual_lists: false,
@@ -981,13 +984,18 @@ impl Runtime {
             self.complete(id, result);
         }
         self.now = until;
+        if self.toast.as_ref().is_some_and(|t| t.1 <= self.now) {
+            self.toast = None;
+            self.full = true;
+            self.dirty = true;
+        }
         self.end_event();
     }
 
     /// Something is still waiting (a request, a sleep).
     /// A task waiting on a screen to close isn't: the person decides when.
     pub fn busy(&self) -> bool {
-        self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+        self.toast.is_some() || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
     }
 
     fn waits_on_screen(&self, id: u64) -> bool {
@@ -1011,10 +1019,13 @@ impl Runtime {
         {
             return Some(0.0);
         }
-        // The rest wait on timers, or on native code (which calls back).
+        // The rest wait on timers, or on native code (which calls back),
+        // and a toast on its time to go.
         self.timers
             .values()
-            .map(|(at, _)| (at - self.now).max(0.0))
+            .map(|(at, _)| *at)
+            .chain(self.toast.as_ref().map(|t| t.1))
+            .map(|at| (at - self.now).max(0.0))
             .min_by(f64::total_cmp)
     }
 
@@ -1266,6 +1277,12 @@ impl Runtime {
                 }
             }
             root.children.push(n);
+        }
+        // Over the screen showing, so it goes along when another opens.
+        if let (Some((message, _)), Some(top)) = (&self.toast, root.children.last_mut()) {
+            let mut t = RNode::new("Toast", "toast".into());
+            t.props.insert("message".into(), Prop::Str(message.clone()));
+            top.children.push(t);
         }
         // Asking before the person leaves a screen (`confirmLeave:`).
         if let Some(text) = &self.confirming {
@@ -2700,6 +2717,18 @@ impl Host for Runtime {
             }
             // `animate(.spring) { ... }`: run the change; the update it
             // makes goes to the host as one animation.
+            // Long enough to read: 2 s, and a little more for each word.
+            ("global", "toast") => {
+                let message = match args.first() {
+                    Some(Value::Str(s)) => s.to_string(),
+                    _ => String::new(),
+                };
+                let words = message.split_whitespace().count() as f64;
+                self.toast = Some((message, self.now + (2.0 + words * 0.25).min(6.0)));
+                self.full = true;
+                self.dirty = true;
+                Some(Ok(Value::Unit))
+            }
             ("global", "animate") => {
                 let style = match args.first() {
                     Some(Value::Token(t)) => t.to_string(),
