@@ -1,0 +1,13 @@
+app Help {
+  view {
+    Screen(title: "Help") {
+      Text("Answers to common questions")
+      WebView("https://ridge.example/help")
+    }
+  }
+}
+
+test "the help screen shows" {
+  let help = launch(Help())
+  help.waitFor(text: "Answers to common questions")
+}

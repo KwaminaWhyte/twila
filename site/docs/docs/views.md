@@ -127,9 +127,21 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - While it loads, its frame pulses softly. When the phone asks for less motion, it stays still.
 - If it can't load, a picture glyph shows instead. When it does load, it fades in.
 - `description:` is what a screen reader says, and what a test finds it by: `profile.waitFor(text: "Ama's photo")`. Leave it out for decoration.
-- `fit: .fit` shows the whole picture. `.fill` (the default) fills the frame and crops.
+- `fit:` takes the same `Fit` as a game's canvas. `.cover` (the default) fills the frame and crops. `.contain` shows the whole picture. `.fill` stretches it to the frame.
 - Size it with `width:` and `height:`. `radius:` rounds the corners; half the size makes a circle.
 - It works the same on iOS, Android and the web preview.
+
+## Web pages
+
+`WebView` shows a web page inside the screen. Use it for help, terms or a receipt:
+
+<<< @/snippets/standalone/webview.kn
+
+- It takes the space left in the screen, like a `List`.
+- Links stay inside it. `tel:` and `mailto:` links open the phone and mail apps.
+- Only `http` and `https` addresses load.
+- It works on iOS, Android and the web preview.
+- In the web preview it's an iframe. Some sites refuse to be shown in a frame in a browser, so they stay blank there but work on a phone.
 
 ## Steppers and sliders
 

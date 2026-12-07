@@ -30,7 +30,8 @@ How to read the tables: the first argument may be written without its name, as i
 | View | Arguments | Use for |
 | --- | --- | --- |
 | `Text` | `value: String`, `strike: Bool = false`, `lines: Int? = none`, `markdown: Bool = false`, `at: Point? = none` | Text; `lines:` shows at most that many, the last cut short with "…"; `markdown: true` shows `**bold**`, `*italic*`, `~~struck~~`, `` `code` `` and `[links](url)` (see [Markdown text](/docs/theming#markdown-text)); `at:` places it in a game canvas |
-| `Image` | `source: String`, `description: String? = none`, `fit: ImageFit = .fill` | A picture from a web address or the app's `assets` folder; kept on the phone once loaded. `description:` is what a screen reader says. See [Images](/docs/views#images) |
+| `Image` | `source: String`, `description: String? = none`, `fit: Fit = .cover` | A picture from a web address or the app's `assets` folder; kept on the phone once loaded. `description:` is what a screen reader says. `fit:` is `.cover`, `.contain` or `.fill`. See [Images](/docs/views#images) |
+| `WebView` | `url: String` | A web page inside the screen, taking the space left like a `List`. Only `http` and `https` addresses load. See [Web pages](/docs/views#web-pages) |
 | `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names) |
 | `Spinner` | `label: String? = none` | Work of unknown length |
 | `Skeleton` | `lines: Int = 1` | Grey lines that pulse where text will be while it loads; screen readers say "Loading". See [Loading states](/docs/views#loading-states) |
@@ -111,14 +112,13 @@ How to read the tables: the first argument may be written without its name, as i
 | `ListAnchor` | `.top`, `.bottom` |
 | `PickerStyle` | `.menu`, `.segmented` |
 | `DateParts` | `.date`, `.time`, `.dateAndTime` |
-| `ImageFit` | `.fill`, `.fit` |
 | `Keyboard` | `.text`, `.number`, `.decimal`, `.phone`, `.email` |
 | `BannerKind` | `.info`, `.success`, `.warning`, `.error` |
 | `Presentation` | `.push`, `.modal`, `.fullScreen`, `.sheet` |
 | `Transition` | `.platform`, `.slide`, `.fade`, `.slideUp`, `.scale`, `.instant` |
 | `ScreenBar` | `.standard`, `.large`, `.hidden`, `.transparent` |
 | `Animation` | `.smooth`, `.spring`, `.bouncy`, `.quick` |
-| `Fit` | `.contain`, `.cover`, `.fill` |
+| `Fit` | `.contain`, `.cover`, `.fill`; for `Image(fit:)` and a game's canvas |
 
 `Screen(transition: .scale)` checks, but screens only animate with the other five; use `.scale` on views.
 
