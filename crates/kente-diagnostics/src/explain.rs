@@ -227,6 +227,32 @@ Right: give the inner parts names.
     let x = inner * 2",
     },
     Entry {
+        code: "E0132",
+        title: "a theme text token names a font the app doesn't have",
+        body: "\
+In a theme, a `text` token is a size, then words: a weight (`regular`,
+`medium`, `semibold`, `bold`), `italic`, and the name of a font file in
+the app's `assets` folder, beside its `.kn` files. Any other word is read
+as a font, so a misspelled weight is a font that isn't there.
+
+Wrong:
+
+    theme {
+      text title = 28 bodl
+    }
+
+Right:
+
+    theme {
+      text title = 28 bold
+      text brand = 30 bold Fraunces   // assets/Fraunces.ttf or .otf
+    }
+
+A font file has one face. Ask for `bold` or `italic` and phones make it
+bold or slanted; for a real bold face, add its own file (`FrauncesBold`)
+and name that.",
+    },
+    Entry {
         code: "E0131",
         title: "a text pattern's `{ }` needs a name",
         body: "\

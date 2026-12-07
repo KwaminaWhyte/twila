@@ -36,7 +36,10 @@ const NONE: KenteBytes = KenteBytes {
 };
 
 /// `measure(text, len, font, bold, max_width or -1, &width, &height)`.
-pub type MeasureFn = extern "C" fn(*const u8, usize, f32, bool, f32, *mut f32, *mut f32);
+/// `(text, len, font, bold, family, family_len, max_width, width, height)`:
+/// `family` is a font file of the app's (empty for the system's).
+pub type MeasureFn =
+    extern "C" fn(*const u8, usize, f32, bool, *const u8, usize, f32, *mut f32, *mut f32);
 
 /// `fetch(method, url, body or null, timeout_ms)`: a `malloc`ed
 /// "status\nbody" string, freed here; called on worker threads.
@@ -121,6 +124,17 @@ impl Measure for Host {
         bold: bool,
         max_width: Option<f32>,
     ) -> (f32, f32) {
+        self.font_text(text, font, bold, "", max_width)
+    }
+
+    fn font_text(
+        &mut self,
+        text: &str,
+        font: f32,
+        bold: bool,
+        family: &str,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
         let Some(f) = MEASURE.get() else {
             return kente_layout::Approx.text(text, font, max_width);
         };
@@ -130,6 +144,8 @@ impl Measure for Host {
             text.len(),
             font,
             bold,
+            family.as_ptr(),
+            family.len(),
             max_width.unwrap_or(-1.0),
             &mut w,
             &mut h,

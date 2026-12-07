@@ -1,0 +1,9 @@
+theme {
+  text title = 28 bodl
+}
+
+app Demo {
+  view {
+    Text("Hello", style: .title)
+  }
+}

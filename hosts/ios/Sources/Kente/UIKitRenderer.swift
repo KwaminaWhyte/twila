@@ -627,7 +627,7 @@ final class UIKitRenderer {
                 t.numberOfLines = (value as? Double).map { max(0, Int($0)) } ?? 0
                 t.lineBreakMode = t.numberOfLines > 0 ? .byTruncatingTail : .byWordWrapping
             case "message", "retry": crashLook(n)
-            case "style", "color", "fontSize", "fontWeight", "italic": textStyle(n)
+            case "style", "color", "fontSize", "fontWeight", "italic", "fontFamily": textStyle(n)
             case "strike":
                 let s = t.text ?? ""
                 t.attributedText = value as? Bool == true
@@ -636,7 +636,7 @@ final class UIKitRenderer {
             default: break
             }
             if name == "value", n.props["strike"] as? Bool == true { set(n, "strike", true) }
-            if ["value", "markdown", "style", "color", "fontSize", "fontWeight", "italic"].contains(name),
+            if ["value", "markdown", "style", "color", "fontSize", "fontWeight", "italic", "fontFamily"].contains(name),
                n.props["markdown"] as? Bool == true { rich(n) }
         case "Icon":
             let i = v as! UIImageView
@@ -837,12 +837,8 @@ final class UIKitRenderer {
         let size = (n.props["fontSize"] as? Double).map { CGFloat($0) } ?? builtSize
         let weight = n.props["fontWeight"] as? String
         let bold = weight != nil ? (weight == "bold" || weight == "semibold") : (size >= 18 && builtBold)
-        var font = kfont(size, weight: bold ? .bold : .regular)
-        if n.props["italic"] as? Bool == true,
-           let d = font.fontDescriptor.withSymbolicTraits([.traitItalic, bold ? .traitBold : []]) {
-            font = UIFont(descriptor: d, size: font.pointSize)
-        }
-        t.font = font
+        t.font = Fonts.font(n.props["fontFamily"] as? String ?? "", size: size * Palette.textScale,
+                            bold: bold, italic: n.props["italic"] as? Bool == true)
         t.textColor = color(n.props["color"]) ?? color(n.props["style"]) ?? builtColor
     }
 
@@ -2238,6 +2234,7 @@ enum Palette {
             case "background": bg = col; field = col
             case "surface": surface = col
             case "line", "border": self.line = col
+            case "onPrimary": onPrimary = col
             default: break
             }
         }

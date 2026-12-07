@@ -421,6 +421,8 @@ theme {
 }
 ```
 
+After a `text` token's size come a weight (`regular`, `medium`, `semibold`, `bold`), `italic`, and the name of a font file of the app's own: `text brand = 30 bold Fraunces` draws in `assets/Fraunces.ttf` (or `.otf`), the `assets` folder beside the app's `.kn` files. `kente check` says when there's no such file (E0132). A file has one face; phones make it bold or slanted when asked.
+
 A token may take a keyword's name, as in `color background = #F6F4F0`. Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults. A `space` or `radius` token works wherever a number does (`padding: .gutter`, `.gutter * 2`).
 
 Light or dark follows the device and switches while the app runs, keeping its state. Colors with these names also restyle the built-in controls: `primary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface`, `line`.

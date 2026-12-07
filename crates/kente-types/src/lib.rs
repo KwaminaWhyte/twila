@@ -136,7 +136,8 @@ pub fn check_parsed(
     let mut c = check::Checker::new(&program, std);
     c.run();
     let type_tys = c.field_types();
-    let errors = std::mem::take(&mut c.diags);
+    let mut errors = std::mem::take(&mut c.diags);
+    check_fonts(&program, std, list, &mut errors);
     let expr_tys = c.finished_types();
     let call_args = std::mem::take(&mut c.call_args);
     drop(c);
@@ -147,6 +148,89 @@ pub fn check_parsed(
         expr_tys,
         call_args,
         type_tys,
+    }
+}
+
+/// E0132: a theme's `text` token names a font that isn't in the app's
+/// `assets` folder (`text title = 28 bold Fraunces` wants
+/// `assets/Fraunces.ttf` or `.otf`). Only where the files can be listed: a
+/// phone's dev build has no folder to look in.
+fn check_fonts(
+    p: &Program,
+    std: FileId,
+    list: &dyn Fn(&Path) -> Vec<PathBuf>,
+    errors: &mut [Vec<Diagnostic>],
+) {
+    use kente_diagnostics::{Confidence, Edit, Fix, Span, closest};
+    use kente_hir::hir::ItemKind;
+    const WORDS: [&str; 5] = ["regular", "medium", "semibold", "bold", "italic"];
+    for (i, f) in p.files.iter().enumerate() {
+        if FileId(i as u32) == std {
+            continue;
+        }
+        let dir = f.path.parent().unwrap_or(Path::new(""));
+        let tokens: Vec<_> = f
+            .module
+            .items
+            .iter()
+            .filter_map(|it| match &it.kind {
+                ItemKind::Theme(t) => Some(t),
+                _ => None,
+            })
+            .flatten()
+            .filter(|t| t.kind.text == "text")
+            .collect();
+        if tokens.is_empty() || list(dir).is_empty() {
+            continue;
+        }
+        let fonts: Vec<String> = list(&dir.join("assets"))
+            .iter()
+            .filter(|p| p.extension().is_some_and(|e| e == "ttf" || e == "otf"))
+            .filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned()))
+            .collect();
+        for t in tokens {
+            for v in t.values.iter().skip(1) {
+                let word = v.trim_matches('"');
+                if WORDS.contains(&word) || fonts.iter().any(|f| f == word) {
+                    continue;
+                }
+                let from = t.name.span.end as usize;
+                let Some(at) = f.text.get(from..).and_then(|rest| rest.find(v.as_str())) else {
+                    continue;
+                };
+                let start = (from + at) as u32;
+                let span = Span::new(start, start + v.len() as u32);
+                let mut d = Diagnostic::error(
+                    "E0132",
+                    format!("there's no font `{word}` in the app's `assets` folder"),
+                    span,
+                );
+                let fix = |with: &str, title: String| Fix {
+                    title,
+                    confidence: Confidence::Medium,
+                    edits: vec![Edit {
+                        span,
+                        insert: with.to_string(),
+                    }],
+                };
+                if let Some(w) = closest(word, WORDS) {
+                    d = d
+                        .with_label(format!("did you mean `{w}`?"))
+                        .with_fix(fix(w, format!("use `{w}`")));
+                } else if let Some(name) = closest(word, fonts.iter().map(String::as_str)) {
+                    d = d
+                        .with_label(format!("did you mean `{name}`?"))
+                        .with_fix(fix(name, format!("use the font `{name}`")));
+                } else {
+                    d = d.with_label(format!("add `assets/{word}.ttf` or `.otf`"));
+                }
+                errors[i].push(d.with_note(
+                    "after the size, a word names a font file: `text title = 28 bold Fraunces` \
+                     uses `assets/Fraunces.ttf` or `.otf`. Weights are `regular`, `medium`, \
+                     `semibold` and `bold`, and `italic` slants it",
+                ));
+            }
+        }
     }
 }
 

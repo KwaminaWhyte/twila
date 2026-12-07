@@ -59,18 +59,31 @@ impl Measure for Jni<'_, '_> {
         bold: bool,
         max_width: Option<f32>,
     ) -> (f32, f32) {
+        self.font_text(text, font, bold, "", max_width)
+    }
+
+    fn font_text(
+        &mut self,
+        text: &str,
+        font: f32,
+        bold: bool,
+        family: &str,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
         let r = (|| {
             let s = self.env.new_string(text).ok()?;
+            let f = self.env.new_string(family).ok()?;
             let packed = self
                 .env
                 .call_static_method(
                     "dev/kente/TextMeasurer",
                     "measure",
-                    "(Ljava/lang/String;FZF)J",
+                    "(Ljava/lang/String;FZLjava/lang/String;F)J",
                     &[
                         JValue::Object(&s),
                         JValue::Float(font),
                         JValue::Bool(u8::from(bold)),
+                        JValue::Object(&f),
                         JValue::Float(max_width.unwrap_or(-1.0)),
                     ],
                 )
@@ -78,6 +91,7 @@ impl Measure for Jni<'_, '_> {
                 .j()
                 .ok()?;
             let _ = self.env.delete_local_ref(s);
+            let _ = self.env.delete_local_ref(f);
             // Two f32s: width in the high half, height in the low.
             let w = f32::from_bits((packed >> 32) as u32);
             let h = f32::from_bits(packed as u32);

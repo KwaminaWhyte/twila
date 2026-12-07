@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 import KenteFFI
 import UIKit
@@ -98,10 +99,11 @@ enum KenteNative {
 }
 
 /// Text measured as `UILabel` draws it (TextKit), in points.
-private let measureText: KenteMeasureFn = { text, len, font, bold, maxWidth, width, height in
+private let measureText: KenteMeasureFn = { text, len, font, bold, family, familyLen, maxWidth, width, height in
     guard let text, let width, let height else { return }
     let s = String(decoding: UnsafeBufferPointer(start: text, count: len), as: UTF8.self)
-    let f = UIFont.systemFont(ofSize: CGFloat(font), weight: bold ? .bold : .regular)
+    let name = family.map { String(decoding: UnsafeBufferPointer(start: $0, count: familyLen), as: UTF8.self) } ?? ""
+    let f = Fonts.font(name, size: CGFloat(font), bold: bold)
     let limit = maxWidth < 0 ? CGFloat.greatestFiniteMagnitude : CGFloat(maxWidth)
     let r = (s.isEmpty ? " " : s as NSString).boundingRect(
         with: CGSize(width: limit, height: .greatestFiniteMagnitude),
@@ -139,4 +141,42 @@ private let fetch: KenteFetchFn = { method, url, body, timeoutMs in
     }.resume()
     done.wait()
     return reply(out)
+}
+
+/// The app's own fonts: files in its `assets` folder, by name without the
+/// extension (a theme's `text title = 28 bold Fraunces`).
+enum Fonts {
+    /// File name to PostScript name, once registered.
+    nonisolated(unsafe) private static var names: [String: String] = [:]
+
+    /// A font at `size` points (already scaled), the app's when `family`
+    /// names one it has, else the system's.
+    static func font(_ family: String, size: CGFloat, bold: Bool, italic: Bool = false) -> UIFont {
+        var f = UIFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
+        if !family.isEmpty, let ps = name(family), let own = UIFont(name: ps, size: size) {
+            f = own
+            if bold { f = withTraits(f, .traitBold) }
+        }
+        if italic { f = withTraits(f, .traitItalic) }
+        return f
+    }
+
+    private static func withTraits(_ f: UIFont, _ t: UIFontDescriptor.SymbolicTraits) -> UIFont {
+        guard let d = f.fontDescriptor.withSymbolicTraits(f.fontDescriptor.symbolicTraits.union(t)) else { return f }
+        return UIFont(descriptor: d, size: f.pointSize)
+    }
+
+    private static func name(_ family: String) -> String? {
+        if let n = names[family] { return n }
+        guard let dir = KenteBridge.assetsDir else { return nil }
+        for ext in ["ttf", "otf"] {
+            let url = URL(fileURLWithPath: dir).appendingPathComponent("\(family).\(ext)")
+            guard let data = CGDataProvider(url: url as CFURL), let cg = CGFont(data),
+                  let ps = cg.postScriptName as String? else { continue }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            names[family] = ps
+            return ps
+        }
+        return nil
+    }
 }

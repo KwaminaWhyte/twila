@@ -418,6 +418,20 @@ function rich(md) {
   return out;
 }
 
+// A font file of the app's (`assets/Fraunces.ttf` or `.otf`), loaded once.
+const fonts = new Set();
+function ownFont(family) {
+  if (!fonts.has(family)) {
+    fonts.add(family);
+    const f = encodeURIComponent(family);
+    const face = document.createElement("style");
+    face.textContent = `@font-face { font-family: "${family.replace(/["\\]/g, "")}";
+      src: url("/asset/${f}.ttf") format("truetype"), url("/asset/${f}.otf") format("opentype"); }`;
+    document.head.append(face);
+  }
+  return family.replace(/["\\]/g, "");
+}
+
 // `gradient(...)`: "gradient toward from to" as a CSS gradient.
 function gradient(g) {
   const [, toward, ...cols] = g.split(" ");
@@ -595,6 +609,11 @@ function set(n, name, v) {
       s.backdropFilter = s.webkitBackdropFilter = tok(v) === "material" ? "blur(20px) saturate(1.6)" : "";
       return;
     case "color": s.color = color(v); return;
+    // A theme's `text` token, resolved by the runtime.
+    case "fontSize": s.fontSize = typeof v === "number" ? v + "px" : ""; return;
+    case "fontWeight": s.fontWeight = { regular: 400, medium: 500, semibold: 600, bold: 700 }[v] || ""; return;
+    case "italic": s.fontStyle = v === true ? "italic" : ""; return;
+    case "fontFamily": s.fontFamily = v ? `"${ownFont(v)}", system-ui, sans-serif` : ""; return;
     case "border": s.border = "1px solid " + color(v); return;
     case "style":
       if (n.kind === "Picker") break;

@@ -13,7 +13,9 @@ typedef struct {
     size_t len;
 } KenteBytes;
 
+// `family`: a font file of the app's (`family_len` 0 for the system's).
 typedef void (*KenteMeasureFn)(const uint8_t *text, size_t len, float font, bool bold,
+                               const uint8_t *family, size_t family_len,
                                float max_width, float *width, float *height);
 // "status\nbody", malloc'ed; status 0 means the request failed (body says why).
 typedef char *(*KenteFetchFn)(const char *method, const char *url, const char *body,

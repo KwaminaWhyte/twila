@@ -1000,7 +1000,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         t.ellipsize = if (k > 0) android.text.TextUtils.TruncateAt.END else null
                     }
                     "message", "retry" -> crashLook(n)
-                    "style", "color", "fontSize", "fontWeight", "italic" -> textStyle(n)
+                    "style", "color", "fontSize", "fontWeight", "italic", "fontFamily" -> textStyle(n)
                     "strike" -> t.paintFlags = if (value == true)
                         t.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                     else t.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
@@ -1230,9 +1230,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val bold = if (weight != null) weight == "bold" || weight == "semibold" else size >= 18f && builtBold
         val italic = n.props["italic"] == true
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-        t.typeface = if (weight == null && !italic) {
+        val family = n.props["fontFamily"] as? String ?: ""
+        if (family.isNotEmpty()) t.typeface = TextMeasurer.face(family, false, false)
+        else t.typeface = if (weight == null && !italic) {
             if (bold) TextMeasurer.typeface(size) else Typeface.DEFAULT
         } else TextMeasurer.typeface(bold, italic)
+        // A font file has one face: bold and italic are made up, as measured.
+        t.paint.isFakeBoldText = family.isNotEmpty() && bold
+        t.paint.textSkewX = if (family.isNotEmpty() && italic) -0.25f else 0f
         t.setTextColor(color(n.props["color"]) ?: color(n.props["style"]) ?: builtColor)
     }
 
@@ -1815,6 +1820,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "background" -> { BG = col; FIELD = col }
                     "surface" -> SURFACE = col
                     "line", "border" -> LINE = col
+                    "onPrimary" -> ON_PRIMARY = col
                 }
             }
         }

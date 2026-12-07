@@ -10,13 +10,23 @@ use std::collections::{BTreeMap, HashMap};
 use kente_ui_proto::Prop;
 use kente_vm::mir::ThemeToken;
 
+/// A `text` token: `text title = 28 bold Fraunces`.
+#[derive(Clone)]
+struct TextToken {
+    size: f64,
+    weight: Option<String>,
+    italic: bool,
+    /// A font file in the app's `assets` folder (`Fraunces` is
+    /// `assets/Fraunces.ttf` or `.otf`).
+    family: Option<String>,
+}
+
 #[derive(Default, Clone)]
 pub struct Theme {
     /// Light, and dark if it differs.
     colors: HashMap<String, (String, Option<String>)>,
     numbers: HashMap<String, f64>,
-    /// Size, weight, italic.
-    texts: HashMap<String, (f64, Option<String>, bool)>,
+    texts: HashMap<String, TextToken>,
 }
 
 impl Theme {
@@ -44,8 +54,25 @@ impl Theme {
                             .iter()
                             .find(|v| matches!(**v, "regular" | "medium" | "semibold" | "bold"))
                             .map(|w| w.to_string());
-                        t.texts
-                            .insert(tok.name.clone(), (size, weight, vals.contains(&"italic")));
+                        let family = vals
+                            .iter()
+                            .skip(1)
+                            .find(|v| {
+                                !matches!(
+                                    **v,
+                                    "regular" | "medium" | "semibold" | "bold" | "italic"
+                                )
+                            })
+                            .map(|f| f.trim_matches('"').to_string());
+                        t.texts.insert(
+                            tok.name.clone(),
+                            TextToken {
+                                size,
+                                weight,
+                                italic: vals.contains(&"italic"),
+                                family,
+                            },
+                        );
                     }
                 }
                 _ => {}
@@ -66,7 +93,7 @@ impl Theme {
 
     /// A `text` token's size.
     pub fn text_size(&self, name: &str) -> Option<f64> {
-        self.texts.get(name).map(|t| t.0)
+        self.texts.get(name).map(|t| t.size)
     }
 
     /// Resolve the theme's tokens in a node's props.
@@ -95,13 +122,16 @@ impl Theme {
             let Prop::Token(name) = p else { continue };
             if key == "style" {
                 // A text style; `style: .primary` on a button stays a style.
-                if let Some((size, weight, italic)) = self.texts.get(name.as_str()) {
-                    add.push(("fontSize", Prop::Num(*size)));
-                    if let Some(w) = weight {
+                if let Some(t) = self.texts.get(name.as_str()) {
+                    add.push(("fontSize", Prop::Num(t.size)));
+                    if let Some(w) = &t.weight {
                         add.push(("fontWeight", Prop::Str(w.clone())));
                     }
-                    if *italic {
+                    if t.italic {
                         add.push(("italic", Prop::Bool(true)));
+                    }
+                    if let Some(f) = &t.family {
+                        add.push(("fontFamily", Prop::Str(f.clone())));
                     }
                 }
                 continue;

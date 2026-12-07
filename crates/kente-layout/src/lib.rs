@@ -52,6 +52,20 @@ pub trait Measure {
         let _ = bold;
         self.text(text, font, max_width)
     }
+
+    /// [`Measure::styled_text`] in a font of the app's own (`family`, a
+    /// file in its `assets` folder), or the system's when it's empty.
+    fn font_text(
+        &mut self,
+        text: &str,
+        font: f32,
+        bold: bool,
+        family: &str,
+        max_width: Option<f32>,
+    ) -> (f32, f32) {
+        let _ = family;
+        self.styled_text(text, font, bold, max_width)
+    }
 }
 
 /// A stand-in for the platform's text engine: fixed-width glyphs, greedy
@@ -95,6 +109,8 @@ struct Content {
     extra: (f32, f32),
     /// `Text(lines:)`: at most this many lines, the last cut short.
     lines: Option<u32>,
+    /// A theme font: a file in the app's `assets` folder; "" for the system's.
+    family: String,
 }
 
 struct Node {
@@ -514,6 +530,7 @@ impl Layout {
                 bold: false,
                 extra: (0.0, 0.0),
                 lines: None,
+                family: String::new(),
             });
             if self.taffy.get_node_context(l) != c.as_ref() {
                 let _ = self.taffy.set_node_context(l, c);
@@ -691,20 +708,20 @@ fn measure_leaf(
     } else {
         let max = max.map(|m| (m - c.extra.0).max(0.0));
         let key = (
-            c.text.clone(),
+            keyed(c),
             font.to_bits(),
             c.bold,
             max.unwrap_or(-1.0).to_bits(),
         );
         let (w, h) = *cache.entry(key).or_insert_with(|| {
             *measured += 1;
-            m.styled_text(&c.text, font, c.bold, max)
+            m.font_text(&c.text, font, c.bold, &c.family, max)
         });
         // `lines:`: no taller than that many lines.
         match c.lines {
             Some(n) => {
                 let key = (
-                    "Ag".to_string(),
+                    format!("{}\0Ag", c.family),
                     font.to_bits(),
                     c.bold,
                     (-1.0f32).to_bits(),
@@ -713,7 +730,7 @@ fn measure_leaf(
                     .entry(key)
                     .or_insert_with(|| {
                         *measured += 1;
-                        m.styled_text("Ag", font, c.bold, None)
+                        m.font_text("Ag", font, c.bold, &c.family, None)
                     })
                     .1;
                 (w, h.min(line * n as f32))
@@ -724,6 +741,15 @@ fn measure_leaf(
     Size {
         width: known.width.unwrap_or(tw + c.extra.0),
         height: known.height.unwrap_or(th.max(c.extra.1)),
+    }
+}
+
+/// A text's cache key: its family too, when it has one.
+fn keyed(c: &Content) -> String {
+    if c.family.is_empty() {
+        c.text.clone()
+    } else {
+        format!("{}\0{}", c.family, c.text)
     }
 }
 
@@ -824,6 +850,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
             bold: font >= 18.0,
             extra,
             lines: None,
+            family: String::new(),
         })
     };
     match kind {
@@ -840,6 +867,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
                 bold,
                 extra: (0.0, 0.0),
                 lines: num(props, "lines").filter(|n| *n >= 1.0).map(|n| n as u32),
+                family: text(props, "fontFamily").to_string(),
             })
         }
         "Button" | "Menu" => c(text(props, "label"), 16.0, (0.0, 20.0)),
