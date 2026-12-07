@@ -169,10 +169,16 @@ impl TestHost<'_> {
     }
 
     fn test_app(&mut self, name: &str, args: &[Value]) -> kente_vm::Result<Value> {
+        // An argument left to its default comes as `Missing`: "".
         let text = |i: usize| match args.get(i) {
             Some(Value::Str(s)) => s.to_string(),
+            Some(Value::Missing) | None => String::new(),
             Some(v) => v.to_string(),
-            None => String::new(),
+        };
+        // `swipe(label, to:)`: which way, `left` when not said.
+        let dir = |i: usize| match text(i).trim_start_matches('.') {
+            "" => "left".to_string(),
+            d => d.to_string(),
         };
         if let Some(d) = self.device.as_deref_mut() {
             if app_index(&args[0]) != self.launched as i64 - 1 {
@@ -207,7 +213,7 @@ impl TestHost<'_> {
                 Ok(Value::Unit)
             }
             "swipe" if text(2).is_empty() => {
-                h.gesture(&text(1), "swipe", &[text(3).trim_start_matches('.')])
+                h.gesture(&text(1), "swipe", &[&dir(3)])
                     .map_err(|e| shown(h, e))?;
                 crashed(h)?;
                 Ok(Value::Unit)
@@ -303,7 +309,11 @@ fn on_device(
             Err(e) => Err(fail(d, e)),
         },
         "swipe" if text(2).is_empty() => {
-            match act(d, &["swipe", &text(1), text(3).trim_start_matches('.')]) {
+            let dir = match text(3).trim_start_matches('.') {
+                "" => "left".to_string(),
+                d => d.to_string(),
+            };
+            match act(d, &["swipe", &text(1), &dir]) {
                 Ok(_) => Ok(Value::Unit),
                 Err(e) => Err(fail(d, e)),
             }

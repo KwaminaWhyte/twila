@@ -1512,3 +1512,33 @@ app Demo {
     assert!(h.sees("Open"), "{}", h.dump());
     assert!(!h.sees("Here"));
 }
+
+#[test]
+fn a_menu_on_a_text_in_a_for_survives_deleting_it() {
+    let src = r#"
+app Notes {
+  state notes = ["Rent", "Milk"]
+
+  view {
+    Column(gap: 8) {
+      for n in notes {
+        Text(n, menu: {
+          Button("Delete", style: .destructive) { notes = notes.filter { it != n } }
+        })
+      }
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.menu("Milk", "Delete").unwrap();
+    assert!(!h.sees("Milk"));
+    h.menu("Rent", "Delete").unwrap();
+    assert!(!h.sees("Rent"));
+}

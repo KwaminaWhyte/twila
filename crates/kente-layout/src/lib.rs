@@ -302,7 +302,12 @@ impl Layout {
             }
             Op::Remove { parent, child } => {
                 self.detached.retain(|d| d.0 != *child);
-                if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
+                // A `menu:` was never put in its parent.
+                let menu = self
+                    .nodes
+                    .get(child)
+                    .is_some_and(|n| n.kind == "ContextMenu");
+                if let (Some(p), Some(c), false) = (self.t(*parent), self.t(*child), menu) {
                     let _ = self.taffy.remove_child(p, c);
                 }
                 self.destroy(*child);
