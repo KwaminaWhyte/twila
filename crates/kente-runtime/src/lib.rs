@@ -1211,6 +1211,18 @@ impl Runtime {
         root
     }
 
+    /// A `Bar` holding what `f` makes, at one end of a screen's bar.
+    fn bar_node(&mut self, f: &Value, owner: InstanceId, at: &str, edge: &str) -> RNode {
+        let mut b = RNode::new("Bar", format!("Bar{at}"));
+        b.props.insert("edge".into(), Prop::Token(edge.into()));
+        let vm = self.vm.clone();
+        match vm.call(f, Vec::new(), self) {
+            Ok(v) => self.expand(v, owner, at, &mut b.children),
+            Err(c) => self.inline_crash(c, &mut b.children),
+        }
+        b
+    }
+
     /// The top screen's `Screen(confirmLeave:)`, as it shows now.
     fn leave_guard(&self) -> Option<String> {
         fn find(m: &render::Mounted) -> Option<String> {
@@ -1546,6 +1558,10 @@ impl Runtime {
                     Ok(v) => self.expand(v, r.owner, path, &mut n.children),
                     Err(c) => self.inline_crash(c, &mut n.children),
                 },
+                Part::Bar(f, path, edge) => {
+                    let b = self.bar_node(f, r.owner, path, edge);
+                    n.children.push(b);
+                }
                 Part::Rows { items, row, path } => {
                     if self.virtual_lists {
                         // The host asks for rows; tell it how many.
@@ -1589,7 +1605,7 @@ impl Runtime {
                 }
             }
             Part::Game(_) => false,
-            Part::Block(f, _) => self.hits_fn(f, changed),
+            Part::Block(f, _) | Part::Bar(f, _, _) => self.hits_fn(f, changed),
             Part::Rows { items, row, .. } => {
                 let bound = match items {
                     Value::Binding(b) => match &b.root {
@@ -1760,6 +1776,18 @@ impl Runtime {
                                 Ok(c) => self.expand(c, owner, &at, &mut n.children),
                                 Err(c) => self.inline_crash(c, &mut n.children),
                             }
+                        }
+                        // `Screen(leading:, trailing:)`: buttons in its bar.
+                        ("leading" | "trailing", f) if is_fn(f) && &*node.kind == "Screen" => {
+                            let at = format!("{path}/{name}");
+                            let edge = if &**name == "leading" {
+                                "leading"
+                            } else {
+                                "trailing"
+                            };
+                            parts.push(Part::Bar(f.clone(), at.clone(), edge));
+                            let b = self.bar_node(f, owner, &at, edge);
+                            n.children.push(b);
                         }
                         ("row", f) if is_fn(f) => row = Some(f.clone()),
                         ("items", v) => items = Some(v.clone()),

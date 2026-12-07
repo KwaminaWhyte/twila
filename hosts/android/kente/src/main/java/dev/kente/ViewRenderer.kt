@@ -43,6 +43,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         /** A `Screen`'s up arrow: shown on a screen deeper than the first. */
         var back: View? = null
         var message: TextView? = null
+        /** A `Screen`'s `leading:`/`trailing:` rows: over the content, not in it. */
+        var bars: KenteBox? = null
         /** `Tabs`: the bar and which tab shows (the host's own state). */
         var bar: LinearLayout? = null
         var selected = 0
@@ -323,14 +325,37 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 if (d != null) { depth = d; shown = style(p).first; break }
                 p = nodes[p.parent]
             }
-            val show = depth >= 2
+            val style = (n.props["bar"] as? Tok)?.name ?: "standard"
+            val visible = style != "hidden"
+            val show = depth >= 2 && visible
             up.visibility = if (show) View.VISIBLE else View.GONE
             val icon = if (shown == "push") "arrow.left" else "xmark"
             ((up as? ImageView)?.drawable as? IconDrawable)?.let { if (it.name != icon) it.name = icon }
             up.contentDescription = if (shown == "push") "Back" else "Close"
-            (n.title?.parent as? View)?.let { bar ->
-                bar.setPadding(dp(if (show) 56f else 16f), bar.paddingTop, bar.paddingRight, bar.paddingBottom)
+            n.bars?.visibility = if (visible) View.VISIBLE else View.GONE
+            val bar = n.title?.parent as? View ?: continue
+            bar.visibility = if (visible) View.VISIBLE else View.GONE
+            // `.transparent`: nothing behind the bar, the content under it.
+            bar.setBackgroundColor(if (style == "transparent") Color.TRANSPARENT else BG)
+            val large = style == "large"
+            n.title?.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (large) 34f else 22f)
+            // `leading:` buttons go after the up arrow; the title between
+            // them and the `trailing:` ones (or under both, when large).
+            val rows = n.bars?.let { b -> (0 until b.childCount).map { b.getChildAt(it) } } ?: emptyList()
+            val w = n.view.width
+            var lead = dp(if (show) 56f else 16f)
+            var trail = dp(16f)
+            for (r in rows) {
+                val lp = r.layoutParams as? KenteBox.Params ?: continue
+                if (lp.x + lp.width / 2 < w / 2) {
+                    r.translationX = if (show) dp(44f).toFloat() else 0f
+                    lead = maxOf(lead, lp.x + lp.width + (if (show) dp(44f) else 0) + dp(8f))
+                } else {
+                    trail = maxOf(trail, w - lp.x + dp(8f))
+                }
             }
+            if (large) bar.setPadding(dp(16f), dp(52f), dp(16f), dp(8f))
+            else bar.setPadding(lead, dp(10f), trail, dp(8f))
         }
     }
 
@@ -515,6 +540,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             "Alert" -> Node(id, kind, View(c), null)
             // Shown as a dialog; its buttons only say what the dialog offers.
+            "Bar" -> KenteBox(c).let { box -> Node(id, kind, box, box) }
             "Confirm" -> KenteBox(c).let { box -> box.visibility = View.GONE; Node(id, kind, box, box) }
             "Divider" -> Node(id, kind, View(c).apply { setBackgroundColor(LINE) }, null)
             // The game's surface goes in once its `game` prop is known.
@@ -549,7 +575,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     setOnClickListener { send { KenteNative.back() } }
                 }
                 frame.addView(up, FrameLayout.LayoutParams(dp(48f), dp(48f)).apply { leftMargin = dp(4f); topMargin = dp(4f) })
-                Node(id, kind, frame, content).also { it.title = title; it.subtitle = sub; it.back = up }
+                // `Screen(leading:, trailing:)`: their rows, over the bar.
+                val bars = KenteBox(c)
+                frame.addView(bars, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                Node(id, kind, frame, content).also { it.title = title; it.subtitle = sub; it.back = up; it.bars = bars }
             }
             "Banner" -> {
                 val box = KenteBox(c).apply { background = rounded(INFO_BG) }
@@ -759,6 +788,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     visibility = if (value == null) View.GONE else View.VISIBLE
                 }
                 "search" -> searchField(n, value as? String)
+                "bar" -> backButtons()
             }
             "Banner" -> when (name) {
                 "message" -> n.message?.text = value as? String ?: ""
@@ -1160,6 +1190,15 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             // Shown in a dialog or a popup, not in the parent.
             p.children.add(index.coerceAtMost(p.children.size), child)
             c.parent = parent
+            return
+        }
+        if (c.kind == "Bar" && p.bars != null) {
+            // Over the content: it doesn't scroll with it.
+            (c.view.parent as? ViewGroup)?.removeView(c.view)
+            p.bars?.addView(c.view)
+            p.children.add(index.coerceAtMost(p.children.size), child)
+            c.parent = parent
+            backButtons()
             return
         }
         val slot = p.slot ?: return

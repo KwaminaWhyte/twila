@@ -51,6 +51,10 @@ pub enum Part {
     /// A block of children (`content`, `actions`): the closure, and where
     /// it is in the view.
     Block(Value, String),
+    /// A screen's bar buttons (`Screen(leading:, trailing:)`): the
+    /// closure, where it is, and which end of the bar. They go in a `Bar`
+    /// node of their own.
+    Bar(Value, String, &'static str),
     /// A game's canvas: drawn by the game's frames, never by the views.
     Game(InstanceId),
     /// A list's rows.

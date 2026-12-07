@@ -295,6 +295,13 @@ QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScree
 
 Tests and `kente drive` go back as the person would: `app.goBack()` (`kente drive back`) asks first like the back button, and `app.dismiss()` (`kente drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `app.tap("Discard")`.
 
+**The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map).
+
+```kente
+Screen(title: "Saved recipients", trailing: { Button("Add", style: .plain) { go Recipients() } }) { ... }
+Screen(title: "Payments", bar: .large) { ... }
+```
+
 **Tabs.** `Tabs(selection: $app.tab)` binds the tab showing to an `Int` (0 is the first): the person picking a tab sets it, and setting it in code switches tab (`Button("Manage cards") { app.tab = 2 }`). `Tab("Cards", icon: "creditcard", badge: "1")` shows a small count on the tab; `none` hides it. Tapping the tab already showing scrolls it back to the top, as on every phone.
 
 **A screen can hand a value back.** It says what in its header, `screen PickPayee returns Payee`, and closes with `back with payee`. The screen that opened it waits with `await go`, and gets `Payee?`: `none` if the person closed it any other way (`back`, the close mark, a drag down, the system back). Waiting on a person isn't work in progress: tests and the dev loop don't wait for it.

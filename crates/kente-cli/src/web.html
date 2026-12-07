@@ -32,6 +32,17 @@
   .screen-head .back { border: 0; background: none; color: var(--primary); font-size: 16px;
                        padding: 0; margin-bottom: 6px; cursor: pointer; }
   .screen-body { display: flex; flex-direction: column; flex: 1; }
+  /* `Screen(bar:)`, and its `leading:`/`trailing:` buttons. */
+  .screen-head { position: relative; }
+  .screen-head .bar-items { position: absolute; top: 44px; gap: 4px; }
+  .screen-head .bar-items[data-edge="leading"] { left: 12px; }
+  .screen-head .bar-items[data-edge="trailing"] { right: 12px; }
+  [data-depth]:not([data-depth="1"]) .bar-items[data-edge="leading"] { left: 72px; }
+  [data-bar="large"] > .screen-head h1 { font-size: 34px; padding-top: 8px; }
+  [data-bar="hidden"] > .screen-head { display: none; }
+  [data-bar="transparent"] > .screen-head { position: absolute; inset: 0 0 auto; z-index: 1;
+                                            border-bottom: 0; background: transparent; }
+  [data-bar="transparent"] { position: relative; }
   /* The app's children are the navigation stack: the last one shows, and a
      screen has a back button when it isn't the first. */
   .k-App > :not(:last-child) { display: none; }
@@ -313,10 +324,14 @@ function make(id, kind) {
       n.search.style.display = "none";
       n.search.oninput = () => send("/change", { id, value: n.search.value });
       head.append(n.back, n.title, n.sub, n.search);
+      n.head = head;
       slot = document.createElement("div"); slot.className = "screen-body";
       el.append(head, slot);
       break;
     }
+    case "Bar":
+      el = document.createElement("div"); el.className = "row bar-items";
+      break;
     case "Banner":
       el = document.createElement("div");
       n.text = document.createElement("div"); el.append(n.text);
@@ -422,6 +437,7 @@ function set(n, name, v) {
       if (name === "size") { s.width = s.height = px(v); }
       return;
     case "Spinner": if (name === "label") n.text.textContent = v; return;
+    case "Bar": if (name === "edge") el.dataset.edge = tok(v) || ""; return;
     case "Screen":
       if (name === "search") {
         n.search.style.display = typeof v === "string" ? "" : "none";
@@ -429,6 +445,7 @@ function set(n, name, v) {
       }
       if (name === "title") { n.title.textContent = v; refreshTabs(el); }
       if (name === "subtitle") n.sub.textContent = v;
+      if (name === "bar") el.dataset.bar = tok(v) || "";
       return;
     case "Tab":
       if (name === "title" || name === "icon" || name === "badge") refreshTabs(el);
@@ -566,7 +583,9 @@ function apply(op) {
     case "unset": if (n) { delete n.props[op.name]; set(n, op.name, ""); } break;
     case "insert": {
       const p = nodes.get(op.parent), c = nodes.get(op.child);
-      if (p && c) p.slot.insertBefore(c.el, p.slot.children[op.index] || null);
+      // `Screen(leading:, trailing:)` rows go in the screen's bar.
+      if (p && c && c.kind === "Bar" && p.head) p.head.append(c.el);
+      else if (p && c) p.slot.insertBefore(c.el, p.slot.children[op.index] || null);
       if (p && c) { if (p.kind === "Tabs") tabBar(p); else refreshTabs(c.el); }
       break;
     }

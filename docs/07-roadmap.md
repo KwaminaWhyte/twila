@@ -193,7 +193,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Presentation per screen: push (default), modal, full-screen modal, sheet; modals cover the tab bar, close by dragging down (iOS), tapping outside a sheet, or the close mark
 - [ ] Sheet detents (`.medium`, `.large`) the person can drag between
 - [x] Transitions: platform default, `.slide`, `.fade`, `.slideUp`, `.instant`; per screen, and `go ... as` picks another presentation
-- [ ] Navigation bar: trailing and leading buttons, large title, hidden bar, transparent bar over content
+- [x] Navigation bar: trailing and leading buttons, large title, hidden bar, transparent bar over content (`Screen(leading:, trailing:, bar:)`)
 - [x] A screen that returns a value: open a picker screen and wait for what the user chose (`screen P returns T`, `back with v`, `await go P()`)
 - [x] Leaving guards: confirm before discarding a half-filled form (back, swipe and system back): `Screen(confirmLeave:)`
 - [x] Tabs: badges, switch tab from code, tap the current tab to scroll to top (`Tabs(selection:)`, `Tab(badge:)`)

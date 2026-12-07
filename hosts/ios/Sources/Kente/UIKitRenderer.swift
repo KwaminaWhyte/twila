@@ -366,6 +366,10 @@ final class UIKitRenderer {
             node = Node(id, kind, box, box)
         case "Alert":
             node = Node(id, kind, UIView(), nil)
+        case "Bar":
+            // `Screen(leading:, trailing:)`: buttons in the screen's bar.
+            let box = KenteBox()
+            node = Node(id, kind, box, box)
         case "Confirm":
             // Shown as an alert; its buttons only say what the alert offers.
             let box = UIView()
@@ -655,6 +659,8 @@ final class UIKitRenderer {
                 n.subtitle?.text = value as? String ?? ""
                 n.subtitle?.isHidden = value == nil
                 (n.view as? ScreenView)?.setNeedsLayout()
+            case "bar":
+                (n.view as? ScreenView)?.barStyle = (value as? Tok)?.name ?? "standard"
             case "search":
                 let screen = n.view as! ScreenView
                 if value == nil {
@@ -985,6 +991,16 @@ final class UIKitRenderer {
             // Shown in a sheet or an action sheet, not in the parent.
             p.children.insert(child, at: min(index, p.children.count))
             c.parent = parent
+            return
+        }
+        if c.kind == "Bar", let screen = p.view as? ScreenView {
+            // In the bar, over the content: it doesn't scroll with it.
+            c.view.removeFromSuperview()
+            screen.addSubview(c.view)
+            screen.bars.append(c.view)
+            p.children.insert(child, at: min(index, p.children.count))
+            c.parent = parent
+            screen.setNeedsLayout()
             return
         }
         guard let slot = p.slot else { return }
@@ -1418,6 +1434,10 @@ final class UIKitRenderer {
 /// A native screen: the toolbar (title, subtitle, back) over scrolling content.
 final class ScreenView: UIView {
     var parts: (UILabel, UILabel, UIButton)?
+    /// `Screen(leading:, trailing:)`: their rows of buttons.
+    var bars: [UIView] = []
+    /// `Screen(bar:)`: standard, large, hidden or transparent.
+    var barStyle = "standard" { didSet { if barStyle != oldValue { setNeedsLayout() } } }
     /// `search:`; the layout leaves room for it under the title.
     var search: UISearchBar?
     var searchDelegate: SearchDelegate?
@@ -1429,17 +1449,48 @@ final class ScreenView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let (title, sub, back) = parts else { return }
-        let inset: CGFloat = back.isHidden ? 16 : 44
+        bars.removeAll { $0.superview !== self }
+        let large = barStyle == "large"
+        let shown = barStyle != "hidden"
+        title.isHidden = !shown
+        sub.alpha = shown ? 1 : 0
+        back.alpha = shown ? 1 : 0
+        back.isUserInteractionEnabled = shown
         back.frame = CGRect(x: 4, y: 10, width: 40, height: 32)
-        title.frame = CGRect(x: inset, y: 10, width: bounds.width - inset - 16, height: 30)
-        sub.frame = CGRect(x: inset, y: 42, width: bounds.width - inset - 16, height: 22)
+        // `leading:` buttons go after the back button; the title between
+        // them and the `trailing:` ones (or under both, when large).
+        var lead: CGFloat = back.isHidden ? 16 : 44
+        var trail = bounds.width - 16
+        for b in bars {
+            b.isHidden = !shown
+            if b.frame.midX < bounds.midX {
+                b.frame.origin.x = back.isHidden ? 8 : 40
+                lead = max(lead, b.frame.maxX + 8)
+            } else {
+                trail = min(trail, b.frame.minX - 8)
+            }
+        }
+        if large {
+            title.font = .systemFont(ofSize: 34, weight: .bold)
+            title.frame = CGRect(x: 16, y: 52, width: bounds.width - 32, height: 42)
+            sub.frame = CGRect(x: 16, y: 96, width: bounds.width - 32, height: 22)
+        } else {
+            title.font = .systemFont(ofSize: 22, weight: .bold)
+            title.frame = CGRect(x: lead, y: 10, width: max(0, trail - lead), height: 30)
+            sub.frame = CGRect(x: lead, y: 42, width: max(0, trail - lead), height: 22)
+        }
         let scroll = subviews.first { $0 is UIScrollView } as? UIScrollView
         scroll?.frame = bounds
         var bottom = sub.isHidden ? title.frame.maxY : sub.frame.maxY
+        if !shown { bottom = 0 }
         if let s = search {
-            s.frame = CGRect(x: 8, y: sub.isHidden ? 50 : 66, width: bounds.width - 16, height: 48)
+            // Where the layout left room for it (`kente-layout`'s Screen).
+            let y: CGFloat = !shown || barStyle == "transparent" ? 0 : large ? (sub.isHidden ? 100 : 124) : (sub.isHidden ? 50 : 66)
+            s.frame = CGRect(x: 8, y: y, width: bounds.width - 16, height: 48)
             bottom = s.frame.maxY
         }
+        // `.transparent` and `.hidden` put nothing behind the bar.
+        shade.isHidden = barStyle == "transparent" || !shown
         // Over the content, under the toolbar.
         if shade.superlayer == nil { layer.addSublayer(shade) }
         if let s = scroll { layer.insertSublayer(shade, above: s.layer) }
@@ -1460,6 +1511,7 @@ final class ScreenView: UIView {
         bringSubviewToFront(title)
         bringSubviewToFront(sub)
         bringSubviewToFront(back)
+        for b in bars { bringSubviewToFront(b) }
         if let s = search { bringSubviewToFront(s) }
     }
 

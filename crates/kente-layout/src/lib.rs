@@ -756,6 +756,10 @@ fn detached(parent_kind: &str, child_kind: &str) -> bool {
 
 /// The height of a `Screen`'s search field (`search:`), under its title.
 pub const SEARCH_BAR: f32 = 52.0;
+/// A `bar: .large` screen's bar: the back button's row, then a big title.
+pub const LARGE_BAR: f32 = 100.0;
+/// The height of the row of `leading:` or `trailing:` buttons in a bar.
+pub const BAR_ITEMS: f32 = 40.0;
 
 fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
     let mut s = Style {
@@ -844,7 +848,39 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             } else {
                 0.0
             };
-            s.padding.top = length(if tall { 72.0 } else { 56.0 } + search);
+            // `bar:` says how much room the bar takes.
+            let top = match props.get("bar") {
+                Some(Prop::Token(t)) if t == "hidden" || t == "transparent" => 0.0,
+                Some(Prop::Token(t)) if t == "large" => {
+                    if tall {
+                        LARGE_BAR + 24.0
+                    } else {
+                        LARGE_BAR
+                    }
+                }
+                _ => {
+                    if tall {
+                        72.0
+                    } else {
+                        56.0
+                    }
+                }
+            };
+            s.padding.top = length(top + search);
+        }
+        // `Screen(leading:, trailing:)`: a row of buttons at one end of the bar.
+        "Bar" => {
+            s.position = Position::Absolute;
+            s.flex_direction = FlexDirection::Row;
+            s.align_items = AlignItems::CENTER;
+            s.gap.width = length(4.0);
+            s.size.height = length(BAR_ITEMS);
+            s.inset.top = length(8.0);
+            if matches!(props.get("edge"), Some(Prop::Token(t)) if t == "leading") {
+                s.inset.left = length(8.0);
+            } else {
+                s.inset.right = length(8.0);
+            }
         }
         "Spinner" => s.padding = pad(16.0, 16.0),
         // Clear of the dialog's rounded corners and grabber; its parts apart.

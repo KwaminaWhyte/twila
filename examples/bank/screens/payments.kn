@@ -5,7 +5,7 @@ use "./send" { Amount, Recipients }
 
 pub component PaymentsTab {
   view {
-    Screen(title: "Payments") {
+    Screen(title: "Payments", bar: .large) {
       Column(gap: 12, padding: 16) {
         Text("Send money", style: .headline)
         ServiceRow(icon: "arrow.up.right", title: "Mobile money", detail: "To any MTN, Telecel or AirtelTigo wallet") { go Recipients() }
@@ -73,7 +73,7 @@ pub screen Payees {
   state query = ""
 
   view {
-    Screen(title: "Saved recipients", search: $query) {
+    Screen(title: "Saved recipients", search: $query, trailing: { Button("Add", style: .plain) { go Recipients() } }) {
       Text("Swipe a recipient to send or remove.", style: .caption, padding: 16)
       List($app.payees, swipeToDelete: true, swipeActions: { p in
         Button("Send") { go Amount(payee: p) }
@@ -108,4 +108,10 @@ test "airtime takes a saved recipient's number" {
   bank.waitFor(text: "Buy GHS 10.00 airtime")
   bank.tap("Buy GHS 10.00 airtime")
   bank.waitFor(text: "GHS 10.00 of Telecel airtime is on 0209 876 543.")
+}
+
+test "the bar's Add starts a new recipient" {
+  let bank = launch(Payees())
+  bank.tap("Add")
+  bank.waitFor(text: "Mobile number")
 }

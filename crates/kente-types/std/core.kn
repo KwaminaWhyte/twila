@@ -303,7 +303,6 @@ enum PickerStyle {
   segmented
 }
 
-// The keyboard a `TextField` brings up.
 // How a screen comes onto the stack (ADR-020). Any screen above the first
 // covers the tab bar.
 enum Presentation {
@@ -330,6 +329,19 @@ enum Transition {
   instant
 }
 
+// A screen's bar: its title, back button and `leading:`/`trailing:` buttons.
+enum ScreenBar {
+  // The title in the bar.
+  standard
+  // A big title under the bar, as a top-level screen often has.
+  large
+  // No bar: the content starts at the top. Back still works by gesture.
+  hidden
+  // The bar over the content, with nothing behind it: for a photo or a map.
+  transparent
+}
+
+// The keyboard a `TextField` brings up.
 enum Keyboard {
   text
   number
@@ -384,7 +396,7 @@ extern module views {
   fn Slider(value: Binding<Float>, range: Range<Float> = 0..1) -> View
   fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
   fn DatePicker(label: String, date: Binding<Date>) -> View
-  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, content: fn() -> View) -> View
+  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View
   fn Tabs(selection: Binding<Int>? = none, content: fn() -> View) -> View
   fn Tab(title: String, icon: String? = none, badge: String? = none, content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
