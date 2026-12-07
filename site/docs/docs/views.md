@@ -98,6 +98,24 @@ In the Bank example, pulling Activity to refresh says how many payments came in:
 
 <<< @/snippets/bank-refresh-toast.kn
 
+## Loading states
+
+`Skeleton(lines: 3)` stands where text will be while it loads. Show it behind an `if` until the data comes in:
+
+<<< @/snippets/standalone/loading.kn
+
+- Each line is grey and pulses. With several lines, the last one is shorter.
+- When the phone asks for less motion, the lines stay still.
+- Screen readers say "Loading".
+- It works on iOS, Android and the web preview.
+- Use a `Spinner` for work with no text to stand in for, such as a payment going through.
+
+In the Bank example, the Forex screen shows two Skeletons while today's rates come in:
+
+<<< @/snippets/bank-forex-skeleton.kn
+
+[HTTP and JSON](/docs/http-json#show-a-loading-state) shows how it loads them.
+
 ## Steppers and sliders
 
 A `Stepper` shows a label with − and + buttons that change a whole number. A `Slider` picks any number in a range.

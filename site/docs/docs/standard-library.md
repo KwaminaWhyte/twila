@@ -28,7 +28,7 @@ Built-in types need no import. Modules need `use`, such as `use http`. A static 
 
 | Member | Gives |
 | --- | --- |
-| `format()` | `String` |
+| `format(decimals: Int? = none)` | `String`: `x.format()` gives "1,175.5"; `x.format(decimals: 2)` keeps two places, "1,175.50" |
 | `floor()`, `ceil()`, `round()` | `Int` |
 | `clamp(range)`, `abs()`, `min(other)`, `max(other)` | `Float` |
 | `Float.parse(text)` | `Float`, or fails with `ParseError` |

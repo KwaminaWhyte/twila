@@ -1,0 +1,42 @@
+use http
+
+type Rate {
+  currency: String
+  selling: Float
+}
+
+let saved = [Rate(currency: "USD", selling: 11.75), Rate(currency: "EUR", selling: 13.46)]
+
+app Rates {
+  state rates: List<Rate> = []
+  state loading = true
+
+  view {
+    Column(gap: 12, padding: 16) {
+      if loading {
+        Skeleton(lines: 3)
+      } else {
+        for r in rates {
+          Text("{r.currency} {r.selling.format(decimals: 2)}")
+        }
+      }
+    }
+  }
+
+  on appear {
+    let res = await http.get("https://api.example.com/rates") catch {
+      rates = saved
+      loading = false
+      return
+    }
+    rates = res.json<List<Rate>>() catch {
+      saved
+    }
+    loading = false
+  }
+}
+
+test "offline, the saved rates show" {
+  let rates = launch(Rates())
+  rates.waitFor(text: "USD 11.75")
+}

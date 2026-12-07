@@ -33,6 +33,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Image` | `source: String` | An image from `assets/` or a file path |
 | `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names) |
 | `Spinner` | `label: String? = none` | Work of unknown length |
+| `Skeleton` | `lines: Int = 1` | Grey lines that pulse where text will be while it loads; screen readers say "Loading". See [Loading states](/docs/views#loading-states) |
 | `Progress` | `value: Float` | Work you can measure, from 0 to 1 |
 | `Banner` | `message: String`, `kind: BannerKind = .info`, `actions: (fn() -> View)? = none` | A message in the page, with optional buttons in its block. For news that needs no answer, use [`toast`](/docs/views#toasts) |
 | `Badge` | `value: String` | A small pill for a count or a word like "New", in the theme's `primary` color; `background:` and `color:` change it. See [Badges and links](/docs/views#badges-and-links) |

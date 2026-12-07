@@ -1,0 +1,5 @@
+// Where the rates go, while today's come in.
+Column(gap: 24, padding: 16) {
+  Skeleton(lines: 2)
+  Skeleton(lines: 4)
+}

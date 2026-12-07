@@ -66,6 +66,8 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-toast-test.kn` | `examples/bank/screens/activity.kn` | `526fbcf` | 61-65 |
 | `bank-card-limit.kn` | `examples/bank/screens/cards.kn` | `fbaa30b` | 41 |
 | `bank-limit-test.kn` | `examples/bank/screens/cards.kn` | `fbaa30b` | 68-73 |
+| `bank-forex-skeleton.kn` | `examples/bank/screens/forex.kn` | `0c69054` | 18-22 |
+| `bank-forex-load.kn` | `examples/bank/screens/forex.kn` | `0c69054` | 41-51 |
 
 ## Diagnostic samples
 

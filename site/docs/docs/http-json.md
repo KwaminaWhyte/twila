@@ -36,6 +36,14 @@ Decoding checks every field against your type:
 
 For JSON that doesn't come from a request, `use json`: `json.decode<T>(text)` can fail with `JsonError`, and `json.encode(value)` writes the same forms back, so encoding then decoding gives the value back.
 
+## Show a loading state
+
+Load in `on appear`, and show a [`Skeleton`](/docs/views#loading-states) until the reply comes in. The Bank example's Forex screen starts with `loading = true` and fetches today's rates. Offline, or when the body doesn't decode, it falls back to the rates the app shipped with:
+
+<<< @/snippets/bank-forex-load.kn
+
+Each way out sets `loading = false`, so the Skeleton never stays up. `return` ends the handler early after the fallback.
+
 ## Timeouts and retries
 
 A request times out after 15 seconds. GET, PUT and DELETE retry up to twice on a network failure or a 502, 503 or 504, waiting 400 ms and then twice as long. POST never retries by itself, because sending it twice could pay twice.

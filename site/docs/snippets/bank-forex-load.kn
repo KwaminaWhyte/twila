@@ -1,0 +1,11 @@
+on appear {
+  let res = await http.get("{api}/rates") catch {
+    rates = sampleRates
+    loading = false
+    return
+  }
+  rates = res.json<List<Rate>>() catch {
+    sampleRates
+  }
+  loading = false
+}
