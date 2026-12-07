@@ -115,6 +115,22 @@ In the Bank example, a card's daily limit goes up and down in steps of GHS 100:
 
 <<< @/snippets/bank-card-limit.kn
 
+## Dates and times
+
+`DatePicker` picks a `Date` with the system's own picker. `shows:` says what it picks.
+
+<<< @/snippets/standalone/dates.kn
+
+| `shows:` | Picks | iOS | Android |
+| --- | --- | --- | --- |
+| `.date` (the default) | A day | A calendar sheet | The date dialog |
+| `.time` | A time of day; the date stays | Wheels with Done | The clock dialog |
+| `.dateAndTime` | Both | An inline calendar plus a time | The date dialog, then the clock dialog |
+
+- The binding is always a `Date`. `Date.now()` is a good start value for a `state`.
+- The label shows the pick the phone's way: "7 Dec 2026", "10:30 PM".
+- In the web preview it's the browser's own date, time or date-and-time field.
+
 ## Fit the screen: tablets and turned phones
 
 `use device`, then `device.window()` tells a view how much room the app has. Two panes on a tablet and one on a phone is a single `if`:

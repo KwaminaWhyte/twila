@@ -24,7 +24,7 @@ A [binding](/docs/glossary#binding), written `$name`, lets a control or componen
 | `Slider` | `value: $amount`, a `Float` |
 | `Stepper` | `value: $count`, an `Int` |
 | `Picker` | `selection: $choice`, one of its `options` |
-| `DatePicker` | `date: $day`, a `Date` |
+| `DatePicker` | `date: $day`, a `Date`, also for `shows: .time` |
 | `Screen` | `search: $query`, the search field's `String` |
 | `Tabs` | `selection: $tab`, the tab showing, from 0 |
 | `Sheet`, `Alert` | `isPresented: $showing`, a `Bool` |

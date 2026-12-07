@@ -1,0 +1,13 @@
+app Alarm {
+  state day = Date.now()
+  state wake = Date.now()
+  state leave = Date.now()
+
+  view {
+    Column(gap: 16, padding: 16) {
+      DatePicker("Day", date: $day)
+      DatePicker("Wake up", date: $wake, shows: .time)
+      DatePicker("Leave", date: $leave, shows: .dateAndTime)
+    }
+  }
+}

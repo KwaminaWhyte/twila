@@ -50,7 +50,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Slider` | `value: Binding<Float>`, `range: Range<Float> = 0..1` | A number anywhere in `range:`, on every platform |
 | `Stepper` | `label: String`, `value: Binding<Int>`, `range: Range<Int> = 0..100`, `step: Int = 1` | A whole number, changed with − and + buttons; see [Steppers and sliders](/docs/views#steppers-and-sliders) |
 | `Picker` | `label: String`, `selection: Binding<T>`, `options: List<T>`, `style: PickerStyle = .menu` | One of a set of values |
-| `DatePicker` | `label: String`, `date: Binding<Date>` | A date |
+| `DatePicker` | `label: String`, `date: Binding<Date>`, `shows: DateParts = .date` | A date, a time of day (`.time`) or both (`.dateAndTime`); see [Dates and times](/docs/views#dates-and-times) |
 
 `ButtonStyle` is a theme token: `.standard`, `.primary`, `.plain` and `.destructive` are used in the examples, and colors named in the [theme](/docs/theming) restyle them.
 
@@ -109,6 +109,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Axis` | `.vertical`, `.horizontal` |
 | `ListAnchor` | `.top`, `.bottom` |
 | `PickerStyle` | `.menu`, `.segmented` |
+| `DateParts` | `.date`, `.time`, `.dateAndTime` |
 | `Keyboard` | `.text`, `.number`, `.decimal`, `.phone`, `.email` |
 | `BannerKind` | `.info`, `.success`, `.warning`, `.error` |
 | `Presentation` | `.push`, `.modal`, `.fullScreen`, `.sheet` |
