@@ -409,6 +409,9 @@ pub enum AssignOp {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Nav {
     Go,
+    /// `await go Pick()`: like `Go`, and gives a pending result that the
+    /// screen fills when it closes (`back with value`, or `none`).
+    GoWait,
     Replace,
     Back,
 }

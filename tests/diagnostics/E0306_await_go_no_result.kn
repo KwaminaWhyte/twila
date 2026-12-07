@@ -1,0 +1,13 @@
+screen Main {
+  view {
+    Button("Open") {
+      await go Details()
+    }
+  }
+}
+
+screen Details {
+  view {
+    Text("details")
+  }
+}

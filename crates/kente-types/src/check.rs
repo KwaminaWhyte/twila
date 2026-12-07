@@ -1214,6 +1214,7 @@ impl<'p> Checker<'p> {
                 | Expr::Catch { .. }
                 | Expr::Field { .. }
                 | Expr::Background(_)
+                | Expr::Go(..)
         ) {
             // `try`, `await` and `catch` apply to the call right after them.
             self.pending = Pending::default();
@@ -1615,7 +1616,13 @@ impl<'p> Checker<'p> {
                 Ty::Never
             }
             Expr::Go(r, how) => {
+                // `await go Pick()` waits for what the screen hands back.
+                let saved = std::mem::take(&mut self.pending);
+                let waits = saved.await_;
                 self.screen_ref(r);
+                // A `try` or `catch` before `go` is still unclaimed.
+                self.pending.try_ = saved.try_;
+                self.pending.catch = saved.catch;
                 if let Some(how) = how {
                     match self.std.types.get("Presentation").copied() {
                         Some(p) => {
@@ -1625,6 +1632,61 @@ impl<'p> Checker<'p> {
                         None => {
                             self.infer(*how);
                         }
+                    }
+                }
+                match (waits, self.screen_returns(r)) {
+                    (Some(_), Some(t)) => Ty::Optional(Box::new(t)),
+                    (Some(at), None) => {
+                        let name = &r.name.text;
+                        self.report(
+                            Diagnostic::error(
+                                "E0306",
+                                "`await` isn't needed: this screen doesn't hand anything back",
+                                at,
+                            )
+                            .with_label(format!(
+                                "to wait for a value, give it one: `screen {name} returns T` and close it with `back with value`"
+                            ))
+                            .with_fix(Fix::remove("remove `await`", at)),
+                        );
+                        Ty::Unit
+                    }
+                    _ => Ty::Unit,
+                }
+            }
+            Expr::BackWith(v) => {
+                let want = self.ctx.ui.and_then(|d| match &self.item(d).kind {
+                    ItemKind::Ui(u) if u.kind == UiKind::Screen => Some((d, u.returns)),
+                    _ => None,
+                });
+                match want {
+                    Some((d, Some(t))) => {
+                        let t = self.lower(d.file, t);
+                        self.check(*v, &t);
+                    }
+                    other => {
+                        self.infer(*v);
+                        let what = match other {
+                            Some((d, None)) => {
+                                format!("`{}` doesn't say what it returns", self.def_name(d))
+                            }
+                            _ => "only a screen can hand a value back".to_string(),
+                        };
+                        let label = match other {
+                            Some((d, None)) => format!(
+                                "say what it hands back: `screen {} returns T`",
+                                self.def_name(d)
+                            ),
+                            _ => "use `back` here, or move this into the screen".to_string(),
+                        };
+                        self.report(
+                            Diagnostic::error(
+                                "E0307",
+                                format!("`back with` hands a value back, but {what}"),
+                                span,
+                            )
+                            .with_label(label),
+                        );
                     }
                 }
                 Ty::Unit
@@ -2927,6 +2989,7 @@ impl<'p> Checker<'p> {
                 | Expr::Go(..)
                 | Expr::Replace(_)
                 | Expr::Back(_)
+                | Expr::BackWith(_)
                 | Expr::Draw(_)
         )
     }
@@ -3418,6 +3481,17 @@ impl<'p> Checker<'p> {
     }
 
     // -------------------------------------------------------------- calls
+
+    /// What a screen hands back to `await go`: its `returns T`.
+    fn screen_returns(&mut self, r: &ScreenRef) -> Option<Ty> {
+        let Res::Item(f, i) = r.res else { return None };
+        let d = Def { file: f, item: i };
+        let t = match &self.item(d).kind {
+            ItemKind::Ui(u) => u.returns?,
+            _ => return None,
+        };
+        Some(self.lower(d.file, t))
+    }
 
     fn screen_ref(&mut self, r: &ScreenRef) {
         let Res::Item(f, i) = r.res else {

@@ -1,0 +1,5 @@
+screen Pick returns Int {
+  view {
+    Button("Ama") { back with "Ama" }
+  }
+}

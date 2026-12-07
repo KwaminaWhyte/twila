@@ -329,7 +329,7 @@ impl Host for TestHost<'_> {
     fn app(&mut self) -> kente_vm::Result<Value> {
         Err(Crash::new(NOT_HERE))
     }
-    fn nav(&mut self, _: Nav, _: Option<Value>, _: Option<Value>) -> kente_vm::Result<()> {
+    fn nav(&mut self, _: Nav, _: Vec<Value>) -> kente_vm::Result<Value> {
         Err(Crash::new(NOT_HERE))
     }
     fn back_to(&mut self, _: UiId) -> kente_vm::Result<()> {

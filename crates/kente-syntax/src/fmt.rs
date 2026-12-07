@@ -404,6 +404,8 @@ mod tests {
             "fn f(xs: List<Int>) -> Int {\n  xs\n  .filter { it > 1 }\n  .count\n}\n",
             "fn f() -> Int {\n  1 +\n  2\n}\n",
             "screen A {\n  fn f() {\n    go B() as .sheet\n  }\n}\n",
+            "screen P(x: Int) returns String {\n  fn f() {\n    back with \"a\"\n  }\n}\n",
+            "screen A {\n  fn f() async {\n    let p = await go P(x: 1) as .sheet\n  }\n}\n",
         ];
         for text in cases {
             let once = format(text).unwrap();

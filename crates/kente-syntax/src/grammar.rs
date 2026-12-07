@@ -544,6 +544,23 @@ fn test_decl(p: &mut Parser) -> SyntaxKind {
 
 // ---------------------------------------------------------------- §5 UI
 
+/// `go Target(args)` and, maybe, `as .sheet`: shown another way than the
+/// screen says.
+fn go_rest(p: &mut Parser) {
+    p.bump();
+    screen_target(p, "`go`");
+    if p.at_word("as") {
+        p.bump();
+        if matches!(p.current(), NEWLINE | R_BRACE | EOF) {
+            p.expected(
+                "expected how to show it after `as`: `.push`, `.modal`, `.fullScreen` or `.sheet`",
+            );
+        } else {
+            expr(p);
+        }
+    }
+}
+
 fn ui_decl(p: &mut Parser) -> SyntaxKind {
     let kind = match p.current() {
         APP_KW => APP_DECL,
@@ -560,6 +577,13 @@ fn ui_decl(p: &mut Parser) -> SyntaxKind {
     }
     if p.at(L_PAREN) {
         param_list(p);
+    }
+    // `screen PickPayee returns Payee`: what it hands back.
+    if kind == SCREEN_DECL && p.at_word("returns") {
+        let r = p.start();
+        p.bump();
+        ty(p);
+        r.complete(p, RET_TYPE);
     }
     braced(p, MEMBER_BLOCK, &format!("`{keyword} {decl_name}`"), member);
     kind
@@ -1097,17 +1121,7 @@ pub(crate) fn stmt(p: &mut Parser) {
             RETURN_STMT
         }
         GO_KW => {
-            p.bump();
-            screen_target(p, "`go`");
-            // `go Pay() as .sheet`: shown another way than the screen says.
-            if p.at_word("as") {
-                p.bump();
-                if matches!(p.current(), NEWLINE | R_BRACE | EOF) {
-                    p.expected("expected how to show it after `as`: `.push`, `.modal`, `.fullScreen` or `.sheet`");
-                } else {
-                    expr(p);
-                }
-            }
+            go_rest(p);
             GO_STMT
         }
         REPLACE_KW => {
@@ -1120,6 +1134,14 @@ pub(crate) fn stmt(p: &mut Parser) {
             if p.at_word("to") {
                 p.bump();
                 type_path(p);
+            } else if p.at_word("with") {
+                // `back with payee`: the value the screen hands back.
+                p.bump();
+                if matches!(p.current(), NEWLINE | R_BRACE | EOF) {
+                    p.expected("expected the value to hand back after `with`");
+                } else {
+                    expr(p);
+                }
             }
             BACK_STMT
         }
@@ -1266,8 +1288,16 @@ fn prefix(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
     }
     if matches!(p.current(), BANG | MINUS | TRY_KW | AWAIT_KW) {
         let m = p.start();
+        let waits = p.at(AWAIT_KW);
         p.bump();
-        prefix(p, r);
+        if waits && p.at(GO_KW) {
+            // `await go PickPayee()`: what the screen hands back.
+            let g = p.start();
+            go_rest(p);
+            g.complete(p, GO_STMT);
+        } else {
+            prefix(p, r);
+        }
         return Some(m.complete(p, PREFIX_EXPR));
     }
     postfix(p, r)

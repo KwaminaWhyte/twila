@@ -37,8 +37,9 @@
   .k-App > :not(:last-child) { display: none; }
   .k-App { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
   /* A modal or sheet keeps the screen under it in sight, dimmed. */
-  .k-App > :nth-last-child(2):has(+ [data-presentation="modal"]),
-  .k-App > :nth-last-child(2):has(+ [data-presentation="sheet"]) { display: flex; filter: brightness(.65); }
+  .k-App > :has(+ :is([data-presentation="modal"], [data-presentation="sheet"]):last-child),
+  .k-App > :has(+ :is([data-presentation="modal"], [data-presentation="sheet"]) + :is([data-presentation="modal"], [data-presentation="sheet"]):last-child),
+  .k-App > :has(+ :is([data-presentation="modal"], [data-presentation="sheet"]) + :is([data-presentation="modal"], [data-presentation="sheet"]) + :is([data-presentation="modal"], [data-presentation="sheet"]):last-child) { display: flex; filter: brightness(.65); }
   .k-App > [data-presentation] { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: var(--bg); }
   .k-App > [data-presentation="modal"] { top: 12px; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 18px rgba(0,0,0,.18); }
   .k-App > [data-presentation="sheet"] { top: 45%; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 18px rgba(0,0,0,.18); }

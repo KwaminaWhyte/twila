@@ -1,0 +1,11 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0201]: this should be a number (`Int`), but it's text (`String`)
+
+   ┌─ E0201_back_with_wrong_type.kn:3:31
+   │
+ 3 │     Button("Ama") { back with "Ama" }
+   │                               ^^^^^ this is text (`String`)
+   │
+   = more: kente explain E0201

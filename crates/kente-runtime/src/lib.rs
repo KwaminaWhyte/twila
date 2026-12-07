@@ -136,6 +136,10 @@ pub struct Runtime {
     /// Virtual seconds since launch.
     now: f64,
     next_pending: u64,
+    /// Screens opened by `await go`, and the pending result each fills.
+    waits: HashMap<InstanceId, u64>,
+    /// Results of screens that closed, for [`Runtime::end_event`] to hand on.
+    results: Vec<(u64, Value)>,
     timers: BTreeMap<u64, (f64, Timer)>,
     tasks: HashMap<u64, Task>,
     /// Derived values being computed, to catch cycles.
@@ -231,6 +235,8 @@ impl Runtime {
             rewrites: Vec::new(),
             now: 0.0,
             next_pending: 0,
+            waits: HashMap::new(),
+            results: Vec::new(),
             timers: BTreeMap::new(),
             tasks: HashMap::new(),
             computing: HashSet::new(),
@@ -591,6 +597,15 @@ impl Runtime {
     /// The end of an event: run what's queued, save stored state, and if
     /// anything changed, render.
     fn end_event(&mut self) {
+        // Screens that closed hand their results to whoever waits on them;
+        // that can open or close more.
+        let mut rounds = 0;
+        while !self.results.is_empty() && rounds < 100 {
+            rounds += 1;
+            for (id, v) in std::mem::take(&mut self.results) {
+                self.complete(id, v);
+            }
+        }
         self.run_queued();
         let mut saved = false;
         for (inst, k) in std::mem::take(&mut self.unsaved) {
@@ -838,7 +853,7 @@ impl Runtime {
     /// The platform's back gesture or button.
     pub fn back(&mut self) {
         self.crash = None;
-        if let Err(c) = self.nav(Nav::Back, None, None) {
+        if let Err(c) = self.nav(Nav::Back, Vec::new()) {
             self.report(&c);
             self.crash = Some(c);
         }
@@ -901,8 +916,13 @@ impl Runtime {
     }
 
     /// Something is still waiting (a request, a sleep).
+    /// A task waiting on a screen to close isn't: the person decides when.
     pub fn busy(&self) -> bool {
-        !self.tasks.is_empty()
+        self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+    }
+
+    fn waits_on_screen(&self, id: u64) -> bool {
+        self.waits.values().any(|w| *w == id)
     }
 
     /// How many seconds the host may wait before calling
@@ -910,13 +930,14 @@ impl Runtime {
     /// request or `background { }` is out (poll every frame), else until
     /// the next sleep ends. A task waiting on a sleep costs nothing until then.
     pub fn wake_in(&self) -> Option<f64> {
-        if self.tasks.is_empty() {
+        if !self.busy() {
             return None;
         }
         // Native code answers when it does (`native_reply`): no need to poll.
         if self
             .tasks
             .keys()
+            .filter(|id| !self.waits_on_screen(**id))
             .any(|id| !self.timers.contains_key(id) && !self.native_waits.contains_key(id))
         {
             return Some(0.0);
@@ -2009,6 +2030,10 @@ impl Runtime {
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
         self.shown_as.remove(&screen);
+        // Closed without `back with`: the `await go` that opened it gets `none`.
+        if let Some(wait) = self.waits.remove(&screen) {
+            self.results.push((wait, Value::None));
+        }
         self.drop_games();
     }
 }
@@ -2316,24 +2341,33 @@ impl Host for Runtime {
             .ok_or_else(|| Crash::new("there's no app"))
     }
 
-    fn nav(&mut self, nav: Nav, target: Option<Value>, how: Option<Value>) -> kente_vm::Result<()> {
-        let target = match target {
-            Some(Value::Ui(r)) => Some(r),
-            Some(v) => return Err(Crash::new(format!("can't go to {}", v.kind()))),
-            None => None,
+    fn nav(&mut self, nav: Nav, ops: Vec<Value>) -> kente_vm::Result<Value> {
+        let mut ops = ops.into_iter();
+        let target = |v: Option<Value>, what: &str| match v {
+            Some(Value::Ui(r)) => Ok(r),
+            Some(v) => Err(Crash::new(format!("can't go to {}", v.kind()))),
+            None => Err(Crash::new(format!("`{what}` needs a screen"))),
         };
+        let mut answer = Value::Unit;
         match nav {
-            Nav::Go => {
-                let r = target.ok_or_else(|| Crash::new("`go` needs a screen"))?;
+            Nav::Go | Nav::GoWait => {
+                let r = target(ops.next(), "go")?;
                 let id = self.create(r.ui, r.args.clone(), None);
-                if let Some(how) = how.as_ref().and_then(|h| self.case_name(h)) {
+                if let Some(how) = ops.next().as_ref().and_then(|h| self.case_name(h)) {
                     self.shown_as.insert(id, how);
+                }
+                if nav == Nav::GoWait {
+                    // Filled when the screen closes (see `leave`).
+                    self.next_pending += 1;
+                    let wait = self.next_pending;
+                    self.waits.insert(id, wait);
+                    answer = Value::Pending(wait);
                 }
                 self.screens.push(id);
                 self.appear(id);
             }
             Nav::Replace => {
-                let r = target.ok_or_else(|| Crash::new("`replace` needs a screen"))?;
+                let r = target(ops.next(), "replace")?;
                 if let Some(old) = self.screens.pop() {
                     self.leave(old);
                 }
@@ -2345,12 +2379,18 @@ impl Host for Runtime {
                 if self.screens.len() > 1
                     && let Some(old) = self.screens.pop()
                 {
+                    // `back with value`: the `await go` that opened it gets it.
+                    if let Some(v) = ops.next()
+                        && let Some(wait) = self.waits.remove(&old)
+                    {
+                        self.results.push((wait, v));
+                    }
                     self.leave(old);
                 }
             }
         }
         self.dirty = true;
-        Ok(())
+        Ok(answer)
     }
 
     fn back_to(&mut self, ui: UiId) -> kente_vm::Result<()> {

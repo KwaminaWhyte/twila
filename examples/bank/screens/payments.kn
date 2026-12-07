@@ -1,5 +1,5 @@
 use "../components" { PayeeRow, ServiceRow }
-use "../model" { Txn, cedis, digits }
+use "../model" { Payee, Txn, cedis, digits, networkName }
 use "./activity" { Activity }
 use "./send" { Amount, Recipients }
 
@@ -30,6 +30,7 @@ pub screen Airtime {
     Screen(title: "Airtime", presentation: .modal) {
       Column(gap: 14, padding: .gutter) {
         TextField("Mobile number", text: $phone, keyboard: .phone)
+        Button("Choose a saved number") { await choose() }
         Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)
         Picker("Amount", selection: $amount, options: ["5", "10", "20", "50"], style: .segmented)
         Text("No fee on airtime. It comes from Savings.", style: .caption)
@@ -41,11 +42,30 @@ pub screen Airtime {
     }
   }
 
+  // The saved recipient they pick fills the number and network.
+  fn choose() async {
+    if let p = await go PickPayee() {
+      phone = p.phone
+      network = networkName(p.network)
+    }
+  }
+
   fn buy() {
     app.accounts[0].balance -= value
     app.txns.insert(Txn(title: "Airtime", party: phone, amount: value, date: Date.now(), kind: .airtime, reference: "TX-{app.txns.count + 830200}"), at: 0)
     Haptics.notify(kind: .success)
     status = "{cedis(value)} of {network} airtime is on {phone}."
+  }
+}
+
+// Pick a saved recipient: hands back the one tapped, or `none` on close.
+pub screen PickPayee returns Payee {
+  view {
+    Screen(title: "Choose a recipient", presentation: .sheet) {
+      List(app.payees) { p in
+        PayeeRow(payee: p, picked: { back with p })
+      }
+    }
   }
 }
 
@@ -78,4 +98,14 @@ test "airtime comes off Savings with no fee" {
   let bank = launch(Airtime())
   bank.tap("Buy GHS 10.00 airtime")
   bank.waitFor(text: "GHS 10.00 of MTN airtime is on 024 480 1122.")
+}
+
+test "airtime takes a saved recipient's number" {
+  let bank = launch(Airtime())
+  bank.tap("Choose a saved number")
+  bank.waitFor(text: "Choose a recipient")
+  bank.tap("Kofi Boateng")
+  bank.waitFor(text: "Buy GHS 10.00 airtime")
+  bank.tap("Buy GHS 10.00 airtime")
+  bank.waitFor(text: "GHS 10.00 of Telecel airtime is on 0209 876 543.")
 }

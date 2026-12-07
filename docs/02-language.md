@@ -291,6 +291,27 @@ screen Forex {
 QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScreen }
 ```
 
+**A screen can hand a value back.** It says what in its header, `screen PickPayee returns Payee`, and closes with `back with payee`. The screen that opened it waits with `await go`, and gets `Payee?`: `none` if the person closed it any other way (`back`, the close mark, a drag down, the system back). Waiting on a person isn't work in progress: tests and the dev loop don't wait for it.
+
+```kn
+screen PickPayee returns Payee {
+  view {
+    Screen(title: "Choose a recipient", presentation: .sheet) {
+      List(app.payees) { p in
+        PayeeRow(payee: p, picked: { back with p })
+      }
+    }
+  }
+}
+
+// in Airtime
+fn choose() async {
+  if let p = await go PickPayee() {
+    phone = p.phone
+  }
+}
+```
+
 ### Bindings
 
 `$name` makes a two-way binding:

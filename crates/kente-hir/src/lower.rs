@@ -1133,9 +1133,13 @@ impl<'a> Lowerer<'a> {
             );
         }
         self.ui = saved_ui;
+        let returns = child(node, RET_TYPE)
+            .and_then(|r| first_type(&r))
+            .map(|t| self.lower_type(&t));
         Ui {
             kind,
             params,
+            returns,
             members: out,
         }
     }
@@ -1702,6 +1706,10 @@ impl<'a> Lowerer<'a> {
                     Expr::Replace(r)
                 }
             }
+            BACK_STMT if first_expr(node).is_some() => {
+                let e = first_expr(node).expect("checked");
+                Expr::BackWith(self.lower_expr(&e))
+            }
             BACK_STMT => {
                 let to = child(node, PATH_TYPE)
                     .and_then(|p| p.children().find(|c| c.kind() == NAME_REF))
@@ -1967,7 +1975,13 @@ impl<'a> Lowerer<'a> {
                     .filter_map(|e| e.into_token())
                     .find(|t| !t.kind().is_trivia())
                     .map(|t| t.kind());
-                let inner = self.lower_opt(first_expr(node), span);
+                // `await go Pick()`: the `go` is a statement node.
+                let inner = match child(node, GO_STMT) {
+                    Some(g) => self
+                        .lower_stmt(&g)
+                        .unwrap_or_else(|| self.alloc_expr(Expr::Missing, span)),
+                    None => self.lower_opt(first_expr(node), span),
+                };
                 match op {
                     Some(MINUS) => Expr::Unary {
                         op: UnOp::Neg,

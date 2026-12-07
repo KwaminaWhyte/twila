@@ -205,7 +205,7 @@ Which body member is allowed where (fields in `type`, `var`/`let` fields in `ent
 
 ```ebnf
 AppDecl      ::= 'app' Ident MemberBlock
-ScreenDecl   ::= 'screen' Ident ParamList? MemberBlock
+ScreenDecl   ::= 'screen' Ident ParamList? ( 'returns' Type )? MemberBlock   /* 'returns': contextual */
 ComponentDecl ::= 'component' Ident ParamList? MemberBlock
 GameDecl     ::= 'game' Ident ParamList? MemberBlock
 
@@ -267,7 +267,7 @@ ContinueStmt ::= 'continue'
 ReturnStmt   ::= 'return' ( SAME Expr )?
 NavStmt      ::= 'go' ScreenTarget ( SAME 'as' SAME Expr )?    /* 'as': contextual; a Presentation */
                | 'replace' ScreenTarget
-               | 'back' ( SAME 'to' TypePath )?
+               | 'back' ( SAME 'to' TypePath | SAME 'with' SAME Expr )?   /* 'with': contextual */
 ScreenTarget ::= TypePath ( SAME ArgList )?
 DrawStmt     ::= 'draw' Expr
 ExprStmt     ::= Expr                            /* never starts with '{' */
@@ -307,6 +307,7 @@ RangeExpr    ::= AddExpr ( ( '..' | '..<' ) AddExpr )?
 AddExpr      ::= MulExpr ( ( '+' | '-' ) MulExpr )*
 MulExpr      ::= PrefixExpr ( ( '*' | '/' | '%' ) PrefixExpr )*
 PrefixExpr   ::= ( '!' | '-' | 'try' | 'await' )* PostfixExpr
+               | 'await' 'go' ScreenTarget ( SAME 'as' SAME Expr )?   /* a screen's result */
 
 PostfixExpr  ::= Primary Postfix*
 Postfix      ::= NL? '.' Name                    /* NL? only under D7 */

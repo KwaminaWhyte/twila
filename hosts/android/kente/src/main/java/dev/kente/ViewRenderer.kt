@@ -216,13 +216,19 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         stack = ids
         if (ids == old) return
         val top = nodes[ids.lastOrNull() ?: return] ?: return
-        val under = if (ids.size > 1) nodes[ids[ids.size - 2]] else null
-        val seen = if (overlays(top)) under?.id else null
+        // A modal or sheet keeps the screen under it in sight, and so on
+        // down while those are modals or sheets too.
+        val seen = mutableSetOf<Int>()
+        var i = ids.size - 1
+        while (i > 0 && nodes[ids[i]]?.let { overlays(it) } == true) {
+            seen.add(ids[i - 1])
+            i--
+        }
         val below = old.lastOrNull()?.takeIf { it != top.id && it in ids }?.let { nodes[it] }
         for (id in ids.dropLast(1)) {
-            if (id != below?.id && id != seen) nodes[id]?.view?.visibility = View.INVISIBLE
+            if (id != below?.id && id !in seen) nodes[id]?.view?.visibility = View.INVISIBLE
         }
-        seen?.let { nodes[it]?.view?.visibility = View.VISIBLE }
+        for (id in seen) nodes[id]?.view?.visibility = View.VISIBLE
         top.view.visibility = View.VISIBLE
         top.view.animate().cancel()
         top.view.translationX = 0f
@@ -273,10 +279,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 .setDuration(if (move == "slideUp") 300 else 250)
                 .setInterpolator(android.view.animation.DecelerateInterpolator())
                 .withEndAction {
-                    if (stack.lastOrNull() != below.id && below.id != seen) below.view.visibility = View.INVISIBLE
+                    if (stack.lastOrNull() != below.id && below.id !in seen) below.view.visibility = View.INVISIBLE
                 }
                 .start()
-        } else if (below != null && below.id != seen) {
+        } else if (below != null && below.id !in seen) {
             below.view.visibility = View.INVISIBLE
         }
         backButtons()
@@ -1105,8 +1111,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }
         val slot = p.slot ?: return
         (c.view.parent as? ViewGroup)?.removeView(c.view)
-        val offset = if (p.kind == "Banner") 1 else 0
-        slot.addView(c.view, (index + offset).coerceAtMost(slot.childCount))
+        slot.addView(c.view, slotIndex(p, slot, index))
         p.children.add(index.coerceAtMost(p.children.size), child)
         c.parent = parent
         if (p.kind == "Tabs") tabBar(p) else if (c.kind == "Screen" || c.kind == "Tab") tabsAbove(child)?.let { tabBar(it) }
@@ -1149,10 +1154,17 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val c = nodes[child] ?: return
         val slot = p.slot ?: return
         slot.removeView(c.view)
-        val offset = if (p.kind == "Banner") 1 else 0
-        slot.addView(c.view, (index + offset).coerceAtMost(slot.childCount))
         p.children.remove(child)
+        slot.addView(c.view, slotIndex(p, slot, index))
         p.children.add(index.coerceAtMost(p.children.size), child)
+    }
+
+    /** Where the child at `index` goes in the slot: before the next
+     *  sibling's view, else last. The slot can hold views that aren't
+     *  nodes: a banner's message, the scrim, a screen still leaving. */
+    private fun slotIndex(p: Node, slot: ViewGroup, index: Int): Int {
+        val next = p.children.getOrNull(index)?.let { nodes[it]?.view }?.let { slot.indexOfChild(it) } ?: -1
+        return if (next >= 0) next else slot.childCount
     }
 
     private fun root(id: Int) {

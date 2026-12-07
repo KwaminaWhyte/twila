@@ -281,6 +281,8 @@ impl UiKind {
 pub struct Ui {
     pub kind: UiKind,
     pub params: Vec<Param>,
+    /// `screen PickPayee returns Payee`: what `back with` hands back.
+    pub returns: Option<TypeId>,
     pub members: Vec<Member>,
 }
 
@@ -533,6 +535,9 @@ pub enum Expr {
     Go(ScreenRef, Option<ExprId>),
     Replace(ScreenRef),
     Back(Option<ScreenRef>),
+    /// `back with value`: the screen closes and hands the value to the
+    /// `await go` that opened it.
+    BackWith(ExprId),
     Draw(ExprId),
 }
 
@@ -596,6 +601,7 @@ impl Expr {
             | Expr::Await(e)
             | Expr::Binding(e)
             | Expr::Background(e)
+            | Expr::BackWith(e)
             | Expr::Draw(e) => vec![*e],
             Expr::Catch { expr, handler, .. } => vec![*expr, *handler],
             Expr::Closure { body, .. } => vec![*body],

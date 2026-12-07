@@ -1,0 +1,11 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0307]: `back with` hands a value back, but `Pick` doesn't say what it returns
+
+   ┌─ E0307_back_with_no_returns.kn:3:21
+   │
+ 3 │     Button("Ama") { back with "Ama" }
+   │                     ^^^^^^^^^^^^^^^ say what it hands back: `screen Pick returns T`
+   │
+   = more: kente explain E0307

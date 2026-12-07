@@ -1178,3 +1178,60 @@ fn a_phone_action_waits_for_its_target() {
     assert!(r[0].failure.is_some());
     assert_eq!(d.0, 1, "a crash isn't tried again");
 }
+
+#[test]
+fn a_screen_hands_a_value_back_to_await_go() {
+    let src = r#"type Payee {
+  name: String
+}
+
+screen Main {
+  state chosen = "nobody"
+  view {
+    Screen(title: "Main") {
+      Text("to {chosen}")
+      Button("Choose") {
+        let p = await go PickPayee() as .sheet
+        chosen = p?.name ?? "nobody yet"
+      }
+    }
+  }
+}
+
+screen PickPayee returns Payee {
+  view {
+    Screen(title: "Payees") {
+      Button("Ama") { back with Payee(name: "Ama") }
+    }
+  }
+}
+
+app Demo {
+  start Main()
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Choose").unwrap();
+    assert!(h.dump().contains("Payees"), "{}", h.dump());
+    // Waiting on the person isn't work in progress.
+    assert!(!h.rt.busy());
+    h.tap("Ama").unwrap();
+    assert!(h.dump().contains("to Ama"), "{}", h.dump());
+    // Backing out instead gives `none`.
+    h.tap("Choose").unwrap();
+    h.rt.back();
+    h.sync();
+    assert!(h.dump().contains("to nobody yet"), "{}", h.dump());
+}

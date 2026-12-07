@@ -736,7 +736,13 @@ impl<'c> Lower<'c> {
                 Box::new(self.expr(*expr)),
             ),
             hir::Expr::Try(x) => Expr::Try(Box::new(self.expr(*x))),
-            hir::Expr::Await(x) => Expr::Await(Box::new(self.expr(*x))),
+            hir::Expr::Await(x) => {
+                let inner = match (self.expr(*x), m.expr(*x)) {
+                    (Expr::Nav(Nav::Go, ops), hir::Expr::Go(..)) => Expr::Nav(Nav::GoWait, ops),
+                    (inner, _) => inner,
+                };
+                Expr::Await(Box::new(inner))
+            }
             hir::Expr::Catch {
                 expr,
                 binding,
@@ -837,6 +843,7 @@ impl<'c> Lower<'c> {
             }
             hir::Expr::Replace(r) => Expr::Nav(Nav::Replace, vec![self.screen(r)]),
             hir::Expr::Back(None) => Expr::Nav(Nav::Back, Vec::new()),
+            hir::Expr::BackWith(v) => Expr::Nav(Nav::Back, vec![self.expr(*v)]),
             hir::Expr::Back(Some(r)) => match &r.res {
                 Res::Item(f, i) => match self.uis.get(&Def { file: *f, item: *i }) {
                     Some(u) => Expr::BackTo(*u),
@@ -1539,6 +1546,7 @@ fn is_statement(e: &hir::Expr) -> bool {
             | hir::Expr::Go(..)
             | hir::Expr::Replace(_)
             | hir::Expr::Back(_)
+            | hir::Expr::BackWith(_)
     )
 }
 

@@ -71,8 +71,15 @@ pub component CardFace(card: Card) {
   }
 }
 
-pub component PayeeRow(payee: Payee) {
-  on tap { go Amount(payee: payee) }
+// A saved recipient. Tapping sends to them, or does `picked` instead.
+pub component PayeeRow(payee: Payee, picked: (fn())? = none) {
+  on tap {
+    if let f = picked {
+      f()
+    } else {
+      go Amount(payee: payee)
+    }
+  }
 
   view {
     Row(gap: 12, padding: 14) {

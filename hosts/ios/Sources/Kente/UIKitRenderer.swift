@@ -1097,10 +1097,16 @@ final class UIKitRenderer {
             return
         }
         let under = ids.count > 1 ? nodes[ids[ids.count - 2]] : nil
-        // A modal or sheet keeps the screen right under it in sight.
-        let seen = overlays(top) ? under?.id : nil
-        for id in ids.dropLast() where id != old.last && id != seen { nodes[id]?.view.isHidden = true }
-        if let seen, old.last == topId { nodes[seen]?.view.isHidden = false }
+        // A modal or sheet keeps the screen under it in sight, and so on
+        // down while those are modals or sheets too.
+        var seen = Set<Int>()
+        var i = ids.count - 1
+        while i > 0, let n = nodes[ids[i]], overlays(n) {
+            seen.insert(ids[i - 1])
+            i -= 1
+        }
+        for id in ids.dropLast() where id != old.last && !seen.contains(id) { nodes[id]?.view.isHidden = true }
+        for id in seen { nodes[id]?.view.isHidden = false }
         top.view.isHidden = false
         dressUp(top)
         backButtons()
@@ -1142,12 +1148,20 @@ final class UIKitRenderer {
             let s = goneStyle ?? (present: "push", move: "slide")
             let wasOver = s.present == "modal" || s.present == "sheet"
             slot.bringSubviewToFront(gone)
-            showScrim(under: top, in: slot, on: under.map(overlays) ?? false)
-            if wasOver { scrim.map { slot.insertSubview($0, belowSubview: gone) } }
+            // Back to a modal or sheet: the scrim goes under it. Else it
+            // fades with the screen leaving.
+            let topOver = overlays(top)
+            if topOver {
+                showScrim(under: top, in: slot, on: true)
+            } else if wasOver, let sc = scrim {
+                slot.insertSubview(sc, belowSubview: gone)
+            } else {
+                showScrim(under: top, in: slot, on: false)
+            }
             guard animate, !swiped, s.move != "instant" else {
                 gone.removeFromSuperview()
                 top.view.transform = .identity
-                if !(under.map(overlays) ?? false) { scrim?.removeFromSuperview(); scrim = nil }
+                if !topOver { scrim?.removeFromSuperview(); scrim = nil }
                 swiped = false
                 return
             }
@@ -1160,7 +1174,7 @@ final class UIKitRenderer {
                 default: gone.transform = CGAffineTransform(translationX: w, y: 0)
                 }
                 top.view.transform = .identity
-                if wasOver && !(under.map(self.overlays) ?? false) { self.scrim?.alpha = 0 }
+                if wasOver && !topOver { self.scrim?.alpha = 0 }
             } completion: { _ in
                 gone.removeFromSuperview()
                 if let last = self.stack.last.flatMap({ self.nodes[$0] }), !self.overlays(last) {

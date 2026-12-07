@@ -656,8 +656,8 @@ impl Compiler<'_> {
                 for e in ops {
                     self.expr(e);
                 }
+                // The host's answer: a pending result for `GoWait`, else unit.
                 self.op(Op::Nav(*kind, ops.len() as u8));
-                self.op(Op::Unit);
             }
             Expr::BackTo(u) => {
                 self.op(Op::BackTo(*u));

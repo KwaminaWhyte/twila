@@ -602,7 +602,37 @@ Wrong:
 
 Right:
 
-    let four = double(2)",
+    let four = double(2)
+
+`await go` waits for what a screen hands back, so the screen has to say
+what that is: `screen PickPayee returns Payee`.",
+    },
+    Entry {
+        code: "E0307",
+        title: "`back with` in a screen that returns nothing",
+        body: "\
+`back with value` closes the screen and hands the value to the `await go`
+that opened it. The screen says what kind of value that is in its header,
+and only a screen can hand one back.
+
+Wrong:
+
+    screen PickPayee {
+      view {
+        Button(\"Ama\") { back with ama }
+      }
+    }
+
+Right:
+
+    screen PickPayee returns Payee {
+      view {
+        Button(\"Ama\") { back with ama }
+      }
+    }
+
+    // where it's opened:
+    let payee = await go PickPayee()    // `Payee?`: `none` if they backed out",
     },
     Entry {
         code: "E0401",

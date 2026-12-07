@@ -1,0 +1,5 @@
+screen Pick {
+  view {
+    Button("Ama") { back with "Ama" }
+  }
+}
