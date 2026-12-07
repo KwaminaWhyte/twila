@@ -101,6 +101,28 @@ fn defaults_and_named_arguments() {
 }
 
 #[test]
+fn whole_number_ranges_work_as_lists() {
+    let f = |body: &str, ty: &str| show(&format!("fn main() -> {ty} {{\n  {body}\n}}\n"));
+    assert_eq!(f("(1..3).map { it * 10 }.sum { it }", "Int"), "60");
+    assert_eq!(f("(1..<4).toList().count", "Int"), "3");
+    assert_eq!(f("(1..10).filter { it % 3 == 0 }.count", "Int"), "3");
+    assert_eq!(f("(1..10).count { it > 7 }", "Int"), "3");
+    assert_eq!(
+        f("(1..5).any { it == 5 } && !(1..<5).any { it == 5 }", "Bool"),
+        "true"
+    );
+    let x = "let x: Float = 2.5\n  ";
+    assert_eq!(
+        f(
+            &format!("{x}(1.0..3.0).contains(x) && !(0..<2).contains(2)"),
+            "Bool"
+        ),
+        "true"
+    );
+    assert!(f("let r = 0.5..1.5\n  r.toList().count", "Int").contains("whole numbers"));
+}
+
+#[test]
 fn lists_and_closures() {
     let src = "fn main() -> Int {\n  let xs = [1, 2, 3, 4]\n  xs.filter { it % 2 == 0 }.map { x in x * 10 }.sum { it }\n}\n";
     assert_eq!(show(src), "60");

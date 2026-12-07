@@ -85,6 +85,37 @@ impl Vm {
         args: Vec<Value>,
         host: &mut dyn Host,
     ) -> Result<Value> {
+        // `(1..10).map { ... }`: a range of whole numbers works as the list
+        // of them.
+        if let (Value::Range(r, inclusive), "contains") = (&args[0], name) {
+            let x = arg(&args[1..], 0).as_f64();
+            let (lo, hi) = (r.0.as_f64(), r.1.as_f64());
+            return Ok(Value::Bool(match (x, lo, hi) {
+                (Some(x), Some(lo), Some(hi)) => {
+                    lo <= x && if *inclusive { x <= hi } else { x < hi }
+                }
+                _ => false,
+            }));
+        }
+        if let Value::Range(r, inclusive) = &args[0]
+            && RANGE_AS_LIST.contains(&name)
+        {
+            let (Value::Int(lo), Value::Int(hi)) = (&r.0, &r.1) else {
+                return Err(Crash::new(format!(
+                    "`{name}` needs a range of whole numbers, like 1..10"
+                )));
+            };
+            let (lo, hi) = (*lo, if *inclusive { *hi } else { hi - 1 });
+            if hi - lo > 10_000_000 {
+                return Err(Crash::new(format!("{lo}..{hi} is too long to list")));
+            }
+            let mut args = args;
+            args[0] = Value::list((lo..=hi).map(Value::Int).collect());
+            if name == "toList" {
+                return Ok(args.swap_remove(0));
+            }
+            return self.method(name, args, host);
+        }
         let recv = args[0].clone();
         let a = &args[1..];
         let call1 = |vm: &Vm, f: &Value, x: Value, host: &mut dyn Host| vm.call(f, vec![x], host);
@@ -744,6 +775,11 @@ fn random() -> u64 {
 fn new_id() -> String {
     format!("{:016x}", random())
 }
+
+/// List methods a range of whole numbers takes too.
+const RANGE_AS_LIST: &[&str] = &[
+    "map", "filter", "find", "sum", "count", "any", "all", "toList",
+];
 
 pub(crate) fn iter(v: Value) -> Result<Value> {
     let it = match v {

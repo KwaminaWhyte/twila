@@ -30,7 +30,7 @@ let poem = """
 - No implicit conversions: `taps.toFloat()`, `ratio.round()`. Number *literals* adapt to the expected type (`let x: Float = 2` is fine); variables never convert silently.
 - No semicolons. One statement per line.
 - Operators: `+ - * / %`, `== != < > <= >=`, `&& || !`, `??`. Comparisons don't chain.
-- Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. `for i in 0..<items.count { }`
+- Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. `for i in 0..<items.count { }`. A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`, `(1..100).filter { it % 7 == 0 }`; `contains` works on any range: `(0.0..1.0).contains(x)`.
 - Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
 - Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`.

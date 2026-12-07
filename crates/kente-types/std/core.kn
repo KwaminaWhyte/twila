@@ -109,9 +109,20 @@ interface Point {
   fn offset(by: Float) -> Point
 }
 
+// `1..10` (with 10) or `1..<10` (without). A range of whole numbers
+// works as the list of them: `(1..12).map { "Month {it}" }`.
 interface Range<T> {
   start: T
   end: T
+  fn toList() -> List<T>
+  fn map<U>(transform: fn(T) -> U) -> List<U>
+  fn filter(keep: fn(T) -> Bool) -> List<T>
+  fn find(test_: fn(T) -> Bool) -> T?
+  fn sum<U>(value: fn(T) -> U) -> U
+  fn count(test_: fn(T) -> Bool) -> Int
+  fn any(test_: fn(T) -> Bool) -> Bool
+  fn all(test_: fn(T) -> Bool) -> Bool
+  fn contains(item: T) -> Bool
 }
 
 interface List<T> {
