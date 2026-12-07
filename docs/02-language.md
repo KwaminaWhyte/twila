@@ -283,6 +283,7 @@ Screen(title: "Payees", search: $query) {            // the native search field
 ```
 
 - `List(refresh:)` is pull to refresh; the spinner stays until the `async` function returns. `swipeActions:` gives each row's buttons (`.destructive` ones go red); `swipeToDelete: true` adds Delete, which removes the row through the binding.
+- `List(txns, sections: { monthOf(it.date) }) { t in ... }` groups rows under titles: each run of rows with the same title is a section, and its title stays at the top while its rows scroll under it. Sort the items first; the list doesn't.
 - `Screen(search:)` binds the screen's search field. Tests name it `"Search"`: `app.enter(text: "es", into: "Search")`.
 - `Picker(style:)` is `.menu` (default) or `.segmented`. `Scroll(axis:)` is `.vertical` (default) or `.horizontal`; `paging: true` settles on whole pages.
 - `TextField(keyboard:)` is `.text`, `.number`, `.decimal`, `.phone` or `.email`; `secure: true` hides what's typed.

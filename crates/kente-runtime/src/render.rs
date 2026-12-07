@@ -62,6 +62,8 @@ pub enum Part {
         items: Value,
         row: Value,
         path: String,
+        /// `sections: { it.day }`: each item's section title.
+        sections: Option<Value>,
     },
 }
 

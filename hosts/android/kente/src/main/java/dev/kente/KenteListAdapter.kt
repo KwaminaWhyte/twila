@@ -61,10 +61,18 @@ internal class KenteListAdapter(
      *  the user is at the end. */
     var bottom = false
 
-    fun update(rv: RecyclerView, n: Int, newHead: String?) {
+    /** `sections:` titles, drawn above each section's first row. */
+    val headers = SectionHeaders()
+
+    fun update(rv: RecyclerView, n: Int, newHead: String?, sections: String = "") {
         val old = count
         val oldHead = head
-        if (n == old && newHead == oldHead) return
+        val resectioned = headers.set(sections)
+        if (n == old && newHead == oldHead && !resectioned) return
+        if (n == old && newHead == oldHead) {
+            notifyDataSetChanged()
+            return
+        }
         val lm = rv.layoutManager as LinearLayoutManager
         // At the end: the last item is at least partly on screen (a fling
         // that stops a little short, or an arrival mid-fling, still counts).
@@ -77,7 +85,7 @@ internal class KenteListAdapter(
         val added = n - old
         when {
             // Added at the end: the rows on screen stay as they are.
-            added > 0 && old > 0 && newHead == oldHead -> {
+            added > 0 && old > 0 && newHead == oldHead && !headers.any -> {
                 notifyItemRangeInserted(old, added)
                 if (bottom && atEnd) rv.scrollToPosition(n - 1)
             }
@@ -126,5 +134,84 @@ internal class KenteListAdapter(
         renderer.record(took)
         if (took > 8_000_000) android.util.Log.w("Kente", "slow row bind: %.1f ms (row %d)".format(took / 1e6, position))
         renderer.binds++
+    }
+}
+
+/**
+ * A sectioned list's titles: room above each section's first row, and the
+ * current section's title held at the top while its rows scroll under it,
+ * pushed up by the next one. Rows keep their places in the list.
+ */
+internal class SectionHeaders : RecyclerView.ItemDecoration() {
+    private var starts = IntArray(0)
+    private var titles = emptyList<String>()
+    private var text = ""
+    val any get() = starts.isNotEmpty()
+
+    /** `index<TAB>title` a line. Whether anything changed. */
+    fun set(sections: String): Boolean {
+        if (sections == text) return false
+        text = sections
+        val parts = sections.split("\n").filter { it.isNotEmpty() }.map { it.split("\t", limit = 2) }
+        starts = parts.mapNotNull { it[0].toIntOrNull() }.toIntArray()
+        titles = parts.map { it.getOrElse(1) { "" } }
+        return true
+    }
+
+    /** The section item `i` is in, or -1. */
+    private fun sectionOf(i: Int): Int {
+        var s = -1
+        for (k in starts.indices) if (starts[k] <= i) s = k else break
+        return s
+    }
+
+    private val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val fill = android.graphics.Paint()
+
+    private fun height(v: android.view.View): Int {
+        val d = v.resources.displayMetrics
+        return (13f * d.scaledDensity + 12f * d.density).toInt()
+    }
+
+    override fun getItemOffsets(out: android.graphics.Rect, v: android.view.View, rv: RecyclerView, state: RecyclerView.State) {
+        val i = rv.getChildAdapterPosition(v)
+        if (i >= 0 && starts.contains(i)) out.top = height(v)
+    }
+
+    override fun onDrawOver(c: android.graphics.Canvas, rv: RecyclerView, state: RecyclerView.State) {
+        if (starts.isEmpty() || rv.childCount == 0) return
+        val h = height(rv)
+        val d = rv.resources.displayMetrics
+        paint.textSize = 13f * d.scaledDensity
+        paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+        paint.color = ViewRenderer.MUTED
+        fill.color = ViewRenderer.BG
+        val pad = 16f * d.density
+        fun draw(title: String, top: Float) {
+            c.drawRect(0f, top, rv.width.toFloat(), top + h, fill)
+            val base = top + h / 2f - (paint.descent() + paint.ascent()) / 2f
+            c.drawText(title, pad, base, paint)
+        }
+        // Titles above rows on screen.
+        for (k in 0 until rv.childCount) {
+            val v = rv.getChildAt(k)
+            val i = rv.getChildAdapterPosition(v)
+            if (i >= 0 && starts.contains(i)) draw(titles[starts.indexOf(i)], v.top - h.toFloat())
+        }
+        // The current section's title, held at the top.
+        val first = rv.getChildAt(0)
+        val s = sectionOf(rv.getChildAdapterPosition(first))
+        if (s < 0) return
+        var top = 0f
+        if (s + 1 < starts.size) {
+            for (k in 0 until rv.childCount) {
+                val v = rv.getChildAt(k)
+                if (rv.getChildAdapterPosition(v) == starts[s + 1]) {
+                    top = minOf(0f, v.top - h * 2f)
+                    break
+                }
+            }
+        }
+        draw(titles[s], top)
     }
 }

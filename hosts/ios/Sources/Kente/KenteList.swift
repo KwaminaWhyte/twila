@@ -28,26 +28,88 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
     /// `anchor: .bottom`: opens at the last item and follows new ones while
     /// the user is at the end.
     var bottom = false
+    /// `sections:`: where each section starts, and its title. Empty: one
+    /// section with no header.
+    private var starts: [Int] = []
+    private var titles: [String] = []
+    private var sectionsText = ""
+
+    /// Row `path` as the item's index in the whole list.
+    private func flat(_ path: IndexPath) -> Int {
+        starts.isEmpty ? path.item : starts[path.section] + path.item
+    }
+
+    /// The item at index `i` as a row in its section.
+    private func path(of i: Int) -> IndexPath {
+        guard let s = starts.lastIndex(where: { $0 <= i }) else { return IndexPath(item: i, section: 0) }
+        return IndexPath(item: i - starts[s], section: s)
+    }
 
     init(list: Int, renderer: UIKitRenderer) {
         self.list = list
         self.renderer = renderer
-        var config = UICollectionLayoutListConfiguration(appearance: .plain)
-        config.showsSeparators = false
-        config.backgroundColor = .clear
-        super.init(frame: .zero, collectionViewLayout: UICollectionViewCompositionalLayout.list(using: config))
-        // Swiping a row shows its `swipeActions` (and Delete).
-        config.trailingSwipeActionsConfigurationProvider = { [weak self] path in
-            self?.swipeActions(path.item)
-        }
-        collectionViewLayout = UICollectionViewCompositionalLayout.list(using: config)
+        super.init(frame: .zero, collectionViewLayout: UICollectionViewFlowLayout())
+        collectionViewLayout = layout(headers: false)
         backgroundColor = .clear
         dataSource = self
         keyboardDismissMode = .interactive
         register(Cell.self, forCellWithReuseIdentifier: "cell")
+        // UIKit won't take a registration made while it asks for a view.
+        _ = header
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    /// A plain list, with titles that stay at the top while their section
+    /// scrolls under them.
+    private func layout(headers: Bool) -> UICollectionViewLayout {
+        var config = UICollectionLayoutListConfiguration(appearance: .plain)
+        config.showsSeparators = false
+        config.backgroundColor = .clear
+        config.headerMode = headers ? .supplementary : .none
+        config.headerTopPadding = 0
+        // Swiping a row shows its `swipeActions` (and Delete).
+        config.trailingSwipeActionsConfigurationProvider = { [weak self] path in
+            guard let self else { return nil }
+            return self.swipeActions(self.flat(path))
+        }
+        return UICollectionViewCompositionalLayout.list(using: config)
+    }
+
+    private lazy var header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
+        elementKind: UICollectionView.elementKindSectionHeader
+    ) { [weak self] cell, _, path in
+        var c = UIListContentConfiguration.plainHeader()
+        let titles = self?.titles ?? []
+        c.text = path.section < titles.count ? titles[path.section] : ""
+        c.textProperties.font = UIFontMetrics(forTextStyle: .footnote)
+            .scaledFont(for: .systemFont(ofSize: 13, weight: .semibold))
+        c.textProperties.color = Palette.muted
+        c.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)
+        cell.contentConfiguration = c
+        cell.accessibilityTraits = .header
+        var b = UIBackgroundConfiguration.clear()
+        b.backgroundColor = Palette.bg
+        cell.backgroundConfiguration = b
+    }
+
+    func collectionView(
+        _ cv: UICollectionView, viewForSupplementaryElementOfKind _: String, at path: IndexPath
+    ) -> UICollectionReusableView {
+        cv.dequeueConfiguredReusableSupplementary(using: header, for: path)
+    }
+
+    func numberOfSections(in _: UICollectionView) -> Int { max(1, starts.count) }
+
+    /// `sections`: one `index<TAB>title` a line.
+    private func setSections(_ text: String) {
+        sectionsText = text
+        let had = !starts.isEmpty
+        let parts = text.split(separator: "\n").map { $0.split(separator: "\t", maxSplits: 1) }
+        starts = parts.compactMap { $0.first.flatMap { Int($0) } }
+        titles = parts.map { $0.count > 1 ? String($0[1]) : "" }
+        if had != !starts.isEmpty { collectionViewLayout = layout(headers: !starts.isEmpty) }
+    }
 
     /// `swipeToDelete` or `swipeActions`: rows swipe.
     var swipeable = false
@@ -102,14 +164,17 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
     func update(_ n: UIKitRenderer.Node) {
         let new = Int((n.props["count"] as? Double) ?? 0)
         let newHead = n.props["head"] as? String
+        let newSections = n.props["sections"] as? String ?? ""
         let old = count
-        guard new != old || newHead != head else { return }
+        guard new != old || newHead != head || newSections != sectionsText else { return }
+        let sectioned = newSections != sectionsText || !newSections.isEmpty
+        setSections(newSections)
         let wasAtEnd = old == 0 || atEnd
         let oldHead = head
         count = new
         head = newHead
         let added = new - old
-        if added > 0, old > 0, newHead == oldHead {
+        if added > 0, old > 0, newHead == oldHead, !sectioned {
             // Added at the end: the rows on screen stay as they are.
             UIView.performWithoutAnimation {
                 insertItems(at: (old..<new).map { IndexPath(item: $0, section: 0) })
@@ -130,7 +195,7 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
             // doesn't fill rows at the top that are never shown.
             if old == 0 { contentOffset.y = 10_000_000 }
             layoutIfNeeded()
-            scrollToItem(at: IndexPath(item: new - 1, section: 0), at: .bottom, animated: false)
+            scrollToItem(at: path(of: new - 1), at: .bottom, animated: false)
         }
     }
 
@@ -142,7 +207,11 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
         afterLayout?()
     }
 
-    func collectionView(_: UICollectionView, numberOfItemsInSection _: Int) -> Int { count }
+    func collectionView(_: UICollectionView, numberOfItemsInSection s: Int) -> Int {
+        guard !starts.isEmpty else { return count }
+        let end = s + 1 < starts.count ? starts[s + 1] : count
+        return max(0, end - starts[s])
+    }
 
     /// Time spent filling rows, for `KENTE_BENCH` launch reports.
     static var bindTime = 0.0
@@ -150,7 +219,7 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
         let t0 = CACurrentMediaTime()
         defer { Self.bindTime += CACurrentMediaTime() - t0 }
         let cell = cv.dequeueReusableCell(withReuseIdentifier: "cell", for: path) as! Cell
-        guard let ops = KenteNative.bindRow(list: list, index: path.item, recycled: cell.kente),
+        guard let ops = KenteNative.bindRow(list: list, index: flat(path), recycled: cell.kente),
               ops.count >= 4
         else { return cell }
         let id = Int(UInt32(ops[0]) | UInt32(ops[1]) << 8 | UInt32(ops[2]) << 16 | UInt32(ops[3]) << 24)

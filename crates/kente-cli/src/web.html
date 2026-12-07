@@ -38,6 +38,8 @@
              border-radius: 14px; background: var(--ink, #111); color: var(--phone, #fff); opacity: .94;
              text-align: center; font-size: 15px; pointer-events: none; animation: toast-in .2s ease-out; }
   @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+  .k-SectionHeader { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 16px; background: var(--background);
+                     font-size: 13px; font-weight: 600; color: var(--muted); }
   .k-Skeleton { display: flex; flex-direction: column; gap: 8px; animation: pulse .8s ease-in-out infinite alternate; }
   .k-Skeleton > i { display: block; height: 16px; border-radius: 6px; background: var(--line); }
   .k-Skeleton > i:last-child:not(:first-child) { width: 60%; }
@@ -434,6 +436,7 @@ function make(id, kind) {
     case "Grid": el = document.createElement("div"); el.className = "grid"; break;
     case "Text": case "Badge": el = document.createElement("span"); break;
     case "Toast": el = document.createElement("div"); el.setAttribute("role", "status"); break;
+    case "SectionHeader": el = document.createElement("h3"); break;
     case "Skeleton": el = document.createElement("div"); el.setAttribute("aria-label", "Loading"); el.setAttribute("role", "status"); el.append(document.createElement("i")); break;
     case "Link": el = document.createElement("a"); el.target = "_blank"; el.rel = "noopener"; break;
     case "Icon": el = document.createElement("span"); el.style.width = el.style.height = "24px"; break;
@@ -684,6 +687,7 @@ function set(n, name, v) {
   switch (n.kind) {
     case "Badge": if (name === "value") el.textContent = v; return;
     case "Toast": if (name === "message") el.textContent = v; return;
+    case "SectionHeader": if (name === "title") el.textContent = v; return;
     case "Skeleton":
       if (name === "lines") el.replaceChildren(...Array.from({ length: Math.max(1, v | 0) }, () => document.createElement("i")));
       return;

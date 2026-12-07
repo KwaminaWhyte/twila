@@ -86,6 +86,12 @@ pub enum SendStatus {
 
 pub let api = "https://api.example.com"
 
+// "July 2026": what Activity groups payments under.
+pub fn monthOf(d: Date) -> String {
+  let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  "{names[d.month - 1]} {d.year}"
+}
+
 pub fn day(text: String) -> Date {
   Date.parse(text) catch { Date.now() }
 }

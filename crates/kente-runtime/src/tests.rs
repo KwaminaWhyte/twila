@@ -1621,3 +1621,58 @@ app Party {
     assert!(h.sees("Guests: 5"), "{}", h.dump());
     assert!(h.set("Guests", Prop::Str("five".into())).is_err());
 }
+
+#[test]
+fn a_sectioned_list_titles_each_run_of_rows() {
+    let src = r#"
+type Pay {
+  who: String
+  month: String
+}
+
+app Bank {
+  state pays = [Pay(who: "Ama", month: "August"), Pay(who: "Kofi", month: "July"), Pay(who: "Esi", month: "July")]
+
+  view {
+    List(pays, sections: { it.month }) { p in
+      Text(p.who)
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let program = || kente_vm::bytecode::compile(kente_mir::lower(&c));
+
+    // A native list is told where each section starts.
+    let mut rt = crate::Runtime::new(program(), Box::new(MemoryStorage::default()));
+    rt.virtual_lists = true;
+    rt.launch(None);
+    let mut tree = kente_ui_proto::Tree::default();
+    tree.apply_all(&rt.take_ops()).unwrap();
+    let list = tree
+        .walk()
+        .into_iter()
+        .find(|id| tree.nodes[id].kind == "List")
+        .unwrap();
+    assert_eq!(
+        tree.nodes[&list].props["sections"],
+        Prop::Str("0\tAugust\n1\tJuly".into())
+    );
+
+    // Elsewhere each title sits above its first row.
+    let mut h = Headless::new(program(), Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    let d = h.dump();
+    let at = |s: &str| d.find(s).unwrap_or_else(|| panic!("no {s} in {d}"));
+    assert!(
+        at("August") < at("Ama") && at("Ama") < at("July") && at("July") < at("Kofi"),
+        "{d}"
+    );
+    assert_eq!(d.matches("July").count(), 1, "{d}");
+}

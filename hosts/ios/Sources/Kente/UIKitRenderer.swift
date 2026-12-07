@@ -782,7 +782,7 @@ final class UIKitRenderer {
             if name == "value" { (v as! UIProgressView).progress = Float((value as? Double) ?? 0) }
         case "List":
             switch name {
-            case "count", "head": if !changedLists.contains(n.id) { changedLists.append(n.id) }
+            case "count", "head", "sections": if !changedLists.contains(n.id) { changedLists.append(n.id) }
             case "anchor": (v as! KenteList).bottom = (value as? Tok)?.name == "bottom"
             case "refreshable": (v as! KenteList).refreshable = value as? Bool == true
             case "refreshing": if value as? Bool == false { (v as! KenteList).refreshed() }

@@ -924,6 +924,8 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
         // The label, then the platform's − and + (UIStepper is 94 by 32).
         "Stepper" => c(text(props, "label"), 16.0, (94.0 + 8.0, 32.0)),
         "Toast" => c(text(props, "message"), 15.0, (0.0, 0.0)),
+        // A sectioned list's title, where the list isn't native.
+        "SectionHeader" => c(text(props, "title"), 13.0, (0.0, 0.0)),
         // Lines as tall as body text, 8 apart; as wide as it's given.
         "Skeleton" => {
             let n = num(props, "lines").unwrap_or(1.0).max(1.0);
@@ -1138,6 +1140,7 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         }
         "Spinner" => s.padding = pad(16.0, 16.0),
         "Badge" => s.padding = pad(8.0, 3.0),
+        "SectionHeader" => s.padding = pad(16.0, 6.0),
         // Clear of the dialog's rounded corners and grabber; its parts apart.
         "Sheet" => {
             s.padding = pad(20.0, 24.0);

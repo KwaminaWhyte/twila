@@ -213,6 +213,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     rv,
                     ((n.props["count"] as? Double) ?: 0.0).toInt(),
                     n.props["head"] as? String,
+                    n.props["sections"] as? String ?: "",
                 )
             }
             changedLists.clear()
@@ -961,6 +962,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 rv.itemAnimator = null
                 val adapter = KenteListAdapter(id, this)
                 rv.adapter = adapter
+                rv.addItemDecoration(adapter.headers)
                 // Pulling down runs `refresh:`; off until the list has one.
                 val pull = androidx.swiperefreshlayout.widget.SwipeRefreshLayout(c)
                 pull.isEnabled = false
@@ -1157,7 +1159,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Scroll" -> if (name == "axis" || name == "paging") sideways(n)
             "Progress" -> if (name == "value") (v as ProgressBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
             "List" -> when (name) {
-                "count", "head" -> changedLists.add(n)
+                "count", "head", "sections" -> changedLists.add(n)
                 "refreshable" -> (v as androidx.swiperefreshlayout.widget.SwipeRefreshLayout).isEnabled = value == true
                 "refreshing" -> if (value == false) (v as androidx.swiperefreshlayout.widget.SwipeRefreshLayout).isRefreshing = false
                 "swipeable" -> (n.list?.adapter as? KenteListAdapter)?.swipeable(n.list!!, value == true)

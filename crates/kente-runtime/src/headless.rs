@@ -631,6 +631,19 @@ impl Screen<'_> {
     }
 
     fn shows(n: &Node, text: &str, exact: bool) -> bool {
+        // A native list draws its section titles itself.
+        if let Some(Prop::Str(sections)) = n.props.get("sections") {
+            let titles = sections
+                .lines()
+                .filter_map(|l| l.split_once('\t'))
+                .map(|(_, t)| t);
+            if titles
+                .into_iter()
+                .any(|t| if exact { t == text } else { t.contains(text) })
+            {
+                return true;
+            }
+        }
         SHOWN.iter().any(|k| match n.props.get(*k) {
             Some(Prop::Str(s)) => {
                 // `Text(markdown: true)`: the words as they show.

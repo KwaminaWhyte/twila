@@ -496,7 +496,7 @@ extern module views {
   fn Stack(content: fn() -> View) -> View
   fn Grid(columns: Int = 2, content: fn() -> View) -> View
   fn Scroll(axis: Axis = .vertical, paging: Bool = false, content: fn() -> View) -> View
-  fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, anchor: ListAnchor = .top, row: fn(T) -> View) -> View
+  fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, anchor: ListAnchor = .top, sections: (fn(T) -> String)? = none, row: fn(T) -> View) -> View
   fn Spacer() -> View
   fn Divider() -> View
   // `lines:` at most that many lines, the last cut short with "…".

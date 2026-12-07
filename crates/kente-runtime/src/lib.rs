@@ -1660,17 +1660,23 @@ impl Runtime {
                     let b = self.bar_node(f, r.owner, path, edge);
                     n.children.push(b);
                 }
-                Part::Rows { items, row, path } => {
+                Part::Rows {
+                    items,
+                    row,
+                    path,
+                    sections,
+                } => {
                     if self.virtual_lists {
                         // The host asks for rows; tell it how many.
-                        let shape = self.list_shape(items);
-                        for k in ["count", "head"] {
+                        let shape = self.list_shape(items, sections.as_ref());
+                        for k in ["count", "head", "sections"] {
                             let p = shape.iter().find(|s| s.0 == k).map(|s| s.1.clone());
                             self.set_prop(&mut m, k, p);
                         }
                         up.rows = true;
                     } else {
-                        self.list_rows(items.clone(), row.clone(), r.owner, path, &mut n);
+                        let s = sections.clone();
+                        self.list_rows(items.clone(), row.clone(), s, r.owner, path, &mut n);
                     }
                 }
             }
@@ -1705,7 +1711,12 @@ impl Runtime {
             }
             Part::Game(_) => false,
             Part::Block(f, _) | Part::Bar(f, _, _) => self.hits_fn(f, changed),
-            Part::Rows { items, row, .. } => {
+            Part::Rows {
+                items,
+                row,
+                sections,
+                ..
+            } => {
                 let bound = match items {
                     Value::Binding(b) => match &b.root {
                         Root::Member(i, k) => changed.contains(&(*i, *k)),
@@ -1714,7 +1725,9 @@ impl Runtime {
                     },
                     _ => false,
                 };
-                bound || self.hits_fn(row, changed)
+                bound
+                    || self.hits_fn(row, changed)
+                    || sections.as_ref().is_some_and(|f| self.hits_fn(f, changed))
             }
         })
     }
@@ -1854,6 +1867,7 @@ impl Runtime {
                 let vm = self.vm.clone();
                 let mut items: Option<Value> = None;
                 let mut row: Option<Value> = None;
+                let mut sections: Option<Value> = None;
                 let mut parts = Vec::new();
                 for (name, val) in &node.props {
                     match (&**name, val) {
@@ -1896,6 +1910,7 @@ impl Runtime {
                             n.children.push(b);
                         }
                         ("row", f) if is_fn(f) => row = Some(f.clone()),
+                        ("sections", f) if is_fn(f) => sections = Some(f.clone()),
                         ("items", v) => items = Some(v.clone()),
                         ("action", f) if is_fn(f) => n.handlers.push(("tap", f.clone())),
                         // A list pulled down runs `refresh` (docs/02 §12).
@@ -1975,10 +1990,11 @@ impl Runtime {
                         items: items.clone(),
                         row: row.clone(),
                         path: path.to_string(),
+                        sections: sections.clone(),
                     });
                     if self.virtual_lists {
                         // Rows come later, one by one, through `bind_row`.
-                        for (k, p) in self.list_shape(&items) {
+                        for (k, p) in self.list_shape(&items, sections.as_ref()) {
                             n.props.insert(k.into(), p);
                         }
                         n.handlers.push(("items", items));
@@ -1988,7 +2004,7 @@ impl Runtime {
                     } else {
                         // Swipe actions find their item through it.
                         n.handlers.push(("items", items.clone()));
-                        self.list_rows(items, row, owner, path, &mut n);
+                        self.list_rows(items, row, sections, owner, path, &mut n);
                     }
                 }
                 last_menu(&mut n.children);
@@ -2062,7 +2078,10 @@ impl Runtime {
     /// What a native list needs to know of its items: how many, and the
     /// key of the first (`head`), so it can tell items added at the end
     /// from older ones loaded above.
-    fn list_shape(&mut self, items: &Value) -> Vec<(&'static str, Prop)> {
+    ///
+    /// `sections`: where each run of items with the same section title
+    /// starts, one `index<TAB>title` a line.
+    fn list_shape(&mut self, items: &Value, sections: Option<&Value>) -> Vec<(&'static str, Prop)> {
         let vm = self.vm.clone();
         let list = match vm.deref(items.clone(), self) {
             Ok(Value::List(l)) => l,
@@ -2072,6 +2091,28 @@ impl Runtime {
         if let Some(k) = list.first().and_then(|f| row_key(&vm, f)) {
             out.push(("head", Prop::Str(k)));
         }
+        if let Some(f) = sections {
+            let starts = self.section_starts(&list, f);
+            let lines: Vec<String> = starts.iter().map(|(i, t)| format!("{i}\t{t}")).collect();
+            out.push(("sections", Prop::Str(lines.join("\n"))));
+        }
+        out
+    }
+
+    /// Each run of items whose section title (`f(item)`) is the same: where
+    /// it starts, and the title.
+    fn section_starts(&mut self, list: &[Value], f: &Value) -> Vec<(usize, String)> {
+        let vm = self.vm.clone();
+        let mut out: Vec<(usize, String)> = Vec::new();
+        for (i, item) in list.iter().enumerate() {
+            let title = match vm.call(f, vec![item.clone()], self) {
+                Ok(v) => v.to_string(),
+                Err(c) => format!("{c}"),
+            };
+            if out.last().is_none_or(|(_, t)| *t != title) {
+                out.push((i, title));
+            }
+        }
         out
     }
 
@@ -2079,6 +2120,7 @@ impl Runtime {
         &mut self,
         items: Value,
         row: Value,
+        sections: Option<Value>,
         owner: InstanceId,
         path: &str,
         n: &mut RNode,
@@ -2089,7 +2131,18 @@ impl Runtime {
             Ok(_) => return,
             Err(c) => return self.inline_crash(c, &mut n.children),
         };
+        let starts = match &sections {
+            Some(f) => self.section_starts(&list, f),
+            None => Vec::new(),
+        };
+        let mut next = starts.iter().peekable();
         for (i, item) in list.iter().enumerate() {
+            // A section's title goes above its first row.
+            if let Some((_, title)) = next.next_if(|(at, _)| *at == i) {
+                let mut h = RNode::new("SectionHeader", format!("section:{i}:{title}"));
+                h.props.insert("title".into(), Prop::Str(title.clone()));
+                n.children.push(h);
+            }
             let cell = self.row(&items, item, i, &row, owner, path);
             n.children.push(cell);
         }
