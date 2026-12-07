@@ -1,0 +1,54 @@
+app SignIn {
+  state phone = ""
+  state pin = ""
+  state error = ""
+  state signedIn = false
+
+  view {
+    Screen(title: "Welcome back") {
+      Column(gap: 16, padding: 16) {
+        if signedIn {
+          Text("Welcome back, Efua")
+        } else {
+          TextField("Phone number", text: $phone, keyboard: .phone, autofill: .phone, mask: "### ### ####")
+          TextField("PIN", text: $pin, keyboard: .number, secure: true, error: if error.isEmpty { none } else { error }, mask: "####", submit: { signIn() })
+          Button("Sign in", style: .primary, enabled: pin.count == 4) { signIn() }
+        }
+      }
+    }
+  }
+
+  fn signIn() {
+    if pin.count < 4 {
+      error = "Your PIN has 4 digits."
+      return
+    }
+    if pin != "1234" {
+      error = "That PIN isn't right."
+      pin = ""
+      return
+    }
+    error = ""
+    signedIn = true
+  }
+}
+
+test "return on the PIN signs in" {
+  let bank = launch(SignIn())
+  bank.enter("1234", into: "PIN")
+  bank.submit("PIN")
+  bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "a short PIN says so under the field" {
+  let bank = launch(SignIn())
+  bank.enter("12", into: "PIN")
+  bank.submit("PIN")
+  bank.waitFor(text: "Your PIN has 4 digits.")
+}
+
+test "a phone number is spaced as it's typed" {
+  let bank = launch(SignIn())
+  bank.enter("0244801122", into: "Phone number")
+  bank.waitFor(text: "024 480 1122")
+}

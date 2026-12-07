@@ -186,6 +186,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | --- | --- |
 | `tap(label)` | Taps what shows the text |
 | `enter(text, into:)` | Types into the field with that placeholder, or sets the stepper whose label starts with that text |
+| `submit(field)` | Presses return on the field with that placeholder (its `submit:`) |
 | `waitFor(text:, timeout: Float = 5)` | Waits for the text |
 | `sees(text) -> Bool` | Whether the text shows now |
 | `refresh()` | Pulls the list showing down |

@@ -1,6 +1,6 @@
 ---
 title: "Search, refresh and input"
-description: "Search fields, pull to refresh, swipe actions, context menus, paging and keyboards."
+description: "Search fields, forms, pull to refresh, swipe actions, context menus, paging and keyboards."
 lastUpdated: 1796601600000
 prev: {"text":"Tabs and icons","link":"/docs/tabs-icons"}
 next: {"text":"Links","link":"/docs/links"}
@@ -8,7 +8,7 @@ next: {"text":"Links","link":"/docs/links"}
 
 # Search, refresh and input
 
-Search, pull to refresh, swipe actions, context menus, segmented pickers, paging and keyboards are arguments on the views that own them, and each platform draws its own version. They work on Android, iOS and in the web preview.
+Search, forms, pull to refresh, swipe actions, context menus, segmented pickers, paging and keyboards are arguments on the views that own them, and each platform draws its own version. They work on Android, iOS and in the web preview.
 
 This excerpt comes from the Payees app in the runtime's fixtures:
 
@@ -27,6 +27,20 @@ This excerpt comes from the Payees app in the runtime's fixtures:
 `TextField(keyboard:)` picks the keyboard: `.text` (the default), `.number`, `.decimal`, `.phone` or `.email`. The bound value is still a `String`: a number keyboard doesn't parse or check it, so convert with `Int.parse` or `Float.parse` and handle the failure, as the [Errors](/docs/errors) sample does.
 
 `secure: true` hides what's typed. It changes how the field looks; it doesn't encrypt or protect the value.
+
+## Forms
+
+A sign-in form needs more than a box to type in. `TextField` takes four more arguments for that:
+
+<<< @/snippets/standalone/forms.kn
+
+- `error:` shows a message under the field in red and turns its border red. A screen reader reads it with the field. Pass `none` when the field is fine.
+- `mask:` shapes what's typed. `#` is a digit, `A` a letter, `*` either, and anything else is written as it is. With `mask: "### ### ####"`, typing 0244801122 shows 024 480 1122.
+- `autofill:` tells the phone what the field holds, so it can fill it in: `.name`, `.email`, `.phone`, `.username`, `.password`, `.newPassword`, `.oneTimeCode`, `.address` or `.postalCode`. `.oneTimeCode` takes the code from a text message.
+- The return key moves to the next field on the screen, in the order they're written. On the last field it says Done and runs `submit:`. Number pads on iPhone have no return key, so they get a bar above them with Next or Done.
+- In a test, `submit("PIN")` presses return on the field named PIN.
+
+Ridge Bank's [sign-in screen](%GITHUB%/blob/main/examples/bank/screens/signin.kn) works the same way.
 
 ## Scroll sideways and page
 
@@ -68,6 +82,7 @@ Each platform gives a screen its own ways out, with nothing to write: a back but
 | In a test | With `kente drive` | Does |
 | --- | --- | --- |
 | `enter("es", into: "Search")` | `type "Search" "es"` | Types into the search field |
+| `submit("PIN")` | `submit "PIN"` | Presses return on the field, running its `submit:` |
 | `refresh()` | `refresh` | Pulls the list showing down |
 | `swipe("Kofi", action: "Star")` | `swipe "Kofi" "Star"` | Taps one of a row's swipe actions |
 | `menu("Mobile money", action: "Send again")` | `menu "Mobile money" "Send again"` | Opens the menu of what shows that text and taps one of its buttons |

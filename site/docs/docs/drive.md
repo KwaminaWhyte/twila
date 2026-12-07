@@ -33,6 +33,7 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `tree [--frames]` | Print the screen as a tree of views, with positions if asked |
 | `tap <text or #id>` | Tap what shows this text: a button, a row, a checkbox, a tab |
 | `type <text or #id> <value>` | Type into the field with this placeholder |
+| `submit <text or #id>` | Press return on the field with this placeholder, running its `submit:` |
 | `wait <text> [seconds]` | Wait until this text shows; 5 seconds by default |
 | `back` | Go back as the person would; a `confirmLeave` screen asks first |
 | `dismiss` | Close the modal or sheet showing |

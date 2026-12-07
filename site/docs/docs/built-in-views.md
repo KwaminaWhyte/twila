@@ -46,7 +46,7 @@ How to read the tables: the first argument may be written without its name, as i
 | View | Arguments | Use for |
 | --- | --- | --- |
 | `Button` | `label: String`, `style: ButtonStyle = .standard`, `enabled: Bool = true`, `action` | A tap; the block may `await` |
-| `TextField` | `placeholder: String`, `text: Binding<String>`, `keyboard: Keyboard = .text`, `secure: Bool = false` | One line of text |
+| `TextField` | `placeholder: String`, `text: Binding<String>`, `keyboard: Keyboard = .text`, `secure: Bool = false`, `error: String? = none`, `autofill: AutoFill? = none`, `mask: String? = none`, `submit: (fn() async)? = none` | One line of text; see [Forms](/docs/platform-interactions#forms) |
 | `TextArea` | `placeholder: String`, `text: Binding<String>` | Several lines of text |
 | `Toggle` | `label: String`, `on: Binding<Bool>` | An on/off setting with a label |
 | `Checkbox` | `checked: Binding<Bool>` | Done or not done |
@@ -114,6 +114,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `PickerStyle` | `.menu`, `.segmented` |
 | `DateParts` | `.date`, `.time`, `.dateAndTime` |
 | `Keyboard` | `.text`, `.number`, `.decimal`, `.phone`, `.email` |
+| `AutoFill` | `.name`, `.email`, `.phone`, `.username`, `.password`, `.newPassword`, `.oneTimeCode`, `.address`, `.postalCode` |
 | `BannerKind` | `.info`, `.success`, `.warning`, `.error` |
 | `Presentation` | `.push`, `.modal`, `.fullScreen`, `.sheet` |
 | `Transition` | `.platform`, `.slide`, `.fade`, `.slideUp`, `.scale`, `.instant` |

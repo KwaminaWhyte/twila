@@ -41,6 +41,7 @@ kente test --ios --simulator examples/
 | `launch(Main())` | Starts the app at that app or screen, with empty storage |
 | `tap("Save")` | Taps the button, row, checkbox or tab showing that text |
 | `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
+| `submit("PIN")` | Presses return on the field with that placeholder: on the last field it runs its [`submit:`](/docs/platform-interactions#forms) |
 | `enter("5", into: "Guests")` | Sets the [stepper](/docs/views#steppers-and-sliders) whose label starts with that text to 5 |
 | `waitFor(text: "Saved")` | Waits until the text shows; 5 seconds unless you pass `timeout:`. An [`Image`](/docs/views#images) shows its `description:` |
 | `sees("Saved")` | `true` if the text shows right now |
