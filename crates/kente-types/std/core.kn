@@ -478,7 +478,9 @@ extern module views {
   fn Spacer() -> View
   fn Divider() -> View
   // `lines:` at most that many lines, the last cut short with "…".
-  fn Text(value: String, strike: Bool = false, lines: Int? = none, at: Point? = none) -> View
+  // `markdown: true`: **bold**, *italic*, ~~struck~~, `code` and
+  // [links](https://kente.dev) in the text.
+  fn Text(value: String, strike: Bool = false, lines: Int? = none, markdown: Bool = false, at: Point? = none) -> View
   fn Image(source: String) -> View
   fn Icon(name: String, size: Float = 24) -> View
   fn Spinner(label: String? = none) -> View
@@ -682,5 +684,8 @@ extern module global {
   // resize or recolour (`animate(.spring) { expanded = !expanded }`).
   // `duration` in seconds; 0 keeps the animation's own.
   fn animate(style: Animation = .smooth, duration: Float = 0, change: fn())
+  // A color that runs from `from` to `to`, toward `toward`:
+  // `background: gradient(.primary, to: .gold)`.
+  fn gradient(from: Color, to: Color, toward: Place = .bottom) -> Color
   fn launch<S>(screen_: S) -> TestApp
 }

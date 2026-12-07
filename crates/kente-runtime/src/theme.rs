@@ -76,6 +76,22 @@ impl Theme {
         }
         let mut add = Vec::new();
         for (key, p) in props.iter_mut() {
+            // `gradient(.primary, .gold)`: its theme colors.
+            if let Prop::Color(g) = p
+                && g.starts_with("gradient ")
+            {
+                let words: Vec<String> = g
+                    .split(' ')
+                    .map(
+                        |w| match w.strip_prefix('.').and_then(|t| self.color(t, dark)) {
+                            Some(c) => c.to_string(),
+                            None => w.to_string(),
+                        },
+                    )
+                    .collect();
+                *g = words.join(" ");
+                continue;
+            }
             let Prop::Token(name) = p else { continue };
             if key == "style" {
                 // A text style; `style: .primary` on a button stays a style.

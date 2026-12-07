@@ -54,6 +54,8 @@ open class KenteViewController: UIViewController {
         KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
         dark = traitCollection.userInterfaceStyle == .dark
         _ = KenteNative.setDark(dark)
+        Palette.textScale = textScale()
+        _ = KenteNative.setTextScale(Palette.textScale)
         Palette.apply(dark: dark, theme: "")
         view.backgroundColor = Palette.bg
         view.addSubview(root)
@@ -67,6 +69,27 @@ open class KenteViewController: UIViewController {
             self, selector: #selector(keyboardChanged(_:)),
             name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.styleChanged() }
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in self.textSizeChanged() }
+    }
+
+    /// The phone's text size setting as a scale of the designed sizes, up
+    /// to 2.5 for the largest accessibility sizes.
+    private func textScale() -> CGFloat {
+        let m = UIFontMetrics(forTextStyle: .body)
+        let s = m.scaledValue(for: 17, compatibleWith: traitCollection) / 17
+        return min(max(s, 0.8), 2.5)
+    }
+
+    /// Bigger or smaller text: everything again at the new size.
+    private func textSizeChanged() {
+        let s = textScale()
+        guard s != Palette.textScale else { return }
+        Palette.textScale = s
+        _ = KenteNative.setTextScale(s)
+        if started {
+            renderer.reset()
+            call(KenteNative.remount())
+        }
     }
 
     override open func viewDidLayoutSubviews() {

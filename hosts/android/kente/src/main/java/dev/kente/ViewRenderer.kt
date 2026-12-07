@@ -927,14 +927,40 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val fill = color(n.props["background"])
         val r = (n.props["radius"] as? Double)?.toFloat()
         val line = color(n.props["border"])
+        val grad = gradient(n.props["background"])
         n.view.background = when {
-            r == null && line == null -> fill?.let { android.graphics.drawable.ColorDrawable(it) }
+            grad == null && r == null && line == null -> fill?.let { android.graphics.drawable.ColorDrawable(it) }
             else -> GradientDrawable().apply {
                 cornerRadius = (r ?: 0f) * density
-                setColor(fill ?: Color.TRANSPARENT)
+                if (grad != null) {
+                    orientation = grad.first
+                    colors = grad.second
+                } else setColor(fill ?: Color.TRANSPARENT)
                 if (line != null) setStroke(dp(1f), line)
             }
         }
+    }
+
+    /** `gradient(...)`'s direction and colors: "gradient toward from to". */
+    private fun gradient(v: Any?): Pair<GradientDrawable.Orientation, IntArray>? {
+        val hex = (v as? Col)?.hex ?: return null
+        if (!hex.startsWith("gradient ")) return null
+        val w = hex.split(' ')
+        if (w.size < 4) return null
+        val cols = w.drop(2).mapNotNull { s ->
+            if (s.startsWith(".")) color(Tok(s.drop(1))) else color(Col(s))
+        }
+        val o = when (w[1]) {
+            "top" -> GradientDrawable.Orientation.BOTTOM_TOP
+            "leading" -> GradientDrawable.Orientation.RIGHT_LEFT
+            "trailing" -> GradientDrawable.Orientation.LEFT_RIGHT
+            "topLeading" -> GradientDrawable.Orientation.BR_TL
+            "topTrailing" -> GradientDrawable.Orientation.BL_TR
+            "bottomLeading" -> GradientDrawable.Orientation.TR_BL
+            "bottomTrailing" -> GradientDrawable.Orientation.TL_BR
+            else -> GradientDrawable.Orientation.TOP_BOTTOM
+        }
+        return o to cols.toIntArray()
     }
 
     private fun set(n: Node, name: String, value: Any?) {
@@ -979,6 +1005,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         t.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                     else t.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
                 }
+                if ((name == "value" || name == "markdown") && n.props["markdown"] == true) rich(n)
+                else if (name == "markdown") t.text = n.props["value"] as? String ?: ""
             }
             "Icon" -> {
                 val d = (v as ImageView).drawable as IconDrawable
@@ -1136,6 +1164,63 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     /** A text's look from all its props: its style, then a theme's size,
      *  weight and italic, then its own color, whatever order they came in. */
+    /**
+     * `Text(markdown: true)`: **bold**, *italic*, ~~struck~~, `code` and
+     * [links](url). A tap opens the first link.
+     */
+    private fun rich(n: Node) {
+        val t = n.view as TextView
+        val out = android.text.SpannableStringBuilder()
+        var bold = false; var italic = false; var strike = false; var code = false
+        var first: String? = null
+        fun add(text: String, link: String? = null) {
+            if (text.isEmpty()) return
+            val at = out.length
+            out.append(text)
+            val end = out.length
+            fun span(o: Any) = out.setSpan(o, at, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (bold && italic) span(android.text.style.StyleSpan(android.graphics.Typeface.BOLD_ITALIC))
+            else if (bold) span(android.text.style.StyleSpan(android.graphics.Typeface.BOLD))
+            else if (italic) span(android.text.style.StyleSpan(android.graphics.Typeface.ITALIC))
+            if (strike) span(android.text.style.StrikethroughSpan())
+            if (code) span(android.text.style.TypefaceSpan("monospace"))
+            if (link != null) {
+                span(android.text.style.ForegroundColorSpan(PRIMARY))
+                span(android.text.style.UnderlineSpan())
+            }
+        }
+        var rest = n.props["value"] as? String ?: ""
+        val word = StringBuilder()
+        fun flush() { add(word.toString()); word.clear() }
+        while (rest.isNotEmpty()) {
+            val c = rest[0]
+            val close = rest.indexOf("](")
+            val end = if (close > 0) rest.indexOf(')', close) else -1
+            when {
+                c == '[' && close > 0 && end > 0 -> {
+                    flush()
+                    val url = rest.substring(close + 2, end)
+                    if (first == null) first = url
+                    add(rest.substring(1, close), url)
+                    rest = rest.substring(end + 1)
+                }
+                rest.startsWith("**") -> { flush(); bold = !bold; rest = rest.substring(2) }
+                rest.startsWith("~~") -> { flush(); strike = !strike; rest = rest.substring(2) }
+                c == '*' -> { flush(); italic = !italic; rest = rest.substring(1) }
+                c == '`' -> { flush(); code = !code; rest = rest.substring(1) }
+                else -> { word.append(c); rest = rest.substring(1) }
+            }
+        }
+        flush()
+        t.text = out
+        val url = first
+        if (url != null) t.setOnClickListener {
+            try {
+                t.context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+            } catch (_: android.content.ActivityNotFoundException) {}
+        }
+    }
+
     private fun textStyle(n: Node) {
         val t = n.view as TextView
         val style = (n.props["style"] as? Tok)?.name
@@ -1170,9 +1255,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "warning" -> WARN
             "muted", "secondary" -> MUTED
             "surface" -> SURFACE
+            // No blur of what's behind a view: a see-through surface.
+            "material" -> (SURFACE and 0x00FFFFFF) or (0xD9 shl 24)
             "background" -> BG
             "line", "border" -> LINE
             "text", "ink" -> INK
+            "onPrimary" -> ON_PRIMARY
             else -> NAMED[v.name]
         }
         else -> null

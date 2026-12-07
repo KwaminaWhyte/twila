@@ -626,11 +626,15 @@ impl Screen<'_> {
     fn shows(n: &Node, text: &str, exact: bool) -> bool {
         SHOWN.iter().any(|k| match n.props.get(*k) {
             Some(Prop::Str(s)) => {
-                if exact {
-                    s == text
+                // `Text(markdown: true)`: the words as they show.
+                let md;
+                let s = if n.props.get("markdown") == Some(&Prop::Bool(true)) {
+                    md = kente_layout::plain(s);
+                    &md
                 } else {
-                    s.contains(text)
-                }
+                    s
+                };
+                if exact { s == text } else { s.contains(text) }
             }
             _ => false,
         })

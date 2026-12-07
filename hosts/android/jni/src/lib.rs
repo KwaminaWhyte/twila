@@ -241,6 +241,19 @@ pub extern "system" fn Java_dev_kente_KenteNative_remount<'l>(
     frame(&mut env, |app| app.rt.remount())
 }
 
+/// The phone's text size setting changed: measure all text again, and the
+/// whole tree for the host to draw at the new size.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_remeasure<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    frame(&mut env, |app| {
+        app.layout.remeasure();
+        app.rt.remount();
+    })
+}
+
 /// `palette()`: the theme's colors for the current mode, "name #hex" per line.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_palette<'l>(

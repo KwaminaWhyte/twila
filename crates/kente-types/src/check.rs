@@ -1336,6 +1336,22 @@ impl<'p> Checker<'p> {
                     }
                 }
             }
+            // Sums of number literals where a Float is wanted are Floats:
+            // `aspectRatio: 16 / 9` is 1.77…, not 1.
+            Expr::Binary { op, lhs, rhs }
+                if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div)
+                    && is_number_literal(self.m(self.ctx.file), e)
+                    && exp.is_some_and(|t| {
+                        let t = self.t.shallow(t);
+                        self.is(&t, self.std.float)
+                            || matches!(&t, Ty::Optional(i) if self.is(i, self.std.float))
+                    }) =>
+            {
+                let f = self.float();
+                self.check(*lhs, &f);
+                self.check(*rhs, &f);
+                f
+            }
             Expr::Binary { op, lhs, rhs } => self.binary(e, *op, *lhs, *rhs),
             Expr::Range { lhs, rhs, .. } => {
                 let want = match exp.map(|t| self.t.shallow(t)) {

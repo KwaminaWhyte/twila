@@ -142,6 +142,8 @@ pub struct Layout {
     detached: Vec<(NodeId, NodeId)>,
     /// Room kept under a tab's content for the tab bar (`set_tab_bar`).
     tab_bar: f32,
+    /// The phone's text size setting: 1 as designed, more for larger text.
+    text_scale: f32,
 }
 
 impl Default for Layout {
@@ -171,12 +173,46 @@ impl Layout {
             measured: 0,
             detached: Vec::new(),
             tab_bar: TAB_BAR,
+            text_scale: 1.0,
         }
     }
 
     /// The screen's width and height, in points.
     pub fn size(&self) -> (f32, f32) {
         self.size
+    }
+
+    /// Text drawn this much bigger, from the phone's text size setting
+    /// (dynamic type): hosts draw their fonts at the same scale.
+    pub fn set_text_scale(&mut self, scale: f32) {
+        let scale = if scale.is_finite() && scale > 0.0 {
+            scale
+        } else {
+            1.0
+        };
+        if self.text_scale == scale {
+            return;
+        }
+        self.text_scale = scale;
+        self.remeasure();
+    }
+
+    /// Measure all text again: the host draws it at another size now (the
+    /// phone's text size setting changed).
+    pub fn remeasure(&mut self) {
+        self.cache.clear();
+        let leaves: Vec<taffy::NodeId> = self
+            .nodes
+            .values()
+            .flat_map(|n| std::iter::once(n.t).chain(n.label))
+            .collect();
+        for t in leaves {
+            let _ = self.taffy.mark_dirty(t);
+        }
+    }
+
+    pub fn text_scale(&self) -> f32 {
+        self.text_scale
     }
 
     pub fn resize(&mut self, width: f32, height: f32) {
@@ -517,6 +553,7 @@ impl Layout {
         let (w, h) = self.size;
         let cache = &mut self.cache;
         let measured = &mut self.measured;
+        let scale = self.text_scale;
         let _ = self.taffy.compute_layout_with_measure(
             self.viewport,
             Size {
@@ -528,7 +565,9 @@ impl Layout {
                     inputs,
                     style,
                     |_, _| 0.0,
-                    |known, avail| measure_leaf(ctx.as_deref(), known, avail, cache, measured, m),
+                    |known, avail| {
+                        measure_leaf(ctx.as_deref(), known, avail, scale, cache, measured, m)
+                    },
                 )
             },
         );
@@ -557,6 +596,7 @@ impl Layout {
         }
         let cache = &mut self.cache;
         let measured = &mut self.measured;
+        let scale = self.text_scale;
         let _ = self.taffy.compute_layout_with_measure(
             t,
             Size {
@@ -568,7 +608,9 @@ impl Layout {
                     inputs,
                     style,
                     |_, _| 0.0,
-                    |known, avail| measure_leaf(ctx.as_deref(), known, avail, cache, measured, m),
+                    |known, avail| {
+                        measure_leaf(ctx.as_deref(), known, avail, scale, cache, measured, m)
+                    },
                 )
             },
         );
@@ -631,6 +673,7 @@ fn measure_leaf(
     c: Option<&Content>,
     known: Size<Option<f32>>,
     avail: Size<AvailableSpace>,
+    scale: f32,
     cache: &mut Cache,
     measured: &mut usize,
     m: &mut dyn Measure,
@@ -642,26 +685,27 @@ fn measure_leaf(
         AvailableSpace::Definite(w) => Some(w),
         _ => None,
     });
+    let font = c.font * scale;
     let (tw, th) = if c.text.is_empty() {
         (0.0, 0.0)
     } else {
         let max = max.map(|m| (m - c.extra.0).max(0.0));
         let key = (
             c.text.clone(),
-            c.font.to_bits(),
+            font.to_bits(),
             c.bold,
             max.unwrap_or(-1.0).to_bits(),
         );
         let (w, h) = *cache.entry(key).or_insert_with(|| {
             *measured += 1;
-            m.styled_text(&c.text, c.font, c.bold, max)
+            m.styled_text(&c.text, font, c.bold, max)
         });
         // `lines:`: no taller than that many lines.
         match c.lines {
             Some(n) => {
                 let key = (
                     "Ag".to_string(),
-                    c.font.to_bits(),
+                    font.to_bits(),
                     c.bold,
                     (-1.0f32).to_bits(),
                 );
@@ -669,7 +713,7 @@ fn measure_leaf(
                     .entry(key)
                     .or_insert_with(|| {
                         *measured += 1;
-                        m.styled_text("Ag", c.font, c.bold, None)
+                        m.styled_text("Ag", font, c.bold, None)
                     })
                     .1;
                 (w, h.min(line * n as f32))
@@ -729,6 +773,34 @@ fn font_face(props: &BTreeMap<String, Prop>) -> (f32, bool) {
     (size, bold)
 }
 
+/// `Text(markdown: true)`'s words as they show: without `**`, `*`, `~~`
+/// and backticks, and a link `[words](url)` as its words.
+pub fn plain(md: &str) -> String {
+    let mut out = String::with_capacity(md.len());
+    let mut rest = md;
+    while let Some(c) = rest.chars().next() {
+        if c == '['
+            && let Some(close) = rest.find("](")
+            && let Some(end) = rest[close..].find(')')
+        {
+            out.push_str(&plain(&rest[1..close]));
+            rest = &rest[close + end + 1..];
+            continue;
+        }
+        if rest.starts_with("**") || rest.starts_with("~~") {
+            rest = &rest[2..];
+            continue;
+        }
+        if c == '*' || c == '`' {
+            rest = &rest[1..];
+            continue;
+        }
+        out.push(c);
+        rest = &rest[c.len_utf8()..];
+    }
+    out
+}
+
 fn font(props: &BTreeMap<String, Prop>) -> f32 {
     match token(props, "style") {
         Some("display") => 40.0,
@@ -757,8 +829,13 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
     match kind {
         "Text" => {
             let (size, bold) = font_face(props);
+            let value = text(props, "value");
             Some(Content {
-                text: text(props, "value").to_string(),
+                text: if props.get("markdown") == Some(&Prop::Bool(true)) {
+                    plain(value)
+                } else {
+                    value.to_string()
+                },
                 font: size,
                 bold,
                 extra: (0.0, 0.0),

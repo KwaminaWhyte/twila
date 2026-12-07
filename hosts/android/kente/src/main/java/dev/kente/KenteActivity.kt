@@ -221,6 +221,7 @@ abstract class KenteActivity : Activity() {
     }
 
     private var dark = false
+    private var fontScale = android.content.res.Resources.getSystem().configuration.fontScale
     private var palette = ""
     private lateinit var shell: FrameLayout
 
@@ -262,6 +263,15 @@ abstract class KenteActivity : Activity() {
      *  manifest says so); size changes come through layout, dark mode here. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        // Bigger or smaller text: measured and drawn again at the new size.
+        if (newConfig.fontScale != fontScale) {
+            fontScale = newConfig.fontScale
+            if (started) {
+                val ops = KenteNative.remeasure()
+                renderer.reset()
+                call(ops)
+            }
+        }
         val d = isDark(newConfig)
         if (d == dark) return
         dark = d

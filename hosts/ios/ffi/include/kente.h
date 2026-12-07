@@ -64,6 +64,8 @@ KenteBytes kente_back(void);
 KenteBytes kente_open(const char *url);
 KenteBytes kente_tick(double seconds);
 KenteBytes kente_resize(float width, float height);
+/// The phone's text size setting: 1 as designed. Before or after start.
+KenteBytes kente_set_text_scale(float scale);
 KenteBytes kente_tab_bar(float room);
 double kente_wake_in(void);
 bool kente_busy(void);

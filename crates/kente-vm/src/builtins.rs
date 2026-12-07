@@ -500,6 +500,20 @@ impl Vm {
                     None => fail("this isn't valid JSON"),
                 }
             }
+            // "gradient <toward> <from> <to>": a theme token keeps its
+            // name (with a dot) until the runtime's theme resolves it.
+            ("global", "gradient") => {
+                let c = |i| match arg(a, i) {
+                    Value::Color(c) => c.to_string(),
+                    Value::Token(t) => format!(".{t}"),
+                    _ => "#000000".into(),
+                };
+                let toward = match arg(a, 2) {
+                    Value::Token(t) => t.to_string(),
+                    _ => "bottom".into(),
+                };
+                Value::Color(format!("gradient {toward} {} {}", c(0), c(1)).into())
+            }
             ("global", "random") => match arg(a, 0) {
                 Value::Range(r, inclusive) => match (&r.0, &r.1) {
                     (Value::Int(lo), Value::Int(hi)) => {

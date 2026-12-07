@@ -141,3 +141,10 @@ test "optional calls, none checks, maps and hashes" {
     fail("sha256")
   }
 }
+
+test "number sums where a Float is wanted are Floats" {
+  let ratio: Float = 16 / 9
+  if ratio < 1.7 {
+    fail("16 / 9 gave {ratio}")
+  }
+}

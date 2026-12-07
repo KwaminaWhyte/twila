@@ -607,3 +607,31 @@ fn wrap_aspect_limits_and_lines() {
     assert_eq!((f(4).width, f(4).height), (120.0, 40.0));
     assert_eq!(f(5).height, 2.0 * f(6).height, "two lines high");
 }
+
+#[test]
+fn markdown_measures_as_shown() {
+    assert_eq!(plain("Pay **GHS 20** to *Ama*"), "Pay GHS 20 to Ama");
+    assert_eq!(
+        plain("~~old~~ `new` [terms](https://x.y/a)"),
+        "old new terms"
+    );
+    assert_eq!(plain("2 * 3 [no link"), "2  3 [no link");
+}
+
+#[test]
+fn larger_text_lays_out_taller() {
+    let mut l = Layout::new(390.0, 844.0);
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "Text"),
+        set(2, "value", Prop::Str("Balance".into())),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let before = l.frame(2).unwrap().height;
+    l.set_text_scale(1.5);
+    l.compute(&mut Approx);
+    let after = l.frame(2).unwrap().height;
+    assert!(after > before * 1.3, "{before} -> {after}");
+}

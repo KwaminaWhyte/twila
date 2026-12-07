@@ -31,6 +31,7 @@ enum KenteNative {
     static func setUtcOffset(_ seconds: Int) { kente_set_utc_offset(Int64(seconds)) }
     static func setRewrites(_ lines: String) { kente_set_rewrites(lines) }
     static func setDark(_ dark: Bool) -> Ops? { ops(kente_set_dark(dark)) }
+    static func setTextScale(_ scale: CGFloat) -> Ops? { ops(kente_set_text_scale(Float(scale))) }
     static func palette() -> String { string(kente_palette()) ?? "" }
     static func remount() -> Ops? { ops(kente_remount()) }
     static func start(_ source: String, mocks: String, width: Float, height: Float) -> Ops? {

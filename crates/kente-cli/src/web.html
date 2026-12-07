@@ -9,7 +9,7 @@
     --bg: #f2f1ee; --phone: #ffffff; --ink: #1d1d1b; --muted: #6b6a66;
     --line: #e4e2dc; --primary: #0b6e4f; --danger: #b3261e; --ok: #1e7a46;
     --warn: #8a5a00; --radius: 12px;
-    --surface: #f7f6f3; --background: #ffffff; --text: var(--ink); --border: var(--line);
+    --surface: #f7f6f3; --background: #ffffff; --onPrimary: #ffffff; --text: var(--ink); --border: var(--line);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
@@ -27,6 +27,7 @@
   .col { display: flex; flex-direction: column; }
   .row { display: flex; flex-direction: row; align-items: center; }
   .stack { display: grid; } .stack > * { grid-area: 1 / 1; }
+  .k-Text a { color: var(--primary); } .k-Text code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; }
   .screen-head { padding: 52px 20px 12px; border-bottom: 1px solid var(--line); }
   .screen-head h1 { margin: 0; font-size: 28px; }
   .screen-head p { margin: 4px 0 0; color: var(--muted); }
@@ -388,7 +389,43 @@ function make(id, kind) {
 
 const px = v => typeof v === "number" ? v + "px" : "";
 const tok = v => v && v.token;
-const color = v => v && v.color ? v.color : (tok(v) ? `var(--${tok(v)}, ${tok(v)})` : "");
+const color = v => v && v.color ? (v.color.startsWith("gradient ") ? gradient(v.color) : v.color)
+  : (tok(v) ? `var(--${tok(v)}, ${tok(v)})` : "");
+// `Text(markdown: true)`: **bold**, *italic*, ~~struck~~, `code`, [links](url).
+function rich(md) {
+  const out = [], on = { b: false, i: false, s: false, c: false };
+  let word = "";
+  const add = (text, href) => {
+    if (!text) return;
+    let el = document.createTextNode(text);
+    const wrap = tag => { const w = document.createElement(tag); w.append(el); el = w; };
+    if (on.c) wrap("code"); if (on.s) wrap("s"); if (on.i) wrap("em"); if (on.b) wrap("strong");
+    if (href) { wrap("a"); el.href = href; el.target = "_blank"; el.rel = "noopener"; }
+    out.push(el);
+  };
+  const flush = () => { add(word); word = ""; };
+  let rest = md;
+  while (rest) {
+    const m = rest[0] === "[" && /^\[([^\]]*)\]\(([^)]*)\)/.exec(rest);
+    if (m) { flush(); add(m[1], /^(https?:|mailto:|tel:)/.test(m[2]) ? m[2] : null); rest = rest.slice(m[0].length); continue; }
+    if (rest.startsWith("**")) { flush(); on.b = !on.b; rest = rest.slice(2); continue; }
+    if (rest.startsWith("~~")) { flush(); on.s = !on.s; rest = rest.slice(2); continue; }
+    if (rest[0] === "*") { flush(); on.i = !on.i; rest = rest.slice(1); continue; }
+    if (rest[0] === "`") { flush(); on.c = !on.c; rest = rest.slice(1); continue; }
+    word += rest[0]; rest = rest.slice(1);
+  }
+  flush();
+  return out;
+}
+
+// `gradient(...)`: "gradient toward from to" as a CSS gradient.
+function gradient(g) {
+  const [, toward, ...cols] = g.split(" ");
+  const side = { top: "top", bottom: "bottom", leading: "left", trailing: "right", topLeading: "top left",
+    topTrailing: "top right", bottomLeading: "bottom left", bottomTrailing: "bottom right" }[toward] || "bottom";
+  const c = x => x.startsWith(".") ? `var(--${x.slice(1)}, ${x.slice(1)})` : x;
+  return `linear-gradient(to ${side}, ${cols.map(c).join(", ")})`;
+}
 const ALIGN = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
 const JUSTIFY = { start: "flex-start", center: "center", end: "flex-end", spaceBetween: "space-between" };
 
@@ -553,7 +590,10 @@ function set(n, name, v) {
     case "shadow": s.boxShadow = v ? `0 ${v}px ${v * 3}px rgba(0,0,0,.15)` : ""; return;
     case "align": s.alignItems = ALIGN[tok(v)] || ""; return;
     case "justify": s.justifyContent = JUSTIFY[tok(v)] || ""; return;
-    case "background": s.background = color(v); return;
+    case "background":
+      s.background = tok(v) === "material" ? "color-mix(in srgb, var(--surface) 72%, transparent)" : color(v);
+      s.backdropFilter = s.webkitBackdropFilter = tok(v) === "material" ? "blur(20px) saturate(1.6)" : "";
+      return;
     case "color": s.color = color(v); return;
     case "border": s.border = "1px solid " + color(v); return;
     case "style":
@@ -564,7 +604,10 @@ function set(n, name, v) {
   }
   switch (n.kind) {
     case "Text":
-      if (name === "value") el.textContent = v;
+      if (name === "value" || name === "markdown") {
+        if (n.props.markdown === true) el.replaceChildren(...rich(n.props.value || ""));
+        else el.textContent = n.props.value ?? "";
+      }
       if (name === "strike") el.classList.toggle("strike", !!v);
       return;
     case "Button":

@@ -30,6 +30,8 @@ final class UIKitRenderer {
         var children: [Int] = []
         var parent = 0
         var props: [String: Any] = [:]
+        /// A `Text(markdown: true)`'s first link: a tap opens it.
+        var link: URL?
         /// Set while we change the view, so its handler doesn't echo back.
         var updating = false
         var title: UILabel?
@@ -299,7 +301,7 @@ final class UIKitRenderer {
 
     private func label(_ size: CGFloat = 16, color: UIColor = Palette.ink) -> UILabel {
         let l = InsetLabel()
-        l.font = .systemFont(ofSize: size)
+        l.font = kfont(size)
         l.textColor = color
         l.numberOfLines = 0
         return l
@@ -325,7 +327,7 @@ final class UIKitRenderer {
             node = Node(id, kind, v, nil)
         case "Button":
             let b = UIButton(type: .custom)
-            b.titleLabel?.font = .systemFont(ofSize: 16)
+            b.titleLabel?.font = kfont(16)
             b.titleLabel?.lineBreakMode = .byTruncatingTail
             b.setTitleColor(Palette.ink, for: .normal)
             rounded(b, fill: Palette.surface, line: Palette.line)
@@ -333,7 +335,7 @@ final class UIKitRenderer {
             node = Node(id, kind, b, nil)
         case "TextField":
             let f = PaddedField()
-            f.font = .systemFont(ofSize: 16)
+            f.font = kfont(16)
             f.textColor = Palette.ink
             rounded(f, fill: Palette.field, line: Palette.line)
             let n = Node(id, kind, f, nil)
@@ -344,7 +346,7 @@ final class UIKitRenderer {
             node = n
         case "TextArea":
             let t = KenteTextArea()
-            t.font = .systemFont(ofSize: 16)
+            t.font = kfont(16)
             t.textColor = Palette.ink
             t.textContainerInset = UIEdgeInsets(top: 10, left: 8, bottom: 10, right: 8)
             rounded(t, fill: Palette.field, line: Palette.line)
@@ -458,7 +460,7 @@ final class UIKitRenderer {
             scroll.addSubview(content)
             frame.addSubview(scroll)
             let title = label(22)
-            title.font = .systemFont(ofSize: 22, weight: .bold)
+            title.font = kfont(22, weight: .bold)
             title.numberOfLines = 1
             let sub = label(16, color: Palette.muted)
             sub.numberOfLines = 1
@@ -537,6 +539,34 @@ final class UIKitRenderer {
     private func box(_ n: Node) {
         let r = n.props["radius"] as? Double
         n.view.backgroundColor = color(n.props["background"])
+        // `gradient(...)`: a view under the children, as big as the view.
+        let old = n.view.subviews.first { $0.accessibilityIdentifier == "kente.gradient" } as? GradientView
+        if let (toward, cols) = gradient(n.props["background"]) {
+            let g = old ?? GradientView(frame: n.view.bounds)
+            let layer = g.layer as! CAGradientLayer
+            layer.colors = cols.map(\.cgColor)
+            let x: CGFloat = toward.hasSuffix("eading") ? 0 : toward.hasSuffix("railing") ? 1 : 0.5
+            let y: CGFloat = toward.hasPrefix("top") ? 0 : toward.hasPrefix("bottom") ? 1 : 0.5
+            layer.startPoint = CGPoint(x: 1 - x, y: 1 - y)
+            layer.endPoint = CGPoint(x: x, y: y)
+            if old == nil { n.view.insertSubview(g, at: 0) }
+        } else {
+            old?.removeFromSuperview()
+        }
+        // `.material`: what's behind shows through, blurred.
+        let frost = n.view.subviews.first { $0.accessibilityIdentifier == "kente.material" }
+        if (n.props["background"] as? Tok)?.name == "material" {
+            if frost == nil {
+                let fx = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+                fx.accessibilityIdentifier = "kente.material"
+                fx.isUserInteractionEnabled = false
+                fx.frame = n.view.bounds
+                fx.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                n.view.insertSubview(fx, at: 0)
+            }
+        } else {
+            frost?.removeFromSuperview()
+        }
         n.view.layer.cornerRadius = CGFloat(r ?? 0)
         n.view.clipsToBounds = r != nil
         let line = color(n.props["border"])
@@ -606,6 +636,8 @@ final class UIKitRenderer {
             default: break
             }
             if name == "value", n.props["strike"] as? Bool == true { set(n, "strike", true) }
+            if ["value", "markdown", "style", "color", "fontSize", "fontWeight", "italic"].contains(name),
+               n.props["markdown"] as? Bool == true { rich(n) }
         case "Icon":
             let i = v as! UIImageView
             switch name {
@@ -805,13 +837,74 @@ final class UIKitRenderer {
         let size = (n.props["fontSize"] as? Double).map { CGFloat($0) } ?? builtSize
         let weight = n.props["fontWeight"] as? String
         let bold = weight != nil ? (weight == "bold" || weight == "semibold") : (size >= 18 && builtBold)
-        var font = UIFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
+        var font = kfont(size, weight: bold ? .bold : .regular)
         if n.props["italic"] as? Bool == true,
            let d = font.fontDescriptor.withSymbolicTraits([.traitItalic, bold ? .traitBold : []]) {
-            font = UIFont(descriptor: d, size: size)
+            font = UIFont(descriptor: d, size: font.pointSize)
         }
         t.font = font
         t.textColor = color(n.props["color"]) ?? color(n.props["style"]) ?? builtColor
+    }
+
+    /// `Text(markdown: true)`: **bold**, *italic*, ~~struck~~, `code` and
+    /// [links](url), in the label's own font and color. A tap opens the
+    /// first link.
+    private func rich(_ n: Node) {
+        let t = n.view as! UILabel
+        let base = t.font ?? kfont(16)
+        let out = NSMutableAttributedString()
+        var bold = false, italic = false, strike = false, code = false
+        var link: URL?
+        func add(_ text: String) {
+            var font = base
+            var traits: UIFontDescriptor.SymbolicTraits = []
+            if bold { traits.insert(.traitBold) }
+            if italic { traits.insert(.traitItalic) }
+            if !traits.isEmpty, let d = base.fontDescriptor.withSymbolicTraits(
+                base.fontDescriptor.symbolicTraits.union(traits)) {
+                font = UIFont(descriptor: d, size: base.pointSize)
+            }
+            if code { font = UIFont.monospacedSystemFont(ofSize: base.pointSize * 0.92, weight: .regular) }
+            var a: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: t.textColor ?? Palette.ink]
+            if strike { a[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+            if link != nil {
+                a[.foregroundColor] = Palette.primary
+                a[.underlineStyle] = NSUnderlineStyle.single.rawValue
+            }
+            out.append(NSAttributedString(string: text, attributes: a))
+        }
+        var rest = Substring(n.props["value"] as? String ?? "")
+        var first: URL?
+        var word = ""
+        func flush() { if !word.isEmpty { add(word); word = "" } }
+        while let c = rest.first {
+            if c == "[", let close = rest.range(of: "]("), let end = rest[close.upperBound...].firstIndex(of: ")") {
+                flush()
+                link = URL(string: String(rest[close.upperBound..<end]))
+                first = first ?? link
+                add(String(rest[rest.index(after: rest.startIndex)..<close.lowerBound]))
+                link = nil
+                rest = rest[rest.index(after: end)...]
+                continue
+            }
+            if rest.hasPrefix("**") { flush(); bold.toggle(); rest = rest.dropFirst(2); continue }
+            if rest.hasPrefix("~~") { flush(); strike.toggle(); rest = rest.dropFirst(2); continue }
+            if c == "*" { flush(); italic.toggle(); rest = rest.dropFirst(); continue }
+            if c == "`" { flush(); code.toggle(); rest = rest.dropFirst(); continue }
+            word.append(c)
+            rest = rest.dropFirst()
+        }
+        flush()
+        t.attributedText = out
+        n.link = first
+        t.isUserInteractionEnabled = first != nil || t.isUserInteractionEnabled
+        if first != nil, !(t.gestureRecognizers ?? []).contains(where: { $0.name == "kente.link" }) {
+            let g = TapRecognizer { [weak n] in
+                if let url = n?.link { UIApplication.shared.open(url) }
+            }
+            g.name = "kente.link"
+            t.addGestureRecognizer(g)
+        }
     }
 
     private func builtin(_ style: String?) -> (CGFloat, Bool, UIColor) {
@@ -826,8 +919,24 @@ final class UIKitRenderer {
         }
     }
 
+    /// Views a container draws under its children (a `.material` blur).
+    private func decor(_ v: UIView) -> Int {
+        v.subviews.prefix { $0.accessibilityIdentifier?.hasPrefix("kente.") == true }.count
+    }
+
+    /// `gradient(...)`'s direction and colors: "gradient toward from to".
+    func gradient(_ v: Any?) -> (String, [UIColor])? {
+        guard let c = v as? Col, c.hex.hasPrefix("gradient ") else { return nil }
+        let w = c.hex.split(separator: " ").map(String.init)
+        guard w.count >= 4 else { return nil }
+        let cols = w[2...].compactMap { s in
+            s.hasPrefix(".") ? color(Tok(name: String(s.dropFirst()))) : UIColor(hex: s)
+        }
+        return (w[1], cols)
+    }
+
     func color(_ v: Any?) -> UIColor? {
-        if let c = v as? Col { return UIColor(hex: c.hex) }
+        if let c = v as? Col { return c.hex.hasPrefix("gradient ") ? nil : UIColor(hex: c.hex) }
         if let t = v as? Tok {
             switch t.name {
             case "primary": return Palette.primary
@@ -839,6 +948,7 @@ final class UIKitRenderer {
             case "background": return Palette.bg
             case "line", "border": return Palette.line
             case "text", "ink": return Palette.ink
+            case "onPrimary": return Palette.onPrimary
             default: return Palette.named[t.name]
             }
         }
@@ -1115,7 +1225,7 @@ final class UIKitRenderer {
             c.appearing = true
             UIView.performWithoutAnimation { c.view.alpha = 0 }
         }
-        let offset = p.kind == "Banner" ? 1 : 0
+        let offset = (p.kind == "Banner" ? 1 : 0) + decor(slot)
         slot.insertSubview(c.view, at: min(index + offset, slot.subviews.count))
         p.children.insert(child, at: min(index, p.children.count))
         c.parent = parent
@@ -1298,7 +1408,7 @@ final class UIKitRenderer {
         }
         guard let p = nodes[parent], let c = nodes[child], let slot = p.slot else { return }
         c.view.removeFromSuperview()
-        let offset = p.kind == "Banner" ? 1 : 0
+        let offset = (p.kind == "Banner" ? 1 : 0) + decor(slot)
         slot.insertSubview(c.view, at: min(index + offset, slot.subviews.count))
         p.children.removeAll { $0 == child }
         p.children.insert(child, at: min(index, p.children.count))
@@ -1750,11 +1860,11 @@ final class ScreenView: UIView {
             }
         }
         if large {
-            title.font = .systemFont(ofSize: 34, weight: .bold)
+            title.font = kfont(34, weight: .bold)
             title.frame = CGRect(x: 16, y: 52, width: bounds.width - 32, height: 42)
             sub.frame = CGRect(x: 16, y: 96, width: bounds.width - 32, height: 22)
         } else {
-            title.font = .systemFont(ofSize: 22, weight: .bold)
+            title.font = kfont(22, weight: .bold)
             title.frame = CGRect(x: lead, y: 10, width: max(0, trail - lead), height: 30)
             sub.frame = CGRect(x: lead, y: 42, width: max(0, trail - lead), height: 22)
         }
@@ -1819,7 +1929,7 @@ final class LabelButton: UIControl {
 
     init(centered: Bool) {
         super.init(frame: .zero)
-        label.font = .systemFont(ofSize: 16)
+        label.font = kfont(16)
         label.textColor = Palette.ink
         label.textAlignment = centered ? .center : .left
         addSubview(label)
@@ -1863,7 +1973,7 @@ final class KenteTextArea: UITextView, UITextViewDelegate {
         super.init(frame: .zero, textContainer: nil)
         delegate = self
         hint.textColor = Palette.muted
-        hint.font = .systemFont(ofSize: 16)
+        hint.font = kfont(16)
         addSubview(hint)
     }
 
@@ -1900,7 +2010,7 @@ final class KenteCheck: UIControl {
     init(toggle isToggle: Bool) {
         toggle = isToggle ? UISwitch() : nil
         super.init(frame: .zero)
-        label.font = .systemFont(ofSize: 16)
+        label.font = kfont(16)
         label.textColor = Palette.ink
         addSubview(label)
         if let t = toggle {
@@ -2093,6 +2203,8 @@ enum Palette {
     static var warnBg = UIColor.white
     /// Theme colors by name (`.mine`), for backgrounds and text.
     static var named: [String: UIColor] = [:]
+    /// The phone's text size setting: 1 as designed (dynamic type).
+    static var textScale: CGFloat = 1
 
     static func apply(dark: Bool, theme: String) {
         func c(_ light: String, _ d: String) -> UIColor { UIColor(hex: dark ? d : light)! }
@@ -2157,4 +2269,22 @@ final class TabBarHandler: NSObject, UITabBarControllerDelegate {
         }
         return nil
     }
+}
+
+/// A system font at `size` points, scaled by the phone's text size setting
+/// (dynamic type), as layout measured it.
+func kfont(_ size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
+    .systemFont(ofSize: size * Palette.textScale, weight: weight)
+}
+
+/// A `gradient(...)` background: under a view's children, as big as it.
+final class GradientView: UIView {
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        accessibilityIdentifier = "kente.gradient"
+        isUserInteractionEnabled = false
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    }
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
 }

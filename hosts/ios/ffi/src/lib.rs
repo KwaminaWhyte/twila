@@ -236,6 +236,9 @@ fn prepare(app: &mut App) {
     if let Some(room) = TAB_ROOM.get() {
         app.layout.set_tab_bar(room);
     }
+    app.layout.set_text_scale(f32::from_bits(
+        TEXT_SCALE.load(std::sync::atomic::Ordering::Relaxed),
+    ));
     if FETCH.get().is_some() {
         app.rt.set_net(Box::new(kente_std::http::Worker::new(
             Arc::new(fetch),
@@ -548,6 +551,16 @@ pub extern "C" fn kente_tick(seconds: f64) -> KenteBytes {
         return NONE;
     }
     frame(|app| app.rt.advance(seconds))
+}
+
+/// The phone's text size setting (1 as designed), for this app and apps
+/// started later. Hosts draw fonts at the same scale.
+static TEXT_SCALE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F80_0000);
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_text_scale(scale: f32) -> KenteBytes {
+    TEXT_SCALE.store(scale.to_bits(), std::sync::atomic::Ordering::Relaxed);
+    frame(|app| app.layout.set_text_scale(scale))
 }
 
 #[unsafe(no_mangle)]

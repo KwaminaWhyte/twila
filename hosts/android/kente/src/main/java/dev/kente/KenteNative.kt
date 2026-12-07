@@ -30,6 +30,7 @@ object KenteNative {
     external fun palette(): String
     /** The whole tree again, for a host that dropped its views. */
     external fun remount(): ByteBuffer?
+    external fun remeasure(): ByteBuffer?
     /** "from to" per line: requests to `from` go to `to` (dev builds). */
     external fun setRewrites(lines: String)
     /** Launch the program built into a release library. */

@@ -12,14 +12,17 @@ import kotlin.math.ceil
  * Rust calls [measure] only for text it hasn't measured before.
  */
 object TextMeasurer {
-    private val density = Resources.getSystem().displayMetrics.density
-    private val scaled = Resources.getSystem().displayMetrics.scaledDensity
     private val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
 
     /** Size in dp, packed: width's float bits high, height's low. */
     @JvmStatic
     fun measure(text: String, font: Float, bold: Boolean, maxWidth: Float): Long {
-        paint.textSize = font * scaled
+        // As `setTextSize(SP)` draws it: the phone's text size setting,
+        // non-linear for large text on Android 14 and later.
+        val metrics = Resources.getSystem().displayMetrics
+        val density = metrics.density
+        paint.textSize = android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP, font, metrics)
         paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         val limit = if (maxWidth > 0f) (maxWidth * density).toInt() else Int.MAX_VALUE / 2
         val natural = ceil(Layout.getDesiredWidth(text, paint)).toInt()
