@@ -53,6 +53,7 @@ kente test --ios --simulator examples/
 | `goBack()` | Goes back like the back button; a `confirmLeave` screen asks first |
 | `dismiss()` | Closes the modal or sheet showing, like its close mark |
 | `open("ridge://card/9967")` | Opens the app with a link, running its `on open(link)` |
+| `resize(width: 1024, height: 768)` | Makes the window that size, like a tablet or a turned phone; see [A wider window](#a-wider-window) |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
@@ -75,6 +76,22 @@ Switch tabs by tapping their labels; a bound `Tabs(selection:)` sees the taps:
 <<< @/snippets/bank-badge-test.kn
 
 A screen opened with `await go` hands back `none` when a test leaves it with `goBack()` or `dismiss()`. Tap the choice to hand a value back.
+
+## A wider window
+
+A headless test starts in a phone-sized window, 390 by 844 points. `resize` makes it any size, so you can test the layout a tablet or a turned phone gets from [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones):
+
+<<< @/snippets/bank-resize-test.kn
+
+Views that read the window show again at once, so the next `waitFor` sees the new layout.
+
+On a phone (`kente test --ios` or `--android`) the window is the phone's screen, so a test that calls `resize` is skipped, not failed. The runner marks it with `○` and adds the skips to its last line:
+
+```text
+✓ 21 passed, 1 skipped
+```
+
+Check the wide layout on a real tablet, or a phone on its side, before you ship.
 
 ## Mock requests and native calls
 

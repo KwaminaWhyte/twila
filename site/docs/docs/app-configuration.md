@@ -1,6 +1,6 @@
 ---
 title: "App configuration"
-description: "Name, ID, version, icon and links in kente.toml."
+description: "Name, ID, version, icon, links, orientation and tablets in kente.toml."
 lastUpdated: 1796601600000
 prev: {"text":"Crash reports","link":"/docs/crashes"}
 next: {"text":"Building for Android","link":"/docs/android"}
@@ -8,7 +8,7 @@ next: {"text":"Building for Android","link":"/docs/android"}
 
 # App configuration
 
-A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and the links it opens.
+A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon, the links it opens, and how it turns.
 
 <<< @/snippets/kente.toml
 
@@ -24,6 +24,8 @@ Both release builders read it. Without a file, they use the defaults below.
 | `icon` | A PNG for the app icon, relative to `kente.toml` | None; required for App Store export |
 | `scheme` | A link scheme that opens the app, such as `ridge` for `ridge://...` | None |
 | `domains` | Web domains whose links open the app | None |
+| `orientation` | `"portrait"` or `"landscape"` keeps a phone that way; `"any"` turns with it | `"any"` |
+| `tablets` | `true` builds the iOS app for iPad too | `false` |
 
 `--id` on a build command overrides `id`. Build numbers are made for you from the time, to the minute, separately from `version`.
 
@@ -36,6 +38,14 @@ The file accepts sections, quoted text, `true` and `false`, lists of quoted text
 A scheme starts with a letter, followed by letters, digits, `+`, `-` or `.`, and is stored in lowercase. `http` and `https` are refused: for web links, list host names in `domains`, without `https://` or a path: `domains = ["ridge.example"]`.
 
 The iOS build adds a URL type for the scheme and an `applinks:` entry per domain. The Android build adds an intent filter for the scheme and a verified (`autoVerify`) one for the domains. For domains, your website must also serve `apple-app-site-association` and `assetlinks.json`; Kente doesn't make those. [Links](/docs/links) covers handling them in `on open(link)`.
+
+## Turning and tablets
+
+<<< @/snippets/orientation.toml
+
+By default the app turns with the phone, and views that read [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones) show again for the new size. `orientation = "portrait"` keeps a phone upright; `"landscape"` keeps it on its side, either way round. Tablets always turn, whatever you set: iPad does, and so does Android 16 and later.
+
+`tablets = true` builds the iOS app for iPhone and iPad. The App Store then asks for iPad screenshots too. Without it, it is an iPhone app, which an iPad shows at iPhone size. Android apps run on tablets either way.
 
 ## Icon
 

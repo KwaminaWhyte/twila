@@ -26,7 +26,7 @@
   {
     "title": "Building UI",
     "items": [
-      { "slug": "views", "title": "Views and layout", "description": "Build a screen from rows, columns and native controls, and size and place each view.", "coming": false },
+      { "slug": "views", "title": "Views and layout", "description": "Build a screen from rows, columns and native controls, size and place each view, and fit tablets and turned phones.", "coming": false },
       { "slug": "state", "title": "State and stored state", "description": "Values the UI shows, kept in memory or on the device.", "coming": false },
       { "slug": "reactivity", "title": "Reactivity", "description": "How a change reaches the views that read it.", "coming": false },
       { "slug": "bindings", "title": "Bindings", "description": "Let a control or component edit a value it doesn't own.", "coming": false },
@@ -59,7 +59,7 @@
   {
     "title": "Ship",
     "items": [
-      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon and links in kente.toml.", "coming": false },
+      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon, links, orientation and tablets in kente.toml.", "coming": false },
       { "slug": "android", "title": "Building for Android", "description": "Set up the tools, run on a phone and build an APK or AAB.", "coming": false },
       { "slug": "ios", "title": "Building for iOS", "description": "Set up Xcode, run on an iPhone and export for the App Store.", "coming": false }
     ]

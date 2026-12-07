@@ -341,6 +341,20 @@ Found while checking, outside the site: `text d = 28 Fraunces FrauncesBold` chec
 
 Not checked: a browser or device pass of the rendered pages, and how the app's own fonts draw on iOS, Android or the web preview.
 
+## Responsive layouts (7 December)
+
+Documented commit `55ca02c`. Views and layout gained "Fit the screen: tablets and turned phones": `device.window()` with its four fields, views showing again when the window changes, Ridge Bank's one-argument `Grid(columns:)`, and a new whole program `standalone/window.kn` (a contact list beside a chat when `wide`, the list alone on a phone, with a test that resizes). App configuration gained `orientation` and `tablets` rows and a "Turning and tablets" section with `snippets/orientation.toml`. Tests gained a `resize` row and "A wider window" (the 390 by 844 headless default, skipped on a phone, the `N passed, M skipped` line) with the Bank excerpt `bank-resize-test.kn`. Dev mode gained "Turn the phone" (the web preview's Turn button; dev hosts always turn; the iOS dev host runs on iPad). Device APIs gained "The window"; the standard library gained `window()`, `Window` and the `resize` `TestApp` row. Sidebar and `llms.txt` descriptions of Views and layout and App configuration name the new topics.
+
+Validation for this revision:
+
+- HEAD was `55ca02c`; the release CLI built from it was used below.
+- `standalone/window.kn`, alone in a temporary folder, passes `kente check`, `kente fmt --check` and `kente test` (2 passed). Every other standalone program still checks and is formatted.
+- `bank-resize-test.kn` matches `examples/bank/screens/accounts.kn` lines 27-31. `kente check examples/` passes (20 files), `kente fmt --check examples/` passes and Bank's 26 headless tests pass.
+- `orientation.toml` uses the keys and values `crates/kente-cli/src/config.rs` accepts; `kente check` doesn't read kente.toml, so it was not run through a release build.
+- `npm run check` passes; the four new anchors resolve in the built pages; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, the Turn button, or a turned phone or iPad.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

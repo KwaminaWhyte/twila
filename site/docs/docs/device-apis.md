@@ -51,6 +51,10 @@ The person may have haptics turned off, so always show the result on screen too.
 
 These are local notifications, not push. The delay is at least one second. Android uses an inexact alarm, so the time is approximate. Ask at a moment when the person can see why notifications help.
 
+## The window
+
+`device.window()`, after `use device`, gives the app's width and height in points, and whether it's `wide` or `landscape`. Views that read it show again when the phone turns. See [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones).
+
 ## Every declaration
 
 <<< @/snippets/device-api.kn

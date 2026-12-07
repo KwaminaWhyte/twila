@@ -1,6 +1,6 @@
 ---
 title: "Views and layout"
-description: "Build a screen from rows, columns and native controls, and size and place each view."
+description: "Build a screen from rows, columns and native controls, size and place each view, and fit tablets and turned phones."
 lastUpdated: 1796601600000
 prev: {"text":"Modules","link":"/docs/modules"}
 next: {"text":"State and stored state","link":"/docs/state"}
@@ -64,6 +64,24 @@ A card with a count in its corner, tags that wrap, and a banner that keeps its s
 - In a `Column`, only the side part of `place:` counts: `place: .trailing` moves the button to the column's trailing edge. In a `Row`, only the top or bottom part counts.
 
 `place:` takes a `Place`: `.topLeading`, `.top`, `.topTrailing`, `.leading`, `.center`, `.trailing`, `.bottomLeading`, `.bottom` or `.bottomTrailing`.
+
+## Fit the screen: tablets and turned phones
+
+`use device`, then `device.window()` tells a view how much room the app has. Two panes on a tablet and one on a phone is a single `if`:
+
+<<< @/snippets/standalone/window.kn
+
+| `device.window()` field | Is |
+| --- | --- |
+| `width`, `height` | The window's size, in points |
+| `wide` | `true` from 600 points across: a tablet, or a phone on its side |
+| `landscape` | `true` when the window is wider than tall |
+
+A view that reads `device.window()` shows again when the window changes: the phone turns, or the app shares an iPad's screen. You don't listen for anything. This works on iOS, Android and the [web preview](/docs/dev-mode#turn-the-phone).
+
+Use `wide` for layout choices, not a model name. A small change can be one argument: Ridge Bank's Accounts screen writes `Grid(columns: if device.window().wide { 2 } else { 1 }, gap: 12, padding: 16)`, so its account cards sit two to a row with room for them.
+
+An app turns with the phone unless [`orientation`](/docs/app-configuration#turning-and-tablets) in kente.toml keeps it one way. To test the wide layout, [`resize`](/docs/tests#a-wider-window) the window in a test.
 
 ## Show views conditionally
 

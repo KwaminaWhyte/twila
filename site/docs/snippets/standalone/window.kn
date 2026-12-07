@@ -1,0 +1,44 @@
+use device
+
+app Contacts {
+  state names = ["Ama", "Kofi", "Esi"]
+  state picked = "Ama"
+
+  view {
+    Screen(title: "Contacts") {
+      if device.window().wide {
+        Row(gap: 16, padding: 16) {
+          Column(gap: 8, maxWidth: 240) {
+            for name in names {
+              Button(name) { picked = name }
+            }
+          }
+          Text("Talking to {picked}", style: .title)
+        }
+      } else {
+        Column(gap: 8, padding: 16) {
+          for name in names {
+            Button(name) { picked = name }
+          }
+          Text("{device.window().width} points across", style: .caption)
+        }
+      }
+    }
+  }
+}
+
+test "a phone shows the list" {
+  let contacts = launch(Contacts())
+  contacts.waitFor(text: "Kofi")
+  if contacts.sees("Talking to Ama") {
+    fail("a phone has room for one pane")
+  }
+}
+
+test "a tablet shows the list and the chat side by side" {
+  let contacts = launch(Contacts())
+  contacts.resize(width: 1024, height: 768)
+  contacts.waitFor(text: "Talking to Ama")
+  contacts.tap("Kofi")
+  contacts.waitFor(text: "Talking to Kofi")
+}

@@ -120,7 +120,7 @@ With `let ages = ["Ama": 31, "Kofi": 28]`, `ages.count` is 2 and `ages.keys` hol
 | `storage` | `clear() async` | `StorageError` (`message`) |
 | `time` | `sleep(seconds) async`, `seconds(n)`, `minutes(n)`, `hours(n)`, `days(n)` | Durations |
 | `money` | `GHS`, `NGN`, `KES`, `ZAR`, `XOF`, `USD`, `EUR`, `GBP`, each `(amount) -> Money` | |
-| `device` | `info()` | `DeviceInfo` (`model`, `os`) |
+| `device` | `info()`, `window()` | `DeviceInfo` (`model`, `os`); `Window` (`width`, `height`, `wide`, `landscape`); see [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones) |
 | `crypto` | `sha256(text)` | `Hash` (`hex`) |
 
 Guides: [HTTP and JSON](/docs/http-json), [Storage and files](/docs/storage-files), [Time and money](/docs/time-money).
@@ -179,6 +179,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `menu(label, action:)` | Opens the `menu:` of what shows the text and taps its button `action` |
 | `goBack()`, `dismiss()` | Leaves the screen as the person would |
 | `open(url)` | Opens the app with a link |
+| `resize(width: Float, height: Float)` | Makes the window that size; skipped on a phone |
 
 
 **Next:** every command in [The kente CLI](/docs/cli).

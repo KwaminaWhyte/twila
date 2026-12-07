@@ -59,6 +59,7 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `move-api.kn` | `crates/kente-types/std/core.kn` | `d1ef21e` | 432-441 |
 | `bank-txn-menu.kn` | `examples/bank/components.kn` | `d1ef21e` | 32-50 |
 | `bank-menu-test.kn` | `examples/bank/screens/activity.kn` | `d1ef21e` | 62-68 |
+| `bank-resize-test.kn` | `examples/bank/screens/accounts.kn` | `55ca02c` | 27-31 |
 
 ## Diagnostic samples
 

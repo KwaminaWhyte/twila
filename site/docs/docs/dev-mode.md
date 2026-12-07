@@ -35,6 +35,10 @@ Hot reload doesn't restart the app, so it doesn't test `stored state`. To check 
 
 The browser preview draws HTML stand-ins for native controls. It's quick for logic and layout; check the look and feel on Android and iOS, and check a release build before shipping.
 
+## Turn the phone
+
+The web preview shows your app in a phone frame. Its **Turn** button, in the bar above the frame, turns the phone on its side and back. The app sees the frame's size as [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones), so views that read it show again, and you can try a two-pane layout without a tablet. With `--android` or `--ios`, turn the phone itself. The dev hosts always turn; [`orientation`](/docs/app-configuration#turning-and-tablets) in kente.toml applies to release builds. The iOS dev host also runs on iPad.
+
 ## Use a local API
 
 `--api origin=url` sends requests for one origin somewhere else, such as a server on your machine. From the repository root, run Notes against the demo sync server:

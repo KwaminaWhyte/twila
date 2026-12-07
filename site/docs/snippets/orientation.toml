@@ -1,0 +1,5 @@
+[app]
+name = "Contacts"
+id = "com.example.contacts"
+orientation = "portrait"
+tablets = true
