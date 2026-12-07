@@ -50,6 +50,8 @@ pub type Card {
   balance: Float
   frozen: Bool = false
   online: Bool = true
+  // The most it can spend in a day, in cedis.
+  dailyLimit: Int = 1000
 }
 
 pub type Rate {

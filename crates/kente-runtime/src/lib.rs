@@ -863,6 +863,17 @@ impl Runtime {
                 .cloned()
                 .ok_or_else(|| format!("option {i} isn't there"))?;
         }
+        // A test's `enter("1100", into: "Daily limit")` on a whole-number
+        // control (a `Stepper`): the text as the number.
+        if let (Some(Value::Token(t)), Value::Str(s)) = (self.handler(node, "as"), &v)
+            && &*t == "int"
+        {
+            let x: f64 = s
+                .trim()
+                .parse()
+                .map_err(|_| format!("\"{s}\" isn't a whole number"))?;
+            v = Value::Float(x);
+        }
         if let (Some(Value::Token(t)), Value::Float(x)) = (self.handler(node, "as"), &v) {
             match &*t {
                 "date" => v = Value::Date(*x),
@@ -1933,6 +1944,17 @@ impl Runtime {
                         (_, v) if node.kind.starts_with('+') && !matches!(v, Value::None) => {
                             if let Some(p) = view_prop(&vm, &node.kind, v) {
                                 n.props.insert(name.to_string(), p);
+                            }
+                        }
+                        // `range: 1..10` reaches the host as its two ends
+                        // (`..<` stops one before a whole number).
+                        ("range", Value::Range(r, inclusive)) => {
+                            let (lo, hi) = (r.0.as_f64(), r.1.as_f64());
+                            if let (Some(lo), Some(hi)) = (lo, hi) {
+                                let whole = matches!(r.1, Value::Int(_));
+                                let hi = if *inclusive || !whole { hi } else { hi - 1.0 };
+                                n.props.insert("min".into(), Prop::Num(lo));
+                                n.props.insert("max".into(), Prop::Num(hi));
                             }
                         }
                         (_, v) => {

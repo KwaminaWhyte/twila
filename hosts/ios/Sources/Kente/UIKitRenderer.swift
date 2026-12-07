@@ -379,6 +379,14 @@ final class UIKitRenderer {
                 self?.send { KenteNative.changeBool(id, on) }
             }
             node = n
+        case "Stepper":
+            let st = KenteStepper()
+            let n = Node(id, kind, st, nil)
+            st.stepper.addAction(UIAction { [weak self, weak n] _ in
+                guard let n, !n.updating else { return }
+                self?.send { KenteNative.changeNumber(id, st.stepper.value) }
+            }, for: .valueChanged)
+            node = n
         case "Slider":
             let s = UISlider()
             s.minimumTrackTintColor = Palette.primary
@@ -745,11 +753,27 @@ final class UIKitRenderer {
             default: break
             }
         case "Slider":
-            if name == "value" {
-                n.updating = true
-                (v as! UISlider).value = Float((value as? Double) ?? 0)
-                n.updating = false
+            let s = v as! UISlider
+            n.updating = true
+            switch name {
+            case "value": s.value = Float((value as? Double) ?? 0)
+            case "min": s.minimumValue = Float((value as? Double) ?? 0)
+            case "max": s.maximumValue = Float((value as? Double) ?? 1)
+            default: break
             }
+            n.updating = false
+        case "Stepper":
+            let s = (v as! KenteStepper).stepper
+            n.updating = true
+            switch name {
+            case "label": (v as! KenteStepper).label.text = value as? String ?? ""
+            case "min": s.minimumValue = (value as? Double) ?? 0
+            case "max": s.maximumValue = (value as? Double) ?? 100
+            case "step": s.stepValue = max(1, (value as? Double) ?? 1)
+            case "value": s.value = (value as? Double) ?? 0
+            default: break
+            }
+            n.updating = false
         case "Progress":
             if name == "value" { (v as! UIProgressView).progress = Float((value as? Double) ?? 0) }
         case "List":
@@ -2086,6 +2110,33 @@ final class KenteCheck: UIControl {
             box.frame = CGRect(x: 4, y: (bounds.height - 24) / 2, width: 24, height: 24)
             label.frame = CGRect(x: 40, y: 0, width: max(0, bounds.width - 40), height: bounds.height)
         }
+    }
+}
+
+/// `Stepper`: its label, then the system's − and + at the far end.
+final class KenteStepper: UIView {
+    let label = UILabel()
+    let stepper = UIStepper()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        label.font = kfont(16)
+        label.textColor = Palette.ink
+        label.numberOfLines = 0
+        stepper.maximumValue = 100
+        addSubview(label)
+        addSubview(stepper)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let size = stepper.intrinsicContentSize
+        stepper.frame = CGRect(
+            x: bounds.width - size.width, y: (bounds.height - size.height) / 2,
+            width: size.width, height: size.height)
+        label.frame = CGRect(x: 0, y: 0, width: max(0, bounds.width - size.width - 8), height: bounds.height)
     }
 }
 

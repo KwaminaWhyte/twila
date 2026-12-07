@@ -249,11 +249,13 @@ State declared on the `app` is shared by every screen as `app.name` (e.g. `app.b
 
 Layout: `Column`, `Row`, `Stack`, `Grid`, `Scroll`, `List` (virtualized via `RecyclerView` / `UICollectionView`), `Spacer`, `Divider`
 Content: `Text`, `Image`, `Icon`, `Spinner`, `Progress`, `Banner`, `Badge`, `Link`
-Input: `Button`, `TextField`, `TextArea`, `Toggle`, `Checkbox`, `Slider`, `Picker`, `DatePicker`
+Input: `Button`, `TextField`, `TextArea`, `Toggle`, `Checkbox`, `Slider`, `Stepper`, `Picker`, `DatePicker`
 Structure: `Screen` (native nav bar), `Tabs` (native tab bar), `Tab`, `Sheet`, `Alert`, `Menu`
 Games: `Canvas` (embeds a `game` inside any UI)
 
 `Badge("3")` is a small pill in the theme's `primary` color (`background:` and `color:` change it); in a `Stack` over an icon, `place: .topTrailing` puts it on the corner. `Link("Fees", to: "https://ridge.example/fees")` is underlined text that opens a web address, `mailto:` or `tel:` link in the phone's own app.
+
+`Stepper("Guests: {guests}", value: $guests, range: 1..10)` is a label with − and + that change a whole number by `step:` (1 unless given) within `range:`; at an end, that button dims. `Slider(value: $volume, range: 0..10)` slides across its `range:` the same way. A test sets either with `enter("5", into: "Guests")`.
 
 `toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
 

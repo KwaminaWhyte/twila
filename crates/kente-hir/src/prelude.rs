@@ -61,7 +61,7 @@ builtins! {
     "Badge" View Everywhere, "Link" View Everywhere,
     "Banner" View Everywhere, "Button" View Everywhere, "TextField" View Everywhere,
     "TextArea" View Everywhere, "Toggle" View Everywhere, "Checkbox" View Everywhere,
-    "Slider" View Everywhere, "Picker" View Everywhere, "DatePicker" View Everywhere,
+    "Slider" View Everywhere, "Stepper" View Everywhere, "Picker" View Everywhere, "DatePicker" View Everywhere,
     "Screen" View Everywhere, "Tabs" View Everywhere, "Sheet" View Everywhere,
     "Alert" View Everywhere, "Menu" View Everywhere, "Canvas" View Everywhere,
     "Tab" View Everywhere,

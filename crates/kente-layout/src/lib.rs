@@ -916,6 +916,8 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
             )
         }
         "Spinner" => c(text(props, "label"), 16.0, (28.0, 20.0)),
+        // The label, then the platform's − and + (UIStepper is 94 by 32).
+        "Stepper" => c(text(props, "label"), 16.0, (94.0 + 8.0, 32.0)),
         "Toast" => c(text(props, "message"), 15.0, (0.0, 0.0)),
         // A field showing "Label: choice ▾"; the choice is a line of `options`.
         "Picker" => {

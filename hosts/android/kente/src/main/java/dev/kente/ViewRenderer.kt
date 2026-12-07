@@ -763,12 +763,55 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 n
             }
+            // Its label, then − and + (Android has no stepper of its own).
+            "Stepper" -> {
+                val row = LinearLayout(c).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val label = TextView(c).apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextColor(INK)
+                }
+                row.addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                val n = Node(id, kind, row, null)
+                n.message = label
+                for ((sign, text) in listOf(-1 to "−", 1 to "+")) {
+                    val b = TextView(c).apply {
+                        this.text = text
+                        gravity = Gravity.CENTER
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                        setTextColor(INK)
+                        background = rounded(SURFACE, LINE)
+                        contentDescription = if (sign < 0) "Decrease" else "Increase"
+                        setOnClickListener {
+                            val now = (n.props["value"] as? Double) ?: 0.0
+                            val step = (n.props["step"] as? Double)?.coerceAtLeast(1.0) ?: 1.0
+                            val lo = (n.props["min"] as? Double) ?: 0.0
+                            val hi = (n.props["max"] as? Double) ?: 100.0
+                            val next = (now + sign * step).coerceIn(lo, hi)
+                            if (next != now) {
+                                // The runtime doesn't echo a control's own
+                                // change: the next tap counts from here.
+                                set(n, "value", next)
+                                send { KenteNative.changeNumber(id, next) }
+                            }
+                        }
+                    }
+                    row.addView(b, LinearLayout.LayoutParams(dp(43f), dp(32f)).apply { marginStart = dp(4f) })
+                }
+                n
+            }
             "Slider" -> {
                 val s = SeekBar(c).apply { max = 1000 }
                 val n = Node(id, kind, s, null)
                 s.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                        if (fromUser && !n.updating) send { KenteNative.changeNumber(id, p / 1000.0) }
+                        if (fromUser && !n.updating) {
+                            val lo = (n.props["min"] as? Double) ?: 0.0
+                            val hi = (n.props["max"] as? Double) ?: 1.0
+                            send { KenteNative.changeNumber(id, lo + p / 1000.0 * (hi - lo)) }
+                        }
                     }
                     override fun onStartTrackingTouch(sb: SeekBar?) {}
                     override fun onStopTrackingTouch(sb: SeekBar?) {}
@@ -1086,10 +1129,21 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "label" -> b.text = value as? String ?: ""
                 }
             }
-            "Slider" -> if (name == "value") {
+            "Slider" -> if (name == "value" || name == "min" || name == "max") {
+                val lo = (n.props["min"] as? Double) ?: 0.0
+                val hi = (n.props["max"] as? Double) ?: 1.0
+                val x = (n.props["value"] as? Double) ?: lo
                 n.updating = true
-                (v as SeekBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
+                (v as SeekBar).progress = if (hi > lo) (((x - lo) / (hi - lo)) * 1000).toInt() else 0
                 n.updating = false
+            }
+            "Stepper" -> {
+                if (name == "label") n.message?.text = value as? String ?: ""
+                // At an end, its button dims.
+                val row = v as LinearLayout
+                val x = (n.props["value"] as? Double) ?: 0.0
+                row.getChildAt(1)?.alpha = if (x <= ((n.props["min"] as? Double) ?: 0.0)) 0.35f else 1f
+                row.getChildAt(2)?.alpha = if (x >= ((n.props["max"] as? Double) ?: 100.0)) 0.35f else 1f
             }
             "Canvas" -> if (name == "game" && (v as FrameLayout).childCount == 0) {
                 val g = (value as? Double)?.toInt() ?: return

@@ -38,6 +38,7 @@ pub screen CardDetail(cardId: Id) {
           CardFace(card: app.cards[i])
           Toggle("Freeze card", on: $app.cards[i].frozen)
           Toggle("Online payments", on: $app.cards[i].online)
+          Stepper("Daily limit: GHS {app.cards[i].dailyLimit}", value: $app.cards[i].dailyLimit, range: 100..5000, step: 100)
           if app.cards[i].frozen {
             Banner("Frozen: payments with this card are declined until you unfreeze it. Your balance is safe.", kind: .info)
           }
@@ -61,6 +62,15 @@ pub screen CardDetail(cardId: Id) {
     }
     out
   }
+}
+
+test "a card's daily limit goes up in steps" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.waitFor(text: "Daily limit: GHS 1000")
+  bank.enter("1100", into: "Daily limit")
+  bank.waitFor(text: "Daily limit: GHS 1100")
 }
 
 test "a card freezes in one tap" {

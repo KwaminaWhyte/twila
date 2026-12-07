@@ -510,6 +510,9 @@ extern module views {
   fn Toggle(label: String, on_: Binding<Bool>) -> View
   fn Checkbox(checked: Binding<Bool>) -> View
   fn Slider(value: Binding<Float>, range: Range<Float> = 0..1) -> View
+  // − and + buttons that change a whole number by `step`, within `range`:
+  // `Stepper("Guests: {guests}", value: $guests, range: 1..10)`.
+  fn Stepper(label: String, value: Binding<Int>, range: Range<Int> = 0..100, step: Int = 1) -> View
   fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
   fn DatePicker(label: String, date: Binding<Date>) -> View
   fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, expands: Bool = false, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View

@@ -38,6 +38,10 @@
              border-radius: 14px; background: var(--ink, #111); color: var(--phone, #fff); opacity: .94;
              text-align: center; font-size: 15px; pointer-events: none; animation: toast-in .2s ease-out; }
   @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+  .stepper { gap: 4px; }
+  .stepper button { width: 44px; height: 32px; font-size: 20px; border-radius: 8px; border: 1px solid var(--line);
+                    background: var(--surface); color: inherit; cursor: pointer; }
+  .stepper button:disabled { opacity: .35; cursor: default; }
   .k-Link { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
   .k-Text a { color: var(--primary); } .k-Text code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; }
   .screen-head { padding: 52px 20px 12px; border-bottom: 1px solid var(--line); }
@@ -329,6 +333,25 @@ function make(id, kind) {
       n.text = document.createElement("span");
       el.append(n.box, n.text);
       break;
+    case "Stepper": {
+      // Its label, then − and +.
+      el = document.createElement("div"); el.className = "row stepper";
+      n.text = document.createElement("span"); n.text.style.flex = "1";
+      el.append(n.text);
+      for (const [sign, t, name] of [[-1, "−", "Decrease"], [1, "+", "Increase"]]) {
+        const b = document.createElement("button");
+        b.textContent = t; b.setAttribute("aria-label", name);
+        b.onclick = () => {
+          const p = n.props, now = p.value ?? 0, step = Math.max(1, p.step ?? 1);
+          const next = Math.min(p.max ?? 100, Math.max(p.min ?? 0, now + sign * step));
+          // The runtime doesn't echo a control's own change: the next
+          // click counts from here.
+          if (next !== now) { set(n, "value", next); send("/change", { id, value: next }); }
+        };
+        el.append(b);
+      }
+      break;
+    }
     case "Slider":
       el = document.createElement("input"); el.type = "range"; el.step = "any";
       el.min = 0; el.max = 1;
@@ -677,7 +700,14 @@ function set(n, name, v) {
       if (name === "checked" || name === "on") n.box.checked = !!v;
       if (name === "label") n.text.textContent = v;
       return;
-    case "Slider": if (name === "value") el.value = v; return;
+    case "Slider": if (["value", "min", "max"].includes(name)) el[name] = v; return;
+    case "Stepper": {
+      if (name === "label") n.text.textContent = v;
+      const [, minus, plus] = el.children, p = n.props;
+      minus.disabled = (p.value ?? 0) <= (p.min ?? 0);
+      plus.disabled = (p.value ?? 0) >= (p.max ?? 100);
+      return;
+    }
     case "Progress": if (name === "value") el.value = v; return;
     case "Image": if (name === "source") el.src = v; return;
     case "Icon":

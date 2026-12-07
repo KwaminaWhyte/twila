@@ -1582,3 +1582,42 @@ app Notes {
     assert!(!h.sees("Saved"), "{}", h.dump());
     assert!(!h.rt.busy());
 }
+
+#[test]
+fn a_range_reaches_the_host_as_its_ends() {
+    let src = r#"
+app Party {
+  state guests = 2
+  state volume = 0.5
+
+  view {
+    Column {
+      Stepper("Guests: {guests}", value: $guests, range: 1..<9)
+      Slider(value: $volume, range: 0..10)
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    let tree = h.dump();
+    assert!(
+        tree.contains("Stepper #4 label=\"Guests: 2\" max=8 min=1"),
+        "{tree}"
+    );
+    assert!(tree.contains("max=10 min=0"), "{tree}");
+    h.set("Guests", Prop::Str("5".into())).unwrap();
+    assert!(h.sees("Guests: 5"), "{}", h.dump());
+    assert!(h.set("Guests", Prop::Str("five".into())).is_err());
+}
