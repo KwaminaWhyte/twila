@@ -1,0 +1,7 @@
+app.signedIn = true
+replace Main()
+// A link that opened the app before sign-in.
+if let path = app.waiting {
+  app.waiting = none
+  app.follow(path)
+}

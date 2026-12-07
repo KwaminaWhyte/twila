@@ -1,316 +1,103 @@
 [
   {
-    "title": "Start here",
+    "title": "Get started",
     "items": [
-      {
-        "slug": "introduction",
-        "title": "Introduction",
-        "description": "Meet a language for native apps and games.",
-        "coming": false
-      },
-      {
-        "slug": "quick-start",
-        "title": "Quick start",
-        "description": "Start with the tools available today.",
-        "coming": false
-      },
-      {
-        "slug": "key-ideas",
-        "title": "Key ideas",
-        "description": "Native views, explicit state and helpful errors.",
-        "coming": false
-      }
+      { "slug": "introduction", "title": "What is Kente?", "description": "A small language for native Android and iOS apps, in one page.", "coming": false },
+      { "slug": "quick-start", "title": "Install and run", "description": "Build the CLI, run an app in the browser, check it and test it.", "coming": false },
+      { "slug": "tutorial", "title": "Tutorial: a market list", "description": "Build a shopping list in five steps: state, a list, saving, a second screen and a test.", "coming": false }
     ]
   },
   {
     "title": "The language",
     "items": [
-      {
-        "slug": "basics",
-        "title": "Basics",
-        "description": "Files, values and the shape of an app.",
-        "coming": false
-      },
-      {
-        "slug": "types",
-        "title": "Types",
-        "description": "Declare the data your app works with.",
-        "coming": false
-      },
-      {
-        "slug": "enums",
-        "title": "Enums",
-        "description": "Represent a choice, including its data.",
-        "coming": false
-      },
-      {
-        "slug": "optionals",
-        "title": "Optionals",
-        "description": "Represent missing values without null.",
-        "coming": false
-      },
-      {
-        "slug": "match",
-        "title": "Match",
-        "description": "Handle every case of an enum.",
-        "coming": false
-      },
-      {
-        "slug": "functions",
-        "title": "Functions",
-        "description": "Give reusable work a name.",
-        "coming": false
-      },
-      {
-        "slug": "errors",
-        "title": "Errors",
-        "description": "Make failures visible in the type.",
-        "coming": false
-      },
-      {
-        "slug": "async",
-        "title": "Async and threads",
-        "description": "Tasks follow the life of their screen.",
-        "coming": false
-      },
-      {
-        "slug": "interfaces",
-        "title": "Interfaces and generics",
-        "description": "Contracts and reusable operations with checked types.",
-        "coming": false
-      },
-      {
-        "slug": "entities",
-        "title": "Entities",
-        "description": "Shared identity and mutation, and when to use them.",
-        "coming": false
-      },
-      {
-        "slug": "modules",
-        "title": "Modules",
-        "description": "Bring library features into a file.",
-        "coming": false
-      }
+      { "slug": "basics", "title": "Basics", "description": "Values, text, numbers, collections and loops.", "coming": false },
+      { "slug": "types", "title": "Types", "description": "Name your data with a type and its fields.", "coming": false },
+      { "slug": "enums", "title": "Enums", "description": "A value that is one of several cases, each with its own data.", "coming": false },
+      { "slug": "match", "title": "Match", "description": "Handle every case of an enum, or take text apart.", "coming": false },
+      { "slug": "optionals", "title": "Optionals", "description": "A value that may be missing, without null.", "coming": false },
+      { "slug": "functions", "title": "Functions", "description": "Parameters, named arguments, closures and key paths.", "coming": false },
+      { "slug": "errors", "title": "Errors", "description": "Failures in the type, handled with try and catch.", "coming": false },
+      { "slug": "async", "title": "Async and threads", "description": "Wait without blocking, and move heavy work off the UI thread.", "coming": false },
+      { "slug": "interfaces", "title": "Interfaces and generics", "description": "One function for every type that has what it needs.", "coming": false },
+      { "slug": "entities", "title": "Entities", "description": "Shared, changing objects, and when to use them.", "coming": false },
+      { "slug": "modules", "title": "Modules", "description": "Split an app into files and import the standard library.", "coming": false }
     ]
   },
   {
     "title": "Building UI",
     "items": [
-      {
-        "slug": "views",
-        "title": "Views and layout",
-        "description": "Compose screens from native views.",
-        "coming": false
-      },
-      {
-        "slug": "built-in-views",
-        "title": "Built-in views",
-        "description": "Native controls, layout and platform behavior arguments.",
-        "coming": false
-      },
-      {
-        "slug": "platform-interactions",
-        "title": "Platform interactions",
-        "description": "Search, refresh, swipe actions, paging and native input options.",
-        "coming": false
-      },
-      {
-        "slug": "bindings",
-        "title": "Bindings",
-        "description": "Connect controls to changing values.",
-        "coming": false
-      },
-      {
-        "slug": "lists",
-        "title": "Lists",
-        "description": "Native lists for real app data.",
-        "coming": false
-      },
-      {
-        "slug": "navigation",
-        "title": "Navigation and screens",
-        "description": "Structure an app into screens.",
-        "coming": false
-      },
-      {
-        "slug": "tabs-icons",
-        "title": "Tabs and icons",
-        "description": "Label tabs, choose icons and understand native bar layout.",
-        "coming": false
-      },
-      {
-        "slug": "theming",
-        "title": "Theming and dark mode",
-        "description": "Platform screens with built-in theming.",
-        "coming": false
-      },
-      {
-        "slug": "reactivity",
-        "title": "Reactivity",
-        "description": "Update the views that read a value.",
-        "coming": false
-      }
+      { "slug": "views", "title": "Views and layout", "description": "Build a screen from rows, columns and native controls, and size and place each view.", "coming": false },
+      { "slug": "state", "title": "State and stored state", "description": "Values the UI shows, kept in memory or on the device.", "coming": false },
+      { "slug": "reactivity", "title": "Reactivity", "description": "How a change reaches the views that read it.", "coming": false },
+      { "slug": "bindings", "title": "Bindings", "description": "Let a control or component edit a value it doesn't own.", "coming": false },
+      { "slug": "lists", "title": "Lists", "description": "Long collections as native, recycled rows.", "coming": false },
+      { "slug": "navigation", "title": "Navigation and screens", "description": "Move between screens, show sheets and hand values back.", "coming": false },
+      { "slug": "tabs-icons", "title": "Tabs and icons", "description": "Top-level tabs, badges and icon names on every platform.", "coming": false },
+      { "slug": "platform-interactions", "title": "Search, refresh and input", "description": "Search fields, pull to refresh, swipe actions, context menus, paging and keyboards.", "coming": false },
+      { "slug": "links", "title": "Links", "description": "Open the app from a link and route it with a text pattern.", "coming": false },
+      { "slug": "theming", "title": "Theming and dark mode", "description": "Colors, text styles and spacing in one theme; your own fonts, gradients, material, markdown text and text size.", "coming": false },
+      { "slug": "animation", "title": "Animation", "description": "Animate a change, choose how views come and go, move views and respond to gestures.", "coming": false }
     ]
   },
   {
     "title": "Data and network",
     "items": [
-      {
-        "slug": "state",
-        "title": "State and stored state",
-        "description": "Keep values in memory or on the device.",
-        "coming": false
-      },
-      {
-        "slug": "http-json",
-        "title": "HTTP and JSON",
-        "description": "Network requests with typed failures and data.",
-        "coming": false
-      },
-      {
-        "slug": "storage-files",
-        "title": "Storage and files",
-        "description": "SQLite storage and file access.",
-        "coming": false
-      },
-      {
-        "slug": "time-money",
-        "title": "Time and money",
-        "description": "Standard library support for dates and amounts.",
-        "coming": false
-      }
+      { "slug": "http-json", "title": "HTTP and JSON", "description": "Typed requests, responses and decoding.", "coming": false },
+      { "slug": "storage-files", "title": "Storage and files", "description": "Saved state on the device, and text files in the app's folder.", "coming": false },
+      { "slug": "time-money", "title": "Time and money", "description": "Dates, durations and amounts with their currency.", "coming": false }
     ]
   },
   {
-    "title": "Testing and tools",
+    "title": "Test and debug",
     "items": [
-      {
-        "slug": "tests",
-        "title": "Tests",
-        "description": "Run UI tests headless or on Android and iOS.",
-        "coming": false
-      },
-      {
-        "slug": "cli",
-        "title": "The kente CLI",
-        "description": "Commands available in development today.",
-        "coming": false
-      },
-      {
-        "slug": "dev-mode",
-        "title": "Dev mode and hot reload",
-        "description": "Hot reload on the web, Android and iOS.",
-        "coming": false
-      },
-      {
-        "slug": "drive",
-        "title": "Driving an app",
-        "description": "Let an agent see and use the running app.",
-        "coming": false
-      },
-      {
-        "slug": "crashes",
-        "title": "Crash reports",
-        "description": "Read Android crash logs and inspect release failures.",
-        "coming": false
-      },
-      {
-        "slug": "error-index",
-        "title": "Error index",
-        "description": "Find a diagnostic by its stable code.",
-        "coming": false
-      }
+      { "slug": "tests", "title": "Tests", "description": "Tests that tap and type, headless or on a phone.", "coming": false },
+      { "slug": "dev-mode", "title": "Dev mode and hot reload", "description": "Edit and see the change on save, in the browser or on a phone.", "coming": false },
+      { "slug": "drive", "title": "Driving an app", "description": "Use a running app from the terminal, as a person or an agent would.", "coming": false },
+      { "slug": "crashes", "title": "Crash reports", "description": "Read crash reports from an Android phone.", "coming": false }
     ]
   },
   {
-    "title": "Shipping",
+    "title": "Ship",
     "items": [
-      {
-        "slug": "app-configuration",
-        "title": "App configuration",
-        "description": "Name, ID, version and icons in kente.toml.",
-        "coming": false
-      },
-      {
-        "slug": "android",
-        "title": "Building for Android",
-        "description": "Build a release APK or Android App Bundle.",
-        "coming": false
-      },
-      {
-        "slug": "ios",
-        "title": "Building for iOS",
-        "description": "Dev mode, signing, release builds and App Store export.",
-        "coming": false
-      }
+      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon and links in kente.toml.", "coming": false },
+      { "slug": "android", "title": "Building for Android", "description": "Set up the tools, run on a phone and build an APK or AAB.", "coming": false },
+      { "slug": "ios", "title": "Building for iOS", "description": "Set up Xcode, run on an iPhone and export for the App Store.", "coming": false }
     ]
   },
   {
-    "title": "In development",
+    "title": "Games and native code",
     "items": [
-      {
-        "slug": "games",
-        "title": "Games",
-        "description": "Native Android and iOS canvas, audio, assets and device verification.",
-        "coming": false
-      },
-      {
-        "slug": "native-modules",
-        "title": "Native modules",
-        "description": "Custom Swift and Kotlin modules, generated bindings and native views.",
-        "coming": false
-      },
-      {
-        "slug": "device-apis",
-        "title": "Device APIs",
-        "description": "Sound, haptics, sharing, photos and local notifications.",
-        "coming": false
-      }
+      { "slug": "games", "title": "Games", "description": "A canvas, a tick loop, sprites and sound. In development.", "coming": false },
+      { "slug": "native-modules", "title": "Native modules", "description": "Call your own Swift and Kotlin, and show native views.", "coming": false },
+      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications.", "coming": false }
     ]
   },
   {
-    "title": "Coming later",
+    "title": "Reference",
     "items": [
-      {
-        "slug": "editor",
-        "title": "Editor support",
-        "description": "Coming later: a language server and VS Code.",
-        "coming": true
-      }
+      { "slug": "built-in-views", "title": "Built-in views", "description": "Every built-in view, its arguments and their defaults.", "coming": false },
+      { "slug": "standard-library", "title": "Standard library", "description": "Built-in types, their fields and methods, and the library modules.", "coming": false },
+      { "slug": "cli", "title": "The kente CLI", "description": "Every command and option.", "coming": false },
+      { "slug": "glossary", "title": "Glossary", "description": "The words these docs use, each defined once.", "coming": false },
+      { "slug": "error-index", "title": "Error index", "description": "Every diagnostic code and what it means.", "coming": false }
     ]
   },
   {
     "title": "For AI agents",
     "items": [
-      {
-        "slug": "llms",
-        "title": "llms.txt",
-        "description": "An index of Markdown documentation for agents.",
-        "coming": false
-      },
-      {
-        "slug": "agents",
-        "title": "Using Kente with an agent",
-        "description": "Check code, read errors and drive the app.",
-        "coming": false
-      }
+      { "slug": "agents", "title": "Using Kente with an agent", "description": "llms.txt, JSON diagnostics and driving the app.", "coming": false }
+    ]
+  },
+  {
+    "title": "Coming later",
+    "items": [
+      { "slug": "editor", "title": "Editor support", "description": "Coming later: a language server and a VS Code extension.", "coming": true }
     ]
   },
   {
     "title": "Community",
     "items": [
-      {
-        "slug": "github",
-        "title": "GitHub",
-        "description": "Follow development and browse the source.",
-        "coming": false
-      },
-      {
-        "slug": "contributing",
-        "title": "Contributing",
-        "description": "Help build the language and its tools.",
-        "coming": false
-      }
+      { "slug": "contributing", "title": "Contributing", "description": "Find the source, follow the rules and check your change.", "coming": false }
     ]
   }
 ]

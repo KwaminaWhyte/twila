@@ -1,0 +1,20 @@
+// `ridge://card/9967` opens that card.
+on open(link) {
+  if signedIn {
+    follow(link.path)
+  } else {
+    waiting = link.path
+  }
+}
+
+fn follow(path: String) {
+  match path {
+    "card/{last4}" => {
+      if let card = cards.find { it.last4 == last4 } {
+        tab = 2
+        go CardDetail(cardId: card.id)
+      }
+    }
+    _ => {}
+  }
+}

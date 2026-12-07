@@ -1,0 +1,1 @@
+QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScreen }

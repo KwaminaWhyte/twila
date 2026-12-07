@@ -1,66 +1,130 @@
 ---
 title: "Built-in views"
-description: "Arguments and uses of built-in layout, content and input views."
-lastUpdated: 1796428800000
-prev: {"text": "Views and layout", "link": "/docs/views"}
-next: {"text": "Platform interactions", "link": "/docs/platform-interactions"}
+description: "Every built-in view, its arguments and their defaults."
+lastUpdated: 1796601600000
+prev: {"text":"Device APIs","link":"/docs/device-apis"}
+next: {"text":"Standard library","link":"/docs/standard-library"}
 ---
 
 # Built-in views
 
-Built-in views provide layout, content, input and screen structure. Their arguments are checked by the compiler, including binding types. Native hosts map them to platform controls; the browser preview provides a development representation.
+Every built-in view, with its own arguments and their defaults, as the checker sees them in [`core.kn`](%GITHUB%/blob/main/crates/kente-types/std/core.kn). Every view also takes the [shared arguments](#arguments-every-view-takes).
 
-## Display content
+How to read the tables: the first argument may be written without its name, as in `Text("Hi")`. The last argument, when it's a block (`content`, `row`, `action`), is written after the parentheses: `Button("Save") { save() }`. `T` stands for the item type of a list.
 
-| View | Main input | Typical use |
+## Layout
+
+| View | Arguments | Use for |
 | --- | --- | --- |
-| `Text` | Text value | Labels, messages and formatted data |
-| `Image` | Source string | Image content |
-| `Icon` | Icon name and optional size | A compact visual cue |
-| `Spinner` | Optional label | Work whose completion time is unknown |
-| `Progress` | Numeric value | Progress that can be measured |
-| `Banner` | Message and kind | Inline feedback, optionally with action buttons |
-| `Divider` | Layout and style arguments | Separate related sections |
+| `Column` | `content` | Children top to bottom |
+| `Row` | `wrap: Bool = false`, `content` | Children side by side; `wrap: true` moves what doesn't fit to the next line |
+| `Stack` | `content` | Children on top of each other, later ones in front; `place:` puts each one |
+| `Grid` | `columns: Int = 2`, `content` | A grid, filled row by row |
+| `Scroll` | `axis: Axis = .vertical`, `paging: Bool = false`, `content` | Scrolling content; `Scroll(.horizontal, paging: true)` for pages |
+| `List` | `items: List<T>`, `swipeToDelete: Bool = false`, `swipeActions: (fn(T) -> View)? = none`, `refresh: (fn() async)? = none`, `anchor: ListAnchor = .top`, `row` | Long data as native recycled rows; see [Lists](/docs/lists) |
+| `Spacer` | none | The free space in a row or column |
+| `Divider` | none | A thin line between sections |
 
-Use a spinner for the checkout's waiting state and a banner for its recoverable failure. Keep a textual explanation alongside visual feedback so the user knows what is happening.
+## Content
 
-## Icons across platforms
-
-`Icon` takes an SF Symbol name and optional size, with common arguments such as `color`. Android and the browser preview render a mapped Material glyph from a bundled path table. Only the mapped subset is supported there; an unknown name draws nothing. Tab icons use the same names and mapping.
-
-See the [icon reference](/docs/tabs-icons#choose-icon-names) for examples and the full table's source.
-
-## Accept input
-
-| View | State connection | Notes |
+| View | Arguments | Use for |
 | --- | --- | --- |
-| `Button` | Trailing action block | `enabled` controls availability; `style` selects presentation |
-| `TextField` | `text: Binding<String>` | Single-line text and a placeholder |
-| `TextArea` | `text: Binding<String>` | Multi-line editing |
-| `Toggle` | `on: Binding<Bool>` | Labelled on/off setting |
-| `Checkbox` | `checked: Binding<Bool>` | Completion or selection |
-| `Slider` | `value: Binding<Float>` | Numeric choice within a range |
-| `Picker` | `selection: Binding<T>`, `options: List<T>` | Select one of a typed set of values |
-| `DatePicker` | `date: Binding<Date>` | Edit a date |
+| `Text` | `value: String`, `strike: Bool = false`, `lines: Int? = none`, `markdown: Bool = false`, `at: Point? = none` | Text; `lines:` shows at most that many, the last cut short with "…"; `markdown: true` shows `**bold**`, `*italic*`, `~~struck~~`, `` `code` `` and `[links](url)` (see [Markdown text](/docs/theming#markdown-text)); `at:` places it in a game canvas |
+| `Image` | `source: String` | An image from `assets/` or a file path |
+| `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names) |
+| `Spinner` | `label: String? = none` | Work of unknown length |
+| `Progress` | `value: Float` | Work you can measure, from 0 to 1 |
+| `Banner` | `message: String`, `kind: BannerKind = .info`, `actions: (fn() -> View)? = none` | A message in the page, with optional buttons in its block |
 
-Write `$stateName` to supply a [binding](/docs/bindings). Passing a plain string or boolean supplies only a value and cannot give an editing control a place to write changes.
+## Input
 
-## Platform behavior arguments
-
-| View | Options | Effect |
+| View | Arguments | Use for |
 | --- | --- | --- |
-| `Screen` | `search: Binding<String>` | A native search field; the app decides how to filter |
-| `List` | `refresh`, `swipeActions`, `swipeToDelete` | Async refresh and per-row actions |
-| `Picker` | `style: .menu` or `.segmented` | A menu or a row of segments |
-| `Scroll` | `axis: .vertical` or `.horizontal`, `paging` | Direction and page settling |
-| `TextField` | `keyboard`, `secure` | Keyboard choice and hidden text presentation |
+| `Button` | `label: String`, `style: ButtonStyle = .standard`, `enabled: Bool = true`, `action` | A tap; the block may `await` |
+| `TextField` | `placeholder: String`, `text: Binding<String>`, `keyboard: Keyboard = .text`, `secure: Bool = false` | One line of text |
+| `TextArea` | `placeholder: String`, `text: Binding<String>` | Several lines of text |
+| `Toggle` | `label: String`, `on: Binding<Bool>` | An on/off setting with a label |
+| `Checkbox` | `checked: Binding<Bool>` | Done or not done |
+| `Slider` | `value: Binding<Float>`, `range: Range<Float> = 0..1` | A number in a range |
+| `Picker` | `label: String`, `selection: Binding<T>`, `options: List<T>`, `style: PickerStyle = .menu` | One of a set of values |
+| `DatePicker` | `label: String`, `date: Binding<Date>` | A date |
 
-These options also work in the web preview. Read [Platform interactions](/docs/platform-interactions) for complete examples, binding behavior and platform differences. A keyboard choice leaves the bound text as a string, and a search field does not filter data automatically.
+`ButtonStyle` is a theme token: `.standard`, `.primary`, `.plain` and `.destructive` are used in the examples, and colors named in the [theme](/docs/theming) restyle them.
 
-## Structure an app
+## Structure
 
-`Screen` supplies a native navigation bar using `title` and an optional `subtitle`. `Tabs` groups top-level destinations in a native tab bar. Each `Tab` supplies a title, optional icon and content; see [Tabs and icons](/docs/tabs-icons). `Sheet` and `Alert` use `isPresented: Binding<Bool>` to control whether they are shown. `Alert` also takes a title and message. `Menu` groups actions under a label.
+| View | Arguments | Use for |
+| --- | --- | --- |
+| `Screen` | `title: String`, `subtitle: String? = none`, `search: Binding<String>? = none`, `presentation: Presentation = .push`, `transition: Transition = .platform`, `confirmLeave: String? = none`, `expands: Bool = false`, `bar: ScreenBar = .standard`, `leading: (fn() -> View)? = none`, `trailing: (fn() -> View)? = none`, `content` | A page with a native title bar; see [Navigation](/docs/navigation) |
+| `Tabs` | `selection: Binding<Int>? = none`, `content` | The native tab bar; see [Tabs](/docs/tabs-icons) |
+| `Tab` | `title: String`, `icon: String? = none`, `badge: String? = none`, `content` | One tab |
+| `Sheet` | `isPresented: Binding<Bool>`, `content` | A sheet that's part of the current screen |
+| `Alert` | `title: String`, `message: String = ""`, `isPresented: Binding<Bool>` | A native alert |
+| `Menu` | `label: String`, `content` | Actions under one button |
 
-A screen declaration and the `Screen(...)` view have different roles: the declaration owns navigation state and parameters; the view draws the page's native structure. See [navigation](/docs/navigation).
+## Games
 
-For repeated data use [`List`](/docs/lists), which uses `RecyclerView` on Android and `UICollectionView` on iOS. For ordinary composition, see the [layout containers](/docs/views#choose-a-container). `Canvas` embeds a [game](/docs/games) using the native GPU renderer.
+| View | Arguments | Use for |
+| --- | --- | --- |
+| `Canvas` | `game` | A [game](/docs/games) inside any view: `Canvas(Play())` |
+| `Background` | `image: String` | A game's background image |
+
+## Arguments every view takes
+
+| Argument | Type | Does |
+| --- | --- | --- |
+| `gap` | `Float` | Space between children |
+| `padding` | `Float` | Space inside the edges |
+| `align` | `Align` | Line children up across the main direction |
+| `justify` | `Justify` | Spread children along the main direction |
+| `width`, `height` | `Float` | A fixed size in points |
+| `minWidth`, `maxWidth` | `Float` | At least or at most so wide |
+| `minHeight`, `maxHeight` | `Float` | At least or at most so tall |
+| `aspectRatio` | `Float` | Width over height: `16 / 9` |
+| `place` | `Place` | Where it sits in its parent: both ways in a `Stack`, only across a `Column` or `Row`; see [Size and place a view](/docs/views#size-and-place-a-view) |
+| `grow` | `Float` | A share of the free space |
+| `color`, `background`, `border` | `Color` | Colors, usually theme tokens; `background: gradient(.primary, to: .gold)` or `background: .material` (see [Gradients and material](/docs/theming#gradients-and-material)) |
+| `radius` | `Float` | Rounded corners |
+| `shadow` | `Float` | A shadow |
+| `style` | `TextStyle` | A text style token, such as `.title` |
+| `transition` | `Transition` | How it comes and goes when an `if` or `for` shows or hides it; see [Animation](/docs/animation#show-and-hide-a-view) |
+| `opacity` | `Float` | See-through, from 0 (invisible) to 1; see [Move a view after layout](/docs/animation#move-a-view-after-layout) |
+| `scale` | `Float` | Bigger or smaller around its centre; 1 is as laid out |
+| `rotation` | `Float` | Turned clockwise, in degrees |
+| `offset` | `Point` | Moved by `(x, y)` points, without moving what's around it |
+| `menu` | `fn() -> View` | Buttons the platform's own menu shows when the person presses and holds the view; see [Context menus](/docs/platform-interactions#context-menus) |
+
+`opacity`, `scale`, `rotation` and `offset` apply after layout, and inside `animate { }` they animate. Gestures such as `on drag` are handlers on a component rather than view arguments; see [Gestures](/docs/animation#gestures).
+
+## Enums the views take
+
+| Enum | Cases |
+| --- | --- |
+| `Align` | `.start`, `.center`, `.end`, `.stretch` |
+| `Place` | `.topLeading`, `.top`, `.topTrailing`, `.leading`, `.center`, `.trailing`, `.bottomLeading`, `.bottom`, `.bottomTrailing` |
+| `Justify` | `.start`, `.center`, `.end`, `.spaceBetween` |
+| `Axis` | `.vertical`, `.horizontal` |
+| `ListAnchor` | `.top`, `.bottom` |
+| `PickerStyle` | `.menu`, `.segmented` |
+| `Keyboard` | `.text`, `.number`, `.decimal`, `.phone`, `.email` |
+| `BannerKind` | `.info`, `.success`, `.warning`, `.error` |
+| `Presentation` | `.push`, `.modal`, `.fullScreen`, `.sheet` |
+| `Transition` | `.platform`, `.slide`, `.fade`, `.slideUp`, `.scale`, `.instant` |
+| `ScreenBar` | `.standard`, `.large`, `.hidden`, `.transparent` |
+| `Animation` | `.smooth`, `.spring`, `.bouncy`, `.quick` |
+| `Fit` | `.contain`, `.cover`, `.fill` |
+
+`Screen(transition: .scale)` checks, but screens only animate with the other five; use `.scale` on views.
+
+## How they map
+
+| View | Android | iOS |
+| --- | --- | --- |
+| `Text` | `TextView` | `UILabel` |
+| `Button` | Material button | `UIButton` |
+| `List` | `RecyclerView` | `UICollectionView` |
+| `Tabs` | Material 3 navigation bar | Tab bar controller |
+
+The web preview draws HTML stand-ins for every view.
+
+**Next:** the types and modules views work with: [Standard library](/docs/standard-library).

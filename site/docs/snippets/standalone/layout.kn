@@ -1,0 +1,24 @@
+app Profile {
+  view {
+    Screen(title: "Profile") {
+      Column(gap: 16, padding: 16) {
+        Row(gap: 12, align: .center) {
+          Icon("person", size: 40)
+          Column(gap: 4) {
+            Text("Ama Mensah", style: .headline)
+            Text("Accra", style: .muted)
+          }
+          Spacer()
+          Button("Edit", style: .plain) {}
+        }
+        Divider()
+        Grid(columns: 2, gap: 8) {
+          Text("Orders")
+          Text("12")
+          Text("Saved")
+          Text("4")
+        }
+      }
+    }
+  }
+}

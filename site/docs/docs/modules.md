@@ -1,33 +1,57 @@
 ---
 title: "Modules"
-description: "Bring library features into a file."
-lastUpdated: 1796342400000
-prev: {"text": "Entities", "link": "/docs/entities"}
-next: {"text": "Views and layout", "link": "/docs/views"}
+description: "Split an app into files and import the standard library."
+lastUpdated: 1796601600000
+prev: {"text":"Entities","link":"/docs/entities"}
+next: {"text":"Views and layout","link":"/docs/views"}
 ---
 
 # Modules
 
-Each `.kn` file is a module. Separate data models and reusable operations into files when that makes their responsibilities clearer. Use `pub` to expose a declaration to other modules.
+Every `.kn` file is a module: `pub` shares a declaration with other files, and `use` brings one in. Ridge Bank's app file imports its screens and sample data this way:
 
-## Import a standard library module
+<<< @/snippets/bank-uses.kn
 
-The checkout begins with `use http` and `use money`. `use http` makes module-qualified calls such as `http.post(...)` available and imports types such as `HttpError`. `use money` brings currency constructors such as `GHS` into scope.
+`use "./screens/main" { Main }` reads `screens/main.kn` beside this file and brings in its public `Main`. The path is relative to the importing file, not to your terminal.
 
-Built-in language and UI types do not need imports. `List`, `String`, `Text` and `Button` are already available. Standard library modules such as `http`, `json`, `files` and `time` are imported when used.
+## Share with `pub`
 
-## Import a local file
+Only `pub` declarations can be imported. Ridge Bank's `model.kn` shares its helpers:
 
-The language reference uses `use "./models" { User, Order }` to select public declarations from `models.kn` beside the importing file. The path is relative to the importing file, rather than the terminal's working directory.
+<<< @/snippets/bank-model-pub.kn
 
-Keep a model and the functions that explain its behavior together. Put reusable UI in a component rather than making another screen import the internals of a screen.
+Importing a name that doesn't exist, or isn't `pub`, is E0603. A path to a file that isn't there is E0602.
 
-## Understand name lookup
+## One app, many files
 
-A local name is available from its declaration to the end of its block. Lookup then considers the enclosing type's members, the current app or screen's members and parameters, file declarations, imports and built-ins. Members and file declarations can be used above their declaration; locals cannot.
+An app split into files is one program. The file with the `app` is its entry, and the rest are the files it imports, directly or through others. Files may import each other. Every file sees the app's `theme`, and `app.name` means that app's state from any of them.
 
-A block-local `let` may shadow an outer name until the block ends. Declaring the same name twice in one scope is an error. Clear names reduce the need to reason about shadowing.
+`kente dev` sends every file to the preview or phone and reloads when you save any of them. Given a folder, `kente check` checks each app in it with its own files. Given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` lives in the file of the screen it tests: `kente test bank.kn` runs every test of the app, and `kente test screens/send.kn` runs only that file's.
 
-## Package and native module status
+## The standard library
 
-The specification describes registry packages and `kente add`, but package installation is **Coming later**. The current [`kente.toml`](/docs/app-configuration) supports app metadata; it is not yet a package-manager workflow. Custom [native modules](/docs/native-modules) now generate Swift and Kotlin contracts and include app-specific native sources during release builds. Built-in [device APIs](/docs/device-apis) already have phone-host implementations.
+Built-in types and views need no import: `String`, `List`, `Date`, `Text`, `Button` and the rest are always there. Library modules need `use`:
+
+| Module | Gives you |
+| --- | --- |
+| `http` | `http.get`, `post`, `put`, `delete` and `HttpError`; see [HTTP and JSON](/docs/http-json) |
+| `json` | `json.encode` and `json.decode` |
+| `files` | `files.read` and `files.write`; see [Storage and files](/docs/storage-files) |
+| `storage` | `storage.clear` |
+| `time` | `time.sleep` and durations; see [Time and money](/docs/time-money) |
+| `money` | `GHS(...)`, `USD(...)` and the other currencies |
+| `device` | `device.info()`, the phone's model and OS |
+
+Without the `use`, the checker reports E0102 and offers to add it. The [standard library reference](/docs/standard-library#modules) lists every function.
+
+## Where names come from
+
+Kente looks for a name nearest first: locals in the current block, then the fields and methods of the type you're in, then the state, parameters and functions of the app, screen or component you're in, then the file's own declarations, then imports, then built-ins.
+
+Declarations can be used above the line that declares them; locals can't. A `let` inside a block may reuse an outer name until the block ends. Declaring anything else twice in one place is E0104.
+
+## Packages
+
+Packages and `kente add` are **coming later**. Today [`kente.toml`](/docs/app-configuration) holds app settings, not dependencies. To call platform code Kente doesn't wrap, write a [native module](/docs/native-modules).
+
+**Next:** start building screens with [Views and layout](/docs/views).

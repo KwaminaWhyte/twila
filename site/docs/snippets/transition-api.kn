@@ -1,0 +1,15 @@
+// How a screen, or a view shown by `if` or `for`, comes and goes.
+enum Transition {
+  // What the platform does: for a screen, what its presentation does;
+  // for a view, a fade.
+  platform
+  // In from the trailing edge.
+  slide
+  fade
+  // In from the bottom.
+  slideUp
+  // Grows in from a little smaller, fading.
+  scale
+  // At once, without moving.
+  instant
+}

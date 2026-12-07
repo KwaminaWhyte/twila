@@ -1,49 +1,81 @@
 ---
-title: "Platform interactions"
-description: "Search, refresh, swipe actions, paging and native input options."
-lastUpdated: 1796342400000
-prev: {"text": "Built-in views", "link": "/docs/built-in-views"}
-next: {"text": "Bindings", "link": "/docs/bindings"}
+title: "Search, refresh and input"
+description: "Search fields, pull to refresh, swipe actions, context menus, paging and keyboards."
+lastUpdated: 1796601600000
+prev: {"text":"Tabs and icons","link":"/docs/tabs-icons"}
+next: {"text":"Links","link":"/docs/links"}
 ---
 
-# Platform interactions
+# Search, refresh and input
 
-Search, refresh, swipe actions, segmented pickers, paging and keyboard choices are arguments on the views that own them. This keeps the behavior with the control and lets each host use its platform implementation. These features are available in Android, iOS and the browser preview.
+Search, pull to refresh, swipe actions, context menus, segmented pickers, paging and keyboards are arguments on the views that own them, and each platform draws its own version. They work on Android, iOS and in the web preview.
 
-## Bind search and input
-
-This excerpt comes from the runtime's Payees fixture:
+This excerpt comes from the Payees app in the runtime's fixtures:
 
 <<< @/snippets/payees-controls.kn
 
-`Screen(search: $query)` adds a search field and writes edits to `query`. It does not filter a collection automatically. The app must decide how to use that text, for example with a filter in a derived value or a function.
+## Search
 
-The full fixture computes `visible().count` from the query to display how many names match, but still passes `$payees` to its list. Typing therefore changes its match count without hiding rows. Do not mistake a search binding for an automatic list filter.
+`Screen(search: $query)` adds the platform's search field to the screen and writes what's typed to `query`. It doesn't filter anything by itself: your code decides what to show, for example with a `derived` list that filters on `query`. Tests and `kente drive` call the field `Search`.
 
-`Picker(style: .segmented)` presents the small set of periods as segments. It uses the same typed `selection` binding and `options` list as the default `.menu` style. Choose segments when the options are few enough to remain legible.
+## Segments and menus
 
-## Choose keyboards and protect presentation
+`Picker(style: .segmented)` shows its options side by side, one selected; the default `.menu` is a button that opens the choices. Both bind `selection:` to one of the `options`. Use segments for two to four short choices.
 
-`TextField(keyboard:)` accepts `.text`, `.number`, `.decimal`, `.phone` and `.email`. The default is `.text`. The field's bound value is still a `String`; choosing a numeric keyboard does not parse it or validate an amount. Use parsing with `try` or `catch` when converting input.
+## Keyboards and hidden text
 
-`secure: true` hides the entered text. It changes how input is displayed; it does not encrypt or persist the value. Keep secrets out of logs and ordinary saved state as appropriate for your app.
+`TextField(keyboard:)` picks the keyboard: `.text` (the default), `.number`, `.decimal`, `.phone` or `.email`. The bound value is still a `String`: a number keyboard doesn't parse or check it, so convert with `Int.parse` or `Float.parse` and handle the failure, as the [Errors](/docs/errors) sample does.
+
+`secure: true` hides what's typed. It changes how the field looks; it doesn't encrypt or protect the value.
 
 ## Scroll sideways and page
 
-`Scroll(.horizontal, paging: true)` chooses horizontal scrolling and settles on pages. The defaults are a vertical axis and no paging. Arrange horizontal content in a `Row` and give cards a useful width, as the excerpt does. Test page sizing on the native targets and at the screen sizes your app supports.
+`Scroll(.horizontal, paging: true)` scrolls sideways and settles on whole pages. The defaults are vertical, without paging. Put the pages in a `Row` and give each a width, as above.
 
 ## Refresh and act on a row
 
 <<< @/snippets/payees-actions.kn
 
-`refresh:` receives an asynchronous handler. The native refresh indicator remains active until that handler returns. Await the actual load inside it and handle expected failures before returning so the user gets meaningful feedback.
+- `refresh:` takes an `async` function. The platform's spinner stays until it returns, so await the real reload inside it.
+- `swipeActions:` builds each row's buttons from its item; here Star becomes Unstar once a payee is starred. A button with `style: .destructive` is shown in red.
+- `swipeToDelete: true` adds Delete, which removes the item through the binding, so pass the list as `$payees`.
 
-`swipeActions:` builds the available buttons for each item. The fixture changes Star to Unstar from the row's current state. A `.destructive` button is presented as a destructive action. `swipeToDelete: true` adds Delete and removes the item through the collection binding, so use a bound collection when you expect deletion to change its owner.
+iOS uses its own refresh control and trailing swipe actions. Android uses `SwipeRefreshLayout` and a menu of row actions. The web preview shows equivalent controls.
 
-On iOS these map to native refresh and trailing swipe controls; Android uses SwipeRefreshLayout and a row action menu. The browser preview exposes equivalent controls for development. [Lists](/docs/lists) covers row identity and collection editing.
+## Context menus
 
-## Test what the user does
+`menu:` on any view adds the platform's own menu of actions, shown when the person presses and holds the view. Ridge Bank gives each transaction row one:
 
-Tests address a screen search field by the name `Search`, using `enter` just as for a text field. `TestApp.refresh()` invokes the visible list's refresh handler, and `TestApp.swipe(row:, action:)` selects an action on a row. See [Tests](/docs/tests#test-search-refresh-and-row-actions) and [Driving an app](/docs/drive) for the CLI workflow.
+<<< @/snippets/bank-txn-menu.kn
 
-For the complete source, open the [Payees fixture](%GITHUB%/blob/main/crates/kente-runtime/fixtures/viewargs.kn). Its ordinary text fields, derived match count and delayed refresh make it useful for trying each interaction separately.
+- The block lists `Button`s, like a view's content. A tap on one runs its handler and closes the menu.
+- An `if` can leave a button out: Send again only shows when the other party is a saved payee.
+- A button with `style: .destructive` is shown in red, and a disabled one is greyed out.
+- The menu doesn't take the place of a tap: the row's `on tap` still opens the receipt.
+
+iOS shows its context menu, Android a popup menu after a long press, and the web preview a popup on right-click or a long press. The menu isn't laid out on the screen, so it doesn't change the view's size.
+
+A menu can go on a whole row, as above, or on a single `Text`. Its buttons can remove the view they belong to: a Delete that takes the item out of the list removes its row too.
+
+## Leave a screen the platform's way
+
+Each platform gives a screen its own ways out, with nothing to write: a back button and edge swipe on iOS, the up arrow and system back on Android, and a drag down or a tap outside for modals and sheets. [Navigation and screens](/docs/navigation#choose-how-a-screen-is-shown) lists them, and [Ask before leaving](/docs/navigation#ask-before-leaving) shows how to guard them.
+
+## Test it
+
+| In a test | With `kente drive` | Does |
+| --- | --- | --- |
+| `enter("es", into: "Search")` | `type "Search" "es"` | Types into the search field |
+| `refresh()` | `refresh` | Pulls the list showing down |
+| `swipe("Kofi", action: "Star")` | `swipe "Kofi" "Star"` | Taps one of a row's swipe actions |
+| `menu("Mobile money", action: "Send again")` | `menu "Mobile money" "Send again"` | Opens the menu of what shows that text and taps one of its buttons |
+
+These run the handlers; they don't reproduce the physical swipe animation, the menu opening or the keyboard a phone shows. After a refresh, `waitFor` the new content. After an action that changes a row's text, use the new text: once Kofi is starred, the row reads `★ Kofi`. Ridge Bank's menu test opens a payment's menu and checks that Send again starts a payment to the same person:
+
+<<< @/snippets/bank-menu-test.kn
+
+If the menu has no button with that label, the call fails and lists the ones it has: `the menu of "Rent" has "Copy", "Delete", not "Share"`. See [Tests](/docs/tests) and [Driving an app](/docs/drive).
+
+The full source of the Payees excerpts is the [Payees fixture](%GITHUB%/blob/main/crates/kente-runtime/fixtures/viewargs.kn).
+
+**Next:** open the app from outside with [Links](/docs/links).

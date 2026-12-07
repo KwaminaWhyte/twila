@@ -1,41 +1,41 @@
 ---
 title: "Storage and files"
-description: "SQLite storage and file access."
-lastUpdated: 1796342400000
-prev: {"text": "HTTP and JSON", "link": "/docs/http-json"}
-next: {"text": "Time and money", "link": "/docs/time-money"}
+description: "Saved state on the device, and text files in the app's folder."
+lastUpdated: 1796601600000
+prev: {"text":"HTTP and JSON","link":"/docs/http-json"}
+next: {"text":"Time and money","link":"/docs/time-money"}
 ---
 
 # Storage and files
 
-Use [`stored state`](/docs/state) for structured application data that should restore automatically. Use `files` when the application needs to read or write a text document in its own folder.
+For app data, declare it `stored state` and Kente saves and restores it for you; for text documents, `use files` to read and write in the app's own folder.
 
-## Persist structured data
+## Saved app data
 
-Todos stores `List<Todo>` directly. Notes stores both pending and synced notes, so closing the process does not lose the upload queue. The runtime serializes these values and persists updates atomically; native storage uses SQLite.
+<<< @/snippets/todo-state.kn{1}
 
-You do not need to open a database or write SQL to use stored state. The currently exposed `storage` module provides `clear() async ! StorageError`; it is not a general SQL query interface. Clearing storage is destructive and should be a deliberate app action.
+That one word, `stored`, is the whole setup: no database to open, no SQL. The list is restored at launch and saved after every change, with atomic writes. On phones it lives in SQLite. See [State and stored state](/docs/state#what-stored-state-promises) for what that does and doesn't promise.
 
-Local persistence does not imply remote synchronization. Notes implements its own retry loop and server acknowledgement, explained in [HTTP and JSON](/docs/http-json#retry-an-upload-deliberately).
+`use storage` gives one function, `storage.clear()`, which erases everything the app has stored. It is `async` and can fail with `StorageError`. Call it only from a deliberate action, such as a sign-out button.
 
-## Read and write a text file
+## Read and write text files
 
-Import `files`. Its current signatures are:
+`use files` gives two functions:
 
 <<< @/snippets/file-api.kn
 
-Both operations are asynchronous and may fail with `FileError`. A write has no return value. A successful read returns a `String`.
-
-This handler comes from a runtime test:
+Both are `async` and can fail with `FileError`. This handler from the runtime's tests writes a file and reads it back:
 
 <<< @/snippets/file-save.kn
 
-The write catch records the error and returns, so reading happens only after a successful save. The read catch instead supplies an error message as a fallback string. In an app, choose separate status state if file content and error messages need distinct presentation.
+If the write fails, the handler records the error and returns, so it never reads. The read's `catch` shows the error message in place of the file's text.
 
-## Stay inside the app folder
+## Paths
 
-Use relative paths such as `notes/today.txt`. Absolute paths, `..` traversal and empty paths are rejected. The runtime creates parent directories when writing and writes through a temporary file before renaming it into place. A missing read fails with an explanatory message.
+Use paths relative to the app's folder, such as `notes/today.txt`. Absolute paths, `..` and empty paths are refused. A write creates missing folders, and writes a temporary file before renaming it into place, so a crash can't leave half a file. Reading a file that isn't there fails with a message saying so.
 
-This API handles app-private text files. It does not open a system document picker or grant access to arbitrary user files. Those integrations require platform support beyond this API.
+These functions only reach the app's own folder. They don't open a document picker or other apps' files.
 
-Headless runtime tests can use an in-memory file backend, so a passing test alone does not demonstrate persistence across processes. Test restart behavior using the intended native host and app data directory.
+Headless tests keep files in memory, so a passing test doesn't prove a file survives a restart. Check that on a phone.
+
+**Next:** work with dates, durations and money in [Time and money](/docs/time-money).

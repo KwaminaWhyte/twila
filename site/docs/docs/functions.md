@@ -1,33 +1,55 @@
 ---
 title: "Functions"
-description: "Give reusable work a name."
-lastUpdated: 1796342400000
-prev: {"text": "Match", "link": "/docs/match"}
-next: {"text": "Errors", "link": "/docs/errors"}
+description: "Parameters, named arguments, closures and key paths."
+lastUpdated: 1796601600000
+prev: {"text":"Optionals","link":"/docs/optionals"}
+next: {"text":"Errors","link":"/docs/errors"}
 ---
 
 # Functions
 
-A function gives a reusable operation a name. Parameters describe its inputs and the return type after `->` describes its result.
+A function gives a piece of work a name, typed inputs and a typed result.
 
-<<< @/snippets/greet.kn
+<<< @/snippets/standalone/functions.kn
 
-## Arguments and results
+`greet` takes a name and an optional flag and gives back a `String`, written after `->`.
 
-Call a function from another function or an event handler. The first argument may be positional. Every later argument is named, so `greet("Kofi", excited: true)` shows what the boolean means. A parameter with a default can be omitted; here, leaving out `excited` uses `false`.
+## Call with names
 
-The final expression is the result. The `if` in `greet` produces one of two strings without a final `return`. Use `return` for an early exit, such as stopping an operation after a failure.
+The first argument may be positional. Every other argument is named: `greet(name, excited: loud)`. A reader can see what `true` means without opening the function. One rule, no exceptions.
 
-A function inside an app, screen or component can access that instance's parameters, state and other methods. A file-level function works with the values supplied to it. Moving reusable business logic into a file-level function makes its dependencies clear.
+A parameter with a default, such as `excited: Bool = false`, can be left out.
 
-## Closures and collection operations
+## The last expression is the result
 
-A closure is a small function value. `todos.filter { it.done }` passes a predicate: keep each item whose `done` is true. `it` names the single argument implicitly. An explicit name, as in `{ note in ... }`, helps when the body is longer.
+`greet` has no `return`: the `if` is its last expression, so its value is the result. Use `return` to leave early, for example after a failure.
 
-A final closure argument can follow the call outside parentheses. This is why `Button("Save") { save() }` puts the event handler after the label. The same rule applies to collection operations.
+## Functions on an app or screen
 
-A key path such as `.id` or `.price` reads one field. In the checkout, `cart.map(.id)` produces the request's IDs and `cart.sum(.price)` computes the total. The element type determines which fields are available.
+A function declared inside an `app`, `screen` or `component` can read and change that instance's state and parameters, as `add()` does in the [tutorial](/docs/tutorial#_2-add-items). A function at the top of a file only sees what you pass it, which makes it easy to test and reuse.
 
-## Work that waits or fails
+## Closures
 
-`async` marks a function that can suspend. `! HttpError` declares a possible failure. These are separate parts of a signature: `async -> Receipt ! HttpError` returns a receipt asynchronously and may fail with an HTTP error. Read [errors](/docs/errors), then [async and threads](/docs/async), to call such a function correctly.
+A closure is a function written inline: `{ x in x * 2 }`. With one parameter, `it` names it for you: `todos.filter { it.done }` keeps the done items.
+
+When a closure is the last argument, it goes after the parentheses. That's why a button's handler follows the label: `Button("Save") { save() }`. Collection methods use the same rule: `scores.sorted { it }`.
+
+A long chain can continue on the next line, starting with the dot: `.filter { ... }` on one line, `.map(.name)` on the next.
+
+## Key paths
+
+`.price` on its own is a key path: a short way to say "read the `price` field". `cart.map(.id)` gives the product IDs and `cart.sum(.price)` the total. Kente checks that the field exists on the list's element type.
+
+## Function types
+
+`fn(Todo) -> Bool` is the type of a function that takes a `Todo` and gives a `Bool`. `fn()` takes and gives nothing. A component can take one as a parameter, such as `onPick: fn(Int)`, and call it when something happens.
+
+## Waiting and failing
+
+`async` marks a function that can wait, and `! HttpError` marks one that can fail. The order is always `async -> T ! E`. Checkout's `pay` is both:
+
+<<< @/snippets/pay-function.kn
+
+Read [Errors](/docs/errors) and [Async and threads](/docs/async) for `try` and `await`.
+
+**Next:** make failures part of the type with [Errors](/docs/errors).

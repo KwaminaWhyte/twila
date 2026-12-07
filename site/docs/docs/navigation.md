@@ -1,50 +1,115 @@
 ---
 title: "Navigation and screens"
-description: "Structure an app into screens."
-lastUpdated: 1796428800000
-prev: {"text": "Lists", "link": "/docs/lists"}
-next: {"text": "Tabs and icons", "link": "/docs/tabs-icons"}
+description: "Move between screens, show sheets and hand values back."
+lastUpdated: 1796601600000
+prev: {"text":"Lists","link":"/docs/lists"}
+next: {"text":"Tabs and icons","link":"/docs/tabs-icons"}
 ---
 
 # Navigation and screens
 
-An `app` is the root of a running program. It can declare its own view, as Counter does, or choose a starting screen. A `screen` is a navigable instance with typed parameters, its own state and lifecycle.
-
-## Choose a starting screen
-
-The checkout example creates sample data and starts a checkout with it:
+A [screen](/docs/glossary#screen) is a page the person moves to and back from; `go` opens one and `back` closes it. The Checkout example starts on a screen and passes it data:
 
 <<< @/snippets/shop-start.kn
 
-The corresponding declaration is `screen Checkout(cart: List<Product>)`. Supplying `cart:` is checked just like supplying a function argument. Inside that screen, `cart` is available to the view and methods, and `derived total = cart.sum(.price)` computes the displayed total.
+The screen is declared `screen Checkout(cart: List<Product>)`. Its parameters are checked like a function's, and inside the screen `cart` is available to its view and functions.
 
-The capitalized `Screen(title: "Checkout")` inside its view is a native UI container. It draws the navigation bar; it is distinct from the lowercase `screen` declaration that owns the page's data and behavior.
+## Two kinds of Screen
+
+The lowercase `screen` declaration owns a page's state, parameters and functions. The capitalized `Screen(title: ...)` inside its view is a view: it draws the native title bar and says how the page is shown. Every screen's view usually starts with one.
+
+An app can have its own `view`, as Counter does, and `go` from it opens a screen on top; `back` returns to the app's view. Once the app has several screens of its own, give it a starting screen with `start` instead, as Checkout and the [tutorial](/docs/tutorial#_5-add-a-second-screen) do.
 
 ## Move through the stack
 
-| Operation | Effect |
+| Write | What happens |
 | --- | --- |
-| `go Checkout(cart: cart)` | Push a new screen with its parameters |
-| `replace GameOver(score: 3)` | Swap the current screen for another |
-| `back` | Pop the current screen |
-| `back to Menu` | Pop back to a screen of that kind |
+| `go Checkout(cart: cart)` | Opens a screen on top of this one |
+| `go Accounts() as .fullScreen` | Opens it a different way, this time only |
+| `replace GameOver(score: 3)` | Swaps the current screen for another |
+| `back` | Closes the current screen |
+| `back to Menu` | Closes screens until a `Menu` is on top |
+| `back with payee` | Closes the screen and hands `payee` to whoever opened it |
+| `await go PickPayee()` | Opens a screen and waits for what it hands back |
 
-These forms come from the language reference. Choose `go` when returning to the previous screen should remain possible, and `replace` when the current step has finished and should leave the stack. The checkout's paid branch uses `Button("Done") { back }` to return to its caller.
+Use `go` when the person should be able to come back, and `replace` when the current step is finished. The screen underneath stays as it was: its state, its chosen tab and its scroll position.
 
-## Choose top-level tabs
+Every screen above the first gets a back button without you writing one: a chevron on iOS, which also goes back on a swipe from the leading edge, and Material's up arrow on Android, beside the system back gesture. A screen above the first also covers the tab bar.
 
-`Tabs` groups peer destinations. Give each one an explicit `Tab(title, icon:)` wrapper, then place its screen or component inside. Ridge Bank uses Home, Payments, Cards and Profile this way, while pushing review and receipt screens through normal navigation.
+## Choose how a screen is shown
 
-See [Tabs and icons](/docs/tabs-icons) for the complete source, fallback labels, platform layout and icon mapping.
+A screen says how it comes on with `Screen(presentation:)`:
 
-## Put search on the screen
+| Presentation | What the person sees | How it closes |
+| --- | --- | --- |
+| `.push` (default) | Slides in from the trailing edge, with a back button | Back button, edge swipe, system back |
+| `.modal` | A card from the bottom over the dimmed screen below | Drag down, or its close mark |
+| `.fullScreen` | Covers everything | Its close mark |
+| `.sheet` | Covers the lower part of the screen | Drag down, its close mark, or a tap outside it |
 
-`Screen(search: $query)` adds the platform search field to the screen's structure. Its string binding keeps the query with the screen instance. The field updates the query, while your view or data functions decide which records to show.
+A sheet with `expands: true` rests at the half stop, drags up to full height and back, and closes on a drag down from half. The web preview gives it a grabber to drag or tap.
 
-Tests address it as `Search`. See [Platform interactions](/docs/platform-interactions) for search, segmented selection and native input behavior.
+`transition:` picks the animation: `.platform` (the default: a slide for a push, up from the bottom for the rest), `.slide`, `.fade`, `.slideUp` or `.instant`. Ridge Bank's Activity screen fades in with `transition: .fade`.
 
-## Keep state with the right owner
+One `go` can show a screen another way. Accounts is normally pushed, but this Home shortcut covers the whole screen with it:
 
-State declared inside a screen belongs to that screen instance. Screen tasks are cancelled when the instance leaves, preventing late responses from writing to a page that is no longer present. Use `on appear` for work tied to that lifetime and [async](/docs/async) operations for waiting.
+<<< @/snippets/bank-go-as.kn
 
-State declared on `app` can be read from screens through `app.name`, such as `app.best` for a shared high score. Use [`stored state`](/docs/state) when it also needs to survive a process restart. Passing data as a screen parameter keeps a destination's required inputs explicit.
+`Screen(presentation: .sheet)` is a whole screen on the stack, with its own state, opened with `go`. The `Sheet` view is different: it's part of the current screen and shows while its `isPresented` binding is true.
+
+## Hand a value back
+
+A screen that picks something says what it hands back in its header, and closes with `back with`. Ridge Bank's recipient picker:
+
+<<< @/snippets/bank-pick-payee.kn
+
+The screen that opens it waits with `await go`:
+
+<<< @/snippets/bank-await-payee.kn
+
+`PickPayee` returns `Payee`, so `await go PickPayee()` gives a `Payee?`. It's `none` when the screen closes any other way: `back`, the close mark, a drag down or the system back. Tests and the dev loop don't wait for a person to choose.
+
+`await go` on a screen with no `returns` is [E0306](/docs/e0306), and `back with` in a screen with no `returns` is [E0307](/docs/e0307).
+
+## Ask before leaving
+
+A half-filled form can ask before the person loses it. Set `confirmLeave:` to the question, and only when there is something to lose:
+
+<<< @/snippets/bank-confirm-leave.kn
+
+Every way out then shows the platform's own dialog with **Discard** and **Keep editing**: the back button, the edge swipe, a drag down, a tap outside a sheet, the system back and `kente drive back`. A `back` in your code doesn't ask, because the program chose to leave.
+
+Tests go back the way a person would, and tap the dialog's buttons by name:
+
+<<< @/snippets/bank-leave-test.kn
+
+`goBack()` asks first, like the back button. `dismiss()` closes the modal or sheet showing, like its close mark. The method is `goBack` because `back` is a keyword.
+
+## Shape the screen's bar
+
+The bar holds the title and back button. `leading:` and `trailing:` add your own buttons at either end; they stay put while the content scrolls and update when the state they read changes:
+
+<<< @/snippets/bank-bar-trailing.kn
+
+`bar:` picks the bar's look:
+
+| Bar | What the person sees |
+| --- | --- |
+| `.standard` (default) | The title in the bar |
+| `.large` | A big title under the bar, as a top-level screen often has |
+| `.hidden` | No bar; the content starts at the top. Back still works by gesture |
+| `.transparent` | The bar floats over the content with nothing behind it, for a photo or a map |
+
+Ridge Bank's Payments tab uses `Screen(title: "Payments", bar: .large)`. Tests tap a bar button by its label, like any other button.
+
+## More ways in
+
+- **Tabs** hold the top-level screens: see [Tabs and icons](/docs/tabs-icons).
+- **Links** such as `ridge://card/9967` can open a screen: see [Links](/docs/links).
+- **Search** in the title bar: see [Search, refresh and input](/docs/platform-interactions#search).
+
+## Who owns what
+
+State declared in a screen belongs to that screen, and its tasks are cancelled when it closes, so a late reply can't write to a page that's gone. Use `on appear` for work tied to the screen's life. Shared data goes on the `app`, read as `app.name` from any screen; see [State](/docs/state#share-state-across-screens).
+
+**Next:** give the app top-level destinations with [Tabs and icons](/docs/tabs-icons).

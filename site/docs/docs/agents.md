@@ -1,22 +1,22 @@
 ---
 title: "Using Kente with an agent"
-description: "Check code, read errors and drive the app."
-lastUpdated: 1796342400000
-prev: {"text": "llms.txt", "link": "/docs/llms"}
-next: {"text": "GitHub", "link": "/docs/github"}
+description: "llms.txt, JSON diagnostics and driving the app."
+lastUpdated: 1796601600000
+prev: {"text":"Error index","link":"/docs/error-index"}
+next: {"text":"Editor support","link":"/docs/editor"}
 ---
 
 # Using Kente with an agent
 
-Give an agent the current docs, the repository rules and a concrete behavior to verify. The checker and driver provide structured feedback without relying only on screenshots.
+Kente is built so an AI agent can write it, check it and use the result: the docs come as Markdown, diagnostics come as JSON, and `kente drive` lets the agent use the running app.
 
-## Read the project first
+## 1. Give it the docs
 
-Start with `AGENTS.md`, `README.md` and the current roadmap. Use [llms.txt](/llms.txt) to find Markdown guides and the repository's language spec and examples to resolve syntax questions. Working examples take precedence when the spec and implementation differ.
+[`/llms.txt`](/llms.txt) is an index of every docs page as plain Markdown, with no site navigation around it. Each page is also at its own `.md` address, such as `/docs/tutorial.md`, with code samples written out in full.
 
-Tell the agent which platform and app it should change. Coming-later features are not a supported implementation path simply because a design example appears in the spec.
+The index is a guide, not the complete language specification. For exact rules, point the agent at the repository's `docs/02-language.md` and `examples/`; when they disagree, the examples win. Also give it the repository's `AGENTS.md`, and tell it which app and platform to change.
 
-## Check and explain errors
+## 2. Check, read, fix
 
 From the repository root:
 
@@ -27,11 +27,15 @@ kente fmt --check examples/notes.kn
 kente test examples/notes.kn
 ```
 
-JSON diagnostics identify the source location and error code so an agent can repair the relevant code and check again. `explain` supplies context for a diagnostic. Run it for the code actually reported rather than guessing at a language rule.
+`--json` gives each diagnostic's code, place and message in a form a tool can read, so the agent can fix the code and check again. `kente explain` gives the long explanation for the code actually reported; it's better than guessing at a rule.
 
-## Inspect behavior through the driver
+## 3. Use the running app
 
-Start `kente dev --web examples/notes.kn`, then use another terminal in the same directory:
+Start the app, then drive it from another terminal in the same folder:
+
+```sh
+kente dev --web examples/notes.kn
+```
 
 ```sh
 kente drive tree
@@ -41,12 +45,16 @@ kente drive wait "All synced"
 kente drive state
 ```
 
-The tree exposes the available controls and text. State inspection helps distinguish an input problem from a rendering problem. Notes loads its companion mock, so this checks the interaction without requiring a live API. Use the [local API setup](/docs/dev-mode#use-a-local-api) to test a real failed request and recovery.
+`tree` shows every control and its text, so the agent doesn't need screenshots. `state` shows the screen's state, which tells an input problem from a display problem. The same commands reach a phone during `kente dev --android` or `--ios`. See [Driving an app](/docs/drive).
 
-During `--android` or `--ios` dev mode the same commands target the selected native app. Inactive-tab controls are excluded from matching. See [Driving an app](/docs/drive) for selectors and timeouts.
+## 4. Check on the phone
 
-## Verify the result on the target
+`kente test --android examples/notes.kn` and `kente test --ios examples/notes.kn` run the tests on the phones, with their dev hosts installed. Automated checks don't replace looking at the app on a real phone.
 
-Run `kente test --android examples/notes.kn` or `kente test --ios examples/notes.kn` after installing the appropriate dev host. Automated interaction does not replace checking native appearance and real networking on the target device.
+## Coming later
 
-`kente mcp` is **Coming later**. The workflow today uses the CLI, JSON diagnostics and driver commands directly. Do not confuse the website's generated Markdown index with a release-versioned compiler reference.
+`kente mcp`, an MCP server for agents, and `kente docs --llm`, a release-versioned reference in one file, are on the roadmap. Today the docs index is generated from this site and isn't tied to a compiler release.
+
+<!-- TODO: Publish the complete language reference and release versioning policy. -->
+
+**Next:** [Editor support](/docs/editor), coming later.

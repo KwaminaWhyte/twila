@@ -1,0 +1,38 @@
+type Contact {
+  name: String
+  email: String?
+}
+
+fn reach(c: Contact) -> String {
+  c.email?.lowercase() ?? "No email for {c.name}"
+}
+
+app Contacts {
+  state people = [
+    Contact(name: "Ama", email: "Ama@Example.com"),
+    Contact(name: "Kofi", email: none),
+  ]
+  state picked = ""
+
+  view {
+    Column(gap: 12, padding: 16) {
+      for p in people {
+        Text(reach(p))
+      }
+      Button("Find Kofi") {
+        if let kofi = people.find { it.name == "Kofi" } {
+          picked = kofi.name
+        }
+      }
+      Text("Picked: {picked}")
+    }
+  }
+}
+
+test "a missing email has a fallback" {
+  let optionals = launch(Contacts())
+  optionals.waitFor(text: "ama@example.com")
+  optionals.waitFor(text: "No email for Kofi")
+  optionals.tap("Find Kofi")
+  optionals.waitFor(text: "Picked: Kofi")
+}

@@ -1,35 +1,49 @@
 ---
-title: "Introduction"
-description: "Meet a language for native apps and games."
-lastUpdated: 1796342400000
-prev: {"text": "Documentation", "link": "/docs/"}
-next: {"text": "Quick start", "link": "/docs/quick-start"}
+title: "What is Kente?"
+description: "A small language for native Android and iOS apps, in one page."
+lastUpdated: 1796601600000
+prev: {"text":"Documentation","link":"/docs/"}
+next: {"text":"Install and run","link":"/docs/quick-start"}
 ---
 
-# Introduction
+# What is %PRODUCT%?
 
-%PRODUCT% is a language for building native mobile apps and games with one set of source files. Android and iOS controls use their platform implementations, while a browser preview helps you develop without a phone connected.
+%PRODUCT% is a small programming language for native mobile apps and games: you write one set of `.kn` files, and they run with the platform's own controls on Android and iOS.
 
-%STATUS% Native game rendering, audio and custom native modules are implemented on Android and iOS; see [Games](/docs/games) and [Native modules](/docs/native-modules) for setup and verification limits.
+## A whole app
 
-## Read your first app
+This is the repository's Counter example, test included:
 
-<<< @/snippets/counter.kn
+<<< @/snippets/counter-full.kn
 
-`app Counter` is the program's root. `state count = 0` creates a value the UI observes. The `view` describes a vertical column containing a label and a button.
+Read it from the top:
 
-The label interpolates the current count inside `{count}`. Activating the button runs its trailing block and increments that count. Kente updates the text that depends on the value. You do not find a label by ID and replace its contents yourself.
+- `app Counter` is the program. Every app has one.
+- `state count = 0` is a value the screen shows. When it changes, the views that read it update.
+- `view` describes what is on screen: a column with a label and a button.
+- `{count}` puts a value into text.
+- The block after `Button("Tap me")` is a [handler](/docs/glossary#handler). It runs when the person taps.
+- `if count > 0` shows the Reset button only once there is something to reset.
+- `test` taps the buttons the way a person would and checks what the screen shows.
 
-Layout arguments describe spacing and alignment. Platform controls supply interaction behavior. Android uses controls such as `TextView` and `RecyclerView`; iOS uses UIKit controls such as `UILabel`, `UIButton` and `UICollectionView`.
+On Android, `Text` is a `TextView` and `Button` is a Material button. On iOS they are `UILabel` and `UIButton`. There is no WebView. While you work, a browser preview shows the same app without a phone.
 
-## Build beyond a counter
+## Five ideas
 
-Use value types for data, enums for distinct UI states and bindings for editable controls. Fallible operations declare their error types, so the checker makes you handle expected failures. Async tasks belong to their screen and stop when that screen leaves.
+**State drives the screen.** You declare the data a screen owns with [`state`](/docs/state). Views read it. You never find a label and change its text; you change the state and Kente updates every view that reads it. [`stored state`](/docs/state) is saved on the device and comes back after a restart.
 
-Stored state keeps data on the device. The [Notes example](/examples#offline-first-notes) adds explicit server retries to local persistence, while [Checkout](/examples#checkout) demonstrates a request and success/failure UI.
+**Views describe; handlers change.** A [`view`](/docs/views) says what the screen looks like for the current state. Changes happen only in handlers, such as a button's block. A view that changes state is a compile error.
 
-## Choose where to begin
+**Alternatives are explicit.** A value that may be missing is an [optional](/docs/optionals) (`String?`), not null. A value that is one of several cases is an [enum](/docs/enums), and [`match`](/docs/match) makes you handle every case.
 
-Follow [Quick start](/docs/quick-start) to build the current CLI from source and run Counter. Then read [Basics](/docs/basics), or use [Key ideas](/docs/key-ideas) as a map of the language's main concepts.
+**Failure and waiting are visible.** A function that can fail says so in its type (`-> Receipt ! HttpError`), and the compiler makes you [handle it](/docs/errors). A function that takes time is [`async`](/docs/async), and its tasks stop when their screen goes away.
 
-Performance figures on the website are goals unless linked to a recorded device result. Native builds are available in development; a public installer and alpha release are still coming later.
+**Errors teach.** Every compiler message says what happened, why, and how to fix it, often with a fix you can apply. `kente explain` gives the long version. See the [error index](/docs/error-index).
+
+## Where it stands
+
+%STATUS% Games, native modules and device APIs work in development. Editor support is [coming later](/docs/editor). Performance figures on this site are goals until a device result is linked.
+
+New words such as screen, component and binding are defined once in the [glossary](/docs/glossary).
+
+**Next:** [Install and run](/docs/quick-start) Counter in your browser, then build your own app in the [tutorial](/docs/tutorial).

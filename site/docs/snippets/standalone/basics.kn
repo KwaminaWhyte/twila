@@ -1,0 +1,28 @@
+// Values, text, collections and loops in one small app.
+
+fn summary(scores: List<Int>) -> String {
+  var total = 0
+  for s in scores {
+    total += s
+  }
+  let best = scores.sorted { it }.last ?? 0
+  "{scores.count} games, {total} points, best {best}"
+}
+
+app Scores {
+  state scores = [12, 30, 7]
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text(summary(scores))
+      Button("Add a game") { scores.append(10) }
+    }
+  }
+}
+
+test "a new game counts" {
+  let basics = launch(Scores())
+  basics.waitFor(text: "3 games, 49 points, best 30")
+  basics.tap("Add a game")
+  basics.waitFor(text: "4 games, 59 points")
+}

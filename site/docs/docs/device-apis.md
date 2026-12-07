@@ -1,55 +1,62 @@
 ---
 title: "Device APIs"
-description: "Sound, haptics, sharing, photos and local notifications."
-lastUpdated: 1796342400000
-prev: {"text": "Native modules", "link": "/docs/native-modules"}
-next: {"text": "Editor support", "link": "/docs/editor"}
+description: "Sound, haptics, sharing, the camera and notifications."
+lastUpdated: 1796601600000
+prev: {"text":"Native modules","link":"/docs/native-modules"}
+next: {"text":"Built-in views","link":"/docs/built-in-views"}
 ---
 
 # Device APIs
 
-Built-in native modules provide sound, haptics, sharing, camera capture and local notifications. Android and iOS hosts implement these through the platform APIs. Headless runs and browser previews log the calls and use mocks or empty results instead of accessing a phone.
+`Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own.
 
-These APIs are available through the built-in names `Sound`, `Haptics`, `Share`, `Camera` and `Notifications`. You do not need to write custom Swift or Kotlin implementations for them.
+<<< @/snippets/standalone/device.kn
 
-## Play an effect
+On Android and iOS, the phone answers each call. Headless runs, tests and the web preview log the call and answer it from mocks, or with an empty value: in the test, the camera gives `none`, as if the person cancelled.
 
-The standard library declares:
+## Sound
 
 <<< @/snippets/sound-api.kn
 
-Use the `Sound.play` call shown in [Dodge](%GITHUB%/blob/main/examples/dodge.kn), with an optional named `volume`. The default volume is 1.0. Place sound files in `assets/` beside the app's `.kn` file; native builders package that directory, and dev hosts receive updated assets.
+Put sound files in `assets/` beside the app. iOS plays them with AVAudioPlayer in an ambient session, which mixes with other audio and follows the silent switch. Android uses SoundPool, which loads each effect once and plays it when ready. This is for short effects, not music.
 
-On iOS, playback uses AVAudioPlayer with an ambient session that mixes with other audio and follows the silent switch. Android uses SoundPool, caching loaded effects and playing after loading finishes. This API is for effects; it is not a synthesis or music-sequencing interface.
+A missing or unreadable file plays nothing, with no error. If it's silent, check the file is in the built app and try it on the phone.
 
-A missing or unreadable sound file currently produces no sound rather than a typed error result. Check the packaged path and try the actual native host when diagnosing silence.
+## Haptics
 
-## Use touch feedback
+| Call | For |
+| --- | --- |
+| `Haptics.impact(.light)`, `.medium` (default), `.heavy` | A press, or something snapping into place |
+| `Haptics.notify(.success)`, `.warning`, `.error` | How something turned out |
+| `Haptics.selection()` | A choice moving, such as a picker's value |
 
-`Haptics.impact` accepts `.light`, `.medium` or `.heavy`, defaulting to `.medium`. `Haptics.notify` accepts `.success`, `.warning` or `.error`. `Haptics.selection` gives feedback for a changing selection.
+The person may have haptics turned off, so always show the result on screen too.
 
-Feedback is platform-dependent and may be unavailable or disabled on the device. Keep visible success or error information alongside haptics instead of relying on vibration alone.
+## Share
 
-## Share and take a photo
+`Share.text` opens the share sheet with your text and an optional link. On iOS the result is `true` when the person shared. Android gives `true` once its chooser opens, because it can't tell whether they shared, so don't treat `true` as delivered.
 
-`Share.text` is asynchronous and accepts text plus an optional URL. On iOS its boolean reflects whether the activity completed. Android currently returns true after opening its chooser because it does not report whether the user actually shared. Do not treat that Android result as delivery confirmation.
+## Camera
 
-`Camera.takePhoto` is asynchronous and returns `String?`: the saved photo path or `none` when cancelled, unavailable or denied. Handle that optional before using the image path. The native builders include the camera host setup, including the iOS usage description and Android file provider.
+`Camera.takePhoto()` gives the saved photo's path, ready for `Image`, or `none` if the person cancelled or didn't allow the camera. Handle the `none`. Release builds add the iOS usage text and the Android file provider the camera needs. The photo stays on the phone until you send or save it yourself.
 
-Taking a photo does not upload it or grant access to arbitrary files. Use the returned path for the app's image flow and decide separately how to persist or send it.
+## Notifications
 
-## Schedule local notifications
+| Call | Does |
+| --- | --- |
+| `await Notifications.ask()` | Asks once to show notifications; later calls give the answer |
+| `Notifications.schedule(title:, body:, after:)` | Schedules a local notification after a `Duration`; gives an ID |
+| `Notifications.cancel(id)` | Cancels one |
+| `Notifications.cancelAll()` | Cancels all pending ones |
 
-`Notifications.ask` requests notification authorization and returns whether it is allowed. Ask before scheduling when the app needs to explain why a notification matters. Platform and device settings still govern presentation.
+These are local notifications, not push. The delay is at least one second. Android uses an inexact alarm, so the time is approximate. Ask at a moment when the person can see why notifications help.
 
-`Notifications.schedule` takes a title, body and `Duration` after which to deliver. It returns an ID for `cancel`; `cancelAll` removes pending notifications. These are local scheduled notifications, not a remote push service. The current hosts use at least a one-second delay; Android uses an inexact system alarm, so delivery timing is not an exact timer guarantee.
-
-## Reference and testing
-
-The current declarations are copied from the standard library below. They describe return types and defaults; they are API reference fragments rather than a standalone program.
+## Every declaration
 
 <<< @/snippets/device-api.kn
 
-Use native mocks in tests to cover permission denial, cancellation and successful replies without opening phone dialogs. The [native module guide](/docs/native-modules#mock-custom-calls) explains their JSON format. Built-in mock names use lowercase modules, such as `camera.takePhoto` and `share.text`.
+## Test them
 
-A headless test confirms the app handles the chosen result. Verify actual permission prompts, system sheets, sound and notification behavior on Android and iOS before shipping.
+Mock device calls like [native calls](/docs/native-modules#mock-native-calls), with lowercase module names: `{"native": "camera.takePhoto", "result": null}` for a cancelled photo, or `share.text`. That covers a denied permission or a cancel without opening a dialog. Check real permission prompts, share sheets, sounds and notifications on the phones before you ship.
+
+**Next:** look up every view and argument in [Built-in views](/docs/built-in-views).

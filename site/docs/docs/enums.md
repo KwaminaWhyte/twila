@@ -1,27 +1,41 @@
 ---
 title: "Enums"
-description: "Represent a choice, including its data."
-lastUpdated: 1796342400000
-prev: {"text": "Types", "link": "/docs/types"}
-next: {"text": "Optionals", "link": "/docs/optionals"}
+description: "A value that is one of several cases, each with its own data."
+lastUpdated: 1796601600000
+prev: {"text":"Types","link":"/docs/types"}
+next: {"text":"Match","link":"/docs/match"}
 ---
 
 # Enums
 
-An `enum` describes a value that is exactly one of several cases. Cases can carry different data. This keeps a payment's receipt attached to a successful payment and its message attached to a failed payment.
+An `enum` is a value that is exactly one of a fixed set of cases, and each case can carry its own data.
+
+<<< @/snippets/standalone/enums.kn
+
+`Load` is idle, loading, loaded with a count, or failed with a message. The view shows something different for each case.
+
+## Cases and their data
+
+A case without parentheses carries nothing: `idle`, `loading`. A case with parentheses carries named data: `loaded(count: Int)`. You can't make a `loaded` without its count, and a `failed` always has its message.
+
+Make a case with a leading dot when Kente knows the enum from context: `state load: Load = .idle`, then `load = .loaded(count: 3)`. The annotation `: Load` tells Kente which enum `.idle` belongs to.
+
+## Why not booleans?
+
+Separate flags such as `isLoading`, `hasError` and `errorMessage` can disagree: loading and failed at once, or failed with no message. One enum can't. The Checkout example models a payment this way:
 
 <<< @/snippets/pay-status.kn
 
-## Cases and payloads
+Submitting sets `.paying`; the result sets `.paid(receipt: receipt)` or `.failed(message: e.message)`. The receipt only exists when the payment went through.
 
-`idle` and `paying` have no payload. `paid` requires a `Receipt`; `failed` requires a `String` named `message`. You cannot construct a paid status without its receipt.
+## When to use an enum
 
-The checkout declares `state status: PayStatus = .idle`. The annotation tells the compiler which enum `.idle` belongs to. Later, `.paid(receipt: receipt)` constructs a successful status with its data. The leading dot uses the enum type expected at that location.
+| Use | When |
+| --- | --- |
+| `enum` | Loading states, steps in a flow, kinds of event: one situation at a time |
+| [Optional](/docs/optionals) | The only question is whether a value is there |
+| [`type`](/docs/types) | All the fields describe one record at once |
 
-This replaces several booleans that could contradict each other. There is no combination where the same status is both paying and failed. Choose a case when the situation changes, and let the view respond to it.
+Enums can have methods too, written inside their braces.
 
-## Drive the UI from the status
-
-The checkout begins at idle. Submitting sets paying before the request, then sets either paid or failed when it completes. The [match guide](/docs/match) shows how each case selects its own UI and makes its payload available inside that branch.
-
-Use an enum for loading states, navigation choices and domain events. Use an [optional](/docs/optionals) when the only distinction is a value being present or absent. Use a [type](/docs/types) when all fields describe one record at the same time.
+**Next:** handle each case with [Match](/docs/match).

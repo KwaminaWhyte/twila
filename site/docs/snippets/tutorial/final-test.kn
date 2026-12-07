@@ -1,0 +1,9 @@
+test "adding an item and ticking it off" {
+  let market = launch(Market())
+  market.tap("Add")
+  market.enter("Plantain", into: "Name")
+  market.tap("Save")
+  market.waitFor(text: "1 to get")
+  market.tap("Plantain")
+  market.waitFor(text: "0 to get")
+}

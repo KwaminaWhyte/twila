@@ -1,50 +1,95 @@
 ---
 title: "Theming and dark mode"
-description: "Platform screens with built-in theming."
-lastUpdated: 1796428800000
-prev: {"text": "Tabs and icons", "link": "/docs/tabs-icons"}
-next: {"text": "Reactivity", "link": "/docs/reactivity"}
+description: "Colors, text styles and spacing in one theme; your own fonts, gradients, material, markdown text and text size."
+lastUpdated: 1796601600000
+prev: {"text":"Links","link":"/docs/links"}
+next: {"text":"Animation","link":"/docs/animation"}
 ---
 
 # Theming and dark mode
 
-A `theme` block defines named colors, typography and spacing. Views use those tokens so a shared visual choice can change in one place. Native controls retain their platform behavior.
-
-## Define and use tokens
-
-This complete program comes from the runtime's theme test:
+A `theme` block names your app's colors, text styles and spacing once, so views refer to them by name and a change happens in one place. This whole app comes from the runtime's theme test:
 
 <<< @/snippets/themed-app.kn
 
-`brand` has a light color followed by a dark color, separated by `/`. `primary` supplies a single color for both appearances. The `title` text style combines size, weight and italic, while `gutter` names a spacing value.
+`brand` has a light color and a dark color, separated by `/`. `primary` has one color for both. `title` is 30 points, semibold and italic. `gutter` is a spacing value. Views pick them with a leading dot: `padding: .gutter`, `style: .title`, `color: .brand`.
 
-`padding: .gutter`, `style: .title` and `color: .brand` select tokens in their expected contexts. `Button` uses `.primary` as its semantic style.
+## Token kinds
 
-## Pick the token kind
-
-| Kind | Definition | Used for |
+| Kind | Written as | Used for |
 | --- | --- | --- |
-| `color` | One color or a light/dark pair | Text, backgrounds and semantic control colors |
-| `text` | Size, optional weight and optional `italic` | Text styles such as a title or body |
-| `radius` | A numeric size | Rounded corners |
-| `space` | A numeric size | Padding, gaps and other numeric positions |
+| `color` | `#RRGGBB`, or `light / dark` | `color:`, `background:`, `border:` |
+| `text` | A size, then optionally `regular`, `medium`, `semibold` or `bold`, `italic`, and a [font of your own](#your-own-fonts) | `style:` on text |
+| `radius` | A number | `radius:` |
+| `space` | A number | `padding:`, `gap:`, and anywhere a number goes: `.gutter * 2` |
 
-Text weights are `regular`, `medium`, `semibold` and `bold`. A radius or space token works where a number is expected, including arithmetic such as `.gutter * 2`.
+A `text` token's size, weight and `italic` show on iOS, Android and the web preview alike.
 
-## Use semantic names
+## Restyle the built-in controls
 
-Colors named `primary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface` and `line` also restyle the corresponding built-in controls. A custom color such as `brand` is available when explicitly selected.
+Colors with these names also restyle Kente's built-in controls: `primary`, `onPrimary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface` and `line`. Set `primary` and every primary button follows; set `onPrimary` and the words on those buttons follow too.
 
-Unset tokens fall back to platform defaults. Start with the semantic tokens needed by the app, then add specific tokens when several views need the same choice.
+`.onPrimary` (the color of words on a primary button), `.surface`, `.background`, `.line` and `.text` work on iOS, Android and the web preview even when your theme doesn't set them, so `Text("Paid", color: .onPrimary)` on a `.primary` card reads well out of the box.
 
-## Name a semantic token
+A token can use a keyword's name, so Ridge Bank writes `color background = #F6F5F1 / #0E1420` and uses `.background` as usual. Any other name, such as `brand`, is yours to use where you choose.
 
-A theme token may use a keyword's name. Ridge Bank defines `color background = #F6F5F1 / #0E1420` and uses the normal `.background` token form. This also applies to names such as `text` and `surface`; a semantic name does not require a separate alias.
+A token you don't set falls back to the platform's default. Start with the few you need.
 
-Use the same token consistently, then verify its light and dark pair with the native controls that sit over it.
+## Your own fonts
 
-## Test both appearances
+A `text` token can use a font file that ships with your app. Put the file in an `assets` folder beside your `.kn` files, then name it after the size, without the `.ttf` or `.otf`:
 
-Light and dark appearance follow the device and can switch while the app runs without discarding its state. Check foreground and background colors together, including muted labels and disabled controls. A good light-mode color may need a separate dark-mode value.
+<<< @/snippets/standalone/fonts/fonts.kn
 
-The theme controls the Kente app, not the documentation website. Use native Android and iOS previews to assess platform controls alongside your shared colors and text styles.
+This app's folder looks like this:
+
+```text
+wallet/
+  fonts.kn
+  assets/
+    Fraunces.ttf
+    FrauncesBold.ttf
+```
+
+- `text brand = 30 Fraunces` draws in `assets/Fraunces.ttf`, or `assets/Fraunces.otf` if that's what you have. The name matches the file name exactly, capitals included.
+- A weight and `italic` still work: `text quote = 18 italic Fraunces`. A font file holds one face, so when you ask for `bold` or `italic` and the file isn't, the phone makes it bold or slanted for you.
+- For a real bold face, add its own file and name that, like `FrauncesBold` above. It usually looks better than a made-up bold.
+- Fonts work on iOS, Android and the web preview. Layout measures text in your font, so rows fit it.
+
+Misspell a font or a weight and `kente check` tells you, with a fix: see [E0132](/docs/e0132). Only use font files you have the right to ship with your app.
+
+## Gradients and material
+
+A card that fades from one color to another, with a frosted chip for the balance and a line of formatted text under it:
+
+<<< @/snippets/standalone/colors/colors.kn
+
+- `background: gradient(.primary, to: .gold)` runs from the first color to the second. It runs downward unless you say otherwise: `toward: .trailing` runs it across, and any [`Place`](/docs/built-in-views#enums-the-views-take) works, like `.topTrailing`. Theme colors work in it, light and dark values included, and so do plain `#RRGGBB` colors.
+- `background: .material` lets what's behind show through, blurred, like the glass on a phone's own menus. iOS and the web preview blur; Android can't blur what's behind a view, so it shows a see-through surface instead.
+- `aspectRatio: 16 / 9` keeps the card the shape of a bank card as the screen gets wider.
+
+## Markdown text
+
+`Text(value, markdown: true)` reads a few marks in the text:
+
+| Write | Shows |
+| --- | --- |
+| `**GHS 20**` | **GHS 20**, bold |
+| `*Ama*` | *Ama*, italic |
+| `~~lunch~~` | ~~lunch~~, struck through |
+| `` `airtime` `` | `airtime`, as code |
+| `[Details](https://kente.dev)` | A link called Details |
+
+Tapping the text opens its first link. Tests see the words as shown, without the marks: `waitFor(text: "Pay GHS 20 to Ama")` finds the line above, and so does `sees`. Without `markdown: true`, the marks show as typed.
+
+## Text size
+
+Text follows the phone's text size setting on iOS and Android. Change it in Settings while the app runs and the text grows or shrinks at once, and layout makes room for it: rows get taller and lines wrap. There's nothing to turn on. Give long labels room to wrap, and try your screens at the largest size.
+
+## Light and dark
+
+Light or dark follows the device, and switches while the app runs without losing state. A color that reads well in light mode often needs its own dark value. Check text against its background in both, including muted labels and disabled controls, on the phones themselves.
+
+The theme styles the app you build. Every file of a multi-file app sees the app's theme.
+
+**Next:** animate changes with [Animation](/docs/animation).

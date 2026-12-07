@@ -1,0 +1,11 @@
+// How `animate { }` moves what its changes move, resize or recolour.
+enum Animation {
+  // Eases in and out: the default.
+  smooth
+  // A spring that settles without overshooting.
+  spring
+  // A spring that overshoots a little, for something playful.
+  bouncy
+  // Fast and plain, for small things.
+  quick
+}

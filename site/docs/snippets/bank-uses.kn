@@ -1,0 +1,4 @@
+use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
+use "./screens/cards" { CardDetail }
+use "./screens/main" { Main }
+use "./screens/signin" { SignIn }

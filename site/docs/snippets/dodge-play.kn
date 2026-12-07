@@ -1,0 +1,34 @@
+game Play {
+  canvas(width: 360, height: 640, fit: .contain)
+
+  state ship = Sprite("ship.png", at: (180, 560))
+  state rocks: List<Sprite> = []
+  state spawn = Timer(every: 0.6)
+  state time = 0.0
+
+  on tick(dt) {
+    time += dt
+    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20..340)
+
+    if spawn.fire(dt) {
+      rocks.append(Sprite("rock.png", at: (random(20..340), -20)))
+    }
+
+    for rock in rocks {
+      rock.y += (220 + time * 6) * dt   // rocks speed up over time
+    }
+    rocks.removeWhere { it.y > 680 }
+
+    if rocks.any { it.hits(ship) } {
+      Sound.play("crash.wav")
+      replace GameOver(score: time.floor())
+    }
+  }
+
+  view {
+    Background("space.png")
+    draw rocks
+    draw ship
+    Text("{time.floor()}s", at: (16, 16), style: .score)
+  }
+}

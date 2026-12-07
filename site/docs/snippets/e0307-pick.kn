@@ -1,0 +1,18 @@
+type Payee {
+  name: String
+}
+
+app Bank {
+  state payees = [Payee(name: "Ama")]
+  start PickPayee()
+}
+
+screen PickPayee {
+  view {
+    Screen(title: "Choose a recipient") {
+      List(app.payees) { p in
+        Button(p.name) { back with p }
+      }
+    }
+  }
+}

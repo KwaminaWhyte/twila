@@ -1,0 +1,19 @@
+app Bank {
+  start Home()
+}
+
+screen Home {
+  view {
+    Screen(title: "Home") {
+      Button("Rates") { await go Rates() }
+    }
+  }
+}
+
+screen Rates {
+  view {
+    Screen(title: "Rates") {
+      Text("USD 15.20")
+    }
+  }
+}

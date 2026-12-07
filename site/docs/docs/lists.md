@@ -1,51 +1,56 @@
 ---
 title: "Lists"
-description: "Native lists for real app data."
-lastUpdated: 1796342400000
-prev: {"text": "Bindings", "link": "/docs/bindings"}
-next: {"text": "Navigation and screens", "link": "/docs/navigation"}
+description: "Long collections as native, recycled rows."
+lastUpdated: 1796601600000
+prev: {"text":"Bindings","link":"/docs/bindings"}
+next: {"text":"Navigation and screens","link":"/docs/navigation"}
 ---
 
 # Lists
 
-`List` displays a collection as recycled native rows. Use it for potentially long data sets instead of creating every row inside a `Column` and `Scroll`.
-
-## Display and edit rows
-
-Todos supplies bindings so each row can edit its own completion flag:
+`List` shows a collection as native rows that are reused as you scroll, so only the rows near the screen exist at once.
 
 <<< @/snippets/todo-list.kn
 
-The closure describes one row. It receives `$todo`, a connection to that item in the source collection. The row component accepts a `bind` parameter. `swipeToDelete: true` enables the list's deletion interaction.
+The block describes one row. `$todos` gives each row a binding to its item, so `TodoRow` can tick it off, and `swipeToDelete: true` lets the person swipe a row away. On Android a `List` is a `RecyclerView`; on iOS a `UICollectionView`.
 
-When a row only displays information, pass the collection as a value. The checkout uses `List(cart) { item in ... }`; the row reads `item.name` and `item.price` without editing the cart.
+## Show or edit
 
-## Refresh and swipe actions
+Pass the collection as a binding, `List($todos)`, when rows edit their items or rows can be deleted. Pass it as a value, `List(cart) { item in ... }`, when rows only show data, as Checkout does.
 
-A list's `refresh:` argument runs an async handler and keeps its native indicator visible until the handler returns. Await the load and handle failures in that handler; do not return before starting unrelated work if the indicator is meant to follow that work.
+For a short, fixed set of views, `for` inside a `Column` is fine. Use `List` for data that can grow.
 
-`swipeActions:` builds buttons from the current item. `swipeToDelete: true` adds a Delete action that writes through a bound collection. Android presents row actions in a menu, while iOS uses trailing swipe actions. The browser preview exposes action controls for development.
+## Keep each row's identity
 
-The [Payees walkthrough](/docs/platform-interactions#refresh-and-act-on-a-row) shows the exact source. Tests can call `refresh()` and select a row action through `swipe`; the [test guide](/docs/tests#test-search-refresh-and-row-actions) explains targeting and waits.
+Items with an `id` field are keyed by it automatically. Keep that ID when you edit, sort, save or sync an item: a new ID is a new row, even if its text is the same. Make the ID when you create the item, as Todos does in `Todo(title: ...)`, never while drawing a row.
 
-## Give items stable identity
-
-Items with an `id` field are keyed automatically. Keep that ID when editing, sorting, saving or synchronizing the same record. A new ID represents a new item, even if its visible text is unchanged.
-
-Todos creates its ID when constructing a new Todo, rather than while drawing a row. Notes retains IDs when turning an unsynced note into a synced note. Stable identity lets the list associate changes with the right row.
-
-## Append and transform data
-
-The Todo add handler appends a constructed value to its state collection:
+## Change the collection
 
 <<< @/snippets/todo-add.kn
 
-The blank draft then appears in the bound text field. `filter`, `map` and `sorted` return transformed collections; `append`, `remove` and `removeWhere` change a mutable collection. `first`, `last`, `get` and `find` return [optionals](/docs/optionals) when no item is available.
+| To | Use |
+| --- | --- |
+| Add an item | `append(item)`, `insert(item, at: i)` |
+| Remove items | `remove(at: i)`, `removeWhere { ... }`, `clear()` |
+| Make a new list | `filter { ... }`, `map { ... }`, `sorted { ... }` |
+| Find one item | `first`, `last`, `get(i)`, `find { ... }`, all [optionals](/docs/optionals) |
+| Ask a question | `count`, `isEmpty`, `contains(item)`, `any { ... }`, `all { ... }`, `count { ... }` |
+| Add up a field | `sum(.price)` |
 
-## Keep a chat anchored
+`filter`, `map` and `sorted` return new lists; the others change the list in place. The [standard library reference](/docs/standard-library#list) has every signature.
 
-The reference form `List(messages, anchor: .bottom) { m in Bubble(message: m) }` rests at the end without reversing item order. It opens at the last item and follows new messages only while the last item is at least partly visible.
+## Refresh and swipe actions
 
-Someone reading older messages stays in place when new ones arrive. Inserting older history above also preserves what is visible. `anchor` chooses the resting behavior; it is not an API for jumping to an arbitrary item.
+`refresh:` adds pull to refresh, and `swipeActions:` gives each row its own buttons. Both are covered, with the Payees example, in [Search, refresh and input](/docs/platform-interactions#refresh-and-act-on-a-row).
 
-Android uses `RecyclerView` and iOS uses `UICollectionView`. Test real scrolling on devices with representative row content and data volume; benchmark goals are recorded separately from individual device results.
+## Keep a chat at the bottom
+
+`List(messages, anchor: .bottom) { m in Bubble(message: m) }` rests at the end, for chats and logs:
+
+- It opens at the last item. Items keep their order, oldest first.
+- A new item scrolls into view only while the person is at the end. Someone reading older messages stays where they are.
+- Older items loaded above don't move what's on screen.
+
+`anchor:` only says where the list rests; it can't jump to an item.
+
+**Next:** move between screens with [Navigation and screens](/docs/navigation).

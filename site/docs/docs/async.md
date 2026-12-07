@@ -1,37 +1,45 @@
 ---
 title: "Async and threads"
-description: "Tasks follow the life of their screen."
-lastUpdated: 1796342400000
-prev: {"text": "Errors", "link": "/docs/errors"}
-next: {"text": "Interfaces and generics", "link": "/docs/interfaces"}
+description: "Wait without blocking, and move heavy work off the UI thread."
+lastUpdated: 1796601600000
+prev: {"text":"Errors","link":"/docs/errors"}
+next: {"text":"Interfaces and generics","link":"/docs/interfaces"}
 ---
 
 # Async and threads
 
-An `async` function may suspend while waiting for work. `await` lets it wait without keeping the UI occupied. It does not automatically move the function's calculations onto a worker thread.
-
-## Start work from an event
-
-Button handlers can await directly. The checkout sets a loading status, awaits payment, and records success or failure. This makes the waiting state visible and gives the user a meaningful response when the operation finishes.
-
-Tasks belong to the screen that started them. Leaving that screen cancels its tasks, so a late response cannot update a screen that has gone away. Put work in the screen whose lifetime should own it.
-
-## Run a lifecycle task
-
-Notes starts its upload loop when it appears:
+An `async` function can wait, for a network reply or a timer, without freezing the screen; `await` is where it waits. The Notes example uploads in a loop that starts when the app appears:
 
 <<< @/snippets/notes-loop.kn
 
-When nothing is waiting, the task sleeps for one second before checking again. Otherwise it sends one note. A failed send waits three seconds before retrying. Both sleeps suspend the task; a busy loop without an await would keep doing work instead of yielding.
+When nothing is waiting, the loop sleeps for a second. Otherwise it sends one note, and after a failed send it waits three seconds. Each `await` lets the screen keep working in the meantime.
 
-The loop lives as long as its owner. This example uploads while the app is running; it is not an operating-system background-sync service. Persisted notes let another launch resume work.
+## Await from a handler
 
-## Move expensive computation to a worker
+Button handlers can `await` directly: `Button("Pay") { await submit() }`. Set a status before you start so the person sees that something is happening, as Checkout does with `.paying`. `await` outside an `async` function or handler is E0304, and calling an `async` function without `await` is E0301.
 
-`await background { ... }` explicitly runs calculation away from the UI thread. This runtime test copies inputs into a worker and assigns the returned values to state:
+## Tasks belong to their screen
+
+Work started by a screen stops when that screen goes away. A reply that arrives late can never update a screen that's gone. So start work where its lifetime belongs: in a screen for work that screen needs, on the `app` for work that should last the whole session.
+
+The Notes loop lives as long as the app is open. It is not an operating-system background job: it stops with the app, and the saved notes let the next launch carry on.
+
+## Wait for a screen
+
+`await go` opens a screen and waits for the value it hands back. Ridge Bank's Airtime screen opens a recipient picker and fills in the number from the person it gets:
+
+<<< @/snippets/bank-await-payee.kn
+
+The picker says `returns Payee` in its header and closes with `back with p`. The result is `Payee?`: `none` if the person closes the picker without choosing. `await go` on a screen with no `returns` is [E0306](/docs/e0306). See [Hand a value back](/docs/navigation#hand-a-value-back).
+
+## Move heavy work off the UI thread
+
+`await` doesn't move work to another thread; it only waits. For heavy computing, `background { }` runs its block on a worker thread and gives back its result. This app from the runtime's tests copies a value in and stores what comes back:
 
 <<< @/snippets/background-app.kn
 
-`n` and `p` are captured values. The worker computes a result; the UI owner then stores it. Only value types, enums and primitives may cross that boundary. Shared mutable entities and UI state cannot be captured, and the checker rejects those uses.
+Only values can go in or come out: `type`s, enums and primitives. Screen state and [entities](/docs/entities) can't, and the checker enforces it (E0501, E0503). That's why data races can't happen. A `background` block must give back a value (E0502).
 
-Use normal async calls for supported I/O. Use a background block for CPU work that would otherwise delay interaction. Handle fallible work with `try` or `catch` even when it is also asynchronous. See [errors](/docs/errors).
+Use plain `async` calls for network and file work, and `background` only for computing that would make the screen stutter.
+
+**Next:** write one function for many types with [Interfaces and generics](/docs/interfaces).

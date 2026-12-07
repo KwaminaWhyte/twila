@@ -1,33 +1,52 @@
 ---
 title: "Types"
-description: "Declare the data your app works with."
-lastUpdated: 1796342400000
-prev: {"text": "Basics", "link": "/docs/basics"}
-next: {"text": "Enums", "link": "/docs/enums"}
+description: "Name your data with a type and its fields."
+lastUpdated: 1796601600000
+prev: {"text":"Basics","link":"/docs/basics"}
+next: {"text":"Enums","link":"/docs/enums"}
 ---
 
 # Types
 
-Use `type` to give a related set of values a name. A to-do has an identity, a title, a completion flag and a creation date:
+A `type` gives a group of related values a name and checked fields. The Todos example's to-do:
 
 <<< @/snippets/value-type.kn
 
-## Construct a value
+Each field has a name and a type. Fields with `=` have a default, so `Todo(title: "Buy plantain")` is a complete `Todo`: it gets a new ID, `done` starts `false`, and `created` is the time it was made.
 
-Each field has a name and a type. Fields with `=` have defaults, so `Todo(title: draft.trim())` supplies the only required field. That expression creates an ID and creation date once, and starts `done` at `false`.
+## Make and change a value
 
-Keep an item's ID when updating it. Generating a new ID for an existing item makes a list treat it as a different row and makes an upload retry look like a new record. The [Notes example](/examples#offline-first-notes) retains IDs when marking an upload as synced.
+Call the type like a function, with named fields: `Todo(title: draft.trim())`. A field without a default must be given.
 
-## Understand value semantics
+Types are values: assigning one gives the receiver its own copy, so nothing else can change your copy behind your back. A value held in `state` can have its fields written directly, and the screen updates:
 
-Assigning a `type` gives the recipient its own value. Another part of the program cannot mutate that copy behind its back. The implementation can share storage until a change requires a copy.
+<<< @/snippets/standalone/types.kn{20,21}
 
-Use `.with(...)` to produce a changed copy while retaining other fields. A type's methods can read fields directly, but cannot mutate them; return a new value instead. Updating a value held in `state`, or writing through a [binding](/docs/bindings), lets the owner store the change and update its UI.
+Through a [binding](/docs/bindings), a control can write a field for you: `Checkbox(checked: $todo.done)`.
 
-A field with `String?` can be missing and uses `none` for that absence. An `enum` represents a choice among cases. A `List<Todo>` is a collection whose elements must all be `Todo` values.
+To build a changed copy, call `with` and name only the fields that change: `todo.with(done: true)` is a new `Todo` with the same `id` and `title`, and `todo` itself stays as it was. Because the `id` is kept, it's still the same to-do.
 
-## Choose a data model
+## Methods
 
-Default to `type` for API data, settings and list items. Use an [enum](/docs/enums) when different situations carry different fields, such as a payment that is pending, paid or failed. Use an [entity](/docs/entities) only when shared identity and mutation are part of the model, such as one game object referenced from several places.
+Put functions inside the type's braces, as `label()` is above. They can read fields directly, but can't change them: that is error E0208. Return a new value instead. An [entity](/docs/entities) is the one kind of declaration whose methods change its own fields.
 
-See [HTTP and JSON](/docs/http-json) for decoding typed data and how defaults and optional fields affect decoding.
+## Field types
+
+- `String?` is an [optional](/docs/optionals): the field may be `none`.
+- `List<Todo>` holds only `Todo` values.
+- An [enum](/docs/enums) field is one of a fixed set of cases.
+- `Id` is an identity. `Id.new()` makes a fresh one; `Id("kente-01")` wraps text you already have.
+
+## Keep IDs stable
+
+A list uses an `id` field to tell rows apart. Keep an item's ID when you edit, sort, save or upload it. A new ID makes the same item look like a new one: a list redraws it as a different row, and a server retry looks like a second record.
+
+## When to use something else
+
+| Use | When |
+| --- | --- |
+| `type` | One record whose fields all describe it at once: list items, settings, API data. The default choice |
+| [`enum`](/docs/enums) | The value is one of several situations, each with different data: pending, paid or failed |
+| [`entity`](/docs/entities) | Several parts of the program must share one changing object, as in a game |
+
+**Next:** model situations with [Enums](/docs/enums).

@@ -1,49 +1,65 @@
 ---
 title: "HTTP and JSON"
-description: "Network requests with typed failures and data."
-lastUpdated: 1796342400000
-prev: {"text": "State and stored state", "link": "/docs/state"}
-next: {"text": "Storage and files", "link": "/docs/storage-files"}
+description: "Typed requests, responses and decoding."
+lastUpdated: 1796601600000
+prev: {"text":"Animation","link":"/docs/animation"}
+next: {"text":"Storage and files","link":"/docs/storage-files"}
 ---
 
 # HTTP and JSON
 
-Import `http` to make requests and decode responses into declared types. Network access, response status and JSON decoding are separate things that an app must consider.
-
-## Send a request and decode a model
-
-The checkout defines a request model and expects a `Receipt` response:
+`use http` to send requests and decode the replies into your own types; every request can fail, and the type says so. Checkout sends a payment and expects a receipt:
 
 <<< @/snippets/pay-function.kn
 
-`cart.map(.id)` selects product IDs and `cart.sum(.price)` computes the amount. Passing `json: request` encodes the typed request as JSON. `await` waits for the response; `try` propagates a transport failure. `res.json<Receipt>()` validates and builds the expected response type and may also fail.
+`json: request` sends the `PayRequest` as JSON. `await` waits for the reply and `try` passes a network failure up to the caller. `res.json<Receipt>()` builds a `Receipt` from the body, and fails if the body doesn't fit.
 
-The module exposes asynchronous `get`, `post`, `put` and `delete` calls. A response exposes `status`, `text()` and typed `json<T>()`. Check the status required by your endpoint when success depends on a particular status code; Notes explicitly requires 200 before marking an upload synced.
+## Requests and responses
 
-## Decode predictably
+| Call | Sends |
+| --- | --- |
+| `http.get(url)` | A GET |
+| `http.post(url, json: value)` | A POST with a JSON body |
+| `http.put(url, json: value)` | A PUT with a JSON body |
+| `http.delete(url)` | A DELETE |
 
-Required fields must have the expected types. Missing fields use a declared default or `none` for an optional; other missing required fields fail. A decoding error includes the location of the mismatch, such as a field inside a list item.
+All four are `async` and fail with `HttpError`, which has a `message` and a `status`. A `Response` has `status`, `text()` and `json<T>()`. Check `status` when your endpoint signals success with a particular code: Notes requires 200 before it marks a note as synced.
 
-For JSON text outside HTTP, import `json` and use `json.decode<T>` with `try` or `catch`. `json.encode` produces text from a typed value. Enum cases without payloads use their name; payload cases use an object with a `case` field and their payload fields. [Time and money](/docs/time-money) covers those built-in representations.
+## Decoding
 
-## Retry an upload deliberately
+Decoding checks every field against your type:
 
-The current HTTP policy uses a 15-second timeout and up to two retries for GET, PUT and DELETE on network failure or gateway statuses 502 to 504, with an initial 400 ms backoff that doubles. POST is not automatically repeated: retrying a non-idempotent request could create a duplicate operation.
+- A missing field takes its default, or `none` if it's optional. Any other missing field fails.
+- A field of the wrong kind fails with where it is: "`.lines[0].qty` should be a whole number, but it's text".
+- An enum case is its name, `"open"`, or `{"case": "shipped", "carrier": "DHL"}` when it carries data.
+- A `Date` is ISO 8601 text or seconds since 1970. A `Duration` is a number of seconds. `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`.
 
-Notes implements POST retries at the application level. It chooses the oldest unsynced note, sends its existing ID and waits three seconds after a failure. The demo server deduplicates by ID. Retain that ID across attempts and define the server's duplicate behavior before applying this pattern to other operations.
+For JSON that doesn't come from a request, `use json`: `json.decode<T>(text)` can fail with `JsonError`, and `json.encode(value)` writes the same forms back, so encoding then decoding gives the value back.
 
-This is an explicit local queue and retry loop, not a built-in cloud sync service. The checkout exposes failures to the user through its status enum instead.
+## Timeouts and retries
 
-## Test without a public service
+A request times out after 15 seconds. GET, PUT and DELETE retry up to twice on a network failure or a 502, 503 or 504, waiting 400 ms and then twice as long. POST never retries by itself, because sending it twice could pay twice.
 
-Companion `.mocks.json` files supply predictable responses in development and tests. Notes includes one; see [tests](/docs/tests). For a real local endpoint, start `python3 bench/syncserver.py` from the repository root, then run:
+To retry a POST safely, do it yourself and make it idempotent. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. That is a queue in your app, not a sync service.
+
+## Work without a real server
+
+A `.mocks.json` file beside the app answers requests in dev mode and tests; Notes has one. See [Tests](/docs/tests#mock-requests-and-native-calls).
+
+To try real failures, run Notes against the local demo server. From the repository root, start the server in one terminal:
+
+```sh
+python3 bench/syncserver.py
+```
+
+and the app in another:
 
 ```sh
 kente dev --android examples/notes.kn --api https://api.example.com=http://localhost:8788
 ```
 
-Stop the server, save a note and restart the server to observe retry behavior. This demo server stores data in memory, so restarting it clears previous server data.
+`--api` sends requests for one origin to another, before mocks are matched. Stop the server, save a note, then start it again and watch the note sync. The demo server keeps data in memory, so a restart clears it. [Dev mode](/docs/dev-mode#use-a-local-api) covers `--api` on each platform.
 
-The redirect is applied before mock matching; the localhost URL does not match the companion mock's original example URL. Android sets up `adb reverse` for localhost destinations. On an iPhone, localhost API destinations are rewritten to the Mac's network address. See [dev mode](/docs/dev-mode) for platform setup.
+The desktop HTTP transport used by headless runs speaks plain HTTP only; use local HTTP servers or mocks there. Android and iOS use their own network stacks, with HTTPS.
 
-The current desktop HTTP transport supports plain HTTP. Use local HTTP endpoints or mocks there; Android and iOS use their native network transports for HTTPS. Verify requests and platform policy on the native target before shipping.
+**Next:** keep data on the device with [Storage and files](/docs/storage-files).

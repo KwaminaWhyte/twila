@@ -1,73 +1,63 @@
 ---
 title: "Building for Android"
-description: "Build a release APK or Android App Bundle."
-lastUpdated: 1796342400000
-prev: {"text": "App configuration", "link": "/docs/app-configuration"}
-next: {"text": "Building for iOS", "link": "/docs/ios"}
+description: "Set up the tools, run on a phone and build an APK or AAB."
+lastUpdated: 1796601600000
+prev: {"text":"App configuration","link":"/docs/app-configuration"}
+next: {"text":"Building for iOS","link":"/docs/ios"}
 ---
 
 # Building for Android
 
-Android release builds produce APKs per ABI, or an Android App Bundle, with a size report.
+This page sets up the Android tools, runs your app on a phone with hot reload, and builds an APK or App Bundle.
 
-## Prepare the tools
+## Set up the tools
 
-The current host uses JDK 17, Android SDK 36 and an NDK. Install the SDK, platform tools and NDK through your Android toolchain, then make `adb` available on PATH. `ANDROID_HOME` selects the SDK and `ANDROID_NDK_HOME` can select a specific installed NDK.
-
-Add the Rust targets and the Android build helper:
+You need JDK 17, the Android SDK (platform 36 and platform tools) and the NDK, with `adb` on your `PATH`. `ANDROID_HOME` points at the SDK, and `ANDROID_NDK_HOME` can pick an NDK. Then add the Rust targets and the build helper:
 
 ```sh
 rustup target add aarch64-linux-android armv7-linux-androideabi
 cargo install cargo-ndk
-```
-
-Use `kente doctor` to inspect these tools. Its diagnostics include commands or paths for missing components.
-
-```sh
 kente doctor
 ```
 
-## Install the development host
+`kente doctor` checks each tool and says how to fix what's missing (errors E0701 to E0706).
 
-The dev host contains the runtime that receives source updates. Build it once before starting an Android dev session. From the repository root, after setting `ANDROID_NDK_HOME` to your installed NDK:
+## Install the dev host
+
+The dev host is an app on the phone that receives your code as you save. Build and install it once, and again when its Kotlin or runtime code changes. Connect a phone with USB debugging on, or start an ARM emulator, then from the repository root:
 
 ```sh
 cargo ndk -t arm64-v8a -t armeabi-v7a -P 24 -o hosts/android/devhost/src/main/jniLibs build -p kente-android --release
 cd hosts/android
 ./gradlew :devhost:installDebug
+cd ../..
 ```
 
-Connect a phone with USB debugging enabled or start a compatible emulator before the Gradle install step. The host includes ARM64 and ARMv7 libraries and requires Android API 24 or newer; use an ARM emulator for these binaries. An x86 emulator needs a separately supported ABI build.
+It needs Android 7.0 (API 24) or newer. It contains ARM libraries only, so an x86 emulator won't run it.
 
-Return to the repository root and run:
+## Run with hot reload
 
 ```sh
 kente dev --android examples/todos.kn
 ```
 
-The command launches the host and forwards its dev-server port with `adb reverse`. Saves hot-reload into the app while keeping compatible state. Rebuild the host when its native runtime or Kotlin code changes. See [Dev mode](/docs/dev-mode) for APIs and [Tests](/docs/tests) for device testing.
+Kente opens the dev host and connects it with `adb reverse`. Saves reload the app and keep its state. See [Dev mode](/docs/dev-mode) for local APIs, and run `kente test --android examples/` for [tests](/docs/tests) on the phone.
 
-## Release build
+## Build a release
 
 ```sh
 kente build android app.kn
 kente build android app.kn --aab
 ```
 
-An APK can be installed directly; an AAB is the bundle format used for store delivery. The command prints output paths and a size report.
+The first builds an APK per ABI, which you can install directly. `--aab` builds an Android App Bundle, the format Google Play takes. Both print where the files are and a size report. They read [kente.toml](/docs/app-configuration); `--id` overrides the application ID and `--out` picks the output folder.
 
-Both read the app name, ID, version and icon from [kente.toml](/docs/app-configuration) beside the app file. `--id` overrides the application ID and `--out` chooses an output directory.
-
-## Signing
-
-The generated build uses a debug key so it can be installed for development. Sign with your own release key before publishing to a store.
+The build is signed with a debug key so you can install it. Sign it with your own release key before publishing.
 
 <!-- TODO: Document release-key configuration and store submission after the release workflow is verified. -->
 
-## Games and custom native code
+## Games and native code
 
-The native host includes the game canvas and built-in sound, haptics, sharing, camera and notification modules. Rebuild an older dev host after updating its native sources. See [Games](/docs/games) for canvas and asset setup and [Device APIs](/docs/device-apis) for system behavior.
+The dev host includes the game canvas and the built-in [device APIs](/docs/device-apis). A release build also packages `assets/`, turns on the game renderer when the program has a `game`, and compiles your [native modules](/docs/native-modules) from `native/android/*.kt` (package `kente.app`) against generated bindings in `KenteNatives.kt`.
 
-Release builds package the `assets/` folder beside the app and enable the game renderer when the program contains a game. Custom native declarations generate contracts and include implementations from the app's platform-specific `native/` directory. Standard dev hosts use mocks or empty values for custom calls unless rebuilt with that implementation. See [Native modules](/docs/native-modules).
-
-Android native sources belong in `native/android/*.kt`, in package `kente.app`. Use `[android] compose = true` in `kente.toml` when a native view uses ComposeView. The generated bindings are written as `KenteNatives.kt` in the generated application sources.
+**Next:** [Building for iOS](/docs/ios).

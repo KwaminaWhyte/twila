@@ -1,0 +1,7 @@
+test "a card link waits for sign-in, then opens the card" {
+  let bank = launch(SignIn())
+  bank.open("ridge://card/9967")
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "Freeze card")
+}

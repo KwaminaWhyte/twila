@@ -1,0 +1,5 @@
+if app.cards.any { it.frozen } {
+  Banner("A card is frozen: payments with it are declined.", kind: .warning) {
+    Button("Manage cards") { app.tab = 2 }
+  }
+}

@@ -1,0 +1,35 @@
+fn parseAge(text: String) -> Int ! ParseError {
+  let n = try Int.parse(text)
+  n.clamp(0..130)
+}
+
+app Age {
+  state text = ""
+  state message = "Type your age"
+
+  view {
+    Column(gap: 12, padding: 16) {
+      TextField("Age", text: $text, keyboard: .number)
+      Button("Check") { check() }
+      Text(message)
+    }
+  }
+
+  fn check() {
+    let age = parseAge(text) catch e {
+      message = "That isn't a number"
+      return
+    }
+    message = "You are {age}"
+  }
+}
+
+test "a number and a mistake" {
+  let errors = launch(Age())
+  errors.enter("31", into: "Age")
+  errors.tap("Check")
+  errors.waitFor(text: "You are 31")
+  errors.enter("thirty", into: "Age")
+  errors.tap("Check")
+  errors.waitFor(text: "That isn't a number")
+}

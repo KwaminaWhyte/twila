@@ -1,60 +1,72 @@
 ---
 title: "Tabs and icons"
-description: "Label native tabs, choose icons and understand platform layout."
-lastUpdated: 1796428800000
-prev: { text: Navigation and screens, link: /docs/navigation }
-next: { text: Theming and dark mode, link: /docs/theming }
+description: "Top-level tabs, badges and icon names on every platform."
+lastUpdated: 1796601600000
+prev: {"text":"Navigation and screens","link":"/docs/navigation"}
+next: {"text":"Search, refresh and input","link":"/docs/platform-interactions"}
 ---
 
 # Tabs and icons
 
-Use `Tabs` for top-level destinations and one `Tab` for each item in the bar. A tab gives its content a stable label and an optional icon. Ordinary `go`, `replace` and `back` navigation still handle flows opened from those destinations.
+`Tabs` puts the app's top-level destinations in the platform's tab bar, with one `Tab` for each. Ridge Bank has four:
 
-## Name each destination
+<<< @/snippets/bank-main-tabs.kn
 
-Ridge Bank declares four tabs, each containing a reusable component:
+`Tab("Home", icon: "house")` names the bar item and picks its icon, and its block is the content: here a component, which can hold a `Screen`, state and controls like anywhere else. The tab's label and the screen's title are separate.
 
-<<< @/snippets/bank-tabs.kn
+`title` is required; `icon` and `badge` are optional. Content without a `Tab` around it takes its label from its first `Screen`'s title. Screens opened from a tab with `go` cover the tab bar.
 
-`Tab("Home", icon: "house")` names the bar item and selects an icon. `HomeTab()` supplies its content. The component can contain a `Screen`, state and controls just as it does elsewhere. The tab label is independent of that screen's title.
+## Switch tabs from code
 
-The `title` argument is required; `icon` is optional. Existing `Tabs` content without a `Tab` wrapper still takes its label from its first descendant `Screen`. Prefer explicit wrappers when labels and icons are part of the app's navigation design.
+`Tabs(selection:)` takes a binding to an `Int`: the tab showing, where 0 is the first. It works both ways: when the person picks a tab, Kente sets it, and when your code sets it, the bar switches. Ridge Bank keeps it in app state:
 
-## Understand native layout
+<<< @/snippets/bank-app-tab.kn
 
-| Host | Tab presentation and content |
+A banner on Home sends the person to the Cards tab, the third:
+
+<<< @/snippets/bank-manage-cards.kn
+
+Without `selection:`, the bar remembers the last tab picked by itself.
+
+## Show a badge
+
+`Tab(badge:)` takes a `String?` and shows it as a small count on the tab; `none` hides it. `frozenBadge()` above counts frozen cards and gives `none` when there are none, so the badge comes and goes with the data. iOS uses the system tab bar badge; Android and the web preview draw a red pill.
+
+Tapping the tab already showing scrolls its content back to the top, on every platform, with nothing to write.
+
+## How it looks on each platform
+
+| Platform | The tab bar |
 | --- | --- |
-| iOS | UIKit's system tab bar controller; on iOS 26 its Liquid Glass bar floats above the home indicator |
-| Android | A Material-style navigation bar with an icon and text for each destination |
-| Browser preview | A row of tab buttons using the same labels and mapped icons |
+| iOS | UIKit's tab bar controller. On iOS 26 the Liquid Glass bar floats above the home indicator, and content scrolls under it to the screen's edge |
+| Android | A Material 3 navigation bar, with space reserved for it |
+| Web preview | A row of tab buttons with the same labels and icons |
 
-On iOS, tab content reaches the screen's lower edge and scrolls under the floating bar. The host manages the safe-area and scroll-indicator insets so the final content remains reachable. The screen toolbar also shades content as it scrolls beneath the title area. Avoid adding a fixed blank spacer to imitate an older bottom bar: that fights the host's layout.
-
-Android reserves space for its bar. Long `Screen` content scrolls within the available area, including when that screen is nested in a component inside a tab. Use the platform host to judge these differences; the HTML preview does not reproduce UIKit's glass treatment.
+Don't add a blank spacer to make room for the bar; each host handles the insets so the last item stays reachable. The web preview doesn't copy UIKit's glass, so judge the look on a phone.
 
 ## Choose icon names
 
-`Icon` and `Tab(icon:)` use SF Symbol names in Kente source. iOS asks the system for that symbol. Android and the web preview use the closest glyph from Kente's bundled Material icon mapping.
+`Icon` and `Tab(icon:)` take SF Symbol names. iOS draws that symbol. Android and the web preview draw the closest glyph from Kente's bundled Material table:
 
-| Source name | Android/web glyph |
+| Name | Android and web glyph |
 | --- | --- |
 | `house` | Home |
 | `person` | Person |
-| `arrow.left.arrow.right` | Horizontal swap arrows |
+| `arrow.left.arrow.right` | Swap arrows |
 | `creditcard` | Credit card |
 | `gearshape` | Settings |
 | `magnifyingglass` | Search |
-| `bell` | Notification outline |
+| `bell` | Notifications |
 | `chart.bar` | Bar chart |
 | `doc` | Document |
 | `checkmark.circle` | Check circle |
 
-The mapping is a supported subset, not the full SF Symbols catalogue. Some outline and filled names share a Material glyph. An unmapped name draws no icon on Android or web, even if iOS knows that name. Keep a text label and check every target you support.
+The table is a subset of SF Symbols. A name that isn't in it draws nothing on Android and the web, even when iOS knows it, so keep a text label beside icons and look at every platform you support. The full table is the `MAP` in [`tools/icons/gen.py`](%GITHUB%/blob/main/tools/icons/gen.py); to add a name, add it there and regenerate both platform tables. The glyphs ship inside the app, with no icon font to download; their licence is in the [Android notice](%GITHUB%/blob/main/hosts/android/kente/NOTICE).
 
-For the complete mapping, read [the generator's MAP table](%GITHUB%/blob/main/tools/icons/gen.py). Contributors add a mapping there and regenerate both platform tables; editing a generated table alone will be overwritten. The bundled Material paths and their licence are recorded in the [Android notice](%GITHUB%/blob/main/hosts/android/kente/NOTICE). Rendering these glyphs does not require a remote icon font.
+## Test tabs
 
-## Drive and test tabs
+Tests and `kente drive` switch tabs by tapping the label: `tap("Cards")`. Controls in hidden tabs are ignored, so a button with the same label on another tab can't take the tap. A bound `selection` sees these taps too:
 
-The driver taps a visible tab label, such as `kente drive tap "Cards"`. Test blocks likewise use `tap("Cards")`. After a switch, views in inactive tabs are excluded from control matching, so a hidden button with the same title does not steal the action.
+<<< @/snippets/bank-badge-test.kn
 
-The [Bank example](/examples#ridge-bank) exercises tab switching, card controls and shared app state. Its native chart needs a release build with the included SwiftUI or Compose implementation; the standard preview uses a placeholder for that custom component.
+**Next:** add search, pull to refresh and swipe actions in [Search, refresh and input](/docs/platform-interactions).

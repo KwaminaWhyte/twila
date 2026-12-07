@@ -1,56 +1,66 @@
 ---
 title: "Games"
-description: "Game runtime, renderer, current host integration and remaining work."
-lastUpdated: 1796428800000
-prev: {"text": "Building for iOS", "link": "/docs/ios"}
-next: {"text": "Native modules", "link": "/docs/native-modules"}
+description: "A canvas, a tick loop, sprites and sound. In development."
+lastUpdated: 1796601600000
+prev: {"text":"Building for iOS","link":"/docs/ios"}
+next: {"text":"Native modules","link":"/docs/native-modules"}
 ---
 
 # Games
 
 <Badge type="warning" text="In development" />
 
-Games use a fixed-step simulation and a canvas scene rather than a tree of native controls. The fixed-step runtime, wgpu renderer, iOS Metal canvas and Android SurfaceView canvas are implemented in source. Native builds include games and assets, and both phone hosts implement sound effects. The Phase 6 low-end game-performance check remains open. The separate SwiftUI/Compose integration criterion is now marked complete through the [Bank chart](/docs/native-modules#follow-the-bank-chart-implementation); it is not a game-performance result.
+A `game` is a canvas scene with a tick loop, drawn on the GPU, that sits alongside your native screens. This is the game from the [Dodge example](%GITHUB%/blob/main/examples/dodge.kn):
 
-## Understand the game loop
+<<< @/snippets/dodge-play.kn
 
-The repository's [Dodge example](%GITHUB%/blob/main/examples/dodge.kn) combines native menu screens, a saved high score and a game named `Play`. Read it alongside the source assets in `examples/assets/`.
+Tilt the phone to steer the ship. Rocks fall faster over time, and a hit plays a sound and replaces the game with the Game Over screen.
 
-A `canvas(width: 360, height: 640, fit: .contain)` gives the game its coordinate space. `on tick(dt)` advances its state; `dt` is elapsed simulation time in seconds. Multiplying movement speed by `dt` expresses speed per second instead of per rendered frame.
+## The loop
 
-The default simulation rate is 60 ticks per second, with a configurable `tick` argument. The renderer interpolates between simulation scenes for display frames. Keep simulation updates in the tick handler and drawing descriptions in `view`.
+- `canvas(width: 360, height: 640, fit: .contain)` sets the game's own coordinate space. `fit` is `.contain` (show it all, with bars if needed), `.cover` (fill and crop the edges) or `.fill` (stretch).
+- `on tick(dt)` runs 60 times a second by default; `canvas(..., tick: 120)` changes that. `dt` is the time since the last tick, in seconds, so `speed * dt` moves things at a speed per second, whatever the frame rate.
+- `view` describes the scene: a `Background`, `draw` for sprites, and `Text` placed with `at:`. The renderer draws frames in between ticks smoothly.
 
-## Objects, input and drawing
+Change the game's state in `on tick`, and describe it in `view`.
 
-Sprites are entities: moving a rock obtained from a collection changes that same rock. Dodge advances the falling rocks, removes those outside the play area and checks `hits(ship)` for collisions. `Timer(every: 0.6)` controls spawning through `fire(dt)`.
+## Sprites and input
 
-`input.tilt` supplies device tilt and `input.touches` represents touch input. The iOS canvas forwards touches and Core Motion gravity; Android forwards touches and accelerometer input. A headless runtime has no physical device input unless supplied by its host.
+| Use | For |
+| --- | --- |
+| `Sprite("ship.png", at: (180, 560))` | An image you move; `x`, `y`, `rotation`, `alpha`, `visible` |
+| `Shape.circle(...)`, `Shape.rect(...)` | Plain shapes |
+| `Particles(...)` | A burst of particles: `burst()` |
+| `Timer(every: 0.6)` | Something that happens every so often: `fire(dt)` is true when it's time |
+| `a.hits(b)` | A collision check |
+| `input.tilt`, `input.touches` | The phone's tilt and the fingers on screen |
+| `Sound.play("crash.wav")` | A sound effect from `assets/` |
 
-`Background`, `draw` and canvas-positioned `Text` describe the scene. The wgpu renderer implements batched sprites, shapes, particles and a text atlas. The `fit` modes are `.contain` (show all, with bars if needed), `.cover` (fill and crop edges) and `.fill` (stretch).
+Sprites are [entities](/docs/entities): `for rock in rocks { rock.y += ... }` moves the real rock, the same one that's drawn and checked for hits. `input` only exists inside a `game`.
 
-## Combine games with native UI
+On iOS, touches and Core Motion gravity reach the game; on Android, touches and the accelerometer. A headless run has no tilt or touch unless something supplies it.
 
-A game can be a destination or be embedded through `Canvas(Dodge())`, using the game name appropriate to the program. Normal navigation returns to native menus or results screens. App-owned stored state can retain a best score across launches.
+## Games and screens together
 
-Both native integrations use the FFI crate's `game` feature, enabled by default for development builds. Rebuild an older Android or iOS dev host to include the canvas and bridge. Release builders detect a game declaration and include the renderer automatically; an ordinary UI app does not need that game feature. The browser preview is not a GPU game host.
+A game can be a screen of its own, as `Play` is, or sit inside any view with `Canvas(Play())`. `go`, `replace`, `back`, `state` and `stored state` work as in apps: Dodge's best score is `stored state` on the app, read as `app.best`.
 
-## Run and package Dodge
+## Run and package
 
-After installing the current [Android](/docs/android) or [iOS](/docs/ios) dev host, run from the repository root:
+With the [Android](/docs/android) or [iOS](/docs/ios) dev host installed, from the repository root:
 
 ```sh
 kente dev --android examples/dodge.kn
-kente dev --ios examples/dodge.kn
+kente dev --ios examples/dodge.kn --simulator
 ```
 
-Choose one platform command for the session; add `--simulator` for an iOS simulator. A physical device supplies actual tilt input. The native dev server sends top-level image and sound files from the `assets/` folder beside the app when the program changes. Its current transfer list excludes nested folders, hidden files and filenames containing whitespace; keep development assets directly in that folder with simple filenames. Hosts currently compare cached file sizes, so same-size replacements may remain cached until the host asset cache is refreshed.
+A real phone gives real tilt. The browser preview doesn't run games. Images and sounds go in `assets/` beside the app; [dev mode](/docs/dev-mode#native-code-and-assets) explains which files it sends while you work.
 
-For release builds, use `kente build android examples/dodge.kn` or `kente build ios examples/dodge.kn --team YOURTEAMID`, replacing the team placeholder as in the [iOS guide](/docs/ios). The builders copy non-hidden asset files and folders into the native package. Refer to an asset by its path relative to that `assets/` folder, as Dodge does with `ship.png` and `crash.wav`.
+Release builds include the game renderer when the program has a `game`, and copy `assets/`: `kente build android examples/dodge.kn`, or `kente build ios examples/dodge.kn --team ABCDE12345` with your own team ID.
 
-## Play sound effects
+## Where it stands
 
-`Sound.play("crash.wav")` is implemented through the built-in native bridge. It uses AVAudioPlayer on iOS and SoundPool on Android; see [Device APIs](/docs/device-apis#play-an-effect) for volume, file handling and platform behavior. Headless runs and the web preview log or mock sound calls instead of playing them.
-
-The renderer now bounds temporary frame memory and caches drawing resources, but that implementation change is not a new benchmark result. The 60 fps and memory figures in the roadmap remain goals until the required device run is recorded.
+The fixed-step runtime, the wgpu renderer, the iOS Metal canvas, the Android SurfaceView canvas and sound on both phones work in development. The roadmap's game performance goal, a steady 60 fps on the low-end phone, hasn't been measured on a device yet, so treat any game performance figure as a goal.
 
 <!-- TODO: Record the required Phase 6 low-end native game performance run. -->
+
+**Next:** call your own Swift and Kotlin with [Native modules](/docs/native-modules).

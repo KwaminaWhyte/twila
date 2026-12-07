@@ -1,82 +1,73 @@
 ---
 title: "The kente CLI"
-description: "Commands available in development today."
-lastUpdated: 1796342400000
-prev: {"text": "Tests", "link": "/docs/tests"}
-next: {"text": "Dev mode and hot reload", "link": "/docs/dev-mode"}
+description: "Every command and option."
+lastUpdated: 1796601600000
+prev: {"text":"Standard library","link":"/docs/standard-library"}
+next: {"text":"Glossary","link":"/docs/glossary"}
 ---
 
 # The kente CLI
 
-%STATUS% The commands below are implemented in the source tree.
+Every `kente` command, grouped by what you're doing. `kente help` prints the same list. To build the CLI, see [Install and run](/docs/quick-start).
 
-## Check, format and explain
+## Check and format
 
-```sh
-kente check examples/
-kente check --json examples/
-kente fmt --check examples/
-kente explain E0204
-kente explain E0708
-kente doctor
-```
+| Command | Does |
+| --- | --- |
+| `kente check [paths]` | Checks `.kn` files for errors; the current folder if none given |
+| `kente check --json [paths]` | The same, as JSON for tools and agents |
+| `kente fmt [paths]` | Formats files in place |
+| `kente fmt --check [paths]` | Only reports files that need formatting |
+| `kente explain E0204` | Explains an error code at length; see the [error index](/docs/error-index) |
+
+Given a folder, `check` checks each app in it with the files it imports. Given one file in a folder with a `kente.toml`, it checks that whole app.
 
 ## Run and develop
 
-```sh
-kente dev --web app.kn
-kente dev --android app.kn
-kente dev --ios app.kn
-kente dev --ios app.kn --simulator
-kente run --headless app.kn
-kente drive help
-```
+| Command | Does |
+| --- | --- |
+| `kente dev --web app.kn [--port 7700]` | Browser preview with hot reload |
+| `kente dev --android app.kn` | Phone or emulator with hot reload |
+| `kente dev --ios app.kn [--simulator]` | iPhone over Wi-Fi, or the simulator, with hot reload |
+| `kente run --headless app.kn [--mocks m.json]` | Runs without a screen and prints what it shows |
+| `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`); see [Driving an app](/docs/drive#commands) |
+
+`run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, a `.mocks.json` beside the app is used when there is one. See [Dev mode](/docs/dev-mode).
 
 ## Test
 
-```sh
-kente test examples/
-kente test --android examples/
-kente test --ios examples/
-kente test --ios --simulator examples/
-```
+| Command | Does |
+| --- | --- |
+| `kente test [paths]` | Runs `test` blocks headless |
+| `kente test --android <paths>` | Runs them on an Android phone or emulator |
+| `kente test --ios [--simulator] <paths>` | Runs them on an iPhone or the simulator |
 
-`--filter text` selects test names. `--mocks file.json` selects a mock file. See [Tests](/docs/tests).
+`--filter text` runs only tests whose name contains the text. `--mocks file.json` picks a mock file. See [Tests](/docs/tests).
 
-## Build and configure
+## Build
 
-```sh
-kente build android app.kn
-kente build android app.kn --aab
-kente build ios app.kn --simulator
-kente build ios app.kn --team ABCDE12345
-kente build ios app.kn --team ABCDE12345 --store
-kente build ios app.kn --team ABCDE12345 --upload
-```
+| Command | Does |
+| --- | --- |
+| `kente build android app.kn` | An APK per ABI, with a size report |
+| `kente build android app.kn --aab` | An Android App Bundle |
+| `kente build ios app.kn --simulator` | Builds and installs on the booted simulator |
+| `kente build ios app.kn --team ID` | A development-signed `.ipa` |
+| `kente build ios app.kn --team ID --store` | An App Store export |
+| `kente build ios app.kn --team ID --upload` | Exports and uploads to App Store Connect |
 
-The team ID above is a placeholder. The iOS store and upload options require the account, signing and icon setup in [Building for iOS](/docs/ios). Both release builders read [kente.toml](/docs/app-configuration) beside the app. `--id` overrides the application or bundle ID; `--out` chooses an output directory.
+All builds take `--id` to override the app ID and `--out` to pick the output folder, and read [kente.toml](/docs/app-configuration). They generate [native module](/docs/native-modules) bindings, compile your `native/` code, copy `assets/` and include the game renderer when the program has a `game`. See [Android](/docs/android) and [iOS](/docs/ios).
 
-Both release builders also generate [native module contracts](/docs/native-modules), compile the app's platform-specific native sources and package its non-hidden assets. A program containing a game automatically includes the renderer. Android Compose integration uses `[android] compose = true`; see [App configuration](/docs/app-configuration).
+## Tools
 
-## Development options
-
-`run` and `dev` accept `--api origin=url` to redirect requests. Android installs the redirect before the first screen launches. On an iPhone, localhost destinations are rewritten to the Mac's network address.
-
-```sh
-kente dev --ios examples/notes.kn --api https://api.example.com=http://localhost:8788
-```
-
-Without `--mocks`, a companion `.mocks.json` file is loaded when present. Redirects apply before mock matching. See [Dev mode](/docs/dev-mode) and [Driving an app](/docs/drive).
-
-## Other tools
-
-```sh
-kente mock-server mocks.json
-kente crashes
-```
-
-`kente crashes` currently reads Android crash reports through `adb`; it does not collect reports from iOS. See [Crash reports](/docs/crashes).
+| Command | Does |
+| --- | --- |
+| `kente doctor [--json]` | Checks the tools for Android and iOS builds, with fixes |
+| `kente crashes [--clear]` | Prints crash reports from the connected Android phone; see [Crash reports](/docs/crashes) |
+| `kente mock-server mocks.json [--port 7701]` | A real HTTP server that answers from a mock file |
+| `kente --version` | Prints the version |
 
 ## Coming later
 
-`kente mcp`, `kente new`, `kente bench`, an install script and Homebrew.
+`kente new`, `kente mcp`, `kente bench`, `kente add`, an install script and Homebrew.
+
+**Next:** the words these docs use, in the [Glossary](/docs/glossary).

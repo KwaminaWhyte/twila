@@ -308,3 +308,11 @@ a, button { -webkit-tap-highlight-color: transparent; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Landing: build, run, test steps */
+.start-steps { list-style: none; padding: 0; }
+.start-steps li { margin: 0; }
+.start-steps article { height: 100%; }
+.start-steps article > code { display: block; margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); overflow-wrap: anywhere; }
+.start-section .section-aside a { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 3px; }
+.start-steps p code { white-space: nowrap; }

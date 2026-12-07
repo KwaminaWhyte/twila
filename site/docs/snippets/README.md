@@ -4,16 +4,11 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 
 | Excerpt | Repository source | Revision | Source lines (inclusive) |
 | --- | --- | --- | --- |
-| `basics.kn` | `docs/02-language.md` | `c577a06` | 17-26 |
 | `value-type.kn` | `examples/todos.kn` | `c577a06` | 3-8 |
-| `optional.kn` | `examples/notes.kn` | `c577a06` | 71-74 |
 | `pay-status.kn` | `examples/checkout.kn` | `c577a06` | 22-27 |
 | `pay-function.kn` | `examples/checkout.kn` | `c577a06` | 29-33 |
 | `pay-submit.kn` | `examples/checkout.kn` | `c577a06` | 81-88 |
 | `pay-match.kn` | `examples/checkout.kn` | `c577a06` | 66-77 |
-| `greet.kn` | `docs/02-language.md` | `c577a06` | 119-121 |
-| `priced.kn` | `docs/02-language.md` | `c577a06` | 187-193 |
-| `player.kn` | `docs/02-language.md` | `c577a06` | 201-205 |
 | `todo-state.kn` | `examples/todos.kn` | `c577a06` | 11-13 |
 | `todo-input.kn` | `examples/todos.kn` | `c577a06` | 17-20 |
 | `todo-list.kn` | `examples/todos.kn` | `c577a06` | 25-27 |
@@ -26,16 +21,70 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `file-save.kn` | `crates/kente-runtime/tests/apps/files.kn` | `c577a06` | 13-21 |
 | `file-api.kn` | `crates/kente-types/std/core.kn` | `c577a06` | 212-215 |
 | `time-api.kn` | `crates/kente-types/std/core.kn` | `c577a06` | 220-226 |
-| `payees.kn` | `crates/kente-runtime/fixtures/viewargs.kn` | `c577a06` | 1-58 |
 | `payees-controls.kn` | `crates/kente-runtime/fixtures/viewargs.kn` | `c577a06` | 21-31 |
 | `payees-actions.kn` | `crates/kente-runtime/fixtures/viewargs.kn` | `c577a06` | 34-38 |
 | `native-demo.kn` | `crates/kente-runtime/fixtures/natives.kn` | `1fe045d` | 1-35 |
-| `native-declarations.kn` | `crates/kente-runtime/fixtures/natives.kn` | `1fe045d` | 3-11 |
 | `sound-api.kn` | `crates/kente-types/std/core.kn` | `c577a06` | 443-446 |
 | `device-api.kn` | `crates/kente-types/std/core.kn` | `c577a06` | 463-500 |
-| `bank-tabs.kn` | `examples/bank/bank.kn` | `affc392` | 221-238 |
 | `bank-chart.kn` | `examples/bank/bank.kn` | `affc392` | 91-93 |
 | `bank-chart-use.kn` | `examples/bank/bank.kn` | `affc392` | 272-273 |
 | `bank-app-bindings.kn` | `examples/bank/bank.kn` | `affc392` | 361-362 |
 | `bank-card-bindings.kn` | `examples/bank/bank.kn` | `affc392` | 777-778 |
 | `bank-pin-test.kn` | `examples/bank/bank.kn` | `affc392` | 836-841 |
+| `bank-go-as.kn` | `examples/bank/screens/home.kn` | `47baac1` | 34-34 |
+| `bank-await-payee.kn` | `examples/bank/screens/payments.kn` | `47baac1` | 45-51 |
+| `bank-pick-payee.kn` | `examples/bank/screens/payments.kn` | `35148c0` | 61-70 |
+| `bank-confirm-leave.kn` | `examples/bank/screens/send.kn` | `47baac1` | 84-85 |
+| `bank-leave-test.kn` | `examples/bank/screens/send.kn` | `47baac1` | 249-262 |
+| `bank-main-tabs.kn` | `examples/bank/screens/main.kn` | `3b9c21f` | 6-29 |
+| `bank-app-tab.kn` | `examples/bank/bank.kn` | `3b9c21f` | 47-48 |
+| `bank-manage-cards.kn` | `examples/bank/screens/home.kn` | `3b9c21f` | 46-50 |
+| `bank-badge-test.kn` | `examples/bank/screens/main.kn` | `3b9c21f` | 41-51 |
+| `bank-bar-trailing.kn` | `examples/bank/screens/payments.kn` | `2e637d7` | 76-76 |
+| `bank-bar-test.kn` | `examples/bank/screens/payments.kn` | `2e637d7` | 113-117 |
+| `bank-open-link.kn` | `examples/bank/bank.kn` | `dfdd9d5` | 55-74 |
+| `bank-link-signin.kn` | `examples/bank/screens/signin.kn` | `dfdd9d5` | 29-35 |
+| `bank-link-test.kn` | `examples/bank/screens/signin.kn` | `dfdd9d5` | 53-59 |
+| `bank-kente.toml` | `examples/bank/kente.toml` | `dfdd9d5` | 1-5 |
+| `link-api.kn` | `crates/kente-types/std/core.kn` | `dfdd9d5` | 247-258 |
+| `bank-animate.kn` | `examples/bank/screens/cards.kn` | `d10075a` | 44-49 |
+| `animation-api.kn` | `crates/kente-types/std/core.kn` | `027dd1c` | 346-356 |
+| `animate-api.kn` | `crates/kente-types/std/core.kn` | `027dd1c` | 601-604 |
+| `transition-api.kn` | `crates/kente-types/std/core.kn` | `d10075a` | 333-347 |
+| `counter-full.kn` | `examples/counter.kn` | `22e2d84` | 3-24 |
+| `bank-uses.kn` | `examples/bank/bank.kn` | `22e2d84` | 14-17 |
+| `bank-model-pub.kn` | `examples/bank/model.kn` | `22e2d84` | 86-92 |
+| `dodge-play.kn` | `examples/dodge.kn` | `22e2d84` | 21-54 |
+| `gesture-api.kn` | `crates/kente-types/std/core.kn` | `d1ef21e` | 271-296 |
+| `move-api.kn` | `crates/kente-types/std/core.kn` | `d1ef21e` | 432-441 |
+| `bank-txn-menu.kn` | `examples/bank/components.kn` | `d1ef21e` | 32-50 |
+| `bank-menu-test.kn` | `examples/bank/screens/activity.kn` | `d1ef21e` | 62-68 |
+
+## Diagnostic samples
+
+These small programs were written for the error pages. Each is a whole app, and `kente check` reports exactly the diagnostic stored beside it: `e0307.txt` at `47baac1`, `e0306.txt` at `3b9c21f`, where E0306 for `await go` stopped offering a fix-it, and `e0131.txt` at `dfdd9d5`. Adding `returns Payee` to `e0307-pick.kn`, or removing `await` from `e0306-home.kn` (leaving `{ go Rates() }`), makes the program check without errors. In `e0131-links.kn`, changing the two patterns to `"card/{last4}" => go Card(last4: last4)` and `"pay/{who}/{amount}"` does the same. `e0132.txt` is from `21c22a6`, checked as `theme.kn` in a folder whose `assets` holds a `Fraunces.ttf`; changing `bodl` to `bold` in `e0132-theme.kn` makes it check without errors there.
+
+| Program | Diagnostic output |
+| --- | --- |
+| `e0306-home.kn` | `e0306.txt` |
+| `e0307-pick.kn` | `e0307.txt` |
+| `e0131-links.kn` | `e0131.txt` |
+| `e0132-theme.kn` | `e0132.txt` |
+
+## Standalone samples
+
+`standalone/` holds small whole programs written for the guides, one idea each, where an excerpt from a larger example would be harder to read. Each file checks alone, is formatted, and its `test` blocks pass:
+
+```sh
+kente check standalone/basics.kn
+kente fmt --check standalone/basics.kn
+kente test standalone/basics.kn
+```
+
+Run each file from its own folder: `kente check` given a folder treats every file in it as one program's candidates, and these samples each declare their own `app`. `standalone/colors/colors.kn` (a gradient card, a `.material` chip and a markdown line) has a folder of its own. So does `standalone/fonts/fonts.kn` (theme text tokens in the app's own fonts), which needs an `assets` folder beside it holding `Fraunces.ttf` and `FrauncesBold.ttf` (or `.otf`). No font files ship here: it was checked with two system fonts copied in under those names, and without them `kente check` reports E0132. Because `snippets/` holds a `kente.toml`, check each sample from a copy in an empty temporary folder.
+
+## Tutorial
+
+`tutorial/step-1.kn` to `tutorial/step-5.kn` and `tutorial/final.kn` are the stages of the Tutorial page. Each is a whole program that checks alone and is formatted; `final.kn`'s test passes. `step-5.kn` is `final.kn` without its test, and `final-test.kn` is that test: joined with one blank line between them, they are exactly `final.kn`.
+
+All of these were checked with a release build of `22e2d84`.

@@ -1,52 +1,65 @@
 ---
-title: App configuration
-description: Set the app name, ID, version and icon in kente.toml.
-lastUpdated: 1796342400000
-prev: { text: Error index, link: /docs/error-index }
-next: { text: Building for Android, link: /docs/android }
+title: "App configuration"
+description: "Name, ID, version, icon and links in kente.toml."
+lastUpdated: 1796601600000
+prev: {"text":"Crash reports","link":"/docs/crashes"}
+next: {"text":"Building for Android","link":"/docs/android"}
 ---
 
 # App configuration
 
-Both native release builders read `kente.toml` beside the app's `.kn` file. This file configures the app being built. The website's separate `site.config.json` configures this site.
-
-## The app table
-
-The following TOML example is copied from the repository's iOS host guide at commit `50163f3`:
+A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and the links it opens.
 
 <<< @/snippets/kente.toml
 
-| Key | Purpose | Default |
+Both release builders read it. Without a file, they use the defaults below.
+
+## The `[app]` table
+
+| Key | Sets | Default |
 | --- | --- | --- |
-| `name` | Display name under the icon. | The name declared by `app`. |
-| `id` | Android application ID or iOS bundle ID. | A generated `dev.kente.app` ID based on the filename. |
-| `version` | User-facing app version. | `1.0.0` |
-| `icon` | PNG source for the app icon. | Unset; required for App Store export. |
+| `name` | The name under the icon | The name after `app` in your code |
+| `id` | The Android application ID and iOS bundle ID, such as `com.example.todos` | `dev.kente.app` plus the file name |
+| `version` | The version people see: one to three numbers, such as `1.2.0` | `1.0.0` |
+| `icon` | A PNG for the app icon, relative to `kente.toml` | None; required for App Store export |
+| `scheme` | A link scheme that opens the app, such as `ridge` for `ridge://...` | None |
+| `domains` | Web domains whose links open the app | None |
 
-`--id` on a build command overrides the ID in the file. The icon path is relative to the folder containing `kente.toml`. If there is no configuration file, the builder uses its defaults.
+`--id` on a build command overrides `id`. Build numbers are made for you from the time, to the minute, separately from `version`.
 
-## Supported values
+The file accepts sections, quoted text, `true` and `false`, lists of quoted text (`["a", "b"]`) and `#` comments. Only the keys on this page work; there are no package or permission tables yet.
 
-The current parser reads sections, quoted text assignments, boolean assignments and comments. `[app]` supports only `name`, `id`, `version` and `icon`. Versions have one to three numeric parts, such as `1.2.0`. IDs use dotted lowercase words, such as `com.example.todos`.
+## Open the app from links
 
-Package and permission tables are future work. Do not assume arbitrary TOML settings or unlisted app keys are supported.
+<<< @/snippets/bank-kente.toml
 
-## Enable Jetpack Compose
+A scheme starts with a letter, followed by letters, digits, `+`, `-` or `.`, and is stored in lowercase. `http` and `https` are refused: for web links, list host names in `domains`, without `https://` or a path: `domains = ["ridge.example"]`.
 
-For an Android [native component](/docs/native-modules#declare-a-native-view) implemented with ComposeView, add an `[android]` section with `compose = true`. The default is false. This is the only supported key in that section, and it accepts a boolean rather than a quoted string.
+The iOS build adds a URL type for the scheme and an `applinks:` entry per domain. The Android build adds an intent filter for the scheme and a verified (`autoVerify`) one for the domains. For domains, your website must also serve `apple-app-site-association` and `assetlinks.json`; Kente doesn't make those. [Links](/docs/links) covers handling them in `on open(link)`.
 
-The release builder enables the Kotlin Compose plugin, the Compose build feature and the UI, foundation and Material 3 dependencies. It still expects the component implementation in `native/android/*.kt`, in package `kente.app`. Enabling Compose does not convert the built-in Kente controls into Compose views.
+## Icon
+
+Use a square 1024 x 1024 PNG. App Store export refuses an icon with an alpha channel or any transparency.
+
+## Jetpack Compose
+
+If an Android [native view](/docs/native-modules#show-a-native-view) uses `ComposeView`, add:
+
+```toml
+[android]
+compose = true
+```
+
+The default is `false`, and it's the only key in `[android]`. It adds the Compose plugin and libraries to the build; Kente's built-in controls stay native Android views.
 
 ## Native code and assets
 
-Keep iOS implementations in `native/ios/*.swift` and Android implementations in `native/android/*.kt` beside the app file. Release builds generate their bridge contracts and compile these sources into the app; standard dev hosts cannot hot-load app-specific native source. See [Native modules](/docs/native-modules) for naming and registration.
+| Folder beside the app | Holds |
+| --- | --- |
+| `native/ios/*.swift` | Swift for [native modules](/docs/native-modules) |
+| `native/android/*.kt` | Kotlin for native modules, in package `kente.app` |
+| `assets/` | Images and sounds; release builds copy every non-hidden file and folder |
 
-Place images and sounds in an `assets/` folder beside the `.kn` file. Both release builders copy its non-hidden files and folders. Native dev sessions currently transfer only top-level, non-hidden files whose names contain no whitespace. Apps with a game declaration automatically enable the game renderer in their release runtime. No TOML game toggle is required.
+A program with a `game` turns on the game renderer by itself; there's no setting for it.
 
-## Icons and build numbers
-
-Use a 1024 x 1024 square PNG. The App Store path rejects an icon with an alpha channel or transparency. The builders generate time-based native build numbers automatically; these are separate from the user-facing `version` and currently use minute precision.
-
-## Build the app
-
-See [Building for Android](/docs/android) and [Building for iOS](/docs/ios) for release commands, signing and store export.
+**Next:** build for a phone: [Android](/docs/android) or [iOS](/docs/ios).

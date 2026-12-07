@@ -1,0 +1,37 @@
+use money
+
+interface Priced {
+  price: Money
+}
+
+type Product: Priced {
+  name: String
+  price: Money
+}
+
+type Fee {
+  label: String
+  price: Money
+}
+
+fn total<T: Priced>(items: List<T>) -> Money {
+  items.sum(.price)
+}
+
+app Basket {
+  state products = [Product(name: "Shea butter", price: GHS(45.0))]
+  state fees = [Fee(label: "Delivery", price: GHS(10.0))]
+
+  view {
+    Column(gap: 8, padding: 16) {
+      Text("Goods: {total(products).format()}")
+      Text("Fees: {total(fees).format()}")
+    }
+  }
+}
+
+test "both lists total" {
+  let interfaces = launch(Basket())
+  interfaces.waitFor(text: "Goods: GHS 45.00")
+  interfaces.waitFor(text: "Fees: GHS 10.00")
+}

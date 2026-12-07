@@ -1,35 +1,34 @@
 ---
 title: "Reactivity"
-description: "Update the views that read a value."
-lastUpdated: 1796342400000
-prev: {"text": "Theming and dark mode", "link": "/docs/theming"}
-next: {"text": "State and stored state", "link": "/docs/state"}
+description: "How a change reaches the views that read it."
+lastUpdated: 1796601600000
+prev: {"text":"State and stored state","link":"/docs/state"}
+next: {"text":"Bindings","link":"/docs/bindings"}
 ---
 
 # Reactivity
 
-Reactive state connects application data to the view that reads it. You write the current description of the UI; Kente determines the updates needed when that data changes.
+When state changes, Kente updates exactly the views that read it; you never update the screen yourself.
 
-## Trace one event
+<<< @/snippets/standalone/reactivity.kn
 
-In Todos, the text field writes to `$draft` and the Add button calls `add()`. The handler appends a new Todo and clears the draft. The list gains a row, the field becomes empty and the subtitle's count changes.
+Drag the slider. `people` changes, so `share` is recomputed, and the two texts that read them update. The bill's text doesn't read either, so it is left alone.
 
-The count is defined once:
+## The rules
 
-<<< @/snippets/todo-state.kn
+1. **Reading state in a view subscribes that spot.** `Text("People: {people.round()}")` updates when `people` changes, and only then.
+2. **`derived` values recompute when their inputs change.** `share` reads `bill` and `people`, so changing either recomputes it. Nothing else does.
+3. **Views describe; they never change state.** `count += 1` inside a view, outside a handler, is E0411: "views can't change state while drawing".
+4. **Changes happen in handlers**, such as a button's block or `on appear`, and are applied together when the handler ends.
 
-`left` is derived from `todos`, so it is recomputed when that input changes. Editing only `draft` does not change the number of unfinished tasks. The app does not maintain a second mutable counter or manually keep two values synchronized.
+## Why it's fast
 
-## Read dependencies where they are displayed
+The compiler works out these updates ahead of time. Changing a count updates its text without rebuilding the controls around it, and an `if` or `for` updates only the part that changed. There's no virtual DOM to compare. The first draw of a screen, a hot reload and crash recovery still build the whole screen.
 
-A state read in a view identifies the spot that depends on it. Release compilation builds update plans for those reads. Changing a count can update its text without reconstructing unrelated controls. Conditional branches and lists also carry dependencies so their relevant subtrees can change.
+## Trace one tap
 
-This does not mean a complete screen is never built: initial mounting, crash recovery and hot reload still need broader work. The optimization concerns ordinary state changes during interaction.
+In Todos, typing writes `draft` through its [binding](/docs/bindings). Tapping Add runs `add()`, which appends a to-do and clears `draft`. When the handler ends, the list gains a row, the field empties, and `left` recomputes, so the subtitle's count changes. Three updates, and none of them written by hand.
 
-## Keep the drawing path pure
+To animate an update instead of applying it at once, make the change inside [`animate`](/docs/animation).
 
-A view describes controls and reads values. Changing state while drawing is E0411. Put mutations in event handlers, lifecycle handlers or methods called by those handlers.
-
-A button's trailing block is an event handler even though it is written inside the view. Its body runs on activation. By contrast, an expression used to compute the button's label is evaluated while describing the view and must not mutate state.
-
-Changes made during an event are applied together at the end of that event. Use `derived` for computed data, [bindings](/docs/bindings) for child edits, and [`state`](/docs/state) for the values your screen owns. This keeps the source of each visible change clear.
+**Next:** let controls and components edit state with [Bindings](/docs/bindings).

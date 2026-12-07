@@ -1,0 +1,24 @@
+pub screen Main {
+  view {
+    Tabs(selection: $app.tab) {
+      Tab("Home", icon: "house") {
+        HomeTab()
+      }
+      Tab("Payments", icon: "arrow.left.arrow.right") {
+        PaymentsTab()
+      }
+      Tab("Cards", icon: "creditcard", badge: frozenBadge()) {
+        CardsTab()
+      }
+      Tab("Profile", icon: "person") {
+        ProfileTab()
+      }
+    }
+  }
+
+  // How many cards are frozen, on the Cards tab; nothing when none are.
+  fn frozenBadge() -> String? {
+    let n = app.cards.filter { it.frozen }.count
+    if n == 0 { none } else { "{n}" }
+  }
+}

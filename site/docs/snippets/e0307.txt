@@ -1,0 +1,8 @@
+error[E0307]: `back with` hands a value back, but `PickPayee` doesn't say what it returns
+
+    ┌─ pick.kn:14:26
+    │
+ 14 │         Button(p.name) { back with p }
+    │                          ^^^^^^^^^^^ say what it hands back: `screen PickPayee returns T`
+    │
+    = more: kente explain E0307

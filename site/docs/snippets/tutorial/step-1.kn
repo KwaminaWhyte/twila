@@ -1,0 +1,7 @@
+app Market {
+  view {
+    Screen(title: "Market") {
+      Text("Nothing on your list yet.", style: .muted, padding: 32)
+    }
+  }
+}

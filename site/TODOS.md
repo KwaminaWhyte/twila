@@ -6,6 +6,10 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 - Add the first development post when it is ready.
 
+## docs/docs/agents.md
+
+- Publish the complete language reference and release versioning policy.
+
 ## docs/docs/android.md
 
 - Document release-key configuration and store submission after the release workflow is verified.
@@ -14,21 +18,9 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 - Document a verified workflow for collecting iOS crash reports.
 
-## docs/docs/error-index.md
-
-- Add remaining diagnostics from docs/spec/errors.md.
-
 ## docs/docs/games.md
 
 - Record the required Phase 6 low-end native game performance run.
-
-## docs/docs/llms.md
-
-- Publish the complete language reference and release versioning policy.
-
-## docs/docs/quick-start.md
-
-- Add installation steps when the alpha is available.
 
 ## site.config.json
 

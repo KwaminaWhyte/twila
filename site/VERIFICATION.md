@@ -152,6 +152,195 @@ An isolated Chrome production-preview check covered Home, Docs, Tabs and icons, 
 
 The roadmap's phone integration result is attributed to its existing record. This documentation refresh performs no new phone installation, native chart release build, device benchmark or store upload. Earlier Lighthouse scores remain historical.
 
+## Navigation presentation, screen results and leave guards (7 December)
+
+Documented commits `97d7f16`, `6515cec` and `47baac1`: `Screen(presentation:, transition:)` and `go ... as`, `screen ... returns T` with `back with` and `await go`, and `Screen(confirmLeave:)` with `TestApp.goBack()`, `TestApp.dismiss()`, `kente drive back` and `kente drive dismiss`. Updated Navigation and screens, Async, Tests, Driving an app, Built-in views, Platform interactions and the error index, and added E0306 and E0307 pages.
+
+Validation for this revision:
+
+- Five new Bank excerpts are verbatim slices of `47baac1`; `kente check examples/` passes (20 files) and Bank's 18 headless tests pass, including "leaving a half-typed payment asks first".
+- `e0306-home.kn` and `e0307-pick.kn` are whole apps; `kente check` reports exactly the stored E0306 and E0307 output, and each checks clean once fixed as the page says.
+- A scratch app using every documented form (`presentation:`, `transition:`, `go ... as .fullScreen`, `returns`, `back with`, `await go`, `confirmLeave:`) type-checks, and its tests using `goBack()`, `dismiss()`, Discard and Keep editing pass. The documented `kente drive back` / `dismiss` sequence was run against it in a headless session.
+- `npm run check` passes; the new anchors resolve in the built pages and `llms.txt` lists the two new error pages.
+
+Not checked: a browser or device pass of the rendered pages. `kente drive help` does not list `back` and `dismiss` yet; the Drive page says so.
+
+## Tab selection, tab badges and drive commands (7 December)
+
+Documented commit `3b9c21f`: `Tabs(selection: Binding<Int>?)`, `Tab(badge: String?)`, tapping the tab showing to scroll back to the top, `kente drive help` listing back, dismiss, refresh and swipe, refresh and swipe in headless and web preview sessions, and E0306 for `await go` no longer offering a fix-it. Updated Navigation and screens, Tabs and icons, Built-in views, Tests, Driving an app, Platform interactions and E0306. This supersedes the drive help note in the previous entry.
+
+Validation for this revision:
+
+- Every `kente` result below comes from a release build of a clean `git archive` of `3b9c21f`. The repository's own `target/release/kente` predated the commit, and its working tree had uncommitted compiler changes, so it was not used for the final run.
+- Four new Bank excerpts (`bank-main-tabs.kn`, `bank-app-tab.kn`, `bank-manage-cards.kn`, `bank-badge-test.kn`) are verbatim slices of `3b9c21f`; `kente check examples/` passes (20 files), `kente fmt --check examples/` passes, and Bank's 19 headless tests pass, including "a frozen card shows on the Cards tab and Home links to it".
+- `kente check` on `e0306-home.kn` reports exactly the updated `e0306.txt`, with no `help: remove await` block. Removing `await` still checks clean; `let rate = go Rates()` fails with E0126, as the page says.
+- A scratch app using `Tabs(selection: $app.tab)`, `Tab(badge:)` with a `String?` function returning `none`, and a button setting the binding type-checks; its tests confirm that setting the binding switches tab and that tapping a tab sets the binding.
+- `kente drive help` lists `back`, `dismiss`, `refresh` and `swipe`. In a headless session on the Payees fixture, `kente drive refresh`, `swipe "Kofi" "Star"` and `swipe "★ Kofi" "Delete"` succeed.
+- `npm run check` passes; the new Tabs and icons and Tests anchors render, and the built E0306 page no longer shows the fix-it.
+
+Not checked: a browser or device pass of the rendered pages, the tap-to-top scroll and badge appearance on a phone or in the web preview, and drive refresh and swipe through a running web preview. `bank-tabs.kn` (`affc392`) stays in the manifest but no page includes it now.
+
+## Screen bar buttons and bar styles (7 December)
+
+Documented commit `2e637d7`: `Screen(leading:, trailing:)` for your own buttons at either end of the screen's bar, and `Screen(bar:)` with the `ScreenBar` enum (`.standard`, `.large`, `.hidden`, `.transparent`). Added "Shape the screen's bar" to Navigation and screens, Screen rows and a `ScreenBar` table to Built-in views, and "Tap a bar button" to Tests.
+
+Validation for this revision:
+
+- HEAD was `2e637d7` with no working-tree changes outside `site/`, so the repository's `target/release/kente` (rebuilt with `cargo build --release -p kente-cli`, already current) was used.
+- Three new Bank excerpts (`bank-bar-trailing.kn`, `bank-bar-large.kn`, `bank-bar-test.kn`) match `git show 2e637d7:examples/bank/screens/payments.kn` at the recorded lines; `kente check examples/` passes (20 files), `kente fmt --check examples/` passes, and Bank's 20 headless tests pass, including "the bar's Add starts a new recipient".
+- A scratch app using `bar:` with all four values, `leading:` and `trailing:` type-checks, and its test confirms a trailing button whose label reads state re-renders after a tap and that a leading button can be tapped by label.
+- `npm run check` passes; the `#shape-the-screen-s-bar` and `#tap-a-bar-button` anchors render and the links to them from Built-in views and Tests resolve.
+
+Not checked: a browser or device pass of the rendered pages, and how each bar style looks on iOS, Android or the web preview.
+
+## Links that open the app (7 December)
+
+Documented commit `dfdd9d5`: `scheme` and `domains` in kente.toml, the app's `on open(link)` with `Link` (`url`, `path`, `query`), text patterns in `match` (`"card/{last4}"`), E0131, checked `app.fn(...)` calls from screens, `TestApp.open(url)` and `kente drive open URL`. Added a Links page (in the sidebar after Tabs and icons, linked from Navigation and screens) and an E0131 page; updated Match, App configuration, Tests, Driving an app, the error index and the `llms.txt` overview.
+
+Validation for this revision:
+
+- Every `kente` result below comes from a release build of a clean `git archive` of `dfdd9d5`. The repository's `target/release/kente` was current at the start, but uncommitted compiler and example changes appeared in the working tree during this work (Bank's payments.kn then failed with E0202 for `expands:`), so they were kept out of the final run.
+- Six new excerpts (`bank-open-link.kn`, `bank-link-signin.kn`, `bank-link-test.kn`, `bank-kente.toml`, `link-api.kn`, `links-match.kn`) match `git show dfdd9d5` at the recorded lines. `links-match.kn` is the language reference's fragment and calls a `showCard` it does not declare, so it is not checked on its own; the Bank excerpts are checked as part of Bank.
+- `kente check examples/` passes (20 files), `kente fmt --check examples/` passes and Bank's 21 headless tests pass, including "a card link waits for sign-in, then opens the card".
+- `e0131-links.kn` is a whole app; `kente check` reports exactly the stored `e0131.txt` (both E0131 cases, nothing else), and with the two patterns fixed as the page says it checks clean. Both files are formatted.
+- A scratch app's test confirms the documented behaviour: a plain text pattern (`"settings"`), `https://shop.example/card/9967/` giving path `card/9967`, `card/` falling through to `_`, `%20` decoding and `link.query["ref"]`. A text `match` without `_` reports E0209. A scratch screen calling `app.add("two")` and `app.missing()` fails the check with E0201 and E0102.
+- The documented drive sequence (`launch examples/bank/bank.kn`, `open "ridge://card/9967"`, PIN, Sign in, `wait "Freeze card"`) passes in a headless session. `kente drive open` on an app without `on open(link)` fails with "the app has no `on open(link)` to open a link with". `kente drive help` lists `open <url>`.
+- `npm run check` passes; the Links and E0131 pages build, the `#open-a-link`, `#match-text-with-a-pattern`, `#route-with-a-text-pattern` and `#open-the-app-from-links` anchors render, and `llms.txt` lists E0131 and Links. `git diff --check` passes.
+
+Not checked: a browser or device pass of the rendered pages; a link opening a built app on iOS or Android; `kente drive open` against a web preview or phone dev host; and the generated plist, entitlements and manifest, which are described from the `dfdd9d5` builder source rather than a release build.
+
+## Expanding sheets and Android drag to close (7 December)
+
+Documented commit `35148c0`: `Screen(presentation: .sheet, expands: true)`, a sheet that rests at the half stop, drags up to full height and back, and closes on a drag down from half (iOS, Android, and a grabber in the web preview that is dragged or tapped). Android modals and sheets now drag down to close as on iOS, and a `confirmLeave:` guard still asks first. Updated the presentation table and added an expanding sheet paragraph in Navigation and screens, added the `expands: Bool` row and mention in Built-in views, and updated the drag behaviour per platform in Platform interactions.
+
+Validation for this revision:
+
+- HEAD was `35148c0` with no working-tree changes outside `site/`, so the repository's `target/release/kente` (`cargo build --release -p kente-cli`, already current) was used.
+- `bank-pick-payee.kn` was re-sliced from `git show 35148c0:examples/bank/screens/payments.kn` lines 61-70 (same range, the Screen line now ends `expands: true) {`) and its manifest revision updated. All 53 manifest excerpts match their recorded revisions and line ranges. The excerpt is included by Navigation and screens, E0306 and E0307.
+- `kente check examples/` passes (20 files), `kente fmt --check examples/` passes and Bank's 21 headless tests pass.
+- `e0306-home.kn`, `e0307-pick.kn` and `e0131-links.kn`, each checked alone under its stored file name, report exactly the stored diagnostics apart from the trailing summary line.
+- `npm run check` passes; the built Navigation, Built-in views and Platform interactions pages and the `public/docs/navigation.md` export contain the new `expands` text and the updated excerpt.
+
+Not checked: a browser or device pass of the rendered pages, and the drag behaviour itself on iOS, Android or the web preview, which is described from the `35148c0` commit, language reference and `core.kn` comments.
+
+## Animation (7 December)
+
+Documented commit `027dd1c`: `animate(style: Animation = .smooth, duration: Float = 0) { change }` and the `Animation` styles `.smooth`, `.spring`, `.bouncy` and `.quick`. Added an Animation page (in the sidebar after Reactivity, before State and stored state) covering the call, the styles and their default lengths, what animates on each platform, what is not available yet (disappear transitions, appear and disappear transitions for `if` and `for` views, single-property animation, gestures on any view), reduced motion, and tests. Linked it from Built-in views and Reactivity, and updated the Reactivity and State prev/next links.
+
+Validation for this revision:
+
+- Every `kente` result below comes from a release build of a clean `git archive` of `027dd1c`. The repository's `target/release/kente` was current, but the working tree had uncommitted compiler and host changes (a `transition:` view argument and `Transition.scale` in `core.kn`, plus iOS and Android renderer edits), so they were kept out of the run.
+- Three new excerpts (`bank-animate.kn`, `animation-api.kn`, `animate-api.kn`) match `git show 027dd1c` at the recorded lines; all 56 manifest excerpts match their recorded revisions and line ranges.
+- `kente check examples/` passes (20 files), `kente fmt --check examples/` passes and Bank's 21 headless tests pass.
+- A scratch app using `animate { }` with no arguments, all four styles, `duration: 0.5` and `duration: 0` checks clean and is formatted; its headless test confirms the state change and the view it brings in are visible straight after each tap. `animate(.slow)` fails with E0210 (`Animation` has no case `.slow`).
+- The default lengths (0.35, 0.5, 0.6 and 0.2 seconds), the per-platform behaviour, new views fading in on iOS and Android only, and the reduced-motion settings are read from the `027dd1c` iOS, Android and web preview host source.
+- `npm run check` passes; the Animation page builds, `llms.txt` and the docs index list it, and the links from Built-in views, Reactivity and State resolve. `git diff --check` passes.
+
+Not checked: a browser or device pass of the rendered pages, and the animations themselves on iOS, Android or the web preview, including reduced motion.
+
+## View transitions (7 December)
+
+Documented commit `d10075a`: `transition:` on any view (`.platform`, which is a fade for a view, `.fade`, `.slide`, `.slideUp`, `.scale`, `.instant`) and the new `Transition.scale`. Moved appear and disappear transitions out of "Not yet" on the Animation page and added a "Show and hide a view" section: the offstage states (fade, 32 pt from the trailing edge, 24 pt up, 85% scale), 0.3 s in and 0.2 s out, with or without `animate`, only for a parent already on screen, and reduced motion. Added an "Any view" `transition:` row to the Built-in views argument table (there is no separate shared view arguments table) and corrected its "Views take no animation argument" line; added a pointer from Navigation and screens; updated the Animation description in the sidebar and `llms.txt`.
+
+Validation for this revision:
+
+- HEAD was `d10075a` with no working-tree changes outside `site/`, so the repository's `target/release/kente` (`cargo build --release -p kente-cli`, already current) was used.
+- `bank-animate.kn` was re-sliced from `git show d10075a:examples/bank/screens/cards.kn` lines 44-49 (same range; the card number `Text` now ends `transition: .slideUp)`). New excerpt `transition-api.kn` is `enum Transition` from `core.kn` lines 333-347 at `d10075a`. All 57 manifest excerpts match their recorded revisions and line ranges.
+- `.scale` on screens: `Screen(transition: .scale)` type-checks, but the iOS and Android screen code (`style()` and the push and pop animations) and the web preview's screen CSS only handle `.platform`, `.slide`, `.fade`, `.slideUp` and `.instant`; `.scale` falls through to their default. The pages therefore say `.scale` is for views.
+- `kente check examples/` passes (20 files), `kente fmt --check examples/` passes and Bank's 21 headless tests pass.
+- A scratch app giving `transition:` with all six cases to `Text`, a `Stack` and `for` rows checks clean; its headless test confirms shown views are visible and hidden ones are gone straight away, both with and without `animate(.spring)`. `transition: .bounce` fails with E0210 (`Transition` has no case `.bounce`).
+- The offsets, durations, the parent-on-screen condition and the reduced-motion checks are read from the `d10075a` iOS (`UIKitRenderer.swift`), Android (`ViewRenderer.kt`) and web preview (`web.html`) source.
+- `npm run check` passes; the `#show-and-hide-a-view` anchor renders and the links to it from Built-in views and Navigation and screens resolve; `public/docs/animation.md` contains the updated excerpt. `git diff --check` passes.
+
+Not checked: a browser or device pass of the rendered pages, and the transitions themselves on iOS, Android or the web preview, including reduced motion.
+
+## Docs overhaul: structure, wording and checked samples (7 December)
+
+Rewrote every docs page against `22e2d84` for a learning path: Get started (What is Kente?, Install and run, a new five-step tutorial), the language, building UI, data and network, test and debug, ship, games and native code, reference, agents, coming later and community. Each page opens with its purpose and an example and ends with a Next link; prev and next links follow the sidebar order. Merged `key-ideas` into the introduction, `llms` into agents and `github` into contributing, and removed them. Added a glossary and a standard library reference; built-in views and the standard library tables were checked by hand against `crates/kente-types/std/core.kn`. The error index lists all 57 `kente explain` codes. The home page gained a build, run, test section.
+
+- Samples: every whole program under `snippets/standalone/` and `snippets/tutorial/` passes `kente check` and `kente fmt --check` alone in its own temporary folder, and those with tests pass `kente test`. The tutorial steps are slices of `tutorial/final.kn`, whose test passes. Other whole programs (counter, todos, checkout, notes, themed app, background app, payees, native demo) pass `kente check`; the three error samples give their recorded codes.
+- Excerpts: all 51 manifest rows match their recorded revisions with common indentation removed. Ten unused excerpts were removed.
+- Text: no em or en dashes in `site/docs`, the theme or the scripts; filler words removed.
+- Links: 3,604 internal links and anchors in the built site resolve.
+- Build: `npm run check` passes; `npm run report:todos` refreshed `TODOS.md`.
+- Visual: the home page build, run, test section at 1280 px, the docs index at 1280 px, and the tutorial at 390 px in dark mode, with no horizontal overflow (`.playwright-mcp/docs-overhaul-*.png`).
+
+Not documented on purpose: gestures (`Drag`, `Pinch`, the TestApp gesture methods and drive gesture commands from `22e2d84`) have a placeholder section in Animation and TODO comments; `opacity`, `scale`, `rotation` and `offset` appear only in the view arguments table. Found while checking, outside the site: `go` from an app's own `view` replaces the root, so `back` doesn't return; `.with(...)` checks but fails at run time; `?.` method calls fail with E0203; `Map` count, isEmpty, keys and values give `none`; `crypto.sha256` isn't available headless; `x == none` is E0205; `docs/02-language.md` uses `app` as a test variable name, which is E0126.
+
+## Gestures, moving views and context menus (7 December)
+
+Documented commits `22e2d84` (gesture handlers on components; `opacity:`, `scale:`, `rotation:` and `offset:` on any view; a component's `on tap` now runs on a real touch, not only through `kente drive`) and `d1ef21e` (`menu:` on any view). Animation gained "Move a view after layout" and filled "Gestures" (handler table, `Drag` and `Pinch`, platform behaviour, a "Test a gesture" table), with a new whole program `standalone/gestures.kn`: a card that follows a drag, springs back on `dragEnd` and grows on a double tap. Search, refresh and input gained "Context menus" with Ridge Bank's `TxnRow` and its menu test. Updated the argument tables in Built-in views and Views and layout (`menu`, links for the four movement arguments), the component paragraph in Views and layout, the standard library (a Gestures section for `Drag`, `Pinch`, `Direction`; six new `TestApp` rows), Tests (five rows), Driving an app (six commands and a "Gestures and menus" section) and the CLI drive row. Sidebar and `llms.txt` descriptions for Animation and Search, refresh and input name the new topics. The four gesture TODO comments the overhaul left (Animation, Built-in views, standard library, drive) are gone.
+
+Validation for this revision:
+
+- HEAD was `d1ef21e`. Uncommitted compiler edits (`kente-mir`, `kente-types`, `kente-vm`) appeared in the working tree during the run, so every `kente` result below was rerun with a release build of a clean `git archive` of `d1ef21e`, and matched the repository build.
+- Four new excerpts (`gesture-api.kn`, `move-api.kn` from `core.kn`; `bank-txn-menu.kn` from `examples/bank/components.kn` lines 32-50; `bank-menu-test.kn` from `examples/bank/screens/activity.kn` lines 62-68), all at `d1ef21e`. All 55 manifest excerpts match their recorded revisions and line ranges with common indentation removed.
+- `standalone/gestures.kn`, alone in a temporary folder, passes `kente check`, `kente fmt --check` and `kente test`. Every other standalone and tutorial program still checks and is formatted (`tutorial/final-test.kn` is a test-only slice, as before), and every standalone test passes.
+- `kente check examples/` passes (20 files), `kente fmt --check examples/` passes and Bank's 22 headless tests pass, including the new menu test.
+- Drive verbs were run against the gestures sample and scratch apps: `drag "Pull me" 0 120` then `wait "Last pull: 120"`, `doubleTap`, `pinch`, `swipe <text> right`, `menu Rent Copy`; the error texts quoted on the pages (``nothing with `on longPress` shows "Pull me"``, `the menu of "Rent" has "Copy", "Delete", not "Share"`) are copied from real runs. `on drag` in an `app` gives E0107.
+- Platform behaviour (UIKit recognizers, Android detectors, web preview pointer events with a 500 ms long press and Ctrl plus wheel for pinch, fast drag end as a swipe; iOS context menu, Android popup menu, web popup on right-click or long press) is read from the two commits and `web.html`.
+- `npm run check` passes; `npm run report:todos` refreshed `TODOS.md`; 3,212 internal links and anchors in the built site resolve; no em or en dashes in `site/docs`, the navigation or this file; `git diff --check` passes.
+
+Found while checking, outside the site, and noted on the pages with TODO comments:
+
+- `app.swipe("Card", to: .right)` (the form in `docs/02-language.md` and `core.kn`) fails with `no list row shows "Card"`; only `swipe("Card", action: "", to: .right)` reaches `on swipe`. The pages show the working form and say why. `kente drive swipe <text> <dir>` works.
+- `kente test` panics in taffy (`taffy_tree.rs:800`, `Option::unwrap()` on `None`) when a menu button removes a `Text` that has its own `menu:` from a `for`. The same menu on a `Row` around the `Text` works. Context menus advises a container.
+
+Not checked: a browser or device pass of the rendered pages, and the gestures, movement and menus themselves on iOS, Android or the web preview.
+
+## Optional calls, `with`, maps, hashes, gesture fixes and sizing (7 December)
+
+Documented commits `6071751` (`x?.method()`, `x == none`, `.with(field:)` on a type, Map `count`, `isEmpty`, `keys` and `values`, `crypto.sha256`, `back` to an app's own `view`), `57a0be5` (a `menu:` on a `Text` in a `for` can delete it; `swipe(label, to:)` without `action:`) and `c0cb673` (`place:` and `Place`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight`, `aspectRatio`, `Row(wrap:)`, `Text(lines:)`, `Stack` children in one cell). Views and layout gained "Size and place a view" with a new whole program `standalone/placing.kn` (a card with a count badge in its corner, wrapping tags, a 16:9 banner, a trailing button) and four argument rows; its sidebar and `llms.txt` description name sizing and placing. Built-in views gained `Row(wrap:)`, `Text(lines:)`, the `Stack` note, five shared argument rows and `Place`. The standard library gained a Layout section for `Place`, a Map example and a `crypto.sha256` example, and lost the `action: ""` advice. Optionals now shows `?.` method calls (the sample's `reach` uses `c.email?.lowercase()`) and a "Check for `none`" section. Types uses `todo.with(done: true)` for a changed copy. Navigation says `go` from an app's own view can come `back`. Animation and Tests use `swipe("Pull me", to: .right)`. Context menus no longer warns about a menu on a `Text`. All seven TODO comments these fixes answered are gone.
+
+Validation for this revision:
+
+- HEAD was `c0cb673`; `cargo build --release -p kente-cli` built the CLI used below.
+- A scratch app and test confirmed each fix before it was documented: `?.lowercase()` and `?.trim()` on present and missing values, `== none` and `!= none`, `with(done: true)` leaving the original as it was, Map `count`, `isEmpty`, `keys` (in insertion order on the headless host) and `values`, `crypto.sha256("abc").hex`, `swipe("Swipe me", to: .right)` reaching `on swipe`, a `Text` menu's Delete removing it from a `for`, and `go` then `goBack()` from an app's own `view`.
+- Every program under `snippets/standalone/` (13, including the new `placing.kn` and the changed `optionals.kn`) passes `kente check` and `kente fmt --check` alone in its own temporary folder, and the 11 with tests pass `kente test`. The tutorial steps and `tutorial/final.kn` check and are formatted, and the final test passes.
+- No new excerpts; all 55 manifest excerpts match their recorded revisions and line ranges with common indentation removed.
+- `kente check examples/` passes (20 files), `kente fmt --check examples/` passes and Bank's 24 headless tests pass.
+- `npm run check` passes; `npm run report:todos` refreshed `TODOS.md`; 3,628 internal links and anchors in the built site resolve; no em or en dashes in `site/docs`, the navigation or this file; `git diff --check` passes.
+
+Found while checking, outside the site:
+
+- `aspectRatio: 16 / 9`, the form in `docs/02-language.md` and the `core.kn` comment, is E0201 ("this should be a `Float`, but it's an `Int`"), and its fix-it suggests `16 / 9.toFloat()`. The pages write `16.0 / 9.0`.
+
+Not checked: a browser or device pass of the rendered pages, and how `place:`, wrapping, size limits and `lines:` draw on iOS, Android or the web preview.
+
+## Gradients, material, markdown text, text size and `16 / 9` (7 December)
+
+Documented commit `7aa91d7`. Theming gained "Gradients and material" (`gradient(from, to:, toward:)` with any `Place`, theme colors in it; `.material`, blurred on iOS and the web preview, a see-through surface on Android), "Markdown text" (the five marks, a tap opens the first link, tests match the words as shown) and "Text size" (dynamic type on iOS and Android, live, layout makes room). It now says `.onPrimary`, `.surface`, `.background`, `.line` and `.text` resolve on every host; its sidebar and `llms.txt` description name the new sections. The new whole program `standalone/colors/colors.kn`, in its own folder, shows a gradient card with a `.material` balance chip in a corner and a markdown line. Built-in views gained `Text(markdown:)` and the gradient and material note on `background`; the standard library gained `gradient`. Views and layout, Built-in views and `standalone/placing.kn` now write `aspectRatio: 16 / 9`, and Views and layout says why it's a `Float`.
+
+Validation for this revision:
+
+- HEAD was `7aa91d7`; `cargo build --release -p kente-cli` built the CLI used below.
+- Every program under `snippets/standalone/` (14, including the new `colors/colors.kn` and the changed `placing.kn`) passes `kente check` and `kente fmt --check` alone in its own temporary folder, and the 12 with tests pass `kente test`. The colors test fails, as it should, when it looks for the line with its `**` marks.
+- A scratch app with `Column(aspectRatio: 16 / 9) {}` checks without errors, so the E0201 noted in the previous entry is fixed.
+- No new excerpts; the manifest is unchanged.
+- `kente check examples/` passes (20 files) and `kente fmt --check examples/` passes.
+- `npm run check` passes; `npm run report:todos` refreshed `TODOS.md`; 4,034 internal links and anchors in the built site resolve; no em or en dashes in `site/docs`, the navigation or this file; `git diff --check` passes.
+- Gradient directions per host (CSS `linear-gradient`, Android `GradientDrawable.Orientation`, an iOS `CAGradientLayer`) and the material fallback on Android are read from the commit.
+
+Not checked: a browser or device pass of the rendered pages, and how gradients, material, markdown text and large text sizes draw on iOS, Android or the web preview.
+
+## Your own fonts, E0132 and `onPrimary` (7 December)
+
+Documented commit `21c22a6`. Theming gained "Your own fonts": a `text` token names a font file after its size (`text brand = 30 Fraunces` uses `assets/Fraunces.ttf` or `.otf`, the `assets` folder beside the app's `.kn` files), the name matches the file exactly, one face per file with bold and italic made up when asked, a separate file (`FrauncesBold`) for a real bold, on iOS, Android and the web preview. The token table points to it, a line says text tokens' size, weight and italic show on the web preview too, and `onPrimary` is back in the list of colors that restyle the built-in controls. The new whole program `standalone/fonts/fonts.kn` has a folder of its own; the page shows the `assets` folder it needs instead of shipping font files. The new page E0132 (sample `e0132-theme.kn`, output `e0132.txt`) sits between E0131 and E0204 in the error pages' previous and next links, the error index and `llms.txt`. The sidebar and `llms.txt` description of Theming name fonts.
+
+Validation for this revision:
+
+- HEAD was `21c22a6`; `cargo build --release -p kente-cli` built the CLI used below.
+- Every program under `snippets/standalone/` (15, including the new `fonts/fonts.kn`) passes `kente check` and `kente fmt --check` alone in its own temporary folder, and the 13 with tests pass `kente test`. `fonts.kn` was checked with macOS's Georgia and Georgia Bold copied in as `assets/Fraunces.ttf` and `assets/FrauncesBold.ttf`; without them it reports three E0132s, and with `Fraunces.otf` in place of `.ttf` it checks.
+- `e0132.txt` is the real output of `kente check theme.kn` on `e0132-theme.kn`, with `assets/Fraunces.ttf` present, without the summary line. Changing `bodl` to `bold` checks without errors; removing the font file then reports E0132 for `Fraunces` with "add `assets/Fraunces.ttf` or `.otf`".
+- Scratch checks: `Fruances` and `fraunces` each suggest `Fraunces`; `28 Fraunces bold` (font before weight) checks.
+- `kente check examples/` passes (20 files) and `kente fmt --check examples/` passes.
+- `npm run check` passes; `npm run report:todos` refreshed `TODOS.md`; 4,106 internal links and anchors in the built site resolve; no em or en dashes in `site/docs`, the navigation, the scripts or this file.
+- How fonts load on each host (CoreText registration on iOS, a `Typeface` on Android, an `@font-face` in the web preview) and the `onPrimary` button change are read from the commit.
+
+Found while checking, outside the site: `text d = 28 Fraunces FrauncesBold` checks without a word, and the runtime uses only the first font; a second font name could be an error.
+
+Not checked: a browser or device pass of the rendered pages, and how the app's own fonts draw on iOS, Android or the web preview.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

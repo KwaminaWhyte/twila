@@ -1,0 +1,7 @@
+test "a payment's menu sends to the same person again" {
+  let bank = launch(Activity())
+  bank.waitFor(text: "Mobile money")
+  bank.menu("Mobile money", action: "Send again")
+  bank.waitFor(text: "Ama Mensah")
+  bank.waitFor(text: "Amount")
+}

@@ -1,0 +1,27 @@
+enum Load {
+  idle
+  loading
+  loaded(count: Int)
+  failed(message: String)
+}
+
+app Inbox {
+  state load: Load = .idle
+
+  view {
+    Column(gap: 12, padding: 16) {
+      match load {
+        .idle => Button("Load") { load = .loaded(count: 3) }
+        .loading => Spinner(label: "Loading")
+        .loaded(count) => Text("{count} messages")
+        .failed(message) => Banner(message, kind: .error)
+      }
+    }
+  }
+}
+
+test "loading shows the count" {
+  let enums = launch(Inbox())
+  enums.tap("Load")
+  enums.waitFor(text: "3 messages")
+}

@@ -1,41 +1,61 @@
 ---
 title: "Basics"
-description: "Files, values and the shape of an app."
-lastUpdated: 1796342400000
-prev: {"text": "Key ideas", "link": "/docs/key-ideas"}
-next: {"text": "Types", "link": "/docs/types"}
+description: "Values, text, numbers, collections and loops."
+lastUpdated: 1796601600000
+prev: {"text":"Tutorial: a market list","link":"/docs/tutorial"}
+next: {"text":"Types","link":"/docs/types"}
 ---
 
 # Basics
 
-A `.kn` file can contain data declarations, functions and an app. Braces group statements; indentation is for readability. Put one statement on each line without a semicolon. `//` starts a comment and `///` documents the declaration below it.
+This page covers the everyday parts of the language: values, numbers, text, collections and loops.
 
-## Declare a value
+<<< @/snippets/standalone/basics.kn
 
-These statements belong inside a function or handler; a mutable `var` is not allowed at file scope.
+`summary` adds up a list with a loop and builds a sentence from the result. The app shows it, and the button adds a game.
 
-<<< @/snippets/basics.kn
+## Files and statements
 
-`let` keeps a value fixed after initialization. Use `var` for a local value that changes, such as an accumulator in a loop. Use [`state`](/docs/state) for changing data that the UI must observe. Changing an ordinary local variable does not make it reactive.
+A `.kn` file holds declarations: types, functions, an app, screens, components and tests. Braces group code; indentation is only for reading. Put one statement on each line, with no semicolons. `//` starts a comment, and `///` documents the declaration below it.
 
-The compiler infers `name` as `String` and `taps` as `Int`. A colon gives an explicit type, as in `ratio: Float`. Type annotations are especially useful at boundaries: function parameters, return values and component parameters.
+## Values
 
-## Numbers, text and conditions
+| Write | For |
+| --- | --- |
+| `let name = "Ama"` | A value that never changes |
+| `var total = 0` | A local value that changes, such as a running total |
+| `state count = 0` | A value the UI shows; see [State](/docs/state) |
 
-`Int` is a 64-bit whole number; `Float` is a 64-bit floating-point number. Numeric literals adapt to an expected type, so `let x: Float = 2` is valid. A variable does not convert silently: use `taps.toFloat()` or `ratio.round()` when changing number kinds. Integer overflow traps as a programming bug.
+`let` and `var` live inside a function or handler. A `var` is not reactive: changing it doesn't update the screen. Use `state` for that.
 
-Strings interpolate expressions inside `{...}`. Triple quotes delimit a multi-line string and remove shared indentation. `Bool` values are `true` and `false`. Use `==` for equality, `&&` and `||` for conditions, and `!` to negate one. Comparisons do not chain.
+Kente works out types for you: `"Ama"` is a `String`, `0` an `Int`. Write a type after a colon when you want to, as in `let ratio: Float = 0.75`. Always write types on function parameters and results.
+
+## Numbers
+
+`Int` is a 64-bit whole number and `Float` a 64-bit decimal. A number literal fits the type it's given, so `let x: Float = 2` is fine. A variable never converts by itself: write `taps.toFloat()` or `ratio.round()`. Integer overflow stops the program, as a bug would. Long numbers can use underscores: `1_000_000`.
+
+Operators: `+ - * / %`, comparisons `== != < > <= >=`, and `&& || !` for conditions. Comparisons don't chain: write `a < b && b < c`.
+
+## Text
+
+Put any expression inside `{ }` in a string: `"{scores.count} games"`. Three double quotes (`"""`) start and end a multi-line string, and Kente removes the indentation its lines share.
+
+`String` has `count`, `isEmpty`, `trim()`, `lowercase()`, `uppercase()`, `contains`, `startsWith`, `split` and `replacing`. See the [standard library](/docs/standard-library#string).
 
 ## Collections and loops
 
-`[1, 2, 3]` is a list, `["a": 1, "b": 2]` is a map, and `[]` and `[:]` are their empty forms. An annotation such as `List<Todo>` tells the compiler what an empty collection will hold.
+| Write | Is |
+| --- | --- |
+| `[1, 2, 3]` | A `List<Int>` |
+| `["a": 1, "b": 2]` | A `Map<String, Int>` |
+| `[]`, `[:]` | An empty list, an empty map |
+| `1..10` | A range including 10 |
+| `0..<n` | A range stopping before `n` |
 
-Use `for x in xs` to visit a collection or `while cond` to repeat while a condition holds. `break` exits a loop and `continue` skips to its next iteration. The range `1..10` includes 10; `0..<n` stops before `n`.
+An empty collection needs its type written once: `state items: List<String> = []`.
 
-Indexing a list with `list[i]` requires an in-range index and traps otherwise. Prefer `list.get(i)` when an index may be missing; it returns an [optional](/docs/optionals). A map lookup also returns an optional.
+`for x in xs { }` visits each item and `while cond { }` repeats. `break` leaves a loop and `continue` skips to the next turn.
 
-## Read a small app
+`list[i]` with an index outside the list stops the program. When an index might be missing, use `list.get(i)`, which gives an [optional](/docs/optionals). `map[key]` gives an optional too.
 
-<<< @/snippets/counter.kn
-
-`app` declares the root, `state` holds the count, and `view` describes its controls. `Text` reads the count. The button's trailing block is an event handler that increments it; Kente updates the label after that event. Continue with [types](/docs/types) to describe your own data.
+**Next:** describe your own data with [Types](/docs/types).

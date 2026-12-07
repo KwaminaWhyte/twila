@@ -1,25 +1,31 @@
 ---
 title: "Editor support"
-description: "Coming later: a language server and VS Code."
-lastUpdated: 1796342400000
-prev: {"text": "Device APIs", "link": "/docs/device-apis"}
-next: {"text": "llms.txt", "link": "/docs/llms"}
+description: "Coming later: a language server and a VS Code extension."
+lastUpdated: 1796601600000
+prev: {"text":"Using Kente with an agent","link":"/docs/agents"}
+next: {"text":"Contributing","link":"/docs/contributing"}
 ---
 
 # Editor support
 
 <Badge type="warning" text="Coming later" />
 
-A Kente language server and VS Code extension are planned. They will bring source diagnostics, quick fixes, completion, hover information, navigation, rename and formatting into the editor.
+A language server and a VS Code extension are planned, to bring diagnostics, fixes, completion, hover, go to definition, rename and formatting into your editor. There's nothing to install yet.
 
-## Work with an editor today
+## Until then
 
-Edit `.kn` files as text and keep a dev session running in a terminal. Saving triggers compilation and hot reload; source errors are reported by the CLI. Use `kente check app.kn` for a deliberate check and `kente fmt app.kn` to apply the formatter.
+Edit `.kn` files in any editor and keep `kente dev` running in a terminal: every save is checked, and errors show there. Use these when you want them:
 
-`kente fmt --check app.kn` checks formatting without rewriting the file. `kente explain CODE` expands a reported diagnostic. See [the CLI guide](/docs/cli) for current commands.
+```sh
+kente check app.kn
+kente fmt app.kn
+kente explain E0204
+```
 
-## Planned integration
+See [The kente CLI](/docs/cli) for the rest.
 
-The language server will provide diagnostics and code actions to compatible editors. The VS Code extension will supply highlighting, connect to that server and expose run/debug actions. Those are Phase 7 tasks, separate from the compiler and dev hosts that work now.
+## What's planned
 
-There is no published Kente extension to install from these docs yet. Use the current command-line workflow rather than assuming editor completion can validate syntax. [Tests](/docs/tests) and the [driver](/docs/drive) verify behavior after the source checks.
+The language server will give any compatible editor Kente's diagnostics and fixes. The VS Code extension will add highlighting, connect to the server and add run and debug buttons. Both are Phase 7 on the [roadmap](%GITHUB%/blob/main/docs/07-roadmap.md).
+
+**Next:** help build Kente: [Contributing](/docs/contributing).

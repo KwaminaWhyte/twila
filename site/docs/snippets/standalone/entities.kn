@@ -1,0 +1,31 @@
+entity Player {
+  var x: Float
+  var y: Float
+  var hp: Int = 3
+
+  fn hit() {
+    hp -= 1
+  }
+}
+
+app Arena {
+  state players = [Player(x: 0, y: 0)]
+  state hp = 3
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text("HP {hp}")
+      Button("Hit") {
+        let p = players[0]
+        p.hit()
+        hp = players[0].hp
+      }
+    }
+  }
+}
+
+test "a hit changes the shared player" {
+  let entities = launch(Arena())
+  entities.tap("Hit")
+  entities.waitFor(text: "HP 2")
+}

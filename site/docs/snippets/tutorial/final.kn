@@ -1,0 +1,72 @@
+type Item {
+  id: Id = Id.new()
+  name: String
+  qty: Int = 1
+  got: Bool = false
+}
+
+app Market {
+  stored state items: List<Item> = []
+
+  start Shopping()
+}
+
+screen Shopping {
+  derived left = app.items.count { !it.got }
+
+  view {
+    Screen(title: "Market", subtitle: "{left} to get", trailing: { Button("Add", style: .plain) { await addItem() } }) {
+      if app.items.isEmpty {
+        Text("Nothing on your list yet.", style: .muted, padding: 32)
+      } else {
+        List($app.items, swipeToDelete: true) { $item in
+          ItemRow($item)
+        }
+      }
+    }
+  }
+
+  fn addItem() async {
+    if let item = await go NewItem() {
+      app.items.append(item)
+    }
+  }
+}
+
+component ItemRow(bind item: Item) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Checkbox(checked: $item.got)
+      Text(item.name, strike: item.got, grow: 1)
+      Text("× {item.qty}", style: .muted)
+    }
+  }
+}
+
+screen NewItem returns Item {
+  state name = ""
+  state qty = 1.0
+
+  view {
+    Screen(title: "New item", presentation: .sheet) {
+      Column(gap: 16, padding: 16) {
+        TextField("Name", text: $name)
+        Text("How many: {qty.round()}")
+        Slider(value: $qty, range: 1..10)
+        Button("Save", style: .primary, enabled: !name.trim().isEmpty) {
+          back with Item(name: name.trim(), qty: qty.round())
+        }
+      }
+    }
+  }
+}
+
+test "adding an item and ticking it off" {
+  let market = launch(Market())
+  market.tap("Add")
+  market.enter("Plantain", into: "Name")
+  market.tap("Save")
+  market.waitFor(text: "1 to get")
+  market.tap("Plantain")
+  market.waitFor(text: "0 to get")
+}

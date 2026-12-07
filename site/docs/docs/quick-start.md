@@ -1,69 +1,81 @@
 ---
-title: "Quick start"
-description: "Start with the tools available today."
-lastUpdated: 1796342400000
-prev: {"text": "Introduction", "link": "/docs/introduction"}
-next: {"text": "Key ideas", "link": "/docs/key-ideas"}
+title: "Install and run"
+description: "Build the CLI, run an app in the browser, check it and test it."
+lastUpdated: 1796601600000
+prev: {"text":"What is Kente?","link":"/docs/introduction"}
+next: {"text":"Tutorial: a market list","link":"/docs/tutorial"}
 ---
 
-# Quick start
+# Install and run
 
-Run the Counter app in a browser, change its source and see the update. A browser preview needs the CLI and a desktop browser; native targets need their additional platform tools.
+This page gets the `kente` command onto your machine and runs the Counter app in your browser, with edits showing on save.
 
-%STATUS% The install script, Homebrew and `kente new` are coming later.
+%STATUS% There is no installer yet, so you build the CLI from source. An install script, Homebrew and `kente new` are coming later.
 
-## Build the CLI from source
+## What you need
 
-Install Rust 1.88 or newer with Cargo and a native C/C++ build toolchain. The repository uses Rust edition 2024 and bundled SQLite, so building needs a system linker and C compiler. On a Mac, these come with the Xcode command-line tools. Android and iOS builds require the additional SDKs in their platform guides.
+- Rust 1.88 or newer, with Cargo.
+- A C compiler and linker. On a Mac, the Xcode command-line tools have both.
+- A desktop browser.
 
-Clone the repository and run from its root:
+Android and iOS need more tools. Their pages cover them: [Building for Android](/docs/android) and [Building for iOS](/docs/ios).
+
+## Build the CLI
 
 ```sh
 git clone %GITHUB%.git
 cd kente
-cargo build --locked -p kente-cli
-cargo run -p kente-cli -- check examples/counter.kn
-cargo run -p kente-cli -- dev --web examples/counter.kn
-```
-
-Open the preview URL printed by the CLI. Keep that terminal running. The first build downloads and compiles dependencies, so it takes longer than subsequent edits.
-
-These commands run directly from the checkout. If you want the `kente` command on your PATH, install the local package:
-
-```sh
 cargo install --locked --path crates/kente-cli
 ```
 
-The remaining guides use `kente` as that installed command. You can also replace it with `cargo run -p kente-cli --` while working in the repository.
+This puts `kente` on your `PATH`. The first build downloads and compiles dependencies, so it takes a few minutes. Check it worked:
 
-## Understand the app
+```sh
+kente --version
+```
 
-<<< @/snippets/counter.kn
+If you'd rather not install it, run `cargo run -p kente-cli --` from the repository wherever these docs say `kente`.
 
-The app owns a count, displays it in a label and increments it from a button handler. Tap the button a few times. In `examples/counter.kn`, change the label text or the column gap and save. The preview reloads and keeps compatible state, so your count should remain.
+## Run an app in the browser
 
-The repository's Counter also includes a Reset button and a UI test. The compact excerpt above focuses on the first interaction.
+From the repository root:
+
+```sh
+kente dev --web examples/counter.kn
+```
+
+Open the URL it prints (port 7700 unless you pass `--port`). Tap the button a few times. Keep the terminal running.
+
+Now open `examples/counter.kn` in your editor, change `"Tap me"` to `"Tap"`, and save. The preview reloads and the count stays where it was: hot reload keeps state that still fits the new code.
+
+`kente dev` always needs a target: `--web` for the browser, `--android` for a phone or emulator, or `--ios` for an iPhone or the simulator.
 
 ## Check and test
 
 ```sh
 kente check examples/counter.kn
-kente fmt --check examples/counter.kn
 kente test examples/counter.kn
 ```
 
-`check` reports source errors, `fmt --check` reports formatting differences and `test` drives the Counter UI headlessly. A passing headless test verifies app behavior; inspect a native target for its platform appearance.
+`check` finds mistakes without running anything. `test` runs the file's `test` blocks on a headless host, with no window:
 
-## Run on a device
+```text
+examples/counter.kn
+  ✓ tapping counts, and reset starts over (0 ms)
+✓ 1 passed
+```
 
-Run `kente doctor` to inspect the installed tools. It checks more than the browser preview needs, so a missing Android or iOS SDK does not prevent the web-only steps above.
+`kente fmt examples/counter.kn` formats a file; `kente fmt --check` only reports. There are no formatter options.
 
-After following [Android setup](/docs/android), run:
+## Run on a phone
+
+Run `kente doctor` to see which phone tools you have. It checks more than the browser needs, so a missing SDK doesn't stop anything above.
 
 ```sh
 kente dev --android examples/counter.kn
+kente dev --ios examples/counter.kn --simulator
 ```
 
-On a Mac with Xcode and the [iOS dev host](/docs/ios) installed, use `kente dev --ios examples/counter.kn` for a connected iPhone or append `--simulator` for a simulator. Native dev sessions also reload on save. See [dev mode](/docs/dev-mode) for state preservation and local APIs, or continue to [Key ideas](/docs/key-ideas).
+Each needs its dev host installed once: see [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#run-in-the-simulator). Both reload on save, like the browser.
 
-<!-- TODO: Add installation steps when the alpha is available. -->
+**Next:** build your own app in the [tutorial](/docs/tutorial).

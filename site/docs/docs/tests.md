@@ -1,18 +1,20 @@
 ---
 title: "Tests"
-description: "Drive an app like a user."
-lastUpdated: 1796342400000
-prev: {"text": "Time and money", "link": "/docs/time-money"}
-next: {"text": "The kente CLI", "link": "/docs/cli"}
+description: "Tests that tap and type, headless or on a phone."
+lastUpdated: 1796601600000
+prev: {"text":"Time and money","link":"/docs/time-money"}
+next: {"text":"Dev mode and hot reload","link":"/docs/dev-mode"}
 ---
 
 # Tests
 
-Built-in `test` blocks drive the app with `tap`, `enter` and `waitFor`. The same test code can run headless or drive a native dev host.
+A `test` block uses your app the way a person would, by tapping and typing what's on screen, and the same test runs headless or on a phone.
 
-## Headless tests
+<<< @/snippets/todos-test.kn
 
-From the repository root:
+`launch(Todos())` starts a fresh copy of the app and returns a driver for it. `enter` types into the field with that placeholder, `tap` taps what shows that text, and `waitFor` waits for text to appear. The test checks the count after adding a task, then again after ticking it off.
+
+## Run tests
 
 ```sh
 kente test examples/
@@ -20,61 +22,80 @@ kente test examples/notes.kn
 kente test examples/ --filter "note"
 ```
 
-Without a platform flag, tests use the headless host. `--filter` selects tests by name. `--mocks file.json` selects an HTTP mock file; otherwise a companion `.mocks.json` beside each app is used when present.
+Without a platform flag, tests run on the headless host: no window, no phone. `--filter` picks tests whose name contains the text. For an app split into files, `kente test bank.kn` runs every test of the app and `kente test screens/send.kn` only that file's.
 
-## On Android
-
-Connect the phone or emulator with the dev host installed:
+On a phone, with its dev host installed:
 
 ```sh
 kente test --android examples/
-```
-
-## On iOS
-
-Install the [iOS dev host](/docs/ios) before running device tests:
-
-```sh
 kente test --ios examples/
 kente test --ios --simulator examples/
 ```
 
-The first command prefers a connected iPhone and falls back to the simulator. The second explicitly uses the simulator. A real iPhone uses the same network connection as iOS dev mode.
+`--ios` prefers a connected iPhone and falls back to the simulator. The test code runs on your computer and drives the app on the phone; you don't need a `kente dev` session open.
 
-For native runs, the test code executes on the Mac or development machine and drives the app on the selected dev host. Each `launch(...)` starts the app there with empty storage at the requested screen. The commands start their own test session; an existing manual `kente dev` session is not required.
+## What a test can do
 
-## The supplied test
-
-The to-do sample includes a test for adding and finishing a task. Its source is unchanged:
-
-<<< @/snippets/todos-test.kn
-
-## Read the assertions
-
-`launch(Todos())` creates a fresh app instance and returns its test driver. `enter` finds the text field by placeholder, `tap` activates a control by its visible text and `waitFor` waits for text to appear. The test checks the derived subtitle after adding, then checks it again after completing the row.
-
-A missing control, a timed-out wait or an app crash fails the test. `waitFor` defaults to five seconds and accepts a named `timeout` when an operation needs a different limit. Prefer waiting for an observable state over adding a fixed delay.
-
-Each launch begins with empty stored data for isolation. This is useful for repeatable UI tests, but a passing launch test does not verify restoring yesterday's data or upgrading a saved schema. Check those behaviors with a separate native restart workflow.
-
-Mocks verify the app's response to known server outcomes. Use the [local Notes server](/docs/http-json#test-without-a-public-service) to exercise a real request failing and later succeeding. Headless tests do not measure native scrolling, accessibility behavior or launch performance.
-
-## Test search, refresh and row actions
-
-The new `TestApp` operations follow the same model as tapping and typing:
-
-| Operation | Target and behavior |
+| Call | Does |
 | --- | --- |
-| `enter` with `into: "Search"` | Type into the current screen's search binding |
-| `refresh()` | Run the visible refreshable list's handler |
-| `swipe` with a row and named `action` | Choose one of that row's current swipe actions |
+| `launch(Main())` | Starts the app at that app or screen, with empty storage |
+| `tap("Save")` | Taps the button, row, checkbox or tab showing that text |
+| `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
+| `waitFor(text: "Saved")` | Waits until the text shows; 5 seconds unless you pass `timeout:` |
+| `sees("Saved")` | `true` if the text shows right now |
+| `refresh()` | Pulls the list showing down |
+| `swipe("Kofi", action: "Star")` | Taps one of a row's swipe actions |
+| `menu("Mobile money", action: "Send again")` | Opens the [`menu:`](/docs/platform-interactions#context-menus) of what shows that text and taps one of its buttons |
+| `doubleTap("Pull me")`, `longPress("Pull me")` | Runs the component's `on doubleTap` or `on longPress` |
+| `drag("Pull me", by: (0, 120))` | Runs its `on drag`, then `on dragEnd`, as if dragged 120 points down |
+| `pinch("Pull me", scale: 2)` | Runs its `on pinch` with that scale |
+| `swipe("Pull me", to: .right)` | Runs its `on swipe` |
+| `goBack()` | Goes back like the back button; a `confirmLeave` screen asks first |
+| `dismiss()` | Closes the modal or sheet showing, like its close mark |
+| `open("ridge://card/9967")` | Opens the app with a link, running its `on open(link)` |
 
-A refresh starts asynchronous work; follow it with `waitFor` on the resulting content or status. A swipe action is selected by its visible label, such as Star or Delete. The row's label may change after an action, so use its current text for the next operation.
+The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
-The runtime's [Payees fixture](%GITHUB%/blob/main/crates/kente-runtime/fixtures/viewargs.kn) and its tests verify search binding, selection, delayed refresh completion, row actions and bound deletion. These operations are also forwarded to the Android and iOS test hosts. They verify handler behavior, not the precise physical swipe animation or keyboard a device presents.
+## Examples from Ridge Bank
 
-## Mock a native result
+Leave a half-filled screen, and answer the question it asks:
 
-Native calls use records such as `{"native": "Wallet.balance", "result": 120}` in the same companion mock list as HTTP responses. An async mock can add `delay`. Matching mocks take precedence over a real native implementation, which lets a test choose a deterministic reply.
+<<< @/snippets/bank-leave-test.kn
 
-Without a custom implementation or mock, a preview returns the declared type's empty value and logs a warning once per custom function. Supply intentional mocks when a false, zero or absent result would hide a missing integration. See [Native modules](/docs/native-modules#mock-custom-calls) and [Device APIs](/docs/device-apis) for the difference between preview results and real phone operations.
+Tap a button in the screen's bar by its label, like any other button:
+
+<<< @/snippets/bank-bar-test.kn
+
+Open the app with a link before sign-in:
+
+<<< @/snippets/bank-link-test.kn
+
+Switch tabs by tapping their labels; a bound `Tabs(selection:)` sees the taps:
+
+<<< @/snippets/bank-badge-test.kn
+
+A screen opened with `await go` hands back `none` when a test leaves it with `goBack()` or `dismiss()`. Tap the choice to hand a value back.
+
+## Mock requests and native calls
+
+A `.mocks.json` file beside the app answers its HTTP requests in tests and dev mode, so a test doesn't need a server. The Notes example's mock:
+
+```json
+[
+  {
+    "method": "POST",
+    "url": "https://api.example.com/notes",
+    "status": 200,
+    "body": { "ok": true },
+    "delay": 0.5
+  }
+]
+```
+
+`--mocks other.json` picks a different file. The same list can answer [native calls](/docs/native-modules#mock-native-calls): `{"native": "Wallet.balance", "result": 120}`. A matching mock wins over a real implementation, so a test can choose the reply. Without one, a native call gets its type's empty value and a warning, so add mocks when a zero or `none` would hide a missing integration.
+
+## What tests don't prove
+
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Check those on a phone.
+
+**Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

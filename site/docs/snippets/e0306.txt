@@ -1,0 +1,8 @@
+error[E0306]: `await` isn't needed: this screen doesn't hand anything back
+
+   ┌─ home.kn:8:25
+   │
+ 8 │       Button("Rates") { await go Rates() }
+   │                         ^^^^^^ to wait for a value, give it one: `screen Rates returns T` and close it with `back with value`
+   │
+   = more: kente explain E0306

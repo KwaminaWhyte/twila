@@ -1,43 +1,50 @@
 ---
 title: "State and stored state"
-description: "Keep values in memory or on the device."
-lastUpdated: 1796342400000
-prev: {"text": "Reactivity", "link": "/docs/reactivity"}
-next: {"text": "HTTP and JSON", "link": "/docs/http-json"}
+description: "Values the UI shows, kept in memory or on the device."
+lastUpdated: 1796601600000
+prev: {"text":"Views and layout","link":"/docs/views"}
+next: {"text":"Reactivity","link":"/docs/reactivity"}
 ---
 
 # State and stored state
 
-State is changing data owned by an app, screen or component. Choose its declaration based on whether it must update the UI, survive a restart or be calculated from other data.
-
-| Declaration | Use it for | Lifetime |
-| --- | --- | --- |
-| `let` | A fixed local value | Its scope |
-| `var` | A changing local calculation | Its scope |
-| `state` | Reactive UI data | Its owning instance |
-| `stored state` | Reactive data persisted on the device | Restored across app launches |
-| `derived` | A cached calculation from reactive inputs | Recomputed when inputs change |
-
-## Separate saved data from temporary input
+[State](/docs/glossary#state) is the data an app, screen or component owns and shows; change it, and the views that read it update. The Todos example uses three kinds:
 
 <<< @/snippets/todo-state.kn
 
-The to-do collection survives a restart. The draft is temporary, so reopening starts with an empty field. The number left is calculated from saved tasks and needs no independent storage.
+- `todos` is saved on the device, so the list survives a restart.
+- `draft` is what's typed in the field right now. It starts empty on every launch.
+- `left` is computed from `todos`, so it can never be out of date.
 
-`List<Todo>` tells the compiler what the empty list will contain. The default `[]` is the starting value when there is no saved data for that state. `derived left` uses a predicate to count only tasks whose `done` flag is false.
+## Pick a declaration
 
-## Change state through an event
+| Declaration | For | Lives |
+| --- | --- | --- |
+| `state` | Data the UI shows | As long as its app, screen or component |
+| `stored state` | Data the UI shows that must survive a restart | On the device, restored at launch |
+| `derived` | A value computed from other state | Recomputed when what it reads changes |
+| `let`, `var` | Local values in a function or handler | Until the block ends |
+
+`List<Todo>` tells Kente what the empty list will hold. `[]` is the starting value when nothing has been saved yet.
+
+## Change state in a handler
 
 <<< @/snippets/todo-add.kn
 
-The handler appends one new value and clears the draft. Controls that read those values update after the event. A bound checkbox can also change a field in a stored collection, triggering the same update and persistence path.
+A handler changes state; the screen updates after the handler finishes, with all its changes at once. A checkbox bound to a field of a stored item changes it the same way, and the change is saved.
 
-Do not change state while constructing a view. E0411 catches that pattern. Derive values instead of writing manual synchronization handlers whenever the result can be calculated from existing state.
+Don't change state while drawing a view: that's E0411. If a value can be computed from other state, make it `derived` instead of keeping a copy in sync by hand.
 
-## Understand what persistence guarantees
+## Share state across screens
 
-Stored state uses the platform storage backend, including SQLite on native devices, with atomic writes. Persistence is local to the app; it does not upload data or resolve server conflicts. A state schema change may produce a migration warning, so check upgrade behavior when changing saved models.
+State declared on the `app` is shared: any screen reads it as `app.name` and binds it as `$app.name`. The [tutorial](/docs/tutorial#_5-add-a-second-screen) keeps its list there. Pass data to a screen as a parameter when that screen needs it to exist, such as `Checkout(cart: cart)`.
 
-The [Notes example](/examples#offline-first-notes) combines stored state with an explicit upload loop. Saving happens locally first; each note keeps an unsynced flag until a server response confirms it. Keeping those responsibilities separate lets the app remain useful offline.
+## What stored state promises
 
-For shared in-memory data, app-owned state is accessible from screens through `app.name`. For text documents rather than structured app state, see [files](/docs/storage-files).
+Stored state is saved with atomic writes, using SQLite on phones, so a crash mid-save doesn't corrupt it. It stays on the device: it doesn't upload anything or merge with a server. The [Notes example](/examples#offline-first-notes) saves first and uploads separately, marking each note when the server confirms it.
+
+When you change the shape of a stored type, check how the app handles data saved by the old version. Tests start with empty storage, so they won't catch that.
+
+For text documents rather than app data, see [Storage and files](/docs/storage-files).
+
+**Next:** see how a change reaches the screen in [Reactivity](/docs/reactivity).

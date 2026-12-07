@@ -1,0 +1,7 @@
+pub fn day(text: String) -> Date {
+  Date.parse(text) catch { Date.now() }
+}
+
+pub fn cedis(amount: Float) -> String {
+  GHS(amount).format()
+}

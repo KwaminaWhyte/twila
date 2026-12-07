@@ -1,0 +1,36 @@
+component Card() {
+  state y = 0.0
+  state big = false
+  state pulled = 0.0
+
+  on drag(d) { y = d.translation.y }
+  on dragEnd(d) {
+    pulled = d.translation.y
+    animate(.spring) { y = 0 }
+  }
+  on doubleTap {
+    animate(.bouncy) { big = !big }
+  }
+
+  view {
+    Column(gap: 8, padding: 24, background: .primary, radius: 20, offset: (0, y), scale: if big { 1.2 } else { 1.0 }) {
+      Text("Pull me")
+      Text("Last pull: {pulled.format()}", style: .caption)
+    }
+  }
+}
+
+app Pull {
+  view {
+    Column(padding: 16) {
+      Card()
+    }
+  }
+}
+
+test "the card reports how far it was pulled" {
+  let pull = launch(Pull())
+  pull.drag("Pull me", by: (0, 120))
+  pull.waitFor(text: "Last pull: 120")
+  pull.doubleTap("Pull me")
+}

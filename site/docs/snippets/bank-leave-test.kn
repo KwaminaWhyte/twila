@@ -1,0 +1,14 @@
+test "leaving a half-typed payment asks first" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.tap("Ama Mensah")
+  bank.waitFor(text: "Send to Ama Mensah")
+  bank.enter("50", into: "Amount in GHS")
+  bank.goBack()
+  bank.waitFor(text: "Discard this payment?")
+  bank.tap("Keep editing")
+  bank.waitFor(text: "Send to Ama Mensah")
+  bank.goBack()
+  bank.tap("Discard")
+  bank.waitFor(text: "Saved")
+}

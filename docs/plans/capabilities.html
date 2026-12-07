@@ -63,6 +63,7 @@
 <h2 id="summary">Where Kente stands</h2>
 <div class="stats" id="stats"></div>
 <p>The core is strong for its age: a typed language with good errors, a VM and a Rust backend, native UI on both phones with hot reload, a driver for tests, games on wgpu and a native escape hatch. What's thin is the <b>surface a product team touches every day</b>: how screens are presented, motion, gestures, forms, accessibility, localization, networking past the basics, auth, device services and shipping. Today most of those need <code>extern</code> Swift and Kotlin, which defeats the point of the language.</p>
+<p><b>Progress (December 2026):</b> C1 navigation and C2 motion are done, apart from a stack per tab, shared element transitions and Lottie. C3 has its layout and styling items: placing and sizing views, wrapping rows, line limits, gradients, blur, markdown text, the app's own fonts and the phone's text size. Next in C3: responsive layouts, media and missing views, forms, accessibility and localization.</p>
 
 <h2 id="timeline">Timeline</h2>
 <p class="muted">About 24 weeks at the current pace, overlapping with Phase 7 (tooling) where they don't compete. Order is by what blocks real apps first.</p>
@@ -109,27 +110,27 @@ const S = { have:["have","Has it"], part:["part","Partly"], miss:["miss","Missin
 const rows = [
  ["Navigation and presentation", [
   ["Push a screen over the one showing, kept mounted underneath","have","Native back chevron, edge swipe, Android up arrow (840745f)","Stack navigator","Navigator / go_router","C1","P0"],
-  ["Modal, full-screen modal, sheet with detents","part","Sheet view only; screens can't be presented modally","presentation: 'modal' | 'formSheet', detents","showModalBottomSheet, fullscreenDialog","C1","P0"],
-  ["Transition styles per screen (fade, slide up, none)","miss","Slide only","animation: 'fade' | 'slide_from_bottom' | 'none'","PageRouteBuilder transitions","C1","P0"],
-  ["Nav bar buttons, large title, hidden or transparent bar","part","Title, subtitle, search only","headerRight, headerLargeTitle, headerShown, headerTransparent","AppBar actions, SliverAppBar","C1","P0"],
-  ["Screen that returns a result","miss","No","navigation params / callbacks","await Navigator.push()","C1","P0"],
-  ["Guard before leaving (unsaved changes)","miss","No","beforeRemove / usePreventRemove","PopScope","C1","P0"],
-  ["Tab badges, switch tab in code, tap tab to scroll top, stack per tab","part","Tabs with icons and titles","tabBarBadge, jumpTo, nested stacks","NavigationBar + nested Navigators","C1","P0"],
-  ["Deep links and universal / app links","miss","No","Linking config, expo-linking","go_router deep links","C1","P0"],
+  ["Modal, full-screen modal, sheet with detents","have","Screen(presentation: .modal | .fullScreen | .sheet, expands:), go ... as","presentation: 'modal' | 'formSheet', detents","showModalBottomSheet, fullscreenDialog","C1","P0"],
+  ["Transition styles per screen (fade, slide up, none)","have","Screen(transition: .slide | .fade | .slideUp | .instant)","animation: 'fade' | 'slide_from_bottom' | 'none'","PageRouteBuilder transitions","C1","P0"],
+  ["Nav bar buttons, large title, hidden or transparent bar","have","Screen(leading:, trailing:, bar:), large titles","headerRight, headerLargeTitle, headerShown, headerTransparent","AppBar actions, SliverAppBar","C1","P0"],
+  ["Screen that returns a result","have","screen P returns T, back with v, await go P()","navigation params / callbacks","await Navigator.push()","C1","P0"],
+  ["Guard before leaving (unsaved changes)","have","Screen(confirmLeave:)","beforeRemove / usePreventRemove","PopScope","C1","P0"],
+  ["Tab badges, switch tab in code, tap tab to scroll top, stack per tab","part","Tabs(selection:), Tab(badge:), tap to scroll top; no stack per tab yet","tabBarBadge, jumpTo, nested stacks","NavigationBar + nested Navigators","C1","P0"],
+  ["Deep links and universal / app links","have","on open(link), text patterns, kente.toml schemes and domains","Linking config, expo-linking","go_router deep links","C1","P0"],
  ]],
  ["Motion and gestures", [
-  ["Animated state changes (spring, ease)","miss","No animation API","Reanimated, LayoutAnimation","AnimatedContainer, implicit animations","C2","P0"],
-  ["Appear / disappear transitions","miss","No","Reanimated entering/exiting","AnimatedSwitcher","C2","P0"],
-  ["Long press, double tap, swipe, drag, pinch","part","tap, list swipe actions, pull to refresh","react-native-gesture-handler","GestureDetector","C2","P0"],
-  ["Context menu","miss","Menu view (tap) only","react-native-context-menu-view, zeego","CupertinoContextMenu","C2","P1"],
+  ["Animated state changes (spring, ease)","have","animate(.spring) { }","Reanimated, LayoutAnimation","AnimatedContainer, implicit animations","C2","P0"],
+  ["Appear / disappear transitions","have","transition: .fade | .slideUp | .scale on views an if or for shows","Reanimated entering/exiting","AnimatedSwitcher","C2","P0"],
+  ["Long press, double tap, swipe, drag, pinch","have","on longPress, doubleTap, swipe, drag, dragEnd, pinch; opacity, scale, rotation, offset; rotate later","react-native-gesture-handler","GestureDetector","C2","P0"],
+  ["Context menu","have","menu: on any view, the system's menu on a long press","react-native-context-menu-view, zeego","CupertinoContextMenu","C2","P1"],
   ["Shared element transitions","miss","No","Reanimated shared transitions","Hero","C2","P1"],
   ["Lottie","miss","No","lottie-react-native","lottie","C2","P1"],
  ]],
  ["Layout, styling and views", [
-  ["Safe areas, keyboard avoidance","part","Handled inside Screen and Tabs; not exposed","react-native-safe-area-context, KeyboardAvoidingView","SafeArea, resizeToAvoidBottomInset","C3","P0"],
-  ["Overlay, absolute position, z-order, aspect ratio, min/max","part","Stack view; no absolute or aspect ratio","Flexbox + position absolute","Stack, Positioned, AspectRatio","C3","P0"],
+  ["Safe areas, keyboard avoidance","have","Handled by Screen and Tabs on both phones","react-native-safe-area-context, KeyboardAvoidingView","SafeArea, resizeToAvoidBottomInset","C3","P0"],
+  ["Overlay, absolute position, z-order, aspect ratio, min/max","have","Stack (later in front), place:, aspectRatio, min/max sizes, Row(wrap:)","Flexbox + position absolute","Stack, Positioned, AspectRatio","C3","P0"],
   ["Responsive: orientation, tablet, size classes","miss","No","useWindowDimensions","LayoutBuilder, MediaQuery","C3","P1"],
-  ["Custom fonts, gradients, blur, opacity, line limits, rich text","part","Theme colours, radius, shadow, text styles","expo-font, expo-linear-gradient, expo-blur","Full painting API","C3","P0"],
+  ["Custom fonts, gradients, blur, opacity, line limits, rich text","have","Theme fonts from assets/, gradient(), .material, opacity:, Text(lines:), Text(markdown:), dynamic type","expo-font, expo-linear-gradient, expo-blur","Full painting API","C3","P0"],
   ["Dark mode","have","Theme light/dark","useColorScheme","ThemeMode","","" ],
   ["Remote images with cache and placeholder","part","Image loads URLs; no cache control or placeholder","expo-image","cached_network_image","C3","P0"],
   ["Video, WebView, Map","miss","No (extern only)","expo-video, react-native-webview, react-native-maps","video_player, webview_flutter, google_maps_flutter","C3","P0"],

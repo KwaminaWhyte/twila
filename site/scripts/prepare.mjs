@@ -15,20 +15,20 @@ for (const file of await readdir(path.join(root, 'docs/docs'))) {
   if (!file.endsWith('.md')) continue
   let markdown = replace(await readFile(path.join(root, 'docs/docs', file), 'utf8'))
   markdown = markdown.replace(/^---\n[\s\S]*?\n---\n/, '')
-  markdown = markdown.replace(/^<<< @\/snippets\/(.+)$/gm, (_, filename) => `SNIPPET_INCLUDE:${filename}`)
+  markdown = markdown.replace(/^<<< @\/snippets\/([^{\s]+)(\{[^}]*\})?$/gm, (_, filename) => `SNIPPET_INCLUDE:${filename}`)
   const includes = [...markdown.matchAll(/SNIPPET_INCLUDE:(.+)/g)]
   for (const [, filename] of includes) {
     const sample = await readFile(path.join(root, 'docs/snippets', filename), 'utf8')
     markdown = markdown.replace(`SNIPPET_INCLUDE:${filename}`, '```' + (filename.endsWith('.kn') ? 'kn' : filename.endsWith('.toml') ? 'toml' : 'text') + '\n' + sample + '```')
   }
   markdown = markdown.replace(/<DocsIndex group="([^"]+)" \/>/g, (_, title) => groups.find(group => group.title === title).items.map(page => `- [${page.title}](/docs/${page.slug}.md): ${page.description}`).join('\n'))
-  markdown = markdown.replace(/<div class="docs-welcome">[\s\S]*?<\/div>/g, '[Quick start](/docs/quick-start.md): Run a small native app.\n\n[Examples](/examples): Explore the supplied programs.')
+  markdown = markdown.replace(/<div class="docs-welcome">[\s\S]*?<\/div>/g, '[What is Kente?](/docs/introduction.md): A whole app in 22 lines, and the five ideas behind it.\n\n[Tutorial](/docs/tutorial.md): Build a market list in five steps.')
   markdown = markdown.replace('<DocsIndex />', groups.map(group => `## ${group.title}\n\n${group.items.map(page => `- [${page.title}](/docs/${page.slug}.md): ${page.description}`).join('\n')}`).join('\n\n'))
   markdown = markdown.replace('<InstallCommand />', settings.installCommand ? '```sh\n' + settings.installCommand + '\n```' : 'Install command: Coming with the alpha.')
   markdown = markdown.replace(/<Badge[^>]*text="([^"]+)"[^>]*\/>/g, '**$1**')
   markdown = markdown.replace(/\]\(\/docs\/([a-z0-9-]+)(#[^)]*)?\)/g, '](/docs/$1.md$2)')
   await writeFile(path.join(publicDir, 'docs', file), markdown.trim() + '\n')
 }
-const llms = `# ${settings.name}\n\n> ${settings.tagline}\n\n${settings.status.summary} Coming later: ${settings.status.comingLater.join('; ')}. Performance numbers are goals, not results.\n\nThis is a site documentation index, not a complete language specification. Pages have TODO comments where verified reference material is still needed. Only use supplied code examples.\n\n## Overview\n\n- [Documentation index](/docs/index.md): All documentation sections.\n- [E0204](/docs/e0204.md): Adding text to a number.\n- [E0708](/docs/e0708.md): Missing or invalid iPhone signing certificate.\n\n${groups.map(group => `## ${group.title}\n\n${group.items.map(page => `- [${page.title}](/docs/${page.slug}.md): ${page.description}`).join('\n')}`).join('\n\n')}\n`
+const llms = `# ${settings.name}\n\n> ${settings.tagline}\n\n${settings.status.summary} Coming later: ${settings.status.comingLater.join('; ')}. Performance numbers are goals, not results.\n\nThis is a site documentation index, not a complete language specification. Pages have TODO comments where verified reference material is still needed. Only use code from these pages and the repository's examples. Whole programs on these pages pass kente check, except the error pages' deliberate mistakes; shorter samples are exact excerpts of programs that pass.\n\n## Overview\n\n- [Documentation index](/docs/index.md): All documentation sections.\n- [E0131](/docs/e0131.md): A text pattern's braces need a new name, with text between two names.\n- [E0132](/docs/e0132.md): A theme text token names a font the app doesn't have, often a misspelled weight.\n- [E0204](/docs/e0204.md): An operator that doesn't work on these types, such as adding text to a number.\n- [E0306](/docs/e0306.md): A try, await or catch that isn't needed, including await go on a screen that hands nothing back.\n- [E0307](/docs/e0307.md): back with in a screen that returns nothing.\n- [E0708](/docs/e0708.md): Missing, revoked or expired Apple Development signing certificate.\n\n${groups.map(group => `## ${group.title}\n\n${group.items.map(page => `- [${page.title}](/docs/${page.slug}.md): ${page.description}`).join('\n')}`).join('\n\n')}\n`
 await writeFile(path.join(publicDir, 'llms.txt'), llms)
 console.log('Prepared Markdown exports, llms.txt, favicon and social card.')

@@ -3,7 +3,7 @@ title: Development notes
 description: A place for future project updates.
 lastUpdated: 1796342400000
 prev: { text: Documentation, link: /docs/ }
-next: { text: GitHub, link: /docs/github }
+next: { text: Contributing, link: /docs/contributing }
 ---
 
 # Development notes

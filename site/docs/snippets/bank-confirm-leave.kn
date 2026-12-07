@@ -1,0 +1,2 @@
+// Typed an amount? Leaving asks first.
+Screen(title: "Send to {payee.name}", subtitle: "{networkName(payee.network)} · {payee.phone}", confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }) {

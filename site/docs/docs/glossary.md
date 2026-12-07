@@ -1,0 +1,117 @@
+---
+title: "Glossary"
+description: "The words these docs use, each defined once."
+lastUpdated: 1796601600000
+prev: {"text":"The kente CLI","link":"/docs/cli"}
+next: {"text":"Error index","link":"/docs/error-index"}
+---
+
+# Glossary
+
+The words these docs use, each defined once, in alphabetical order.
+
+### App
+
+The root of a program, declared with `app`. Every program has one. It either has its own `view` or starts a screen with `start`, and its state is shared with every screen as `app.name`. See [Navigation](/docs/navigation).
+
+### Binding
+
+A connection that lets a control or component change a value it doesn't own, written `$name`, as in `TextField("Name", text: $name)`. See [Bindings](/docs/bindings).
+
+### Component
+
+A reusable piece of UI you declare with `component`, with typed parameters and, optionally, its own state. Use it like a built-in view: `TodoRow($todo)`. See [Views and layout](/docs/views#your-own-views-components).
+
+### Derived
+
+A value computed from state with `derived`, recomputed when what it reads changes: `derived left = todos.count { !it.done }`. See [State](/docs/state).
+
+### Dev host
+
+An app installed on a phone or simulator that runs your code during `kente dev` and receives each save. Release builds don't use it. See [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#run-in-the-simulator).
+
+### Diagnostic
+
+A message from `kente check` about your code, with a stable code such as E0204, an explanation and often a fix. See the [error index](/docs/error-index).
+
+### Entity
+
+A shared, changing object declared with `entity`: everyone holding it sees the same one. Used for game objects. See [Entities](/docs/entities).
+
+### Enum
+
+A value that is one of a fixed set of cases, each with its own data. See [Enums](/docs/enums).
+
+### Fix-it
+
+A change a diagnostic offers to make for you, shown under `help:`.
+
+### Game
+
+A canvas scene with a tick loop, declared with `game`, drawn on the GPU. See [Games](/docs/games).
+
+### Handler
+
+Code that runs when something happens: a button's block, `on appear`, `on open(link)`. Handlers change state; views don't. See [Views and layout](/docs/views#handlers).
+
+### Headless
+
+Running an app with no window and no phone, for tests, `kente run --headless` and `kente drive launch`. Native calls are logged and answered from mocks.
+
+### Hot reload
+
+Loading your saved code into the running app without restarting it, keeping state that still fits. See [Dev mode](/docs/dev-mode).
+
+### Mock
+
+A canned answer for an HTTP request or a native call, kept in a `.mocks.json` file beside the app. See [Tests](/docs/tests#mock-requests-and-native-calls).
+
+### Module
+
+One `.kn` file, or a library such as `http` brought in with `use`. See [Modules](/docs/modules).
+
+### Native module
+
+Your own Swift and Kotlin, declared in Kente with `extern module` or `extern component`. See [Native modules](/docs/native-modules).
+
+### Optional
+
+A value that may be missing, written `T?`. The missing value is `none`. See [Optionals](/docs/optionals).
+
+### Screen
+
+A page the person navigates to, declared with `screen`, with typed parameters, its own state and functions. Not to be confused with the `Screen(title: ...)` view, which draws a page's title bar. See [Navigation](/docs/navigation#two-kinds-of-screen).
+
+### State
+
+Data an app, screen or component owns and shows, declared with `state`. Changing it updates the views that read it. See [State](/docs/state).
+
+### Stored state
+
+State saved on the device and restored at launch, declared with `stored state`. See [State](/docs/state).
+
+### Task
+
+Work started by an `async` handler or function. A task belongs to the screen that started it and stops when that screen goes away. See [Async](/docs/async).
+
+### Test
+
+A `test` block that launches the app and uses it by tapping and typing. See [Tests](/docs/tests).
+
+### Theme token
+
+A named color, text style, radius or space from the app's `theme`, used with a leading dot: `.primary`, `.title`. See [Theming](/docs/theming).
+
+### Type
+
+A named record with fields, declared with `type`. Types are values: assigning one copies it. See [Types](/docs/types).
+
+### View
+
+A description of what's on screen: a built-in view such as `Text` or `Button`, a component, or a `view` block that holds them. Views read state; they never change it. See [Views and layout](/docs/views).
+
+### Web preview
+
+The browser host for `kente dev --web`. It draws HTML stand-ins for native controls, for fast iteration. Check the real look on a phone.
+
+**Next:** look up a diagnostic in the [Error index](/docs/error-index).

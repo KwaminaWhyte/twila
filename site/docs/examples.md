@@ -1,14 +1,21 @@
 ---
 title: Examples
 description: Small apps, offline Notes and the Ridge Bank native-integration example.
-lastUpdated: 1796428800000
+lastUpdated: 1796601600000
 prev: { text: Documentation, link: /docs/ }
-next: { text: Tests, link: /docs/tests }
+next: { text: Tutorial, link: /docs/tutorial }
 ---
 
-# Small programs. Real ideas.
+# Examples
 
-These include the supplied language examples and a verbatim copy of the repository's Notes example. %STATUS% Games now have Android and iOS canvas rendering, packaged assets and native sound; see [Games](/docs/games) for setup and the remaining device checks.
+Whole programs from the repository's `examples/` folder, from a small counter to a multi-file bank. Each one passes `kente check`. Run any of them from the repository root:
+
+```sh
+kente dev --web examples/todos.kn
+kente test examples/todos.kn
+```
+
+To build one yourself step by step, follow the [tutorial](/docs/tutorial). %STATUS%
 
 ## Counter
 
@@ -48,7 +55,7 @@ The demo PIN is `1234`. The sign-in screen compares it locally; this is demonstr
 
 ### Explore its tabs and bindings
 
-After signing in, switch among Home, Payments, Cards and Profile. The [tab declaration](/docs/tabs-icons#name-each-destination) assigns stable labels and icons to the components. Profile's `$app` bindings update shared preferences; a card-detail binding edits one indexed card field.
+After signing in, switch among Home, Payments, Cards and Profile. The [tab declaration](/docs/tabs-icons) assigns stable labels and icons to the components. Profile's `$app` bindings update shared preferences; a card-detail binding edits one indexed card field.
 
 Home's Hide action changes stored state, while account and card data are sample in-memory state. A frozen-card banner demonstrates a state transition; it does not change an account at a provider.
 
@@ -61,7 +68,7 @@ kente build android examples/bank/bank.kn
 kente build ios examples/bank/bank.kn --team YOURTEAMID
 ```
 
-Use one target command and replace the iOS team placeholder. Follow the [Android](/docs/android) or [iOS](/docs/ios) setup first. Companion HTTP mocks apply to development and tests; the current release builders do not package `bank.mocks.json`. The folder's `kente.toml` enables Android Compose, and the builders include `native/android/SpendingChart.kt` or `native/ios/SpendingChart.swift`. See the [native chart walkthrough](/docs/native-modules#follow-the-bank-chart-implementation) for props and events.
+Use one target command and replace the iOS team placeholder. Follow the [Android](/docs/android) or [iOS](/docs/ios) setup first. Companion HTTP mocks apply to development and tests; the current release builders do not package `bank.mocks.json`. The folder's `kente.toml` enables Android Compose, and the builders include `native/android/SpendingChart.kt` or `native/ios/SpendingChart.swift`. See the [native chart walkthrough](/docs/native-modules#a-full-example-the-ridge-bank-chart) for props and events.
 
 ### Follow the tests
 

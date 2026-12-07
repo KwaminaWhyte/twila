@@ -1,0 +1,7 @@
+// The saved recipient they pick fills the number and network.
+fn choose() async {
+  if let p = await go PickPayee() {
+    phone = p.phone
+    network = networkName(p.network)
+  }
+}

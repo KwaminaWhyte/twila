@@ -1,35 +1,48 @@
 ---
 title: "Time and money"
-description: "Standard library support for dates and amounts."
-lastUpdated: 1796342400000
-prev: {"text": "Storage and files", "link": "/docs/storage-files"}
-next: {"text": "Tests", "link": "/docs/tests"}
+description: "Dates, durations and amounts with their currency."
+lastUpdated: 1796601600000
+prev: {"text":"Storage and files","link":"/docs/storage-files"}
+next: {"text":"Tests","link":"/docs/tests"}
 ---
 
 # Time and money
 
-Dates, durations and monetary amounts have dedicated types. Keep those types through calculations and convert to display text at the UI boundary.
+Dates, durations and money have their own types, so a time stays a time and an amount keeps its currency until you format it for display.
 
-## Record and display time
+## Dates
 
-Todos declares `created: Date = Date.now()` so a new item records its creation time once. The clock is read when the value is constructed, rather than each time the row is drawn.
+Todos records when each to-do was made:
 
-`Date` exposes fields including `year`, `month`, `day`, `hour`, `minute`, `weekday` and `iso`. `Date.parse` is fallible; malformed input needs `try` or `catch`. `format` produces display text and `adding` takes a `Duration` to produce another date.
+<<< @/snippets/value-type.kn{5}
 
-A duration represents an amount of time. The `time` module provides constructors and a suspending sleep:
+`Date.now()` runs once, when the `Todo` is made, not each time a row is drawn.
+
+| `Date` has | |
+| --- | --- |
+| Fields | `year`, `month`, `day`, `hour`, `minute`, `weekday`, `iso` |
+| `format()` | Text for display |
+| `adding(duration)` | A later date |
+| `Date.parse(text)` | A date from text; can fail with `ParseError` |
+
+Ridge Bank parses its sample dates with a fallback: `Date.parse(text) catch { Date.now() }`.
+
+## Durations and waiting
+
+`use time` for durations and for waiting:
 
 <<< @/snippets/time-api.kn
 
-The argument to `time.sleep` is seconds as a `Float`. Notes uses `await time.sleep(3.0)` between failed uploads. Sleeping suspends its task; it does not schedule an operating-system background job or guarantee work after the app exits.
+A `Duration` has `seconds`, `minutes`, `hours` and `format()`. `time.sleep` takes seconds as a `Float`; Notes waits with `await time.sleep(3.0)` after a failed upload. Sleeping pauses only that task. It doesn't schedule anything to run after the app closes.
 
-## Keep the currency with the amount
+## Money
 
-Import `money` for currency constructors. The checkout constructs `GHS(250.00)` and `GHS(45.00)`, then uses `cart.sum(.price)` to calculate a `Money` total. `Money` carries `amount` and `currency`, and `.format()` supplies the displayed string.
+`use money` for currency constructors: `GHS`, `NGN`, `KES`, `ZAR`, `XOF`, `USD`, `EUR` and `GBP`. Checkout prices its products with `GHS(250.00)` and totals them with `cart.sum(.price)`, which gives a `Money`.
 
-The current constructors are `GHS`, `NGN`, `KES`, `ZAR`, `XOF`, `USD`, `EUR` and `GBP`. A currency constructor labels an amount; it does not perform currency conversion or fetch an exchange rate. Avoid treating a formatted string as the value used for calculations or API payloads.
+A `Money` has `amount`, `currency` and `format()`, which gives text such as `GHS 295.00`. A constructor labels an amount; it doesn't convert between currencies. Keep calculating with `Money` and format only for display.
 
-## Send typed values as JSON
+## In JSON
 
-Typed JSON represents a Date as ISO 8601 text or epoch seconds when decoding. Money accepts an amount/currency object, such as `{"amount": 12.5, "currency": "GHS"}`, or text such as `"GHS 12.50"`. Encoding and decoding preserve the typed representation.
+A `Date` is ISO 8601 text or seconds since 1970, a `Duration` is a number of seconds, and `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`. See [HTTP and JSON](/docs/http-json#decoding).
 
-Handle parsing and decoding failures before using the result. See [errors](/docs/errors) for fallible calls and [HTTP and JSON](/docs/http-json) for server responses.
+**Next:** check your app works with [Tests](/docs/tests).

@@ -1,0 +1,22 @@
+app Counter {
+  state count = 0
+
+  view {
+    Column(gap: 16, align: .center) {
+      Text("Tapped {count} times", style: .title)
+      Button("Tap me") { count += 1 }
+      if count > 0 {
+        Button("Reset", style: .plain) { count = 0 }
+      }
+    }
+  }
+}
+
+test "tapping counts, and reset starts over" {
+  let counter = launch(Counter())
+  counter.tap("Tap me")
+  counter.tap("Tap me")
+  counter.waitFor(text: "Tapped 2 times")
+  counter.tap("Reset")
+  counter.waitFor(text: "Tapped 0 times")
+}

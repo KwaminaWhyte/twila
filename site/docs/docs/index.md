@@ -1,23 +1,23 @@
 ---
 title: Documentation
-description: A tour, guides and reference for native apps.
-lastUpdated: 1796428800000
+description: Get started, follow the tutorial, then use the guides and reference.
+lastUpdated: 1796601600000
 prev: false
-next: { text: Introduction, link: /docs/introduction }
+next: { text: What is Kente?, link: /docs/introduction }
 ---
 
 # Documentation
 
-A small app is a good place to begin. Follow the quick start, explore the language or find the tool you need. %STATUS% Games, native modules and device APIs are available in development; editor support is coming later.
+Everything you need to build a native app with %PRODUCT%, in the order you'll need it. %STATUS%
 
 <div class="docs-welcome">
-<a href="/docs/quick-start" class="welcome-card"><strong>Start small. Build something native.</strong><span>Meet the language, run a small app and see what fits together.</span></a>
-<a href="/examples" class="welcome-card examples-welcome"><strong>A little code goes a long way.</strong><span>A counter, offline notes, a to-do list, checkout and Ridge Bank, ready to explore.</span></a>
+<a href="/docs/introduction" class="welcome-card"><strong>New here? Start with one page.</strong><span>What Kente is, a whole app in 22 lines, and the five ideas behind it.</span></a>
+<a href="/docs/tutorial" class="welcome-card examples-welcome"><strong>Build a market list.</strong><span>A five-step tutorial: state, a native list, saving, a second screen and a test.</span></a>
 </div>
 
-## Start here
+## Get started
 
-<DocsIndex group="Start here" />
+<DocsIndex group="Get started" />
 
 ## The language
 
@@ -31,25 +31,29 @@ A small app is a good place to begin. Follow the quick start, explore the langua
 
 <DocsIndex group="Data and network" />
 
-## Testing and tools
+## Test and debug
 
-<DocsIndex group="Testing and tools" />
+<DocsIndex group="Test and debug" />
 
-## Shipping
+## Ship
 
-<DocsIndex group="Shipping" />
+<DocsIndex group="Ship" />
 
-## In development
+## Games and native code
 
-<DocsIndex group="In development" />
+<DocsIndex group="Games and native code" />
 
-## Coming later
+## Reference
 
-<DocsIndex group="Coming later" />
+<DocsIndex group="Reference" />
 
 ## For AI agents
 
 <DocsIndex group="For AI agents" />
+
+## Coming later
+
+<DocsIndex group="Coming later" />
 
 ## Community
 

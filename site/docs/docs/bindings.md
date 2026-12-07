@@ -1,57 +1,61 @@
 ---
 title: "Bindings"
-description: "Connect controls to changing values."
-lastUpdated: 1796428800000
-prev: {"text": "Platform interactions", "link": "/docs/platform-interactions"}
-next: {"text": "Lists", "link": "/docs/lists"}
+description: "Let a control or component edit a value it doesn't own."
+lastUpdated: 1796601600000
+prev: {"text":"Reactivity","link":"/docs/reactivity"}
+next: {"text":"Lists","link":"/docs/lists"}
 ---
 
 # Bindings
 
-A binding lets a child control read and write a value owned elsewhere. Prefix a mutable state value with `$` to pass that connection instead of a snapshot of its current value.
-
-## Connect a text field
+A [binding](/docs/glossary#binding), written `$name`, lets a control or component change a value that someone else owns.
 
 <<< @/snippets/todo-input.kn
 
-`text: $draft` gives the text field a place to store edits. Typing updates `draft`; the enabled expression then observes that updated text. An ordinary read such as `Text(draft)` displays the current value but cannot edit it.
+`text: $draft` gives the text field a place to write what's typed. Each key press updates `draft`, and `enabled:` reads the new value. Without the `$`, `TextField` would get a copy of the text and couldn't change it; Kente reports E0401.
 
-Use bindings for editable values. Use ordinary parameters for content a component only needs to display, and function parameters for explicit actions that a parent should handle.
+## Controls that take a binding
 
-## Edit an item in its owner's list
+| Control | Binds |
+| --- | --- |
+| `TextField`, `TextArea` | `text: $name`, a `String` |
+| `Toggle` | `on: $flag`, a `Bool` |
+| `Checkbox` | `checked: $flag`, a `Bool` |
+| `Slider` | `value: $amount`, a `Float` |
+| `Picker` | `selection: $choice`, one of its `options` |
+| `DatePicker` | `date: $day`, a `Date` |
+| `Screen` | `search: $query`, the search field's `String` |
+| `Tabs` | `selection: $tab`, the tab showing, from 0 |
+| `Sheet`, `Alert` | `isPresented: $showing`, a `Bool` |
+
+## Edit an item in a list
+
+Give `List` a binding to the collection, and each row gets a binding to its item:
 
 <<< @/snippets/todo-list.kn
 
-`$todos` binds the source collection. `$todo` is a binding to the current item, and `TodoRow($todo)` passes it to a component with a `bind` parameter:
+`$todo` is a binding to one to-do inside `todos`. `TodoRow` declares that it edits its caller's to-do with `bind`:
 
 <<< @/snippets/todo-row.kn
 
-`bind todo: Todo` is the component's contract: it edits a Todo belonging to its caller. `$todo.done` narrows that connection to one boolean field. The checkbox writes through it, so the parent list changes. `Text` reads the same field to decide whether to strike through the title.
+`$todo.done` narrows the binding to one field. Ticking the checkbox changes that field in the app's list: `left` recomputes, and because `todos` is stored state, the change is saved. `TodoRow` doesn't need to know any of that.
 
-This matters because `Todo` is a value type. Passing a plain `todo` to a display-only component would not grant permission to mutate the parent's copy.
+A plain parameter, without `bind`, is read-only. Use one when a component only shows data. To let a parent react to an action, pass a function instead, such as `onPick: fn(Int)`.
 
-## Bind app state and indexed fields
+## Bind app state and one field of one item
 
-A binding names a writable place: a state value followed by fields and collection indexes. It can refer to app-owned state from a screen or component. Profile in Ridge Bank connects its controls directly to shared settings:
+A binding names a place: a state value, then fields and list indexes. Ridge Bank's Profile tab binds app settings from inside a screen:
 
 <<< @/snippets/bank-app-bindings.kn
 
-The card detail screen narrows that path to one field of an item:
+Its card screen binds one field of one card:
 
 <<< @/snippets/bank-card-bindings.kn
 
-Here `i` comes from the screen's loop over matching card indexes. Toggling one control changes that field in `app.cards`; it does not replace every card's flag. Use a valid current index. Reading an out-of-range list index remains a programming error, so resolve the item before building its control.
+`i` comes from the screen's loop over the matching cards. Toggling changes `frozen` on that one card in `app.cards`. The index must be in range; resolve the item before you build its control.
 
-The owner still determines the lifetime: Bank declares its visibility and alert preferences as stored state, while the sample card collection is ordinary app state. A binding itself does not add persistence.
+## What can't be bound
 
-## Bind search and selection
+Only a writable place can be bound: `state`, `stored state`, their fields and items, and `bind` parameters. A `derived` value, a function result or a plain parameter can't; that's E0402. A binding doesn't make data persistent either: whether a change is saved depends on how its owner declared it.
 
-`Screen(search: $query)` gives the screen's native search field access to a string state value. Changing the search updates that string; filtering remains app logic. Tests and the driver name this field `Search`.
-
-A segmented picker uses the same `selection` binding as a menu picker. Changing its style changes presentation, while the selected value remains in the owner. See [Platform interactions](/docs/platform-interactions#bind-search-and-input) for the source excerpt.
-
-## Follow the change back to its owner
-
-In Todos, changing the checkbox updates the list item, recomputes the derived number of unfinished tasks and schedules persistence because `todos` is stored state. The component does not need to know how that list is stored.
-
-The binding must point to writable data of the expected type. A computed expression or a `derived` result is not an editable state location. Keep view construction free of mutations; writes occur through control events or other handlers. See [reactivity](/docs/reactivity) for when updates become visible.
+**Next:** show long collections with [Lists](/docs/lists).

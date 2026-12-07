@@ -1,0 +1,14 @@
+theme {
+  color primary = #0B6E4F / #3FB68B
+  text title = 28 bodl
+  text brand = 30 bold Fraunces
+}
+
+app Wallet {
+  view {
+    Column(gap: 12, padding: 20) {
+      Text("Ridge Bank", style: .brand)
+      Text("Balance", style: .title)
+    }
+  }
+}

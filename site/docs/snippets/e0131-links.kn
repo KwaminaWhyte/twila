@@ -1,0 +1,35 @@
+app Bank {
+  start Home()
+
+  on open(link) {
+    match link.path {
+      "card/{link.path}" => go Card(last4: link.path)
+      "pay/{who}{amount}" => go Pay(who: who)
+      _ => {}
+    }
+  }
+}
+
+screen Home {
+  view {
+    Screen(title: "Home") {
+      Text("Welcome back")
+    }
+  }
+}
+
+screen Card(last4: String) {
+  view {
+    Screen(title: "Card") {
+      Text("Card ending {last4}")
+    }
+  }
+}
+
+screen Pay(who: String) {
+  view {
+    Screen(title: "Pay") {
+      Text("Pay {who}")
+    }
+  }
+}

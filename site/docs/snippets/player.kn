@@ -1,5 +1,0 @@
-entity Player {
-  var x: Float
-  var y: Float
-  var hp: Int = 3
-}

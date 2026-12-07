@@ -44,14 +44,15 @@ Kente is **done end-to-end** when a developer (or an AI agent) can:
 | 7 | [docs/07-roadmap.md](docs/07-roadmap.md) | **The plan we follow**: phases, tasks, exit criteria |
 | 8 | [docs/08-decisions.md](docs/08-decisions.md) | Architecture decision records (ADRs) |
 | 9 | [docs/09-risks.md](docs/09-risks.md) | Risks, mitigations, go/no-go checkpoints |
-| — | [examples/](examples/) | Target programs the language must compile exactly as written |
-| — | [site/README.md](site/README.md) | Website and docs: local development, content, configuration and deployment |
-| — | [AGENTS.md](AGENTS.md) | Rules for any AI agent working in this repo |
+| - | [examples/](examples/) | Target programs the language must compile exactly as written |
+| - | [site/README.md](site/README.md) | Website and docs: local development, content, configuration and deployment |
+| - | [AGENTS.md](AGENTS.md) | Rules for any AI agent working in this repo |
 
 ## Current status
 
 - **Phase:** 4 (Real apps on Android). Phases 1 to 3 are done: apps run natively on Android (`kente dev --android` with hot reload, `kente build android` for release APKs and AABs), in the browser (`kente dev --web`) and headless (`kente run --headless`, `kente drive`, `kente test`). Phase 4 has its features in, its benchmark app (`bench/chat.kn`) and two of its three exit checks and the offline sync demo passed on a Galaxy S24; only the Pixel 8a run is left. Phase 5 (iOS) has started: apps run on an iPhone or the iOS simulator with `kente dev --ios`, and `kente build ios` makes a signed `.ipa`. On an iPhone 17 the chat benchmark meets the size, memory, CPU and scrolling targets (no blank rows, the first message in 3-4 s by hand); launch is 140 ms against a plain app's 113 ms (bench/results/2026-12-04-iphone-17.md). The examples' UI tests pass on the iPhone with `kente test --ios`. Non-engineering Phase 0 tasks are still open. See [docs/07-roadmap.md](docs/07-roadmap.md)
 - **Started:** 3 Dec 2026
+- **Capability track:** C1 (navigation and presentation) and C2 (motion and gestures) are done, apart from a stack per tab, shared element transitions and Lottie. C3 (UI completeness) has its layout and styling items in. See [docs/plans/capabilities.html](docs/plans/capabilities.html) and the roadmap
 - **Next milestone:** Phase 5, iOS (see the roadmap)
 
 [Offline-first Notes](examples/notes.kn): notes are saved on the device, survive a restart and upload when the server is available again. The [example guide](examples/README.md#offline-first-notes) explains how to run it with mocks or a local server. The [S24 demo record](bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect) documents the device run; it does not replace the pending Pixel 8a check.

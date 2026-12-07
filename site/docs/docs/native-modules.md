@@ -1,32 +1,30 @@
 ---
 title: "Native modules"
-description: "Implement app-specific Swift and Kotlin modules and native views."
-lastUpdated: 1796428800000
-prev: {"text": "Games", "link": "/docs/games"}
-next: {"text": "Device APIs", "link": "/docs/device-apis"}
+description: "Call your own Swift and Kotlin, and show native views."
+lastUpdated: 1796601600000
+prev: {"text":"Games","link":"/docs/games"}
+next: {"text":"Device APIs","link":"/docs/device-apis"}
 ---
 
 # Native modules
 
-Native modules connect Kente declarations to app-specific Swift and Kotlin code. Native components embed a SwiftUI view or an Android view, including a ComposeView, in the normal UI. Both are implemented in development, with generated bindings during release builds.
+When you need a platform API Kente doesn't wrap, declare it in Kente and write it in Swift and Kotlin: an `extern module` for functions, an `extern component` for a native view.
 
-For common phone capabilities, start with the built-in [device APIs](/docs/device-apis). Custom modules are useful when the app needs a platform API or an existing native library that Kente does not wrap.
+<<< @/snippets/native-demo.kn
 
-## Declare the boundary
+`Wallet` is a module of three functions; `pay` is `async`, so callers `await` it. `Stars` is a native view that takes a count and some marks, and calls `onPick` when the person picks one. From the Kente side they look like any other function and view, and the checker checks every call.
 
-This declaration comes from the runtime's native-code fixture:
+Check the [built-in device APIs](/docs/device-apis) first: sound, haptics, sharing, the camera and notifications need no native code of your own.
 
-<<< @/snippets/native-declarations.kn
+## How values cross
 
-`Wallet.balance` returns an `Int` immediately. `Wallet.pay` is `async`, so Kente callers await its reply. Parameters and return types describe the data crossing the boundary. They are checked at the Kente call site and used to generate the native protocol or interface.
+Arguments go to the native side as a JSON object keyed by parameter name, and the reply is decoded into the declared return type, with the same rules as [JSON decoding](/docs/http-json#decoding). A reply that doesn't fit is a runtime failure, not a silent conversion. A component's list and record arguments arrive as JSON too, and again whenever they change.
 
-Calls encode arguments as a JSON object keyed by parameter name. The reply is decoded into the declared return type using the same fitting rules as typed JSON. A malformed or incorrectly shaped native reply is a runtime failure; the bridge does not silently turn it into the expected type.
+Each call is one JSON round trip, so keep native calls for platform work, not per-frame drawing; games use the canvas.
 
-Keep this boundary for platform work. It incurs a JSON call per operation and is not the drawing path for per-frame game updates; games use the canvas renderer.
+## Write the Swift and Kotlin
 
-## Implement the generated contract
-
-Place files beside your app using this structure:
+Put the implementations beside the app:
 
 ```text
 app.kn
@@ -40,53 +38,42 @@ native/
     Stars.kt
 ```
 
-`kente build ios app.kn` generates `App/KenteNatives.swift`; `kente build android app.kn` generates `KenteNatives.kt` in the generated app's Java source tree. The build includes the app's `.swift` or `.kt` files from the corresponding directory. Files are scanned directly in that directory, so keep implementation sources there rather than in nested folders.
+Files are read from those two folders only, not subfolders. A release build generates the contracts, `App/KenteNatives.swift` on iOS and `KenteNatives.kt` on Android, and compiles your files against them. The generated files are rewritten on every build; read them for the exact signatures.
 
-For `extern module Wallet`, provide `WalletNative` implementing the generated `WalletModule`. The generated registration creates it with a no-argument initializer or constructor. Implement every declared function. Async native methods receive a `reply` callback; call it once when the operation completes. Generated adapters return that result to the suspended Kente task.
+For `extern module Wallet`, write a class `WalletNative` that implements the generated `WalletModule`, with an initializer that takes no arguments. Implement every function. An `async` function gets a `reply` callback: call it once, when the work is done.
 
-Swift maps Kente `Int` to `Int`, while Kotlin uses `Long`. `Float` and `Duration` use `Double`, with durations expressed in seconds. Strings, IDs and booleans also receive native types. Lists of supported primitive values also receive typed Kotlin lists. Other shapes, including records and unsupported collections, use parsed JSON values. Read the generated contract for the exact signature rather than assuming every model becomes a generated native class.
-
-Generated files are rewritten on each build. Keep implementations in `native/` and use the generated contract as the reference. A build reports a missing `WalletNative` or `StarsNative` before proceeding when it cannot find an implementation name; native compilation then checks the contract.
-
-## Declare a native view
-
-An `extern component` needs `fn init(...)`. Omitting that initializer is E0207. Plain initializer parameters become view properties; function parameters such as `onPick: fn(Int)` become events sent back to Kente. The full fixture mounts the component with an explicit height and sends selected values back to state:
-
-<<< @/snippets/native-demo.kn
-
-For `Stars`, iOS generates `StarsComponent` and `StarsProps`. Implement `StarsNative` as a SwiftUI view with `init(props: StarsProps)` and observe the props for changes. Android generates the same contract names; `StarsNative` implements `make(context, props)` and returns a `View`. `props.watch` lets it respond when arguments change. Generated event methods, such as `onPick`, send event arguments back to the Kente handler.
-
-Use normal `width`, `height` and `grow` layout arguments to size the native view. To use Jetpack Compose in the Android implementation, enable `[android] compose = true` in [app configuration](/docs/app-configuration#enable-jetpack-compose).
-
-## Know which host runs your code
-
-| Environment | Custom module calls | Custom components |
+| Kente | Swift | Kotlin |
 | --- | --- | --- |
-| Headless tests and browser preview | Logged, then mocked or answered with an empty value | Placeholder |
-| Standard Android/iOS dev host | Same fallback unless rebuilt with the app's custom code | Placeholder without a registered implementation |
-| Release app with native sources | Generated bridge calls the implementation | Registered native view |
+| `Int` | `Int` | `Long` |
+| `Float`, `Duration` | `Double` (a duration in seconds) | `Double` |
+| `String`, `Id`, `Bool` | Native strings and booleans | Native strings and booleans |
+| Lists of those | See the generated contract | Typed lists |
+| Records and other shapes | Parsed JSON | Parsed JSON |
 
-Built-in device modules are already implemented in the phone hosts. A standard dev host cannot dynamically compile your app's Swift or Kotlin during a `.kn` hot reload; rebuild a custom host or use a release app to exercise that code.
+If a build can't find `WalletNative` or `StarsNative`, it says so before compiling.
 
-## Follow the Bank chart implementation
+## Show a native view
 
-The [Ridge Bank example](/examples#ridge-bank) includes a complete `SpendingChart` integration. Its declaration passes a list of values, labels and an event callback:
+An `extern component` needs `fn init(...)`; without one, using it is E0207. Plain parameters become the view's properties, and function parameters such as `onPick: fn(Int)` become events sent back to Kente. Size it with the usual `width`, `height` and `grow`.
 
-<<< @/snippets/bank-chart.kn
+- **iOS:** the build generates `StarsComponent` and `StarsProps`. Write `StarsNative` as a SwiftUI view with `init(props: StarsProps)`, observing the props for changes.
+- **Android:** write `StarsNative` with `make(context, props)` returning a `View`; `props.watch` tells you when arguments change. For Jetpack Compose, return a `ComposeView` and set `[android] compose = true` in [kente.toml](/docs/app-configuration#jetpack-compose).
 
-The Home component supplies computed lists and stores the selected bar index:
+Generated event methods, such as `onPick`, send their arguments back to the Kente handler.
 
-<<< @/snippets/bank-chart-use.kn
+## Where your code runs
 
-The SwiftUI implementation observes `SpendingChartProps` and draws with Swift Charts. The Android implementation watches props, updates Compose state and returns a ComposeView. Both send the picked index through `onPick`, which updates the Kente label. Changing Week to Month sends new values and labels to the native view.
+| Running in | Module calls | Native views |
+| --- | --- | --- |
+| Headless tests and the web preview | Logged, then answered from mocks or with the type's empty value | A placeholder |
+| The standard phone dev hosts | The same, unless you rebuild a host with your code | A placeholder |
+| A release build with your `native/` files | Your implementation | Your view |
 
-Read the [Swift implementation](%GITHUB%/blob/main/examples/bank/native/ios/SpendingChart.swift) and [Kotlin implementation](%GITHUB%/blob/main/examples/bank/native/android/SpendingChart.kt) alongside the generated contracts. The example's `kente.toml` enables Compose; the generated Android activity provides the lifecycle needed by ComposeView.
+A dev host can't compile your Swift or Kotlin during a reload. Use a release build to try them.
 
-The [roadmap record](%GITHUB%/blob/main/docs/07-roadmap.md) marks the SwiftUI/Compose release integration criterion complete on both phones. That is an existing project record, not a new device run from this documentation update. The low-end Dodge performance criterion remains open.
+## Mock native calls
 
-## Mock custom calls
-
-Use a companion `.mocks.json` or the `--mocks` option. Native mocks use a function name and result:
+Mocks go in the same `.mocks.json` list as HTTP mocks, or a file passed with `--mocks`:
 
 ```json
 [
@@ -95,6 +82,18 @@ Use a companion `.mocks.json` or the `--mocks` option. Native mocks use a functi
 ]
 ```
 
-These are the native mock records used by the runtime tests. Mock matching takes precedence over a host implementation. Without a match or implementation, the runtime returns the type's empty value and warns once per custom function. A passing preview with an empty balance or a mocked payment is not evidence that its real native integration works.
+A matching mock wins over a real implementation. Without one, a call gets its type's empty value and a warning, once per function. A test that passes with an empty balance or a mocked payment doesn't prove the native code works.
 
-See [Tests](/docs/tests) for repeatable app behavior and [ADR-017](%GITHUB%/blob/main/docs/08-decisions.md#adr-017-native-modules-and-components-cross-one-json-bridge) for the bridge design.
+## A full example: the Ridge Bank chart
+
+Ridge Bank draws its spending chart natively, with Swift Charts on iOS and Compose on Android:
+
+<<< @/snippets/bank-chart.kn
+
+The Home tab passes computed lists and stores the bar the person picks:
+
+<<< @/snippets/bank-chart-use.kn
+
+Switching Week to Month sends new values and labels to the view. Read the [Swift](%GITHUB%/blob/main/examples/bank/native/ios/SpendingChart.swift) and [Kotlin](%GITHUB%/blob/main/examples/bank/native/android/SpendingChart.kt) side by side. The example's `kente.toml` turns on Compose. The design is [ADR-017](%GITHUB%/blob/main/docs/08-decisions.md#adr-017-native-modules-and-components-cross-one-json-bridge).
+
+**Next:** use the phone's built-in features with [Device APIs](/docs/device-apis).

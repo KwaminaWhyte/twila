@@ -1,0 +1,26 @@
+// A drag on a component: `on drag(d)` as the finger moves, `on dragEnd(d)`
+// when it lifts. In points, from the component's top left.
+interface Drag {
+  // How far the finger has moved since the drag began.
+  translation: Point
+  // Where the finger is.
+  location: Point
+  // How fast it moves, in points per second: use it to fling.
+  velocity: Point
+}
+
+// A pinch on a component: `on pinch(p)`.
+interface Pinch {
+  // 1 at the start; above 1 the fingers spread, below they close.
+  scale: Float
+  // How fast the scale changes, per second.
+  velocity: Float
+}
+
+// Which way a swipe went: `on swipe(dir)`.
+enum Direction {
+  left
+  right
+  up
+  down
+}

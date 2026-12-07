@@ -1,0 +1,10 @@
+// These four move it after layout, without moving what's around it;
+// inside `animate { }` they animate.
+// See-through, from 0 (invisible) to 1.
+opacity: Float
+// Bigger or smaller, around its centre: 1 is as laid out.
+scale: Float
+// Turned clockwise, in degrees.
+rotation: Float
+// Moved by (x, y) points.
+offset: Point

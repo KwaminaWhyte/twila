@@ -1,24 +1,26 @@
 ---
 title: "Crash reports"
-description: "Inspect release crash reports."
-lastUpdated: 1796342400000
-prev: {"text": "Driving an app", "link": "/docs/drive"}
-next: {"text": "Error index", "link": "/docs/error-index"}
+description: "Read crash reports from an Android phone."
+lastUpdated: 1796601600000
+prev: {"text":"Driving an app","link":"/docs/drive"}
+next: {"text":"App configuration","link":"/docs/app-configuration"}
 ---
 
 # Crash reports
 
-`kente crashes` currently collects Android crash reports using `adb`. The command does not collect iOS reports yet.
-
-## Read and clear Android logs
+`kente crashes` prints the crash reports that Kente apps logged on the connected Android phone or emulator.
 
 ```sh
 kente crashes
 kente crashes --clear
 ```
 
-Run these with an Android phone or emulator connected. Reports are written under the `KenteCrash` log tag. Android apps also keep the most recent 64 KB in `files/kente/crashes.log`.
+`--clear` empties the phone's main log buffer, so old reports stop showing. The command reads the `KenteCrash` log tag through `adb`. Each app also keeps its latest 64 KB of reports in `files/kente/crashes.log`.
 
-A release report includes the screen, message and `.kn` source trace. The screen's crash boundary lets it restart without resetting stored state.
+A report names the screen, the message and the trace through your `.kn` source. In a release build, a crash boundary around each screen shows a recovery screen instead of closing the app, and stored state survives.
+
+`kente crashes` doesn't read iPhone reports yet.
 
 <!-- TODO: Document a verified workflow for collecting iOS crash reports. -->
+
+**Next:** set your app's name, ID and icon in [App configuration](/docs/app-configuration).

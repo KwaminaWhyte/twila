@@ -1,0 +1,1 @@
+Screen(title: "Saved recipients", search: $query, trailing: { Button("Add", style: .plain) { go Recipients() } }) {

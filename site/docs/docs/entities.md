@@ -1,31 +1,36 @@
 ---
 title: "Entities"
-description: "Shared identity and mutation, and when to use them."
-lastUpdated: 1796342400000
-prev: {"text": "Interfaces and generics", "link": "/docs/interfaces"}
-next: {"text": "Modules", "link": "/docs/modules"}
+description: "Shared, changing objects, and when to use them."
+lastUpdated: 1796601600000
+prev: {"text":"Interfaces and generics","link":"/docs/interfaces"}
+next: {"text":"Modules","link":"/docs/modules"}
 ---
 
 # Entities
 
-An `entity` is an object with identity and shared mutation. Several references can point to the same object, so changing it through one reference is visible through the others.
+An `entity` is an object with an identity: several parts of the program can hold the same one, and a change made through one is seen by all. Use them sparingly; a [`type`](/docs/types) is the default.
 
-<<< @/snippets/player.kn
+<<< @/snippets/standalone/entities.kn
 
-`x` and `y` are required when creating this player. `hp` begins at three unless supplied. The `var` fields can change on the existing object; the object keeps its identity while its position or health changes.
+`let p = players[0]` doesn't copy the player; it is the same player. After `p.hit()`, `players[0].hp` is 2 as well.
 
-## Choose identity deliberately
+## How entities differ from types
 
-Use an entity when multiple parts of a model must refer to the same changing object. Game objects are a typical example: moving a rock found in a collection must move the rock used for drawing and collisions too.
+| | `type` | `entity` |
+| --- | --- | --- |
+| Assigning it | Copies the value | Shares the same object |
+| Fields | Plain fields | `var` fields can change |
+| Methods | Can't change fields | Can change fields, as `hit()` does |
+| Can cross into `background` | Yes | No |
 
-A [`type`](/docs/types) has value semantics instead. Passing a value does not grant someone else the ability to change your copy. That behavior is usually easier to reason about for settings, API records and form data, so default to `type`.
+## When to use one
 
-An `id` field on a value is useful for matching records, but does not turn the value into a reference object. Two copies can have the same business ID and still be independent values.
+Use an entity when several parts of a model must refer to the same changing thing. Game objects are the usual case: the rock you move in the tick loop is the rock that's drawn and checked for collisions. In a game, `Sprite` is an entity.
 
-## Mutation and threading
+For settings, API data, form input and list items, use a `type`. An `id` field doesn't make a value an entity: two copies with the same ID are still separate values.
 
-An entity's methods can change its fields. A type's methods return changed values instead. Shared identity therefore affects how a method's caller must reason about side effects.
+## Entities and threads
 
-Entities cannot cross a [`background`](/docs/async#move-expensive-computation-to-a-worker) worker boundary. Copy the value data needed by the worker and apply its result back on the UI side. Do not use shared mutable objects as a way to communicate between threads.
+An entity can't go into a [`background`](/docs/async#move-heavy-work-off-the-ui-thread) block or come out of one (E0503). Copy the values the worker needs into it, and apply its result on the UI side.
 
-Language-level entities are available in development. The [games guide](/docs/games) covers native rendering and audio, along with the device checks still needed.
+**Next:** split an app into files with [Modules](/docs/modules).

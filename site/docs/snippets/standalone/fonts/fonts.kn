@@ -1,0 +1,22 @@
+theme {
+  color primary = #0B6E4F / #3FB68B
+  text brand = 30 Fraunces
+  text brandStrong = 30 FrauncesBold
+  text quote = 18 italic Fraunces
+}
+
+app Wallet {
+  view {
+    Column(gap: 12, padding: 20) {
+      Text("Ridge Bank", style: .brand, color: .primary)
+      Text("GHS 1,240", style: .brandStrong)
+      Text("Saving for a rainy day", style: .quote)
+    }
+  }
+}
+
+test "the brand name shows" {
+  let wallet = launch(Wallet())
+  wallet.waitFor(text: "Ridge Bank")
+  wallet.waitFor(text: "GHS 1,240")
+}

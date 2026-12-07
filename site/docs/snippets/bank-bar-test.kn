@@ -1,0 +1,5 @@
+test "the bar's Add starts a new recipient" {
+  let bank = launch(Payees())
+  bank.tap("Add")
+  bank.waitFor(text: "Mobile number")
+}

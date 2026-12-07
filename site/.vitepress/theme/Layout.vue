@@ -19,7 +19,7 @@ const { Layout } = DefaultTheme
       <div class="docs-status">Early development <span>{{ settings.status.summary }}</span></div>
     </template>
     <template #aside-outline-after>
-      <div class="aside-guide"><span class="aside-guide-mark" aria-hidden="true">✳</span><p>Find your next thread.</p><a href="/examples">Explore the examples</a><a href="/docs/quick-start">Follow the quick start</a></div>
+      <div class="aside-guide"><span class="aside-guide-mark" aria-hidden="true">✳</span><p>Find your next thread.</p><a href="/examples">Explore the examples</a><a href="/docs/tutorial">Follow the tutorial</a></div>
     </template>
     <template #not-found><main class="not-found"><p class="eyebrow">404</p><h1>This thread ends here.</h1><p>Find your way back to the documentation.</p><a class="button primary" href="/docs/">Read the docs</a></main></template>
   </Layout>

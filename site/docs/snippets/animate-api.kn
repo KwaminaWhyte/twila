@@ -1,0 +1,4 @@
+// The changes `change` makes animate on the phone: what they move,
+// resize or recolour (`animate(.spring) { expanded = !expanded }`).
+// `duration` in seconds; 0 keeps the animation's own.
+fn animate(style: Animation = .smooth, duration: Float = 0, change: fn())

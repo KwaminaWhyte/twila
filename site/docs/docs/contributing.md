@@ -1,37 +1,48 @@
 ---
 title: "Contributing"
-description: "Help build the language and its tools."
-lastUpdated: 1796342400000
-prev: {"text": "GitHub", "link": "/docs/github"}
-next: {"text": "Documentation", "link": "/docs/"}
+description: "Find the source, follow the rules and check your change."
+lastUpdated: 1796601600000
+prev: {"text":"Editor support","link":"/docs/editor"}
+next: {"text":"Documentation","link":"/docs/"}
 ---
 
 # Contributing
 
-Start with the repository [README](%GITHUB%/blob/main/README.md), [roadmap](%GITHUB%/blob/main/docs/07-roadmap.md) and [AGENTS.md](%GITHUB%/blob/main/AGENTS.md). The roadmap identifies the current phase and its remaining exit checks. Work in that phase unless the maintainer asks for another scope.
+%PRODUCT% is built in the open on [GitHub](%GITHUB%), in early development, with no public release yet. This page shows where to start and how to check a change.
 
-## Find the source of truth
+## Start here
 
-Language behavior is described by `docs/02-language.md` and `examples/`; compiling examples take precedence if they disagree, and the doc should then be corrected. Architecture changes must respect the ADRs in `docs/08-decisions.md`. Follow the existing diagnostic style rather than inventing a new one.
+Read the repository's [README](%GITHUB%/blob/main/README.md), [roadmap](%GITHUB%/blob/main/docs/07-roadmap.md) and [AGENTS.md](%GITHUB%/blob/main/AGENTS.md). The roadmap shows the current phase and what's left in it; work there unless the maintainer asks otherwise. [Install and run](/docs/quick-start) builds the CLI.
 
-Use [Quick start](/docs/quick-start) to build the CLI from source. The website is an independent npm project in `site/`; its README and AGENTS.md describe its content and build rules.
+## Where the truth lives
 
-## Verify a compiler change
+- **Language:** `docs/02-language.md` and `examples/`. When they disagree, the examples win, and the doc gets fixed.
+- **Architecture:** the decisions in `docs/08-decisions.md`. Don't contradict one; propose a new one.
+- **Error messages:** the style in `docs/04-errors-and-dx.md`.
 
-Run these checks from the repository root:
+## Check a compiler change
+
+From the repository root:
 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace -- -D warnings
 cargo test --workspace
-cargo run -p kente-cli -- check examples/
-cargo run -p kente-cli -- fmt --check examples/
+kente check examples/
+kente fmt --check examples/
 ```
 
-New diagnostics need an error code, a snapshot test, an explain entry and a fix-it where possible. Language features must work in the VM and generated Rust backend. Do not add unsafe code outside FFI modules or relax performance gates without the required ADR.
+A new diagnostic needs an error code, a snapshot test, an `explain` entry and a fix-it where possible. A feature is done when it works on both the VM and the generated Rust backend. No `unsafe` outside the FFI modules, and no raised performance budget without a decision record.
 
-## Verify a documentation change
+## Check a docs change
 
-Explain the behavior, show a verified example and distinguish current support from planned design. Preserve the supplied examples and attribute device results to their records. For website changes run `npm run check` in `site/`; update `TODOS.md` with `npm run report:todos` after changing content TODOs.
+The website is its own npm project in `site/`; its `README.md` and `AGENTS.md` explain the rules. Use verified examples, mark future features as coming later, and label performance numbers as goals. Then:
 
-Keep changes focused. Tick a roadmap checkbox only when its task is actually complete, and describe what was checked in the contribution. A compiler implementation is separate from a device exit criterion or a successful store upload.
+```sh
+cd site
+npm run check
+```
+
+Keep changes small. Tick a roadmap box only when the task is done, and say what you checked.
+
+**Next:** back to the [documentation index](/docs/).

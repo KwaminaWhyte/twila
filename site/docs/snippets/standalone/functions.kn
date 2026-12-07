@@ -1,0 +1,23 @@
+fn greet(name: String, excited: Bool = false) -> String {
+  if excited { "Hello, {name}!" } else { "Hello, {name}." }
+}
+
+app Greeter {
+  state name = "Kofi"
+  state loud = false
+
+  view {
+    Column(gap: 12, padding: 16) {
+      TextField("Your name", text: $name)
+      Toggle("Excited", on: $loud)
+      Text(greet(name, excited: loud), style: .title)
+    }
+  }
+}
+
+test "greets by name" {
+  let functions = launch(Greeter())
+  functions.waitFor(text: "Hello, Kofi.")
+  functions.tap("Excited")
+  functions.waitFor(text: "Hello, Kofi!")
+}

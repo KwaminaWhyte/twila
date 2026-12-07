@@ -7,7 +7,7 @@ import WovenEmblem from './WovenEmblem.vue'
 
 const principles = [
   ['Truly native.', 'Real platform views. Native machine code. Platform conventions respected.', 'native'],
-  ['Fast on cheap phones.', 'Every feature is measured on a low-end Android device before it ships.', 'phone'],
+  ['Fast on cheap phones.', 'Every feature has a performance budget set for a low-end Android phone.', 'phone'],
   ['Reliable by default.', 'No null, no data races, no unhandled errors, no updates to dead screens.', 'reliable'],
   ['Errors that teach.', 'What happened, why it happened, and exactly how to fix it.', 'errors']
 ]
@@ -37,7 +37,7 @@ const later = settings.status.comingLater
         <p class="hero-status"><span></span> {{ settings.status.label }}. In early development.</p>
         <h1 id="hero-title">Native apps,<br><span class="woven-word">woven in one language.</span><span class="headline-spark" aria-hidden="true">✧</span></h1>
         <p class="hero-subtitle">{{ settings.tagline }}<br>Beautiful to write. Kind when you make mistakes.<br class="subtitle-break"> Fast on a cheap Android phone.</p>
-        <div class="actions"><a class="button primary" href="/docs/">Read the docs</a><a class="button secondary" :href="settings.githubUrl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3L7 14.2l-5-4.9 6.9-1z"/></svg>Star on GitHub</a></div>
+        <div class="actions"><a class="button primary" href="/docs/introduction">Get started</a><a class="button secondary" :href="settings.githubUrl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3L7 14.2l-5-4.9 6.9-1z"/></svg>Star on GitHub</a></div>
         <InstallCommand />
       </div>
       <div class="hero-example">
@@ -45,10 +45,22 @@ const later = settings.status.comingLater
         <CodeWindow label="counter.kn"><slot name="counter" /></CodeWindow>
         <p class="code-caption">Becomes a real TextView and Button on Android.<br>No JavaScript, no WebView.</p>
       </div>
-      <a class="explore-cue" href="#principles-title"><span>Discover the threads</span><span class="scroll-stitch" aria-hidden="true"></span></a><div class="hero-foot"><span>Ahead-of-time compiled</span><span>Real platform views</span><span>Made for everyday phones</span></div>
+      <a class="explore-cue" href="#start-title"><span>Discover the threads</span><span class="scroll-stitch" aria-hidden="true"></span></a><div class="hero-foot"><span>Ahead-of-time compiled</span><span>Real platform views</span><span>Made for everyday phones</span></div>
     </section>
 
     <div class="woven-divider" aria-hidden="true"></div>
+
+    <section class="section-shell section-space reveal start-section" aria-labelledby="start-title">
+      <div class="section-heading"><p class="eyebrow">Try it in a few minutes</p><h2 id="start-title">Build, run, test.<br>Three commands.</h2><p>No installer yet: build the CLI from source with Rust, then run Counter in your browser.</p></div>
+      <ol class="three-grid start-steps">
+        <li><article><span class="card-label">1. BUILD</span><h3>Get the CLI.</h3><p>From a clone of the repository, with Rust 1.88 or newer.</p><code>cargo install --locked --path crates/kente-cli</code></article></li>
+        <li><article><span class="card-label">2. RUN</span><h3>See it live.</h3><p>Open the printed URL. Edit the file and save: the preview reloads and keeps its state.</p><code>kente dev --web examples/counter.kn</code></article></li>
+        <li><article><span class="card-label">3. TEST</span><h3>Check it works.</h3><p>Run the app's tests headless. Add <code>--android</code> or <code>--ios</code> to run them on a phone.</p><code>kente test examples/counter.kn</code></article></li>
+      </ol>
+      <p class="section-aside">Next: <a href="/docs/quick-start">Install and run</a> in detail, then build a market list in the <a href="/docs/tutorial">tutorial</a>.</p>
+    </section>
+
+    <div class="woven-divider narrow" aria-hidden="true"></div>
 
     <section class="section-shell section-space reveal" aria-labelledby="principles-title">
       <div class="section-heading"><p class="eyebrow">The threads we build on</p><h2 id="principles-title">Good foundations.<br>In this order.</h2><p>Four principles guide every decision.</p></div>
@@ -102,7 +114,7 @@ const later = settings.status.comingLater
       <div class="status-grid"><article class="today"><div class="status-heading"><h3>Works today</h3><span class="pill available">{{ settings.status.label }}</span></div><ul><li v-for="item in today" :key="item"><span aria-hidden="true">✓</span>{{ item }}</li></ul><a class="text-link" href="/docs/cli">Explore available commands</a></article><article class="later"><div class="status-heading"><h3>Coming later</h3><span class="pill">Planned</span></div><ul><li v-for="item in later" :key="item"><span aria-hidden="true">○</span>{{ item }}</li></ul></article></div>
     </div></section>
 
-    <section class="section-shell closing reveal"><span class="tiny-weave" aria-hidden="true"></span><p class="eyebrow">Pick up a thread</p><h2>Your next app<br>starts with a little code.</h2><div class="actions"><a class="button primary" href="/docs/">Read the docs</a><a class="button secondary" :href="settings.githubUrl">Star on GitHub</a></div><p>{{ settings.name }} is a working name. Apps and games, woven from the same threads.</p></section>
-    </main><footer class="site-footer"><div class="section-shell"><div class="footer-main"><Wordmark /><p>Made in Ghana. Built for the phones we use.</p><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/examples">Examples</a><a href="/docs/contributing">Contributing</a><a :href="settings.githubUrl">GitHub</a></nav></div><div class="footer-bottom"><span>{{ settings.tagline }}</span><span>{{ settings.license }}</span></div></div></footer>
+    <section class="section-shell closing reveal"><span class="tiny-weave" aria-hidden="true"></span><p class="eyebrow">Pick up a thread</p><h2>Your next app<br>starts with a little code.</h2><div class="actions"><a class="button primary" href="/docs/tutorial">Start the tutorial</a><a class="button secondary" :href="settings.githubUrl">Star on GitHub</a></div><p>{{ settings.name }} is a working name. Apps and games, woven from the same threads.</p></section>
+    </main><footer class="site-footer"><div class="section-shell"><div class="footer-main"><Wordmark /><p>Made in Ghana. Built for the phones we use.</p><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/tutorial">Tutorial</a><a href="/examples">Examples</a><a href="/docs/contributing">Contributing</a><a :href="settings.githubUrl">GitHub</a></nav></div><div class="footer-bottom"><span>{{ settings.tagline }}</span><span>{{ settings.license }}</span></div></div></footer>
   </div>
 </template>

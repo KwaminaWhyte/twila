@@ -1,0 +1,42 @@
+use time
+
+app Receipt {
+  state photo: String? = none
+  state note = ""
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Button("Pay") {
+        Haptics.notify(.success)
+        Sound.play("chime.wav", volume: 0.5)
+        note = "Paid"
+      }
+      Button("Share") {
+        let shared = await Share.text("Paid GHS 50", url: "https://ridge.example/r/123")
+        note = if shared { "Shared" } else { "Not shared" }
+      }
+      Button("Photo") {
+        if let path = await Camera.takePhoto() {
+          photo = path
+          note = "Photo saved"
+        } else {
+          note = "No photo"
+        }
+      }
+      Button("Remind me") {
+        if await Notifications.ask() {
+          Notifications.schedule(title: "Ridge", body: "Pay your bill", after: time.hours(1))
+        }
+      }
+      Text(note)
+    }
+  }
+}
+
+test "a cancelled photo is handled" {
+  let receipt = launch(Receipt())
+  receipt.tap("Pay")
+  receipt.waitFor(text: "Paid")
+  receipt.tap("Photo")
+  receipt.waitFor(text: "No photo")
+}

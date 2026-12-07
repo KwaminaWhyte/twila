@@ -1,52 +1,92 @@
 ---
 title: "Views and layout"
-description: "Compose screens from native views."
-lastUpdated: 1796342400000
-prev: {"text": "Modules", "link": "/docs/modules"}
-next: {"text": "Built-in views", "link": "/docs/built-in-views"}
+description: "Build a screen from rows, columns and native controls, and size and place each view."
+lastUpdated: 1796601600000
+prev: {"text":"Modules","link":"/docs/modules"}
+next: {"text":"State and stored state","link":"/docs/state"}
 ---
 
 # Views and layout
 
-A `view` describes the controls that should exist for the current state. Compose small native controls into rows, columns and reusable components. Event handlers attached to those controls perform changes.
+A [view](/docs/glossary#view) describes what is on screen for the current state; you build a screen by nesting views inside each other.
 
-## Build a form row
+<<< @/snippets/standalone/layout.kn
 
-<<< @/snippets/todo-input.kn
+A `Screen` holds a column. The first row puts an icon beside a name and a city, and pushes the Edit button to the end with a `Spacer`. Below a divider, a two-column grid shows numbers.
 
-`Row` places children next to each other. `gap: 8` adds spacing between them and `padding: 16` adds room around the row's content. `grow: 1` lets the text field take remaining space so the Add button can keep its natural size.
+## Arrange views
 
-`text: $draft` connects editing to state. `enabled:` is an ordinary expression: an empty or whitespace-only draft disables Add. The trailing button block runs `add()` when activated; it does not run while the view is being described.
-
-## Choose a container
-
-| Container | Use it for |
+| Container | Arranges its children |
 | --- | --- |
-| `Column` | Children arranged vertically |
-| `Row` | Children arranged horizontally |
-| `Stack` | Children layered over each other |
-| `Grid` | A grid with a chosen number of columns |
-| `Scroll` | Scrollable content composed from ordinary views |
-| `List` | A collection of repeated, recycled rows |
-| `Spacer` | Flexible space between siblings |
-| `Screen` | A page with a native navigation bar and title |
+| `Column` | Top to bottom |
+| `Row` | Side by side |
+| `Stack` | On top of each other in one spot, later ones in front |
+| `Grid(columns: 2)` | In a grid, filling each row in turn |
+| `Scroll` | In a column that scrolls; `Scroll(.horizontal)` scrolls sideways |
+| `List` | As native, recycled rows for long data; see [Lists](/docs/lists) |
+| `Screen` | Under a native title bar; see [Navigation](/docs/navigation) |
 
-`align` controls cross-axis alignment and `justify` distributes space along the layout's main axis. `width` and `height` set dimensions; `grow` shares available room. `padding` and `gap` work on containers without adding separate spacer views everywhere.
+`Spacer()` takes up the free space in a row or column. `Divider()` draws a thin line.
 
-## Show only the relevant content
+## Arguments every view takes
 
-Use `if` inside a view for conditions and [`match`](/docs/match) for enum cases. Todos shows an empty-state message when there are no items, then replaces it with a list once an item exists. A branch describes a subtree of controls and may change when its inputs change.
+| Argument | Does |
+| --- | --- |
+| `gap` | Space between children |
+| `padding` | Space inside the edges |
+| `align` | Line children up across the main direction: `.start`, `.center`, `.end` or `.stretch` |
+| `justify` | Spread children along the main direction: `.start`, `.center`, `.end` or `.spaceBetween` |
+| `width`, `height` | A fixed size, in points |
+| `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | At least or at most that size; see [Size and place a view](#size-and-place-a-view) |
+| `aspectRatio` | Width over height, such as `16 / 9` |
+| `place` | Where it sits in its parent, such as `.topTrailing` |
+| `grow` | Take a share of the free space: `TextField(..., grow: 1)` fills the rest of a row |
+| `color`, `background`, `border` | Colors, usually [theme tokens](/docs/theming) such as `.primary`; `background:` also takes a [gradient or `.material`](/docs/theming#gradients-and-material) |
+| `radius`, `shadow` | Rounded corners and a shadow |
+| `style` | A text style from the theme, such as `.title` or `.muted` |
+| `transition` | How it comes and goes when an `if` or `for` shows or hides it; see [Animation](/docs/animation) |
+| `opacity`, `scale`, `rotation`, `offset` | Fade, resize, turn or shift it after layout, without moving its neighbours; see [Move a view after layout](/docs/animation#move-a-view-after-layout) |
+| `menu` | The platform's press-and-hold menu of buttons; see [Context menus](/docs/platform-interactions#context-menus) |
 
-Use `component` for a reusable fragment, such as `TodoRow`, and `screen` for a navigable page. Components have typed parameters and can receive bindings when they need to edit a parent's data. See [bindings](/docs/bindings) and [navigation](/docs/navigation).
+The [built-in views reference](/docs/built-in-views) lists each view's own arguments.
 
-## Add platform interactions
+## Size and place a view
 
-Use the view's arguments for behavior supplied by the platform: `Screen(search:)`, `List(refresh:, swipeActions:)`, `Picker(style:)`, `Scroll(axis:, paging:)` and `TextField(keyboard:, secure:)`. They use the same state and bindings as ordinary controls, rather than requiring a separate gesture or search framework.
+A card with a count in its corner, tags that wrap, and a banner that keeps its shape:
 
-See [Platform interactions](/docs/platform-interactions) for the Payees example and the difference between choosing an input mode and validating its text.
+<<< @/snippets/standalone/placing.kn
 
-## Style with shared tokens
+- A `Stack` puts its children on top of each other, later ones in front. `place: .topTrailing` pins the count to the card's top right corner, like a badge.
+- `Row(wrap: true)` moves the tags that don't fit onto the next line.
+- `Text(..., lines: 2)` shows at most two lines and ends the second with "…".
+- `maxWidth: 480` keeps the column readable on a tablet; `minHeight:`, `maxHeight:` and `minWidth:` work the same way.
+- `aspectRatio: 16 / 9` keeps the banner's shape as its width changes. Where a `Float` is wanted, a sum of plain numbers like `16 / 9` is worked out as a `Float`, so it's 1.78, not 1.
+- In a `Column`, only the side part of `place:` counts: `place: .trailing` moves the button to the column's trailing edge. In a `Row`, only the top or bottom part counts.
 
-Common style arguments include `color`, `background`, `radius`, `border`, `shadow` and `style`. Theme tokens such as `.title` and `.primary` keep typography and semantic colors consistent. See [theming](/docs/theming) before hard-coding styles across many views.
+`place:` takes a `Place`: `.topLeading`, `.top`, `.topTrailing`, `.leading`, `.center`, `.trailing`, `.bottomLeading`, `.bottom` or `.bottomTrailing`.
 
-Native apps use platform controls. The browser preview is a development host; check both Android and iOS for platform appearance and interaction before shipping.
+## Show views conditionally
+
+`if`, `for` and [`match`](/docs/match) work inside a view:
+
+<<< @/snippets/tutorial/step-2.kn{11-16}
+
+`if` shows a view only while its condition holds. `for` repeats a view for each item; for long or editable data, use `List`. When `items` changes, Kente updates only what depends on it.
+
+## Handlers
+
+The block after a `Button` is a [handler](/docs/glossary#handler): it runs when the person taps, not while the view is drawn. Change state in handlers, never in the view itself; a view that changes state is E0411. Expressions in arguments, such as `enabled: !draft.trim().isEmpty`, are read each time the view updates.
+
+## Your own views: components
+
+A `component` is a reusable view with typed parameters:
+
+<<< @/snippets/todo-row.kn
+
+Use it like a built-in view: `TodoRow($todo)`. A component can have its own `state` and functions. It can also handle touches with `on tap`, `on doubleTap`, `on longPress`, `on swipe(dir)`, `on drag(d)`, `on dragEnd(d)` and `on pinch(p)`; see [Gestures](/docs/animation#gestures). `bind` parameters let it edit its caller's data; see [Bindings](/docs/bindings). Use a `screen` instead when the piece is a page you navigate to.
+
+## Native on every platform
+
+Built-in views are the platform's own controls: `Button` is a `UIButton` on iOS and a Material button on Android. The browser preview draws HTML stand-ins for fast iteration, so check spacing and feel on a phone before you ship.
+
+**Next:** give a screen data to show with [State and stored state](/docs/state).

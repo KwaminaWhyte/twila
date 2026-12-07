@@ -1,33 +1,47 @@
 ---
 title: "Errors"
-description: "Make failures visible in the type."
-lastUpdated: 1796342400000
-prev: {"text": "Functions", "link": "/docs/functions"}
-next: {"text": "Async and threads", "link": "/docs/async"}
+description: "Failures in the type, handled with try and catch."
+lastUpdated: 1796601600000
+prev: {"text":"Functions","link":"/docs/functions"}
+next: {"text":"Async and threads","link":"/docs/async"}
 ---
 
 # Errors
 
-Expected failures belong in function signatures. `T ! E` means an operation returns a `T` or fails with an `E`. Callers must handle or propagate the failure; leaving it unhandled is compiler error E0302.
+A function that can fail says so in its type, and Kente won't let a caller ignore it. There are no exceptions.
 
-## Propagate from a helper
+<<< @/snippets/standalone/errors.kn
 
-<<< @/snippets/pay-function.kn
+`parseAge` gives an `Int` or fails with a `ParseError`. `check()` handles the failure by showing a message.
 
-`pay` returns a `Receipt` and declares `HttpError`. Both the request and receipt decoding can fail. `try` passes either failure to the caller. The last expression returns the decoded receipt on success.
+## Read the type
 
-`await` and `try` do different jobs: `await` waits for an asynchronous operation, while `try` propagates its failure. A synchronous decode can need `try` without `await`.
+`-> Int ! ParseError` means "gives an `Int`, or fails with a `ParseError`". A function with no result can still fail: `fn save(todo: Todo) async ! StorageError`. With both, the order is always `async -> T ! E`.
 
-## Handle a failure at the UI boundary
+## Pass it on with `try`
+
+`try Int.parse(text)` hands a failure up to whoever called `parseAge`. That only works inside a function that can fail with the same error type; otherwise the checker reports E0303 or E0305.
+
+## Handle it with `catch`
+
+`catch` handles the failure where it happens:
+
+- `catch e { ... }` names the error. Most error types have a `message`.
+- The block can leave with `return`, as `check()` does. That matters: the code after the call should only run on success.
+- The block can give a fallback value instead: `let n = Int.parse(text) catch { 0 }`. Leave out the name when you don't use it.
+
+Calling something that can fail without `try` or `catch` is error [E0302](/docs/error-index#failure-and-waiting).
+
+## At the edge of the UI
+
+Handle failures where the person can see them. Checkout's handler sets a status before paying, and records the failure in it:
 
 <<< @/snippets/pay-submit.kn
 
-The screen sets its status to paying before starting. If `pay` fails, `catch e` receives the error, records its message and returns early. That return matters: success-only code below the call must not run after a failure. If payment succeeds, `receipt` is available and the screen becomes paid.
-
-A catch block can instead produce a fallback result. The language reference uses `Int.parse(text) catch { 0 }` when zero is an acceptable fallback. The error name is optional when unused. Do not silently substitute a value when the user needs to know that work failed.
+`await` waits for the payment and `catch` handles its failure; they do different jobs. A call that can fail but doesn't wait needs only `try` or `catch`, and a call that waits but can't fail needs only `await`.
 
 ## Failures versus bugs
 
-Use typed errors for recoverable situations such as unavailable networks, invalid input or a missing file. `fail("reason")` is for a programming bug or impossible state. Release screen crash boundaries offer recovery UI for bugs; they do not replace handling expected failures.
+Use error types for things that go wrong in normal use: no network, bad input, a missing file. Use `fail("reason")` for a bug or an impossible state. In a release build, a crash boundary around each screen shows a recovery screen instead of closing the app; it doesn't replace handling expected failures.
 
-Compiler diagnostics are separate from runtime failures. Use `kente explain E0302` for an explanation of unhandled fallible calls, or the [error index](/docs/error-index) to find a guide. See [HTTP and JSON](/docs/http-json) for decoding errors and retry behavior.
+**Next:** wait for work without blocking in [Async and threads](/docs/async).

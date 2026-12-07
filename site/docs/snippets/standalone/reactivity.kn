@@ -1,0 +1,14 @@
+app Split {
+  state bill = 120.0
+  state people = 3.0
+  derived share = bill / people.round().toFloat()
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text("Bill: {bill.format()}")
+      Text("People: {people.round()}")
+      Slider(value: $people, range: 1..10)
+      Text("Each pays {share.format()}", style: .title)
+    }
+  }
+}

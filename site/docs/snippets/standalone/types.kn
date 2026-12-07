@@ -1,0 +1,32 @@
+type Todo {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+
+  fn label() -> String {
+    if done { "✓ {title}" } else { title }
+  }
+}
+
+app Today {
+  state first = Todo(title: "Buy plantain")
+  state call = Todo(title: "Call Ama")
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text(first.label())
+      Text(call.label())
+      Button("Finish both") {
+        first.done = true
+        call.done = true
+      }
+    }
+  }
+}
+
+test "a field write and a changed call" {
+  let today = launch(Today())
+  today.tap("Finish both")
+  today.waitFor(text: "✓ Buy plantain")
+  today.waitFor(text: "✓ Call Ama")
+}
