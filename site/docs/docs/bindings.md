@@ -22,6 +22,7 @@ A [binding](/docs/glossary#binding), written `$name`, lets a control or componen
 | `Toggle` | `on: $flag`, a `Bool` |
 | `Checkbox` | `checked: $flag`, a `Bool` |
 | `Slider` | `value: $amount`, a `Float` |
+| `Stepper` | `value: $count`, an `Int` |
 | `Picker` | `selection: $choice`, one of its `options` |
 | `DatePicker` | `date: $day`, a `Date` |
 | `Screen` | `search: $query`, the search field's `String` |

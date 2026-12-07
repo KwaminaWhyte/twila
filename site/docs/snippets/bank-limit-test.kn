@@ -1,0 +1,6 @@
+let bank = launch(Main())
+bank.tap("Cards")
+bank.tap("Visa prepaid •••• 9967")
+bank.waitFor(text: "Daily limit: GHS 1000")
+bank.enter("1100", into: "Daily limit")
+bank.waitFor(text: "Daily limit: GHS 1100")

@@ -1,0 +1,19 @@
+app Party {
+  state guests = 2
+  state volume = 5.0
+
+  view {
+    Column(gap: 16, padding: 16) {
+      Stepper("Guests: {guests}", value: $guests, range: 1..10)
+      Text("Music: {volume.round()}")
+      Slider(value: $volume, range: 0..10)
+    }
+  }
+}
+
+test "the guest count changes" {
+  let party = launch(Party())
+  party.waitFor(text: "Guests: 2")
+  party.enter("5", into: "Guests")
+  party.waitFor(text: "Guests: 5")
+}

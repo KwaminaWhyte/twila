@@ -1,0 +1,1 @@
+Stepper("Daily limit: GHS {app.cards[i].dailyLimit}", value: $app.cards[i].dailyLimit, range: 100..5000, step: 100)

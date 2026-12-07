@@ -41,6 +41,7 @@ kente test --ios --simulator examples/
 | `launch(Main())` | Starts the app at that app or screen, with empty storage |
 | `tap("Save")` | Taps the button, row, checkbox or tab showing that text |
 | `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
+| `enter("5", into: "Guests")` | Sets the [stepper](/docs/views#steppers-and-sliders) whose label starts with that text to 5 |
 | `waitFor(text: "Saved")` | Waits until the text shows; 5 seconds unless you pass `timeout:` |
 | `sees("Saved")` | `true` if the text shows right now |
 | `refresh()` | Pulls the list showing down |
@@ -78,6 +79,10 @@ Switch tabs by tapping their labels; a bound `Tabs(selection:)` sees the taps:
 Check a [toast](/docs/views#toasts) like any other text. After a pull to refresh, Activity says how many payments came in:
 
 <<< @/snippets/bank-toast-test.kn
+
+Set a [stepper](/docs/views#steppers-and-sliders) with `enter`, by the start of its label. Here a card's daily limit goes from 1000 to 1100:
+
+<<< @/snippets/bank-limit-test.kn
 
 A screen opened with `await go` hands back `none` when a test leaves it with `goBack()` or `dismiss()`. Tap the choice to hand a value back.
 

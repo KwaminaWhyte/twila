@@ -98,6 +98,23 @@ In the Bank example, pulling Activity to refresh says how many payments came in:
 
 <<< @/snippets/bank-refresh-toast.kn
 
+## Steppers and sliders
+
+A `Stepper` shows a label with − and + buttons that change a whole number. A `Slider` picks any number in a range.
+
+<<< @/snippets/standalone/controls.kn
+
+- `Stepper` binds an `Int`. Each tap adds or takes away `step:` (1 unless you give one) and stays inside `range:` (0..100 unless you give one).
+- At either end of the range, that button dims.
+- On iOS it's the native stepper. On Android and in the web preview it's two buttons.
+- `Slider` binds a `Float` and slides across its `range:`, 0 to 1 unless you give one. This works on iOS, Android and the web preview.
+- A `..<` range of whole numbers stops one before its end: `range: 1..<10` goes up to 9.
+- In a test, `enter("5", into: "Guests")` sets the stepper whose label starts with "Guests".
+
+In the Bank example, a card's daily limit goes up and down in steps of GHS 100:
+
+<<< @/snippets/bank-card-limit.kn
+
 ## Fit the screen: tablets and turned phones
 
 `use device`, then `device.window()` tells a view how much room the app has. Two panes on a tablet and one on a phone is a single `if`:
