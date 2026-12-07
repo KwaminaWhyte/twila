@@ -37,6 +37,8 @@ final class UIKitRenderer {
         var message: UILabel?
         var backButton: UIButton?
         var scroll: UIScrollView?
+        /// An expandable sheet the person dragged up to full height.
+        var expanded = false
         /// `Tabs`: the system tab bar controller (Liquid Glass on iOS 26), a
         /// page per tab, what the bar shows (to set it only on a change), its
         /// delegate, and the frame layout gave it.
@@ -1172,7 +1174,7 @@ final class UIKitRenderer {
             scrim?.alpha = 0
             UIView.animate(withDuration: s.move == "fade" ? 0.25 : 0.4, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
                 top.view.alpha = 1
-                top.view.transform = .identity
+                top.view.transform = self.rest(top)
                 self.scrim?.alpha = 1
                 if s.move == "slide" { below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0) }
             } completion: { _ in
@@ -1197,7 +1199,7 @@ final class UIKitRenderer {
             }
             guard animate, !swiped, s.move != "instant" else {
                 gone.removeFromSuperview()
-                top.view.transform = .identity
+                top.view.transform = rest(top)
                 if !topOver { scrim?.removeFromSuperview(); scrim = nil }
                 swiped = false
                 return
@@ -1210,7 +1212,7 @@ final class UIKitRenderer {
                 case "slideUp": gone.transform = CGAffineTransform(translationX: 0, y: h)
                 default: gone.transform = CGAffineTransform(translationX: w, y: 0)
                 }
-                top.view.transform = .identity
+                top.view.transform = self.rest(top)
                 if wasOver && !topOver { self.scrim?.alpha = 0 }
             } completion: { _ in
                 gone.removeFromSuperview()
@@ -1221,7 +1223,7 @@ final class UIKitRenderer {
             }
         } else {
             gone?.removeFromSuperview()
-            top.view.transform = .identity
+            top.view.transform = rest(top)
             if let o = old.last, o != topId { nodes[o]?.view.isHidden = ids.last != o }
             showScrim(under: top, in: slot, on: overlays(top))
             under?.view.isHidden = !overlays(top)
@@ -1288,24 +1290,54 @@ final class UIKitRenderer {
                 self.dragDown(n, g)
             })
         }
+        for case let p as DismissPan in n.view.gestureRecognizers ?? [] {
+            p.rises = n.props["expands"] as? Bool == true
+        }
+    }
+
+    /// How far down an expandable sheet (`Screen(expands: true)`) sits
+    /// while it shows only its lower part: it's laid out full height.
+    private func lift(_ n: Node) -> CGFloat {
+        guard n.props["expands"] as? Bool == true, let slot = nodes[rootId]?.slot else { return 0 }
+        // kente-layout: a sheet is SHEET_HEIGHT (55%) of the screen; a
+        // full one starts MODAL_TOP (12) from the top.
+        return max(0, slot.bounds.height * 0.45 - 12)
+    }
+
+    /// Where a presented screen rests: an expandable sheet down by `lift`
+    /// until the person drags it up.
+    private func rest(_ n: Node) -> CGAffineTransform {
+        n.expanded ? .identity : CGAffineTransform(translationX: 0, y: lift(n))
     }
 
     private func dragDown(_ n: Node, _ g: UIPanGestureRecognizer) {
         guard stack.last == n.id else { return }
         let h = max(n.view.bounds.height, 1)
-        let y = max(0, g.translation(in: n.view.superview).y)
+        let lift = lift(n)
+        let from = n.expanded ? 0 : lift
+        // Up only as far as full height.
+        let y = max(0, from + g.translation(in: n.view.superview).y)
+        let v = g.velocity(in: n.view.superview).y
+        // Past the half stop, it's on its way out.
+        let out = max(0, y - lift)
+        let settle = { (to: CGAffineTransform) in
+            UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0) {
+                n.view.transform = to
+                self.scrim?.alpha = 1
+            }
+        }
         switch g.state {
         case .began, .changed:
             n.view.transform = CGAffineTransform(translationX: 0, y: y)
-            scrim?.alpha = 1 - y / h
-        case .ended where (y > h * 0.25 || g.velocity(in: n.view.superview).y > 800) && guarded(n):
+            scrim?.alpha = 1 - out / max(h - lift, 1)
+        case .ended where lift > 0 && (y < lift / 2 || v < -500) && out == 0:
+            n.expanded = true
+            settle(.identity)
+        case .ended where (out > (h - lift) * 0.25 || (v > 800 && !n.expanded)) && guarded(n):
             // It asks first: back in place, then the question.
-            UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0) {
-                n.view.transform = .identity
-                self.scrim?.alpha = 1
-            }
+            settle(rest(n))
             goBack()
-        case .ended where y > h * 0.25 || g.velocity(in: n.view.superview).y > 800:
+        case .ended where out > (h - lift) * 0.25 || (v > 800 && !n.expanded):
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
                 n.view.transform = CGAffineTransform(translationX: 0, y: h + 40)
                 self.scrim?.alpha = 0
@@ -1313,11 +1345,12 @@ final class UIKitRenderer {
                 self.swiped = true
                 self.goBack()
             }
+        case .ended where lift > 0:
+            // Expanded and dragged down: back to the half stop.
+            n.expanded = y < lift / 2
+            settle(rest(n))
         default:
-            UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0) {
-                n.view.transform = .identity
-                self.scrim?.alpha = 1
-            }
+            settle(rest(n))
         }
     }
 
@@ -1671,6 +1704,8 @@ final class KenteCheck: UIControl {
 /// screen's own scrolling.
 final class DismissPan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
     private let action: (UIPanGestureRecognizer) -> Void
+    /// An expandable sheet: dragging up starts it too.
+    var rises = false
 
     init(_ action: @escaping (UIPanGestureRecognizer) -> Void) {
         self.action = action
@@ -1684,7 +1719,8 @@ final class DismissPan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
     func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard let v = view else { return false }
         let v0 = velocity(in: v)
-        return location(in: v).y < 64 && v0.y > abs(v0.x)
+        let vertical = rises ? abs(v0.y) > abs(v0.x) : v0.y > abs(v0.x)
+        return location(in: v).y < 64 && vertical
     }
 
     /// The screen's scroll view sees the same touches; this drag still runs.

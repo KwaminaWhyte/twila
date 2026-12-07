@@ -61,7 +61,7 @@ pub screen Airtime {
 // Pick a saved recipient: hands back the one tapped, or `none` on close.
 pub screen PickPayee returns Payee {
   view {
-    Screen(title: "Choose a recipient", presentation: .sheet) {
+    Screen(title: "Choose a recipient", presentation: .sheet, expands: true) {
       List(app.payees) { p in
         PayeeRow(payee: p, picked: { back with p })
       }

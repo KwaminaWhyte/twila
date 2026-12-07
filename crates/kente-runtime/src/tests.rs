@@ -326,7 +326,7 @@ fn a_screen_says_how_it_is_shown_and_go_can_differ() {
 
 screen Pay {
   view {
-    Screen(title: "Pay", presentation: .modal, transition: .fade) {
+    Screen(title: "Pay", presentation: .modal, transition: .fade, expands: true) {
       Text("paying")
     }
   }
@@ -359,6 +359,18 @@ app Demo {
     h.sync();
     h.tap("Pay in a sheet").unwrap();
     assert_eq!(top(&h), (tok("sheet"), tok("fade")), "{}", h.dump());
+    // `expands:` only means something for a sheet.
+    let expands = |h: &Headless| {
+        let app = &h.tree.nodes[&h.tree.root.unwrap()];
+        h.tree.nodes[app.children.last().unwrap()]
+            .props
+            .contains_key("expands")
+    };
+    assert!(expands(&h), "{}", h.dump());
+    h.rt.back();
+    h.sync();
+    h.tap("Pay").unwrap();
+    assert!(!expands(&h), "{}", h.dump());
 }
 
 #[test]

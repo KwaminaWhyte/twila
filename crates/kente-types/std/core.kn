@@ -325,7 +325,8 @@ enum Presentation {
   modal
   // Covers the whole screen from the bottom; closes with its own button.
   fullScreen
-  // A sheet over the lower part of the screen below.
+  // A sheet over the lower part of the screen below. With
+  // `Screen(expands: true)` the person can drag it up to full height.
   sheet
 }
 
@@ -409,7 +410,7 @@ extern module views {
   fn Slider(value: Binding<Float>, range: Range<Float> = 0..1) -> View
   fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
   fn DatePicker(label: String, date: Binding<Date>) -> View
-  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View
+  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, expands: Bool = false, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View
   fn Tabs(selection: Binding<Int>? = none, content: fn() -> View) -> View
   fn Tab(title: String, icon: String? = none, badge: String? = none, content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View

@@ -1209,8 +1209,12 @@ impl Runtime {
             self.render_instance(screen, &mut n);
             // How it comes onto the stack, for the host: `go ... as`, else
             // what its `Screen(presentation:, transition:)` says.
-            let (shown, moves) = screen_style(&n);
+            let (shown, moves, expands) = screen_style(&n);
             let shown = self.shown_as.get(&screen).cloned().or(shown);
+            // `Screen(expands: true)`: a sheet the person can drag up.
+            if expands && shown.as_deref() == Some("sheet") {
+                n.props.insert("expands".into(), Prop::Bool(true));
+            }
             for (name, v) in [("presentation", shown), ("transition", moves)] {
                 if let Some(v) = v {
                     n.props.insert(name.into(), Prop::Token(v));
@@ -2184,19 +2188,21 @@ fn confirm_node(text: &str) -> RNode {
     c
 }
 
-fn screen_style(n: &RNode) -> (Option<String>, Option<String>) {
+/// A screen's `Screen(presentation:, transition:, expands:)`.
+fn screen_style(n: &RNode) -> (Option<String>, Option<String>, bool) {
     if n.kind == "Screen" {
         let tok = |k: &str| match n.props.get(k) {
             Some(Prop::Token(t)) => Some(t.clone()),
             _ => None,
         };
-        return (tok("presentation"), tok("transition"));
+        let expands = matches!(n.props.get("expands"), Some(Prop::Bool(true)));
+        return (tok("presentation"), tok("transition"), expands);
     }
     n.children
         .iter()
         .map(screen_style)
-        .find(|s| s.0.is_some() || s.1.is_some())
-        .unwrap_or((None, None))
+        .find(|s| s.0.is_some() || s.1.is_some() || s.2)
+        .unwrap_or((None, None, false))
 }
 
 /// What a host can show of a view's argument. A native view (`+Name`) also

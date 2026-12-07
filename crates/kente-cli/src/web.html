@@ -62,6 +62,12 @@
   .k-App > [data-presentation] { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: var(--bg); }
   .k-App > [data-presentation="modal"] { top: 12px; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 18px rgba(0,0,0,.18); }
   .k-App > [data-presentation="sheet"] { top: 45%; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 18px rgba(0,0,0,.18); }
+  /* `Screen(expands: true)`: drag the grabber up to full height. */
+  .k-App > [data-presentation="sheet"].expanded { top: 12px; }
+  .k-App > [data-presentation="sheet"] { transition: top .25s ease-out; }
+  .grab { position: absolute; top: 0; left: 0; right: 0; height: 22px; cursor: grab; z-index: 2; touch-action: none; }
+  .grab::after { content: ""; position: absolute; top: 6px; left: calc(50% - 18px); width: 36px; height: 5px;
+                 border-radius: 3px; background: rgba(0,0,0,.25); }
   /* How the top screen arrives. */
   .k-App > :last-child:not(:first-child) { animation: k-slide .3s ease-out; }
   .k-App > [data-presentation]:last-child:not(:first-child) { animation-name: k-up; }
@@ -467,6 +473,7 @@ function set(n, name, v) {
   }
   if (name === "depth") el.dataset.depth = v;
   if (name === "presentation" || name === "transition") el.dataset[name] = tok(v) || "";
+  if (name === "expands") expandable(el, v === true);
 }
 
 // `Tabs`: a button per tab, labelled by its `Tab("Home")` title (else the
@@ -517,6 +524,26 @@ function tabBar(n) {
   }));
   tabs.forEach((t, i) => t.style.display = i === n.selected ? "" : "none");
 }
+// A sheet the person can drag up to full height, and down again or away.
+function expandable(el, on) {
+  const had = el.querySelector(":scope > .grab");
+  if (!on) { had && had.remove(); el.classList.remove("expanded"); return; }
+  if (had) return;
+  const g = document.createElement("div"); g.className = "grab";
+  let y0 = null;
+  g.onpointerdown = (e) => { y0 = e.clientY; g.setPointerCapture(e.pointerId); };
+  g.onpointerup = (e) => {
+    if (y0 === null) return;
+    const dy = e.clientY - y0; y0 = null;
+    const full = el.classList.contains("expanded");
+    if (Math.abs(dy) < 6) el.classList.toggle("expanded");
+    else if (dy < 0) el.classList.add("expanded");
+    else if (full) el.classList.remove("expanded");
+    else send("/back", {});
+  };
+  el.prepend(g);
+}
+
 function refreshTabs(el) {
   const t = el.parentElement && el.parentElement.closest(".k-Tabs");
   if (t) tabBar(nodes.get(Number(t.dataset.id)));

@@ -1,7 +1,10 @@
 package dev.kente
 
 import android.content.Context
+import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 
 /**
@@ -48,6 +51,66 @@ open class KenteBox(context: Context) : ViewGroup(context) {
             else -> MeasureSpec.getSize(heightMeasureSpec)
         }
         setMeasuredDimension(w, h)
+    }
+
+    /**
+     * A presented screen's drag (a modal or sheet): a vertical drag that
+     * starts in its top 64 dp. Called with how far it moved (px, down is
+     * positive) and, when the finger lifts, its speed (px/s); `done` then.
+     */
+    var drag: ((dy: Float, vy: Float, done: Boolean) -> Unit)? = null
+    private var startY = -1f
+    private var dragging = false
+    private var tracker: VelocityTracker? = null
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+
+    private fun near(ev: MotionEvent) = ev.y < 64 * resources.displayMetrics.density
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (drag == null) return false
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                startY = if (near(ev)) ev.rawY else -1f
+                dragging = false
+                tracker?.recycle()
+                tracker = VelocityTracker.obtain().also { it.addMovement(ev) }
+            }
+            MotionEvent.ACTION_MOVE -> if (startY >= 0 && Math.abs(ev.rawY - startY) > slop) {
+                dragging = true
+                return true
+            }
+        }
+        return false
+    }
+
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        val d = drag ?: return super.onTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && near(ev)) {
+            // Nothing under the finger took it: the drag can start here.
+            startY = ev.rawY
+            tracker?.recycle()
+            tracker = VelocityTracker.obtain().also { it.addMovement(ev) }
+            return true
+        }
+        if (startY < 0) return super.onTouchEvent(ev)
+        tracker?.addMovement(ev)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                if (dragging || Math.abs(ev.rawY - startY) > slop) {
+                    dragging = true
+                    d(ev.rawY - startY, 0f, false)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                tracker?.computeCurrentVelocity(1000)
+                if (dragging) d(ev.rawY - startY, tracker?.yVelocity ?: 0f, true)
+                dragging = false
+                startY = -1f
+                tracker?.recycle()
+                tracker = null
+            }
+        }
+        return true
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {

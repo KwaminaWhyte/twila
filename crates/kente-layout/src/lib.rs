@@ -362,6 +362,11 @@ impl Layout {
             // below; a sheet covers the lower part of it.
             match n.props.get("presentation") {
                 Some(Prop::Token(t)) if t == "modal" => st.inset.top = length(MODAL_TOP),
+                // One that `expands` is laid out full height; the host
+                // shows its lower part until the person drags it up.
+                Some(Prop::Token(t)) if t == "sheet" && n.props.contains_key("expands") => {
+                    st.inset.top = length(MODAL_TOP)
+                }
                 Some(Prop::Token(t)) if t == "sheet" => {
                     st.inset.top = taffy::style_helpers::percent(1.0 - SHEET_HEIGHT)
                 }

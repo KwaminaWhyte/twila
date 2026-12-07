@@ -38,6 +38,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val props = HashMap<String, Any>()
         /** Set while we change the view, so its listener doesn't echo back. */
         var updating = false
+        /** An expandable sheet the person dragged up to full height. */
+        var expanded = false
         var title: TextView? = null
         var subtitle: TextView? = null
         /** A `Screen`'s up arrow: shown on a screen deeper than the first. */
@@ -221,6 +223,66 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         return present to move
     }
 
+    /** How far down an expandable sheet (`Screen(expands: true)`) sits while
+     *  it shows its lower part: it's laid out full height (kente-layout:
+     *  a sheet is 55% of the screen; a full one starts 12 dp from the top). */
+    private fun lift(n: Node): Float {
+        if (n.props["expands"] != true) return 0f
+        val h = (nodes[rootId]?.slot?.height ?: 0).toFloat()
+        return maxOf(0f, h * 0.45f - dp(12f))
+    }
+
+    private fun rest(n: Node): Float = if (n.expanded) 0f else lift(n)
+
+    /** The screen asks before the person leaves it (`Screen(confirmLeave:)`). */
+    private fun guarded(n: Node): Boolean =
+        (n.kind == "Screen" && n.props["confirmLeave"] is String) ||
+            n.children.any { c -> nodes[c]?.let { guarded(it) } == true }
+
+    /** Dragging a modal or sheet by its top: down to close, up to expand. */
+    private fun dragCard(n: Node, dy: Float, vy: Float, done: Boolean) {
+        if (stack.lastOrNull() != n.id) return
+        val h = maxOf(n.view.height.toFloat(), 1f)
+        val lift = lift(n)
+        val y = maxOf(0f, (if (n.expanded) 0f else lift) + dy)
+        // Past the half stop, it's on its way out.
+        val out = maxOf(0f, y - lift)
+        if (!done) {
+            n.view.translationY = y
+            scrim?.alpha = 1f - out / maxOf(h - lift, 1f)
+            return
+        }
+        val fast = 800 * density
+        val settle = { to: Float ->
+            n.view.animate().translationY(to).setDuration(250)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            scrim?.animate()?.alpha(1f)?.setDuration(250)?.start()
+        }
+        val closing = out > (h - lift) * 0.25f || (vy > fast && !n.expanded)
+        when {
+            lift > 0f && out == 0f && (y < lift / 2 || vy < -fast) -> {
+                n.expanded = true
+                settle(0f)
+            }
+            closing && guarded(n) -> {
+                // It asks first: back in place, then the question.
+                settle(rest(n))
+                send { KenteNative.back() }
+            }
+            closing -> {
+                n.view.animate().translationY(h + dp(40f)).setDuration(200).withEndAction {
+                    send { KenteNative.back() }
+                }.start()
+                scrim?.animate()?.alpha(0f)?.setDuration(200)?.start()
+            }
+            else -> {
+                // Expanded and dragged down: back to the half stop.
+                if (lift > 0f) n.expanded = y < lift / 2
+                settle(rest(n))
+            }
+        }
+    }
+
     /** A modal or a sheet leaves the screen below in sight, dimmed. */
     private fun overlays(n: Node): Boolean = style(n).first.let { it == "modal" || it == "sheet" }
 
@@ -258,9 +320,15 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         top.view.visibility = View.VISIBLE
         top.view.animate().cancel()
         top.view.translationX = 0f
-        top.view.translationY = 0f
+        top.view.translationY = rest(top)
         top.view.alpha = 1f
         val (present, move) = style(top)
+        // A modal or sheet: drag it down to close (and up, if it expands).
+        (top.view as? KenteBox)?.drag = if (overlays(top)) {
+            { dy, vy, done -> dragCard(top, dy, vy, done) }
+        } else {
+            null
+        }
         // Its own background and rounded top corners when presented.
         if (present != "push") {
             top.view.setBackgroundColor(BG)
@@ -301,7 +369,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             scrim?.alpha = 0f
             scrim?.animate()?.alpha(1f)?.setDuration(250)?.start()
-            top.view.animate().translationX(0f).translationY(0f).alpha(1f)
+            top.view.animate().translationX(0f).translationY(rest(top)).alpha(1f)
                 .setDuration(if (move == "slideUp") 300 else 250)
                 .setInterpolator(android.view.animation.DecelerateInterpolator())
                 .withEndAction {
