@@ -213,7 +213,9 @@ impl App {
         if let Some(c) = &self.rt.crash
             && matches!(
                 a.first(),
-                Some(&("tap" | "type" | "sees" | "swipe" | "refresh" | "back" | "dismiss"))
+                Some(
+                    &("tap" | "type" | "sees" | "swipe" | "refresh" | "back" | "dismiss" | "open")
+                )
             )
         {
             return Drive::Failed(format!(
@@ -265,6 +267,7 @@ impl App {
                 }
                 Err(e) => Err(e),
             },
+            ["open", url] => self.rt.open(url).map(|()| format!("opened {url}\n")),
             ["dismiss"] => match screen.presented() {
                 Ok(()) => {
                     self.rt.back();

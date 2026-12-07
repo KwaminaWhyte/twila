@@ -12,6 +12,7 @@
 //                  each with the tests for its screens
 
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
+use "./screens/cards" { CardDetail }
 use "./screens/main" { Main }
 use "./screens/signin" { SignIn }
 
@@ -46,5 +47,29 @@ app Bank {
   state customer = "Efua"
   // The tab showing: 0 is Home.
   state tab = 0
+  state signedIn = false
+  // A link that came before sign-in: followed once the PIN is in.
+  state waiting: String? = none
   start SignIn()
+
+  // `ridge://card/9967` opens that card.
+  on open(link) {
+    if signedIn {
+      follow(link.path)
+    } else {
+      waiting = link.path
+    }
+  }
+
+  fn follow(path: String) {
+    match path {
+      "card/{last4}" => {
+        if let card = cards.find { it.last4 == last4 } {
+          tab = 2
+          go CardDetail(cardId: card.id)
+        }
+      }
+      _ => {}
+    }
+  }
 }

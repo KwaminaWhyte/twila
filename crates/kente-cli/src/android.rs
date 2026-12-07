@@ -141,6 +141,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         game: crate::build::has_game(&b.module),
         natives,
         compose: config.compose,
+        scheme: config.scheme.clone(),
+        domains: config.domains.clone(),
     };
     println!("Building {} for Android in {}", p.app, dir.display());
     if let Err(e) = p.write(&b.module) {
@@ -186,6 +188,49 @@ struct Project {
     natives: Vec<PathBuf>,
     /// `[android] compose`: Jetpack Compose is built in.
     compose: bool,
+    /// kente.toml `scheme`: `ridge://...` links open the app.
+    scheme: Option<String>,
+    /// kente.toml `domains`: verified app links.
+    domains: Vec<String>,
+}
+
+impl Project {
+    /// Intent filters for kente.toml `scheme` and `domains`: links that
+    /// open the app (`domains` are verified app links: the site serves
+    /// assetlinks.json for the app).
+    fn link_filters(&self) -> String {
+        let filter = |verify: bool, data: String| {
+            format!(
+                "\n            <intent-filter{}>\n                <action android:name=\"android.intent.action.VIEW\" />\n                <category android:name=\"android.intent.category.DEFAULT\" />\n                <category android:name=\"android.intent.category.BROWSABLE\" />\n{data}            </intent-filter>",
+                if verify {
+                    " android:autoVerify=\"true\""
+                } else {
+                    ""
+                }
+            )
+        };
+        let mut out = String::new();
+        if let Some(s) = &self.scheme {
+            out += &filter(
+                false,
+                format!(
+                    "                <data android:scheme=\"{}\" />\n",
+                    xml_escape(s)
+                ),
+            );
+        }
+        if !self.domains.is_empty() {
+            let mut data = "                <data android:scheme=\"https\" />\n".to_string();
+            for d in &self.domains {
+                data += &format!(
+                    "                <data android:host=\"{}\" />\n",
+                    xml_escape(d)
+                );
+            }
+            out += &filter(true, data);
+        }
+        out
+    }
 }
 
 /// The launcher icon's size at each screen density.
@@ -570,16 +615,18 @@ dependencies {{
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            </intent-filter>{links}
         </activity>
     </application>
 </manifest>
 "#,
                 name = xml_escape(&self.name),
+                links = self.link_filters(),
                 icon = if self.icon.is_some() {
                     "\n        android:icon=\"@mipmap/ic_launcher\""
                 } else {

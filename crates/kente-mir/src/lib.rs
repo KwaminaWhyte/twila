@@ -545,6 +545,9 @@ pub enum Pat {
     /// A built-in enum's case: `.center`.
     Token(String),
     Lit(Lit),
+    /// `"card/{last4}"`: the text around the names (one more piece than
+    /// names), and where each name's text goes.
+    Text(Vec<String>, Vec<Slot>),
 }
 
 /// Something that can be assigned to or bound with `$`.

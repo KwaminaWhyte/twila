@@ -515,6 +515,7 @@ Usage: kente drive <command>
   wait <text> [seconds]           Wait until this text shows (default 5 s)
   back                            Go back as the person would (`confirmLeave:` asks first)
   dismiss                         Close the modal or sheet showing
+  open <url>                      Open the app with a link (its `on open(link)`)
   refresh                         Pull the list showing down (its `refresh:`)
   swipe <row> <action>            Swipe a list row and tap one of its actions
   state                           The showing screen's state

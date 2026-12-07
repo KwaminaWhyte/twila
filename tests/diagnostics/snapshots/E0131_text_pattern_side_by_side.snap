@@ -1,0 +1,11 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0131]: two names side by side in a text pattern can't be told apart
+
+   ┌─ E0131_text_pattern_side_by_side.kn:3:9
+   │
+ 3 │     "{a}{b}" => a
+   │         ^^^ put some text between them, like `{a}/{b}`
+   │
+   = more: kente explain E0131

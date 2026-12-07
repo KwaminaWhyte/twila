@@ -227,6 +227,29 @@ Right: give the inner parts names.
     let x = inner * 2",
     },
     Entry {
+        code: "E0131",
+        title: "a text pattern's `{ }` needs a name",
+        body: "\
+In a `match` on text, a pattern can take part of the text: each `{name}`
+takes what's there, as a new `String`. Between two names there has to be
+some text, or Kente can't tell where one ends and the next starts.
+
+Wrong:
+
+    match link.path {
+      \"card/{path.count}\" => ...
+      \"{first}{last}\" => ...
+    }
+
+Right:
+
+    match link.path {
+      \"card/{last4}\" => showCard(last4)
+      \"pay/{who}/{amount}\" => pay(who, amount)
+      _ => {}
+    }",
+    },
+    Entry {
         code: "E0201",
         title: "this value has the wrong type",
         body: "\

@@ -31,6 +31,7 @@ use kente_host::FILES;
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
+    static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
     /// The last ops given to Kotlin; Kotlin reads them before calling again.
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     /// A build error or crash for Kotlin to show.
@@ -192,7 +193,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
             app.rt.rewrites = REWRITES.with_borrow(|r| r.clone());
             app.launch();
             APP.set(Some(app));
-            frame(&mut env, |_| {})
+            frame(&mut env, follow_link)
         }
         Err(e) => {
             ERROR.set(Some(e));
@@ -328,7 +329,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
     app.launch();
     lap("launch", &mut steps);
     APP.set(Some(app));
-    let out = frame(&mut env, |_| {});
+    let out = frame(&mut env, follow_link);
     lap("layout+ops", &mut steps);
     let line = steps
         .iter()
@@ -453,6 +454,32 @@ pub extern "system" fn Java_dev_kente_KenteNative_bindRow<'l>(
             give(&mut env, bytes)
         }
         _ => std::ptr::null_mut(),
+    }
+}
+
+/// `open(url)`: a link opened the app; the app's `on open(link)`. Before
+/// the app starts, it waits for it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_open<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    url: JString<'l>,
+) -> jobject {
+    let url = string(&mut env, &url);
+    if APP.with_borrow(|a| a.is_none()) {
+        LINK.set(Some(url));
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| {
+        let _ = app.rt.open(&url);
+    })
+}
+
+/// A link that came before the app started (it launched the app): opened
+/// once it has.
+fn follow_link(app: &mut App) {
+    if let Some(url) = LINK.take() {
+        let _ = app.rt.open(&url);
     }
 }
 

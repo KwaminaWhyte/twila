@@ -90,6 +90,14 @@ impl<'c> Lower<'c> {
             .map(|k| k as u32)
     }
 
+    /// `app.follow(path)`: the app's own `fn`.
+    fn app_fn(&self, name: &str) -> Option<FnId> {
+        let app = self.out.app?;
+        let (d, _) = self.uis.iter().find(|(_, u)| **u == app)?;
+        let k = self.app_member(name)?;
+        self.fns.get(&(*d, k)).copied()
+    }
+
     fn user_items(&self) -> Vec<(Def, &'c hir::Item)> {
         let c = self.c;
         c.user_files()
@@ -1163,6 +1171,10 @@ impl<'c> Lower<'c> {
             } => {
                 let base = *base;
                 match m.expr(base) {
+                    hir::Expr::AppRef if self.app_fn(&name.text).is_some() => {
+                        args.insert(0, Some(Expr::App));
+                        Callee::Fn(self.app_fn(&name.text).expect("checked above"))
+                    }
                     hir::Expr::Name {
                         res: Res::Module(md),
                         ..
@@ -1448,6 +1460,20 @@ impl<'c> Lower<'c> {
                         Pat::Lit(lit)
                     }
                     hir::Pat::Str(s) => Pat::Lit(Lit::Str(s.clone())),
+                    hir::Pat::Text(parts) => {
+                        let mut pieces = vec![String::new()];
+                        let mut binds = Vec::new();
+                        for part in parts {
+                            match part {
+                                hir::TextPat::Text(t) => pieces.last_mut().unwrap().push_str(t),
+                                hir::TextPat::Bind(l) => {
+                                    binds.push(self.declare_local(*l));
+                                    pieces.push(String::new());
+                                }
+                            }
+                        }
+                        Pat::Text(pieces, binds)
+                    }
                     hir::Pat::Case { name, subs } => match enum_t {
                         Some(t) => {
                             let td = self.out.ty(t);

@@ -101,6 +101,7 @@ Forget a case and the compiler lists the missing ones and offers to add them.
 - One arm per line. Several patterns can share an arm: `.idle, .loading =>`
 - Payloads bind by position (`.failed(msg)`); write the label to be explicit: `.failed(message: msg)`
 - `_` matches everything not listed yet
+- Text matches text. A `{name}` in a text pattern takes what's there, as a new `String`: `"card/{last4}" => showCard(last4)`. Each name takes at least one character; put some text between two names (E0131). A `match` on text always needs a `_` arm
 - An arm with several lines uses a block:
 
 ```kn
@@ -239,7 +240,7 @@ use "./models" { User, Order } // local file
 | `state` | Reactive value owned by this screen/component |
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume`, `on background`, `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume`, `on background`, `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -294,6 +295,21 @@ QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScree
 **Asking before leaving.** `Screen(confirmLeave: "Discard this payment?")` asks the person before they leave a screen they've half filled: the back button, the edge swipe, a drag down, a tap outside a sheet and the system back all show the platform's own dialog with **Discard** and **Keep editing**. Set it only when there is something to lose (`confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }`). A `back` in code doesn't ask: the program chose to leave.
 
 Tests and `kente drive` go back as the person would: `app.goBack()` (`kente drive back`) asks first like the back button, and `app.dismiss()` (`kente drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `app.tap("Discard")`.
+
+**Links.** `scheme = "ridge"` in kente.toml makes `ridge://...` links open the app; `domains = ["ridge.example"]` does the same for web links (universal links on iOS, app links on Android; the site serves the platforms' association files). The app's `on open(link)` gets a `Link`: `link.path` is what it points at (`card/9967`, without the scheme, domain, slashes at the ends or `?`), `link.query` the values after `?`, `link.url` the whole link. A link that launches the app runs once the app has started; one that comes while it runs, at once. The app decides what to do, often with a text pattern:
+
+```kente
+app Bank {
+  on open(link) {
+    match link.path {
+      "card/{last4}" => showCard(last4)
+      _ => {}
+    }
+  }
+}
+```
+
+The app's own `fn`s are called from screens as `app.showCard(last4)`. A test opens a link with `app.open("ridge://card/9967")`; `kente drive open URL` does the same.
 
 **The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map).
 

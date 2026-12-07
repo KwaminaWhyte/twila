@@ -28,7 +28,8 @@ public enum KenteBridge {
     private static var functions: [String: Function] = [:]
     private static var components: [String: Component] = [:]
     /// Applies a runtime call's ops (the view controller's).
-    static var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
+    /// Before the view controller is up, calls go straight to the runtime.
+    static var send: ((() -> KenteNative.Ops?) -> Void) = { call in _ = call() }
     /// Presents the share sheet and the camera.
     static weak var controller: UIViewController?
     static var filesDir: URL?
@@ -145,8 +146,10 @@ private final class HostedView<V: View>: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        // Its controller joins the screen's, for safe areas and presentation.
-        if window != nil, host.parent == nil, let parent = KenteBridge.controller {
+        // Its controller joins the one whose view holds it (a tab's page,
+        // or the screen's), for safe areas and presentation. UIKit throws
+        // if it joins any other.
+        if window != nil, host.parent == nil, let parent = owner() {
             parent.addChild(host)
             host.didMove(toParent: parent)
         } else if window == nil, host.parent != nil {
@@ -158,6 +161,16 @@ private final class HostedView<V: View>: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         host.view.frame = bounds
+    }
+
+    /// The nearest view controller up the responder chain.
+    private func owner() -> UIViewController? {
+        var r = superview?.next
+        while let x = r {
+            if let c = x as? UIViewController { return c }
+            r = x.next
+        }
+        return KenteBridge.controller
     }
 }
 

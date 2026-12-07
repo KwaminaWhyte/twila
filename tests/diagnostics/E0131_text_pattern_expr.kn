@@ -1,0 +1,6 @@
+fn route(path: String) -> String {
+  match path {
+    "card/{path.count}" => "card"
+    _ => "other"
+  }
+}

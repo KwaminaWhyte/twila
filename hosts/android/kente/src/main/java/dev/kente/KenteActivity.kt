@@ -118,6 +118,21 @@ abstract class KenteActivity : Activity() {
                 OnBackInvokedCallback { back() },
             )
         }
+        openLink(intent)
+    }
+
+    /** A link (`ridge://card/9967`) opened the app while it ran. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openLink(intent)
+    }
+
+    /** The app's `on open(link)`; a link that launched it waits for it to start. */
+    private fun openLink(intent: android.content.Intent?) {
+        if (intent?.action != android.content.Intent.ACTION_VIEW) return
+        val url = intent.dataString ?: return
+        KenteBridge.send { KenteNative.open(url) }
     }
 
     override fun onPause() {

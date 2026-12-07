@@ -1012,8 +1012,12 @@ impl<'p> Checker<'p> {
                         fn_span: None,
                     };
                     for p in params {
+                        // `on open(link)`: the link that opened the app.
                         // `on tick(dt)`: seconds, a Float (docs/02 §13).
-                        let ty = self.float();
+                        let ty = match (event.text.as_str(), self.std.types.get("Link")) {
+                            ("open", Some(link)) => self.named(*link),
+                            _ => self.float(),
+                        };
                         self.locals.insert((file, *p), ty);
                     }
                     self.with_ctx(ctx, |this| {
@@ -1783,6 +1787,19 @@ impl<'p> Checker<'p> {
             }
         }
         None
+    }
+
+    /// The app's `fn` called `name`: the app, and which member it is.
+    fn app_fn(&self, name: &str) -> Option<(Def, usize)> {
+        let app = self.app()?;
+        let ItemKind::Ui(u) = &self.item(app).kind else {
+            return None;
+        };
+        let k = u
+            .members
+            .iter()
+            .position(|m| matches!(&m.kind, MemberKind::Fn(f) if f.name.text == name))?;
+        Some((app, k))
     }
 
     fn field(&mut self, base: ExprId, name: &Name, optional: bool) -> Ty {
@@ -3348,7 +3365,15 @@ impl<'p> Checker<'p> {
                             );
                         }
                     }
-                    Pat::Str(_) => {
+                    Pat::Str(_) | Pat::Text(_) => {
+                        if let Pat::Text(parts) = self.m(file).pat(*p) {
+                            for part in parts {
+                                if let kente_hir::hir::TextPat::Bind(l) = part {
+                                    let s = self.string();
+                                    self.locals.insert((file, *l), s);
+                                }
+                            }
+                        }
                         let s = self.string();
                         if !self.t.try_unify(&s, &st) && !st.is_error() {
                             let what = self.describe(&st);
@@ -3670,6 +3695,26 @@ impl<'p> Checker<'p> {
                     Res::Error | Res::Module(_) | Res::Generic(_) => None,
                     _ => self.value_sig(callee, name),
                 }
+            }
+            // `app.follow(path)`: one of the app's own `fn`s.
+            Expr::Field { base, name, .. }
+                if matches!(m.expr(*base), Expr::AppRef) && self.app_fn(&name.text).is_some() =>
+            {
+                self.expr_tys.insert((file, *base), Ty::Error);
+                self.expr_tys.insert((file, callee), Ty::Error);
+                let (d, k) = self.app_fn(&name.text).expect("checked above");
+                let ItemKind::Ui(u) = &self.item(d).kind else {
+                    unreachable!("app_fn finds a ui")
+                };
+                let MemberKind::Fn(method) = &u.members[k].kind else {
+                    unreachable!("app_fn finds a fn")
+                };
+                Some(self.sig(
+                    d.file,
+                    &method.func,
+                    format!("`app.{}`", name.text),
+                    &HashMap::new(),
+                ))
             }
             Expr::Field { base, name, .. } => {
                 let bt = self.infer(*base);

@@ -606,6 +606,7 @@ impl Session {
                 .swipe(row, action)
                 .map(|()| format!("swiped \"{row}\": {action}\n")),
             ["dismiss"] => self.h.dismiss().map(|()| "dismissed\n".into()),
+            ["open", url] => self.h.open(url).map(|()| format!("opened {url}\n")),
             ["wait", text] => self.wait(text, 5.0),
             ["wait", text, secs] => {
                 let s: f64 = secs

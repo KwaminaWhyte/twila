@@ -26,7 +26,13 @@ pub screen SignIn {
       pin = ""
       return
     }
+    app.signedIn = true
     replace Main()
+    // A link that opened the app before sign-in.
+    if let path = app.waiting {
+      app.waiting = none
+      app.follow(path)
+    }
   }
 }
 
@@ -42,4 +48,12 @@ test "a wrong PIN says what happens next" {
   bank.enter("9999", into: "PIN")
   bank.tap("Sign in")
   bank.waitFor(text: "2 tries left")
+}
+
+test "a card link waits for sign-in, then opens the card" {
+  let bank = launch(SignIn())
+  bank.open("ridge://card/9967")
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "Freeze card")
 }

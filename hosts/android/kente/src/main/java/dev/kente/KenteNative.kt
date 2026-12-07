@@ -47,6 +47,8 @@ object KenteNative {
     external fun bindRow(list: Int, index: Int, recycled: Int): ByteBuffer?
     /** Null when there's no screen to go back to. */
     external fun back(): ByteBuffer?
+    /** A link opened the app: its `on open(link)`. Waits if the app hasn't started. */
+    external fun open(url: String): ByteBuffer?
     /** Time passed, in seconds; null when nothing is waiting. */
     external fun tick(seconds: Double): ByteBuffer?
     external fun resize(width: Float, height: Float): ByteBuffer?

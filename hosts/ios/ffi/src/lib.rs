@@ -50,6 +50,7 @@ pub type NativeFn = extern "C" fn(u64, *const c_char, *const c_char, *const c_ch
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
+    static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
     static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
@@ -361,7 +362,7 @@ pub extern "C" fn kente_start(
             prepare(&mut app);
             app.launch();
             APP.set(Some(app));
-            frame(|_| {})
+            frame(follow_link)
         }
         Err(e) => {
             ERROR.set(Some(e));
@@ -398,7 +399,7 @@ pub extern "C" fn kente_start_embedded(width: f32, height: f32) -> KenteBytes {
     prepare(&mut app);
     app.launch();
     APP.set(Some(app));
-    frame(|_| {})
+    frame(follow_link)
 }
 
 /// New code, same state.
@@ -486,6 +487,28 @@ pub extern "C" fn kente_bind_row(list: u32, index: i32, recycled: i32) -> KenteB
             give(bytes)
         }
         _ => NONE,
+    }
+}
+
+/// A link opened the app (`ridge://card/9967`): the app's
+/// `on open(link)`. Before the app starts, it waits for it.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_open(url: *const c_char) -> KenteBytes {
+    let url = text(url);
+    if APP.with_borrow(|a| a.is_none()) {
+        LINK.set(Some(url));
+        return NONE;
+    }
+    frame(|app| {
+        let _ = app.rt.open(&url);
+    })
+}
+
+/// A link that came before the app started (it launched the app): opened
+/// once it has.
+fn follow_link(app: &mut App) {
+    if let Some(url) = LINK.take() {
+        let _ = app.rt.open(&url);
     }
 }
 

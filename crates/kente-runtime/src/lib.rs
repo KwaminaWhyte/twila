@@ -871,6 +871,20 @@ impl Runtime {
         self.screens.len()
     }
 
+    /// A link opened the app (`ridge://card/9967`): run the app's
+    /// `on open(link)`.
+    pub fn open(&mut self, url: &str) -> Result<(), String> {
+        let app = self.app.ok_or("the app hasn't started")?;
+        let ui = self.instances[&app].ui;
+        let Some(h) = self.vm.module.program.ui(ui).handler("open") else {
+            return Err("the app has no `on open(link)` to open a link with".into());
+        };
+        self.crash = None;
+        self.queued.push((app, h, vec![link(url)]));
+        self.end_event();
+        Ok(())
+    }
+
     /// The platform's back gesture or button.
     pub fn back(&mut self) {
         self.crash = None;
@@ -2627,5 +2641,106 @@ impl Host for Runtime {
             }
             _ => None,
         }
+    }
+}
+
+/// A `Link` for `on open(link)`. Its `path` is what the link points at:
+/// for `ridge://card/9967` the part after `://`, for
+/// `https://ridge.example/card/9967` the part after the domain; without
+/// slashes at either end, the `?` query or a `#`.
+fn link(url: &str) -> Value {
+    let whole = url.split('#').next().unwrap_or("");
+    let (before, query) = whole.split_once('?').unwrap_or((whole, ""));
+    let path = match before.split_once("://") {
+        Some((scheme, rest))
+            if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") =>
+        {
+            rest.split_once('/').map_or("", |(_, p)| p)
+        }
+        Some((_, rest)) => rest,
+        None => before,
+    };
+    let query = query
+        .split('&')
+        .filter(|kv| !kv.is_empty())
+        .map(|kv| {
+            let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
+            (Value::str(&unescape_url(k)), Value::str(&unescape_url(v)))
+        })
+        .collect();
+    kente_vm::Object::value(
+        "Link",
+        vec![
+            ("url", Value::str(url)),
+            ("path", Value::str(&unescape_url(path.trim_matches('/')))),
+            ("query", Value::Map(Rc::new(query))),
+        ],
+    )
+}
+
+/// `%20` and `+` back to what they stand for.
+fn unescape_url(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < b.len() && s.is_char_boundary(i + 3) => {
+                match u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                    Ok(x) => {
+                        out.push(x);
+                        i += 2;
+                    }
+                    Err(_) => out.push(b'%'),
+                }
+            }
+            c => out.push(c),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+
+    fn parts(url: &str) -> (String, Vec<(String, String)>) {
+        let Value::Object(o) = link(url) else {
+            panic!("not an object")
+        };
+        let o = o.borrow();
+        let get = |k: &str| o.get(k).expect(k).clone();
+        let path = get("path").as_str().expect("text").to_string();
+        let Value::Map(q) = get("query") else {
+            panic!("no query")
+        };
+        let q = q
+            .iter()
+            .map(|(k, v)| {
+                (
+                    k.as_str().unwrap().to_string(),
+                    v.as_str().unwrap().to_string(),
+                )
+            })
+            .collect();
+        (path, q)
+    }
+
+    #[test]
+    fn a_link_points_at_its_path() {
+        assert_eq!(parts("ridge://card/9967").0, "card/9967");
+        assert_eq!(parts("https://ridge.example/card/9967/").0, "card/9967");
+        assert_eq!(parts("https://ridge.example").0, "");
+        assert_eq!(
+            parts("ridge://pay?to=Ama%20Mensah&amount=20#x").1,
+            vec![
+                ("to".to_string(), "Ama Mensah".to_string()),
+                ("amount".to_string(), "20".to_string()),
+            ]
+        );
+        assert_eq!(parts("ridge://pay?to=Ama+M").0, "pay");
+        assert_eq!(parts("ridge://a%2").0, "a%2");
     }
 }

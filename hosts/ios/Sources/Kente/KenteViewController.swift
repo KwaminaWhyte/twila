@@ -153,6 +153,13 @@ open class KenteViewController: UIViewController {
 
     /// `KENTE_BENCH=1`: when a launch step ends, in ms since the process started.
     static let benching = ProcessInfo.processInfo.environment["KENTE_BENCH"] == "1"
+    /// A link opened the app (a URL scheme or a universal link): the
+    /// app's `on open(link)`. One that launched the app waits for it.
+    public static func open(_ url: URL) {
+        let s = url.absoluteString
+        KenteBridge.send { KenteNative.open(s) }
+    }
+
     public static func mark(_ step: String) {
         if benching { print(String(format: "Kente: %@ at %.1f ms", step, sinceProcessStart() * 1000)) }
     }

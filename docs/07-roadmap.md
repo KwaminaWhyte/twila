@@ -198,8 +198,8 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Leaving guards: confirm before discarding a half-filled form (back, swipe and system back): `Screen(confirmLeave:)`
 - [x] Tabs: badges, switch tab from code, tap the current tab to scroll to top (`Tabs(selection:)`, `Tab(badge:)`)
 - [ ] Optional stack per tab (tab bar stays under a detail)
-- [ ] Deep links and universal/app links: a URL opens a screen with its arguments; `kente.toml` declares the scheme and domains
-- [ ] Driver: `app.back()`, `app.dismiss()`, `app.open(url:)`, screen stack in `drive tree`
+- [x] Deep links and universal/app links: a URL opens a screen with its arguments; `kente.toml` declares the scheme and domains (`on open(link)`, text patterns `"card/{last4}"`)
+- [x] Driver: `app.goBack()`, `app.dismiss()`, `app.open(url)`, screen stack in `drive tree` (`depth=`)
 
 **Demo:** Ridge Bank with a modal "New payment" flow, a payee picker that returns a payee, a deep link `ridge://card/9967` and a "discard this payment?" guard.
 

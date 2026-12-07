@@ -2014,6 +2014,51 @@ impl<'a> Lowerer<'a> {
         self.alloc_expr(e, span)
     }
 
+    /// `"card/{last4}"` as a pattern: each `{name}` takes what's there.
+    fn text_pattern(&mut self, node: &SyntaxNode) -> Vec<TextPat> {
+        let mut parts = Vec::new();
+        for e in node.children_with_tokens() {
+            match e {
+                rowan::NodeOrToken::Token(t) if t.kind() == STRING_TEXT => {
+                    parts.push(TextPat::Text(unescape(t.text())));
+                }
+                rowan::NodeOrToken::Node(n) if n.kind() == INTERP => {
+                    let name = first_expr(&n)
+                        .filter(|e| e.kind() == NAME_REF)
+                        .and_then(|e| to_name(&e));
+                    let after_bind = matches!(parts.last(), Some(TextPat::Bind(_)));
+                    match name {
+                        Some(name) if !after_bind => {
+                            let l = self.declare(name, false, false);
+                            parts.push(TextPat::Bind(l));
+                        }
+                        _ => {
+                            let span = span_of(&n);
+                            let d = if after_bind {
+                                Diagnostic::error(
+                                    "E0131",
+                                    "two names side by side in a text pattern can't be told apart",
+                                    span,
+                                )
+                                .with_label("put some text between them, like `{a}/{b}`")
+                            } else {
+                                Diagnostic::error(
+                                    "E0131",
+                                    "in a text pattern, `{ }` holds a name to take the text that's there",
+                                    span,
+                                )
+                                .with_label("write a new name here, like `{id}`")
+                            };
+                            self.report(d);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        parts
+    }
+
     fn lower_string(&mut self, node: &SyntaxNode) -> Vec<StrPart> {
         let mut parts = Vec::new();
         for e in node.children_with_tokens() {
@@ -2248,6 +2293,9 @@ impl<'a> Lowerer<'a> {
                     }
                     WILDCARD_PAT => Pat::Wildcard,
                     LITERAL_PAT => match child(&p, STRING) {
+                        Some(s) if s.children().any(|c| c.kind() == INTERP) => {
+                            Pat::Text(this.text_pattern(&s))
+                        }
                         Some(s) => Pat::Str(
                             s.children_with_tokens()
                                 .filter_map(|t| t.into_token())

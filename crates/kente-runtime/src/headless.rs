@@ -207,6 +207,13 @@ impl Headless {
 
     /// The person closes the modal or sheet showing (its close mark, a
     /// drag down): as `back`, and only for a presented screen.
+    /// Open the app with a link: its `on open(link)`.
+    pub fn open(&mut self, url: &str) -> Result<(), String> {
+        self.rt.open(url)?;
+        self.sync();
+        Ok(())
+    }
+
     pub fn dismiss(&mut self) -> Result<(), String> {
         self.screen().presented()?;
         self.rt.back();

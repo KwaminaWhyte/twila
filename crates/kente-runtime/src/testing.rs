@@ -216,6 +216,11 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "open" => {
+                h.open(&text(1)).map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "dismiss" => {
                 h.dismiss().map_err(|e| shown(h, e))?;
                 crashed(h)?;
@@ -270,6 +275,10 @@ fn on_device(
             Err(e) => Err(fail(d, e)),
         },
         "swipe" => match act(d, &["swipe", &text(1), &text(2)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "open" => match act(d, &["open", &text(1)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },

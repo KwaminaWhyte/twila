@@ -552,6 +552,16 @@ pub enum Pat {
     Wildcard,
     Literal(Literal),
     Str(String),
+    /// `"card/{last4}"`: text with names that take what's there.
+    Text(Vec<TextPat>),
+}
+
+/// A piece of a text pattern.
+#[derive(Debug)]
+pub enum TextPat {
+    Text(String),
+    /// `{name}`: takes the text between the pieces around it.
+    Bind(LocalId),
 }
 
 #[derive(Debug)]

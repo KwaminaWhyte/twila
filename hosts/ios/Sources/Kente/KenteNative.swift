@@ -63,6 +63,8 @@ enum KenteNative {
     }
     /// Nil when there's no screen to go back to.
     static func back() -> Ops? { ops(kente_back()) }
+    /// A link opened the app (`ridge://card/9967`).
+    static func open(_ url: String) -> Ops? { ops(kente_open(url)) }
     static func tick(_ seconds: Double) -> Ops? { ops(kente_tick(seconds)) }
     static func resize(width: Float, height: Float) -> Ops? { ops(kente_resize(width, height)) }
     /// Room the tab bar takes under a tab's content; less than none reaches

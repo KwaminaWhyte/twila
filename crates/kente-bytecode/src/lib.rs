@@ -66,6 +66,9 @@ pub enum Op {
     OptField(Name),
     /// Container, value: the changed container.
     SetField(Name),
+    /// A text pattern (`"card/{last4}"`): its pieces, joined by `\0`.
+    /// Pops the text; pushes the list of what each name takes, or `none`.
+    MatchText(Name),
     Index,
     /// Container, value, index: the changed container.
     SetIndex,
@@ -785,6 +788,22 @@ impl Compiler<'_> {
                         let n = self.name(name);
                         self.op(Op::IsToken(n));
                         let next = self.op(Op::JumpIfFalse(0));
+                        to_body.push(self.op(Op::Jump(0)));
+                        self.patch(next);
+                    }
+                    Pat::Text(pieces, binds) => {
+                        self.op(Op::Load(tmp));
+                        let n = self.name(&pieces.join("\0"));
+                        self.op(Op::MatchText(n));
+                        let next = self.op(Op::JumpIfNone(0));
+                        let got = self.temp();
+                        self.op(Op::Store(got));
+                        for (i, slot) in binds.iter().enumerate() {
+                            self.op(Op::Load(got));
+                            self.op(Op::Int(i as i64));
+                            self.op(Op::Index);
+                            self.declare(*slot);
+                        }
                         to_body.push(self.op(Op::Jump(0)));
                         self.patch(next);
                     }

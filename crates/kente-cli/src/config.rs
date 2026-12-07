@@ -7,13 +7,15 @@
 //! id = "com.example.todos"    # bundle / application id
 //! version = "1.2.0"           # what the stores show (default 1.0.0)
 //! icon = "icon.png"           # square PNG, 1024 x 1024
+//! scheme = "todos"            # links like todos://list/3 open the app
+//! domains = ["todos.example"] # and https://todos.example/... (universal / app links)
 //!
 //! [android]
 //! compose = true              # native views in native/android use Jetpack Compose
 //! ```
 //!
-//! Only this much TOML is read: `[sections]`, `key = "text"`, `key = true`
-//! and comments.
+//! Only this much TOML is read: `[sections]`, `key = "text"`, `key = true`,
+//! a list of texts (`["a", "b"]`) and comments.
 
 use std::path::{Path, PathBuf};
 
@@ -26,9 +28,14 @@ pub struct AppConfig {
     pub icon: Option<PathBuf>,
     /// `[android] compose`: build Jetpack Compose in (ADR-017).
     pub compose: bool,
+    /// Links with this scheme (`ridge://card/9967`) open the app.
+    pub scheme: Option<String>,
+    /// Web links on these domains open the app: universal links on iOS,
+    /// app links on Android.
+    pub domains: Vec<String>,
 }
 
-const KEYS: &str = "name, id, version and icon";
+const KEYS: &str = "name, id, version, icon, scheme and domains";
 
 /// The `[app]` table of the `kente.toml` beside `app`, if there is one.
 pub fn load(app: &Path) -> Result<AppConfig, String> {
@@ -81,6 +88,25 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
             // Other tables (packages, permissions) are for later phases.
             continue;
         }
+        if key == "domains" {
+            let list = value
+                .strip_prefix('[')
+                .and_then(|v| v.strip_suffix(']'))
+                .ok_or_else(|| {
+                    format!("line {at}: `domains` is a list, like `domains = [\"example.com\"]`")
+                })?;
+            for d in list.split(',').map(str::trim).filter(|d| !d.is_empty()) {
+                let d = d
+                    .strip_prefix('"')
+                    .and_then(|d| d.strip_suffix('"'))
+                    .filter(|d| !d.is_empty() && !d.contains(['"', '/', ':', ' ']))
+                    .ok_or_else(|| {
+                        format!("line {at}: write each domain in quotes, without `https://`: `\"example.com\"`")
+                    })?;
+                c.domains.push(d.to_string());
+            }
+            continue;
+        }
         let Some(value) = value
             .strip_prefix('"')
             .and_then(|v| v.strip_suffix('"'))
@@ -108,6 +134,22 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
                 c.version = Some(value);
             }
             "icon" => c.icon = Some(dir.join(value)),
+            "scheme" => {
+                // RFC 3986: a letter, then letters, digits, `+`, `-` or `.`.
+                let ok = value
+                    .chars()
+                    .next()
+                    .is_some_and(|ch| ch.is_ascii_alphabetic())
+                    && value
+                        .chars()
+                        .all(|ch| ch.is_ascii_alphanumeric() || "+-.".contains(ch));
+                if !ok || matches!(value.as_str(), "http" | "https") {
+                    return Err(format!(
+                        "line {at}: `{value}` can't be a link scheme: use letters, like `scheme = \"ridge\"` (and `domains` for web links)"
+                    ));
+                }
+                c.scheme = Some(value.to_ascii_lowercase());
+            }
             _ => {
                 return Err(format!(
                     "line {at}: `[app]` has no `{key}`: it takes {KEYS}"
@@ -198,7 +240,7 @@ mod tests {
         let e = |t: &str| parse(t, Path::new(".")).unwrap_err();
         assert!(
             e("[app]\ncolour = \"red\"")
-                .contains("has no `colour`: it takes name, id, version and icon")
+                .contains("has no `colour`: it takes name, id, version, icon, scheme and domains")
         );
         assert!(e("[app]\nname = Todos").contains("needs text in quotes"));
         assert!(e("[app]\nversion = \"1.x\"").contains("isn't a version"));
@@ -217,6 +259,22 @@ mod tests {
         assert!(e.contains("compose = true"), "{e}");
         let e = parse("[android]\nkotlin = true", Path::new(".")).unwrap_err();
         assert!(e.contains("has no `kotlin`"), "{e}");
+    }
+
+    #[test]
+    fn reads_links() {
+        let c = parse(
+            "[app]\nscheme = \"Ridge\"\ndomains = [\"ridge.example\", \"www.ridge.example\"]\n",
+            Path::new("."),
+        )
+        .unwrap();
+        assert_eq!(c.scheme.as_deref(), Some("ridge"));
+        assert_eq!(c.domains, ["ridge.example", "www.ridge.example"]);
+        let e = |t: &str| parse(t, Path::new(".")).unwrap_err();
+        assert!(e("[app]\nscheme = \"https\"").contains("can't be a link scheme"));
+        assert!(e("[app]\nscheme = \"9x\"").contains("can't be a link scheme"));
+        assert!(e("[app]\ndomains = \"a.com\"").contains("is a list"));
+        assert!(e("[app]\ndomains = [\"https://a.com\"]").contains("without `https://`"));
     }
 
     #[test]

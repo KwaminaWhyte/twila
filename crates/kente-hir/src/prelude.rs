@@ -134,7 +134,14 @@ pub fn std_module(name: &str) -> Option<&'static StdModule> {
 pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
     use crate::hir::UiKind::*;
     match kind {
-        App | Screen => &[
+        App => &[
+            ("appear", 0),
+            ("disappear", 0),
+            ("resume", 0),
+            ("background", 0),
+            ("open", 1),
+        ],
+        Screen => &[
             ("appear", 0),
             ("disappear", 0),
             ("resume", 0),

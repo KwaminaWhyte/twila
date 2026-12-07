@@ -1,0 +1,11 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0131]: in a text pattern, `{ }` holds a name to take the text that's there
+
+   ┌─ E0131_text_pattern_expr.kn:3:11
+   │
+ 3 │     "card/{path.count}" => "card"
+   │           ^^^^^^^^^^^^ write a new name here, like `{id}`
+   │
+   = more: kente explain E0131

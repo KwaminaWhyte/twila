@@ -591,6 +591,20 @@ impl Vm {
                 let c = self.set_field(c, m.name(n), v)?;
                 s.push(c);
             }
+            Op::MatchText(n) => {
+                let v = pop!();
+                let pieces: Vec<&str> = m.name(n).split('\0').collect();
+                let got = match &v {
+                    Value::Str(t) => match_text(t, &pieces),
+                    _ => None,
+                };
+                s.push(match got {
+                    Some(g) => Value::List(Rc::new(
+                        g.into_iter().map(|t| Value::Str(t.into())).collect(),
+                    )),
+                    None => Value::None,
+                });
+            }
             Op::Index => {
                 let i = pop!();
                 let c = pop!();
@@ -1164,4 +1178,50 @@ pub fn iter_next(slot: &Value) -> Option<Value> {
         Value::Iter(it) => builtins::next(&mut it.borrow_mut()),
         _ => None,
     }
+}
+
+/// What each `{name}` of a text pattern takes from `t`, or `None` when it
+/// doesn't fit. `pieces` is the text around the names, one more than them.
+/// Each name takes at least one character and as few as fit, so
+/// `"card/{id}"` takes `9967` from `card/9967`, and the last name takes
+/// the rest.
+fn match_text(t: &str, pieces: &[&str]) -> Option<Vec<String>> {
+    let rest = t.strip_prefix(pieces[0])?;
+    let mut out = Vec::new();
+    if take(rest, &pieces[1..], &mut out) {
+        Some(out)
+    } else {
+        None
+    }
+}
+
+fn take(t: &str, pieces: &[&str], out: &mut Vec<String>) -> bool {
+    let Some((next, more)) = pieces.split_first() else {
+        return t.is_empty();
+    };
+    if more.is_empty() {
+        // The last name: up to the closing text, at least one character.
+        return match t.strip_suffix(next) {
+            Some(v) if !v.is_empty() => {
+                out.push(v.to_string());
+                true
+            }
+            _ => false,
+        };
+    }
+    // `next` isn't empty here: the compiler wants text between names.
+    let mut from = t.chars().next().map_or(1, char::len_utf8);
+    while let Some(i) = t.get(from..).and_then(|r| r.find(next)) {
+        let at = from + i;
+        out.push(t[..at].to_string());
+        if take(&t[at + next.len()..], more, out) {
+            return true;
+        }
+        out.pop();
+        from = at + 1;
+        while !t.is_char_boundary(from) {
+            from += 1;
+        }
+    }
+    false
 }
