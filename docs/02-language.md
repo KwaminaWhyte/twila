@@ -255,7 +255,9 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `Badge("3")` is a small pill in the theme's `primary` color (`background:` and `color:` change it); in a `Stack` over an icon, `place: .topTrailing` puts it on the corner. `Link("Fees", to: "https://ridge.example/fees")` is underlined text that opens a web address, `mailto:` or `tel:` link in the phone's own app.
 
-`Stepper("Guests: {guests}", value: $guests, range: 1..10)` is a label with − and + that change a whole number by `step:` (1 unless given) within `range:`; at an end, that button dims. `Slider(value: $volume, range: 0..10)` slides across its `range:` the same way. A test sets either with `enter("5", into: "Guests")`.
+`Stepper("Guests: {guests}", value: $guests, range: 1..10)` is a label with − and + that change a whole number by `step:` (1 unless given) within `range:`; at an end, that button dims. `Slider(value: $volume, range: 0..10)` slides across its `range:` the same way. A test sets a stepper by its label: `enter("5", into: "Guests")`.
+
+`DatePicker("Day", date: $day)` picks a date with the system's own picker; `shows: .time` picks the time of day instead (the date stays), and `shows: .dateAndTime` both. The label shows the pick the phone's way: "7 Dec 2026", "10:30 PM".
 
 `toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
 

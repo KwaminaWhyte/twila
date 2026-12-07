@@ -39,6 +39,8 @@
              text-align: center; font-size: 15px; pointer-events: none; animation: toast-in .2s ease-out; }
   @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
   .stepper { gap: 4px; }
+  .datepick input { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line);
+                    border-radius: 8px; padding: 4px 8px; }
   .stepper button { width: 44px; height: 32px; font-size: 20px; border-radius: 8px; border: 1px solid var(--line);
                     background: var(--surface); color: inherit; cursor: pointer; }
   .stepper button:disabled { opacity: .35; cursor: default; }
@@ -301,6 +303,19 @@ function make(id, kind) {
     case "Picker":
       // A menu, or segments for `style: .segmented`; drawn by `picker`.
       el = document.createElement("div");
+      break;
+    case "DatePicker":
+      // The label, then the browser's own date or time field.
+      el = document.createElement("label"); el.className = "row datepick";
+      n.text = document.createElement("span"); n.text.style.flex = "1";
+      n.input = document.createElement("input");
+      n.input.onchange = () => {
+        const secs = fromField(n.input.value, n.input.type, n.props.date ?? 0);
+        if (secs == null) return;
+        set(n, "date", secs);  // the runtime doesn't echo a control's own change
+        send("/change", { id, value: secs });
+      };
+      el.append(n.text, n.input);
       break;
     case "List": {
       // Rows go in `slot`; the button above runs `refresh:` (a pull, on a phone).
@@ -688,6 +703,13 @@ function set(n, name, v) {
     case "Picker":
       if (["options", "selected", "label", "style"].includes(name)) picker(n);
       return;
+    case "DatePicker": {
+      const type = { time: "time", dateAndTime: "datetime-local" }[tok(n.props.shows)] || "date";
+      if (n.input.type !== type) n.input.type = type;
+      n.text.textContent = n.props.label ?? "";
+      n.input.value = toField(n.props.date ?? 0, type);
+      return;
+    }
     case "List":
       if (name === "refreshable") el.classList.toggle("refreshable", !!v);
       if (name === "refreshing" && v === false) { el.classList.remove("refreshing"); n.pull.textContent = "↓ Refresh"; }
@@ -831,6 +853,23 @@ function keyboard(n) {
   const [type, mode] = KEYBOARDS[tok(n.props.keyboard)] || ["text", "text"];
   n.el.type = n.props.secure ? "password" : type;
   n.el.inputMode = mode;
+}
+
+// A date (seconds) as a date or time field's value, in local time; and back.
+const pad2 = x => String(x).padStart(2, "0");
+function toField(secs, type) {
+  const d = new Date(secs * 1000);
+  const day = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return type === "time" ? time : type === "date" ? day : `${day}T${time}`;
+}
+function fromField(value, type, was) {
+  if (!value) return null;
+  const d = new Date(was * 1000);
+  const [day, time] = type === "time" ? [null, value] : value.split("T");
+  if (day) { const [y, m, dd] = day.split("-").map(Number); d.setFullYear(y, m - 1, dd); }
+  if (time) { const [h, mi] = time.split(":").map(Number); d.setHours(h, mi, 0, 0); }
+  return d.getTime() / 1000;
 }
 
 function picker(n) {

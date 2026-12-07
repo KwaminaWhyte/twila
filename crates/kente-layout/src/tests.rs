@@ -270,6 +270,28 @@ fn text_keeps_its_measured_width() {
 }
 
 #[test]
+fn a_date_picker_has_room_for_what_it_shows() {
+    let width = |shows: Option<&str>| {
+        let mut l = Layout::default();
+        let mut ops = vec![
+            create(1, "Row"),
+            create(2, "DatePicker"),
+            set(2, "label", Prop::Str("Wake up".into())),
+            insert(1, 0, 2),
+            Op::Root { id: 1 },
+        ];
+        if let Some(s) = shows {
+            ops.insert(2, set(2, "shows", Prop::Token(s.into())));
+        }
+        l.apply(&ops);
+        l.compute(&mut Approx);
+        l.frame(2).unwrap().width
+    };
+    let (time, date, both) = (width(Some("time")), width(None), width(Some("dateAndTime")));
+    assert!(time < date && date < both, "{time} {date} {both}");
+}
+
+#[test]
 fn a_badge_is_as_wide_as_its_words() {
     let mut l = Layout::default();
     l.apply(&[

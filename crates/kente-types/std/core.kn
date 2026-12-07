@@ -363,6 +363,14 @@ enum Axis {
   horizontal
 }
 
+// What a `DatePicker` picks.
+enum DateParts {
+  date
+  // The time of day; the date stays.
+  time
+  dateAndTime
+}
+
 enum PickerStyle {
   // A button that opens the choices.
   menu
@@ -514,7 +522,8 @@ extern module views {
   // `Stepper("Guests: {guests}", value: $guests, range: 1..10)`.
   fn Stepper(label: String, value: Binding<Int>, range: Range<Int> = 0..100, step: Int = 1) -> View
   fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
-  fn DatePicker(label: String, date: Binding<Date>) -> View
+  // `shows: .time` picks the time of day, `.dateAndTime` both.
+  fn DatePicker(label: String, date: Binding<Date>, shows: DateParts = .date) -> View
   fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, expands: Bool = false, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View
   fn Tabs(selection: Binding<Int>? = none, content: fn() -> View) -> View
   fn Tab(title: String, icon: String? = none, badge: String? = none, content: fn() -> View) -> View

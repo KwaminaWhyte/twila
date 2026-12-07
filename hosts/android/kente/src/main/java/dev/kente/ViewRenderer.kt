@@ -1180,7 +1180,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             "DatePicker" -> {
                 val secs = (n.props["date"] as? Double) ?: 0.0
-                val text = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date((secs * 1000).toLong()))
+                val f = when ((n.props["shows"] as? Tok)?.name) {
+                    "time" -> android.text.format.DateFormat.getTimeFormat(context)
+                    "dateAndTime" -> java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                    else -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+                }
+                val text = f.format(java.util.Date((secs * 1000).toLong()))
                 (v as TextView).text = "${n.props["label"] ?: ""}: $text"
             }
             "Menu" -> if (name == "label") (v as TextView).text = "${value ?: ""} ▾"
@@ -1506,13 +1512,33 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             .show()
     }
 
+    /** The system's date dialog, its time dialog, or one then the other. */
     private fun pickDate(n: Node) {
+        val shows = (n.props["shows"] as? Tok)?.name ?: "date"
         val cal = java.util.Calendar.getInstance()
         cal.timeInMillis = (((n.props["date"] as? Double) ?: 0.0) * 1000).toLong()
+        val done = {
+            val secs = cal.timeInMillis / 1000.0
+            // The runtime doesn't echo a control's own change.
+            set(n, "date", secs)
+            send { KenteNative.changeNumber(n.id, secs) }
+        }
+        val time = {
+            android.app.TimePickerDialog(context, dialogTheme(), { _, h, min ->
+                // Keep the date; change the time of day.
+                cal.set(java.util.Calendar.HOUR_OF_DAY, h)
+                cal.set(java.util.Calendar.MINUTE, min)
+                cal.set(java.util.Calendar.SECOND, 0)
+                cal.set(java.util.Calendar.MILLISECOND, 0)
+                done()
+            }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE),
+                android.text.format.DateFormat.is24HourFormat(context)).show()
+        }
+        if (shows == "time") return time()
         android.app.DatePickerDialog(context, dialogTheme(), { _, y, m, d ->
             // Keep the time of day; change the date.
             cal.set(y, m, d)
-            send { KenteNative.changeNumber(n.id, cal.timeInMillis / 1000.0) }
+            if (shows == "dateAndTime") time() else done()
         }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).show()
     }
 

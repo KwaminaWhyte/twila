@@ -804,7 +804,11 @@ final class UIKitRenderer {
             (v as! LabelButton).label.text = "\(n.props["label"] as? String ?? ""): \(choice) ▾"
         case "DatePicker":
             let date = Date(timeIntervalSince1970: (n.props["date"] as? Double) ?? 0)
-            let text = DateFormatter.localizedString(from: date, dateStyle: .medium, timeStyle: .none)
+            let shows = (n.props["shows"] as? Tok)?.name ?? "date"
+            let text = DateFormatter.localizedString(
+                from: date,
+                dateStyle: shows == "time" ? .none : .medium,
+                timeStyle: shows == "date" ? .none : .short)
             (v as! LabelButton).label.text = "\(n.props["label"] as? String ?? ""): \(text)"
         case "Menu":
             if name == "label" { (v as! LabelButton).label.text = "\(value as? String ?? "") ▾" }
@@ -1082,20 +1086,42 @@ final class UIKitRenderer {
         present(a, from: n.view)
     }
 
+    /// The system's date picker in a sheet. A date alone closes on the
+    /// pick; a time (turned on wheels) waits for Done.
     private func pickDate(_ n: Node) {
-        let vc = UIViewController()
+        let shows = (n.props["shows"] as? Tok)?.name ?? "date"
         let p = UIDatePicker()
-        p.datePickerMode = .date
-        p.preferredDatePickerStyle = .inline
+        p.datePickerMode = shows == "time" ? .time : shows == "dateAndTime" ? .dateAndTime : .date
+        p.preferredDatePickerStyle = shows == "time" ? .wheels : .inline
+        p.tintColor = Palette.primary
         p.date = Date(timeIntervalSince1970: (n.props["date"] as? Double) ?? 0)
-        p.addAction(UIAction { [weak self, weak vc] _ in
-            self?.send { KenteNative.changeNumber(n.id, p.date.timeIntervalSince1970) }
-            vc?.dismiss(animated: true)
-        }, for: .valueChanged)
-        vc.view = p
+        let vc = UIViewController()
         vc.view.backgroundColor = Palette.bg
-        vc.sheetPresentationController?.detents = [.medium()]
-        present(vc, from: n.view)
+        vc.view.addSubview(p)
+        p.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            p.leadingAnchor.constraint(equalTo: vc.view.leadingAnchor, constant: 8),
+            p.trailingAnchor.constraint(equalTo: vc.view.trailingAnchor, constant: -8),
+            p.topAnchor.constraint(equalTo: vc.view.safeAreaLayoutGuide.topAnchor),
+        ])
+        p.addAction(UIAction { [weak self, weak vc] _ in
+            let secs = p.date.timeIntervalSince1970
+            // The runtime doesn't echo a control's own change.
+            self?.set(n, "date", secs)
+            self?.send { KenteNative.changeNumber(n.id, secs) }
+            if shows == "date" { vc?.dismiss(animated: true) }
+        }, for: .valueChanged)
+        if shows == "date" {
+            vc.sheetPresentationController?.detents = [.medium()]
+            present(vc, from: n.view)
+            return
+        }
+        vc.title = n.props["label"] as? String
+        vc.navigationItem.rightBarButtonItem = UIBarButtonItem(
+            systemItem: .done, primaryAction: UIAction { [weak vc] _ in vc?.dismiss(animated: true) })
+        let nav = UINavigationController(rootViewController: vc)
+        nav.sheetPresentationController?.detents = shows == "time" ? [.medium()] : [.large()]
+        present(nav, from: n.view)
     }
 
     /// A menu's buttons, as a native action sheet; picking one taps it.

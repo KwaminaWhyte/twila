@@ -933,12 +933,20 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
                 (0.0, 22.0),
             )
         }
-        // "Label: 12 Dec 2026": the date's width, without formatting it here.
-        "DatePicker" => c(
-            &format!("{}: 00 Mmm 0000", text(props, "label")),
-            16.0,
-            (0.0, 22.0),
-        ),
+        // "Label: 12 Dec 2026", "Label: 10:30 PM": the widest it shows,
+        // without formatting the date here.
+        "DatePicker" => {
+            let sample = match token(props, "shows") {
+                Some("time") => "00:00 PM",
+                Some("dateAndTime") => "00 Mmm 0000, 00:00 PM",
+                _ => "00 Mmm 0000",
+            };
+            c(
+                &format!("{}: {sample}", text(props, "label")),
+                16.0,
+                (0.0, 22.0),
+            )
+        }
         "Icon" => {
             let s = num(props, "size").unwrap_or(24.0);
             c("", 16.0, (s, s))
