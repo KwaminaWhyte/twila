@@ -91,7 +91,7 @@ kente fmt --check standalone/basics.kn
 kente test standalone/basics.kn
 ```
 
-Run each file from its own folder: `kente check` given a folder treats every file in it as one program's candidates, and these samples each declare their own `app`. `standalone/colors/colors.kn` (a gradient card, a `.material` chip and a markdown line) has a folder of its own. So does `standalone/fonts/fonts.kn` (theme text tokens in the app's own fonts), which needs an `assets` folder beside it holding `Fraunces.ttf` and `FrauncesBold.ttf` (or `.otf`). No font files ship here: it was checked with two system fonts copied in under those names, and without them `kente check` reports E0132. Because `snippets/` holds a `kente.toml`, check each sample from a copy in an empty temporary folder.
+Run each file from its own folder: `kente check` given a folder treats every file in it as one program's candidates, and these samples each declare their own `app`. `standalone/colors/colors.kn` (a gradient card, a `.material` chip and a markdown line) has a folder of its own. So does `standalone/fonts/fonts.kn` (theme text tokens in the app's own fonts), which needs an `assets` folder beside it holding `Fraunces.ttf` and `FrauncesBold.ttf` (or `.otf`). No font files ship here: it was checked with two system fonts copied in under those names, and without them `kente check` reports E0132. `standalone/ranges.kn` (ranges as lists) was checked, formatted and tested with a release build of `253156e`. Because `snippets/` holds a `kente.toml`, check each sample from a copy in an empty temporary folder.
 
 ## Tutorial
 

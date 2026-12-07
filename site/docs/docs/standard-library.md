@@ -96,7 +96,25 @@ With `let ages = ["Ama": 31, "Kofi": 28]`, `ages.count` is 2 and `ages.keys` hol
 
 ### Range
 
-`1..10` includes 10; `0..<n` stops before `n`. A `Range<T>` has `start` and `end`.
+`1..10` includes 10; `1..<10` stops before 10. A `Range<T>` has `start` and `end`.
+
+A range of whole numbers works as the list of them, so `(1..12).map { "Month {it}" }` gives twelve strings.
+
+| Member | Gives |
+| --- | --- |
+| `start`, `end` | `T` |
+| `contains(item)` | `Bool`, on any range: `(0.0..1.0).contains(x)` |
+| `toList()` | `List<T>`, each whole number in the range |
+| `map { transform }` | A new list |
+| `filter { keep }` | A list of the numbers that pass |
+| `find { test }` | `T?`, the first number that passes |
+| `sum { value }` | The total: `(1..10).sum { it }` is 55 |
+| `count { test }` | `Int`, how many pass |
+| `any { test }`, `all { test }` | `Bool` |
+
+Only `start`, `end` and `contains` work on a range that isn't whole numbers. Asking `0.5..1.5` for its numbers, with `toList()` or `map`, stops the program with a message that it needs whole numbers.
+
+<<< @/snippets/standalone/ranges.kn
 
 ## Other values
 

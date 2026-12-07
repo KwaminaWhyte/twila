@@ -52,6 +52,8 @@ Put any expression inside `{ }` in a string: `"{scores.count} games"`. Three dou
 | `1..10` | A range including 10 |
 | `0..<n` | A range stopping before `n` |
 
+A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`, `(1..100).filter { it % 7 == 0 }`. `contains` works on any range: `(0.0..1.0).contains(x)`. See [Range](/docs/standard-library#range).
+
 An empty collection needs its type written once: `state items: List<String> = []`.
 
 `for x in xs { }` visits each item and `while cond { }` repeats. `break` leaves a loop and `continue` skips to the next turn.

@@ -1,0 +1,30 @@
+// A range of whole numbers works as the list of them.
+
+fn months() -> List<String> {
+  (1..12).map { "Month {it}" }
+}
+
+app Ranges {
+  state level: Float = 0.4
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text("{months().count} months, from {months().first ?? ""}")
+      Text("Multiples of 7 up to 100: {(1..100).filter { it % 7 == 0 }.count}")
+      Text("1 to 10 adds up to {(1..10).sum { it }}")
+      Text("Before 10: {(1..<10).toList().count} numbers")
+      if (0.0..1.0).contains(level) {
+        Text("Level is in range")
+      }
+    }
+  }
+}
+
+test "ranges list their numbers" {
+  let ranges = launch(Ranges())
+  ranges.waitFor(text: "12 months, from Month 1")
+  ranges.waitFor(text: "Multiples of 7 up to 100: 14")
+  ranges.waitFor(text: "1 to 10 adds up to 55")
+  ranges.waitFor(text: "Before 10: 9 numbers")
+  ranges.waitFor(text: "Level is in range")
+}
