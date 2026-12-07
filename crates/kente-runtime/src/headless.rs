@@ -98,6 +98,8 @@ const SHOWN: &[&str] = &[
     "text",
     // What a screen reader says for an `Image`.
     "description",
+    // A field's message under it.
+    "error",
 ];
 
 impl Headless {
@@ -363,6 +365,16 @@ impl Headless {
             }
         }
         self.rt.change(id, value)?;
+        self.sync();
+        Ok(())
+    }
+
+    /// Press return on the field `query`: it runs the field's `submit:`.
+    pub fn submit(&mut self, query: &str) -> Result<(), String> {
+        let id = self
+            .find(query, "event")
+            .map_err(|_| format!("no field \"{query}\" has a `submit:`"))?;
+        self.rt.native_event(id, "submit", "")?;
         self.sync();
         Ok(())
     }

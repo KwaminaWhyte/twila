@@ -217,6 +217,11 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "submit" => {
+                h.submit(&text(1)).map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "refresh" => {
                 h.refresh().map_err(|e| shown(h, e))?;
                 crashed(h)?;
@@ -322,6 +327,10 @@ fn on_device(
         "resize" => Err(Crash::new(format!(
             "{SKIPPED}`resize` needs `kente test` without a phone"
         ))),
+        "submit" => match act(d, &["submit", &text(1)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
         "refresh" => match act(d, &["refresh"]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),

@@ -834,11 +834,28 @@ impl Runtime {
         let b = self
             .handler(node, "change")
             .ok_or_else(|| format!("node {node} can't be changed"))?;
+        // `TextField(mask: "### ### ####")`: the text as the mask shapes it.
+        // The field shows what was typed: when that differs, the next render
+        // sends the shaped text back.
+        let typed = value.clone();
+        let value = match (
+            &value,
+            self.mounted_mut(node)
+                .and_then(|m| m.props.get("mask").cloned()),
+        ) {
+            (Prop::Str(s), Some(Prop::Str(mask))) => Prop::Str(masked(&mask, s)),
+            _ => value,
+        };
+        if typed != value {
+            self.full = true;
+            self.dirty = true;
+        }
+        let value_shown = typed;
         // The control shows the new value already: no need to send it back.
         let names = self.bound_props(node);
         if let Some(m) = self.mounted_mut(node) {
             for n in names {
-                m.props.insert(n, value.clone());
+                m.props.insert(n, value_shown.clone());
             }
         }
         let mut v = match value {
@@ -1910,6 +1927,14 @@ impl Runtime {
                             n.children.push(b);
                         }
                         ("row", f) if is_fn(f) => row = Some(f.clone()),
+                        // A field's return key on the last field runs `submit:`.
+                        ("submit", f) if is_fn(f) && &*node.kind == "TextField" => {
+                            n.handlers.push((
+                                "event",
+                                Value::list(vec![Value::str("submit"), f.clone()]),
+                            ));
+                            n.props.insert("submits".into(), Prop::Bool(true));
+                        }
                         ("sections", f) if is_fn(f) => sections = Some(f.clone()),
                         ("items", v) => items = Some(v.clone()),
                         ("action", f) if is_fn(f) => n.handlers.push(("tap", f.clone())),
@@ -3045,6 +3070,38 @@ fn unescape_url(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+/// `text` shaped by `mask`: `#` takes a digit, `A` a letter, `*` either;
+/// anything else is written as it is, when more of the text follows it.
+/// What fits no slot is dropped, and so is what's past the mask's end.
+pub fn masked(mask: &str, text: &str) -> String {
+    let fits = |slot: char, c: char| match slot {
+        '#' => c.is_ascii_digit(),
+        'A' => c.is_alphabetic(),
+        '*' => c.is_alphanumeric(),
+        _ => false,
+    };
+    let mut out = String::new();
+    let mut pending = String::new();
+    let mut input = text.chars().peekable();
+    for slot in mask.chars() {
+        if !matches!(slot, '#' | 'A' | '*') {
+            pending.push(slot);
+            // Typed literally, it counts as the literal.
+            if input.peek() == Some(&slot) {
+                input.next();
+            }
+            continue;
+        }
+        let Some(c) = input.by_ref().find(|c| fits(slot, *c)) else {
+            break;
+        };
+        out.push_str(&pending);
+        pending.clear();
+        out.push(c);
+    }
+    out
 }
 
 #[cfg(test)]

@@ -9,11 +9,9 @@ pub screen SignIn {
     Screen(title: "Welcome back") {
       Column(gap: 16, padding: .gutter) {
         Text("Sign in with the PIN you chose when you opened your account.", style: .muted)
-        TextField("Phone number", text: $phone, keyboard: .phone)
-        TextField("PIN", text: $pin, keyboard: .number, secure: true)
-        if !error.isEmpty {
-          Banner(error, kind: .error)
-        }
+        TextField("Phone number", text: $phone, keyboard: .phone, autofill: .phone, mask: "### ### ####")
+        // Return on the PIN signs in.
+        TextField("PIN", text: $pin, keyboard: .number, secure: true, error: if error.isEmpty { none } else { error }, mask: "####", submit: { signIn() })
         Button("Sign in", style: .primary, enabled: pin.count == 4) { signIn() }
         Text("Forgot your PIN? Visit any branch with your Ghana card, or call 0302 000 000.", style: .caption)
       }
@@ -21,6 +19,10 @@ pub screen SignIn {
   }
 
   fn signIn() {
+    if pin.count < 4 {
+      error = "Your PIN has 4 digits."
+      return
+    }
     if pin != "1234" {
       error = "That PIN isn't right. You have 2 tries left before we lock the app for 30 minutes."
       pin = ""
@@ -41,6 +43,19 @@ test "the right PIN opens Home" {
   bank.enter("1234", into: "PIN")
   bank.tap("Sign in")
   bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "return on the PIN signs in" {
+  let bank = launch(SignIn())
+  bank.enter("1234", into: "PIN")
+  bank.submit("PIN")
+  bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "a phone number is spaced as it's typed" {
+  let bank = launch(SignIn())
+  bank.enter("0244801122", into: "Phone number")
+  bank.waitFor(text: "024 480 1122")
 }
 
 test "a wrong PIN says what happens next" {

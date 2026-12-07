@@ -386,7 +386,7 @@ open class KenteViewController: UIViewController {
         let rest = reply.dropFirst(5)
         let id = Int(rest.prefix { $0 != "\n" }) ?? -1
         let text = String(rest.drop { $0 != "\n" }.dropFirst())
-        if let f = renderer.view(of: id) as? UITextField {
+        if let f = (renderer.view(of: id) as? KenteField)?.field {
             f.text = text
             f.sendActions(for: .editingChanged)
         } else if let t = renderer.view(of: id) as? KenteTextArea {

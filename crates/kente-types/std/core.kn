@@ -453,6 +453,20 @@ enum Keyboard {
   email
 }
 
+// What a `TextField` holds, so the phone can fill it in: saved
+// passwords, the code from a text message, the person's own details.
+enum AutoFill {
+  name
+  email
+  phone
+  username
+  password
+  newPassword
+  oneTimeCode
+  address
+  postalCode
+}
+
 enum BannerKind {
   info
   success
@@ -542,7 +556,11 @@ extern module views {
   fn Progress(value: Float) -> View
   fn Banner(message: String, kind: BannerKind = .info, actions: (fn() -> View)? = none) -> View
   fn Button(label: String, style: ButtonStyle = .standard, enabled: Bool = true, action: fn() async) -> View
-  fn TextField(placeholder: String, text: Binding<String>, keyboard: Keyboard = .text, secure: Bool = false) -> View
+  // `error:` shows under the field in red (none: it's fine). `autofill:`
+  // lets the phone fill it in. `mask: "### ### ####"` shapes what's typed:
+  // `#` a digit, `A` a letter, `*` either, anything else as written.
+  // The return key moves to the next field; on the last, it runs `submit:`.
+  fn TextField(placeholder: String, text: Binding<String>, keyboard: Keyboard = .text, secure: Bool = false, error: String? = none, autofill: AutoFill? = none, mask: String? = none, submit: (fn() async)? = none) -> View
   fn TextArea(placeholder: String, text: Binding<String>) -> View
   fn Toggle(label: String, on_: Binding<Bool>) -> View
   fn Checkbox(checked: Binding<Bool>) -> View
@@ -714,6 +732,8 @@ interface Input {
 interface TestApp {
   fn tap(label: String)
   fn enter(text: String, into: String)
+  // Press return on the field `field` (its `submit:`).
+  fn submit(field: String)
   // Pull the list showing down (its `refresh`).
   fn refresh()
   // Swipe the list row showing `row` and tap its button `action`; with no

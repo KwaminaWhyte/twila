@@ -29,7 +29,7 @@ pub screen Airtime {
   view {
     Screen(title: "Airtime", presentation: .modal) {
       Column(gap: 14, padding: .gutter) {
-        TextField("Mobile number", text: $phone, keyboard: .phone)
+        TextField("Mobile number", text: $phone, keyboard: .phone, mask: "### ### ####")
         Button("Choose a saved number") { await choose() }
         Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)
         Picker("Amount", selection: $amount, options: ["5", "10", "20", "50"], style: .segmented)

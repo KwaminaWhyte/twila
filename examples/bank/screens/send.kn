@@ -18,7 +18,7 @@ pub screen Recipients {
     Screen(title: "Send to", search: $query) {
       Column(gap: 10, padding: 16) {
         Text("New number", style: .headline)
-        TextField("Mobile number", text: $phone, keyboard: .phone)
+        TextField("Mobile number", text: $phone, keyboard: .phone, mask: "### ### ####")
         Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)
         if !error.isEmpty {
           Banner(error, kind: .warning)
@@ -84,7 +84,7 @@ pub screen Amount(payee: Payee) {
     // Typed an amount? Leaving asks first.
     Screen(title: "Send to {payee.name}", subtitle: "{networkName(payee.network)} · {payee.phone}", confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }) {
       Column(gap: 14, padding: .gutter) {
-        TextField("Amount in GHS", text: $amount, keyboard: .decimal)
+        TextField("Amount in GHS", text: $amount, keyboard: .decimal, error: if value + fee > available { "That's more than {from} has. Lower the amount or send from another account." } else { none })
         Picker("From", selection: $from, options: app.accounts.map(.name))
         Text("Available: {cedis(available)}", style: .caption)
         TextField("Note (optional)", text: $note)
@@ -94,9 +94,7 @@ pub screen Amount(payee: Payee) {
             Line(label: "Total from {from}", value: cedis(value + fee))
           }
         }
-        if value + fee > available {
-          Banner("That's more than {from} has. Lower the amount or send from another account.", kind: .error)
-        } else if value >= 5000.0 {
+        if value + fee <= available && value >= 5000.0 {
           Banner("This is a large amount. Check that {payee.name} is who you mean to pay.", kind: .warning)
         }
         Button("Review", style: .primary, enabled: value > 0.0 && value + fee <= available) {

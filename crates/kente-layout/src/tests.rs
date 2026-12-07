@@ -739,3 +739,26 @@ fn a_gridded_list_is_columns_gap_apart() {
     assert_eq!((a.y, a.width), (b.y, 195.0));
     assert!(b.x > a.x && c.y > a.y, "{a:?} {b:?} {c:?}");
 }
+
+#[test]
+fn a_field_makes_room_for_its_error() {
+    let height = |error: &str| {
+        let mut l = Layout::default();
+        l.apply(&[
+            create(1, "Column"),
+            set(1, "width", Prop::Num(300.0)),
+            create(2, "TextField"),
+            set(2, "placeholder", Prop::Str("PIN".into())),
+            set(2, "error", Prop::Str(error.into())),
+            insert(1, 0, 2),
+            Op::Root { id: 1 },
+        ]);
+        l.compute(&mut Approx);
+        let f = l.frame(2).unwrap();
+        assert_eq!(f.width, 300.0, "a field fills its column");
+        f.height
+    };
+    let (plain, wrong) = (height(""), height("That PIN isn't right."));
+    assert!(plain >= 40.0, "{plain}");
+    assert!(wrong > plain + crate::FIELD_ERROR_GAP, "{plain} {wrong}");
+}

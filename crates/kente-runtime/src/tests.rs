@@ -1706,3 +1706,20 @@ app Photos {
     let d = h.dump();
     assert!(d.contains("fit=.contain"), "{d}");
 }
+
+#[test]
+fn a_mask_shapes_what_is_typed() {
+    use crate::masked;
+    assert_eq!(masked("### ### ####", "0245550134"), "024 555 0134");
+    assert_eq!(masked("### ### ####", "024 555 0134"), "024 555 0134");
+    assert_eq!(masked("### ### ####", "0245"), "024 5");
+    // Nothing waits after the last character typed.
+    assert_eq!(masked("### ### ####", "024"), "024");
+    assert_eq!(masked("### ### ####", "02a4-5"), "024 5");
+    assert_eq!(
+        masked("#### #### #### ####", "4111111111111111999"),
+        "4111 1111 1111 1111"
+    );
+    assert_eq!(masked("AA-####", "gh1234"), "gh-1234");
+    assert_eq!(masked("##/##", "1225"), "12/25");
+}

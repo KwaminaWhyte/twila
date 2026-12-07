@@ -277,7 +277,7 @@ impl Session {
                     self.clients.push(stream);
                 }
             }
-            ("POST", "/tap" | "/change") => {
+            ("POST", "/tap" | "/change" | "/submit") => {
                 let v = kente_vm::json::parse(&body);
                 let get = |k: &str| match &v {
                     Some(Value::Map(kv)) => kv
@@ -289,6 +289,9 @@ impl Session {
                 let id = get("id").and_then(|v| v.as_int()).unwrap_or(-1) as u32;
                 let r = if path == "/tap" {
                     self.h.rt.tap(id)
+                } else if path == "/submit" {
+                    // Return on a field's last field: its `submit:`.
+                    self.h.rt.native_event(id, "submit", "")
                 } else {
                     let value = match get("value") {
                         Some(Value::Str(s)) => Prop::Str(s.to_string()),

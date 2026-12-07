@@ -731,7 +731,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 setOnClickListener { send { KenteNative.tap(id) } }
             }, null)
             "TextField", "TextArea" -> {
-                val e = EditText(c).apply {
+                val box = if (kind == "TextField") KenteField(c) else null
+                val e = (box?.edit ?: EditText(c)).apply {
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                     background = rounded(FIELD, LINE)
                     setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
@@ -741,7 +742,42 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     setTextColor(INK)
                     setHintTextColor(MUTED)
                 }
-                val n = Node(id, kind, e, null)
+                val n = Node(id, kind, box ?: e, null)
+                box?.message?.apply {
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, FIELD_ERROR_FONT)
+                    setTextColor(DANGER)
+                }
+                // Return: on to the next field, or done (its `submit:`).
+                if (box != null) {
+                    e.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                    e.setOnFocusChangeListener { _, has ->
+                        if (has) {
+                            val more = box.next() != null
+                            val want = if (more) android.view.inputmethod.EditorInfo.IME_ACTION_NEXT
+                                else android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                            if (e.imeOptions != want) {
+                                e.imeOptions = want
+                                val imm = c.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                                imm?.restartInput(e)
+                            }
+                        }
+                    }
+                    e.setOnEditorActionListener { _, _, ev ->
+                        // A key's down moves on; its up would reach the next
+                        // field and run that one's return too.
+                        if (ev != null && ev.action != android.view.KeyEvent.ACTION_DOWN) return@setOnEditorActionListener true
+                        val next = box.next()
+                        if (next != null) {
+                            next.edit.requestFocus()
+                        } else {
+                            e.clearFocus()
+                            c.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                                ?.hideSoftInputFromWindow(e.windowToken, 0)
+                            if (n.props["submits"] == true) send { KenteNative.nativeEvent(id, "submit", "") }
+                        }
+                        true
+                    }
+                }
                 e.addTextChangedListener(object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                     override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -917,7 +953,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Canvas" -> Node(id, kind, FrameLayout(c).apply { setBackgroundColor(Color.BLACK) }, null)
             "Spacer" -> Node(id, kind, View(c), null)
             "Screen" -> {
-                val frame = FrameLayout(c).apply { setBackgroundColor(BG) }
+                val frame = FrameLayout(c).apply { setBackgroundColor(BG); tag = SCREEN_TAG }
                 val scroll = ScrollView(c).apply { isFillViewport = true }
                 val content = KenteBox(c)
                 scroll.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -1009,6 +1045,19 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** A view's own background: its color, rounded by `radius`, with a
      *  `border` line. */
     private fun box(n: Node) {
+        // A field's look is its box's, not the error under it.
+        (n.view as? KenteField)?.let { f ->
+            val r = (n.props["radius"] as? Double)?.toFloat()
+            val fill = color(n.props["background"])
+            val line = color(n.props["border"])
+            if (r == null && fill == null && line == null) return
+            f.edit.background = GradientDrawable().apply {
+                cornerRadius = (r ?: 10f) * density
+                setColor(fill ?: FIELD)
+                setStroke(dp(1f), line ?: LINE)
+            }
+            return
+        }
         // An image keeps its surface behind a picture that hasn't come.
         val fill = color(n.props["background"]) ?: if (n.kind == "Image") SURFACE else null
         val r = (n.props["radius"] as? Double)?.toFloat()
@@ -1121,8 +1170,30 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
             }
             "TextField", "TextArea" -> {
-                val e = v as EditText
+                val e = (v as? KenteField)?.edit ?: v as EditText
                 when (name) {
+                    "error" -> (v as? KenteField)?.let { box ->
+                        val msg = value as? String ?: ""
+                        val was = box.message.text.toString()
+                        box.message.text = msg
+                        box.message.visibility = if (msg.isEmpty()) View.GONE else View.VISIBLE
+                        e.background = rounded(FIELD, if (msg.isEmpty()) LINE else DANGER)
+                        // Read with the field; said once when it appears.
+                        e.error = null
+                        androidx.core.view.ViewCompat.setStateDescription(e, msg.ifEmpty { null })
+                        if (msg.isNotEmpty() && msg != was && e.hasFocus()) e.announceForAccessibility(msg)
+                        box.requestLayout()
+                    }
+                    "autofill" -> if (android.os.Build.VERSION.SDK_INT >= 26) {
+                        val hint = autofillHint((value as? Tok)?.name)
+                        if (hint == null) {
+                            e.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_AUTO
+                            e.setAutofillHints(*arrayOf<String>())
+                        } else {
+                            e.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
+                            e.setAutofillHints(hint)
+                        }
+                    }
                     "placeholder" -> e.hint = value as? String ?: ""
                     "text" -> {
                         val s = value as? String ?: ""
@@ -1432,6 +1503,20 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val v = n.view as KenteImage
         if (source.isEmpty() || v.tag == source) return
         ImageLoader.load(context, source, v, dp(widthDp))
+    }
+
+    /** `autofill:` as the platform's autofill hint. */
+    private fun autofillHint(name: String?): String? = when (name) {
+        "name" -> View.AUTOFILL_HINT_NAME
+        "email" -> View.AUTOFILL_HINT_EMAIL_ADDRESS
+        "phone" -> View.AUTOFILL_HINT_PHONE
+        "username" -> View.AUTOFILL_HINT_USERNAME
+        "password" -> View.AUTOFILL_HINT_PASSWORD
+        "newPassword" -> "newPassword"
+        "oneTimeCode" -> "smsOTPCode"
+        "address" -> View.AUTOFILL_HINT_POSTAL_ADDRESS
+        "postalCode" -> View.AUTOFILL_HINT_POSTAL_CODE
+        else -> null
     }
 
     /** `TextField(keyboard:, secure:)`: the keyboard it brings up. */
@@ -2026,6 +2111,67 @@ internal class PagingScroll(context: Context) : android.widget.HorizontalScrollV
 
 /** `Skeleton(lines:)`: grey bars where text will be, the last one shorter,
  *  pulsing (still when animations are off). TalkBack says "Loading". */
+/** Marks a `Screen`'s own view: a field looks for the next one inside it. */
+internal const val SCREEN_TAG = "kente.screen"
+
+/** A field's `error:`: this size, this far under the box (kente-layout's
+ * `FIELD_ERROR_FONT` and `FIELD_ERROR_GAP`). */
+internal const val FIELD_ERROR_FONT = 13f
+internal const val FIELD_ERROR_GAP = 4f
+
+/** `TextField`: its box, and its `error:` under it. */
+internal class KenteField(context: android.content.Context) : ViewGroup(context) {
+    val edit = EditText(context)
+    val message = TextView(context).apply {
+        visibility = View.GONE
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    init {
+        addView(edit)
+        addView(message)
+    }
+
+    override fun onMeasure(w: Int, h: Int) {
+        setMeasuredDimension(MeasureSpec.getSize(w), MeasureSpec.getSize(h))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val width = r - l
+        val gap = (FIELD_ERROR_GAP * resources.displayMetrics.density).toInt()
+        var room = 0
+        if (message.visibility == View.VISIBLE) {
+            message.measure(
+                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+            )
+            room = message.measuredHeight + gap
+        }
+        val box = (b - t - room).coerceAtLeast(0)
+        edit.measure(
+            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(box, MeasureSpec.EXACTLY),
+        )
+        edit.layout(0, 0, width, box)
+        if (room > 0) message.layout(0, box + gap, width, box + gap + message.measuredHeight)
+    }
+
+    /** The next field on this screen, in the order they're written. */
+    fun next(): KenteField? {
+        var root: View = this
+        while (root.tag != SCREEN_TAG) root = (root.parent as? View) ?: break
+        val all = ArrayList<KenteField>()
+        fun walk(v: View) {
+            if (v.visibility != View.VISIBLE) return
+            if (v is KenteField) { all.add(v); return }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(root)
+        val i = all.indexOf(this)
+        return if (i >= 0 && i + 1 < all.size) all[i + 1] else null
+    }
+}
+
 internal class SkeletonView(context: android.content.Context, color: Int) : View(context) {
     var lines = 1
         set(v) { field = v; invalidate() }

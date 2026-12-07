@@ -153,6 +153,9 @@
   button.k-Button:disabled { opacity: .45; cursor: default; }
   input.k-TextField, textarea.k-TextArea { font: inherit; font-size: 16px; padding: 10px 12px;
                     border-radius: var(--radius); border: 1px solid var(--line); min-width: 0; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  input.k-TextField.invalid { border-color: var(--danger); }
+  .field-error { color: var(--danger); font-size: 13px; }
   input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--primary); }
   .k-List { display: flex; flex-direction: column; }
   .k-Cell { border-bottom: 1px solid var(--line); }
@@ -314,10 +317,27 @@ function make(id, kind) {
       el = document.createElement("button");
       el.onclick = () => send("/tap", { id });
       break;
-    case "TextField":
-      el = document.createElement("input");
-      el.oninput = () => send("/change", { id, value: el.value });
+    case "TextField": {
+      // Its box, and its `error:` under it.
+      el = document.createElement("div"); el.className = "field";
+      const input = n.input = document.createElement("input");
+      input.className = "k-TextField";
+      input.oninput = () => send("/change", { id, value: input.value });
+      // Return: on to the next field on this screen, or its `submit:`.
+      input.onkeydown = e => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        const screen = input.closest(".k-Screen") || document;
+        const all = [...screen.querySelectorAll("input.k-TextField")].filter(f => f.offsetParent);
+        const next = all[all.indexOf(input) + 1];
+        if (next) next.focus();
+        else { input.blur(); if (n.props.submits) send("/submit", { id }); }
+      };
+      n.error = document.createElement("div"); n.error.className = "field-error";
+      n.error.id = "err" + id; n.error.hidden = true;
+      el.append(input, n.error);
       break;
+    }
     case "Picker":
       // A menu, or segments for `style: .segmented`; drawn by `picker`.
       el = document.createElement("div");
@@ -659,7 +679,9 @@ function listen(n, names) {
 
 function set(n, name, v) {
   n.props[name] = v;
-  const el = n.el, s = el.style;
+  // A field's look is its box's, not the error under it.
+  const el = n.input && ["radius", "background", "border", "color", "fontSize", "padding"].includes(name) ? n.input : n.el;
+  const s = el.style;
   switch (name) {
     case "gap": if (n.kind === "List") break; s.gap = px(v); return;
     case "padding": s.padding = px(v); return;
@@ -737,10 +759,24 @@ function set(n, name, v) {
       if (name === "enabled") el.disabled = v === false;
       if (name === "style") el.dataset.style = tok(v) || "";
       return;
-    case "TextField": case "TextArea":
+    case "TextField": {
+      const f = n.input;
+      if (name === "placeholder") { f.placeholder = v; f.setAttribute("aria-label", v); }
+      if (name === "text" && f.value !== v) f.value = v;
+      if (name === "keyboard" || name === "secure") keyboard(n);
+      if (name === "autofill") f.autocomplete = AUTOFILL[tok(v)] || "off";
+      if (name === "error") {
+        n.error.textContent = v || "";
+        n.error.hidden = !v;
+        f.classList.toggle("invalid", !!v);
+        f.setAttribute("aria-invalid", v ? "true" : "false");
+        if (v) f.setAttribute("aria-describedby", n.error.id); else f.removeAttribute("aria-describedby");
+      }
+      return;
+    }
+    case "TextArea":
       if (name === "placeholder") el.placeholder = v;
       if (name === "text" && el.value !== v) el.value = v;
-      if (name === "keyboard" || name === "secure") keyboard(n);
       return;
     case "Picker":
       if (["options", "selected", "label", "style"].includes(name)) picker(n);
@@ -908,9 +944,14 @@ const KEYBOARDS = { number: ["text", "numeric"], decimal: ["text", "decimal"], p
 function keyboard(n) {
   if (n.kind !== "TextField") return;
   const [type, mode] = KEYBOARDS[tok(n.props.keyboard)] || ["text", "text"];
-  n.el.type = n.props.secure ? "password" : type;
-  n.el.inputMode = mode;
+  n.input.type = n.props.secure ? "password" : type;
+  n.input.inputMode = mode;
 }
+
+// `autofill:` as the browser's autocomplete.
+const AUTOFILL = { name: "name", email: "email", phone: "tel", username: "username",
+  password: "current-password", newPassword: "new-password", oneTimeCode: "one-time-code",
+  address: "street-address", postalCode: "postal-code" };
 
 // A date (seconds) as a date or time field's value, in local time; and back.
 const pad2 = x => String(x).padStart(2, "0");

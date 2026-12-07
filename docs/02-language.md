@@ -294,6 +294,10 @@ Screen(title: "Payees", search: $query) {            // the native search field
 - `Screen(search:)` binds the screen's search field. Tests name it `"Search"`: `app.enter(text: "es", into: "Search")`.
 - `Picker(style:)` is `.menu` (default) or `.segmented`. `Scroll(axis:)` is `.vertical` (default) or `.horizontal`; `paging: true` settles on whole pages.
 - `TextField(keyboard:)` is `.text`, `.number`, `.decimal`, `.phone` or `.email`; `secure: true` hides what's typed.
+- Forms: `error:` shows a message under the field in red, and a screen reader reads it with the field (`none`: it's fine). `mask: "### ### ####"` shapes what's typed (`#` a digit, `A` a letter, `*` either; anything else is written as it is). `autofill:` lets the phone fill it in: `.name`, `.email`, `.phone`, `.username`, `.password`, `.newPassword`, `.oneTimeCode` (the code from a text message), `.address`, `.postalCode`. The return key moves to the next field on the screen, in the order they're written; on the last it says Done and runs `submit:`. Number pads get a Next or Done bar above them. A test presses return with `submit("PIN")`.
+  ```kente
+  TextField("PIN", text: $pin, keyboard: .number, secure: true, error: if wrong { "That PIN isn't right." } else { none }, submit: { signIn() })
+  ```
 - Tests: `bank.refresh()` pulls the list down; `bank.swipe("Kofi", action: "Star")` taps a row's swipe action.
 
 Controls are **platform-adaptive**: `Button` is a `UIButton` on iOS and a Material button on Android, `Tabs` is the native tab bar, `Screen(title:)` is the native navigation bar.

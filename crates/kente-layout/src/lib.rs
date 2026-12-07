@@ -131,6 +131,9 @@ struct Node {
     /// Text the host draws inside the node itself (a Banner's message):
     /// a leaf before the node's children, so they go below it.
     label: Option<taffy::NodeId>,
+    /// A `TextField`'s box, measured by its text, above its `error:` (the
+    /// node's `label`).
+    field: Option<taffy::NodeId>,
     /// The frame last given to the host.
     sent: Option<[f32; 4]>,
 }
@@ -220,7 +223,7 @@ impl Layout {
         let leaves: Vec<taffy::NodeId> = self
             .nodes
             .values()
-            .flat_map(|n| std::iter::once(n.t).chain(n.label))
+            .flat_map(|n| std::iter::once(n.t).chain(n.label).chain(n.field))
             .collect();
         for t in leaves {
             let _ = self.taffy.mark_dirty(t);
@@ -283,7 +286,15 @@ impl Layout {
                 if let Some(c) = content(kind, &props) {
                     let _ = self.taffy.set_node_context(t, Some(c));
                 }
-                let label = (kind == "Banner")
+                // A field's box, then room for its error under it.
+                let field = (kind == "TextField")
+                    .then(|| self.taffy.new_leaf(field_style()).ok())
+                    .flatten();
+                if let Some(f) = field {
+                    let _ = self.taffy.set_node_context(t, None);
+                    let _ = self.taffy.add_child(t, f);
+                }
+                let label = (kind == "Banner" || kind == "TextField")
                     .then(|| self.taffy.new_leaf(Style::default()).ok())
                     .flatten();
                 if let Some(l) = label {
@@ -301,6 +312,7 @@ impl Layout {
                         sideways: false,
                         parent: Parent::Column,
                         label,
+                        field,
                         sent: None,
                     },
                 );
@@ -431,9 +443,9 @@ impl Layout {
 
     /// Taffy children before the node's real ones.
     fn skip(&self, id: NodeId) -> usize {
-        self.nodes
-            .get(&id)
-            .map_or(0, |n| n.label.is_some() as usize)
+        self.nodes.get(&id).map_or(0, |n| {
+            n.label.is_some() as usize + n.field.is_some() as usize
+        })
     }
 
     fn restyle(&mut self, id: NodeId) {
@@ -537,19 +549,32 @@ impl Layout {
         }
         let _ = self.taffy.set_style(n.t, st);
         let c = content(&n.kind, &n.props);
-        if self.taffy.get_node_context(n.t) != c.as_ref() {
-            let _ = self.taffy.set_node_context(n.t, c);
+        // A field's text sizes its box, not the whole node.
+        let at = n.field.unwrap_or(n.t);
+        if self.taffy.get_node_context(at) != c.as_ref() {
+            let _ = self.taffy.set_node_context(at, c);
         }
         if let Some(l) = n.label {
-            let text = text(&n.props, "message");
+            // A Banner's message; a field's error, smaller, under the box.
+            let (key, font) = if n.field.is_some() {
+                ("error", FIELD_ERROR_FONT)
+            } else {
+                ("message", 16.0)
+            };
+            let text = text(&n.props, key);
             let c = (!text.is_empty()).then(|| Content {
                 text: text.to_string(),
-                font: 16.0,
+                font,
                 bold: false,
                 extra: (0.0, 0.0),
                 lines: None,
                 family: String::new(),
             });
+            if n.field.is_some() {
+                let mut ls = Style::default();
+                ls.margin.top = length(if c.is_some() { FIELD_ERROR_GAP } else { 0.0 });
+                let _ = self.taffy.set_style(l, ls);
+            }
             if self.taffy.get_node_context(l) != c.as_ref() {
                 let _ = self.taffy.set_node_context(l, c);
             }
@@ -867,6 +892,19 @@ fn font(props: &BTreeMap<String, Prop>) -> f32 {
 }
 
 /// What a kind of view measures, if it's a leaf.
+/// A field's `error:`: this size, this far under the box. Hosts draw it the
+/// same.
+pub const FIELD_ERROR_FONT: f32 = 13.0;
+pub const FIELD_ERROR_GAP: f32 = 4.0;
+
+/// A `TextField`'s box: padded round its text.
+fn field_style() -> Style {
+    Style {
+        padding: pad(12.0, 10.0),
+        ..Style::default()
+    }
+}
+
 /// A `Skeleton`'s lines: as tall as body text, this far apart. Hosts draw
 /// them the same.
 pub const SKELETON_LINE: f32 = 16.0;
@@ -1095,7 +1133,13 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         }
         "Divider" => s.align_self = Some(AlignSelf::STRETCH),
         "Button" => s.padding = pad(16.0, 10.0),
-        "TextField" | "TextArea" | "Picker" | "DatePicker" => {
+        // Its box (padded) and its error are children: see `field_style`.
+        "TextField" => {
+            s.display = Display::Flex;
+            s.flex_direction = FlexDirection::Column;
+            s.min_size.width = length(80.0);
+        }
+        "TextArea" | "Picker" | "DatePicker" => {
             s.padding = pad(12.0, 10.0);
             s.min_size.width = length(80.0);
         }

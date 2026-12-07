@@ -379,7 +379,7 @@ abstract class KenteActivity : Activity() {
         val rest = reply.removePrefix("type\n")
         val id = rest.substringBefore('\n').toInt()
         val text = rest.substringAfter('\n')
-        val v = renderer.viewOf(id)
+        val v = (renderer.viewOf(id) as? KenteField)?.edit ?: renderer.viewOf(id)
         if (v is android.widget.EditText) {
             v.setText(text)
             v.setSelection(text.length)

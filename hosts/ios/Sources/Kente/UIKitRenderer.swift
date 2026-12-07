@@ -104,6 +104,36 @@ final class UIKitRenderer {
 
     func view(of id: Int) -> UIView? { nodes[id]?.view }
 
+    /// Return on a field: on to the next one, or done (its `submit:`).
+    private func returned(from n: Node) {
+        guard let box = n.view as? KenteField else { return }
+        if let next = box.next() {
+            next.field.becomeFirstResponder()
+            return
+        }
+        box.field.resignFirstResponder()
+        if n.props["submits"] as? Bool == true {
+            let id = n.id
+            send { KenteNative.nativeEvent(id, "submit", "") }
+        }
+    }
+
+    /// `autofill:` as the phone's content type.
+    private func contentType(_ name: String?) -> UITextContentType? {
+        switch name {
+        case "name": .name
+        case "email": .emailAddress
+        case "phone": .telephoneNumber
+        case "username": .username
+        case "password": .password
+        case "newPassword": .newPassword
+        case "oneTimeCode": .oneTimeCode
+        case "address": .fullStreetAddress
+        case "postalCode": .postalCode
+        default: nil
+        }
+    }
+
     // ---------------------------------------------------------------- decode
 
     private struct Reader {
@@ -353,15 +383,22 @@ final class UIKitRenderer {
             b.addAction(UIAction { [weak self] _ in self?.send { KenteNative.tap(id) } }, for: .touchUpInside)
             node = Node(id, kind, b, nil)
         case "TextField":
-            let f = PaddedField()
+            let box = KenteField()
+            let f = box.field
             f.font = kfont(16)
             f.textColor = Palette.ink
             rounded(f, fill: Palette.field, line: Palette.line)
-            let n = Node(id, kind, f, nil)
+            box.message.font = kfont(FieldError.font)
+            box.message.textColor = Palette.danger
+            let n = Node(id, kind, box, nil)
             f.addAction(UIAction { [weak self, weak n] _ in
                 guard let n, !n.updating else { return }
                 self?.send { KenteNative.changeText(id, f.text ?? "") }
             }, for: .editingChanged)
+            box.returned = { [weak self, weak n] in
+                guard let self, let n else { return }
+                self.returned(from: n)
+            }
             node = n
         case "TextArea":
             let t = KenteTextArea()
@@ -583,42 +620,44 @@ final class UIKitRenderer {
     /// A view's own background: its color, rounded by `radius`, with a
     /// `border` line.
     private func box(_ n: Node) {
+        // A field's look is its box's, not the error under it.
+        let view: UIView = (n.view as? KenteField)?.field ?? n.view
         let r = n.props["radius"] as? Double
         // An image keeps its surface behind a picture that hasn't come.
-        n.view.backgroundColor = color(n.props["background"]) ?? (n.kind == "Image" ? Palette.surface : nil)
+        view.backgroundColor = color(n.props["background"]) ?? (n.kind == "Image" ? Palette.surface : nil)
         // `gradient(...)`: a view under the children, as big as the view.
-        let old = n.view.subviews.first { $0.accessibilityIdentifier == "kente.gradient" } as? GradientView
+        let old = view.subviews.first { $0.accessibilityIdentifier == "kente.gradient" } as? GradientView
         if let (toward, cols) = gradient(n.props["background"]) {
-            let g = old ?? GradientView(frame: n.view.bounds)
+            let g = old ?? GradientView(frame: view.bounds)
             let layer = g.layer as! CAGradientLayer
             layer.colors = cols.map(\.cgColor)
             let x: CGFloat = toward.hasSuffix("eading") ? 0 : toward.hasSuffix("railing") ? 1 : 0.5
             let y: CGFloat = toward.hasPrefix("top") ? 0 : toward.hasPrefix("bottom") ? 1 : 0.5
             layer.startPoint = CGPoint(x: 1 - x, y: 1 - y)
             layer.endPoint = CGPoint(x: x, y: y)
-            if old == nil { n.view.insertSubview(g, at: 0) }
+            if old == nil { view.insertSubview(g, at: 0) }
         } else {
             old?.removeFromSuperview()
         }
         // `.material`: what's behind shows through, blurred.
-        let frost = n.view.subviews.first { $0.accessibilityIdentifier == "kente.material" }
+        let frost = view.subviews.first { $0.accessibilityIdentifier == "kente.material" }
         if (n.props["background"] as? Tok)?.name == "material" {
             if frost == nil {
                 let fx = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
                 fx.accessibilityIdentifier = "kente.material"
                 fx.isUserInteractionEnabled = false
-                fx.frame = n.view.bounds
+                fx.frame = view.bounds
                 fx.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                n.view.insertSubview(fx, at: 0)
+                view.insertSubview(fx, at: 0)
             }
         } else {
             frost?.removeFromSuperview()
         }
-        n.view.layer.cornerRadius = CGFloat(r ?? 0)
-        n.view.clipsToBounds = r != nil
+        view.layer.cornerRadius = CGFloat(r ?? 0)
+        view.clipsToBounds = r != nil
         let line = color(n.props["border"])
-        n.view.layer.borderWidth = line == nil ? 0 : 1
-        n.view.layer.borderColor = line?.cgColor
+        view.layer.borderWidth = line == nil ? 0 : 1
+        view.layer.borderColor = line?.cgColor
     }
 
     private func set(_ n: Node, _ name: String, _ value: Any?) {
@@ -721,8 +760,24 @@ final class UIKitRenderer {
             default: break
             }
         case "TextField":
-            let f = v as! UITextField
+            let box = v as! KenteField
+            let f = box.field
             switch name {
+            case "error":
+                let e = value as? String ?? ""
+                let was = box.message.text ?? ""
+                box.message.text = e
+                box.message.isHidden = e.isEmpty
+                f.layer.borderColor = (e.isEmpty ? Palette.line : Palette.danger).cgColor
+                f.accessibilityHint = e.isEmpty ? nil : e
+                box.setNeedsLayout()
+                // Said once when it appears, while the person is in the field.
+                if !e.isEmpty, e != was, f.isFirstResponder {
+                    UIAccessibility.post(notification: .announcement, argument: e)
+                }
+            case "autofill":
+                f.textContentType = contentType((value as? Tok)?.name)
+            case "submits": break
             case "placeholder":
                 f.attributedPlaceholder = NSAttributedString(
                     string: value as? String ?? "", attributes: [.foregroundColor: Palette.muted])
@@ -2079,6 +2134,90 @@ final class LabelButton: UIControl {
 }
 
 /// A text field with the inner padding the layout measured (12 by 10).
+/// A field's error under it: this size and gap (kente-layout's
+/// `FIELD_ERROR_FONT` and `FIELD_ERROR_GAP`).
+enum FieldError {
+    static let font: CGFloat = 13
+    static let gap: CGFloat = 4
+}
+
+/// `TextField`: its box, and its `error:` under it.
+final class KenteField: UIView, UITextFieldDelegate {
+    let field = PaddedField()
+    let message = UILabel()
+    /// The return key was pressed.
+    var returned: (() -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        message.numberOfLines = 0
+        message.isHidden = true
+        message.isAccessibilityElement = false
+        field.delegate = self
+        addSubview(field)
+        addSubview(message)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    convenience init() { self.init(frame: .zero) }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        var h: CGFloat = 0
+        if !message.isHidden {
+            h = ceil(message.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height)
+        }
+        let box = bounds.height - (h > 0 ? h + FieldError.gap : 0)
+        field.frame = CGRect(x: 0, y: 0, width: bounds.width, height: max(0, box))
+        message.frame = CGRect(x: 0, y: box + FieldError.gap, width: bounds.width, height: h)
+    }
+
+    func textFieldShouldReturn(_: UITextField) -> Bool {
+        returned?()
+        return false
+    }
+
+    /// Whether another field follows: the return key says Next, else Done.
+    /// Number pads have no return key: a bar above them does its job.
+    func textFieldDidBeginEditing(_ f: UITextField) {
+        let more = next() != nil
+        f.returnKeyType = more ? .next : .done
+        if [.numberPad, .decimalPad, .phonePad].contains(f.keyboardType) {
+            let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
+            let go = UIBarButtonItem(
+                title: more ? "Next" : "Done", style: more ? .plain : .done, target: self,
+                action: #selector(pressedReturn))
+            bar.items = [UIBarButtonItem(systemItem: .flexibleSpace), go]
+            bar.sizeToFit()
+            f.inputAccessoryView = bar
+        } else {
+            f.inputAccessoryView = nil
+        }
+        f.reloadInputViews()
+    }
+
+    @objc private func pressedReturn() { returned?() }
+
+    /// The next field on this screen, in the order they're written.
+    func next() -> KenteField? {
+        var screen: UIView? = superview
+        while let s = screen, !(s is ScreenView), s.superview != nil { screen = s.superview }
+        guard let root = screen else { return nil }
+        var all: [KenteField] = []
+        func walk(_ v: UIView) {
+            if let f = v as? KenteField {
+                if !f.isHidden { all.append(f) }
+                return
+            }
+            for c in v.subviews where !c.isHidden { walk(c) }
+        }
+        walk(root)
+        guard let i = all.firstIndex(where: { $0 === self }), i + 1 < all.count else { return nil }
+        return all[i + 1]
+    }
+}
+
 final class PaddedField: UITextField {
     override func textRect(forBounds b: CGRect) -> CGRect { b.insetBy(dx: 12, dy: 0) }
     override func editingRect(forBounds b: CGRect) -> CGRect { b.insetBy(dx: 12, dy: 0) }

@@ -244,6 +244,7 @@ impl App {
                         | "sees"
                         | "swipe"
                         | "refresh"
+                        | "submit"
                         | "back"
                         | "dismiss"
                         | "open"
@@ -310,6 +311,14 @@ impl App {
                     self.rt.back();
                     Ok("dismissed\n".to_string())
                 }
+                Err(e) => Err(e),
+            },
+            // Return pressed on a field: its `submit:`.
+            ["submit", q] => match screen.find(q, "event") {
+                Ok(id) => self
+                    .rt
+                    .native_event(id, "submit", "")
+                    .map(|()| "submitted\n".to_string()),
                 Err(e) => Err(e),
             },
             ["refresh"] => match screen.refreshable() {
