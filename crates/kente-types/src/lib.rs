@@ -189,17 +189,41 @@ fn check_fonts(
             .filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned()))
             .collect();
         for t in tokens {
+            let mut named = None;
+            let mut from = t.name.span.end as usize;
             for v in t.values.iter().skip(1) {
                 let word = v.trim_matches('"');
-                if WORDS.contains(&word) || fonts.iter().any(|f| f == word) {
-                    continue;
-                }
-                let from = t.name.span.end as usize;
                 let Some(at) = f.text.get(from..).and_then(|rest| rest.find(v.as_str())) else {
                     continue;
                 };
                 let start = (from + at) as u32;
+                from += at + v.len();
                 let span = Span::new(start, start + v.len() as u32);
+                if WORDS.contains(&word) {
+                    continue;
+                }
+                // One font a token: a second is a mistake, not a fallback.
+                if let Some(first) = named {
+                    let gone = Span::new(start.saturating_sub(1), span.end);
+                    errors[i].push(
+                        Diagnostic::error("E0132", "a text token takes one font", span)
+                            .with_label(format!("`{first}` is this token's font already"))
+                            .with_fix(Fix {
+                                title: format!("remove `{word}`"),
+                                confidence: Confidence::Medium,
+                                edits: vec![Edit {
+                                    span: gone,
+                                    insert: String::new(),
+                                }],
+                            })
+                            .with_note("for another font, make another token: `text brandBold = 30 FrauncesBold`"),
+                    );
+                    continue;
+                }
+                named = Some(word);
+                if fonts.iter().any(|f| f == word) {
+                    continue;
+                }
                 let mut d = Diagnostic::error(
                     "E0132",
                     format!("there's no font `{word}` in the app's `assets` folder"),

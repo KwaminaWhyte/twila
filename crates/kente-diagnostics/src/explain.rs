@@ -248,9 +248,12 @@ Right:
       text brand = 30 bold Fraunces   // assets/Fraunces.ttf or .otf
     }
 
-A font file has one face. Ask for `bold` or `italic` and phones make it
-bold or slanted; for a real bold face, add its own file (`FrauncesBold`)
-and name that.",
+A token takes one font. A font file has one face: ask for `bold` or
+`italic` and phones make it bold or slanted. For a real bold face, add
+its own file and make a token for it:
+
+    text brand     = 30 Fraunces
+    text brandBold = 30 FrauncesBold",
     },
     Entry {
         code: "E0131",

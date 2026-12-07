@@ -37,13 +37,30 @@ fn case_files(path: &Path) -> HashMap<String, String> {
         .collect()
 }
 
-fn load(files: &HashMap<String, String>, root: &str) -> Checked {
+fn load(files: &HashMap<String, String>, root: &str, assets: &[PathBuf]) -> Checked {
     let names: Vec<PathBuf> = files.keys().map(PathBuf::from).collect();
     kente_types::check_with(
         &[PathBuf::from(root)],
         &|p| files.get(&p.to_string_lossy().into_owned()).cloned(),
-        &|_| names.clone(),
+        &|dir| {
+            if dir == Path::new("assets") {
+                assets.to_vec()
+            } else {
+                names.clone()
+            }
+        },
     )
+}
+
+/// A folder case's `assets/` files (fonts, by name: they can be empty).
+fn case_assets(path: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(path.join("assets"))
+        .map(|d| {
+            d.flatten()
+                .map(|e| PathBuf::from("assets").join(e.file_name()))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// (file name, text, diagnostic) for every diagnostic in the program.
@@ -80,7 +97,8 @@ fn every_diagnostic_has_a_snapshot_and_a_working_fix() {
         } else {
             format!("{stem}.kn")
         };
-        let program = load(&files, &root);
+        let assets = case_assets(&path);
+        let program = load(&files, &root, &assets);
         let found = errors(&program);
 
         assert!(!found.is_empty(), "{stem}: expected an error, got none");
@@ -100,7 +118,7 @@ fn every_diagnostic_has_a_snapshot_and_a_working_fix() {
         if let Some(fix) = first.fixes.first() {
             let mut fixed = files.clone();
             fixed.insert(file.clone(), apply_edits(text, &fix.edits));
-            let again = load(&fixed, &root);
+            let again = load(&fixed, &root, &assets);
             let left: Vec<&String> = errors(&again)
                 .into_iter()
                 .map(|(_, _, d)| &d.message)
