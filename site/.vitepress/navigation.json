@@ -26,7 +26,7 @@
   {
     "title": "Building UI",
     "items": [
-      { "slug": "views", "title": "Views and layout", "description": "Build a screen from rows, columns and native controls, size and place each view, show badges and links, and fit tablets and turned phones.", "coming": false },
+      { "slug": "views", "title": "Views and layout", "description": "Build a screen from rows, columns and native controls, size and place each view, show badges, links and toasts, and fit tablets and turned phones.", "coming": false },
       { "slug": "state", "title": "State and stored state", "description": "Values the UI shows, kept in memory or on the device.", "coming": false },
       { "slug": "reactivity", "title": "Reactivity", "description": "How a change reaches the views that read it.", "coming": false },
       { "slug": "bindings", "title": "Bindings", "description": "Let a control or component edit a value it doesn't own.", "coming": false },

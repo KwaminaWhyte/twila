@@ -1,0 +1,5 @@
+bank.refresh()
+bank.waitFor(text: "Internet")
+bank.waitFor(text: "1 new payment")
+bank.refresh()
+bank.waitFor(text: "You're up to date")

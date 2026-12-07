@@ -1,0 +1,17 @@
+app Notes {
+  state note = ""
+
+  view {
+    Column(gap: 16, padding: 16) {
+      TextField("Note", text: $note)
+      Button("Save") { toast("Saved") }
+    }
+  }
+}
+
+test "saving says so" {
+  let notes = launch(Notes())
+  notes.enter("Buy bread", into: "Note")
+  notes.tap("Save")
+  notes.waitFor(text: "Saved")
+}

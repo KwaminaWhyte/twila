@@ -156,6 +156,7 @@ What a component's gesture handlers receive; see [Gestures](/docs/animation#gest
 | `animate(style: Animation = .smooth, duration: Float = 0) { change }` | Animates the update the block makes; see [Animation](/docs/animation) |
 | `random(range)` | A random value in the range |
 | `gradient(from: Color, to: Color, toward: Place = .bottom) -> Color` | A color that runs from one color to another: `background: gradient(.primary, to: .gold)`; see [Gradients and material](/docs/theming#gradients-and-material) |
+| `toast(message: String)` | A short message near the bottom of the screen that goes away by itself; a newer one replaces it. See [Toasts](/docs/views#toasts) |
 | `launch(screen)` | Starts an app in a test and gives a `TestApp`; only inside `test` |
 | `fail("reason")` | Stops the program: for bugs and impossible states |
 

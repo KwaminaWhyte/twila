@@ -1,6 +1,6 @@
 ---
 title: "Views and layout"
-description: "Build a screen from rows, columns and native controls, size and place each view, show badges and links, and fit tablets and turned phones."
+description: "Build a screen from rows, columns and native controls, size and place each view, show badges, links and toasts, and fit tablets and turned phones."
 lastUpdated: 1796601600000
 prev: {"text":"Modules","link":"/docs/modules"}
 next: {"text":"State and stored state","link":"/docs/state"}
@@ -82,6 +82,21 @@ In the Bank example, each card face shows its status as a badge:
 The Profile tab links to the fees page and the phone line:
 
 <<< @/snippets/bank-help-links.kn
+
+## Toasts
+
+`toast("Saved")` shows a short message near the bottom of the screen. Call it from any handler:
+
+<<< @/snippets/standalone/toasts.kn
+
+- It sits above a tab bar, and goes away by itself after 2 seconds, plus a little more for each word (6 seconds at most).
+- A newer toast replaces the one showing.
+- Screen readers read it out.
+- Use it for news that needs no answer: "Saved", "Copied", "3 new payments". For something the person must act on, use a `Banner`.
+
+In the Bank example, pulling Activity to refresh says how many payments came in:
+
+<<< @/snippets/bank-refresh-toast.kn
 
 ## Fit the screen: tablets and turned phones
 

@@ -75,6 +75,10 @@ Switch tabs by tapping their labels; a bound `Tabs(selection:)` sees the taps:
 
 <<< @/snippets/bank-badge-test.kn
 
+Check a [toast](/docs/views#toasts) like any other text. After a pull to refresh, Activity says how many payments came in:
+
+<<< @/snippets/bank-toast-test.kn
+
 A screen opened with `await go` hands back `none` when a test leaves it with `goBack()` or `dismiss()`. Tap the choice to hand a value back.
 
 ## A wider window

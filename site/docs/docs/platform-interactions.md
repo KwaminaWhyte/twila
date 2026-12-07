@@ -37,6 +37,8 @@ This excerpt comes from the Payees app in the runtime's fixtures:
 <<< @/snippets/payees-actions.kn
 
 - `refresh:` takes an `async` function. The platform's spinner stays until it returns, so await the real reload inside it.
+- When rows arrive above and the person is at the top, as after a refresh, the new rows show. If they've scrolled down, what's on screen stays put. A list with `anchor: .bottom` keeps its [chat behaviour](/docs/lists#keep-a-chat-at-the-bottom).
+- To say what a refresh found, call [`toast`](/docs/views#toasts) at the end: "1 new payment".
 - `swipeActions:` builds each row's buttons from its item; here Star becomes Unstar once a payee is starred. A button with `style: .destructive` is shown in red.
 - `swipeToDelete: true` adds Delete, which removes the item through the binding, so pass the list as `$payees`.
 

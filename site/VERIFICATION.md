@@ -368,6 +368,19 @@ Validation for this revision:
 
 Not checked: a browser or device pass of the rendered pages, and how badges and links draw on iOS, Android or the web preview.
 
+## Toast, list refresh and icon variants (7 December)
+
+Documented commit `526fbcf`. Views and layout gained "Toasts": `toast("Saved")` from any handler, above a tab bar, gone after 2 seconds plus a little per word (6 seconds at most), replaced by a newer toast, read out by screen readers, and a `Banner` for things the person must act on. It shows a new whole program `standalone/toasts.kn` and the Bank excerpt `bank-refresh-toast.kn`. The standard library lists `toast` under Global functions, and the `Banner` row in Built-in views points to it. Tests shows `bank-toast-test.kn`. Search, refresh and input says rows added above show when the person is at the top and stay out of view when they've scrolled down, with `anchor: .bottom` lists unchanged. Tabs and icons says a missing variant draws as its base name on Android and the web (`doc.text` as `doc`). The sidebar and `llms.txt` description of Views and layout name toasts.
+
+Validation for this revision:
+
+- HEAD was `526fbcf`; the release CLI built from it was used below.
+- `standalone/toasts.kn`, alone in a temporary folder, passes `kente check`, `kente fmt --check` and `kente test` (1 passed). With the `toast` call removed, its test fails, so the `waitFor` sees the toast.
+- `bank-refresh-toast.kn` matches `examples/bank/screens/activity.kn` line 46 and `bank-toast-test.kn` matches lines 61-65, with common indentation removed.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, and how toasts, refreshed lists and icon variants look on iOS, Android or the web preview.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.
