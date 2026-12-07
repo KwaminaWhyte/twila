@@ -1153,6 +1153,7 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
     if kind == "Screen"
         || props.contains_key("depth")
         || (kind == "List" && props.contains_key("count"))
+        || kind == "WebView"
     {
         s.flex_grow = 1.0;
     }

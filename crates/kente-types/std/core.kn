@@ -376,12 +376,6 @@ enum Axis {
 }
 
 // What a `DatePicker` picks.
-// `Image(fit:)`: fill the frame and crop, or show all of it.
-enum ImageFit {
-  fill
-  fit
-}
-
 enum DateParts {
   date
   // The time of day; the date stays.
@@ -520,11 +514,15 @@ extern module views {
   // `markdown: true`: **bold**, *italic*, ~~struck~~, `code` and
   // [links](https://kente.dev) in the text.
   fn Text(value: String, strike: Bool = false, lines: Int? = none, markdown: Bool = false, at: Point? = none) -> View
+  // A web page inside the screen: help, terms, a receipt. It takes the
+  // space left, like a List. Only http and https addresses load.
+  fn WebView(url: String) -> View
   // A web address or an asset's name. Kept on the phone once loaded; a
   // soft pulse while it loads, a picture glyph if it can't. `description:`
-  // is what a screen reader says (none: it's decoration). `fit: .fit`
-  // shows all of it; `.fill` (the default) fills the frame and crops.
-  fn Image(source: String, description: String? = none, fit: ImageFit = .fill) -> View
+  // is what a screen reader says (none: it's decoration). `fit: .cover`
+  // (the default) fills the frame and crops; `.contain` shows all of it;
+  // `.fill` stretches it to the frame.
+  fn Image(source: String, description: String? = none, fit: Fit = .cover) -> View
   fn Icon(name: String, size: Float = 24) -> View
   fn Spinner(label: String? = none) -> View
   // Grey lines that pulse where text will be, while it loads:
@@ -561,6 +559,8 @@ extern module views {
 
 // ------------------------------------------------------------ docs/02 §13 games
 
+// How a picture or a game's canvas meets its frame: `.contain` shows all
+// of it, `.cover` fills the frame and crops, `.fill` stretches.
 enum Fit {
   contain
   cover

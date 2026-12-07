@@ -1,6 +1,7 @@
 import CryptoKit
 import ImageIO
 import UIKit
+import WebKit
 
 /// A view that puts each child exactly where Rust's layout said (`Frame`
 /// ops, in points, relative to this box). It does no layout of its own.
@@ -383,6 +384,12 @@ final class UIKitRenderer {
             node = n
         case "Skeleton":
             node = Node(id, kind, KenteSkeleton(), nil)
+        case "WebView":
+            let w = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+            w.isOpaque = false
+            w.backgroundColor = Palette.bg
+            w.allowsBackForwardNavigationGestures = true
+            node = Node(id, kind, w, nil)
         case "Stepper":
             let st = KenteStepper()
             let n = Node(id, kind, st, nil)
@@ -766,6 +773,13 @@ final class UIKitRenderer {
             default: break
             }
             n.updating = false
+        case "WebView":
+            // Only web pages: not files on the phone, not other schemes.
+            if name == "url", let s = value as? String, let url = URL(string: s),
+               ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+               let w = v as? WKWebView, w.url?.absoluteString != s {
+                w.load(URLRequest(url: url))
+            }
         case "Skeleton":
             if name == "lines" { (v as! KenteSkeleton).lines = max(1, Int((value as? Double) ?? 1)) }
         case "Stepper":
@@ -822,7 +836,12 @@ final class UIKitRenderer {
             let im = v as! KenteImage
             switch name {
             case "source": if let s = value as? String { loadImage(n, s) }
-            case "fit": im.contentMode = (value as? Tok)?.name == "fit" ? .scaleAspectFit : .scaleAspectFill
+            case "fit":
+                switch (value as? Tok)?.name {
+                case "contain": im.contentMode = .scaleAspectFit
+                case "fill": im.contentMode = .scaleToFill
+                default: im.contentMode = .scaleAspectFill
+                }
             case "description":
                 // No description: decoration, which screen readers skip.
                 im.isAccessibilityElement = value is String

@@ -765,6 +765,27 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 n
             }
             "Skeleton" -> Node(id, kind, SkeletonView(c, LINE), null)
+            "WebView" -> Node(id, kind, android.webkit.WebView(c).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                // Files on the phone stay out of reach.
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                setBackgroundColor(BG)
+                // Links open inside it; other schemes (tel:, mailto:) go to their apps.
+                webViewClient = object : android.webkit.WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: android.webkit.WebView, request: android.webkit.WebResourceRequest,
+                    ): Boolean {
+                        val scheme = request.url.scheme?.lowercase()
+                        if (scheme == "http" || scheme == "https") return false
+                        try {
+                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url))
+                        } catch (_: Exception) {}
+                        return true
+                    }
+                }
+            }, null)
             // Its label, then − and + (Android has no stepper of its own).
             "Stepper" -> {
                 val row = LinearLayout(c).apply {
@@ -1140,6 +1161,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 (v as SeekBar).progress = if (hi > lo) (((x - lo) / (hi - lo)) * 1000).toInt() else 0
                 n.updating = false
             }
+            "WebView" -> if (name == "url") {
+                val s = value as? String ?: ""
+                val w = v as android.webkit.WebView
+                val scheme = android.net.Uri.parse(s).scheme?.lowercase()
+                if ((scheme == "http" || scheme == "https") && w.url != s) w.loadUrl(s)
+            }
             "Skeleton" -> if (name == "lines") (v as SkeletonView).lines = ((value as? Double) ?: 1.0).toInt().coerceAtLeast(1)
             "Stepper" -> {
                 if (name == "label") n.message?.text = value as? String ?: ""
@@ -1196,7 +1223,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Menu" -> if (name == "label") (v as TextView).text = "${value ?: ""} ▾"
             "Image" -> when (name) {
                 "source" -> if (v.width > 0) loadImage(n, value as? String ?: "", v.width / density)
-                "fit" -> (v as KenteImage).fit = (value as? Tok)?.name == "fit"
+                "fit" -> (v as KenteImage).fit = (value as? Tok)?.name ?: "cover"
                 "description" -> {
                     // No description: decoration, which TalkBack skips.
                     v.contentDescription = value as? String
@@ -2016,7 +2043,8 @@ internal fun glyph(name: String?): String? {
 /** `Image`: a soft pulse while it loads, the picture faded in, or a
  *  picture glyph if it couldn't load. */
 internal class KenteImage(context: android.content.Context) : ImageView(context) {
-    var fit = false
+    /** `Fit`: contain, cover or fill. */
+    var fit = "cover"
         set(v) { field = v; if (drawable !is IconDrawable) scaleType = mode() }
     private val pulse = android.animation.ObjectAnimator.ofFloat(this, "alpha", 1f, 0.55f).apply {
         duration = 800
@@ -2029,7 +2057,11 @@ internal class KenteImage(context: android.content.Context) : ImageView(context)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    private fun mode() = if (fit) ScaleType.FIT_CENTER else ScaleType.CENTER_CROP
+    private fun mode() = when (fit) {
+        "contain" -> ScaleType.FIT_CENTER
+        "fill" -> ScaleType.FIT_XY
+        else -> ScaleType.CENTER_CROP
+    }
 
     private fun still() = android.provider.Settings.Global.getFloat(
         context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,

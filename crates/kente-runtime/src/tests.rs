@@ -1683,7 +1683,7 @@ fn a_test_finds_a_picture_by_its_description() {
 app Photos {
   view {
     Column {
-      Image("https://example.com/ama.jpg", description: "Ama's photo", fit: .fit, width: 80, height: 80)
+      Image("https://example.com/ama.jpg", description: "Ama's photo", fit: .contain, width: 80, height: 80)
       Image("pattern.png", width: 80, height: 80)
     }
   }
@@ -1704,5 +1704,5 @@ app Photos {
     h.launch();
     assert!(h.sees("Ama's photo"), "{}", h.dump());
     let d = h.dump();
-    assert!(d.contains("fit=.fit"), "{d}");
+    assert!(d.contains("fit=.contain"), "{d}");
 }
