@@ -698,3 +698,44 @@ fn larger_text_lays_out_taller() {
     let after = l.frame(2).unwrap().height;
     assert!(after > before * 1.3, "{before} -> {after}");
 }
+
+#[test]
+fn a_gridded_list_is_columns_gap_apart() {
+    let mut l = Layout::default();
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "List"),
+        set(2, "columns", Prop::Num(3.0)),
+        set(2, "gap", Prop::Num(6.0)),
+        set(2, "count", Prop::Num(10.0)),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    // A native list's cell: a third of 390, less two gaps.
+    assert_eq!(l.cell_width(2), Some(126.0));
+
+    // Rows in the tree (no native list): a grid, with titles across it.
+    let mut l = Layout::default();
+    let mut ops = vec![create(1, "List"), set(1, "columns", Prop::Num(2.0))];
+    ops.push(create(2, "SectionHeader"));
+    ops.push(set(2, "title", Prop::Str("July".into())));
+    ops.push(insert(1, 0, 2));
+    for (i, id) in (3..6).enumerate() {
+        ops.push(create(id, "Cell"));
+        ops.push(set(id, "height", Prop::Num(40.0)));
+        ops.push(insert(1, i as u32 + 1, id));
+    }
+    ops.push(Op::Root { id: 1 });
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    let (h, a, b, c) = (
+        l.frame(2).unwrap(),
+        l.frame(3).unwrap(),
+        l.frame(4).unwrap(),
+        l.frame(5).unwrap(),
+    );
+    assert_eq!(h.width, 390.0);
+    assert_eq!((a.y, a.width), (b.y, 195.0));
+    assert!(b.x > a.x && c.y > a.y, "{a:?} {b:?} {c:?}");
+}

@@ -33,6 +33,9 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
     private var starts: [Int] = []
     private var titles: [String] = []
     private var sectionsText = ""
+    /// `columns:` and `gap:`: a grid of rows, `gap` points apart.
+    private var columns = 1
+    private var gap: CGFloat = 0
 
     /// Row `path` as the item's index in the whole list.
     private func flat(_ path: IndexPath) -> Int {
@@ -63,6 +66,7 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
     /// A plain list, with titles that stay at the top while their section
     /// scrolls under them.
     private func layout(headers: Bool) -> UICollectionViewLayout {
+        if columns > 1 { return grid(headers: headers) }
         var config = UICollectionLayoutListConfiguration(appearance: .plain)
         config.showsSeparators = false
         config.backgroundColor = .clear
@@ -74,6 +78,29 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
             return self.swipeActions(self.flat(path))
         }
         return UICollectionViewCompositionalLayout.list(using: config)
+    }
+
+    /// `List(columns:)`: rows side by side, each as tall as it lays out.
+    private func grid(headers: Bool) -> UICollectionViewLayout {
+        let columns = self.columns, gap = self.gap
+        return UICollectionViewCompositionalLayout { _, _ in
+            let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(
+                widthDimension: .fractionalWidth(1 / CGFloat(columns)), heightDimension: .estimated(120)))
+            let group = NSCollectionLayoutGroup.horizontal(
+                layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(120)),
+                repeatingSubitem: item, count: columns)
+            group.interItemSpacing = .fixed(gap)
+            let section = NSCollectionLayoutSection(group: group)
+            section.interGroupSpacing = gap
+            if headers {
+                let h = NSCollectionLayoutBoundarySupplementaryItem(
+                    layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(30)),
+                    elementKind: UICollectionView.elementKindSectionHeader, alignment: .top)
+                h.pinToVisibleBounds = true
+                section.boundarySupplementaryItems = [h]
+            }
+            return section
+        }
     }
 
     private lazy var header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
@@ -165,6 +192,14 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
         let new = Int((n.props["count"] as? Double) ?? 0)
         let newHead = n.props["head"] as? String
         let newSections = n.props["sections"] as? String ?? ""
+        let newColumns = max(1, Int((n.props["columns"] as? Double) ?? 1))
+        let newGap = CGFloat((n.props["gap"] as? Double) ?? 0)
+        if newColumns != columns || newGap != gap {
+            columns = newColumns
+            gap = newGap
+            collectionViewLayout = layout(headers: !starts.isEmpty)
+            reloadData()
+        }
         let old = count
         guard new != old || newHead != head || newSections != sectionsText else { return }
         let sectioned = newSections != sectionsText || !newSections.isEmpty

@@ -147,6 +147,22 @@ internal class SectionHeaders : RecyclerView.ItemDecoration() {
     private var titles = emptyList<String>()
     private var text = ""
     val any get() = starts.isNotEmpty()
+    /** `List(columns:, gap:)`: rows side by side, `gap` pixels apart. */
+    var columns = 1
+    var gap = 0
+
+    /** Where item `i`'s section starts (0 with no sections). */
+    private fun startOf(i: Int): Int = sectionOf(i).let { if (it < 0) 0 else starts[it] }
+
+    /** How many columns item `i` takes: one, or the rest of its row when
+     *  it ends its section, so the next section starts a new row. */
+    fun span(i: Int, count: Int): Int {
+        if (columns <= 1) return 1
+        val s = sectionOf(i)
+        val end = if (s >= 0 && s + 1 < starts.size) starts[s + 1] else count
+        val col = (i - startOf(i)) % columns
+        return if (i == end - 1) columns - col else 1
+    }
 
     /** `index<TAB>title` a line. Whether anything changed. */
     fun set(sections: String): Boolean {
@@ -175,7 +191,17 @@ internal class SectionHeaders : RecyclerView.ItemDecoration() {
 
     override fun getItemOffsets(out: android.graphics.Rect, v: android.view.View, rv: RecyclerView, state: RecyclerView.State) {
         val i = rv.getChildAdapterPosition(v)
-        if (i >= 0 && starts.contains(i)) out.top = height(v)
+        if (i < 0) return
+        val inSection = i - startOf(i)
+        val firstRow = inSection < columns.coerceAtLeast(1)
+        if (firstRow && starts.isNotEmpty() && sectionOf(i) >= 0) out.top = height(v)
+        else if (!firstRow && columns > 1) out.top = gap
+        if (columns > 1) {
+            // Equal columns, `gap` apart.
+            val col = inSection % columns
+            out.left = col * gap / columns
+            out.right = gap - (col + 1) * gap / columns
+        }
     }
 
     override fun onDrawOver(c: android.graphics.Canvas, rv: RecyclerView, state: RecyclerView.State) {

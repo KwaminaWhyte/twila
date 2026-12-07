@@ -473,6 +473,13 @@ impl Layout {
             st.grid_row = one.clone();
             st.grid_column = one;
         }
+        // A section's title spans a gridded list's row.
+        if n.kind == "SectionHeader" {
+            st.grid_column = taffy::Line {
+                start: taffy::style_helpers::line(1),
+                end: taffy::style_helpers::line(-1),
+            };
+        }
         // A badge is as wide as its words, not the column.
         if n.kind == "Badge" {
             match n.parent {
@@ -670,6 +677,16 @@ impl Layout {
             _ => 0,
         });
         ops
+    }
+
+    /// How wide a row of the native list `list` is: the list's width, or
+    /// for `List(columns:)` a column's, `gap:` apart.
+    pub fn cell_width(&self, list: NodeId) -> Option<f32> {
+        let w = self.frame(list)?.width;
+        let props = &self.nodes.get(&list)?.props;
+        let columns = num(props, "columns").unwrap_or(1.0).max(1.0).floor();
+        let gap = num(props, "gap").unwrap_or(0.0);
+        Some(((w - gap * (columns - 1.0)) / columns).max(0.0))
     }
 
     /// Where `id` is on screen, as of the last [`Layout::compute`].
@@ -1141,6 +1158,17 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         "Spinner" => s.padding = pad(16.0, 16.0),
         "Badge" => s.padding = pad(8.0, 3.0),
         "SectionHeader" => s.padding = pad(16.0, 6.0),
+        // `List(columns: 3)` with its rows in the tree (no native list).
+        "List"
+            if !props.contains_key("count") && num(props, "columns").is_some_and(|c| c > 1.0) =>
+        {
+            let n = num(props, "columns").unwrap_or(1.0) as u16;
+            s.display = Display::Grid;
+            s.grid_template_columns = vec![taffy::style_helpers::repeat(
+                n,
+                vec![taffy::style_helpers::fr(1.0)],
+            )];
+        }
         // Clear of the dialog's rounded corners and grabber; its parts apart.
         "Sheet" => {
             s.padding = pad(20.0, 24.0);

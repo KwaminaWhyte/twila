@@ -196,10 +196,11 @@ impl App {
         }
         self.layout.apply(&ops);
         self.layout.compute(m);
-        // Each row a list holds is laid out on its own at the list's width.
+        // Each row a list holds is laid out on its own at the list's width
+        // (a column's, in a grid).
         for (cell, list) in self.rt.bound_cells() {
-            if let Some(f) = self.layout.frame(list) {
-                self.layout.compute_root(cell, f.width, m);
+            if let Some(w) = self.layout.cell_width(list) {
+                self.layout.compute_root(cell, w, m);
             }
         }
         ops.extend(self.layout.frame_ops());

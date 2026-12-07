@@ -42,9 +42,9 @@
   .k-Screen, [data-depth] { flex-grow: 1; min-height: 0; }
   .k-Video { background: #000; width: 100%; aspect-ratio: 16 / 9; display: block; }
   .k-WebView { flex: 1; border: 0; width: 100%; min-height: 200px; background: var(--background); }
-  .k-SectionHeader { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 16px; background: var(--background);
+  .k-SectionHeader { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 16px; background: var(--background);
                      font-size: 13px; font-weight: 600; color: var(--muted); }
-  .k-Image { background: var(--surface); overflow: hidden; display: grid; place-items: center; }
+  .k-Image { background: var(--surface); border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
   .k-Image > img { width: 100%; height: 100%; object-fit: cover; display: block; animation: fadein .2s; }
   .k-Image.loading > img, .k-Image.failed > img { visibility: hidden; position: absolute; }
   .k-Image.loading { animation: pulse .8s ease-in-out infinite alternate; }
@@ -351,7 +351,8 @@ function make(id, kind) {
         const cell = e.target.closest(".k-Cell");
         if (!cell || cell.parentElement !== slot) return;
         e.preventDefault();
-        rowMenu(n, cell, [...slot.children].indexOf(cell));
+        // Its item's index: section titles between rows aren't items.
+        rowMenu(n, cell, [...slot.children].filter(c => c.classList.contains("k-Cell")).indexOf(cell));
       };
       break;
     }
@@ -660,7 +661,7 @@ function set(n, name, v) {
   n.props[name] = v;
   const el = n.el, s = el.style;
   switch (name) {
-    case "gap": s.gap = px(v); return;
+    case "gap": if (n.kind === "List") break; s.gap = px(v); return;
     case "padding": s.padding = px(v); return;
     case "width": s.width = px(v); return;
     case "height": s.height = px(v); return;
@@ -753,6 +754,14 @@ function set(n, name, v) {
     }
     case "List":
       if (name === "refreshable") el.classList.toggle("refreshable", !!v);
+      // `columns:`: rows side by side, `gap:` apart.
+      if (name === "columns" || name === "gap") {
+        const c = n.props.columns > 1 ? n.props.columns | 0 : 1, sl = n.slot;
+        sl.style.display = c > 1 ? "grid" : "";
+        sl.style.gridTemplateColumns = c > 1 ? `repeat(${c}, minmax(0, 1fr))` : "";
+        sl.style.gap = c > 1 ? px(n.props.gap ?? 0) : "";
+        s.gap = "";
+      }
       if (name === "refreshing" && v === false) { el.classList.remove("refreshing"); n.pull.textContent = "↓ Refresh"; }
       return;
     case "Scroll":

@@ -1195,6 +1195,26 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Progress" -> if (name == "value") (v as ProgressBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
             "List" -> when (name) {
                 "count", "head", "sections" -> changedLists.add(n)
+                "columns", "gap" -> {
+                    val rv = n.list!!
+                    val columns = ((n.props["columns"] as? Double) ?: 1.0).toInt().coerceAtLeast(1)
+                    val adapter = rv.adapter as KenteListAdapter
+                    adapter.headers.columns = columns
+                    adapter.headers.gap = (((n.props["gap"] as? Double) ?: 0.0) * density).toInt()
+                    val lm = rv.layoutManager
+                    if (columns > 1 && lm !is androidx.recyclerview.widget.GridLayoutManager) {
+                        rv.layoutManager = androidx.recyclerview.widget.GridLayoutManager(context, columns).apply {
+                            // A section starts a new row: its last item takes the rest of its row.
+                            spanSizeLookup = object : androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup() {
+                                override fun getSpanSize(position: Int) = adapter.headers.span(position, adapter.count)
+                            }
+                        }
+                    } else if (lm is androidx.recyclerview.widget.GridLayoutManager) {
+                        if (columns > 1) lm.spanCount = columns
+                        else rv.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(context)
+                    }
+                    rv.invalidateItemDecorations()
+                }
                 "refreshable" -> (v as androidx.swiperefreshlayout.widget.SwipeRefreshLayout).isEnabled = value == true
                 "refreshing" -> if (value == false) (v as androidx.swiperefreshlayout.widget.SwipeRefreshLayout).isRefreshing = false
                 "swipeable" -> (n.list?.adapter as? KenteListAdapter)?.swipeable(n.list!!, value == true)
