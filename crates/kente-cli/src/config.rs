@@ -33,9 +33,15 @@ pub struct AppConfig {
     /// Web links on these domains open the app: universal links on iOS,
     /// app links on Android.
     pub domains: Vec<String>,
+    /// `"portrait"` or `"landscape"` keeps a phone that way; `None` (or
+    /// `"any"`) turns with it. Tablets always turn.
+    pub orientation: Option<String>,
+    /// `tablets = true`: an iOS build for iPad too (the App Store then
+    /// wants iPad screenshots). Android apps run on tablets anyway.
+    pub tablets: bool,
 }
 
-const KEYS: &str = "name, id, version, icon, scheme and domains";
+const KEYS: &str = "name, id, version, icon, scheme, domains, orientation and tablets";
 
 /// The `[app]` table of the `kente.toml` beside `app`, if there is one.
 pub fn load(app: &Path) -> Result<AppConfig, String> {
@@ -88,6 +94,18 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
             // Other tables (packages, permissions) are for later phases.
             continue;
         }
+        if key == "tablets" {
+            c.tablets = match value {
+                "true" => true,
+                "false" => false,
+                _ => {
+                    return Err(format!(
+                        "line {at}: write `tablets = true` or `tablets = false`"
+                    ));
+                }
+            };
+            continue;
+        }
         if key == "domains" {
             let list = value
                 .strip_prefix('[')
@@ -134,6 +152,15 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
                 c.version = Some(value);
             }
             "icon" => c.icon = Some(dir.join(value)),
+            "orientation" => match value.as_str() {
+                "any" => c.orientation = None,
+                "portrait" | "landscape" => c.orientation = Some(value),
+                _ => {
+                    return Err(format!(
+                        "line {at}: `orientation` is \"any\", \"portrait\" or \"landscape\""
+                    ));
+                }
+            },
             "scheme" => {
                 // RFC 3986: a letter, then letters, digits, `+`, `-` or `.`.
                 let ok = value
@@ -240,11 +267,35 @@ mod tests {
         let e = |t: &str| parse(t, Path::new(".")).unwrap_err();
         assert!(
             e("[app]\ncolour = \"red\"")
-                .contains("has no `colour`: it takes name, id, version, icon, scheme and domains")
+                .contains("has no `colour`: it takes name, id, version, icon, scheme, domains, orientation and tablets")
         );
         assert!(e("[app]\nname = Todos").contains("needs text in quotes"));
         assert!(e("[app]\nversion = \"1.x\"").contains("isn't a version"));
         assert!(e("[app\n").contains("line 1"));
+    }
+
+    #[test]
+    fn orientation_keeps_a_phone_one_way() {
+        let p = |t: &str| parse(t, Path::new("."));
+        assert_eq!(
+            p("[app]\norientation = \"portrait\"")
+                .unwrap()
+                .orientation
+                .as_deref(),
+            Some("portrait")
+        );
+        assert_eq!(p("[app]\norientation = \"any\"").unwrap().orientation, None);
+        assert!(p("[app]\ntablets = true").unwrap().tablets);
+        assert!(
+            p("[app]\ntablets = yes")
+                .unwrap_err()
+                .contains("tablets = true")
+        );
+        assert!(
+            p("[app]\norientation = \"sideways\"")
+                .unwrap_err()
+                .contains("is \"any\", \"portrait\" or \"landscape\"")
+        );
     }
 
     #[test]

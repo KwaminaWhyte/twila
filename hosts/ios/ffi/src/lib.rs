@@ -581,7 +581,7 @@ pub extern "C" fn kente_set_text_scale(scale: f32) -> KenteBytes {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_resize(width: f32, height: f32) -> KenteBytes {
-    frame(|app| app.layout.resize(width, height))
+    frame(|app| app.resize(width, height))
 }
 
 /// Room the system tab bar takes under a tab's content: none, or less than

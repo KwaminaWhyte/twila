@@ -64,7 +64,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let named: std::collections::HashSet<PathBuf> =
         files.named.iter().map(|f| normalize(f)).collect();
 
-    let (mut passed, mut failed) = (0, 0);
+    let (mut passed, mut failed, mut skipped) = (0, 0, 0);
     // Each app with the files it imports: a screen's tests run in its app.
     for program in crate::check::programs(&files.all) {
         let file = &program[0];
@@ -154,6 +154,14 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                     passed += 1;
                     println!("{pad}✓ {} ({} ms)", r.name, r.ms);
                 }
+                Some(why) if why.contains(kente_runtime::testing::SKIPPED) => {
+                    skipped += 1;
+                    let why = why[why.find(kente_runtime::testing::SKIPPED).unwrap_or(0)..]
+                        .lines()
+                        .next()
+                        .unwrap_or_default();
+                    println!("{pad}○ {} ({why})", r.name);
+                }
                 Some(why) => {
                     failed += 1;
                     println!("{pad}✗ {}\n{pad}  {why}", r.name);
@@ -161,16 +169,21 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             }
         }
     }
-    let total = passed + failed;
+    let total = passed + failed + skipped;
+    let skips = if skipped > 0 {
+        format!(", {skipped} skipped")
+    } else {
+        String::new()
+    };
     if total == 0 {
         println!("no tests found");
         return ExitCode::SUCCESS;
     }
     if failed == 0 {
-        println!("✓ {passed} passed");
+        println!("✓ {passed} passed{skips}");
         ExitCode::SUCCESS
     } else {
-        println!("✗ {failed} failed, {passed} passed");
+        println!("✗ {failed} failed, {passed} passed{skips}");
         ExitCode::FAILURE
     }
 }

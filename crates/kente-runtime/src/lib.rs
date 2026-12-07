@@ -169,6 +169,8 @@ pub struct Runtime {
     shown: Option<(Option<InstanceId>, bool)>,
     /// The next render runs every view (after a reload).
     full: bool,
+    /// The app's window, in points: `device.window()`.
+    window: (f32, f32),
     /// After each update, render everything afresh too and panic if the
     /// two differ (tests: the update plans must miss nothing).
     pub check_plans: bool,
@@ -248,6 +250,7 @@ impl Runtime {
             dirty: true,
             queued: Vec::new(),
             animation: None,
+            window: (390.0, 844.0),
             mounted: None,
             handlers: HashMap::new(),
             virtual_lists: false,
@@ -1120,6 +1123,23 @@ impl Runtime {
     /// Light or dark mode changed: theme colors resolve again, and the
     /// whole tree is sent fresh, so the host can rebuild its views in the
     /// new mode's colors.
+    /// The app's window changed size (the phone turned, split view): views
+    /// that ask `device.window()` draw again.
+    pub fn set_window(&mut self, width: f32, height: f32) {
+        if self.window == (width, height) || width <= 0.0 || height <= 0.0 {
+            return;
+        }
+        self.window = (width, height);
+        // Before launch: the first render asks the new size.
+        if self.mounted.is_none() {
+            return;
+        }
+        invalidate(&mut self.instances);
+        self.full = true;
+        self.dirty = true;
+        self.end_event();
+    }
+
     pub fn set_dark(&mut self, dark: bool) {
         if self.dark != dark {
             self.dark = dark;
@@ -2639,6 +2659,20 @@ impl Host for Runtime {
                     ),
                 };
                 Some(Ok(self.pending(delay, Timer::Http { status, body })))
+            }
+            // The app's window; views that read it show again on a resize.
+            ("device", "window") => {
+                let (w, h) = self.window;
+                Some(Ok(Object::value(
+                    "Window",
+                    vec![
+                        ("width", Value::Float(w as f64)),
+                        ("height", Value::Float(h as f64)),
+                        // A size class: two panes fit from 600 points.
+                        ("wide", Value::Bool(w >= 600.0)),
+                        ("landscape", Value::Bool(w > h)),
+                    ],
+                )))
             }
             // `animate(.spring) { ... }`: run the change; the update it
             // makes goes to the host as one animation.

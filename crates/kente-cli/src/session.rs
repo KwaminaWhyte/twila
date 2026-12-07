@@ -304,6 +304,21 @@ impl Session {
                     Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
                 }
             }
+            // The preview's window changed: `{"width": 760, "height": 390}`.
+            ("POST", "/resize") => {
+                let v = kente_vm::json::parse(&body);
+                let get = |k: &str| match &v {
+                    Some(Value::Map(kv)) => kv
+                        .iter()
+                        .find(|e| e.0.as_str() == Some(k))
+                        .and_then(|e| e.1.as_f64()),
+                    _ => None,
+                };
+                if let (Some(w), Some(h)) = (get("width"), get("height")) {
+                    self.h.resize(w as f32, h as f32);
+                }
+                reply(&mut stream, "200 OK", "text/plain", "ok")
+            }
             // A gesture on a component: `{"id": 4, "kind": 4, "v": [6 numbers]}`
             // (kinds as `Gesture::from_host`).
             ("POST", "/gesture") => {

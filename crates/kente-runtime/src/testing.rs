@@ -207,6 +207,16 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "resize" => {
+                let n = |i: usize| match args.get(i) {
+                    Some(Value::Float(x)) => *x as f32,
+                    Some(Value::Int(x)) => *x as f32,
+                    _ => 0.0,
+                };
+                h.resize(n(1), n(2));
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "refresh" => {
                 h.refresh().map_err(|e| shown(h, e))?;
                 crashed(h)?;
@@ -278,6 +288,10 @@ fn gesture_words(name: &str, args: &[Value]) -> Vec<String> {
 }
 
 /// A `TestApp` call on the phone, as `kente drive` commands.
+/// A test that can't run where it's run starts its failure with this: the
+/// runner counts it as skipped, not failed.
+pub const SKIPPED: &str = "skipped: ";
+
 fn on_device(
     d: &mut dyn Device,
     name: &str,
@@ -304,6 +318,10 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
+        // A phone's window is its screen: the test can't run here.
+        "resize" => Err(Crash::new(format!(
+            "{SKIPPED}`resize` needs `kente test` without a phone"
+        ))),
         "refresh" => match act(d, &["refresh"]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),

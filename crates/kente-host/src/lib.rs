@@ -88,6 +88,7 @@ impl App {
             None => Box::new(MemoryStorage::default()),
         };
         let mut rt = Runtime::with_vm(vm, storage);
+        rt.set_window(width, height);
         rt.files_dir = FILES.get().map(|d| d.join("files"));
         rt.log.extend(problem);
         rt.start_workers();
@@ -104,6 +105,13 @@ impl App {
             #[cfg(feature = "dev")]
             relaunch_at: None,
         }
+    }
+
+    /// The window changed size: layout fills it, and views that ask
+    /// `device.window()` draw again.
+    pub fn resize(&mut self, width: f32, height: f32) {
+        self.layout.resize(width, height);
+        self.rt.set_window(width, height);
     }
 
     /// New crash reports go to `kente/crashes.log` in the app's files

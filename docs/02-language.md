@@ -311,6 +311,18 @@ app Bank {
 
 The app's own `fn`s are called from screens as `app.showCard(last4)`. A test opens a link with `app.open("ridge://card/9967")`; `kente drive open URL` does the same.
 
+**Room on screen.** `device.window()` (with `use device`) is the app's window: `width` and `height` in points, `wide` when it's 600 or more across (a tablet, or a phone on its side) and `landscape` when it's wider than tall. A view that reads it shows again when the phone turns, so a two-pane layout is one `if`:
+
+```kente
+if device.window().wide {
+  Row { List(...) Detail(...) }
+} else {
+  List(...)
+}
+```
+
+An app turns with the phone unless `orientation = "portrait"` (or `"landscape"`) in kente.toml keeps it one way; `tablets = true` builds the iOS app for iPad too. A test makes the window any size with `app.resize(width: 1024, height: 768)`; on a phone (`kente test --ios`, `--android`) the window is the screen, so that test is skipped, not failed. The web preview's Turn button turns its phone.
+
 **Animation.** Wrap a change in `animate` and what it moves, resizes or recolours animates on the phone's own animation system: `animate(.spring) { showNumber = !showNumber }`. The style is `.smooth` (the default), `.spring`, `.bouncy` or `.quick`; `duration:` sets the seconds. Views the change brings in fade in where they belong. A view an `if` or `for` shows or hides can say how it comes and goes: `Text("Saved", transition: .slideUp)`, with `.fade`, `.slide`, `.slideUp`, `.scale` or `.instant`; it animates whether or not the change was in `animate`. Nothing runs in Kente per frame, and with Reduce Motion on (iOS) or animations off (Android) the change just happens.
 
 **Sizing and placing.** Any view takes `minWidth:`, `maxWidth:`, `minHeight:` and `maxHeight:`, and `aspectRatio:` (width over height, `16 / 9`). `place:` says where it sits in its parent: across a `Column` or `Row`, and both ways in a `Stack`, whose children sit on top of each other, later ones in front (`Text("3", place: .topTrailing)` is a badge in a corner). `Row(wrap: true)` puts what doesn't fit on the next line, like tags. `Text(note, lines: 2)` shows at most two lines and cuts the last one short.

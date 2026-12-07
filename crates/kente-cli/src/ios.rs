@@ -184,6 +184,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         build_number: build_number(),
         scheme: config.scheme.clone(),
         domains: config.domains.clone(),
+        orientation: config.orientation.clone(),
+        tablets: config.tablets,
         icon,
         store,
         upload,
@@ -229,6 +231,10 @@ struct Project {
     build_number: String,
     /// kente.toml `scheme`: `ridge://...` links open the app.
     scheme: Option<String>,
+    /// `kente.toml`'s `orientation`: none turns with the phone.
+    orientation: Option<String>,
+    /// `kente.toml`'s `tablets`: built for iPad too.
+    tablets: bool,
     /// kente.toml `domains`: universal links (an associated domain each).
     domains: Vec<String>,
     /// A checked 1024 x 1024 PNG.
@@ -474,10 +480,18 @@ opt-level = "s"
         <key>UIApplicationSupportsMultipleScenes</key><false/>
     </dict>
     <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
-    <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>{urls}
+    <key>UISupportedInterfaceOrientations</key><array>{phone}</array>
+    <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>{urls}
 </dict>
 </plist>
 "#,
+                phone = match self.orientation.as_deref() {
+                    Some("portrait") => "<string>UIInterfaceOrientationPortrait</string>",
+                    Some("landscape") =>
+                        "<string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string>",
+                    _ =>
+                        "<string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string>",
+                },
                 urls = match &self.scheme {
                     Some(s) => format!(
                         "\n    <key>CFBundleURLTypes</key>\n    <array><dict>\n        <key>CFBundleURLName</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>\n        <key>CFBundleURLSchemes</key><array><string>{}</string></array>\n    </dict></array>",
@@ -653,10 +667,11 @@ opt-level = "s"
                  \t\t\t\tSWIFT_OPTIMIZATION_LEVEL = {opt};\n\
                  \t\t\t\tSWIFT_COMPILATION_MODE = wholemodule;\n\
                  \t\t\t\tDEAD_CODE_STRIPPING = YES;\n\
-                 \t\t\t\tTARGETED_DEVICE_FAMILY = 1;\n{icon_setting}{entitlements}",
+                 \t\t\t\tTARGETED_DEVICE_FAMILY = {family};\n{icon_setting}{entitlements}",
                 team = pbx(self.team.as_deref().unwrap_or("")),
                 id = pbx(&self.id),
                 opt = if release { "\"-O\"" } else { "\"-Onone\"" },
+                family = if self.tablets { "\"1,2\"" } else { "1" },
             )
         };
         let text = format!(

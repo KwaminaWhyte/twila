@@ -266,6 +266,13 @@ impl Headless {
 
     /// The person goes back (the back button, a swipe, the system back):
     /// a `Screen(confirmLeave:)` asks first.
+    /// The window as `width` by `height` points (a tablet, a turned phone).
+    pub fn resize(&mut self, width: f32, height: f32) {
+        self.layout.resize(width, height);
+        self.rt.set_window(width, height);
+        self.sync();
+    }
+
     pub fn back(&mut self) -> Result<(), String> {
         self.screen().stacked()?;
         self.rt.back();

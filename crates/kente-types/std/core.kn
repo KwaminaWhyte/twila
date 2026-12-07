@@ -262,8 +262,21 @@ interface DeviceInfo {
   os: String
 }
 
+// The space the app has, in points. Views that ask draw again when it
+// changes: the phone turns, or the app shares an iPad's screen.
+interface Window {
+  width: Float
+  height: Float
+  // Room for two panes side by side (600 points and wider): a tablet, or
+  // a big phone on its side.
+  wide: Bool
+  landscape: Bool
+}
+
 extern module device {
   fn info() -> DeviceInfo
+  // `if device.window().wide { Row { list; detail } } else { list }`
+  fn window() -> Window
 }
 
 // ------------------------------------------------------------ docs/02 §12 views
@@ -669,6 +682,8 @@ interface TestApp {
   fn pinch(label: String, scale: Float)
   // Go back as the person would: a `Screen(confirmLeave:)` asks first.
   fn goBack()
+  // The window as this size, as on a tablet or a turned phone.
+  fn resize(width: Float, height: Float)
   // Close the modal or sheet showing, as its close mark does.
   fn dismiss()
   // Open the app with a link, as tapping it elsewhere would: runs the

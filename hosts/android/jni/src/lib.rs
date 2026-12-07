@@ -566,7 +566,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_resize<'l>(
     width: jfloat,
     height: jfloat,
 ) -> jobject {
-    frame(&mut env, |app| app.layout.resize(width, height))
+    frame(&mut env, |app| app.resize(width, height))
 }
 
 /// Seconds until the runtime needs a tick: -1 when nothing waits, 0 for

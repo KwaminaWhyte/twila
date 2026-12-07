@@ -143,6 +143,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         compose: config.compose,
         scheme: config.scheme.clone(),
         domains: config.domains.clone(),
+        orientation: config.orientation.clone(),
     };
     println!("Building {} for Android in {}", p.app, dir.display());
     if let Err(e) = p.write(&b.module) {
@@ -190,6 +191,8 @@ struct Project {
     compose: bool,
     /// kente.toml `scheme`: `ridge://...` links open the app.
     scheme: Option<String>,
+    /// `kente.toml`'s `orientation`: none turns with the phone.
+    orientation: Option<String>,
     /// kente.toml `domains`: verified app links.
     domains: Vec<String>,
 }
@@ -615,7 +618,7 @@ dependencies {{
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
-            android:launchMode="singleTask"
+            android:launchMode="singleTask"{orientation}
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -627,6 +630,14 @@ dependencies {{
 "#,
                 name = xml_escape(&self.name),
                 links = self.link_filters(),
+                // Kept one way; Android 16 and later still turn tablets, as
+                // iPad does.
+                orientation = match self.orientation.as_deref() {
+                    Some("portrait") => "\n            android:screenOrientation=\"userPortrait\"",
+                    Some("landscape") =>
+                        "\n            android:screenOrientation=\"userLandscape\"",
+                    _ => "",
+                },
                 icon = if self.icon.is_some() {
                     "\n        android:icon=\"@mipmap/ic_launcher\""
                 } else {

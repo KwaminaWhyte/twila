@@ -220,7 +220,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C3: UI completeness: layout, forms, accessibility, localization (5 weeks)
 
 - [x] Layout: safe areas, keyboard avoidance, overlays and absolute positioning, z-order, aspect ratio, min/max sizes, wrapping rows
-- [ ] Responsive: size classes, orientation, tablet layouts (two panes)
+- [x] Responsive: size classes, orientation, tablet layouts (two panes): `device.window()`, `orientation`/`tablets` in kente.toml, `app.resize` in tests
 - [x] Styling: custom fonts in `theme`, gradients, blur/material backgrounds, opacity, text truncation and line limits, rich text spans, dynamic type
 - [ ] Views: remote `Image` with caching and placeholder, `Video`, `WebView`, `Map` (native maps), `Badge`, `Toast`/snackbar, skeleton loading, `Stepper`, time picker, sectioned `List` with sticky headers, lazy `Grid`, `Link`
 - [ ] Forms: validation with messages, focus order (next / done on the keyboard), submit on return, input masks (phone, money, card), one-time-code field with SMS autofill, autofill hints (password, email, name)

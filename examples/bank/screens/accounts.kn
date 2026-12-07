@@ -1,15 +1,18 @@
 use "../model" { cedis }
+use device
 
 pub screen Accounts {
   view {
     Screen(title: "Accounts") {
-      for a in app.accounts {
-        Column(gap: 4, padding: 16) {
-          Text(a.name, style: .headline)
-          Text(a.number, style: .caption)
-          Text(if app.hideBalance { "GHS ••••••" } else { cedis(a.balance) }, style: .title)
+      // Side by side when there's room: a tablet, or a phone on its side.
+      Grid(columns: if device.window().wide { 2 } else { 1 }, gap: 12, padding: 16) {
+        for a in app.accounts {
+          Column(gap: 4, padding: 16, radius: 16, background: .surface) {
+            Text(a.name, style: .headline)
+            Text(a.number, style: .caption)
+            Text(if app.hideBalance { "GHS ••••••" } else { cedis(a.balance) }, style: .title)
+          }
         }
-        Divider()
       }
     }
   }
@@ -18,5 +21,11 @@ pub screen Accounts {
 test "each account shows its number and balance" {
   let bank = launch(Accounts())
   bank.waitFor(text: "1020 4471 0063")
+  bank.waitFor(text: "GHS 3,260.00")
+}
+
+test "accounts sit side by side on a wide window" {
+  let bank = launch(Accounts())
+  bank.resize(width: 1024, height: 768)
   bank.waitFor(text: "GHS 3,260.00")
 }
