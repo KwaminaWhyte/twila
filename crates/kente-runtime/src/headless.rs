@@ -303,6 +303,14 @@ impl Headless {
         Ok(())
     }
 
+    /// Press and hold what shows `query` and tap `action` in its `menu:`.
+    pub fn menu(&mut self, query: &str, action: &str) -> Result<(), String> {
+        let id = self.screen().menu_item(query, action)?;
+        self.rt.tap(id)?;
+        self.sync();
+        Ok(())
+    }
+
     /// A gesture on what shows `query`: `gesture("Card", "drag", &["0", "120"])`.
     pub fn gesture(&mut self, query: &str, verb: &str, args: &[&str]) -> Result<(), String> {
         let id = self.screen().gesture_target(query, verb)?;
@@ -513,6 +521,59 @@ impl Screen<'_> {
             .find(|id| !self.hidden(*id) && self.rt.handler(*id, "refresh").is_some())
             .ok_or_else(|| {
                 "no list here refreshes when pulled (`List(items, refresh: ...)`)".into()
+            })
+    }
+
+    /// The button `action` in the `menu:` of what shows `query`.
+    pub fn menu_item(&self, query: &str, action: &str) -> Result<NodeId, String> {
+        let menu_of = |id: NodeId| {
+            self.tree.nodes[&id]
+                .children
+                .iter()
+                .copied()
+                .find(|c| self.tree.nodes[c].kind == "ContextMenu")
+        };
+        let mut found = None;
+        'look: for exact in [true, false] {
+            for id in self.tree.walk_rows(&|id| self.rows(id)) {
+                if self.hidden(id) || !Self::shows(&self.tree.nodes[&id], query, exact) {
+                    continue;
+                }
+                let mut at = Some(id);
+                while let Some(a) = at {
+                    if let Some(m) = menu_of(a) {
+                        found = Some(m);
+                        break 'look;
+                    }
+                    at = self.tree.nodes[&a].parent;
+                }
+            }
+        }
+        let m = found.ok_or_else(|| format!("nothing with a `menu:` shows \"{query}\""))?;
+        let mut buttons = Vec::new();
+        self.handling(m, "tap", &mut buttons);
+        let label = |id: &NodeId| match self.tree.nodes[id].props.get("label") {
+            Some(Prop::Str(s)) => s.clone(),
+            _ => String::new(),
+        };
+        buttons
+            .iter()
+            .find(|b| label(b) == action)
+            .or_else(|| buttons.iter().find(|b| label(b).contains(action)))
+            .copied()
+            .ok_or_else(|| {
+                let all: Vec<String> = buttons
+                    .iter()
+                    .map(|b| format!("\"{}\"", label(b)))
+                    .collect();
+                format!(
+                    "the menu of \"{query}\" has {}, not \"{action}\"",
+                    if all.is_empty() {
+                        "no buttons".into()
+                    } else {
+                        all.join(", ")
+                    }
+                )
             })
     }
 
@@ -728,6 +789,10 @@ impl Screen<'_> {
                 return false;
             };
             if n.kind == "Sheet" && n.props.get("isPresented") != Some(&Prop::Bool(true)) {
+                return true;
+            }
+            // A `menu:` shows only when pressed and held.
+            if n.kind == "ContextMenu" {
                 return true;
             }
             if self.tree.under_top(a) {

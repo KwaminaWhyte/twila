@@ -254,6 +254,36 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         return present to move
     }
 
+    /** Views listening for a long press to show their `menu:`. */
+    private val menus = mutableSetOf<Int>()
+
+    /** A view's `menu:` as a popup by it: its buttons, a destructive one in red. */
+    private fun showMenu(p: Node): Boolean {
+        val m = p.children.mapNotNull { nodes[it] }.firstOrNull { it.kind == "ContextMenu" } ?: return false
+        val buttons = mutableListOf<Node>()
+        fun add(n: Node) {
+            if (n.kind == "Button") buttons.add(n) else n.children.mapNotNull { nodes[it] }.forEach(::add)
+        }
+        m.children.mapNotNull { nodes[it] }.forEach(::add)
+        if (buttons.isEmpty()) return false
+        p.view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        val popup = android.widget.PopupMenu(context, p.view, android.view.Gravity.END)
+        buttons.forEachIndexed { i, b ->
+            val label = b.props["label"] as? String ?: ""
+            val title: CharSequence = if ((b.props["style"] as? Tok)?.name == "destructive") {
+                android.text.SpannableString(label).apply {
+                    setSpan(android.text.style.ForegroundColorSpan(DANGER), 0, label.length, 0)
+                }
+            } else {
+                label
+            }
+            popup.menu.add(0, b.id, i, title).isEnabled = b.props["enabled"] as? Boolean != false
+        }
+        popup.setOnMenuItemClickListener { item -> send { KenteNative.tap(item.itemId) }; true }
+        popup.show()
+        return true
+    }
+
     /** `opacity:`, 1 when not given. */
     private fun opacity(n: Node): Float = ((n.props["opacity"] as? Double) ?: 1.0).toFloat().coerceIn(0f, 1f)
 
@@ -311,9 +341,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 return true
             }
             override fun onLongPress(e: android.view.MotionEvent) {
-                if ("longPress" in has && !dragging && !pinching) {
+                if (dragging || pinching) return
+                if ("longPress" in has) {
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                     g(2)
+                } else {
+                    // Its `menu:`, if it has one.
+                    showMenu(n)
                 }
             }
             override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
@@ -1456,6 +1490,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun insert(parent: Int, index: Int, child: Int) {
         val p = nodes[parent] ?: return
         val c = nodes[child] ?: return
+        if (c.kind == "ContextMenu") {
+            // `menu:`: a popup of its buttons on a long press.
+            p.children.add(index.coerceAtMost(p.children.size), child)
+            c.parent = parent
+            if (menus.add(parent)) p.view.setOnLongClickListener { showMenu(p) }
+            return
+        }
         if (c.kind == "Sheet" || p.kind == "Menu") {
             // Shown in a dialog or a popup, not in the parent.
             p.children.add(index.coerceAtMost(p.children.size), child)
@@ -1529,6 +1570,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     private fun forget(id: Int) {
         val n = nodes.remove(id) ?: return
+        menus.remove(id)
         n.dialog?.let { n.dialog = null; it.dismiss() }
         for (c in n.children) forget(c)
     }

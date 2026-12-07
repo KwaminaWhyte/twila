@@ -241,7 +241,8 @@ impl App {
                         | "longPress"
                         | "doubleTap"
                         | "drag"
-                        | "pinch")
+                        | "pinch"
+                        | "menu")
                 )
             )
         {
@@ -316,6 +317,13 @@ impl App {
             {
                 self.gesture(&screen.gesture_target(q, "swipe"), "swipe", &[dir])
             }
+            ["menu", q, action] => match screen.menu_item(q, action) {
+                Ok(id) => self
+                    .rt
+                    .tap(id)
+                    .map(|()| format!("chose \"{action}\" in the menu of \"{q}\"\n")),
+                Err(e) => Err(e),
+            },
             [
                 verb @ ("longPress" | "doubleTap" | "drag" | "pinch"),
                 q,

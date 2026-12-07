@@ -641,6 +641,10 @@ impl Session {
                 .h
                 .swipe(row, action)
                 .map(|()| format!("swiped \"{row}\": {action}\n")),
+            ["menu", q, action] => self
+                .h
+                .menu(q, action)
+                .map(|()| format!("chose \"{action}\" in the menu of \"{q}\"\n")),
             [
                 verb @ ("longPress" | "doubleTap" | "drag" | "pinch"),
                 q,

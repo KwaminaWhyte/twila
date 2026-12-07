@@ -32,6 +32,13 @@
   .screen-head .back { border: 0; background: none; color: var(--primary); font-size: 16px;
                        padding: 0; margin-bottom: 6px; cursor: pointer; }
   .screen-body { display: flex; flex-direction: column; flex: 1; }
+  .k-popmenu { position: fixed; z-index: 50; min-width: 180px; padding: 6px; border-radius: 14px;
+               background: var(--surface, #fff); box-shadow: 0 8px 28px rgba(0,0,0,.18); display: flex;
+               flex-direction: column; }
+  .k-popmenu button { all: unset; padding: 10px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  .k-popmenu button:hover { background: rgba(0,0,0,.06); }
+  .k-popmenu button.destructive { color: var(--danger, #b3261e); }
+  .k-popmenu button:disabled { opacity: .4; cursor: default; }
   .k-animating * { transition: all var(--k-dur) var(--k-ease); }
   /* `Screen(bar:)`, and its `leading:`/`trailing:` buttons. */
   .screen-head { position: relative; }
@@ -384,6 +391,36 @@ const color = v => v && v.color ? v.color : (tok(v) ? `var(--${tok(v)}, ${tok(v)
 const ALIGN = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
 const JUSTIFY = { start: "flex-start", center: "center", end: "flex-end", spaceBetween: "space-between" };
 
+// A view's `menu:` as a popup at the pointer: its buttons, in order.
+function popMenu(p, e) {
+  document.querySelector(".k-popmenu")?.remove();
+  const m = p.menu && nodes.get(p.menu.id) === p.menu ? p.menu : null;
+  if (!m) return;
+  const buttons = [];
+  const add = n => n.kind === "Button" ? buttons.push(n) : [...n.el.children].forEach(el => {
+    const c = [...nodes.values()].find(x => x.el === el); if (c) add(c);
+  });
+  [...m.el.children].forEach(el => { const c = [...nodes.values()].find(x => x.el === el); if (c) add(c); });
+  if (!buttons.length) return;
+  const pop = document.createElement("div");
+  pop.className = "k-popmenu";
+  for (const b of buttons) {
+    const item = document.createElement("button");
+    item.textContent = b.props.label || "";
+    if (tok(b.props.style) === "destructive") item.classList.add("destructive");
+    item.disabled = b.props.enabled === false;
+    item.onclick = ev => { ev.stopPropagation(); pop.remove(); send("/tap", { id: b.id }); };
+    pop.append(item);
+  }
+  document.body.append(pop);
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.min(e.clientX, innerWidth - w - 8) + "px";
+  pop.style.top = Math.min(e.clientY, innerHeight - h - 8) + "px";
+  setTimeout(() => addEventListener("pointerdown", function close(ev) {
+    if (!pop.contains(ev.target)) { pop.remove(); removeEventListener("pointerdown", close, true); }
+  }, true));
+}
+
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Where a view with `transition:` comes from and goes to.
 const offstage = t => ({ opacity: 0, transform: ({ slide: "translateX(32px)", slideUp: "translateY(24px)",
@@ -705,6 +742,15 @@ function apply(op) {
     case "insert": {
       const p = nodes.get(op.parent), c = nodes.get(op.child);
       // `Screen(leading:, trailing:)` rows go in the screen's bar.
+      // `menu:`: not shown in place; a right-click or long press opens it.
+      if (p && c && c.kind === "ContextMenu") {
+        p.menu = c;
+        if (!p.el.k_menu) {
+          p.el.k_menu = true;
+          p.el.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); popMenu(p, e); });
+        }
+        break;
+      }
       if (p && c && c.kind === "Bar" && p.head) p.head.append(c.el);
       else if (p && c) p.slot.insertBefore(c.el, p.slot.children[op.index] || null);
       if (p && c) { if (p.kind === "Tabs") tabBar(p); else refreshTabs(c.el); }

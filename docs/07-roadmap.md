@@ -209,7 +209,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Appear and disappear transitions on views shown by `if`/`for` (fade, slide, scale, combined) (`transition: .slideUp`)
 - [x] Animatable properties: opacity, scale, rotation, offset, colour, size, corner radius (`opacity:`, `scale:`, `rotation:`, `offset:`; colour and size animate inside `animate`)
 - [x] Gestures on any view: long press, double tap, swipe, drag (pan) with position and velocity, pinch, rotate (`on longPress`, `on doubleTap`, `on swipe(dir)`, `on drag(d)`, `on dragEnd(d)`, `on pinch(p)` on components; rotate later)
-- [ ] Context menus on long press (native on both platforms)
+- [x] Context menus on long press (native on both platforms) (`menu: { Button(...) }`)
 - [x] Reduce-motion respected by default
 - [ ] Shared element transition between a list row and its detail screen (P1)
 - [ ] Lottie playback through a built-in view (P1)

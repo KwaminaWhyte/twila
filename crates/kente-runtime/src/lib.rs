@@ -1251,9 +1251,16 @@ impl Runtime {
     }
 
     /// A `Bar` holding what `f` makes, at one end of a screen's bar.
+    /// (`edge` "menu": a view's `menu:`, a `ContextMenu` the host shows
+    /// on a long press.)
     fn bar_node(&mut self, f: &Value, owner: InstanceId, at: &str, edge: &str) -> RNode {
-        let mut b = RNode::new("Bar", format!("Bar{at}"));
-        b.props.insert("edge".into(), Prop::Token(edge.into()));
+        let mut b = if edge == "menu" {
+            RNode::new("ContextMenu", format!("Menu{at}"))
+        } else {
+            let mut b = RNode::new("Bar", format!("Bar{at}"));
+            b.props.insert("edge".into(), Prop::Token(edge.into()));
+            b
+        };
         let vm = self.vm.clone();
         match vm.call(f, Vec::new(), self) {
             Ok(v) => self.expand(v, owner, at, &mut b.children),
@@ -1616,6 +1623,7 @@ impl Runtime {
                 }
             }
         }
+        last_menu(&mut n.children);
         if self.virtual_lists {
             up.rows = true;
         }
@@ -1828,6 +1836,13 @@ impl Runtime {
                             let b = self.bar_node(f, owner, &at, edge);
                             n.children.push(b);
                         }
+                        // `menu: { Button(...) }`: what a long press shows.
+                        ("menu", f) if is_fn(f) => {
+                            let at = format!("{path}/menu");
+                            parts.push(Part::Bar(f.clone(), at.clone(), "menu"));
+                            let b = self.bar_node(f, owner, &at, "menu");
+                            n.children.push(b);
+                        }
                         ("row", f) if is_fn(f) => row = Some(f.clone()),
                         ("items", v) => items = Some(v.clone()),
                         ("action", f) if is_fn(f) => n.handlers.push(("tap", f.clone())),
@@ -1912,6 +1927,7 @@ impl Runtime {
                         self.list_rows(items, row, owner, path, &mut n);
                     }
                 }
+                last_menu(&mut n.children);
                 if !parts.is_empty() {
                     n.subs.region = Some(Region { owner, parts });
                 }
@@ -2695,6 +2711,14 @@ impl Host for Runtime {
 /// for `ridge://card/9967` the part after `://`, for
 /// `https://ridge.example/card/9967` the part after the domain; without
 /// slashes at either end, the `?` query or a `#`.
+/// A view's `ContextMenu` goes after its children: layout and hosts
+/// leave it out, so the others keep their places.
+fn last_menu(children: &mut [RNode]) {
+    if let Some(i) = children.iter().position(|c| &*c.kind == "ContextMenu") {
+        children[i..].rotate_left(1);
+    }
+}
+
 /// The gestures a component can handle, as `on` handlers.
 pub const GESTURES: [&str; 7] = [
     "tap",

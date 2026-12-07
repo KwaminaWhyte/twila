@@ -1431,3 +1431,51 @@ app Demo {
     let e = h.gesture("Gestures", "longPress", &[]).unwrap_err();
     assert!(e.contains("nothing with `on longPress`"), "{e}");
 }
+
+#[test]
+fn a_menu_shows_only_when_held_and_runs_its_buttons() {
+    let src = r#"
+screen Main {
+  state note = "none"
+  view {
+    Screen(title: "Menus") {
+      Row(gap: 8, menu: {
+        Button("Copy") { note = "copied" }
+        Button("Delete", style: .destructive) { note = "deleted" }
+      }) {
+        Text("Rent")
+        Text("GHS 1,200")
+      }
+      Text(note)
+    }
+  }
+}
+
+app Demo {
+  start Main()
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(!h.sees("Copy"), "{}", h.dump());
+    assert!(h.tap("Copy").is_err());
+    let tree = h.dump();
+    let menu = tree.find("ContextMenu").expect("a ContextMenu node");
+    assert!(
+        menu > tree.find("GHS 1,200").unwrap(),
+        "the menu comes last: {tree}"
+    );
+    h.menu("Rent", "Delete").unwrap();
+    assert!(h.sees("deleted"));
+    h.menu("1,200", "Copy").unwrap();
+    assert!(h.sees("copied"));
+    let e = h.menu("Rent", "Share").unwrap_err();
+    assert!(e.contains("\"Copy\", \"Delete\""), "{e}");
+    let e = h.menu("copied", "Copy").unwrap_err();
+    assert!(e.contains("nothing with a `menu:`"), "{e}");
+}

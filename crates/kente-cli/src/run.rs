@@ -520,6 +520,7 @@ Usage: kente drive <command>
   swipe <row> <action>            Swipe a list row and tap one of its actions
   swipe <text> <left|right|up|down>  Swipe what shows this text (its `on swipe`)
   longPress <text>                Press and hold (its `on longPress`)
+  menu <text> <action>            Press and hold what shows this text, tap a button in its `menu:`
   doubleTap <text>                Tap twice (its `on doubleTap`)
   drag <text> <dx> <dy>           Drag by dx, dy points and let go (`on drag`, `on dragEnd`)
   pinch <text> <scale>            Pinch to this scale (its `on pinch`)

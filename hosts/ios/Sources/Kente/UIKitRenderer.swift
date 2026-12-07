@@ -42,6 +42,8 @@ final class UIKitRenderer {
         /// Shown by an `if` or `for` with `transition:`: comes in once it
         /// has a frame.
         var appearing = false
+        /// Its `menu:`, shown on a long press.
+        var contextMenu: ContextMenu?
         /// What its `gestures` prop asked for (`on drag`, `on pinch`...).
         var recognizers: [UIGestureRecognizer] = []
         /// `Tabs`: the system tab bar controller (Liquid Glass on iOS 26), a
@@ -1062,6 +1064,24 @@ final class UIKitRenderer {
             backButtons()
             return
         }
+        if c.kind == "ContextMenu" {
+            // `menu:`: the system's menu on a long press, made from its
+            // buttons when it opens.
+            p.children.insert(child, at: min(index, p.children.count))
+            c.parent = parent
+            if p.contextMenu == nil {
+                let m = ContextMenu { [weak self, weak p] in
+                    guard let self, let p,
+                          let id = p.children.first(where: { self.nodes[$0]?.kind == "ContextMenu" })
+                    else { return nil }
+                    return self.menuItems(id)
+                }
+                p.contextMenu = m
+                p.view.isUserInteractionEnabled = true
+                p.view.addInteraction(UIContextMenuInteraction(delegate: m))
+            }
+            return
+        }
         if c.kind == "Sheet" || p.kind == "Menu" {
             // Shown in a sheet or an action sheet, not in the parent.
             p.children.insert(child, at: min(index, p.children.count))
@@ -1122,6 +1142,29 @@ final class UIKitRenderer {
         p.tabPages[child] = nil
         forget(child)
         if p.kind == "Tabs" { tabBar(p) }
+    }
+
+    /// The buttons in a `ContextMenu` node, as the system menu's items.
+    private func menuItems(_ id: Int) -> UIMenu? {
+        guard let m = nodes[id] else { return nil }
+        var items: [UIMenuElement] = []
+        func add(_ cid: Int) {
+            guard let c = nodes[cid] else { return }
+            if c.kind == "Button" {
+                let destructive = (c.props["style"] as? Tok)?.name == "destructive"
+                let a = UIAction(title: c.props["label"] as? String ?? "",
+                                 image: (c.props["icon"] as? String).flatMap { UIImage(systemName: $0) },
+                                 attributes: destructive ? .destructive : []) { [weak self] _ in
+                    self?.send { KenteNative.tap(cid) }
+                }
+                if c.props["enabled"] as? Bool == false { a.attributes.insert(.disabled) }
+                items.append(a)
+            } else {
+                c.children.forEach(add)
+            }
+        }
+        m.children.forEach(add)
+        return items.isEmpty ? nil : UIMenu(children: items)
     }
 
     /// `opacity:`, 1 when not given.
@@ -1924,6 +1967,18 @@ final class DismissPan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
 }
 
 /// A tap that runs a closure.
+/// A view's `menu:`: hands the system its items when it opens.
+final class ContextMenu: NSObject, UIContextMenuInteractionDelegate {
+    let items: () -> UIMenu?
+    init(_ items: @escaping () -> UIMenu?) { self.items = items }
+
+    func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+        guard items() != nil else { return nil }
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in self?.items() }
+    }
+}
+
 /// A recognizer of any kind that calls back with itself.
 func recognize<G: UIGestureRecognizer>(_ type: G.Type, _ action: @escaping (UIGestureRecognizer) -> Void) -> G {
     let g = G(target: nil, action: nil)

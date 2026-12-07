@@ -33,7 +33,12 @@ pub component TxnRow(txn: Txn) {
   on tap { go Receipt(txn: txn, fresh: false) }
 
   view {
-    Row(gap: 12, padding: 14) {
+    Row(gap: 12, padding: 14, menu: {
+      Button("View receipt") { go Receipt(txn: txn, fresh: false) }
+      if let payee = app.payees.find { p in p.name == txn.party } {
+        Button("Send again") { go Amount(payee: payee) }
+      }
+    }) {
       Icon(kindIcon(txn.kind), size: 22, color: .muted)
       Column(gap: 2, grow: 1) {
         Text(txn.title)

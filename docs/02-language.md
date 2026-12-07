@@ -332,6 +332,17 @@ component Card() {
 }
 ```
 
+**Context menus.** Any view takes `menu:`, buttons the platform's own menu shows when the person presses and holds it (a right-click in the web preview). A destructive button shows in red; an `if` can leave one out:
+
+```kente
+Row(gap: 12, menu: {
+  Button("View receipt") { go Receipt(txn: txn, fresh: false) }
+  Button("Delete", style: .destructive) { remove(txn) }
+}) { ... }
+```
+
+Tests open it with `app.menu("Mobile money", action: "Send again")`; `kente drive menu <text> <action>` does the same.
+
 **The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map).
 
 ```kente

@@ -439,6 +439,10 @@ interface ViewArgs {
   rotation: Float
   // Moved by (x, y) points.
   offset: Point
+  // Buttons the platform's own menu shows when the person presses and
+  // holds it (right-clicks in the web preview):
+  // `menu: { Button("Copy") { ... } }`.
+  menu: fn() -> View
 }
 
 extern module views {
@@ -630,6 +634,8 @@ interface TestApp {
   fn swipe(row: String, action: String = "", to: Direction = .left)
   // Press and hold what shows `label` (its `on longPress`).
   fn longPress(label: String)
+  // Open the `menu:` of what shows `label` and tap its button `action`.
+  fn menu(label: String, action: String)
   fn doubleTap(label: String)
   // Drag what shows `label` by `by` points, then let go: its `on drag`
   // and `on dragEnd`.

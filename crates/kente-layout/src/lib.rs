@@ -290,7 +290,12 @@ impl Layout {
                         self.restyle(*child);
                     }
                 }
-                if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
+                // A `menu:` isn't laid out: the platform shows it.
+                let menu = self
+                    .nodes
+                    .get(child)
+                    .is_some_and(|n| n.kind == "ContextMenu");
+                if let (Some(p), Some(c), false) = (self.t(*parent), self.t(*child), menu) {
                     let at = (*index as usize + self.skip(*parent)).min(self.taffy.child_count(p));
                     let _ = self.taffy.insert_child_at_index(p, at, c);
                 }
@@ -307,7 +312,11 @@ impl Layout {
                 child,
                 index,
             } => {
-                if let (Some(p), Some(c)) = (self.t(*parent), self.t(*child)) {
+                let menu = self
+                    .nodes
+                    .get(child)
+                    .is_some_and(|n| n.kind == "ContextMenu");
+                if let (Some(p), Some(c), false) = (self.t(*parent), self.t(*child), menu) {
                     let _ = self.taffy.remove_child(p, c);
                     let at = (*index as usize + self.skip(*parent)).min(self.taffy.child_count(p));
                     let _ = self.taffy.insert_child_at_index(p, at, c);

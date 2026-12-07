@@ -217,6 +217,11 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "menu" => {
+                h.menu(&text(1), &text(2)).map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "longPress" | "doubleTap" | "drag" | "pinch" => {
                 let words = gesture_words(name, args);
                 let words: Vec<&str> = words.iter().map(String::as_str).collect();
@@ -304,6 +309,10 @@ fn on_device(
             }
         }
         "swipe" => match act(d, &["swipe", &text(1), &text(2)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "menu" => match act(d, &["menu", &text(1), &text(2)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
