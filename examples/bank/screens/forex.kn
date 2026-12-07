@@ -9,7 +9,7 @@ pub screen Forex {
   derived rate = sampleRates.find { it.currency == currency }
 
   view {
-    Screen(title: "Exchange rates", subtitle: "Indicative, updated 9am today") {
+    Screen(title: "Exchange rates", subtitle: "Indicative, updated 9am today", presentation: .sheet) {
       Column(gap: 12, padding: 16) {
         TextField("Amount", text: $amount, keyboard: .decimal)
         Picker("Currency", selection: $currency, options: sampleRates.map(.currency), style: .segmented)

@@ -528,7 +528,9 @@ pub enum Expr {
     Break,
     Continue,
     Return(Option<ExprId>),
-    Go(ScreenRef),
+    /// `go Screen(...)`, and how to show it (`as .sheet`) if not as the
+    /// screen says.
+    Go(ScreenRef, Option<ExprId>),
     Replace(ScreenRef),
     Back(Option<ScreenRef>),
     Draw(ExprId),
@@ -620,7 +622,12 @@ impl Expr {
             Expr::For { iter, body, .. } => vec![*iter, *body],
             Expr::While { cond, body } => vec![*cond, *body],
             Expr::Return(e) => e.iter().copied().collect(),
-            Expr::Go(r) | Expr::Replace(r) | Expr::Back(Some(r)) => args(&r.args),
+            Expr::Go(r, how) => {
+                let mut v = args(&r.args);
+                v.extend(how.iter().copied());
+                v
+            }
+            Expr::Replace(r) | Expr::Back(Some(r)) => args(&r.args),
         }
     }
 

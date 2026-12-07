@@ -35,6 +35,26 @@
   /* The app's children are the navigation stack: the last one shows, and a
      screen has a back button when it isn't the first. */
   .k-App > :not(:last-child) { display: none; }
+  .k-App { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  /* A modal or sheet keeps the screen under it in sight, dimmed. */
+  .k-App > :nth-last-child(2):has(+ [data-presentation="modal"]),
+  .k-App > :nth-last-child(2):has(+ [data-presentation="sheet"]) { display: flex; filter: brightness(.65); }
+  .k-App > [data-presentation] { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: var(--bg); }
+  .k-App > [data-presentation="modal"] { top: 12px; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 18px rgba(0,0,0,.18); }
+  .k-App > [data-presentation="sheet"] { top: 45%; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 18px rgba(0,0,0,.18); }
+  /* How the top screen arrives. */
+  .k-App > :last-child:not(:first-child) { animation: k-slide .3s ease-out; }
+  .k-App > [data-presentation]:last-child:not(:first-child) { animation-name: k-up; }
+  .k-App > [data-transition="slide"]:last-child:not(:first-child) { animation-name: k-slide; }
+  .k-App > [data-transition="slideUp"]:last-child:not(:first-child) { animation-name: k-up; }
+  .k-App > [data-transition="fade"]:last-child:not(:first-child) { animation-name: k-fade; }
+  .k-App > [data-transition="instant"]:last-child { animation: none; }
+  @keyframes k-slide { from { transform: translateX(100%); } }
+  @keyframes k-up { from { transform: translateY(100%); } }
+  @keyframes k-fade { from { opacity: 0; } }
+  /* A presented screen closes, a pushed one goes back. */
+  [data-presentation]:not([data-presentation="push"]) .back { font-size: 0; }
+  [data-presentation]:not([data-presentation="push"]) .back::after { content: "Close"; font-size: 16px; }
   .screen-head .back { display: none; }
   [data-depth]:not([data-depth="1"]) .back { display: inline; }
   .k-Tabs, #root *:has(.k-Tabs) { flex: 1; min-height: 0; }
@@ -402,6 +422,7 @@ function set(n, name, v) {
       return;
   }
   if (name === "depth") el.dataset.depth = v;
+  if (name === "presentation" || name === "transition") el.dataset[name] = tok(v) || "";
 }
 
 // `Tabs`: a button per tab, labelled by its `Tab("Home")` title (else the

@@ -105,7 +105,7 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
 ### ADR-020: Navigation, motion and gestures (capability track C1 and C2)
 - **Context:** Apps need modals, sheets and custom transitions, screens that hand a value back, animation and gestures past `tap` (docs/plans/capabilities.html). Each could be a new primitive; the owner chose these on 7 Dec 2026.
 - **Decision:**
-  - **Presentation and transition are screen arguments** (ADR-018): `Screen(presentation: .push | .modal | .fullScreen | .sheet, transition: .platform | .slide | .fade | .slideUp | .none)`. One `go` can differ: `go NewPayment(to: p) as .sheet`. A screen above the first covers the tab bar whatever its presentation.
+  - **Presentation and transition are screen arguments** (ADR-018): `Screen(presentation: .push | .modal | .fullScreen | .sheet, transition: .platform | .slide | .fade | .slideUp | .instant)`. One `go` can differ: `go NewPayment(to: p) as .sheet`. A screen above the first covers the tab bar whatever its presentation.
   - **A screen hands a value back** with `back with value`; the caller waits for it with `let p = await go PickPayee()`, which is `none` if the person backs out. The result's type is the screen's `returns T`.
   - **Animation** is a block: `animate(.spring) { expanded = !expanded }`. What the changes inside it move, resize or recolour animates on the platform's animation system. A view shown by `if` or `for` takes `transition:` for how it comes and goes.
   - **Gestures** are `on` handlers like `on tap`: `on longPress`, `on doubleTap`, `on drag(d)`, `on dragEnd(d)`, `on pinch(p)`, `on swipe(dir)`. Drag and pinch values carry position, translation, velocity and scale.

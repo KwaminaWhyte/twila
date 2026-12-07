@@ -830,9 +830,13 @@ impl<'c> Lower<'c> {
                 Some(v) => self.expr(*v),
                 None => Expr::unit(),
             })),
-            hir::Expr::Go(r) => Expr::Nav(Nav::Go, Some(Box::new(self.screen(r)))),
-            hir::Expr::Replace(r) => Expr::Nav(Nav::Replace, Some(Box::new(self.screen(r)))),
-            hir::Expr::Back(None) => Expr::Nav(Nav::Back, None),
+            hir::Expr::Go(r, how) => {
+                let mut ops = vec![self.screen(r)];
+                ops.extend(how.map(|h| self.expr(h)));
+                Expr::Nav(Nav::Go, ops)
+            }
+            hir::Expr::Replace(r) => Expr::Nav(Nav::Replace, vec![self.screen(r)]),
+            hir::Expr::Back(None) => Expr::Nav(Nav::Back, Vec::new()),
             hir::Expr::Back(Some(r)) => match &r.res {
                 Res::Item(f, i) => match self.uis.get(&Def { file: *f, item: *i }) {
                     Some(u) => Expr::BackTo(*u),
@@ -1532,7 +1536,7 @@ fn is_statement(e: &hir::Expr) -> bool {
             | hir::Expr::Break
             | hir::Expr::Continue
             | hir::Expr::Return(_)
-            | hir::Expr::Go(_)
+            | hir::Expr::Go(..)
             | hir::Expr::Replace(_)
             | hir::Expr::Back(_)
     )
@@ -1684,7 +1688,7 @@ fn renumber(e: Expr, new_of: &[Slot]) -> Expr {
         Expr::Await(a) => Expr::Await(r(a)),
         Expr::Background(a) => Expr::Background(r(a)),
         Expr::Fail(v) => Expr::Fail(rv(v)),
-        Expr::Nav(n, x) => Expr::Nav(n, x.map(r)),
+        Expr::Nav(n, x) => Expr::Nav(n, rv(x)),
         Expr::Draw(a) => Expr::Draw(r(a)),
         e @ (Expr::Lit(_)
         | Expr::FnRef(_)

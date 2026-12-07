@@ -31,7 +31,7 @@ pub component HomeTab {
       Grid(columns: 4, padding: 16) {
         QuickAction(icon: "arrow.up.right", label: "Send") { go Recipients() }
         QuickAction(icon: "phone", label: "Airtime") { go Airtime() }
-        QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() }
+        QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScreen }
         QuickAction(icon: "dollarsign.circle", label: "Forex") { go Forex() }
       }
       Column(gap: 8, padding: 16) {

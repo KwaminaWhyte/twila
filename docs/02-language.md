@@ -279,6 +279,18 @@ Controls are **platform-adaptive**: `Button` is a `UIButton` on iOS and a Materi
 
 **Navigation stack.** `go Detail(id: x)` puts a screen on top of the one showing, which stays as it was underneath: its state, its tab bar's chosen tab and its scroll position. `back` (or the platform's own back) returns to it. A screen deeper than the first gets a back button in its navigation bar with nothing to write: a chevron on iOS, which also goes back on a swipe from the screen's leading edge, and Material's up arrow on Android, beside the system back gesture. A pushed screen slides in over the one it covers and slides away on `back`; `replace` swaps the top screen in place, and `back to Main` returns to the nearest `Main` below.
 
+**How a screen is shown** is up to the screen (ADR-020): `Screen(title: "Airtime", presentation: .modal)`. `.push` (the default) slides in with a back button; `.modal` is a card from the bottom over the dimmed screen below, closed by dragging it down (iOS) or its close mark; `.fullScreen` covers everything and closes with its close mark; `.sheet` covers the lower part, and tapping outside it closes it too. `transition:` picks the animation: `.platform` (the default: slide for a push, up from the bottom for the rest), `.slide`, `.fade`, `.slideUp` or `.instant`. One `go` can show a screen another way: `go Accounts() as .fullScreen`.
+
+```kn
+screen Forex {
+  view {
+    Screen(title: "Exchange rates", presentation: .sheet) { ... }
+  }
+}
+
+QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScreen }
+```
+
 ### Bindings
 
 `$name` makes a two-way binding:

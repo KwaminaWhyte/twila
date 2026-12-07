@@ -118,6 +118,8 @@ pub struct Runtime {
     vm: Rc<Vm>,
     instances: HashMap<InstanceId, Instance>,
     next_instance: u32,
+    /// Screens opened with `go ... as`: how, instead of as they say.
+    shown_as: HashMap<InstanceId, String>,
     app: Option<InstanceId>,
     /// The navigation stack; the last one is showing.
     screens: Vec<InstanceId>,
@@ -218,6 +220,7 @@ impl Runtime {
             vm,
             instances: HashMap::new(),
             next_instance: 0,
+            shown_as: HashMap::new(),
             app: None,
             screens: Vec::new(),
             storage,
@@ -835,7 +838,7 @@ impl Runtime {
     /// The platform's back gesture or button.
     pub fn back(&mut self) {
         self.crash = None;
-        if let Err(c) = self.nav(Nav::Back, None) {
+        if let Err(c) = self.nav(Nav::Back, None, None) {
             self.report(&c);
             self.crash = Some(c);
         }
@@ -1135,9 +1138,30 @@ impl Runtime {
                 parts: vec![Part::View(screen)],
             });
             self.render_instance(screen, &mut n);
+            // How it comes onto the stack, for the host: `go ... as`, else
+            // what its `Screen(presentation:, transition:)` says.
+            let (shown, moves) = screen_style(&n);
+            let shown = self.shown_as.get(&screen).cloned().or(shown);
+            for (name, v) in [("presentation", shown), ("transition", moves)] {
+                if let Some(v) = v {
+                    n.props.insert(name.into(), Prop::Token(v));
+                }
+            }
             root.children.push(n);
         }
         root
+    }
+
+    /// An enum case's name: `.sheet` is `sheet`.
+    fn case_name(&self, v: &Value) -> Option<String> {
+        match v {
+            Value::Token(t) => Some(t.to_string()),
+            Value::Case(t, k, _) => {
+                let ty = self.vm.module.program.types.get(t.index())?;
+                ty.cases.get(*k as usize).map(|c| c.name.clone())
+            }
+            _ => None,
+        }
     }
 
     /// Components whose nodes are gone go too.
@@ -1984,6 +2008,7 @@ impl Runtime {
         // The screen and everything it owns goes, and so do its tasks.
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
+        self.shown_as.remove(&screen);
         self.drop_games();
     }
 }
@@ -2008,6 +2033,23 @@ fn row_key(vm: &Vm, item: &Value) -> Option<String> {
         }
         _ => None,
     }
+}
+
+/// The `presentation:` and `transition:` of the first `Screen` in a
+/// screen's tree.
+fn screen_style(n: &RNode) -> (Option<String>, Option<String>) {
+    if n.kind == "Screen" {
+        let tok = |k: &str| match n.props.get(k) {
+            Some(Prop::Token(t)) => Some(t.clone()),
+            _ => None,
+        };
+        return (tok("presentation"), tok("transition"));
+    }
+    n.children
+        .iter()
+        .map(screen_style)
+        .find(|s| s.0.is_some() || s.1.is_some())
+        .unwrap_or((None, None))
 }
 
 /// What a host can show of a view's argument. A native view (`+Name`) also
@@ -2274,7 +2316,7 @@ impl Host for Runtime {
             .ok_or_else(|| Crash::new("there's no app"))
     }
 
-    fn nav(&mut self, nav: Nav, target: Option<Value>) -> kente_vm::Result<()> {
+    fn nav(&mut self, nav: Nav, target: Option<Value>, how: Option<Value>) -> kente_vm::Result<()> {
         let target = match target {
             Some(Value::Ui(r)) => Some(r),
             Some(v) => return Err(Crash::new(format!("can't go to {}", v.kind()))),
@@ -2284,6 +2326,9 @@ impl Host for Runtime {
             Nav::Go => {
                 let r = target.ok_or_else(|| Crash::new("`go` needs a screen"))?;
                 let id = self.create(r.ui, r.args.clone(), None);
+                if let Some(how) = how.as_ref().and_then(|h| self.case_name(h)) {
+                    self.shown_as.insert(id, how);
+                }
                 self.screens.push(id);
                 self.appear(id);
             }

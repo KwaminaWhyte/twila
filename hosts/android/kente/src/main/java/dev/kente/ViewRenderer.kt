@@ -185,30 +185,99 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         settleStack()
     }
 
-    /** Show the top of the navigation stack: a pushed screen slides in over
-     *  the one it covers (which stays as it was, hidden); `remove` slides a
-     *  popped one away. Screens deeper than the first show the up arrow. */
+    /** How a stack screen came on: its presentation (`push`, `modal`,
+     *  `fullScreen`, `sheet`) and its transition, the platform's for that
+     *  presentation unless it says otherwise. */
+    private fun style(n: Node): Pair<String, String> {
+        val present = (n.props["presentation"] as? Tok)?.name ?: "push"
+        var move = (n.props["transition"] as? Tok)?.name ?: "platform"
+        if (move == "platform") move = if (present == "push") "slide" else "slideUp"
+        return present to move
+    }
+
+    /** A modal or a sheet leaves the screen below in sight, dimmed. */
+    private fun overlays(n: Node): Boolean = style(n).first.let { it == "modal" || it == "sheet" }
+
+    /** The dim layer between a modal or sheet and the screen under it;
+     *  tapping it closes a sheet. */
+    private var scrim: View? = null
+
+    /** Show the top of the navigation stack. A pushed screen slides in
+     *  over the one it covers (which stays as it was, hidden); a presented
+     *  one rises from the bottom, fades or appears at once, as its
+     *  transition says; `remove` runs it in reverse. A modal or sheet keeps
+     *  the screen right under it in sight, behind a scrim. Screens deeper
+     *  than the first show the up arrow, or a close mark when presented. */
     private fun settleStack() {
         val app = nodes[rootId] ?: return
+        val slot = app.slot ?: return
         val ids = app.children.filter { nodes[it] != null }
         val old = stack
         stack = ids
         if (ids == old) return
         val top = nodes[ids.lastOrNull() ?: return] ?: return
+        val under = if (ids.size > 1) nodes[ids[ids.size - 2]] else null
+        val seen = if (overlays(top)) under?.id else null
         val below = old.lastOrNull()?.takeIf { it != top.id && it in ids }?.let { nodes[it] }
-        for (id in ids.dropLast(1)) if (id != below?.id) nodes[id]?.view?.visibility = View.INVISIBLE
+        for (id in ids.dropLast(1)) {
+            if (id != below?.id && id != seen) nodes[id]?.view?.visibility = View.INVISIBLE
+        }
+        seen?.let { nodes[it]?.view?.visibility = View.VISIBLE }
         top.view.visibility = View.VISIBLE
         top.view.animate().cancel()
         top.view.translationX = 0f
+        top.view.translationY = 0f
         top.view.alpha = 1f
-        val w = (app.slot?.width ?: 0).toFloat()
-        if (below != null && w > 0) {
-            top.view.translationX = w * 0.25f
-            top.view.alpha = 0f
-            top.view.animate().translationX(0f).alpha(1f).setDuration(250)
+        val (present, move) = style(top)
+        // Its own background and rounded top corners when presented.
+        if (present != "push") {
+            top.view.setBackgroundColor(BG)
+            val r = if (present == "fullScreen") 0f else dp(16f).toFloat()
+            top.view.outlineProvider = object : android.view.ViewOutlineProvider() {
+                // Only the top corners round: the outline runs past the bottom.
+                override fun getOutline(v: View, o: android.graphics.Outline) =
+                    o.setRoundRect(0, 0, v.width, v.height + r.toInt(), r)
+            }
+            top.view.clipToOutline = r > 0f
+        }
+        // The scrim sits right under a modal or sheet.
+        if (overlays(top)) {
+            val s = scrim ?: View(context).apply {
+                setBackgroundColor(Color.argb(90, 0, 0, 0))
+                setOnClickListener {
+                    val t = stack.lastOrNull()?.let { nodes[it] }
+                    if (t != null && style(t).first == "sheet") send { KenteNative.back() }
+                }
+            }
+            scrim = s
+            (s.parent as? ViewGroup)?.removeView(s)
+            // Placed like every child of the app: by its own frame.
+            val lp = KenteBox.Params().apply { width = slot.width; height = slot.height }
+            slot.addView(s, slot.indexOfChild(top.view), lp)
+            s.alpha = 1f
+        } else {
+            scrim?.let { s -> s.animate().alpha(0f).setDuration(200).withEndAction { (s.parent as? ViewGroup)?.removeView(s) }.start() }
+            scrim = null
+        }
+        val w = slot.width.toFloat()
+        val h = slot.height.toFloat()
+        if (below != null && w > 0 && move != "instant") {
+            when (move) {
+                "fade" -> top.view.alpha = 0f
+                "slideUp" -> top.view.translationY = h
+                else -> { top.view.translationX = w * 0.25f; top.view.alpha = 0f }
+            }
+            scrim?.alpha = 0f
+            scrim?.animate()?.alpha(1f)?.setDuration(250)?.start()
+            top.view.animate().translationX(0f).translationY(0f).alpha(1f)
+                .setDuration(if (move == "slideUp") 300 else 250)
                 .setInterpolator(android.view.animation.DecelerateInterpolator())
-                .withEndAction { if (stack.lastOrNull() != below.id) below.view.visibility = View.INVISIBLE }
+                .withEndAction {
+                    if (stack.lastOrNull() != below.id && below.id != seen) below.view.visibility = View.INVISIBLE
+                }
                 .start()
+        } else if (below != null && below.id != seen) {
+            below.view.visibility = View.INVISIBLE
         }
         backButtons()
     }
@@ -217,14 +286,18 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         for (n in nodes.values) {
             val up = n.back ?: continue
             var depth = 0.0
+            var shown = "push"
             var p = nodes[n.parent]
             while (p != null) {
                 val d = p.props["depth"] as? Double
-                if (d != null) { depth = d; break }
+                if (d != null) { depth = d; shown = style(p).first; break }
                 p = nodes[p.parent]
             }
             val show = depth >= 2
             up.visibility = if (show) View.VISIBLE else View.GONE
+            val icon = if (shown == "push") "arrow.left" else "xmark"
+            ((up as? ImageView)?.drawable as? IconDrawable)?.let { if (it.name != icon) it.name = icon }
+            up.contentDescription = if (shown == "push") "Back" else "Close"
             (n.title?.parent as? View)?.let { bar ->
                 bar.setPadding(dp(if (show) 56f else 16f), bar.paddingTop, bar.paddingRight, bar.paddingBottom)
             }
@@ -1044,11 +1117,19 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val c = nodes[child] ?: return
         val slot = p.slot
         if (parent == rootId && child == stack.lastOrNull() && slot != null && slot.width > 0) {
-            // The screen showing slides away, then goes.
+            // The screen showing goes the way it came, then goes.
             val v = c.view
-            v.animate().translationX(slot.width.toFloat()).alpha(0f).setDuration(250)
+            val move = style(c).second
+            val a = v.animate().setDuration(if (move == "fade") 200 else 250)
                 .setInterpolator(android.view.animation.AccelerateInterpolator())
-                .withEndAction { slot.removeView(v) }.start()
+                .withEndAction { slot.removeView(v) }
+            when (move) {
+                "instant" -> slot.removeView(v)
+                "fade" -> a.alpha(0f).start()
+                "slideUp" -> a.translationY(slot.height.toFloat()).start()
+                else -> a.translationX(slot.width.toFloat()).alpha(0f).start()
+            }
+            if (overlays(c)) scrim?.animate()?.alpha(0f)?.setDuration(250)?.start()
         } else {
             slot?.removeView(c.view)
         }

@@ -27,7 +27,7 @@ pub screen Airtime {
   derived value = Float.parse(amount) catch { 0.0 }
 
   view {
-    Screen(title: "Airtime") {
+    Screen(title: "Airtime", presentation: .modal) {
       Column(gap: 14, padding: .gutter) {
         TextField("Mobile number", text: $phone, keyboard: .phone)
         Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)

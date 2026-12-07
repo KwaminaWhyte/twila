@@ -265,7 +265,7 @@ WhileStmt    ::= 'while' CondExpr Block
 BreakStmt    ::= 'break'
 ContinueStmt ::= 'continue'
 ReturnStmt   ::= 'return' ( SAME Expr )?
-NavStmt      ::= 'go' ScreenTarget
+NavStmt      ::= 'go' ScreenTarget ( SAME 'as' SAME Expr )?    /* 'as': contextual; a Presentation */
                | 'replace' ScreenTarget
                | 'back' ( SAME 'to' TypePath )?
 ScreenTarget ::= TypePath ( SAME ArgList )?

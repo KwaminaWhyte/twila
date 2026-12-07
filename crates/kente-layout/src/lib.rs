@@ -358,6 +358,15 @@ impl Layout {
         // ones under it (the runtime keeps them mounted; hosts show the top).
         if n.props.contains_key("depth") {
             st = tab_style(st, 0.0);
+            // A modal is a card a little below the top, over the screen
+            // below; a sheet covers the lower part of it.
+            match n.props.get("presentation") {
+                Some(Prop::Token(t)) if t == "modal" => st.inset.top = length(MODAL_TOP),
+                Some(Prop::Token(t)) if t == "sheet" => {
+                    st.inset.top = taffy::style_helpers::percent(1.0 - SHEET_HEIGHT)
+                }
+                _ => {}
+            }
         }
         if n.sideways {
             st.flex_shrink = 0.0;
@@ -719,6 +728,11 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
 }
 
 /// How a kind of view lays out its children, with its props applied.
+/// How far below the top of the app a modal screen's card starts.
+pub const MODAL_TOP: f32 = 12.0;
+/// The share of the app's height a sheet screen covers.
+pub const SHEET_HEIGHT: f32 = 0.55;
+
 /// Height of the native tab bar under `Tabs`.
 pub const TAB_BAR: f32 = 56.0;
 

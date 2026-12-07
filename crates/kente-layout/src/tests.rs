@@ -462,6 +462,22 @@ fn a_long_screen_in_a_tab_stays_above_the_bar() {
         let f = l.frame(id).unwrap();
         assert_eq!((f.y, f.height), (0.0, 600.0), "node {id}");
     }
+
+    // Shown as a modal it's a card a little below the top; as a sheet it
+    // covers the lower part.
+    l.apply(&[set(5, "presentation", Prop::Token("modal".into()))]);
+    l.compute(&mut Approx);
+    let f = l.frame(5).unwrap();
+    assert_eq!((f.y, f.height), (MODAL_TOP, 600.0 - MODAL_TOP));
+    l.apply(&[set(5, "presentation", Prop::Token("sheet".into()))]);
+    l.compute(&mut Approx);
+    let f = l.frame(5).unwrap();
+    assert_eq!((f.y.round(), f.height.round()), (270.0, 330.0));
+    assert_eq!(
+        l.frame(6).unwrap().height.round(),
+        330.0,
+        "its Screen fills it"
+    );
 }
 
 #[test]

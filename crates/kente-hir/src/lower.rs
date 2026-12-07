@@ -1696,7 +1696,8 @@ impl<'a> Lowerer<'a> {
                 let target = child(node, SCREEN_TARGET)?;
                 let r = self.lower_screen_target(&target)?;
                 if node.kind() == GO_STMT {
-                    Expr::Go(r)
+                    let how = first_expr(node).map(|e| self.lower_expr(&e));
+                    Expr::Go(r, how)
                 } else {
                     Expr::Replace(r)
                 }

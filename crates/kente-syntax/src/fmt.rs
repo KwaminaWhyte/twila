@@ -233,6 +233,10 @@ fn spacing<'a>(prev: &Piece, cur: &Piece, written: &'a str) -> &'a str {
     ) {
         return NONE;
     }
+    if c == DOT && cur.parent == IMPLICIT_MEMBER && p == IDENT {
+        // `go Pay() as .sheet`.
+        return ONE;
+    }
     if c == DOT {
         // `user.name` and `$todo.done`, but `= .idle` and `(.price)`.
         let after_value = matches!(
@@ -399,6 +403,7 @@ mod tests {
             "screen S {\n    view {\n        Text( \"a {b}\" , style:.title )\n    }\n}\n",
             "fn f(xs: List<Int>) -> Int {\n  xs\n  .filter { it > 1 }\n  .count\n}\n",
             "fn f() -> Int {\n  1 +\n  2\n}\n",
+            "screen A {\n  fn f() {\n    go B() as .sheet\n  }\n}\n",
         ];
         for text in cases {
             let once = format(text).unwrap();

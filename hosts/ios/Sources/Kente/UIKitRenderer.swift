@@ -77,6 +77,7 @@ final class UIKitRenderer {
     private var rootId = 0
     private var stack: [Int] = []
     private var leaving: UIView?
+    private var leavingStyle: (present: String, move: String)?
     private var swiped = false
     /// Run one native call and apply what it returns; set by the controller.
     var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
@@ -179,6 +180,14 @@ final class UIKitRenderer {
             n.view.frame = CGRect(x: 0, y: 0, width: f.width, height: f.height)
         } else if n.kind == "Tabs" {
             n.laidOut = f
+        } else if n.parent != 0, n.parent == rootId, style(n).present != "push",
+                  let slot = nodes[rootId]?.slot, let w = slot.window {
+            // A presented screen runs down past the home indicator, as the
+            // system's sheets do.
+            var f = f
+            let bottom = slot.convert(CGPoint(x: 0, y: w.bounds.maxY), from: w).y
+            f.size.height = max(f.height, bottom - f.minY)
+            n.view.frame = f
         } else if n.parent != 0 {
             n.view.frame = f
             if n.kind == "Image", let src = n.props["source"] as? String { loadImage(n, src) }
@@ -978,6 +987,7 @@ final class UIKitRenderer {
             // The screen showing: it slides away once the batch is in.
             leaving?.removeFromSuperview()
             leaving = c.view
+            leavingStyle = style(c)
         } else if c.view.superview === p.slot || p.kind == "Tabs" {
             c.view.removeFromSuperview()
         }
@@ -1022,74 +1032,235 @@ final class UIKitRenderer {
         host.addSubview(n.view)
     }
 
-    /// A screen deeper than the first shows a back button in its toolbar.
+    /// A screen deeper than the first shows a back button in its toolbar:
+    /// a chevron when it was pushed, a close mark when it was presented.
     private func backButtons() {
         for n in nodes.values where n.kind == "Screen" {
             var depth = 0.0
+            var shown = "push"
             var p = nodes[n.parent]
             while let a = p {
-                if let d = a.props["depth"] as? Double { depth = d; break }
+                if let d = a.props["depth"] as? Double {
+                    depth = d
+                    shown = style(a).present
+                    break
+                }
                 p = nodes[a.parent]
             }
             // `depth` counts the screens on the stack: the first is 1.
             n.backButton?.isHidden = depth < 2
+            let icon = shown == "push" ? "chevron.backward" : "xmark"
+            if n.backButton?.accessibilityIdentifier != icon {
+                n.backButton?.accessibilityIdentifier = icon
+                n.backButton?.setImage(UIImage(systemName: icon), for: .normal)
+                n.backButton?.accessibilityLabel = shown == "push" ? "Back" : "Close"
+            }
             (n.view as? ScreenView)?.setNeedsLayout()
         }
     }
 
     // ------------------------------------------------------ navigation stack
 
-    /// Show the top of the stack, as a navigation controller does: a pushed
+    /// How a stack screen came on: its presentation (`push`, `modal`,
+    /// `fullScreen`, `sheet`) and the transition it moves with, the
+    /// platform's for that presentation unless it says otherwise.
+    private func style(_ n: Node) -> (present: String, move: String) {
+        let present = (n.props["presentation"] as? Tok)?.name ?? "push"
+        var move = (n.props["transition"] as? Tok)?.name ?? "platform"
+        if move == "platform" { move = present == "push" ? "slide" : "slideUp" }
+        return (present, move)
+    }
+
+    /// A modal or a sheet leaves the screen below in sight, dimmed.
+    private func overlays(_ n: Node) -> Bool {
+        let p = style(n).present
+        return p == "modal" || p == "sheet"
+    }
+
+    /// Show the top of the stack, as a navigation controller does. A pushed
     /// screen slides in from the trailing edge over the one it covers, which
-    /// drifts back; going back slides it away again. A `replace` swaps in
-    /// place. The screens under the top stay as they were, hidden.
+    /// drifts back; a presented one rises from the bottom (or fades, or
+    /// appears at once, as its transition says), and going back runs it in
+    /// reverse. A `replace` swaps in place. The screens under the top stay
+    /// as they were, hidden unless a modal or sheet leaves one in sight.
     private func settleStack() {
         guard let app = nodes[rootId], let slot = app.slot else { return }
         let ids = app.children.filter { nodes[$0] != nil }
         let old = stack
         stack = ids
         let gone = leaving
+        let goneStyle = leavingStyle
         leaving = nil
+        leavingStyle = nil
         guard let topId = ids.last, let top = nodes[topId] else {
             gone?.removeFromSuperview()
             return
         }
-        for id in ids.dropLast() where id != old.last { nodes[id]?.view.isHidden = true }
+        let under = ids.count > 1 ? nodes[ids[ids.count - 2]] : nil
+        // A modal or sheet keeps the screen right under it in sight.
+        let seen = overlays(top) ? under?.id : nil
+        for id in ids.dropLast() where id != old.last && id != seen { nodes[id]?.view.isHidden = true }
+        if let seen, old.last == topId { nodes[seen]?.view.isHidden = false }
         top.view.isHidden = false
-        let w = slot.bounds.width
+        dressUp(top)
+        backButtons()
+        let w = slot.bounds.width, h = slot.bounds.height
         let animate = UIView.areAnimationsEnabled && w > 0 && !old.isEmpty
         if old.last == topId {
             gone?.removeFromSuperview()
-        } else if let below = old.last.flatMap({ nodes[$0] }), ids.contains(below.id), animate {
-            // Pushed: in from the right, over the one below.
+        } else if let below = old.last.flatMap({ nodes[$0] }), ids.contains(below.id) {
+            // On top of `below`.
             slot.bringSubviewToFront(top.view)
-            top.view.transform = CGAffineTransform(translationX: w, y: 0)
-            shadow(top.view, true)
-            UIView.animate(withDuration: 0.4, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+            let s = style(top)
+            showScrim(under: top, in: slot, on: overlays(top))
+            let keepBelow = overlays(top)
+            guard animate, s.move != "instant" else {
+                below.view.isHidden = !keepBelow
+                scrim?.alpha = keepBelow ? 1 : 0
+                swiped = false
+                return
+            }
+            switch s.move {
+            case "fade": top.view.alpha = 0
+            case "slideUp": top.view.transform = CGAffineTransform(translationX: 0, y: h)
+            default: top.view.transform = CGAffineTransform(translationX: w, y: 0)
+            }
+            shadow(top.view, s.move == "slide")
+            scrim?.alpha = 0
+            UIView.animate(withDuration: s.move == "fade" ? 0.25 : 0.4, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+                top.view.alpha = 1
                 top.view.transform = .identity
-                below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+                self.scrim?.alpha = 1
+                if s.move == "slide" { below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0) }
             } completion: { _ in
                 below.view.transform = .identity
-                below.view.isHidden = self.stack.last != below.id
+                below.view.isHidden = self.stack.last != below.id && !(keepBelow && self.stack.last == top.id)
                 self.shadow(top.view, false)
             }
-        } else if let gone, old.contains(topId), animate, !swiped {
-            // Back: the screen showing slides off to the right.
+        } else if let gone, old.contains(topId) {
+            // Back to `top`: the screen that was showing goes the way it came.
+            let s = goneStyle ?? (present: "push", move: "slide")
+            let wasOver = s.present == "modal" || s.present == "sheet"
             slot.bringSubviewToFront(gone)
-            top.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
-            shadow(gone, true)
-            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
-                gone.transform = CGAffineTransform(translationX: w, y: 0)
+            showScrim(under: top, in: slot, on: under.map(overlays) ?? false)
+            if wasOver { scrim.map { slot.insertSubview($0, belowSubview: gone) } }
+            guard animate, !swiped, s.move != "instant" else {
+                gone.removeFromSuperview()
                 top.view.transform = .identity
+                if !(under.map(overlays) ?? false) { scrim?.removeFromSuperview(); scrim = nil }
+                swiped = false
+                return
+            }
+            if s.move == "slide" { top.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0) }
+            shadow(gone, s.move == "slide")
+            UIView.animate(withDuration: s.move == "fade" ? 0.2 : 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+                switch s.move {
+                case "fade": gone.alpha = 0
+                case "slideUp": gone.transform = CGAffineTransform(translationX: 0, y: h)
+                default: gone.transform = CGAffineTransform(translationX: w, y: 0)
+                }
+                top.view.transform = .identity
+                if wasOver && !(under.map(self.overlays) ?? false) { self.scrim?.alpha = 0 }
             } completion: { _ in
                 gone.removeFromSuperview()
+                if let last = self.stack.last.flatMap({ self.nodes[$0] }), !self.overlays(last) {
+                    self.scrim?.removeFromSuperview()
+                    self.scrim = nil
+                }
             }
         } else {
             gone?.removeFromSuperview()
             top.view.transform = .identity
             if let o = old.last, o != topId { nodes[o]?.view.isHidden = ids.last != o }
+            showScrim(under: top, in: slot, on: overlays(top))
+            under?.view.isHidden = !overlays(top)
         }
         swiped = false
+    }
+
+    /// The dim layer between a modal or sheet and the screen it covers;
+    /// tapping it closes a sheet.
+    private var scrim: UIView?
+    private func showScrim(under top: Node, in slot: UIView, on: Bool) {
+        guard on else {
+            if scrim != nil, style(top).present == "push" || style(top).present == "fullScreen" {
+                scrim?.removeFromSuperview()
+                scrim = nil
+            }
+            return
+        }
+        let v = scrim ?? UIView()
+        v.backgroundColor = UIColor.black.withAlphaComponent(0.35)
+        v.frame = slot.bounds.insetBy(dx: 0, dy: -200)
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        if v.gestureRecognizers?.isEmpty ?? true {
+            v.addGestureRecognizer(TapRecognizer { [weak self] in
+                guard let self, let t = self.stack.last.flatMap({ self.nodes[$0] }),
+                      self.style(t).present == "sheet" else { return }
+                self.goBack()
+            })
+        }
+        scrim = v
+        slot.insertSubview(v, belowSubview: top.view)
+    }
+
+    /// A presented screen's card: rounded top corners, and a drag down from
+    /// its top bar closes a modal or sheet as on iOS.
+    private func dressUp(_ n: Node) {
+        let s = style(n)
+        let card = s.present == "modal" || s.present == "sheet"
+        // Its own background, down past the home indicator.
+        n.view.backgroundColor = s.present == "push" ? nil : Palette.bg
+        n.view.layer.cornerRadius = card ? 12 : 0
+        n.view.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        n.view.clipsToBounds = card
+        // A sheet shows the grabber that says it can be dragged.
+        let grabTag = 7301
+        if s.present == "sheet", n.view.viewWithTag(grabTag) == nil {
+            let g = UIView()
+            g.tag = grabTag
+            g.backgroundColor = UIColor.tertiaryLabel
+            g.layer.cornerRadius = 2.5
+            g.isUserInteractionEnabled = false
+            g.frame = CGRect(x: (n.view.bounds.width - 36) / 2, y: 5, width: 36, height: 5)
+            g.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin]
+            n.view.addSubview(g)
+        }
+        if let g = n.view.viewWithTag(grabTag) {
+            g.isHidden = s.present != "sheet"
+            n.view.bringSubviewToFront(g)
+        }
+        let has = n.view.gestureRecognizers?.contains { $0 is DismissPan } ?? false
+        if card, !has {
+            n.view.addGestureRecognizer(DismissPan { [weak self, weak n] g in
+                guard let self, let n else { return }
+                self.dragDown(n, g)
+            })
+        }
+    }
+
+    private func dragDown(_ n: Node, _ g: UIPanGestureRecognizer) {
+        guard stack.last == n.id else { return }
+        let h = max(n.view.bounds.height, 1)
+        let y = max(0, g.translation(in: n.view.superview).y)
+        switch g.state {
+        case .began, .changed:
+            n.view.transform = CGAffineTransform(translationX: 0, y: y)
+            scrim?.alpha = 1 - y / h
+        case .ended where y > h * 0.25 || g.velocity(in: n.view.superview).y > 800:
+            UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+                n.view.transform = CGAffineTransform(translationX: 0, y: h + 40)
+                self.scrim?.alpha = 0
+            } completion: { _ in
+                self.swiped = true
+                self.goBack()
+            }
+        default:
+            UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0) {
+                n.view.transform = .identity
+                self.scrim?.alpha = 1
+            }
+        }
     }
 
     /// The edge a pushed screen casts on the one below while it moves.
@@ -1100,11 +1271,12 @@ final class UIKitRenderer {
         v.layer.shadowOffset = CGSize(width: -3, height: 0)
     }
 
-    /// The back swipe from the leading edge: the screen follows the finger,
-    /// showing the one below; let go past halfway (or flicked) and it goes
-    /// back, else it settles back in place.
+    /// The back swipe from the leading edge, for a pushed screen: it follows
+    /// the finger, showing the one below; let go past halfway (or flicked)
+    /// and it goes back, else it settles back in place.
     func edgeSwipe(_ g: UIScreenEdgePanGestureRecognizer) {
         guard stack.count > 1, let top = nodes[stack[stack.count - 1]],
+              style(top).present == "push",
               let below = nodes[stack[stack.count - 2]], let slot = nodes[rootId]?.slot
         else { return }
         let w = max(slot.bounds.width, 1)
@@ -1152,6 +1324,7 @@ final class UIKitRenderer {
         rootId = 0
         stack = []
         leaving = nil
+        scrim = nil
         host.subviews.forEach { $0.removeFromSuperview() }
     }
 
@@ -1358,6 +1531,33 @@ final class KenteCheck: UIControl {
             box.frame = CGRect(x: 4, y: (bounds.height - 24) / 2, width: 24, height: 24)
             label.frame = CGRect(x: 40, y: 0, width: max(0, bounds.width - 40), height: bounds.height)
         }
+    }
+}
+
+/// A drag down from a presented screen's top bar, to close it: it starts
+/// only in the top 64 points and only moving down, so it doesn't fight the
+/// screen's own scrolling.
+final class DismissPan: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
+    private let action: (UIPanGestureRecognizer) -> Void
+
+    init(_ action: @escaping (UIPanGestureRecognizer) -> Void) {
+        self.action = action
+        super.init(target: nil, action: nil)
+        addTarget(self, action: #selector(fire))
+        delegate = self
+    }
+
+    @objc private func fire() { action(self) }
+
+    func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        guard let v = view else { return false }
+        let v0 = velocity(in: v)
+        return location(in: v).y < 64 && v0.y > abs(v0.x)
+    }
+
+    /// The screen's scroll view sees the same touches; this drag still runs.
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
     }
 }
 

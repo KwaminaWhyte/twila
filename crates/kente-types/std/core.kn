@@ -304,6 +304,32 @@ enum PickerStyle {
 }
 
 // The keyboard a `TextField` brings up.
+// How a screen comes onto the stack (ADR-020). Any screen above the first
+// covers the tab bar.
+enum Presentation {
+  // Slides in from the trailing edge, with a back button.
+  push
+  // A card from the bottom over the screen below; swipe down to close.
+  modal
+  // Covers the whole screen from the bottom; closes with its own button.
+  fullScreen
+  // A sheet over the lower part of the screen below.
+  sheet
+}
+
+// The animation a screen comes and goes with.
+enum Transition {
+  // What the presentation does on each platform.
+  platform
+  // In from the trailing edge.
+  slide
+  fade
+  // In from the bottom.
+  slideUp
+  // At once, without moving.
+  instant
+}
+
 enum Keyboard {
   text
   number
@@ -358,7 +384,7 @@ extern module views {
   fn Slider(value: Binding<Float>, range: Range<Float> = 0..1) -> View
   fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
   fn DatePicker(label: String, date: Binding<Date>) -> View
-  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, content: fn() -> View) -> View
+  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, content: fn() -> View) -> View
   fn Tabs(content: fn() -> View) -> View
   fn Tab(title: String, icon: String? = none, content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View

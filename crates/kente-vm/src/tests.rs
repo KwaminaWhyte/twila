@@ -18,7 +18,7 @@ impl Host for NoScreens {
     fn app(&mut self) -> Result<Value> {
         Err(Crash::new("no app"))
     }
-    fn nav(&mut self, _: Nav, _: Option<Value>) -> Result<()> {
+    fn nav(&mut self, _: Nav, _: Option<Value>, _: Option<Value>) -> Result<()> {
         Ok(())
     }
     fn back_to(&mut self, _: UiId) -> Result<()> {

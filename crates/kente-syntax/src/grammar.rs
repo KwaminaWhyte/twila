@@ -1099,6 +1099,15 @@ pub(crate) fn stmt(p: &mut Parser) {
         GO_KW => {
             p.bump();
             screen_target(p, "`go`");
+            // `go Pay() as .sheet`: shown another way than the screen says.
+            if p.at_word("as") {
+                p.bump();
+                if matches!(p.current(), NEWLINE | R_BRACE | EOF) {
+                    p.expected("expected how to show it after `as`: `.push`, `.modal`, `.fullScreen` or `.sheet`");
+                } else {
+                    expr(p);
+                }
+            }
             GO_STMT
         }
         REPLACE_KW => {

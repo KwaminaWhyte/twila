@@ -1614,7 +1614,22 @@ impl<'p> Checker<'p> {
                 }
                 Ty::Never
             }
-            Expr::Go(r) | Expr::Replace(r) => {
+            Expr::Go(r, how) => {
+                self.screen_ref(r);
+                if let Some(how) = how {
+                    match self.std.types.get("Presentation").copied() {
+                        Some(p) => {
+                            let t = self.named(p);
+                            self.check(*how, &t);
+                        }
+                        None => {
+                            self.infer(*how);
+                        }
+                    }
+                }
+                Ty::Unit
+            }
+            Expr::Replace(r) => {
                 self.screen_ref(r);
                 Ty::Unit
             }
@@ -2909,7 +2924,7 @@ impl<'p> Checker<'p> {
                 | Expr::Break
                 | Expr::Continue
                 | Expr::Return(_)
-                | Expr::Go(_)
+                | Expr::Go(..)
                 | Expr::Replace(_)
                 | Expr::Back(_)
                 | Expr::Draw(_)

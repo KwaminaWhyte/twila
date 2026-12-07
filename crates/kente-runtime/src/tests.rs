@@ -311,6 +311,56 @@ app Demo {
     assert!(h.sees("starred true"), "{}", h.dump());
 }
 
+/// How a screen comes onto the stack reaches the host on its stack node:
+/// what its `Screen` says, or what `go ... as` says instead.
+#[test]
+fn a_screen_says_how_it_is_shown_and_go_can_differ() {
+    let src = r#"screen Main {
+  view {
+    Screen(title: "Main") {
+      Button("Pay") { go Pay() }
+      Button("Pay in a sheet") { go Pay() as .sheet }
+    }
+  }
+}
+
+screen Pay {
+  view {
+    Screen(title: "Pay", presentation: .modal, transition: .fade) {
+      Text("paying")
+    }
+  }
+}
+
+app Demo {
+  start Main()
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    let top = |h: &Headless| {
+        let app = &h.tree.nodes[&h.tree.root.unwrap()];
+        let n = &h.tree.nodes[app.children.last().unwrap()];
+        (
+            n.props.get("presentation").cloned(),
+            n.props.get("transition").cloned(),
+        )
+    };
+    let tok = |s: &str| Some(Prop::Token(s.into()));
+    assert_eq!(top(&h), (None, None), "{}", h.dump());
+    h.tap("Pay").unwrap();
+    assert_eq!(top(&h), (tok("modal"), tok("fade")), "{}", h.dump());
+    h.rt.back();
+    h.sync();
+    h.tap("Pay in a sheet").unwrap();
+    assert_eq!(top(&h), (tok("sheet"), tok("fade")), "{}", h.dump());
+}
+
 #[test]
 fn reload_into_a_different_app_starts_it() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");

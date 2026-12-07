@@ -139,8 +139,8 @@ pub enum Op {
     CatchJump(Addr),
     Await,
     Fail(u16),
-    /// With the target on the stack if the bool is set.
-    Nav(Nav, bool),
+    /// With its operands on the stack (see `mir::Expr::Nav`), this many.
+    Nav(Nav, u8),
     BackTo(UiId),
     Draw,
     Trap(Name),
@@ -652,11 +652,11 @@ impl Compiler<'_> {
                 self.store(p);
             }
             Expr::Binding(p) => self.binding(p),
-            Expr::Nav(kind, target) => {
-                if let Some(t) = target {
-                    self.expr(t);
+            Expr::Nav(kind, ops) => {
+                for e in ops {
+                    self.expr(e);
                 }
-                self.op(Op::Nav(*kind, target.is_some()));
+                self.op(Op::Nav(*kind, ops.len() as u8));
                 self.op(Op::Unit);
             }
             Expr::BackTo(u) => {

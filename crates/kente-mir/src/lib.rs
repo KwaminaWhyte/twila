@@ -500,9 +500,9 @@ pub enum Expr {
     /// The changed collection is written back to the place.
     Mutate(Place, String, Vec<Option<Expr>>),
     Binding(Place),
-    /// `go`, `replace`: the screen to show; `back`: the screen to go back
-    /// to, if any.
-    Nav(Nav, Option<Box<Expr>>),
+    /// `go` and `replace`: the screen to show, then for `go ... as` how to
+    /// show it (a `Presentation`); `back`: nothing.
+    Nav(Nav, Vec<Expr>),
     /// `back to Menu`
     BackTo(UiId),
     Draw(Box<Expr>),
@@ -653,7 +653,7 @@ impl Expr {
                 p.walk(go);
                 args.iter().flatten().for_each(go);
             }
-            Expr::Nav(_, e) => e.iter().for_each(|e| go(e)),
+            Expr::Nav(_, e) => e.iter().for_each(go),
         }
     }
 
@@ -739,7 +739,7 @@ impl Expr {
                 p.walk_mut(go);
                 args.iter_mut().flatten().for_each(go);
             }
-            Expr::Nav(_, e) => e.iter_mut().for_each(|e| go(e)),
+            Expr::Nav(_, e) => e.iter_mut().for_each(go),
         }
     }
 }

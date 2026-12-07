@@ -65,7 +65,9 @@ pub trait Host {
     fn ui_param(&mut self, inst: InstanceId, k: u32) -> Result<Value>;
     /// The app's instance.
     fn app(&mut self) -> Result<Value>;
-    fn nav(&mut self, nav: Nav, target: Option<Value>) -> Result<()>;
+    /// `go`, `replace`, `back`: the screen to show, and for `go ... as`
+    /// how to show it (a `Presentation` case).
+    fn nav(&mut self, nav: Nav, target: Option<Value>, how: Option<Value>) -> Result<()>;
     fn back_to(&mut self, ui: UiId) -> Result<()>;
     /// A built-in value only the host knows, like `input`.
     fn global(&mut self, name: &str) -> Option<Value>;
@@ -774,9 +776,9 @@ impl Vm {
                 let msg: Vec<String> = parts.iter().map(|p| p.to_string()).collect();
                 return Err(Crash::new(format!("fail: {}", msg.join(" "))));
             }
-            Op::Nav(kind, has) => {
-                let target = if has { Some(pop!()) } else { None };
-                host.nav(kind, target)?;
+            Op::Nav(kind, n) => {
+                let mut ops = s.split_off(s.len() - n as usize).into_iter();
+                host.nav(kind, ops.next(), ops.next())?;
             }
             Op::BackTo(u) => host.back_to(u)?,
             Op::Draw => {

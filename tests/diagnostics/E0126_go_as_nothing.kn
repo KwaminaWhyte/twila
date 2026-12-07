@@ -1,0 +1,15 @@
+screen A {
+  view {
+    Button("x") { go B() as }
+  }
+}
+
+screen B {
+  view {
+    Text("b")
+  }
+}
+
+app D {
+  start A()
+}

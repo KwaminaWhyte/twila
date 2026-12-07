@@ -190,8 +190,9 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C1: Navigation and presentation (4 weeks)
 
 - [x] Stack keeps the screens below mounted; native back on each platform (iOS chevron and edge swipe, Android up arrow and system back)
-- [ ] Presentation per screen: push (default), modal, full-screen modal, sheet with detents (`.medium`, `.large`); modals cover the tab bar, dismiss by swipe down
-- [ ] Transitions: platform default, `.fade`, `.slideUp`, `.none`; per screen, overridable per `go`
+- [x] Presentation per screen: push (default), modal, full-screen modal, sheet; modals cover the tab bar, close by dragging down (iOS), tapping outside a sheet, or the close mark
+- [ ] Sheet detents (`.medium`, `.large`) the person can drag between
+- [x] Transitions: platform default, `.slide`, `.fade`, `.slideUp`, `.instant`; per screen, and `go ... as` picks another presentation
 - [ ] Navigation bar: trailing and leading buttons, large title, hidden bar, transparent bar over content
 - [ ] A screen that returns a value: open a picker screen and wait for what the user chose
 - [ ] Leaving guards: confirm before discarding a half-filled form (back, swipe and system back)
