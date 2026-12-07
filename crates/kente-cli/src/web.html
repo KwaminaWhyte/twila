@@ -40,6 +40,7 @@
   @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
   /* As on a phone: a screen, and what holds it, take the height they're given. */
   .k-Screen, [data-depth] { flex-grow: 1; min-height: 0; }
+  .k-Video { background: #000; width: 100%; aspect-ratio: 16 / 9; display: block; }
   .k-WebView { flex: 1; border: 0; width: 100%; min-height: 200px; background: var(--background); }
   .k-SectionHeader { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 16px; background: var(--background);
                      font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -454,6 +455,7 @@ function make(id, kind) {
     case "Text": case "Badge": el = document.createElement("span"); break;
     case "Toast": el = document.createElement("div"); el.setAttribute("role", "status"); break;
     case "SectionHeader": el = document.createElement("h3"); break;
+    case "Video": el = document.createElement("video"); el.controls = true; el.playsInline = true; break;
     case "WebView": el = document.createElement("iframe"); el.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups"); break;
     case "Skeleton": el = document.createElement("div"); el.setAttribute("aria-label", "Loading"); el.setAttribute("role", "status"); el.append(document.createElement("i")); break;
     case "Link": el = document.createElement("a"); el.target = "_blank"; el.rel = "noopener"; break;
@@ -706,6 +708,12 @@ function set(n, name, v) {
     case "Badge": if (name === "value") el.textContent = v; return;
     case "Toast": if (name === "message") el.textContent = v; return;
     case "SectionHeader": if (name === "title") el.textContent = v; return;
+    case "Video":
+      if (name === "source") el.src = /^https?:/i.test(v) ? v : "/asset/" + encodeURIComponent(v);
+      // Playing by itself, it starts muted: sound only when asked for.
+      if (name === "autoplay") { el.muted = el.autoplay = v === true; if (v === true) el.play().catch(() => {}); }
+      if (name === "loops") el.loop = v === true;
+      return;
     case "WebView": if (name === "url" && /^https?:/i.test(v) && el.src !== v) el.src = v; return;
     case "Skeleton":
       if (name === "lines") el.replaceChildren(...Array.from({ length: Math.max(1, v | 0) }, () => document.createElement("i")));

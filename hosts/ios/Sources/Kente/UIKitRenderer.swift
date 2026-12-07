@@ -1,3 +1,4 @@
+import AVKit
 import CryptoKit
 import ImageIO
 import UIKit
@@ -384,6 +385,8 @@ final class UIKitRenderer {
             node = n
         case "Skeleton":
             node = Node(id, kind, KenteSkeleton(), nil)
+        case "Video":
+            node = Node(id, kind, KenteVideo(owner: controller), nil)
         case "WebView":
             let w = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
             w.isOpaque = false
@@ -773,6 +776,14 @@ final class UIKitRenderer {
             default: break
             }
             n.updating = false
+        case "Video":
+            let video = v as! KenteVideo
+            switch name {
+            case "source": video.source = value as? String
+            case "autoplay": video.autoplay = value as? Bool == true
+            case "loops": video.loops = value as? Bool == true
+            default: break
+            }
         case "WebView":
             // Only web pages: not files on the phone, not other schemes.
             if name == "url", let s = value as? String, let url = URL(string: s),
@@ -2419,6 +2430,72 @@ enum ImageLoader {
 
     private static func hash(_ s: String) -> String {
         SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// `Video`: the system player, with its controls, in the layout's frame.
+/// It pauses when it leaves the screen.
+final class KenteVideo: UIView {
+    private let player = AVQueuePlayer()
+    private let vc = AVPlayerViewController()
+    private var looper: AVPlayerLooper?
+    private weak var owner: UIViewController?
+    private var item: AVPlayerItem?
+
+    var source: String? { didSet { if source != oldValue { load() } } }
+    var autoplay = false { didSet { if autoplay != oldValue { load() } } }
+    var loops = false { didSet { if loops != oldValue { load() } } }
+
+    init(owner: UIViewController?) {
+        self.owner = owner
+        super.init(frame: .zero)
+        vc.player = player
+        vc.view.frame = bounds
+        vc.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        vc.view.backgroundColor = .black
+        clipsToBounds = true
+        addSubview(vc.view)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// Its address: a web one, or an asset's file.
+    private var url: URL? {
+        guard let s = source, !s.isEmpty else { return nil }
+        if let u = URL(string: s), ["http", "https"].contains(u.scheme?.lowercased() ?? "") { return u }
+        guard let dir = KenteBridge.assetsDir else { return nil }
+        return URL(fileURLWithPath: dir).appendingPathComponent(s)
+    }
+
+    private func load() {
+        looper = nil
+        player.removeAllItems()
+        guard let url else { return }
+        let item = AVPlayerItem(url: url)
+        self.item = item
+        if loops {
+            looper = AVPlayerLooper(player: player, templateItem: item)
+        } else {
+            player.insert(item, after: nil)
+        }
+        // Playing by itself, it starts muted: sound only when asked for.
+        player.isMuted = autoplay
+        if autoplay, window != nil { player.play() }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            player.pause()
+            vc.willMove(toParent: nil)
+            vc.removeFromParent()
+        } else {
+            if let owner, vc.parent == nil {
+                owner.addChild(vc)
+                vc.didMove(toParent: owner)
+            }
+            if autoplay { player.play() }
+        }
     }
 }
 

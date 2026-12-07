@@ -514,6 +514,10 @@ extern module views {
   // `markdown: true`: **bold**, *italic*, ~~struck~~, `code` and
   // [links](https://kente.dev) in the text.
   fn Text(value: String, strike: Bool = false, lines: Int? = none, markdown: Bool = false, at: Point? = none) -> View
+  // A video from the web or the app's assets, with the phone's own player
+  // and controls. 16:9 unless given a height. `autoplay: true` starts it
+  // muted (tap for sound); `loops: true` plays it again from the start.
+  fn Video(source: String, autoplay: Bool = false, loops: Bool = false) -> View
   // A web page inside the screen: help, terms, a receipt. It takes the
   // space left, like a List. Only http and https addresses load.
   fn WebView(url: String) -> View

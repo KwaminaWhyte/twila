@@ -270,6 +270,28 @@ fn text_keeps_its_measured_width() {
 }
 
 #[test]
+fn a_video_is_sixteen_by_nine_unless_given_a_height() {
+    let frame = |height: Option<f64>| {
+        let mut l = Layout::default();
+        let mut ops = vec![
+            create(1, "Column"),
+            create(2, "Video"),
+            insert(1, 0, 2),
+            Op::Root { id: 1 },
+        ];
+        if let Some(h) = height {
+            ops.insert(2, set(2, "height", Prop::Num(h)));
+        }
+        l.apply(&ops);
+        l.compute(&mut Approx);
+        l.frame(2).unwrap()
+    };
+    let f = frame(None);
+    assert!((f.width / f.height - 16.0 / 9.0).abs() < 0.01, "{f:?}");
+    assert_eq!(frame(Some(120.0)).height, 120.0);
+}
+
+#[test]
 fn a_date_picker_has_room_for_what_it_shows() {
     let width = |shows: Option<&str>| {
         let mut l = Layout::default();

@@ -765,6 +765,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 n
             }
             "Skeleton" -> Node(id, kind, SkeletonView(c, LINE), null)
+            "Video" -> Node(id, kind, KenteVideo(c), null)
             "WebView" -> Node(id, kind, android.webkit.WebView(c).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
@@ -1160,6 +1161,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 n.updating = true
                 (v as SeekBar).progress = if (hi > lo) (((x - lo) / (hi - lo)) * 1000).toInt() else 0
                 n.updating = false
+            }
+            "Video" -> (v as KenteVideo).let { video ->
+                when (name) {
+                    "source" -> video.source = value as? String
+                    "autoplay" -> video.autoplay = value == true
+                    "loops" -> video.loops = value == true
+                }
             }
             "WebView" -> if (name == "url") {
                 val s = value as? String ?: ""
@@ -2040,6 +2048,61 @@ internal fun glyph(name: String?): String? {
 /** An `Icon`: the glyph for an SF Symbol name (Icons.kt, 24x24 path data)
  *  scaled to its bounds and filled with [color]. An unknown name draws
  *  nothing. */
+/** `Video`: the system player with its controls, in the layout's frame.
+ *  It pauses when it leaves the screen. */
+internal class KenteVideo(context: android.content.Context) : FrameLayout(context) {
+    private val video = android.widget.VideoView(context)
+    private val controls = android.widget.MediaController(context)
+    private var player: android.media.MediaPlayer? = null
+    private var pending = false
+
+    var source: String? = null
+        set(v) { if (v != field) { field = v; pending = true; post { load() } } }
+    var autoplay = false
+        set(v) { field = v; player?.let { apply(it) } }
+    var loops = false
+        set(v) { field = v; player?.isLooping = v }
+
+    init {
+        setBackgroundColor(android.graphics.Color.BLACK)
+        addView(video, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, android.view.Gravity.CENTER))
+        controls.setAnchorView(this)
+        video.setMediaController(controls)
+        video.setOnPreparedListener { mp ->
+            player = mp
+            apply(mp)
+            if (autoplay) video.start() else video.seekTo(1)
+        }
+    }
+
+    private fun apply(mp: android.media.MediaPlayer) {
+        mp.isLooping = loops
+        // Playing by itself, it starts muted: sound only when asked for.
+        val v = if (autoplay) 0f else 1f
+        try { mp.setVolume(v, v) } catch (_: IllegalStateException) {}
+    }
+
+    private fun load() {
+        if (!pending) return
+        pending = false
+        player = null
+        val s = source ?: return
+        val scheme = android.net.Uri.parse(s).scheme?.lowercase()
+        if (scheme == "http" || scheme == "https") {
+            video.setVideoURI(android.net.Uri.parse(s))
+        } else {
+            val dir = KenteBridge.assetsDir ?: return
+            video.setVideoPath(java.io.File(dir, s).path)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (video.isPlaying) video.pause()
+        controls.hide()
+        super.onDetachedFromWindow()
+    }
+}
+
 /** `Image`: a soft pulse while it loads, the picture faded in, or a
  *  picture glyph if it couldn't load. */
 internal class KenteImage(context: android.content.Context) : ImageView(context) {

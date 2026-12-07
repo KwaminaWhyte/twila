@@ -222,7 +222,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Layout: safe areas, keyboard avoidance, overlays and absolute positioning, z-order, aspect ratio, min/max sizes, wrapping rows
 - [x] Responsive: size classes, orientation, tablet layouts (two panes): `device.window()`, `orientation`/`tablets` in kente.toml, `app.resize` in tests
 - [x] Styling: custom fonts in `theme`, gradients, blur/material backgrounds, opacity, text truncation and line limits, rich text spans, dynamic type
-- [ ] Views: ~~remote `Image` with caching and placeholder~~, `Video`, ~~`WebView`~~, `Map` (native maps), ~~`Badge`~~, ~~`Toast`/snackbar~~, ~~`Skeleton` loading~~, ~~`Stepper`~~, ~~time picker~~, ~~sectioned `List` with sticky headers~~, lazy `Grid`, ~~`Link`~~ (struck: done)
+- [ ] Views: ~~remote `Image` with caching and placeholder~~, ~~`Video`~~, ~~`WebView`~~, `Map` (native maps), ~~`Badge`~~, ~~`Toast`/snackbar~~, ~~`Skeleton` loading~~, ~~`Stepper`~~, ~~time picker~~, ~~sectioned `List` with sticky headers~~, lazy `Grid`, ~~`Link`~~ (struck: done)
 - [ ] Forms: validation with messages, focus order (next / done on the keyboard), submit on return, input masks (phone, money, card), one-time-code field with SMS autofill, autofill hints (password, email, name)
 - [ ] Accessibility: every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `kente check` warns on unlabelled icons and low contrast
 - [ ] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
