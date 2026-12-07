@@ -832,8 +832,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 row.addView(label)
                 Node(id, kind, row, null).also { it.message = label }
             }
-            "Image" -> Node(id, kind, ImageView(c).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
+            "Image" -> Node(id, kind, KenteImage(c).apply {
                 clipToOutline = true
                 background = rounded(SURFACE)
             }, null)
@@ -988,7 +987,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** A view's own background: its color, rounded by `radius`, with a
      *  `border` line. */
     private fun box(n: Node) {
-        val fill = color(n.props["background"])
+        // An image keeps its surface behind a picture that hasn't come.
+        val fill = color(n.props["background"]) ?: if (n.kind == "Image") SURFACE else null
         val r = (n.props["radius"] as? Double)?.toFloat()
         val line = color(n.props["border"])
         val grad = gradient(n.props["background"])
@@ -1194,7 +1194,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 (v as TextView).text = "${n.props["label"] ?: ""}: $text"
             }
             "Menu" -> if (name == "label") (v as TextView).text = "${value ?: ""} ▾"
-            "Image" -> if (name == "source" && v.width > 0) loadImage(n, value as? String ?: "", v.width / density)
+            "Image" -> when (name) {
+                "source" -> if (v.width > 0) loadImage(n, value as? String ?: "", v.width / density)
+                "fit" -> (v as KenteImage).fit = (value as? Tok)?.name == "fit"
+                "description" -> {
+                    // No description: decoration, which TalkBack skips.
+                    v.contentDescription = value as? String
+                    v.importantForAccessibility = if (value is String) View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                    else View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+            }
             "Tabs" -> {}
             "Tab" -> if (name == "title" || name == "icon" || name == "badge") tabsAbove(n.id)?.let { tabBar(it) }
             "Tabs" -> if (name == "selection") (value as? Double)?.let { n.selected = it.toInt(); tabBar(n) }
@@ -1365,9 +1374,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     // ----------------------------------------------------------- structure
 
     private fun loadImage(n: Node, source: String, widthDp: Float) {
-        if (source.isNotEmpty() && (n.view.tag != source)) {
-            ImageLoader.load(context, source, n.view as ImageView, dp(widthDp))
-        }
+        val v = n.view as KenteImage
+        if (source.isEmpty() || v.tag == source) return
+        ImageLoader.load(context, source, v, dp(widthDp))
     }
 
     /** `TextField(keyboard:, secure:)`: the keyboard it brings up. */
@@ -2004,6 +2013,54 @@ internal fun glyph(name: String?): String? {
 /** An `Icon`: the glyph for an SF Symbol name (Icons.kt, 24x24 path data)
  *  scaled to its bounds and filled with [color]. An unknown name draws
  *  nothing. */
+/** `Image`: a soft pulse while it loads, the picture faded in, or a
+ *  picture glyph if it couldn't load. */
+internal class KenteImage(context: android.content.Context) : ImageView(context) {
+    var fit = false
+        set(v) { field = v; if (drawable !is IconDrawable) scaleType = mode() }
+    private val pulse = android.animation.ObjectAnimator.ofFloat(this, "alpha", 1f, 0.55f).apply {
+        duration = 800
+        repeatMode = android.animation.ValueAnimator.REVERSE
+        repeatCount = android.animation.ValueAnimator.INFINITE
+    }
+
+    init {
+        scaleType = mode()
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    private fun mode() = if (fit) ScaleType.FIT_CENTER else ScaleType.CENTER_CROP
+
+    private fun still() = android.provider.Settings.Global.getFloat(
+        context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+    ) == 0f
+
+    fun loading() {
+        setImageDrawable(null)
+        if (!still()) pulse.start()
+    }
+
+    fun show(b: android.graphics.Bitmap, fade: Boolean) {
+        pulse.cancel()
+        alpha = 1f
+        scaleType = mode()
+        setImageBitmap(b)
+        if (fade && !still()) { alpha = 0f; animate().alpha(1f).setDuration(200).start() }
+    }
+
+    fun failed() {
+        pulse.cancel()
+        alpha = 1f
+        scaleType = ScaleType.CENTER
+        setImageDrawable(IconDrawable(ViewRenderer.MUTED).apply {
+            name = "photo"
+            size = (28 * resources.displayMetrics.density).toInt()
+        })
+    }
+
+    override fun onDetachedFromWindow() { pulse.cancel(); super.onDetachedFromWindow() }
+}
+
 internal class IconDrawable(color: Int) : android.graphics.drawable.Drawable() {
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
     private var path: android.graphics.Path? = null
@@ -2019,6 +2076,10 @@ internal class IconDrawable(color: Int) : android.graphics.drawable.Drawable() {
     var color: Int
         get() = paint.color
         set(v) { paint.color = v; invalidateSelf() }
+    /** Its size when it has one of its own (a placeholder glyph); else it fills its bounds. */
+    var size = -1
+    override fun getIntrinsicWidth() = size
+    override fun getIntrinsicHeight() = size
 
     override fun draw(canvas: android.graphics.Canvas) {
         val p = path ?: return

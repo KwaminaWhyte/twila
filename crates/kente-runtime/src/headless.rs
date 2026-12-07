@@ -96,6 +96,8 @@ const SHOWN: &[&str] = &[
     "placeholder",
     "message",
     "text",
+    // What a screen reader says for an `Image`.
+    "description",
 ];
 
 impl Headless {

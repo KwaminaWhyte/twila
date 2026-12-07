@@ -259,6 +259,8 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `DatePicker("Day", date: $day)` picks a date with the system's own picker; `shows: .time` picks the time of day instead (the date stays), and `shows: .dateAndTime` both. The label shows the pick the phone's way: "7 Dec 2026", "10:30 PM".
 
+`Image("https://…/ama.jpg", description: "Ama's photo", width: 64, height: 64, radius: 32)` shows a picture from the web or an asset's name (`Image("logo.png")`). Once loaded it's kept on the phone, so it shows at once next time and offline. While it loads its frame pulses softly; if it can't load, a picture glyph shows instead. `description:` is what a screen reader says, and what a test finds it by; leave it out for decoration. `fit: .fit` shows the whole picture; `.fill` (the default) fills the frame and crops.
+
 `Skeleton(lines: 3)` stands where text will be while it loads: grey lines that pulse (still, when the phone asks for less motion), the last one shorter. Screen readers say "Loading".
 
 `x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50".

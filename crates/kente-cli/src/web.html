@@ -40,6 +40,13 @@
   @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
   .k-SectionHeader { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 16px; background: var(--background);
                      font-size: 13px; font-weight: 600; color: var(--muted); }
+  .k-Image { background: var(--surface); overflow: hidden; display: grid; place-items: center; }
+  .k-Image > img { width: 100%; height: 100%; object-fit: cover; display: block; animation: fadein .2s; }
+  .k-Image.loading > img, .k-Image.failed > img { visibility: hidden; position: absolute; }
+  .k-Image.loading { animation: pulse .8s ease-in-out infinite alternate; }
+  .k-Image.failed > svg { width: 28px !important; height: 28px !important; color: var(--muted); }
+  @keyframes fadein { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .k-Image.loading, .k-Image > img { animation: none; } }
   .k-Skeleton { display: flex; flex-direction: column; gap: 8px; animation: pulse .8s ease-in-out infinite alternate; }
   .k-Skeleton > i { display: block; height: 16px; border-radius: 6px; background: var(--line); }
   .k-Skeleton > i:last-child:not(:first-child) { width: 60%; }
@@ -380,7 +387,14 @@ function make(id, kind) {
       el.oninput = () => send("/change", { id, value: parseFloat(el.value) });
       break;
     case "Divider": el = document.createElement("hr"); break;
-    case "Image": el = document.createElement("img"); break;
+    case "Image":
+      // A soft pulse while it loads; a picture glyph if it can't.
+      el = document.createElement("div"); el.className = "loading";
+      n.img = document.createElement("img"); n.img.alt = "";
+      n.img.onload = () => el.classList.remove("loading", "failed");
+      n.img.onerror = () => { el.classList.remove("loading"); el.classList.add("failed"); el.replaceChildren(n.img, iconSvg("photo")); };
+      el.append(n.img);
+      break;
     case "Progress": el = document.createElement("progress"); el.max = 1; break;
     case "Spinner":
       el = document.createElement("div");
@@ -745,7 +759,14 @@ function set(n, name, v) {
       return;
     }
     case "Progress": if (name === "value") el.value = v; return;
-    case "Image": if (name === "source") el.src = v; return;
+    case "Image":
+      if (name === "source") {
+        el.classList.remove("failed"); el.classList.add("loading"); el.replaceChildren(n.img);
+        n.img.src = /^https?:/.test(v) ? v : "/asset/" + encodeURIComponent(v);
+      }
+      if (name === "fit") n.img.style.objectFit = tok(v) === "fit" ? "contain" : "cover";
+      if (name === "description") { n.img.alt = v || ""; el.setAttribute("role", v ? "img" : "presentation"); if (v) el.setAttribute("aria-label", v); else el.removeAttribute("aria-label"); }
+      return;
     case "Icon":
       if (name === "name") el.replaceChildren(iconSvg(v));
       if (name === "size") { s.width = s.height = px(v); }

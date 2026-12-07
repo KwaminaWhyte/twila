@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
-import android.widget.ImageView
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -25,10 +24,10 @@ internal object ImageLoader {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount / 1024
     }
 
-    fun load(context: Context, source: String, view: ImageView, widthPx: Int) {
+    fun load(context: Context, source: String, view: KenteImage, widthPx: Int) {
         view.tag = source
-        memory.get(source)?.let { view.setImageBitmap(it); return }
-        view.setImageDrawable(null)
+        memory.get(source)?.let { view.show(it, fade = false); return }
+        view.loading()
         val app = context.applicationContext
         pool.execute {
             val bitmap = try {
@@ -37,7 +36,10 @@ internal object ImageLoader {
                 null
             }
             if (bitmap != null) memory.put(source, bitmap)
-            main.post { if (view.tag == source && bitmap != null) view.setImageBitmap(bitmap) }
+            main.post {
+                if (view.tag != source) return@post
+                if (bitmap != null) view.show(bitmap, fade = true) else view.failed()
+            }
         }
     }
 
@@ -64,7 +66,10 @@ internal object ImageLoader {
                 }
             }
         } else {
-            context.assets.open(source).use { it.readBytes() }
+            // An asset, shipped with the app (or sent by `kente dev`).
+            val dir = KenteBridge.assetsDir ?: return null
+            File(dir, source).takeIf { it.canonicalPath.startsWith(File(dir).canonicalPath + File.separator) }
+                ?.readBytes() ?: return null
         }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

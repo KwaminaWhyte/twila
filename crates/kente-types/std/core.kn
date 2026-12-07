@@ -376,6 +376,12 @@ enum Axis {
 }
 
 // What a `DatePicker` picks.
+// `Image(fit:)`: fill the frame and crop, or show all of it.
+enum ImageFit {
+  fill
+  fit
+}
+
 enum DateParts {
   date
   // The time of day; the date stays.
@@ -514,7 +520,11 @@ extern module views {
   // `markdown: true`: **bold**, *italic*, ~~struck~~, `code` and
   // [links](https://kente.dev) in the text.
   fn Text(value: String, strike: Bool = false, lines: Int? = none, markdown: Bool = false, at: Point? = none) -> View
-  fn Image(source: String) -> View
+  // A web address or an asset's name. Kept on the phone once loaded; a
+  // soft pulse while it loads, a picture glyph if it can't. `description:`
+  // is what a screen reader says (none: it's decoration). `fit: .fit`
+  // shows all of it; `.fill` (the default) fills the frame and crops.
+  fn Image(source: String, description: String? = none, fit: ImageFit = .fill) -> View
   fn Icon(name: String, size: Float = 24) -> View
   fn Spinner(label: String? = none) -> View
   // Grey lines that pulse where text will be, while it loads:

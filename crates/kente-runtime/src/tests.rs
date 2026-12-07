@@ -1676,3 +1676,33 @@ app Bank {
     );
     assert_eq!(d.matches("July").count(), 1, "{d}");
 }
+
+#[test]
+fn a_test_finds_a_picture_by_its_description() {
+    let src = r#"
+app Photos {
+  view {
+    Column {
+      Image("https://example.com/ama.jpg", description: "Ama's photo", fit: .fit, width: 80, height: 80)
+      Image("pattern.png", width: 80, height: 80)
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(h.sees("Ama's photo"), "{}", h.dump());
+    let d = h.dump();
+    assert!(d.contains("fit=.fit"), "{d}");
+}

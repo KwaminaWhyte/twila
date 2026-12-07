@@ -1,3 +1,5 @@
+import CryptoKit
+import ImageIO
 import UIKit
 
 /// A view that puts each child exactly where Rust's layout said (`Frame`
@@ -413,8 +415,7 @@ final class UIKitRenderer {
             node = Node(id, kind, row, nil)
             node.message = l
         case "Image":
-            let v = UIImageView()
-            v.contentMode = .scaleAspectFill
+            let v = KenteImage(frame: .zero)
             rounded(v, fill: Palette.surface)
             node = Node(id, kind, v, nil)
         case "Picker", "DatePicker", "Menu":
@@ -573,7 +574,8 @@ final class UIKitRenderer {
     /// `border` line.
     private func box(_ n: Node) {
         let r = n.props["radius"] as? Double
-        n.view.backgroundColor = color(n.props["background"])
+        // An image keeps its surface behind a picture that hasn't come.
+        n.view.backgroundColor = color(n.props["background"]) ?? (n.kind == "Image" ? Palette.surface : nil)
         // `gradient(...)`: a view under the children, as big as the view.
         let old = n.view.subviews.first { $0.accessibilityIdentifier == "kente.gradient" } as? GradientView
         if let (toward, cols) = gradient(n.props["background"]) {
@@ -817,7 +819,16 @@ final class UIKitRenderer {
         case "Menu":
             if name == "label" { (v as! LabelButton).label.text = "\(value as? String ?? "") ▾" }
         case "Image":
-            if name == "source", let s = value as? String { loadImage(n, s) }
+            let im = v as! KenteImage
+            switch name {
+            case "source": if let s = value as? String { loadImage(n, s) }
+            case "fit": im.contentMode = (value as? Tok)?.name == "fit" ? .scaleAspectFit : .scaleAspectFill
+            case "description":
+                // No description: decoration, which screen readers skip.
+                im.isAccessibilityElement = value is String
+                im.accessibilityLabel = value as? String
+            default: break
+            }
         case "Sheet":
             if name == "isPresented" { showSheet(n, value as? Bool == true) }
         case "Alert":
@@ -1024,10 +1035,16 @@ final class UIKitRenderer {
     // ------------------------------------------------------------ presented
 
     private func loadImage(_ n: Node, _ source: String) {
-        guard let v = n.view as? UIImageView, !source.isEmpty, v.accessibilityIdentifier != source else { return }
-        v.accessibilityIdentifier = source
-        ImageLoader.load(source) { image in
-            if v.accessibilityIdentifier == source { v.image = image }
+        guard let v = n.view as? KenteImage, !source.isEmpty, v.source != source else { return }
+        v.source = source
+        if let image = ImageLoader.cached(source) { return v.show(image, fade: false) }
+        v.loading()
+        // Decoded at the size it shows, once the layout has given it one.
+        v.whenSized { [weak v] px in
+            ImageLoader.load(source, maxPixels: px) { image in
+                guard let v, v.source == source else { return }
+                if let image { v.show(image, fade: true) } else { v.failed() }
+            }
         }
     }
 
@@ -2319,17 +2336,141 @@ final class SheetController: UIViewController, UIAdaptivePresentationControllerD
 }
 
 /// Images by URL, cached in memory and on disk by `URLCache`.
+/// `Image(source)`: a URL or an asset's name. Loaded off the main thread,
+/// kept in memory and (from the web) on disk, and decoded no bigger than
+/// the view needs.
 enum ImageLoader {
-    private static let cache = NSCache<NSString, UIImage>()
+    private static let memory: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.totalCostLimit = 64 << 20
+        return c
+    }()
+    private static let work = DispatchQueue(label: "kente.images", qos: .userInitiated, attributes: .concurrent)
+    private static let disk: URL = {
+        let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("kente-images")
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }()
 
-    static func load(_ source: String, done: @escaping (UIImage?) -> Void) {
-        if let i = cache.object(forKey: source as NSString) { return done(i) }
-        guard let url = URL(string: source) else { return done(nil) }
-        URLSession.shared.dataTask(with: url) { data, _, _ in
-            let image = data.flatMap { UIImage(data: $0) }
-            if let image { cache.setObject(image, forKey: source as NSString) }
+    static func cached(_ source: String) -> UIImage? { memory.object(forKey: source as NSString) }
+
+    static func load(_ source: String, maxPixels: CGFloat, done: @escaping (UIImage?) -> Void) {
+        func finish(_ data: Data?) {
+            let image = data.flatMap { decode($0, maxPixels: maxPixels) }
+            if let image {
+                let cost = Int(image.size.width * image.size.height * image.scale * image.scale * 4)
+                memory.setObject(image, forKey: source as NSString, cost: cost)
+            }
             DispatchQueue.main.async { done(image) }
-        }.resume()
+        }
+        work.async {
+            guard source.hasPrefix("http://") || source.hasPrefix("https://") else {
+                // An asset, shipped with the app.
+                let path = KenteBridge.assetsDir.map { URL(fileURLWithPath: $0).appendingPathComponent(source) }
+                return finish(path.flatMap { try? Data(contentsOf: $0) })
+            }
+            let file = disk.appendingPathComponent(hash(source))
+            if let data = try? Data(contentsOf: file) { return finish(data) }
+            guard let url = URL(string: source) else { return finish(nil) }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 15
+            URLSession.shared.dataTask(with: request) { data, response, _ in
+                let ok = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false
+                guard ok, let data else { return finish(nil) }
+                // Written whole: a half-written picture is never read back.
+                try? data.write(to: file, options: .atomic)
+                work.async { finish(data) }
+            }.resume()
+        }
+    }
+
+    /// Decoded at most `maxPixels` on its longer side.
+    private static func decode(_ data: Data, maxPixels: CGFloat) -> UIImage? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(64, maxPixels),
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg, scale: UIScreen.main.scale, orientation: .up)
+    }
+
+    private static func hash(_ s: String) -> String {
+        SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// `Image`: a soft pulse while it loads, the picture faded in, or a
+/// picture glyph if it couldn't load.
+final class KenteImage: UIImageView {
+    var source: String?
+    private lazy var glyph: UIImageView = {
+        let g = UIImageView(image: UIImage(systemName: "photo"))
+        g.tintColor = Palette.muted
+        g.contentMode = .scaleAspectFit
+        g.isHidden = true
+        addSubview(g)
+        return g
+    }()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        contentMode = .scaleAspectFill
+        clipsToBounds = true
+        accessibilityTraits = .image
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    private var sized: ((CGFloat) -> Void)?
+
+    /// Runs `f` with the view's longer side in pixels, once it has a size.
+    func whenSized(_ f: @escaping (CGFloat) -> Void) {
+        sized = f
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if let f = sized, bounds.width > 0, bounds.height > 0 {
+            sized = nil
+            f(max(bounds.width, bounds.height) * (window?.screen.scale ?? 3))
+        }
+        let s = min(28, bounds.width / 2, bounds.height / 2)
+        glyph.frame = CGRect(x: (bounds.width - s) / 2, y: (bounds.height - s) / 2, width: s, height: s)
+    }
+
+    func loading() {
+        image = nil
+        glyph.isHidden = true
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        let a = CABasicAnimation(keyPath: "opacity")
+        a.fromValue = 1
+        a.toValue = 0.55
+        a.duration = 0.8
+        a.autoreverses = true
+        a.repeatCount = .infinity
+        layer.add(a, forKey: "pulse")
+    }
+
+    func show(_ picture: UIImage, fade: Bool) {
+        layer.removeAnimation(forKey: "pulse")
+        glyph.isHidden = true
+        image = picture
+        if fade, !UIAccessibility.isReduceMotionEnabled {
+            let t = CATransition()
+            t.duration = 0.2
+            layer.add(t, forKey: "fade")
+        }
+    }
+
+    func failed() {
+        layer.removeAnimation(forKey: "pulse")
+        image = nil
+        glyph.isHidden = false
     }
 }
 
