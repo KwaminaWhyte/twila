@@ -1,0 +1,23 @@
+app Inbox {
+  state unread = 3
+
+  view {
+    Column(gap: 16, padding: 16) {
+      Stack {
+        Icon("envelope", size: 32, padding: 8)
+        Badge("{unread}", place: .topTrailing)
+      }
+      Badge("New", background: .surface, color: .primary)
+      Link("Help centre", to: "https://ridge.example/help")
+      Link("Email us", to: "mailto:help@ridge.example")
+      Button("Read all") { unread = 0 }
+    }
+  }
+}
+
+test "reading clears the badge" {
+  let inbox = launch(Inbox())
+  inbox.waitFor(text: "3")
+  inbox.tap("Read all")
+  inbox.waitFor(text: "0")
+}

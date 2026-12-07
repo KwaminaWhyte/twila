@@ -355,6 +355,19 @@ Validation for this revision:
 
 Not checked: a browser or device pass of the rendered pages, the Turn button, or a turned phone or iPad.
 
+## Badge and Link (7 December)
+
+Documented commit `779e7ed`. Views and layout gained "Badges and links": `Badge` in the theme's `primary` color, `background:` and `color:`, as wide as its words in a `Column`, `place: .topTrailing` over an icon in a `Stack`; `Link(..., to:)` opening web, `mailto:` and `tel:` links in the phone's own app, and the web preview following only `http`, `https`, `mailto` and `tel`. It shows a new whole program `standalone/badges.kn` and the Bank excerpts `bank-card-badge.kn` and `bank-help-links.kn`. Built-in views gained `Badge` and `Link` rows under Content. Driving an app says a tapped tab also switches in the `kente dev --web` preview. The sidebar and `llms.txt` description of Views and layout name badges and links.
+
+Validation for this revision:
+
+- HEAD was `779e7ed`; the release CLI built from it was used below.
+- `standalone/badges.kn`, alone in a temporary folder, passes `kente check`, `kente fmt --check` and `kente test` (1 passed).
+- `bank-card-badge.kn` matches `examples/bank/components.kn` lines 64-68 and `bank-help-links.kn` matches `examples/bank/screens/profile.kn` lines 18-21, with common indentation removed.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, and how badges and links draw on iOS, Android or the web preview.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

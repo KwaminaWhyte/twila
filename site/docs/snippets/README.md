@@ -60,6 +60,8 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-txn-menu.kn` | `examples/bank/components.kn` | `d1ef21e` | 32-50 |
 | `bank-menu-test.kn` | `examples/bank/screens/activity.kn` | `d1ef21e` | 62-68 |
 | `bank-resize-test.kn` | `examples/bank/screens/accounts.kn` | `55ca02c` | 27-31 |
+| `bank-card-badge.kn` | `examples/bank/components.kn` | `779e7ed` | 64-68 |
+| `bank-help-links.kn` | `examples/bank/screens/profile.kn` | `779e7ed` | 18-21 |
 
 ## Diagnostic samples
 

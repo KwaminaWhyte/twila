@@ -35,6 +35,8 @@ How to read the tables: the first argument may be written without its name, as i
 | `Spinner` | `label: String? = none` | Work of unknown length |
 | `Progress` | `value: Float` | Work you can measure, from 0 to 1 |
 | `Banner` | `message: String`, `kind: BannerKind = .info`, `actions: (fn() -> View)? = none` | A message in the page, with optional buttons in its block |
+| `Badge` | `value: String` | A small pill for a count or a word like "New", in the theme's `primary` color; `background:` and `color:` change it. See [Badges and links](/docs/views#badges-and-links) |
+| `Link` | `value: String`, `to: String` | Underlined text in the theme's `primary` color; a tap opens a web address, `mailto:` or `tel:` link in the phone's own app |
 
 ## Input
 

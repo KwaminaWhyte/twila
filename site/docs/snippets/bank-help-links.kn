@@ -1,0 +1,4 @@
+Row(gap: 16) {
+  Link("Fees and charges", to: "https://ridge.example/fees")
+  Link("Call 0302 000 000", to: "tel:0302000000")
+}

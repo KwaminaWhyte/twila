@@ -53,7 +53,7 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 
 ## How matching works
 
-Commands match views on the current screen. Controls in hidden tabs are ignored, so a button with the same label on another tab can't take a tap. Tapping a tab's label switches to it, and sets a bound `Tabs(selection:)`. A screen's search field is called `Search`: `kente drive type "Search" "es"`.
+Commands match views on the current screen. Controls in hidden tabs are ignored, so a button with the same label on another tab can't take a tap. Tapping a tab's label switches to it, and sets a bound `Tabs(selection:)`. In a `kente dev --web` session, the browser preview switches to that tab too. A screen's search field is called `Search`: `kente drive type "Search" "es"`.
 
 `swipe "Kofi" "Star"` runs the row's declared action rather than faking a finger. After an action changes a row's text, use the new text; in the [Payees fixture](/docs/platform-interactions#test-it), starred Kofi reads `★ Kofi`.
 

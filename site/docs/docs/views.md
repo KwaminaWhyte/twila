@@ -1,6 +1,6 @@
 ---
 title: "Views and layout"
-description: "Build a screen from rows, columns and native controls, size and place each view, and fit tablets and turned phones."
+description: "Build a screen from rows, columns and native controls, size and place each view, show badges and links, and fit tablets and turned phones."
 lastUpdated: 1796601600000
 prev: {"text":"Modules","link":"/docs/modules"}
 next: {"text":"State and stored state","link":"/docs/state"}
@@ -64,6 +64,24 @@ A card with a count in its corner, tags that wrap, and a banner that keeps its s
 - In a `Column`, only the side part of `place:` counts: `place: .trailing` moves the button to the column's trailing edge. In a `Row`, only the top or bottom part counts.
 
 `place:` takes a `Place`: `.topLeading`, `.top`, `.topTrailing`, `.leading`, `.center`, `.trailing`, `.bottomLeading`, `.bottom` or `.bottomTrailing`.
+
+## Badges and links
+
+`Badge` is a small pill for a count or a word. `Link` is text that opens a web page, an email or a phone call.
+
+<<< @/snippets/standalone/badges.kn
+
+- `Badge("3")` uses the theme's `primary` color. `background:` and `color:` change it.
+- In a `Column`, a badge is only as wide as its words. In a `Stack` over an icon, `place: .topTrailing` puts it on the corner.
+- `Link(..., to:)` takes a web address, a `mailto:` link or a `tel:` link. A tap opens it in the phone's own app: the browser, mail or the dialer. The web preview only follows `http`, `https`, `mailto` and `tel` links.
+
+In the Bank example, each card face shows its status as a badge:
+
+<<< @/snippets/bank-card-badge.kn
+
+The Profile tab links to the fees page and the phone line:
+
+<<< @/snippets/bank-help-links.kn
 
 ## Fit the screen: tablets and turned phones
 

@@ -1,0 +1,5 @@
+Row {
+  Text(card.label, color: .onInk)
+  Spacer()
+  Badge(if card.frozen { "Frozen" } else { "Active" }, background: .gold, color: .ink)
+}
