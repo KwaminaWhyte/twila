@@ -409,3 +409,4 @@ Classes and inheritance · null · exceptions · implicit conversions · operato
 - [ ] Exact rules for bindings into nested collections
 - [ ] `Money` literal syntax: `GHS(12.50)` vs `12.50 GHS`
 - [ ] Minimum OS: Android API 24 + iOS 16 (proposed)
+- [x] Presentation, transitions, screen results, animation and gestures: settled 7 Dec 2026 in ADR-020

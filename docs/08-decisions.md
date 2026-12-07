@@ -101,3 +101,12 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
 - **Context:** Phase 6 asked to evaluate `kira` / `cpal` for game audio. Games need short effects with low latency and mixing; apps need the odd chime.
 - **Decision:** `Sound.play(file:, volume:)` is a built-in native module (ADR-017): AVAudioPlayer with the ambient session on iOS (mixes with other audio, follows the silent switch), SoundPool on Android (preloaded, low latency). No Rust audio crate.
 - **Consequences:** No new dependency, no audio thread to own, and the platform handles routing, interruptions and the silent switch. One JSON call per sound is fine for effects, not for synthesis or music sequencing; if a game needs those, a mixing engine (kira) goes behind the same `Sound` module in a new ADR.
+
+### ADR-020: Navigation, motion and gestures (capability track C1 and C2)
+- **Context:** Apps need modals, sheets and custom transitions, screens that hand a value back, animation and gestures past `tap` (docs/plans/capabilities.html). Each could be a new primitive; the owner chose these on 7 Dec 2026.
+- **Decision:**
+  - **Presentation and transition are screen arguments** (ADR-018): `Screen(presentation: .push | .modal | .fullScreen | .sheet, transition: .platform | .slide | .fade | .slideUp | .none)`. One `go` can differ: `go NewPayment(to: p) as .sheet`. A screen above the first covers the tab bar whatever its presentation.
+  - **A screen hands a value back** with `back with value`; the caller waits for it with `let p = await go PickPayee()`, which is `none` if the person backs out. The result's type is the screen's `returns T`.
+  - **Animation** is a block: `animate(.spring) { expanded = !expanded }`. What the changes inside it move, resize or recolour animates on the platform's animation system. A view shown by `if` or `for` takes `transition:` for how it comes and goes.
+  - **Gestures** are `on` handlers like `on tap`: `on longPress`, `on doubleTap`, `on drag(d)`, `on dragEnd(d)`, `on pinch(p)`, `on swipe(dir)`. Drag and pinch values carry position, translation, velocity and scale.
+- **Consequences:** New contextual words only (`as` after `go`, `with` after `back`, `returns` in a screen header, `animate`); exact grammar lands with each feature, with snapshot tests for every new diagnostic. Animations cost no VM work per frame. The driver grows `back()`, `dismiss()` and `drag(...)`.
