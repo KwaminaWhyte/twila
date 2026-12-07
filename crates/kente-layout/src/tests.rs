@@ -533,3 +533,77 @@ fn long_text_in_a_row_wraps() {
     assert!(text.width <= 390.0 - 16.0, "{text:?}");
     assert!(text.height > 40.0, "it wraps onto more lines: {text:?}");
 }
+
+#[test]
+fn stack_children_share_a_cell_and_place_themselves() {
+    let mut l = Layout::new(390.0, 844.0);
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "Stack"),
+        create(3, "Column"),
+        set(3, "height", Prop::Num(120.0)),
+        create(4, "Text"),
+        set(4, "value", Prop::Str("3".into())),
+        set(4, "place", Prop::Token("topTrailing".into())),
+        create(5, "Text"),
+        set(5, "value", Prop::Str("Corner".into())),
+        set(5, "place", Prop::Token("bottomLeading".into())),
+        create(6, "Button"),
+        set(6, "label", Prop::Str("Pay".into())),
+        set(6, "place", Prop::Token("trailing".into())),
+        insert(2, 0, 3),
+        insert(2, 1, 4),
+        insert(2, 2, 5),
+        insert(1, 0, 2),
+        insert(1, 1, 6),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let f = |id| l.frame(id).unwrap();
+    assert_eq!(f(2).height, 120.0, "one cell, not three rows");
+    assert_eq!((f(4).x + f(4).width, f(4).y), (390.0, 0.0));
+    assert_eq!((f(5).x, f(5).y + f(5).height), (0.0, 120.0));
+    assert_eq!(f(6).x + f(6).width, 390.0, "trailing in a column");
+}
+
+#[test]
+fn wrap_aspect_limits_and_lines() {
+    let mut l = Layout::new(390.0, 844.0);
+    let mut ops = vec![
+        create(1, "Column"),
+        create(2, "Row"),
+        set(2, "wrap", Prop::Bool(true)),
+    ];
+    for i in 0..6u32 {
+        ops.push(create(10 + i, "Text"));
+        ops.push(set(10 + i, "value", Prop::Str("School fees".into())));
+        ops.push(insert(2, i, 10 + i));
+    }
+    ops.extend([
+        create(3, "Column"),
+        set(3, "aspectRatio", Prop::Num(2.0)),
+        create(4, "Column"),
+        set(4, "height", Prop::Num(10.0)),
+        set(4, "maxWidth", Prop::Num(120.0)),
+        set(4, "minHeight", Prop::Num(40.0)),
+        create(5, "Text"),
+        set(5, "value", Prop::Str("word ".repeat(200))),
+        set(5, "lines", Prop::Num(2.0)),
+        create(6, "Text"),
+        set(6, "value", Prop::Str("word".into())),
+        insert(1, 0, 2),
+        insert(1, 1, 3),
+        insert(1, 2, 4),
+        insert(1, 3, 5),
+        insert(1, 4, 6),
+        Op::Root { id: 1 },
+    ]);
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    let f = |id| l.frame(id).unwrap();
+    assert!(f(15).y > f(10).y, "the row wraps: {:?}", f(15));
+    assert!(f(2).width <= 390.0);
+    assert_eq!(f(3).height, 195.0, "390 wide at 2:1");
+    assert_eq!((f(4).width, f(4).height), (120.0, 40.0));
+    assert_eq!(f(5).height, 2.0 * f(6).height, "two lines high");
+}

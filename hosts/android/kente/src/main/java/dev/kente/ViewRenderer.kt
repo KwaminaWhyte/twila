@@ -952,7 +952,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 return
             }
-            "gap", "grow", "width", "height", "align", "justify", "transition" -> return // layout
+            "gap", "grow", "width", "height", "align", "justify", "transition",
+            "minWidth", "maxWidth", "minHeight", "maxHeight", "aspectRatio", "place", "wrap" -> return // layout
             // Animatable: inside `animate { }` they move there.
             "opacity" -> { v.alpha = opacity(n); return }
             "scale", "rotation", "offset" -> { moved(n); return }
@@ -966,6 +967,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 val t = v as TextView
                 when (name) {
                     "value" -> t.text = value as? String ?: ""
+                    // `lines:`: at most that many, the last cut short.
+                    "lines" -> {
+                        val k = (value as? Double)?.toInt() ?: 0
+                        t.maxLines = if (k > 0) k else Int.MAX_VALUE
+                        t.ellipsize = if (k > 0) android.text.TextUtils.TruncateAt.END else null
+                    }
                     "message", "retry" -> crashLook(n)
                     "style", "color", "fontSize", "fontWeight", "italic" -> textStyle(n)
                     "strike" -> t.paintFlags = if (value == true)
@@ -1162,7 +1169,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "danger", "error" -> DANGER
             "warning" -> WARN
             "muted", "secondary" -> MUTED
-            else -> null
+            "surface" -> SURFACE
+            "background" -> BG
+            "line", "border" -> LINE
+            "text", "ink" -> INK
+            else -> NAMED[v.name]
         }
         else -> null
     }
@@ -1661,6 +1672,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         var MUTED = 0; private set
         var LINE = 0; private set
         var SURFACE = 0; private set
+        /** Theme colours by name (`.mine`), for backgrounds and text. */
+        var NAMED: MutableMap<String, Int> = mutableMapOf(); private set
         var BG = 0; private set
         var FIELD = 0; private set
         var PRIMARY = 0; private set
@@ -1698,10 +1711,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             ERROR_BG = c("#FDECEA", "#3B1F1D")
             SUCCESS_BG = c("#E6F4EA", "#1C3326")
             WARN_BG = c("#FFF4E0", "#3A2E14")
+            NAMED = mutableMapOf()
             for (line in theme.lines()) {
                 val parts = line.trim().split(' ')
                 if (parts.size != 2) continue
                 val col = try { Color.parseColor(parts[1]) } catch (_: IllegalArgumentException) { continue }
+                NAMED[parts[0]] = col
                 when (parts[0]) {
                     "primary" -> PRIMARY = col
                     "danger", "error" -> DANGER = col

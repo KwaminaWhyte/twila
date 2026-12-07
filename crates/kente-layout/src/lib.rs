@@ -93,6 +93,8 @@ struct Content {
     bold: bool,
     /// Extra width (a checkbox's box) and the least height.
     extra: (f32, f32),
+    /// `Text(lines:)`: at most this many lines, the last cut short.
+    lines: Option<u32>,
 }
 
 struct Node {
@@ -107,11 +109,22 @@ struct Node {
     in_tab: bool,
     /// In a sideways `Scroll`: keeps its width instead of shrinking.
     sideways: bool,
+    /// How its parent lays out children, for `place:`: a `Row`, a `Stack`,
+    /// or a column (anything else).
+    parent: Parent,
     /// Text the host draws inside the node itself (a Banner's message):
     /// a leaf before the node's children, so they go below it.
     label: Option<taffy::NodeId>,
     /// The frame last given to the host.
     sent: Option<[f32; 4]>,
+}
+
+#[derive(Clone, Copy, PartialEq, Default)]
+enum Parent {
+    #[default]
+    Column,
+    Row,
+    Stack,
 }
 
 pub struct Layout {
@@ -234,6 +247,7 @@ impl Layout {
                         in_screen: false,
                         in_tab: false,
                         sideways: false,
+                        parent: Parent::Column,
                         label,
                         sent: None,
                     },
@@ -279,6 +293,17 @@ impl Layout {
                         && n.sideways != sideways
                     {
                         n.sideways = sideways;
+                        self.restyle(*child);
+                    }
+                    let parent = match pk.as_str() {
+                        "Row" => Parent::Row,
+                        "Stack" => Parent::Stack,
+                        _ => Parent::Column,
+                    };
+                    if let Some(n) = self.nodes.get_mut(child)
+                        && n.parent != parent
+                    {
+                        n.parent = parent;
                         self.restyle(*child);
                     }
                     let (in_screen, in_tab) = (pk == "Screen", pk == "Tab");
@@ -387,6 +412,40 @@ impl Layout {
                 _ => {}
             }
         }
+        // A `Stack`'s children share its one cell, later ones on top.
+        if n.parent == Parent::Stack {
+            let one = taffy::Line {
+                start: taffy::style_helpers::line(1),
+                end: taffy::style_helpers::span(1),
+            };
+            st.grid_row = one.clone();
+            st.grid_column = one;
+        }
+        // `place:`: across a column or a row; both ways in a `Stack`.
+        if let Some(p) = token(&n.props, "place") {
+            let h = if p.ends_with("eading") {
+                AlignItems::START
+            } else if p.ends_with("railing") {
+                AlignItems::END
+            } else {
+                AlignItems::CENTER
+            };
+            let v = if p.starts_with("top") {
+                AlignItems::START
+            } else if p.starts_with("bottom") {
+                AlignItems::END
+            } else {
+                AlignItems::CENTER
+            };
+            match n.parent {
+                Parent::Column => st.align_self = Some(h),
+                Parent::Row => st.align_self = Some(v),
+                Parent::Stack => {
+                    st.justify_self = Some(h);
+                    st.align_self = Some(v);
+                }
+            }
+        }
         if n.sideways {
             st.flex_shrink = 0.0;
             st.min_size.width = auto();
@@ -418,6 +477,7 @@ impl Layout {
                 font: 16.0,
                 bold: false,
                 extra: (0.0, 0.0),
+                lines: None,
             });
             if self.taffy.get_node_context(l) != c.as_ref() {
                 let _ = self.taffy.set_node_context(l, c);
@@ -592,10 +652,30 @@ fn measure_leaf(
             c.bold,
             max.unwrap_or(-1.0).to_bits(),
         );
-        *cache.entry(key).or_insert_with(|| {
+        let (w, h) = *cache.entry(key).or_insert_with(|| {
             *measured += 1;
             m.styled_text(&c.text, c.font, c.bold, max)
-        })
+        });
+        // `lines:`: no taller than that many lines.
+        match c.lines {
+            Some(n) => {
+                let key = (
+                    "Ag".to_string(),
+                    c.font.to_bits(),
+                    c.bold,
+                    (-1.0f32).to_bits(),
+                );
+                let line = cache
+                    .entry(key)
+                    .or_insert_with(|| {
+                        *measured += 1;
+                        m.styled_text("Ag", c.font, c.bold, None)
+                    })
+                    .1;
+                (w, h.min(line * n as f32))
+            }
+            None => (w, h),
+        }
     };
     Size {
         width: known.width.unwrap_or(tw + c.extra.0),
@@ -671,6 +751,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
             font,
             bold: font >= 18.0,
             extra,
+            lines: None,
         })
     };
     match kind {
@@ -681,6 +762,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
                 font: size,
                 bold,
                 extra: (0.0, 0.0),
+                lines: num(props, "lines").filter(|n| *n >= 1.0).map(|n| n as u32),
             })
         }
         "Button" | "Menu" => c(text(props, "label"), 16.0, (0.0, 20.0)),
@@ -944,6 +1026,29 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         s.flex_basis = length(0.0);
         s.min_size.width = length(0.0);
     }
+    // At least and at most so big.
+    if let Some(v) = num(props, "minWidth") {
+        s.min_size.width = length(v);
+    }
+    if let Some(v) = num(props, "minHeight") {
+        s.min_size.height = length(v);
+    }
+    if let Some(v) = num(props, "maxWidth") {
+        s.max_size.width = length(v);
+    }
+    if let Some(v) = num(props, "maxHeight") {
+        s.max_size.height = length(v);
+    }
+    // Width over height: a 16:9 picture is `aspectRatio: 16 / 9`.
+    if let Some(r) = num(props, "aspectRatio").filter(|r| *r > 0.0) {
+        s.aspect_ratio = Some(r);
+    }
+    // `Row(wrap: true)`: what doesn't fit goes on to the next line.
+    if kind == "Row" && props.get("wrap") == Some(&Prop::Bool(true)) {
+        s.flex_wrap = taffy::FlexWrap::Wrap;
+        s.align_content = taffy::AlignContent::FLEX_START;
+    }
+
     match token(props, "align") {
         Some("start") => s.align_items = AlignItems::FLEX_START,
         Some("center") => s.align_items = AlignItems::CENTER,

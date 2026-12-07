@@ -219,7 +219,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ### C3: UI completeness: layout, forms, accessibility, localization (5 weeks)
 
-- [ ] Layout: safe areas, keyboard avoidance, overlays and absolute positioning, z-order, aspect ratio, min/max sizes, wrapping rows
+- [x] Layout: safe areas, keyboard avoidance, overlays and absolute positioning, z-order, aspect ratio, min/max sizes, wrapping rows
 - [ ] Responsive: size classes, orientation, tablet layouts (two panes)
 - [ ] Styling: custom fonts in `theme`, gradients, blur/material backgrounds, opacity, text truncation and line limits, rich text spans, dynamic type
 - [ ] Views: remote `Image` with caching and placeholder, `Video`, `WebView`, `Map` (native maps), `Badge`, `Toast`/snackbar, skeleton loading, `Stepper`, time picker, sectioned `List` with sticky headers, lazy `Grid`, `Link`

@@ -559,7 +559,8 @@ final class UIKitRenderer {
                 (l as? InsetLabel)?.inset = p
             }
             return
-        case "gap", "grow", "width", "height", "align", "justify", "transition":
+        case "gap", "grow", "width", "height", "align", "justify", "transition",
+             "minWidth", "maxWidth", "minHeight", "maxHeight", "aspectRatio", "place", "wrap":
             return
         // Animatable: inside `animate { }` they move there.
         case "opacity":
@@ -591,6 +592,10 @@ final class UIKitRenderer {
             let t = v as! UILabel
             switch name {
             case "value": t.text = value as? String ?? ""
+            // `lines:`: at most that many, the last cut short.
+            case "lines":
+                t.numberOfLines = (value as? Double).map { max(0, Int($0)) } ?? 0
+                t.lineBreakMode = t.numberOfLines > 0 ? .byTruncatingTail : .byWordWrapping
             case "message", "retry": crashLook(n)
             case "style", "color", "fontSize", "fontWeight", "italic": textStyle(n)
             case "strike":
@@ -830,6 +835,10 @@ final class UIKitRenderer {
             case "danger", "error": return Palette.danger
             case "warning": return Palette.warn
             case "muted", "secondary": return Palette.muted
+            case "surface": return Palette.surface
+            case "background": return Palette.bg
+            case "line", "border": return Palette.line
+            case "text", "ink": return Palette.ink
             default: return Palette.named[t.name]
             }
         }

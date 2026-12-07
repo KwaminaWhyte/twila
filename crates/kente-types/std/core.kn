@@ -316,6 +316,20 @@ enum Align {
   stretch
 }
 
+// Where a view sits in its parent: `place: .topTrailing` puts a badge in a
+// `Stack`'s corner; in a `Column`, only the side counts.
+enum Place {
+  topLeading
+  top
+  topTrailing
+  leading
+  center
+  trailing
+  bottomLeading
+  bottom
+  bottomTrailing
+}
+
 enum Justify {
   start
   center
@@ -420,6 +434,14 @@ interface ViewArgs {
   justify: Justify
   width: Float
   height: Float
+  // At least and at most so wide or tall.
+  minWidth: Float
+  maxWidth: Float
+  minHeight: Float
+  maxHeight: Float
+  // Width over height: `aspectRatio: 16 / 9`.
+  aspectRatio: Float
+  place: Place
   grow: Float
   color: Color
   background_: Color
@@ -447,14 +469,16 @@ interface ViewArgs {
 
 extern module views {
   fn Column(content: fn() -> View) -> View
-  fn Row(content: fn() -> View) -> View
+  // `wrap: true`: what doesn't fit goes on to the next line, like tags.
+  fn Row(wrap: Bool = false, content: fn() -> View) -> View
   fn Stack(content: fn() -> View) -> View
   fn Grid(columns: Int = 2, content: fn() -> View) -> View
   fn Scroll(axis: Axis = .vertical, paging: Bool = false, content: fn() -> View) -> View
   fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, anchor: ListAnchor = .top, row: fn(T) -> View) -> View
   fn Spacer() -> View
   fn Divider() -> View
-  fn Text(value: String, strike: Bool = false, at: Point? = none) -> View
+  // `lines:` at most that many lines, the last cut short with "…".
+  fn Text(value: String, strike: Bool = false, lines: Int? = none, at: Point? = none) -> View
   fn Image(source: String) -> View
   fn Icon(name: String, size: Float = 24) -> View
   fn Spinner(label: String? = none) -> View
