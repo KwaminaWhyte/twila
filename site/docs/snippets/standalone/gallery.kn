@@ -1,0 +1,22 @@
+type Photo {
+  id: Id = Id.new()
+  url: String
+}
+
+app Gallery {
+  state photos = (1..30).map { Photo(url: "https://ridge.example/photos/{it}.jpg") }
+
+  view {
+    Screen(title: "Photos") {
+      Text("{photos.count} photos")
+      List(photos, columns: 3, gap: 4) { p in
+        Image(p.url, aspectRatio: 1)
+      }
+    }
+  }
+}
+
+test "the gallery shows its photos" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "30 photos")
+}

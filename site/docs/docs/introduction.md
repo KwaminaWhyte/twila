@@ -26,7 +26,7 @@ Read it from the top:
 - `if count > 0` shows the Reset button only once there is something to reset.
 - `test` taps the buttons the way a person would and checks what the screen shows.
 
-On Android, `Text` is a `TextView` and `Button` is a Material button. On iOS they are `UILabel` and `UIButton`. There is no WebView. While you work, a browser preview shows the same app without a phone.
+On Android, `Text` is a `TextView` and `Button` is a Material button. On iOS they are `UILabel` and `UIButton`. Kente draws real native views, not a web page. A `WebView` is only for showing a web page inside a screen. While you work, a browser preview shows the same app without a phone.
 
 ## Five ideas
 

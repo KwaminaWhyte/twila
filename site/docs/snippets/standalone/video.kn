@@ -1,0 +1,16 @@
+app Guide {
+  view {
+    Screen(title: "How to send") {
+      Column(gap: 16, padding: 16) {
+        Text("Watch how to send money")
+        Video("https://ridge.example/how-to-send.mp4")
+        Video("intro.mp4", autoplay: true, loops: true, height: 200)
+      }
+    }
+  }
+}
+
+test "the guide shows" {
+  let guide = launch(Guide())
+  guide.waitFor(text: "Watch how to send money")
+}

@@ -21,7 +21,7 @@ A `Screen` holds a column. The first row puts an icon beside a name and a city, 
 | `Column` | Top to bottom |
 | `Row` | Side by side |
 | `Stack` | On top of each other in one spot, later ones in front |
-| `Grid(columns: 2)` | In a grid, filling each row in turn |
+| `Grid(columns: 2)` | In a grid, filling each row in turn. For many items, use [`List(columns:)`](/docs/lists#grids) |
 | `Scroll` | In a column that scrolls; `Scroll(.horizontal)` scrolls sideways |
 | `List` | As native, recycled rows for long data; see [Lists](/docs/lists) |
 | `Screen` | Under a native title bar; see [Navigation](/docs/navigation) |
@@ -130,6 +130,18 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - `fit:` takes the same `Fit` as a game's canvas. `.cover` (the default) fills the frame and crops. `.contain` shows the whole picture. `.fill` stretches it to the frame.
 - Size it with `width:` and `height:`. `radius:` rounds the corners; half the size makes a circle.
 - It works the same on iOS, Android and the web preview.
+
+## Video
+
+`Video` plays a video from a web address or the app's assets, with the phone's own player and controls:
+
+<<< @/snippets/standalone/video.kn
+
+- It's 16:9 unless you give it a `height:`.
+- `autoplay: true` starts it muted. A tap turns the sound on.
+- `loops: true` plays it again from the start when it ends.
+- It pauses when it leaves the screen.
+- It works on iOS, Android and the web preview.
 
 ## Web pages
 

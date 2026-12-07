@@ -56,6 +56,18 @@ Bank's Activity screen groups payments by month the same way, with `monthOf` in 
 
 <<< @/snippets/bank-activity-sections.kn
 
+## Grids
+
+`columns:` lays rows side by side, `gap:` apart. It makes a gallery that only builds what's on screen, however many items there are:
+
+<<< @/snippets/standalone/gallery.kn
+
+- Rows are built only as they show, like any `List`.
+- Each cell is a column's width. `aspectRatio: 1` makes square photos.
+- With `sections:`, each section starts a new row under its pinned title.
+- `Grid` is for a few views written out. Use `List(items, columns: 3)` for data that can grow.
+- It works on iOS, Android and the web preview.
+
 ## Keep a chat at the bottom
 
 `List(messages, anchor: .bottom) { m in Bubble(message: m) }` rests at the end, for chats and logs:

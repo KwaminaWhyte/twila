@@ -19,9 +19,9 @@ How to read the tables: the first argument may be written without its name, as i
 | `Column` | `content` | Children top to bottom |
 | `Row` | `wrap: Bool = false`, `content` | Children side by side; `wrap: true` moves what doesn't fit to the next line |
 | `Stack` | `content` | Children on top of each other, later ones in front; `place:` puts each one |
-| `Grid` | `columns: Int = 2`, `content` | A grid, filled row by row |
+| `Grid` | `columns: Int = 2`, `content` | A few views written out in a grid, filled row by row. For many items, use [`List(items, columns: 3)`](/docs/lists#grids) |
 | `Scroll` | `axis: Axis = .vertical`, `paging: Bool = false`, `content` | Scrolling content; `Scroll(.horizontal, paging: true)` for pages |
-| `List` | `items: List<T>`, `swipeToDelete: Bool = false`, `swipeActions: (fn(T) -> View)? = none`, `refresh: (fn() async)? = none`, `anchor: ListAnchor = .top`, `sections: (fn(T) -> String)? = none`, `row` | Long data as native recycled rows; `sections:` titles each run of rows and pins it while they scroll. See [Lists](/docs/lists#sections) |
+| `List` | `items: List<T>`, `swipeToDelete: Bool = false`, `swipeActions: (fn(T) -> View)? = none`, `refresh: (fn() async)? = none`, `anchor: ListAnchor = .top`, `sections: (fn(T) -> String)? = none`, `columns: Int = 1`, `row` | Long data as native recycled rows; `sections:` titles each run of rows and pins it while they scroll. See [Lists](/docs/lists#sections). `columns:` lays rows side by side as a lazy grid. See [Grids](/docs/lists#grids) |
 | `Spacer` | none | The free space in a row or column |
 | `Divider` | none | A thin line between sections |
 
@@ -31,6 +31,7 @@ How to read the tables: the first argument may be written without its name, as i
 | --- | --- | --- |
 | `Text` | `value: String`, `strike: Bool = false`, `lines: Int? = none`, `markdown: Bool = false`, `at: Point? = none` | Text; `lines:` shows at most that many, the last cut short with "…"; `markdown: true` shows `**bold**`, `*italic*`, `~~struck~~`, `` `code` `` and `[links](url)` (see [Markdown text](/docs/theming#markdown-text)); `at:` places it in a game canvas |
 | `Image` | `source: String`, `description: String? = none`, `fit: Fit = .cover` | A picture from a web address or the app's `assets` folder; kept on the phone once loaded. `description:` is what a screen reader says. `fit:` is `.cover`, `.contain` or `.fill`. See [Images](/docs/views#images) |
+| `Video` | `source: String`, `autoplay: Bool = false`, `loops: Bool = false` | A video from a web address or the app's assets, with the phone's own player and controls. 16:9 unless given a `height:`. See [Video](/docs/views#video) |
 | `WebView` | `url: String` | A web page inside the screen, taking the space left like a `List`. Only `http` and `https` addresses load. See [Web pages](/docs/views#web-pages) |
 | `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names) |
 | `Spinner` | `label: String? = none` | Work of unknown length |
