@@ -81,7 +81,8 @@ pub screen Amount(payee: Payee) {
   derived available = account?.balance ?? 0.0
 
   view {
-    Screen(title: "Send to {payee.name}", subtitle: "{networkName(payee.network)} · {payee.phone}") {
+    // Typed an amount? Leaving asks first.
+    Screen(title: "Send to {payee.name}", subtitle: "{networkName(payee.network)} · {payee.phone}", confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }) {
       Column(gap: 14, padding: .gutter) {
         TextField("Amount in GHS", text: $amount, keyboard: .decimal)
         Picker("From", selection: $from, options: app.accounts.map(.name))
@@ -243,4 +244,19 @@ test "more than the balance can't be reviewed" {
   bank.enter("4000", into: "Amount in GHS")
   bank.enter("Current", into: "From")
   bank.waitFor(text: "more than Current has")
+}
+
+test "leaving a half-typed payment asks first" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.tap("Ama Mensah")
+  bank.waitFor(text: "Send to Ama Mensah")
+  bank.enter("50", into: "Amount in GHS")
+  bank.goBack()
+  bank.waitFor(text: "Discard this payment?")
+  bank.tap("Keep editing")
+  bank.waitFor(text: "Send to Ama Mensah")
+  bank.goBack()
+  bank.tap("Discard")
+  bank.waitFor(text: "Saved")
 }

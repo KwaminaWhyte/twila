@@ -795,7 +795,7 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         // in `restyle`, from `set_tab_bar`).
         "Tabs" => s.flex_grow = 1.0,
         // The native dialog draws it; it takes no room.
-        "Alert" => s.display = Display::None,
+        "Alert" | "Confirm" => s.display = Display::None,
         // Sized like a button; its items show in a native popup.
         "Menu" => s.padding = pad(16.0, 10.0),
         "Spacer" => s.flex_grow = 1.0,

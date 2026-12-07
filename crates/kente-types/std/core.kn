@@ -384,7 +384,7 @@ extern module views {
   fn Slider(value: Binding<Float>, range: Range<Float> = 0..1) -> View
   fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
   fn DatePicker(label: String, date: Binding<Date>) -> View
-  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, content: fn() -> View) -> View
+  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, content: fn() -> View) -> View
   fn Tabs(content: fn() -> View) -> View
   fn Tab(title: String, icon: String? = none, content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
@@ -547,6 +547,10 @@ interface TestApp {
   fn refresh()
   // Swipe the list row showing `row` and tap its button `action`.
   fn swipe(row: String, action: String)
+  // Go back as the person would: a `Screen(confirmLeave:)` asks first.
+  fn goBack()
+  // Close the modal or sheet showing, as its close mark does.
+  fn dismiss()
   fn sees(text: String) -> Bool
   fn waitFor(text: String, timeout: Float = 5)
 }

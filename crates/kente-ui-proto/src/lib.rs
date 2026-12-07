@@ -562,7 +562,16 @@ impl Tree {
         let Some(app) = self.root.and_then(|r| self.nodes.get(&r)) else {
             return false;
         };
-        app.kind == "App" && app.children.contains(&id) && app.children.last() != Some(&id)
+        // The leave guard's dialog sits over the stack, not on it.
+        let top = app
+            .children
+            .iter()
+            .rev()
+            .find(|c| self.nodes.get(c).is_some_and(|n| n.kind != "Confirm"));
+        app.kind == "App"
+            && app.children.contains(&id)
+            && top != Some(&id)
+            && self.nodes.get(&id).is_some_and(|n| n.kind != "Confirm")
     }
 
     /// Nodes in depth-first order from the root.

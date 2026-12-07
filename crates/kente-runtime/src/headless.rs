@@ -196,6 +196,24 @@ impl Headless {
         Ok(())
     }
 
+    /// The person goes back (the back button, a swipe, the system back):
+    /// a `Screen(confirmLeave:)` asks first.
+    pub fn back(&mut self) -> Result<(), String> {
+        self.screen().stacked()?;
+        self.rt.back();
+        self.sync();
+        Ok(())
+    }
+
+    /// The person closes the modal or sheet showing (its close mark, a
+    /// drag down): as `back`, and only for a presented screen.
+    pub fn dismiss(&mut self) -> Result<(), String> {
+        self.screen().presented()?;
+        self.rt.back();
+        self.sync();
+        Ok(())
+    }
+
     /// Swipe the row showing `row` and tap `action`.
     pub fn swipe(&mut self, row: &str, action: &str) -> Result<(), String> {
         let screen = Screen {
@@ -283,6 +301,39 @@ pub fn show_tab(tree: &mut Tree, tabs: NodeId, index: usize) {
 }
 
 impl Screen<'_> {
+    /// The screens on the stack, bottom first (not the leave guard's dialog).
+    fn stack(&self) -> Vec<NodeId> {
+        let Some(app) = self.tree.root.and_then(|r| self.tree.nodes.get(&r)) else {
+            return Vec::new();
+        };
+        app.children
+            .iter()
+            .copied()
+            .filter(|c| self.tree.nodes.get(c).is_some_and(|n| n.kind != "Confirm"))
+            .collect()
+    }
+
+    /// Ok when there's a screen to go back to.
+    pub fn stacked(&self) -> Result<(), String> {
+        if self.stack().len() > 1 {
+            Ok(())
+        } else {
+            Err("there's no screen to go back to: this is the first one".into())
+        }
+    }
+
+    /// Ok when the screen showing is a modal, full-screen modal or sheet.
+    pub fn presented(&self) -> Result<(), String> {
+        let top = self.stack().last().and_then(|t| self.tree.nodes.get(t));
+        match top.and_then(|n| n.props.get("presentation")) {
+            Some(Prop::Token(t)) if t != "push" && self.stack().len() > 1 => Ok(()),
+            _ => Err(
+                "nothing is presented to dismiss: the screen showing was pushed (use `back()`)"
+                    .into(),
+            ),
+        }
+    }
+
     /// The rows a native list shows now (bound cells), in order.
     pub fn rows(&self, list: NodeId) -> Vec<NodeId> {
         // A phone keeps cells to reuse; one bound past the end isn't showing.

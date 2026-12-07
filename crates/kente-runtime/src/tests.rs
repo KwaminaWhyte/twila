@@ -1235,3 +1235,68 @@ app Demo {
     h.sync();
     assert!(h.dump().contains("to nobody yet"), "{}", h.dump());
 }
+
+#[test]
+fn leaving_a_half_filled_screen_asks_first() {
+    let src = r#"screen Main {
+  view {
+    Screen(title: "Main") {
+      Button("New payment") { go NewPayment() }
+    }
+  }
+}
+
+screen NewPayment {
+  state amount = ""
+  view {
+    Screen(title: "New payment", confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }) {
+      TextField("Amount", text: $amount)
+      Button("Done") { back }
+    }
+  }
+}
+
+app Demo {
+  start Main()
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("New payment").unwrap();
+    // Nothing typed: back just goes.
+    h.rt.back();
+    h.sync();
+    assert!(h.sees("New payment") && !h.sees("Amount"), "{}", h.dump());
+    h.tap("New payment").unwrap();
+    h.set("Amount", Prop::Str("50".into()))
+        .unwrap_or_else(|e| panic!("{e}\n{}", h.dump()));
+    h.rt.back();
+    h.sync();
+    assert!(h.sees("Discard this payment?"), "{}", h.dump());
+    h.tap("Keep editing").unwrap();
+    assert!(
+        h.sees("Amount") && !h.sees("Discard this payment?"),
+        "{}",
+        h.dump()
+    );
+    h.rt.back();
+    h.sync();
+    h.tap("Discard").unwrap();
+    assert!(!h.sees("Amount"), "{}", h.dump());
+    // A `back` in code doesn't ask.
+    h.tap("New payment").unwrap();
+    h.set("Amount", Prop::Str("50".into())).unwrap();
+    h.tap("Done").unwrap();
+    assert!(!h.sees("Amount") && !h.sees("Discard"), "{}", h.dump());
+}

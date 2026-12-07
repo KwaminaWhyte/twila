@@ -136,6 +136,8 @@ pub struct Runtime {
     /// Virtual seconds since launch.
     now: f64,
     next_pending: u64,
+    /// Asking whether to leave the top screen (`Screen(confirmLeave:)`).
+    confirming: Option<String>,
     /// Screens opened by `await go`, and the pending result each fills.
     waits: HashMap<InstanceId, u64>,
     /// Results of screens that closed, for [`Runtime::end_event`] to hand on.
@@ -235,6 +237,7 @@ impl Runtime {
             rewrites: Vec::new(),
             now: 0.0,
             next_pending: 0,
+            confirming: None,
             waits: HashMap::new(),
             results: Vec::new(),
             timers: BTreeMap::new(),
@@ -773,6 +776,22 @@ impl Runtime {
 
     /// Tap a node: its `tap` handler runs.
     pub fn tap(&mut self, node: NodeId) -> Result<(), String> {
+        // The leave guard's buttons: go back after all, or stay.
+        if let Some(Value::Token(t)) = self.handler(node, "tap") {
+            let leave = &*t == "leave";
+            self.confirming = None;
+            self.full = true;
+            self.dirty = true;
+            if leave {
+                self.crash = None;
+                if let Err(c) = self.nav(Nav::Back, Vec::new()) {
+                    self.report(&c);
+                    self.crash = Some(c);
+                }
+            }
+            self.end_event();
+            return Ok(());
+        }
         let Some(f) = self.handler(node, "tap") else {
             if self.release && self.crash_shown {
                 self.retry();
@@ -853,6 +872,19 @@ impl Runtime {
     /// The platform's back gesture or button.
     pub fn back(&mut self) {
         self.crash = None;
+        // `Screen(confirmLeave:)`: ask first. A `back` in code doesn't.
+        if self.screens.len() > 1
+            && self.confirming.is_none()
+            && let Some(text) = self.leave_guard()
+        {
+            self.confirming = Some(text);
+            // The dialog is a child of the app: draw it all again.
+            self.full = true;
+            self.dirty = true;
+            self.end_event();
+            return;
+        }
+        self.confirming = None;
         if let Err(c) = self.nav(Nav::Back, Vec::new()) {
             self.report(&c);
             self.crash = Some(c);
@@ -1170,7 +1202,31 @@ impl Runtime {
             }
             root.children.push(n);
         }
+        // Asking before the person leaves a screen (`confirmLeave:`).
+        if let Some(text) = &self.confirming {
+            root.children.push(confirm_node(text));
+        }
         root
+    }
+
+    /// The top screen's `Screen(confirmLeave:)`, as it shows now.
+    fn leave_guard(&self) -> Option<String> {
+        fn find(m: &render::Mounted) -> Option<String> {
+            if m.kind == "Screen"
+                && let Some(Prop::Str(s)) = m.props.get("confirmLeave")
+            {
+                return Some(s.clone());
+            }
+            m.children.iter().find_map(find)
+        }
+        let top = self
+            .mounted
+            .as_ref()?
+            .children
+            .iter()
+            .rev()
+            .find(|c| c.kind != "Confirm")?;
+        find(top)
     }
 
     /// An enum case's name: `.sheet` is `sheet`.
@@ -2062,6 +2118,24 @@ fn row_key(vm: &Vm, item: &Value) -> Option<String> {
 
 /// The `presentation:` and `transition:` of the first `Screen` in a
 /// screen's tree.
+/// The dialog that asks before leaving: `Discard` goes back, `Keep
+/// editing` stays. Hosts show it as their own confirmation dialog.
+fn confirm_node(text: &str) -> RNode {
+    let mut c = RNode::new("Confirm", "confirm".into());
+    c.props.insert("title".into(), Prop::Str(text.into()));
+    for (label, then, style) in [
+        ("Discard", "leave", "destructive"),
+        ("Keep editing", "stay", "cancel"),
+    ] {
+        let mut b = RNode::new("Button", format!("confirm/{then}"));
+        b.props.insert("label".into(), Prop::Str(label.into()));
+        b.props.insert("style".into(), Prop::Token(style.into()));
+        b.handlers.push(("tap", Value::Token(then.into())));
+        c.children.push(b);
+    }
+    c
+}
+
 fn screen_style(n: &RNode) -> (Option<String>, Option<String>) {
     if n.kind == "Screen" {
         let tok = |k: &str| match n.props.get(k) {

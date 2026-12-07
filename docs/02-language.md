@@ -291,6 +291,10 @@ screen Forex {
 QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScreen }
 ```
 
+**Asking before leaving.** `Screen(confirmLeave: "Discard this payment?")` asks the person before they leave a screen they've half filled: the back button, the edge swipe, a drag down, a tap outside a sheet and the system back all show the platform's own dialog with **Discard** and **Keep editing**. Set it only when there is something to lose (`confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }`). A `back` in code doesn't ask: the program chose to leave.
+
+Tests and `kente drive` go back as the person would: `app.goBack()` (`kente drive back`) asks first like the back button, and `app.dismiss()` (`kente drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `app.tap("Discard")`.
+
 **A screen can hand a value back.** It says what in its header, `screen PickPayee returns Payee`, and closes with `back with payee`. The screen that opened it waits with `await go`, and gets `Payee?`: `none` if the person closed it any other way (`back`, the close mark, a drag down, the system back). Waiting on a person isn't work in progress: tests and the dev loop don't wait for it.
 
 ```kn

@@ -361,6 +361,11 @@ final class UIKitRenderer {
             node = Node(id, kind, box, box)
         case "Alert":
             node = Node(id, kind, UIView(), nil)
+        case "Confirm":
+            // Shown as an alert; its buttons only say what the alert offers.
+            let box = UIView()
+            box.isHidden = true
+            node = Node(id, kind, box, box)
         case "Divider":
             let v = UIView()
             v.backgroundColor = Palette.line
@@ -1085,7 +1090,8 @@ final class UIKitRenderer {
     /// as they were, hidden unless a modal or sheet leaves one in sight.
     private func settleStack() {
         guard let app = nodes[rootId], let slot = app.slot else { return }
-        let ids = app.children.filter { nodes[$0] != nil }
+        let ids = app.children.filter { nodes[$0] != nil && nodes[$0]?.kind != "Confirm" }
+        showConfirm(app)
         let old = stack
         stack = ids
         let gone = leaving
@@ -1261,6 +1267,13 @@ final class UIKitRenderer {
         case .began, .changed:
             n.view.transform = CGAffineTransform(translationX: 0, y: y)
             scrim?.alpha = 1 - y / h
+        case .ended where (y > h * 0.25 || g.velocity(in: n.view.superview).y > 800) && guarded(n):
+            // It asks first: back in place, then the question.
+            UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0) {
+                n.view.transform = .identity
+                self.scrim?.alpha = 1
+            }
+            goBack()
         case .ended where y > h * 0.25 || g.velocity(in: n.view.superview).y > 800:
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
                 n.view.transform = CGAffineTransform(translationX: 0, y: h + 40)
@@ -1274,6 +1287,34 @@ final class UIKitRenderer {
                 n.view.transform = .identity
                 self.scrim?.alpha = 1
             }
+        }
+    }
+
+    /// The screen asks before the person leaves it (`Screen(confirmLeave:)`).
+    private func guarded(_ n: Node) -> Bool {
+        if n.kind == "Screen", n.props["confirmLeave"] is String { return true }
+        return n.children.contains { nodes[$0].map(guarded) ?? false }
+    }
+
+    /// The leave guard's question, as an alert with its two buttons.
+    private func showConfirm(_ app: Node) {
+        for id in app.children {
+            guard let c = nodes[id], c.kind == "Confirm", c.shown == nil else { continue }
+            let a = UIAlertController(title: c.props["title"] as? String, message: nil, preferredStyle: .alert)
+            for b in c.children.compactMap({ nodes[$0] }) {
+                let style: UIAlertAction.Style = switch (b.props["style"] as? Tok)?.name {
+                case "destructive": .destructive
+                case "cancel": .cancel
+                default: .default
+                }
+                let bid = b.id
+                a.addAction(UIAlertAction(title: b.props["label"] as? String ?? "", style: style) { [weak self, weak c] _ in
+                    c?.shown = nil
+                    self?.send { KenteNative.tap(bid) }
+                })
+            }
+            c.shown = a
+            present(a, from: host)
         }
     }
 
@@ -1301,6 +1342,16 @@ final class UIKitRenderer {
             shadow(top.view, true)
             top.view.transform = CGAffineTransform(translationX: x, y: 0)
             below.view.transform = CGAffineTransform(translationX: -w * 0.3 * (1 - x / w), y: 0)
+        case .ended where (x > w / 2 || g.velocity(in: slot).x > 500) && guarded(top):
+            UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+                top.view.transform = .identity
+                below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+            } completion: { _ in
+                below.view.transform = .identity
+                below.view.isHidden = self.stack.last != below.id
+                self.shadow(top.view, false)
+            }
+            goBack()
         case .ended where x > w / 2 || g.velocity(in: slot).x > 500:
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
                 top.view.transform = CGAffineTransform(translationX: w, y: 0)

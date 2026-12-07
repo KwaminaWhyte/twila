@@ -35,6 +35,14 @@
   /* The app's children are the navigation stack: the last one shows, and a
      screen has a back button when it isn't the first. */
   .k-App > :not(:last-child) { display: none; }
+  /* The leave guard asks over the screen showing. */
+  .k-App > :has(+ .k-Confirm:last-child) { display: flex; }
+  .k-App > .k-Confirm.k-Confirm { animation: k-fade .15s ease-out; transform: none; }
+  .k-App > .k-Confirm { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+  .k-Confirm .card { background: var(--bg); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 240px; }
+  .k-Confirm .card .col { gap: 8px; }
+  .k-Confirm .card button { width: 100%; }
+  .k-Confirm .card button[data-style="destructive"] { color: var(--danger); font-weight: 600; }
   .k-App { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
   /* A modal or sheet keeps the screen under it in sight, dimmed. */
   .k-App > :has(+ :is([data-presentation="modal"], [data-presentation="sheet"]):last-child),
@@ -324,6 +332,15 @@ function make(id, kind) {
       n.selected = 0;
       el.append(slot, n.bar);
       break;
+    case "Confirm":
+      // The leave guard's question over the screen; its buttons go in `slot`.
+      el = document.createElement("div");
+      n.card = document.createElement("div"); n.card.className = "card";
+      n.title = document.createElement("strong");
+      slot = document.createElement("div"); slot.className = "col";
+      n.card.append(n.title, slot);
+      el.append(n.card);
+      break;
     case "Row": el = document.createElement("div"); el.className = "row"; break;
     case "Stack": el = document.createElement("div"); el.className = "stack"; break;
     case "Text": el = document.createElement("span"); break;
@@ -373,6 +390,7 @@ function set(n, name, v) {
     case "Button":
       if (name === "label") el.textContent = v;
       if (name === "enabled") el.disabled = v === false;
+      if (name === "style") el.dataset.style = tok(v) || "";
       return;
     case "TextField": case "TextArea":
       if (name === "placeholder") el.placeholder = v;
@@ -412,6 +430,9 @@ function set(n, name, v) {
       return;
     case "Tab":
       if (name === "title" || name === "icon") refreshTabs(el);
+      return;
+    case "Confirm":
+      if (name === "title") n.title.textContent = v;
       return;
     case "Banner":
       if (name === "message") n.text.textContent = v;

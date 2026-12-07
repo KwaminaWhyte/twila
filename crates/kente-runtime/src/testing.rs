@@ -211,6 +211,16 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "goBack" => {
+                h.back().map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "dismiss" => {
+                h.dismiss().map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
             "waitFor" => {
                 let secs = args.get(2).and_then(Value::as_f64).unwrap_or(5.0);
@@ -260,6 +270,10 @@ fn on_device(
             Err(e) => Err(fail(d, e)),
         },
         "swipe" => match act(d, &["swipe", &text(1), &text(2)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "goBack" | "dismiss" => match act(d, &[if name == "goBack" { "back" } else { name }]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },

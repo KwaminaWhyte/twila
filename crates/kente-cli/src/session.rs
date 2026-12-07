@@ -588,6 +588,8 @@ impl Session {
                 self.h.set(q, Prop::Str(text.to_string()))?;
                 Ok(format!("typed into {what}\n"))
             }
+            ["back"] => self.h.back().map(|()| "went back\n".into()),
+            ["dismiss"] => self.h.dismiss().map(|()| "dismissed\n".into()),
             ["wait", text] => self.wait(text, 5.0),
             ["wait", text, secs] => {
                 let s: f64 = secs

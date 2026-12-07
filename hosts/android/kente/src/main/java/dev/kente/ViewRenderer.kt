@@ -183,6 +183,30 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             changedLists.clear()
         }
         settleStack()
+        showConfirm()
+    }
+
+    /** The leave guard's question (`Screen(confirmLeave:)`), as a dialog:
+     *  its destructive button goes back, anything else stays. */
+    private fun showConfirm() {
+        val app = nodes[rootId] ?: return
+        for (id in app.children) {
+            val n = nodes[id] ?: continue
+            if (n.kind != "Confirm" || n.dialog != null) continue
+            val buttons = n.children.mapNotNull { nodes[it] }
+            val go = buttons.firstOrNull { (it.props["style"] as? Tok)?.name == "destructive" }
+            val stay = buttons.firstOrNull { it !== go }
+            val b = android.app.AlertDialog.Builder(context, dialogTheme())
+                .setTitle(n.props["title"] as? String ?: "")
+            go?.let { g -> b.setPositiveButton(g.props["label"] as? String ?: "") { _, _ -> n.dialog = null; send { KenteNative.tap(g.id) } } }
+            stay?.let { k -> b.setNegativeButton(k.props["label"] as? String ?: "") { _, _ -> n.dialog = null; send { KenteNative.tap(k.id) } } }
+            val d = b.create()
+            // Back or a tap outside: stay.
+            d.setOnDismissListener { if (n.dialog === d) { n.dialog = null; stay?.let { k -> send { KenteNative.tap(k.id) } } } }
+            n.dialog = d
+            d.show()
+            d.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(DANGER)
+        }
     }
 
     /** How a stack screen came on: its presentation (`push`, `modal`,
@@ -211,7 +235,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun settleStack() {
         val app = nodes[rootId] ?: return
         val slot = app.slot ?: return
-        val ids = app.children.filter { nodes[it] != null }
+        val ids = app.children.filter { nodes[it] != null && nodes[it]?.kind != "Confirm" }
         val old = stack
         stack = ids
         if (ids == old) return
@@ -490,6 +514,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 Node(id, kind, box, box)
             }
             "Alert" -> Node(id, kind, View(c), null)
+            // Shown as a dialog; its buttons only say what the dialog offers.
+            "Confirm" -> KenteBox(c).let { box -> box.visibility = View.GONE; Node(id, kind, box, box) }
             "Divider" -> Node(id, kind, View(c).apply { setBackgroundColor(LINE) }, null)
             // The game's surface goes in once its `game` prop is known.
             "Canvas" -> Node(id, kind, FrameLayout(c).apply { setBackgroundColor(Color.BLACK) }, null)

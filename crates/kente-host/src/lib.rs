@@ -213,7 +213,7 @@ impl App {
         if let Some(c) = &self.rt.crash
             && matches!(
                 a.first(),
-                Some(&("tap" | "type" | "sees" | "swipe" | "refresh"))
+                Some(&("tap" | "type" | "sees" | "swipe" | "refresh" | "back" | "dismiss"))
             )
         {
             return Drive::Failed(format!(
@@ -255,6 +255,20 @@ impl App {
                 Ok(Tap::Tap(id)) => {
                     let what = screen.describe(id);
                     self.rt.tap(id).map(|()| format!("tapped {what}\n"))
+                }
+                Err(e) => Err(e),
+            },
+            ["back"] => match screen.stacked() {
+                Ok(()) => {
+                    self.rt.back();
+                    Ok("went back\n".to_string())
+                }
+                Err(e) => Err(e),
+            },
+            ["dismiss"] => match screen.presented() {
+                Ok(()) => {
+                    self.rt.back();
+                    Ok("dismissed\n".to_string())
                 }
                 Err(e) => Err(e),
             },
