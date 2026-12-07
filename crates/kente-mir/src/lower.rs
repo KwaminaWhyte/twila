@@ -608,6 +608,18 @@ impl<'c> Lower<'c> {
         self.stack.last_mut().expect("inside a function")
     }
 
+    /// A slot for a value the lowering itself names (`x?.m()`'s `x`).
+    fn temp_slot(&mut self, name: &str) -> Slot {
+        let cx = self.cx();
+        let s = cx.locals.len() as Slot;
+        cx.locals.push(LocalInfo {
+            name: name.into(),
+            boxed: false,
+        });
+        cx.body_slots.push(s);
+        s
+    }
+
     fn declare_local(&mut self, l: LocalId) -> Slot {
         let name = self.m().local(l).name.text.clone();
         let key = Key::Local(self.file, l);
@@ -1212,6 +1224,54 @@ impl<'c> Lower<'c> {
                     }
                     _ => {
                         let recv = self.with_builder(false, |l| l.expr(base));
+                        // `user.with(name: "Ama")`: a new `User`, each field
+                        // given or else the old one's.
+                        if name.text == "with"
+                            && let Some(Ty::Named(d, _)) = self.ty(base).cloned()
+                            && let Some(t) = self.types.get(&d).copied()
+                            && let ItemKind::Adt(a) = &self.item(d).kind
+                            && a.kind == hir::AdtKind::Type
+                            && !a.methods.iter().any(|m| m.name.text == "with")
+                        {
+                            let fields: Vec<String> =
+                                a.fields.iter().map(|f| f.name.text.clone()).collect();
+                            let old = self.temp_slot("with");
+                            let args = fields
+                                .iter()
+                                .zip(args.into_iter().chain(std::iter::repeat(None)))
+                                .map(|(f, a)| {
+                                    Some(a.unwrap_or_else(|| Expr::Field {
+                                        base: Box::new(Expr::Local(old)),
+                                        name: f.clone(),
+                                        optional: false,
+                                    }))
+                                })
+                                .collect();
+                            return Expr::Block(vec![
+                                Expr::Let(old, Box::new(recv)),
+                                Expr::Call {
+                                    callee: Callee::Ctor(t),
+                                    args,
+                                    extra,
+                                },
+                            ]);
+                        }
+                        // `x?.m(a)`: `if let t = x { t.m(a) } else { none }`.
+                        if *optional && self.has_method(base, &name.text) {
+                            let t = self.temp_slot("?.");
+                            args.insert(0, Some(Expr::Local(t)));
+                            let call = Expr::Call {
+                                callee: Callee::Method(name.text.clone()),
+                                args,
+                                extra,
+                            };
+                            return Expr::IfLet(
+                                t,
+                                Box::new(recv),
+                                Box::new(call),
+                                Box::new(Expr::Lit(Lit::None)),
+                            );
+                        }
                         if self.has_method(base, &name.text) {
                             args.insert(0, Some(recv));
                             if name.text == "json"
@@ -1219,11 +1279,7 @@ impl<'c> Lower<'c> {
                             {
                                 args.push(Some(self.decode_shape(e)));
                             }
-                            let c = Callee::Method(name.text.clone());
-                            if *optional {
-                                return Expr::Trap("`?.` calls aren't supported yet".into());
-                            }
-                            c
+                            Callee::Method(name.text.clone())
                         } else {
                             Callee::Value(Box::new(Expr::Field {
                                 base: Box::new(recv),

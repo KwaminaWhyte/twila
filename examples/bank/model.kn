@@ -1,6 +1,7 @@
 // What the bank works with: accounts, payments, cards, and the helpers
 // that format and price them.
 
+use crypto
 use money
 
 pub enum Network {
@@ -106,4 +107,37 @@ pub fn transferFee(amount: Float) -> Float {
 
 pub fn digits(text: String) -> String {
   text.replacing(" ", with: "")
+}
+
+// A note to the payee, tidied: `none` when there's nothing to say.
+pub fn tidyNote(note: String?) -> String? {
+  note?.trim()
+}
+
+test "a payment changes with `with` and keeps the rest" {
+  let p = Payment(to: Payee(name: "Ama Mensah", phone: "0244 123 456", network: .mtn), amount: 100.0, fee: 1.0, note: "", from: "Current")
+  let more = p.with(amount: 250.0, note: "Rent")
+  if more.amount != 250.0 || more.note != "Rent" || more.fee != 1.0 || more.to.name != "Ama Mensah" {
+    fail("with changed the wrong fields: {more}")
+  }
+  if p.amount != 100.0 {
+    fail("with changed the original")
+  }
+}
+
+test "optional calls, none checks, maps and hashes" {
+  if tidyNote(" Rent  ") != "Rent" || tidyNote(none) != none {
+    fail("?. calls")
+  }
+  let none_: String? = none
+  if !(none_ == none) {
+    fail("== none")
+  }
+  let fees = ["mtn": 1.0, "telecel": 1.5]
+  if fees.count != 2 || fees.isEmpty || fees.keys != ["mtn", "telecel"] {
+    fail("map fields: {fees.count} {fees.keys}")
+  }
+  if crypto.sha256("abc").hex != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
+    fail("sha256")
+  }
 }

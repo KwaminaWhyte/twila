@@ -894,12 +894,16 @@ impl Vm {
                 .position(|f| f == name)
                 .map(|i| fields[i].clone()),
             Value::Object(o) => o.borrow().get(name).cloned(),
-            Value::Map(kv) => Some(
-                kv.iter()
-                    .find(|(k, _)| k.as_str() == Some(name))
-                    .map(|(_, v)| v.clone())
-                    .unwrap_or(Value::None),
-            ),
+            // `count`, `isEmpty`, `keys`, `values`; else a key, as in
+            // decoded JSON.
+            Value::Map(kv) => builtins::field(v, name).or_else(|| {
+                Some(
+                    kv.iter()
+                        .find(|(k, _)| k.as_str() == Some(name))
+                        .map(|(_, v)| v.clone())
+                        .unwrap_or(Value::None),
+                )
+            }),
             v => builtins::field(v, name),
         };
         found.ok_or_else(|| Crash::new(format!("{} has no `{name}`", v.kind())))

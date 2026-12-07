@@ -1479,3 +1479,36 @@ app Demo {
     let e = h.menu("copied", "Copy").unwrap_err();
     assert!(e.contains("nothing with a `menu:`"), "{e}");
 }
+
+#[test]
+fn back_returns_to_the_apps_own_view() {
+    let src = r#"
+screen Detail {
+  view {
+    Screen(title: "Detail") {
+      Text("Here")
+    }
+  }
+}
+
+app Demo {
+  view {
+    Screen(title: "Home") {
+      Button("Open") { go Detail() }
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Open").unwrap();
+    assert!(h.sees("Here"));
+    h.back().unwrap();
+    assert!(h.sees("Open"), "{}", h.dump());
+    assert!(!h.sees("Here"));
+}

@@ -274,7 +274,7 @@ Screen(title: "Payees", search: $query) {            // the native search field
 - `Screen(search:)` binds the screen's search field. Tests name it `"Search"`: `app.enter(text: "es", into: "Search")`.
 - `Picker(style:)` is `.menu` (default) or `.segmented`. `Scroll(axis:)` is `.vertical` (default) or `.horizontal`; `paging: true` settles on whole pages.
 - `TextField(keyboard:)` is `.text`, `.number`, `.decimal`, `.phone` or `.email`; `secure: true` hides what's typed.
-- Tests: `app.refresh()` pulls the list down; `app.swipe("Kofi", action: "Star")` taps a row's swipe action.
+- Tests: `bank.refresh()` pulls the list down; `bank.swipe("Kofi", action: "Star")` taps a row's swipe action.
 
 Controls are **platform-adaptive**: `Button` is a `UIButton` on iOS and a Material button on Android, `Tabs` is the native tab bar, `Screen(title:)` is the native navigation bar.
 
@@ -294,7 +294,7 @@ QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScree
 
 **Asking before leaving.** `Screen(confirmLeave: "Discard this payment?")` asks the person before they leave a screen they've half filled: the back button, the edge swipe, a drag down, a tap outside a sheet and the system back all show the platform's own dialog with **Discard** and **Keep editing**. Set it only when there is something to lose (`confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }`). A `back` in code doesn't ask: the program chose to leave.
 
-Tests and `kente drive` go back as the person would: `app.goBack()` (`kente drive back`) asks first like the back button, and `app.dismiss()` (`kente drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `app.tap("Discard")`.
+Tests and `kente drive` go back as the person would: `bank.goBack()` (`kente drive back`) asks first like the back button, and `bank.dismiss()` (`kente drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `bank.tap("Discard")`.
 
 **Links.** `scheme = "ridge"` in kente.toml makes `ridge://...` links open the app; `domains = ["ridge.example"]` does the same for web links (universal links on iOS, app links on Android; the site serves the platforms' association files). The app's `on open(link)` gets a `Link`: `link.path` is what it points at (`card/9967`, without the scheme, domain, slashes at the ends or `?`), `link.query` the values after `?`, `link.url` the whole link. A link that launches the app runs once the app has started; one that comes while it runs, at once. The app decides what to do, often with a text pattern:
 
@@ -315,7 +315,7 @@ The app's own `fn`s are called from screens as `app.showCard(last4)`. A test ope
 
 **Moving a view after layout.** Any view takes `opacity:` (0 to 1), `scale:` (1 is as laid out), `rotation:` (degrees, clockwise) and `offset: (x, y)` (points). They move the view without moving what's around it, and inside `animate { }` they animate: `Column(offset: (0, y), scale: size) { ... }`.
 
-**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), and `on pinch(p)` (a `Pinch`: `scale` and `velocity`). Each runs once per touch event the platform reports, never per frame on its own. Tests use `app.longPress("Card")`, `app.doubleTap(...)`, `app.swipe("Card", to: .right)`, `app.drag("Card", by: (0, 120))` and `app.pinch("Card", scale: 2)`; `kente drive` has the same verbs.
+**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), and `on pinch(p)` (a `Pinch`: `scale` and `velocity`). Each runs once per touch event the platform reports, never per frame on its own. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` and `bank.pinch("Card", scale: 2)`; `kente drive` has the same verbs.
 
 ```kente
 component Card() {
@@ -341,7 +341,7 @@ Row(gap: 12, menu: {
 }) { ... }
 ```
 
-Tests open it with `app.menu("Mobile money", action: "Send again")`; `kente drive menu <text> <action>` does the same.
+Tests open it with `bank.menu("Mobile money", action: "Send again")`; `kente drive menu <text> <action>` does the same.
 
 **The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map).
 

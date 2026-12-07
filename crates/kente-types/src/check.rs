@@ -2228,9 +2228,13 @@ impl<'p> Checker<'p> {
     /// takes the other side's type: `220 + time * 6` is a Float.
     fn operands(&mut self, lhs: ExprId, rhs: ExprId) -> (Ty, Ty) {
         let lit = |this: &Self, e: ExprId| is_number_literal(this.m(this.ctx.file), e);
-        // `.calm` takes its enum from the other side: `mode == .calm`.
+        // `.calm` takes its enum from the other side: `mode == .calm`; so
+        // does `none`: `email == none`.
         let case = |this: &Self, e: ExprId| {
-            matches!(this.m(this.ctx.file).expr(e), Expr::ImplicitMember(_))
+            matches!(
+                this.m(this.ctx.file).expr(e),
+                Expr::ImplicitMember(_) | Expr::Literal(Literal::None)
+            )
         };
         if case(self, lhs) && !case(self, rhs) {
             let r = self.infer(rhs);
@@ -3725,10 +3729,29 @@ impl<'p> Checker<'p> {
                     &HashMap::new(),
                 ))
             }
-            Expr::Field { base, name, .. } => {
+            Expr::Field {
+                base,
+                name,
+                optional,
+            } => {
                 let bt = self.infer(*base);
                 self.expr_tys.insert((file, callee), Ty::Error);
-                match self.member(&bt, &name.text, true) {
+                // `x?.m()`: `m` of what's inside, and the call gives `none`
+                // when `x` is.
+                let inner = match (self.t.shallow(&self.deref(&bt)), *optional) {
+                    (Ty::Optional(t), true) => Some(*t),
+                    _ => None,
+                };
+                let opt = inner.is_some();
+                let bt = inner.unwrap_or(bt);
+                let found = self.member(&bt, &name.text, true).map(|m| match m {
+                    Member::Method(mut s) if opt && !matches!(s.ret, Ty::Optional(_)) => {
+                        s.ret = Ty::Optional(Box::new(s.ret));
+                        Member::Method(s)
+                    }
+                    m => m,
+                });
+                match found {
                     Some(Member::Method(s)) => {
                         let lt = self.deref(&bt);
                         if MUTATING.contains(&name.text.as_str())

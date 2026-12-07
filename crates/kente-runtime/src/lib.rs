@@ -328,7 +328,7 @@ impl Runtime {
     /// the rest of the app (other screens, stored state) is as it was.
     pub fn retry(&mut self) {
         self.crash = None;
-        if let Some(top) = self.screens.pop() {
+        if let Some(top) = self.screens.pop_if(|t| Some(*t) != self.app) {
             let (ui, params) = {
                 let i = &self.instances[&top];
                 (i.ui, i.params.clone())
@@ -445,6 +445,10 @@ impl Runtime {
             let id = self.create(r.ui, r.args.clone(), None);
             self.screens.push(id);
             self.appear(id);
+        } else if let Some(app) = self.app {
+            // The app's own `view` is the first screen: what `go` stacks
+            // on, and what `back` comes back to.
+            self.screens.push(app);
         }
         self.end_event();
     }
@@ -2541,7 +2545,9 @@ impl Host for Runtime {
             }
             Nav::Replace => {
                 let r = target(ops.next(), "replace")?;
-                if let Some(old) = self.screens.pop() {
+                if let Some(old) = self.screens.pop()
+                    && Some(old) != self.app
+                {
                     self.leave(old);
                 }
                 let id = self.create(r.ui, r.args.clone(), None);
