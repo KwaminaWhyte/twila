@@ -343,6 +343,18 @@ enum Transition {
   instant
 }
 
+// How `animate { }` moves what its changes move, resize or recolour.
+enum Animation {
+  // Eases in and out: the default.
+  smooth
+  // A spring that settles without overshooting.
+  spring
+  // A spring that overshoots a little, for something playful.
+  bouncy
+  // Fast and plain, for small things.
+  quick
+}
+
 // A screen's bar: its title, back button and `leading:`/`trailing:` buttons.
 enum ScreenBar {
   // The title in the bar.
@@ -586,5 +598,9 @@ interface TestApp {
 
 extern module global {
   fn random<T>(range: Range<T>) -> T
+  // The changes `change` makes animate on the phone: what they move,
+  // resize or recolour (`animate(.spring) { expanded = !expanded }`).
+  // `duration` in seconds; 0 keeps the animation's own.
+  fn animate(style: Animation = .smooth, duration: Float = 0, change: fn())
   fn launch<S>(screen_: S) -> TestApp
 }

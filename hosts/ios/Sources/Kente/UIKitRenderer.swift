@@ -121,13 +121,54 @@ final class UIKitRenderer {
 
     func apply(_ ops: KenteNative.Ops?, from start: Int = 0) {
         guard let ops, ops.count >= start + 2, ops[start] == UInt8(ascii: "K") else { return }
-        precondition(ops[start + 1] == 2, "op buffer version \(ops[start + 1]), but this host reads 2")
+        precondition(ops[start + 1] == 3, "op buffer version \(ops[start + 1]), but this host reads 3")
         var r = Reader(b: ops, at: start + 2)
+        // `animate { }`: the whole update animates.
+        if ops.count > start + 2, ops[start + 2] == 9 {
+            _ = r.u8()
+            let curve = r.str()
+            let duration = Double(r.f32())
+            guard !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else {
+                applyOps(&r)
+                return
+            }
+            born.removeAll()
+            animating = true
+            let (d, damping): (Double, CGFloat) = switch curve {
+            case "spring": (0.5, 1)
+            case "bouncy": (0.6, 0.62)
+            case "quick": (0.2, 1)
+            default: (0.35, 1)
+            }
+            let options: UIView.AnimationOptions = [.beginFromCurrentState, .allowUserInteraction,
+                                                    curve == "quick" ? .curveEaseOut : .curveEaseInOut]
+            UIView.animate(withDuration: duration > 0 ? duration : d, delay: 0,
+                           usingSpringWithDamping: curve == "spring" || curve == "bouncy" ? damping : 1,
+                           initialSpringVelocity: 0, options: options) {
+                self.applyOps(&r)
+                self.host.layoutIfNeeded()
+            }
+            animating = false
+            return
+        }
+        applyOps(&r)
+    }
+
+    /// Views made by an animated update: they fade in where they belong
+    /// rather than grow from nothing.
+    private var born = Set<Int>()
+    private var animating = false
+
+    private func applyOps(_ r: inout Reader) {
         while r.more {
             switch r.u8() {
             case 1:
                 let id = r.int()
                 create(id, r.str())
+                if animating {
+                    born.insert(id)
+                    UIView.performWithoutAnimation { nodes[id]?.view.alpha = 0 }
+                }
             case 2:
                 let id = r.int()
                 let name = r.str()
@@ -160,7 +201,18 @@ final class UIKitRenderer {
             case 8:
                 let id = r.int()
                 let f = CGRect(x: r.f32(), y: r.f32(), width: r.f32(), height: r.f32())
-                if let n = nodes[id] { place(n, f) }
+                if let n = nodes[id] {
+                    if born.contains(id) {
+                        UIView.performWithoutAnimation { place(n, f); n.view.layoutIfNeeded() }
+                        n.view.alpha = 1
+                    } else {
+                        place(n, f)
+                    }
+                }
+            case 9:
+                // Only first in a buffer means anything (above).
+                _ = r.str()
+                _ = r.f32()
             default:
                 fatalError("bad op tag")
             }

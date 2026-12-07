@@ -32,6 +32,7 @@
   .screen-head .back { border: 0; background: none; color: var(--primary); font-size: 16px;
                        padding: 0; margin-bottom: 6px; cursor: pointer; }
   .screen-body { display: flex; flex-direction: column; flex: 1; }
+  .k-animating * { transition: all var(--k-dur) var(--k-ease); }
   /* `Screen(bar:)`, and its `leading:`/`trailing:` buttons. */
   .screen-head { position: relative; }
   .screen-head .bar-items { position: absolute; top: 44px; gap: 4px; }
@@ -629,6 +630,21 @@ function apply(op) {
     case "root": {
       const c = nodes.get(op.id);
       root.replaceChildren(c ? c.el : "");
+      break;
+    }
+    // `animate { }`: what this update changes eases there.
+    case "animate": {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) break;
+      const ms = op.duration > 0 ? op.duration * 1000
+        : ({ spring: 500, bouncy: 600, quick: 200 })[op.curve] || 350;
+      const ease = ({ bouncy: "cubic-bezier(.34,1.56,.64,1)", spring: "cubic-bezier(.2,.9,.3,1)",
+                      quick: "ease-out" })[op.curve] || "ease-in-out";
+      root.style.setProperty("--k-dur", ms + "ms");
+      root.style.setProperty("--k-ease", ease);
+      root.classList.add("k-animating");
+      void root.offsetHeight;
+      clearTimeout(root.k_anim);
+      root.k_anim = setTimeout(() => root.classList.remove("k-animating"), ms + 50);
       break;
     }
   }

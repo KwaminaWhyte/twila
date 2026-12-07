@@ -771,6 +771,10 @@ pub fn ops_json(ops: &[Op]) -> String {
             Op::Root { id } => format!("{{\"op\":\"root\",\"id\":{id}}}"),
             // The browser lays out with CSS.
             Op::Frame { .. } => String::new(),
+            Op::Animate { curve, duration } => format!(
+                "{{\"op\":\"animate\",\"curve\":{},\"duration\":{duration}}}",
+                quote(curve)
+            ),
         })
         .filter(|s: &String| !s.is_empty())
         .collect();

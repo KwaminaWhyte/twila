@@ -149,6 +149,8 @@ pub struct Runtime {
     dirty: bool,
     /// Handlers to run once the current one returns (`on appear`).
     queued: Vec<(InstanceId, FnId, Vec<Value>)>,
+    /// `animate(style, duration) { }` ran since the host last took ops.
+    animation: Option<(String, f32)>,
     // Rendering
     mounted: Option<Mounted>,
     handlers: HashMap<NodeId, Vec<(&'static str, Value)>>,
@@ -245,6 +247,7 @@ impl Runtime {
             computing: HashSet::new(),
             dirty: true,
             queued: Vec::new(),
+            animation: None,
             mounted: None,
             handlers: HashMap::new(),
             virtual_lists: false,
@@ -1139,7 +1142,14 @@ impl Runtime {
     }
 
     pub fn take_ops(&mut self) -> Vec<Op> {
-        std::mem::take(&mut self.ops)
+        let mut ops = std::mem::take(&mut self.ops);
+        // `animate { }` ran: the host animates this update.
+        if let Some((curve, duration)) = self.animation.take()
+            && !ops.is_empty()
+        {
+            ops.insert(0, Op::Animate { curve, duration });
+        }
+        ops
     }
 
     pub fn mounted(&self) -> Option<&Mounted> {
@@ -2588,6 +2598,18 @@ impl Host for Runtime {
                     ),
                 };
                 Some(Ok(self.pending(delay, Timer::Http { status, body })))
+            }
+            // `animate(.spring) { ... }`: run the change; the update it
+            // makes goes to the host as one animation.
+            ("global", "animate") => {
+                let style = match args.first() {
+                    Some(Value::Token(t)) => t.to_string(),
+                    _ => "smooth".to_string(),
+                };
+                let duration = args.get(1).and_then(Value::as_f64).unwrap_or(0.0);
+                let change = args.get(2).cloned().unwrap_or_default();
+                self.animation = Some((style, duration as f32));
+                Some(vm.call(&change, Vec::new(), self).map(|_| Value::Unit))
             }
             ("background", "run") if self.pool.is_some() => {
                 self.next_pending += 1;

@@ -205,7 +205,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ### C2: Motion and gestures (3 weeks)
 
-- [ ] Animated state changes: changes made inside an animation block animate every view they move, resize or recolour (spring and ease curves, duration)
+- [x] Animated state changes: changes made inside an animation block animate every view they move, resize or recolour (spring and ease curves, duration) (`animate(.spring) { }`)
 - [ ] Appear and disappear transitions on views shown by `if`/`for` (fade, slide, scale, combined)
 - [ ] Animatable properties: opacity, scale, rotation, offset, colour, size, corner radius
 - [ ] Gestures on any view: long press, double tap, swipe, drag (pan) with position and velocity, pinch, rotate

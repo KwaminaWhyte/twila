@@ -119,7 +119,36 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         b.position(start)
         if (b.remaining() < 2 || b.get() != 'K'.code.toByte()) return
         val version = b.get().toInt()
-        check(version == 2) { "op buffer version $version, but this host reads 2" }
+        check(version == 3) { "op buffer version $version, but this host reads 3" }
+        // `animate { }`: the whole update animates. Views that move or
+        // resize slide there; new ones fade in.
+        if (b.remaining() > 0 && b.get(b.position()) == 9.toByte()) {
+            b.get()
+            val curve = str(b)
+            val duration = b.float
+            val motion = android.provider.Settings.Global.getFloat(
+                context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+            )
+            if (motion > 0f) {
+                val t = android.transition.TransitionSet()
+                    .addTransition(android.transition.ChangeBounds())
+                    .addTransition(android.transition.Fade(android.transition.Fade.IN))
+                    .addTransition(android.transition.ChangeTransform())
+                t.duration = if (duration > 0f) (duration * 1000).toLong() else when (curve) {
+                    "spring" -> 500L
+                    "bouncy" -> 600L
+                    "quick" -> 200L
+                    else -> 350L
+                }
+                t.interpolator = when (curve) {
+                    "bouncy" -> android.view.animation.OvershootInterpolator(1.2f)
+                    "spring" -> android.view.animation.DecelerateInterpolator(1.6f)
+                    "quick" -> android.view.animation.DecelerateInterpolator()
+                    else -> android.view.animation.AccelerateDecelerateInterpolator()
+                }
+                android.transition.TransitionManager.beginDelayedTransition(host, t)
+            }
+        }
         while (b.hasRemaining()) {
             applied++
             when (b.get().toInt()) {
@@ -147,6 +176,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 5 -> remove(b.int, b.int)
                 6 -> move(b.int, b.int, b.int)
                 7 -> root(b.int)
+                // Only first in a buffer means anything (above).
+                9 -> { str(b); b.float }
                 8 -> {
                     val id = b.int
                     val x = b.float

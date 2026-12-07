@@ -1312,3 +1312,53 @@ app Demo {
     h.tap("Done").unwrap();
     assert!(!h.sees("Amount") && !h.sees("Discard"), "{}", h.dump());
 }
+
+#[test]
+fn animate_heads_the_update_it_makes() {
+    let src = r#"
+screen Main {
+  state open = false
+  view {
+    Screen(title: "Animate") {
+      Button("Spring") {
+        animate(.spring, duration: 0.5) { open = !open }
+      }
+      Button("Plain") { open = !open }
+      if open {
+        Text("Hello")
+      }
+    }
+  }
+}
+
+app Demo {
+  start Main()
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.take_applied();
+    h.tap("Spring").unwrap();
+    let ops = h.take_applied();
+    assert_eq!(
+        ops.first(),
+        Some(&kente_ui_proto::Op::Animate {
+            curve: "spring".into(),
+            duration: 0.5
+        }),
+        "{ops:?}"
+    );
+    assert!(h.sees("Hello"));
+    h.tap("Plain").unwrap();
+    let ops = h.take_applied();
+    assert!(
+        !ops.iter()
+            .any(|o| matches!(o, kente_ui_proto::Op::Animate { .. })),
+        "{ops:?}"
+    );
+}

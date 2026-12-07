@@ -12,7 +12,7 @@ use std::fmt::Write;
 
 /// Bump when the encoding changes; hosts refuse other versions.
 /// 2 added [`Op::Frame`].
-pub const VERSION: u8 = 2;
+pub const VERSION: u8 = 3;
 
 pub type NodeId = u32;
 
@@ -93,6 +93,13 @@ pub enum Op {
         y: f32,
         width: f32,
         height: f32,
+    },
+    /// The changes after this, up to the end of the buffer, animate:
+    /// `animate(.spring) { ... }`. `curve` is `smooth`, `spring`, `bouncy`
+    /// or `quick`; `duration` in seconds (0: the curve's own).
+    Animate {
+        curve: String,
+        duration: f32,
     },
 }
 
@@ -188,6 +195,11 @@ pub fn encode(ops: &[Op]) -> Vec<u8> {
                 for v in [x, y, width, height] {
                     out.extend_from_slice(&v.to_le_bytes());
                 }
+            }
+            Op::Animate { curve, duration } => {
+                out.push(9);
+                str_(&mut out, curve);
+                out.extend_from_slice(&duration.to_le_bytes());
             }
         }
     }
@@ -312,6 +324,10 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<Op>, DecodeError> {
                 y: r.f32()?,
                 width: r.f32()?,
                 height: r.f32()?,
+            },
+            9 => Op::Animate {
+                curve: r.str()?,
+                duration: r.f32()?,
             },
             t => return Err(DecodeError::BadTag(t)),
         };
@@ -455,6 +471,8 @@ impl Tree {
                 Some(n) => n.frame = Some([*x, *y, *width, *height]),
                 None => return err(format!("no node {id}")),
             },
+            // How the changes show, not what they are.
+            Op::Animate { .. } => {}
             Op::Root { id } => {
                 match self.nodes.get(id) {
                     None => return err(format!("no node {id}")),

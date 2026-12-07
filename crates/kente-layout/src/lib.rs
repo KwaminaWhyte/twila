@@ -313,7 +313,7 @@ impl Layout {
                     let _ = self.taffy.insert_child_at_index(p, at, c);
                 }
             }
-            Op::Frame { .. } => {}
+            Op::Frame { .. } | Op::Animate { .. } => {}
             Op::Root { id } => {
                 if let Some(t) = self.t(*id) {
                     let _ = self.taffy.set_children(self.viewport, &[t]);
