@@ -43,6 +43,19 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 
 `refresh:` adds pull to refresh, and `swipeActions:` gives each row its own buttons. Both are covered, with the Payees example, in [Search, refresh and input](/docs/platform-interactions#refresh-and-act-on-a-row).
 
+## Sections
+
+`sections:` groups rows under titles. It takes a function from an item to a `String` title. Each run of consecutive rows with the same title is one section. The title shows above its rows and stays pinned at the top while they scroll under it, on iOS, Android and the web preview.
+
+<<< @/snippets/standalone/sections.kn
+
+- The list doesn't sort. Sort the items first, so each title's rows sit together. Two runs with the same title make two sections.
+- Tests see section titles like any text: `payments.waitFor(text: "August 2026")`.
+
+Bank's Activity screen groups payments by month the same way, with `monthOf` in `model.kn` giving titles like "July 2026":
+
+<<< @/snippets/bank-activity-sections.kn
+
 ## Keep a chat at the bottom
 
 `List(messages, anchor: .bottom) { m in Bubble(message: m) }` rests at the end, for chats and logs:

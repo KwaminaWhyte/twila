@@ -1,0 +1,40 @@
+type Payment {
+  id: Id = Id.new()
+  party: String
+  amount: Float
+  date: Date
+}
+
+fn day(text: String) -> Date {
+  Date.parse(text) catch { Date.now() }
+}
+
+fn monthOf(d: Date) -> String {
+  let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  "{names[d.month - 1]} {d.year}"
+}
+
+app Payments {
+  state payments = [
+    Payment(party: "Kofi Boateng", amount: 120.0, date: day("2026-08-14")),
+    Payment(party: "Esi Owusu", amount: 45.5, date: day("2026-08-02")),
+    Payment(party: "ECG Prepaid", amount: 200.0, date: day("2026-07-28")),
+  ]
+
+  view {
+    List(payments, sections: { monthOf(it.date) }) { p in
+      Row(gap: 12, padding: 12) {
+        Text(p.party)
+        Spacer()
+        Text("GHS {p.amount.format(decimals: 2)}")
+      }
+    }
+  }
+}
+
+test "payments are grouped by month" {
+  let payments = launch(Payments())
+  payments.waitFor(text: "August 2026")
+  payments.waitFor(text: "July 2026")
+  payments.waitFor(text: "ECG Prepaid")
+}

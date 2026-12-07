@@ -21,7 +21,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Stack` | `content` | Children on top of each other, later ones in front; `place:` puts each one |
 | `Grid` | `columns: Int = 2`, `content` | A grid, filled row by row |
 | `Scroll` | `axis: Axis = .vertical`, `paging: Bool = false`, `content` | Scrolling content; `Scroll(.horizontal, paging: true)` for pages |
-| `List` | `items: List<T>`, `swipeToDelete: Bool = false`, `swipeActions: (fn(T) -> View)? = none`, `refresh: (fn() async)? = none`, `anchor: ListAnchor = .top`, `row` | Long data as native recycled rows; see [Lists](/docs/lists) |
+| `List` | `items: List<T>`, `swipeToDelete: Bool = false`, `swipeActions: (fn(T) -> View)? = none`, `refresh: (fn() async)? = none`, `anchor: ListAnchor = .top`, `sections: (fn(T) -> String)? = none`, `row` | Long data as native recycled rows; `sections:` titles each run of rows and pins it while they scroll. See [Lists](/docs/lists#sections) |
 | `Spacer` | none | The free space in a row or column |
 | `Divider` | none | A thin line between sections |
 

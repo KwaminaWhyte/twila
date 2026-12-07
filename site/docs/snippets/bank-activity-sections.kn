@@ -1,0 +1,3 @@
+List(shown(), refresh: { await reload() }, sections: { monthOf(it.date) }) { t in
+  TxnRow(txn: t)
+}
