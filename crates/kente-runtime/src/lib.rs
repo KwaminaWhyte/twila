@@ -9,6 +9,7 @@
 //! virtual clock, so headless runs and tests are repeatable.
 
 mod crash;
+mod device;
 mod game;
 pub mod headless;
 mod hooks;
@@ -410,6 +411,14 @@ pub struct Runtime {
     /// phone puts it back for each `launch(...)`.
     pub stand_in: Option<standin::StandIn>,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
+    /// The phone is asked for location updates: something mounted has
+    /// `on location` (ADR-032).
+    watching_location: bool,
+    /// The last place the phone gave: latitude, longitude, accuracy.
+    last_location: Option<(f64, f64, f64)>,
+    /// What has heard `last_location` already (a newly shown screen with
+    /// `on location` hears it at once).
+    location_heard: HashSet<InstanceId>,
 }
 
 impl Runtime {
@@ -514,6 +523,9 @@ impl Runtime {
             native_warned: HashSet::new(),
             stand_in: Some(standin::StandIn::default()),
             image_sizes: HashMap::new(),
+            watching_location: false,
+            last_location: None,
+            location_heard: HashSet::new(),
         }
     }
 
@@ -595,8 +607,22 @@ impl Runtime {
         new.release = self.release;
         new.assets = self.assets;
         new.native = self.native;
-        // A test: the stand-in answers, not the phone, from the start.
-        new.stand_in = Some(standin::StandIn::default());
+        // The phone stops following the old app's location.
+        if self.watching_location
+            && self.stand_in.is_none()
+            && let Some(n) = new.native.as_mut()
+        {
+            n.call(0, "location", "watch", "{\"on\":false}");
+        }
+        // A test: the stand-in answers, not the phone, from the start. Its
+        // sample files go in the app's folder, where the phone can show them.
+        let samples = self
+            .files_dir
+            .map(|d| d.join("kente-samples"))
+            .or_else(|| self.stand_in.and_then(|s| s.samples));
+        let mut stand_in = standin::StandIn::default();
+        stand_in.samples = samples;
+        new.stand_in = Some(stand_in);
         new.launch(at);
         new
     }
@@ -916,6 +942,9 @@ impl Runtime {
                 self.check();
             }
         }
+        if self.follow_location() {
+            self.end_event();
+        }
     }
 
     /// Where state `k` is kept, and whether it's `secure`.
@@ -1097,6 +1126,10 @@ impl Runtime {
         new.assets = self.assets.clone();
         new.native = self.native;
         new.stand_in = self.stand_in;
+        // The phone keeps following; screens with `on location` hear the
+        // last place again.
+        new.watching_location = self.watching_location;
+        new.last_location = self.last_location;
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -3288,6 +3321,15 @@ impl Runtime {
     /// `files.read(path)` / `files.write(path, text)`, inside the app's folder.
     fn file(&mut self, op: &str, path: &str, text: String) -> Result<Value, String> {
         let rel = std::path::Path::new(path);
+        // A full path the phone gave: a picked file, a photo.
+        if op == "read" && rel.is_absolute() {
+            return std::fs::read_to_string(rel)
+                .map(|t| Value::str(&t))
+                .map_err(|e| match e.kind() {
+                    std::io::ErrorKind::NotFound => format!("there's no file \"{path}\""),
+                    _ => format!("couldn't read \"{path}\": {e}"),
+                });
+        }
         self.inside(path)?;
         let Some(dir) = &self.files_dir else {
             return match op {
@@ -3586,6 +3628,8 @@ impl Host for Runtime {
             return Some(self.native_call(vm, &def, args));
         }
         match (module, name) {
+            // `Link.parse(text)`: its parts, as `on open(link)` gives them.
+            ("link", "parse") => Some(Ok(link(&text(0)))),
             ("http", "client") => Some(Ok(self.http_client(args))),
             ("http", "socket") => Some(Ok(self.open_stream(true, None, args))),
             ("http", "events") => Some(Ok(self.open_stream(false, None, args))),

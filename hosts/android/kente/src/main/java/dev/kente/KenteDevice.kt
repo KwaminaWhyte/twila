@@ -37,21 +37,25 @@ internal object DeviceServices {
         }
         KenteBridge.register("permissions", "ask") { args, reply ->
             val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(false)
-            val kind = args.optString("kind")
-            when (status(a, kind)) {
-                "granted" -> return@register KenteBridge.Answer.Now(true)
-                "restricted" -> return@register KenteBridge.Answer.Now(false)
-            }
-            val names = names(kind).filter { declared(a, it) }
-            if (names.isEmpty()) {
-                Log.w("Kente", "the app asked for $kind: add `$kind = \"...\"` to [permissions] in kente.toml")
-                return@register KenteBridge.Answer.Now(false)
-            }
-            // One prompt at a time: an earlier one still out gets a no.
-            asking?.second?.invoke(false)
-            asking = kind to reply
-            a.requestPermissions(names.toTypedArray(), ASK)
+            ask(a, args.optString("kind")) { reply(it) }
             KenteBridge.Answer.Later
+        }
+        // `Location.current()` and `on location` (ADR-032): asked for
+        // first, like `Permissions.ask(.location)`.
+        KenteBridge.register("location", "current") { args, reply ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(null)
+            val precise = args.optBoolean("precise", true)
+            val timeout = args.optDouble("timeout", 15.0)
+            ask(a, "location") { ok ->
+                if (ok) Locating.current(a, precise, timeout) { reply(it) } else reply(null)
+            }
+            KenteBridge.Answer.Later
+        }
+        // Updates never ask by themselves: they start once it's allowed.
+        KenteBridge.register("location", "watch") { args, _ ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(null)
+            Locating.watch(a, args.optBoolean("on"))
+            KenteBridge.Answer.Now(null)
         }
         KenteBridge.register("permissions", "openSettings") { _, _ ->
             KenteBridge.activity?.let { a ->
@@ -116,6 +120,26 @@ internal object DeviceServices {
         }
     }
 
+    /**
+     * Ask the person for [kind] (`Permissions.ask`), then [then] with the
+     * answer: at once when it's known, after the phone's prompt when not.
+     */
+    fun ask(a: Activity, kind: String, then: (Boolean) -> Unit) {
+        when (status(a, kind)) {
+            "granted" -> return then(true)
+            "restricted" -> return then(false)
+        }
+        val names = names(kind).filter { declared(a, it) }
+        if (names.isEmpty()) {
+            Log.w("Kente", "the app asked for $kind: add `$kind = \"...\"` to [permissions] in kente.toml")
+            return then(false)
+        }
+        // One prompt at a time: an earlier one still out gets a no.
+        asking?.second?.invoke(false)
+        asking = kind to { v -> then(v == true) }
+        a.requestPermissions(names.toTypedArray(), ASK)
+    }
+
     /** The activity's answer to [ASK]. */
     fun permission(request: Int, results: IntArray) {
         if (request != ASK) return
@@ -123,6 +147,7 @@ internal object DeviceServices {
         asking = null
         KenteBridge.activity?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             ?.edit()?.putBoolean(kind, true)?.apply()
+        if (kind == "location") KenteBridge.activity?.let { Locating.retry(it) }
         reply(results.any { it == PackageManager.PERMISSION_GRANTED })
     }
 
@@ -159,7 +184,7 @@ internal object DeviceServices {
     }
 
     /** Whether the app's manifest names [permission]: Android says no to any it doesn't. */
-    private fun declared(a: Activity, permission: String): Boolean = try {
+    fun declared(a: Activity, permission: String): Boolean = try {
         @Suppress("DEPRECATION")
         val info = a.packageManager.getPackageInfo(a.packageName, PackageManager.GET_PERMISSIONS)
         info.requestedPermissions?.contains(permission) == true
@@ -176,6 +201,98 @@ internal object DeviceServices {
             a.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
             Log.w("Kente", "no app here opens ${intent.data}")
+        }
+    }
+}
+
+/**
+ * The phone's location (ADR-032) from the platform's LocationManager, with
+ * no Play services: `Location.current()`'s one fix, and the updates `on
+ * location` hears while something showing has one.
+ */
+internal object Locating {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private var following: android.location.LocationListener? = null
+    /** Something showing has `on location`. */
+    private var wanted = false
+
+    private fun manager(a: Activity) = a.getSystemService(android.location.LocationManager::class.java)
+
+    /** The best provider on: the fused one (Android 12+), GPS, then the network's. */
+    private fun provider(m: android.location.LocationManager, precise: Boolean): String? {
+        val on = m.getProviders(true)
+        if (Build.VERSION.SDK_INT >= 31 && android.location.LocationManager.FUSED_PROVIDER in on) {
+            return android.location.LocationManager.FUSED_PROVIDER
+        }
+        val order = if (precise) {
+            listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+        } else {
+            listOf(android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER)
+        }
+        return order.firstOrNull { it in on } ?: on.firstOrNull()
+    }
+
+    fun json(l: android.location.Location): Any = org.json.JSONObject()
+        .put("latitude", l.latitude)
+        .put("longitude", l.longitude)
+        .put("accuracy", if (l.hasAccuracy()) l.accuracy.toDouble() else 0.0)
+
+    @Suppress("MissingPermission")
+    fun current(a: Activity, precise: Boolean, timeout: Double, reply: (Any?) -> Unit) {
+        val m = manager(a) ?: return reply(null)
+        try {
+            // A recent fix the phone already has.
+            val recent = m.getProviders(true).mapNotNull { m.getLastKnownLocation(it) }
+                .filter { System.currentTimeMillis() - it.time < 10_000 && (!precise || it.accuracy <= 100f) }
+                .minByOrNull { it.accuracy }
+            if (recent != null) return reply(json(recent))
+            val p = provider(m, precise) ?: return reply(null)
+            var answered = false
+            lateinit var once: android.location.LocationListener
+            val done = { l: android.location.Location? ->
+                if (!answered) {
+                    answered = true
+                    m.removeUpdates(once)
+                    reply(l?.let { json(it) })
+                }
+            }
+            once = android.location.LocationListener { done(it) }
+            m.requestLocationUpdates(p, 0L, 0f, once, android.os.Looper.getMainLooper())
+            main.postDelayed({ done(null) }, (maxOf(1.0, timeout) * 1000).toLong())
+        } catch (e: SecurityException) {
+            reply(null)
+        }
+    }
+
+    /** The app went behind: stop following until it's back ([retry]). */
+    fun pause(a: Activity) {
+        following?.let { manager(a)?.removeUpdates(it) }
+        following = null
+    }
+
+    /** Location may have been allowed (the prompt, Settings): follow if wanted. */
+    fun retry(a: Activity) {
+        if (wanted && following == null) watch(a, true)
+    }
+
+    @Suppress("MissingPermission")
+    fun watch(a: Activity, on: Boolean) {
+        val m = manager(a) ?: return
+        wanted = on
+        following?.let { m.removeUpdates(it) }
+        following = null
+        // Updates start once location is allowed, never asking.
+        if (!on || DeviceServices.status(a, "location") != "granted") return
+        val p = provider(m, true) ?: return
+        val l = android.location.LocationListener { fix ->
+            val json = json(fix).toString()
+            KenteBridge.post { KenteBridge.send { KenteNative.deviceEvent("location", json) } }
+        }
+        try {
+            // Every 2 s at most, when the phone has moved 10 m.
+            m.requestLocationUpdates(p, 2000L, 10f, l, android.os.Looper.getMainLooper())
+            following = l
+        } catch (_: SecurityException) {
         }
     }
 }

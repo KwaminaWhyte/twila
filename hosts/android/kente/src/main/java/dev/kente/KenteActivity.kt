@@ -142,11 +142,15 @@ abstract class KenteActivity : Activity() {
     // isn't called on the first start, only on coming back.
     override fun onRestart() {
         super.onRestart()
+        // Location allowed in Settings meanwhile, or paused in onStop.
+        Locating.retry(this)
         if (started) KenteBridge.send { KenteNative.lifecycle("resume") }
     }
 
     override fun onStop() {
         super.onStop()
+        // The app only follows the phone while it shows.
+        Locating.pause(this)
         if (started) KenteBridge.send { KenteNative.lifecycle("background") }
     }
 
@@ -319,6 +323,7 @@ abstract class KenteActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         BuiltIns.result(requestCode, resultCode == RESULT_OK)
+        Media.result(requestCode, resultCode == RESULT_OK, data)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

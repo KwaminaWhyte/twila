@@ -353,13 +353,22 @@ impl<'c> Lower<'c> {
             let (Some(name), ItemKind::Extern(x)) = (&it.name, &it.kind) else {
                 continue;
             };
-            if NATIVE_STD.contains(&name.text.as_str()) {
+            let module = name.text.as_str();
+            let whole = NATIVE_STD.contains(&module);
+            let one = |f: &str| NATIVE_STD.contains(&format!("{module}.{f}").as_str());
+            if whole || x.fns.iter().any(|f| one(&f.name.text)) {
                 let d = Def {
                     file: std,
                     item: ItemId(i as u32),
                 };
                 self.file = std;
-                self.natives(d, x, &name.text, true);
+                self.natives(d, x, module, true);
+                if !whole {
+                    // Only the functions named: the runtime answers the rest.
+                    self.out
+                        .natives
+                        .retain(|n| !n.std || n.module != module || one(&n.name));
+                }
             }
         }
     }
@@ -385,7 +394,7 @@ impl<'c> Lower<'c> {
                             }
                             _ => None,
                         },
-                        default: p.default.and_then(|e| literal_json(m.expr(e))),
+                        default: p.default.and_then(|e| literal_json(m, m.expr(e))),
                     }
                 })
                 .collect();
@@ -1131,6 +1140,7 @@ impl<'c> Lower<'c> {
                     "Money" => Shape::Money,
                     "List" => Shape::List(arg(0)),
                     "Map" => Shape::Map(arg(1)),
+                    "Location" => Shape::Location,
                     _ if matches!(
                         &self.item(*d).kind,
                         ItemKind::Adt(a) if a.kind == hir::AdtKind::Enum
@@ -2288,7 +2298,7 @@ fn renumber_place(p: Place, new_of: &[Slot]) -> Place {
 
 /// A default argument that is a plain literal, as JSON: what a native
 /// call sends when the argument is left out (ADR-017).
-fn literal_json(e: &hir::Expr) -> Option<String> {
+fn literal_json(m: &hir::Module, e: &hir::Expr) -> Option<String> {
     let quote = |s: &str| format!("{:?}", s);
     Some(match e {
         hir::Expr::Literal(hir::Literal::Int(n) | hir::Literal::Float(n)) => n.replace('_', ""),
@@ -2305,6 +2315,11 @@ fn literal_json(e: &hir::Expr) -> Option<String> {
                 }
             }
             quote(&s)
+        }
+        hir::Expr::List(items) => {
+            let items: Option<Vec<String>> =
+                items.iter().map(|i| literal_json(m, m.expr(*i))).collect();
+            format!("[{}]", items?.join(","))
         }
         _ => return None,
     })

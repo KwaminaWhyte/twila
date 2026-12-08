@@ -1182,6 +1182,7 @@ impl<'p> Checker<'p> {
                     };
                     for p in params {
                         // `on open(link)`: the link that opened the app.
+                        // `on location(here)`: where the phone is now.
                         // `on tick(dt)`: seconds, a Float (docs/02 §13).
                         // `on drag(d)`, `on pinch(p)`, `on swipe(dir)`: what
                         // the gesture did.
@@ -1189,6 +1190,7 @@ impl<'p> Checker<'p> {
                             "open" => "Link",
                             "crash" => "CrashReport",
                             "track" => "Tracked",
+                            "location" => "Location",
                             "drag" | "dragEnd" => "Drag",
                             "pinch" => "Pinch",
                             "swipe" => "Direction",
