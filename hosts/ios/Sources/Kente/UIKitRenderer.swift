@@ -668,10 +668,7 @@ final class UIKitRenderer {
             node = Node(id, kind, KenteList(list: id, renderer: self), nil)
         case "Canvas":
             // The game's view goes in once its `game` prop is known.
-            let box = KenteBox()
-            box.clipsToBounds = true
-            box.backgroundColor = .black
-            node = Node(id, kind, box, nil)
+            node = Node(id, kind, KenteCanvasBox(), nil)
         case "Cell":
             let box = KenteBox()
             box.addGestureRecognizer(TapRecognizer { [weak self] in self?.send { KenteNative.tap(id) } })
@@ -843,12 +840,16 @@ final class UIKitRenderer {
         }
         switch n.kind {
         case "Canvas":
-            if name == "game", let g = value as? Double, v.subviews.isEmpty {
+            if name == "game", let g = value as? Double, !v.subviews.contains(where: { $0 is KenteCanvasView }) {
                 let c = KenteCanvasView(game: UInt32(g))
                 c.frame = v.bounds
                 c.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                 c.send = { [weak self] call in self?.send(call) }
                 v.addSubview(c)
+            }
+            if name == "fill", let box = v as? KenteCanvasBox {
+                box.bleeds = value as? Bool == true
+                statusBar()
             }
         case "Text", "Crash", "Badge", "Link":
             let t = v as! UILabel
@@ -1915,6 +1916,7 @@ final class UIKitRenderer {
         for id in seen { nodes[id]?.view.isHidden = false }
         top.view.isHidden = false
         dressUp(top)
+        statusBar()
         backButtons()
         let w = slot.bounds.width, h = slot.bounds.height
         let animate = UIView.areAnimationsEnabled && w > 0 && !old.isEmpty && !switched
@@ -2217,6 +2219,22 @@ final class UIKitRenderer {
 
     /// A presented screen's card: rounded top corners, and a drag down from
     /// its top bar closes a modal or sheet as on iOS.
+    /// A whole-screen game is on top: its dark bars run under the status
+    /// bar, whose words go light to show on them.
+    private(set) var gameShowing = false
+
+    private func statusBar() {
+        let showing = stack.last.flatMap { nodes[$0] }.map { Self.bleeding(in: $0.view) } ?? false
+        guard showing != gameShowing else { return }
+        gameShowing = showing
+        controller?.setNeedsStatusBarAppearanceUpdate()
+    }
+
+    private static func bleeding(in v: UIView) -> Bool {
+        if let b = v as? KenteCanvasBox, b.bleeds { return true }
+        return v.subviews.contains { bleeding(in: $0) }
+    }
+
     private func dressUp(_ n: Node) {
         let s = style(n)
         let card = s.present == "modal" || s.present == "sheet"
@@ -2650,6 +2668,44 @@ final class InsetLabel: UILabel {
     }
 }
 
+/// A game's canvas: black where the game's area doesn't reach. A whole
+/// screen's (`fill`) runs that black on under the status bar and the home
+/// indicator, so the game sits edge to edge rather than in a frame of the
+/// app's background. Its area stays in the safe area, clear of both.
+final class KenteCanvasBox: KenteBox {
+    private let bleed = UIView()
+    var bleeds = false {
+        didSet {
+            bleed.isHidden = !bleeds
+            setNeedsLayout()
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .black
+        bleed.backgroundColor = .black
+        bleed.isHidden = true
+        bleed.isUserInteractionEnabled = false
+        addSubview(bleed)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        sendSubviewToBack(bleed)
+        let safe = window?.safeAreaInsets ?? .zero
+        bleed.frame = bounds.inset(by: UIEdgeInsets(
+            top: -safe.top, left: -safe.left, bottom: -safe.bottom, right: -safe.right))
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        setNeedsLayout()
+    }
+}
+
 /// A multi-line field that reports each change.
 final class KenteTextArea: UITextView, UITextViewDelegate {
     var changed: ((String) -> Void)?
@@ -2735,7 +2791,10 @@ final class KenteCheck: UIControl {
         super.layoutSubviews()
         if let t = toggle {
             // A switch: the label, then the switch at the far end.
-            let size = t.intrinsicContentSize
+            // The size the switch draws at: since iOS 26 its intrinsic
+            // size is a little narrower than what it draws, and the switch
+            // ran past the right edge.
+            let size = t.sizeThatFits(.zero)
             t.frame = CGRect(
                 x: bounds.width - size.width, y: (bounds.height - size.height) / 2,
                 width: size.width, height: size.height)

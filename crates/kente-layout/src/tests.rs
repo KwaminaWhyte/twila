@@ -104,6 +104,34 @@ fn text_wraps_to_the_width() {
     assert!(t.height > 21.0 * 2.0, "wraps to several lines: {t:?}");
 }
 
+/// Text(long, padding: 16) across the screen: it wraps inside its padding,
+/// not at the full width, so the view isn't cut to one line.
+#[test]
+fn padded_text_wraps_inside_its_padding() {
+    let mut l = Layout::new(402.0, 800.0);
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "Text"),
+        // About 387 points on one line: fits 402, not 402 - 32.
+        set(
+            2,
+            "value",
+            Prop::Str("Offline. Notes sync when you are back online".into()),
+        ),
+        set(2, "padding", Prop::Num(16.0)),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let t = l.frame(2).unwrap();
+    assert_eq!(t.width, 402.0);
+    assert_eq!(
+        t.height,
+        21.0 * 2.0 + 32.0,
+        "two lines and the padding: {t:?}"
+    );
+}
+
 #[test]
 fn changes_are_measured_once() {
     let mut l = Layout::default();
@@ -163,6 +191,30 @@ fn buttons_and_fields_have_room_to_tap() {
     assert_eq!(field.x, 16.0);
     assert_eq!(button.x + button.width, 390.0 - 16.0);
     assert_eq!(field.x + field.width + 8.0, button.x);
+}
+
+/// A plain button is as wide as its words, so they line up with the edge;
+/// a bordered one keeps room either side. Both stay tall enough to tap.
+#[test]
+fn a_plain_button_has_no_side_padding() {
+    let mut l = Layout::default();
+    let mut ops = vec![create(1, "Row"), create(9, "Column"), insert(9, 0, 1)];
+    for (id, style) in [(2, None), (3, Some("plain"))] {
+        ops.push(create(id, "Button"));
+        ops.push(set(id, "label", Prop::Str("View all".into())));
+        if let Some(s) = style {
+            ops.push(set(id, "style", Prop::Token(s.into())));
+        }
+        ops.push(insert(1, id - 2, id));
+    }
+    ops.push(Op::Root { id: 9 });
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    let words = Approx.text("View all", 16.0, None).0;
+    let (bordered, plain) = (l.frame(2).unwrap(), l.frame(3).unwrap());
+    assert_eq!(bordered.width, words + 32.0);
+    assert_eq!(plain.width, words);
+    assert!(plain.height >= 40.0, "{plain:?}");
 }
 
 #[test]
