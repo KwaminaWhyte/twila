@@ -68,12 +68,20 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
         }
         let checked = kente_types::check_files(&roots);
         // kente.toml's `[env]` (ADR-028) and `[auth]` (ADR-033) tables.
+        // Its `[app]` and `[ios]` tables too, so a bad team ID shows here
+        // and not only at `kente build ios`.
+        let app_error: Option<String> = roots.first().and_then(|entry| {
+            let dir = entry.parent().unwrap_or(Path::new("."));
+            let text = std::fs::read_to_string(dir.join("kente.toml")).ok()?;
+            crate::config::parse(&text, dir).err()
+        });
         let toml_errors: Vec<&String> = checked
             .env
             .errors
             .iter()
             .chain(&checked.auth.errors)
             .chain(&checked.pay.errors)
+            .chain(&app_error)
             .collect();
         let clean = toml_errors.is_empty()
             && checked

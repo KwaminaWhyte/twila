@@ -30,6 +30,27 @@ fn check_passes_on_the_examples() {
 }
 
 #[test]
+fn check_reports_a_bad_ios_team_in_kente_toml() {
+    let dir = std::env::temp_dir().join(format!("kente-team-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("app.kn"),
+        "app Team {\n  start Home()\n}\n\nscreen Home {\n  view {\n    Text(\"Hi\")\n  }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("kente.toml"), "[ios]\nteam = \"abc\"\n").unwrap();
+    let app = dir.join("app.kn");
+    let (ok, out) = kente(&["check", app.to_str().unwrap()]);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(!ok, "{out}");
+    assert!(
+        out.contains("`team` is a 10-character Apple team ID"),
+        "{out}"
+    );
+}
+
+#[test]
 fn check_reports_errors_and_fails() {
     let (ok, out) = kente(&["check", "tests/diagnostics/E0123_semicolon.kn"]);
     assert!(!ok);

@@ -78,7 +78,7 @@ An iPhone build is signed by your Apple Developer team. Put its ID under `[ios]`
 team = "ABCDE12345"
 ```
 
-`kente new` writes this commented out. The ID is 10 characters, uppercase letters or digits, in quotes; Xcode > Settings > Accounts shows it. `--team` or the `KENTE_TEAM` environment variable win over it. `team` is the only key in `[ios]`. A bad ID stops `kente build ios`, naming the line:
+`kente new` writes this commented out. The ID is 10 characters, uppercase letters or digits, in quotes; Xcode > Settings > Accounts shows it. `--team` or the `KENTE_TEAM` environment variable win over it. `team` is the only key in `[ios]`. A bad ID stops `kente check` and `kente build ios`, naming the line:
 
 ```text
 error: kente.toml: line 2: `team` is a 10-character Apple team ID in quotes, like `team = "ABCDE12345"` (Xcode > Settings > Accounts shows it)
