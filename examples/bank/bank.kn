@@ -10,6 +10,7 @@
 //   chart.kn       the native spending chart
 //   screens/       one file per tab, plus the send-money flow and the lists,
 //                  each with the tests for its screens
+//   assets/        success.json, the Lottie tick on a fresh receipt
 
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
 use "./screens/cards" { CardDetail }

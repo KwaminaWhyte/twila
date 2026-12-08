@@ -571,8 +571,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
      *  the screen right under it in sight, behind a scrim. Screens deeper
      *  than the first show the up arrow, or a close mark when presented. */
     private fun settleStack() {
-        val app = nodes[rootId] ?: return
-        val slot = app.slot ?: return
+        val gone = leaving
+        leaving = null
+        val app = nodes[rootId]
+        val slot = app?.slot
+        if (app == null || slot == null) {
+            gone?.let { exit(it, "instant") }
+            return
+        }
         val all = app.children.filter { nodes[it] != null && nodes[it]?.kind != "Confirm" }
         // `Tabs(stacks: true)`: only the tab showing's stack is on it; the
         // other tabs' stacks wait, out of sight (ADR-020).
@@ -583,8 +589,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         lastTab = shownTab
         val old = stack
         stack = ids
-        if (ids == old) return
-        val top = nodes[ids.lastOrNull() ?: return] ?: return
+        val top = ids.lastOrNull()?.let { nodes[it] }
+        if (ids == old || top == null) {
+            gone?.let { exit(it, it.move) }
+            return
+        }
         // A modal or sheet keeps the screen under it in sight, and so on
         // down while those are modals or sheets too.
         val seen = mutableSetOf<Int>()
@@ -607,7 +616,23 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         top.view.translationX = 0f
         top.view.translationY = rest(top)
         top.view.alpha = 1f
-        val (present, move) = style(top)
+        // Back: the screen leaving goes, and views it shares with this one
+        // fly home; it fades rather than slides unless it said how it goes.
+        gone?.let { g ->
+            val home = shared(top.view, laidOut = true).keys.any { it in g.shared } && motion()
+            exit(g, if (home && g.platform) "fade" else g.move)
+            if (home) land(g.shared, top.view, 250)
+        }
+        val (present, styled) = style(top)
+        // On top of another: views both share fly across, and the screen
+        // fades in under them unless it says how it comes.
+        val from = if (below != null && slot.width > 0 && styled != "instant" && motion()) {
+            val names = shared(top.view, laidOut = false).keys
+            if (names.isEmpty()) emptyMap() else catchShared(below.view).filterKeys { it in names }
+        } else {
+            emptyMap()
+        }
+        val move = if (from.isNotEmpty() && platformMove(top)) "fade" else styled
         // A modal or sheet: drag it down to close (and up, if it expands).
         (top.view as? KenteBox)?.drag = if (overlays(top)) {
             { dy, vy, done -> dragCard(top, dy, vy, done) }
@@ -663,10 +688,153 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     if (stack.lastOrNull() != below.id && below.id !in seen) below.view.visibility = View.INVISIBLE
                 }
                 .start()
+            land(from, top.view, 300)
         } else if (below != null && below.id !in seen) {
             below.view.visibility = View.INVISIBLE
         }
         backButtons()
+    }
+
+    // ------------------------------------------- shared views (`shared:`)
+
+    /** The screen showing, removed in this batch: it goes once the stack
+     *  settles, with the shared views caught before its nodes were forgotten. */
+    private class Leaving(
+        val view: View,
+        val slot: ViewGroup,
+        val move: String,
+        val platform: Boolean,
+        val shared: Map<String, Seen>,
+    )
+    private var leaving: Leaving? = null
+
+    /** A shared view as it looks now: its picture, where it is in the
+     *  window, its corner radius. */
+    private class Seen(val id: Int, val view: View, val picture: android.graphics.Bitmap, val at: android.graphics.RectF, val radius: Float)
+
+    /** The screen leaving goes the way it came (`move`), then goes. */
+    private fun exit(g: Leaving, move: String) {
+        val v = g.view
+        val a = v.animate().setDuration(if (move == "fade") 200 else 250)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction { g.slot.removeView(v) }
+        when (move) {
+            "instant" -> g.slot.removeView(v)
+            "fade" -> a.alpha(0f).start()
+            "slideUp" -> a.translationY(g.slot.height.toFloat()).start()
+            else -> a.translationX(lead * g.slot.width.toFloat()).alpha(0f).start()
+        }
+    }
+
+    /** The screen says nothing of how it moves: the platform's way, which a
+     *  shared view's flight may replace with a fade. */
+    private fun platformMove(n: Node): Boolean = ((n.props["transition"] as? Tok)?.name ?: "platform") == "platform"
+
+    /** Where a view is in the window, as laid out (its own translation left out). */
+    private fun inWindow(v: View): android.graphics.RectF {
+        val at = IntArray(2)
+        v.getLocationInWindow(at)
+        val x = at[0] - v.translationX
+        val y = at[1] - v.translationY
+        return android.graphics.RectF(x, y, x + v.width, y + v.height)
+    }
+
+    /** The views with `shared:` inside `root`, by name: the first of each
+     *  that shows (nothing between it and `root` hidden or see-through)
+     *  and, when `laidOut`, has a size and is in sight. */
+    private fun shared(root: View, laidOut: Boolean): Map<String, Node> {
+        val out = LinkedHashMap<String, Node>()
+        val sight = if (laidOut) inWindow(root) else null
+        for (n in nodes.values.sortedBy { it.id }) {
+            val key = n.props["shared"] as? String ?: continue
+            if (key.isEmpty() || key in out) continue
+            var v: View? = n.view
+            while (v != null && v !== root) {
+                if (v.visibility != View.VISIBLE || v.alpha < 0.01f) break
+                v = v.parent as? View
+            }
+            if (v !== root) continue
+            if (sight != null && (n.view.width == 0 || !android.graphics.RectF.intersects(sight, inWindow(n.view)))) continue
+            out[key] = n
+        }
+        return out
+    }
+
+    /** The corners a shared view shows: its own `radius:`, or, for a
+     *  component, its one child's. */
+    private fun radiusOf(n: Node): Float {
+        (n.props["radius"] as? Double)?.let { return it.toFloat() * density }
+        val c = n.children.singleOrNull()?.let { nodes[it] } ?: return 0f
+        return radiusOf(c)
+    }
+
+    /** A view as a picture, as it's drawn now. */
+    private fun picture(v: View): android.graphics.Bitmap {
+        val b = android.graphics.Bitmap.createBitmap(maxOf(v.width, 1), maxOf(v.height, 1), android.graphics.Bitmap.Config.ARGB_8888)
+        v.draw(android.graphics.Canvas(b))
+        return b
+    }
+
+    /** The shared views inside `root` that show, caught as they are now. */
+    private fun catchShared(root: View): Map<String, Seen> =
+        shared(root, laidOut = true).mapValues { (_, n) -> Seen(n.id, n.view, picture(n.view), inWindow(n.view), radiusOf(n)) }
+
+    /** Each caught view flies to its namesake inside `root` once that's laid
+     *  out (the next frame): it grows or shrinks there, its corners
+     *  rounding to match, its picture fading into the other's. The views
+     *  themselves hide until it lands. One ValueAnimator on the platform's
+     *  animation clock: no Kente work per frame. */
+    private fun land(from: Map<String, Seen>, root: View, ms: Long) {
+        if (from.isEmpty()) return
+        for (s in from.values) s.view.alpha = 0f
+        host.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                host.viewTreeObserver.removeOnPreDrawListener(this)
+                val to = shared(root, laidOut = true)
+                val origin = IntArray(2).also { host.getLocationInWindow(it) }
+                for ((key, s) in from) {
+                    val n = to[key]
+                    if (n == null) {
+                        nodes[s.id]?.let { s.view.alpha = opacity(it) } ?: run { s.view.alpha = 1f }
+                        continue
+                    }
+                    val end = inWindow(n.view)
+                    val endRadius = radiusOf(n)
+                    val f = Flight(context, s.picture, picture(n.view))
+                    n.view.alpha = 0f
+                    host.overlay.add(f)
+                    val start = s.at
+                    val step = { t: Float ->
+                        fun mix(a: Float, b: Float) = a + (b - a) * t
+                        f.layout(
+                            (mix(start.left, end.left) - origin[0]).toInt(),
+                            (mix(start.top, end.top) - origin[1]).toInt(),
+                            (mix(start.right, end.right) - origin[0]).toInt(),
+                            (mix(start.bottom, end.bottom) - origin[1]).toInt(),
+                        )
+                        f.t = t
+                        f.radius = mix(s.radius, endRadius)
+                        f.invalidate()
+                    }
+                    step(0f)
+                    android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                        duration = ms
+                        interpolator = android.view.animation.DecelerateInterpolator(1.6f)
+                        addUpdateListener { step(it.animatedValue as Float) }
+                        addListener(object : android.animation.AnimatorListenerAdapter() {
+                            override fun onAnimationEnd(a: android.animation.Animator) {
+                                host.overlay.remove(f)
+                                // As the program last said: it may have changed mid-flight.
+                                nodes[n.id]?.let { n.view.alpha = opacity(it) }
+                                nodes[s.id]?.let { s.view.alpha = opacity(it) } ?: run { s.view.alpha = 1f }
+                            }
+                        })
+                        start()
+                    }
+                }
+                return true
+            }
+        })
     }
 
     /** The tab showing when the stack last settled (`Tabs(stacks: true)`). */
@@ -876,6 +1044,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             "Skeleton" -> Node(id, kind, SkeletonView(c, LINE), null)
             "Video" -> Node(id, kind, KenteVideo(c), null)
+            "Lottie" -> Node(id, kind, KenteLottie(c), null)
             "Map" -> Node(id, kind, KenteMap(c).apply {
                 moved = { lat, lng -> send { KenteNative.nativeEvent(id, "move", "[$lat,$lng]") } }
                 picked = { i -> send { KenteNative.nativeEvent(id, "pick", "[$i]") } }
@@ -1211,7 +1380,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 return
             }
-            "gap", "grow", "width", "height", "align", "justify", "transition",
+            "gap", "grow", "width", "height", "align", "justify", "transition", "shared",
             "minWidth", "maxWidth", "minHeight", "maxHeight", "aspectRatio", "place", "wrap" -> return // layout
             // Animatable: inside `animate { }` they move there.
             "opacity" -> { v.alpha = opacity(n); return }
@@ -1336,6 +1505,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "source" -> video.source = value as? String
                     "autoplay" -> video.autoplay = value == true
                     "loops" -> video.loops = value == true
+                }
+            }
+            "Lottie" -> (v as KenteLottie).let { l ->
+                when (name) {
+                    "source" -> l.source = value as? String
+                    "loops" -> l.loops = value == true
+                    "playing" -> l.playing = value != false
                 }
             }
             "Map" -> (v as KenteMap).let { m ->
@@ -2018,18 +2194,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val c = nodes[child] ?: return
         val slot = p.slot
         if (parent == rootId && child == stack.lastOrNull() && slot != null && slot.width > 0) {
-            // The screen showing goes the way it came, then goes.
-            val v = c.view
-            val move = style(c).second
-            val a = v.animate().setDuration(if (move == "fade") 200 else 250)
-                .setInterpolator(android.view.animation.AccelerateInterpolator())
-                .withEndAction { slot.removeView(v) }
-            when (move) {
-                "instant" -> slot.removeView(v)
-                "fade" -> a.alpha(0f).start()
-                "slideUp" -> a.translationY(slot.height.toFloat()).start()
-                else -> a.translationX(lead * slot.width.toFloat()).alpha(0f).start()
-            }
+            // The screen showing goes the way it came, once the batch is in
+            // and the screen it uncovers is known (`settleStack`). Its
+            // shared views are caught now, while they're still known.
+            leaving?.let { exit(it, it.move) }
+            leaving = Leaving(c.view, slot, style(c).second, platformMove(c), catchShared(c.view))
             if (overlays(c)) scrim?.animate()?.alpha(0f)?.setDuration(250)?.start()
         } else if ((c.props["transition"] as? Tok)?.name.let { it != null && it != "instant" } &&
             slot != null && c.view.isAttachedToWindow && motion()
@@ -2477,4 +2646,31 @@ internal class IconDrawable(color: Int) : android.graphics.drawable.Drawable() {
     override fun setColorFilter(cf: android.graphics.ColorFilter?) { paint.colorFilter = cf }
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+}
+
+/** A shared view in flight (`shared:`): the picture it left as, fading into
+ *  the one it lands as, inside its corners. */
+internal class Flight(
+    context: android.content.Context,
+    private val from: android.graphics.Bitmap,
+    private val to: android.graphics.Bitmap,
+) : View(context) {
+    var t = 0f
+    var radius = 0f
+    private val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    private val box = android.graphics.RectF()
+    private val clip = android.graphics.Path()
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        box.set(0f, 0f, width.toFloat(), height.toFloat())
+        clip.reset()
+        clip.addRoundRect(box, radius, radius, android.graphics.Path.Direction.CW)
+        canvas.save()
+        canvas.clipPath(clip)
+        paint.alpha = ((1f - t) * 255).toInt()
+        canvas.drawBitmap(from, null, box, paint)
+        paint.alpha = (t * 255).toInt()
+        canvas.drawBitmap(to, null, box, paint)
+        canvas.restore()
+    }
 }

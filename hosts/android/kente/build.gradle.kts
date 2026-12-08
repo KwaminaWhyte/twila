@@ -35,4 +35,7 @@ dependencies {
     // other way to rate an app without leaving it (ADR-025). Only apps that
     // ask for a review carry it: `kente build` adds it to theirs.
     compileOnly("com.google.android.play:review:2.0.1")
+    // Lottie (ADR-026): Airbnb's player draws the `Lottie` view. Only apps
+    // that show one carry it: `kente build` adds it to theirs.
+    compileOnly("com.airbnb.android:lottie:6.7.1")
 }

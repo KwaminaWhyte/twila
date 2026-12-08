@@ -1301,6 +1301,13 @@ impl Runtime {
         self.end_event();
     }
 
+    /// The work the program has done so far: its functions entered, as
+    /// bytecode or native code. Animations, transitions and Lottie play on
+    /// the platform, so this stays still while they run (docs/06 §2).
+    pub fn work(&self) -> u64 {
+        self.vm.work()
+    }
+
     /// Something is still waiting (a request, a sleep).
     /// A task waiting on a screen to close isn't: the person decides when.
     pub fn busy(&self) -> bool {

@@ -8,7 +8,7 @@ pub component CardsTab {
       Scroll(.horizontal, paging: true) {
         Row(gap: 12, padding: 16) {
           for c in app.cards {
-            CardFace(card: c, width: 320)
+            CardFace(card: c, width: 320, shared: "card {c.last4}")
           }
         }
       }
@@ -35,7 +35,7 @@ pub screen CardDetail(cardId: Id) {
     Screen(title: "Card") {
       for i in indices() {
         Column(gap: 14, padding: 16) {
-          CardFace(card: app.cards[i])
+          CardFace(card: app.cards[i], shared: "card {app.cards[i].last4}")
           Toggle("Freeze card", on: $app.cards[i].frozen)
           Toggle("Online payments", on: $app.cards[i].online)
           Stepper("Daily limit: GHS {app.cards[i].dailyLimit}", value: $app.cards[i].dailyLimit, range: 100..5000, step: 100)
@@ -79,4 +79,13 @@ test "a card freezes in one tap" {
   bank.tap("Visa prepaid •••• 9967")
   bank.tap("Freeze card")
   bank.waitFor(text: "payments with this card are declined")
+}
+
+test "a card flies from the Cards tab into its own screen" {
+  let bank = launch(CardsTab())
+  bank.tap("Visa prepaid •••• 9967")
+  bank.waitFor(text: "Freeze card")
+  // The card on the tab and the card on its screen share a name: the phone
+  // grows one into the other as the screen comes in.
+  bank.snapshot("card detail")
 }

@@ -126,6 +126,10 @@ final class UIKitRenderer {
     private var leavingStyle: (present: String, move: String)?
     /// The tab `leaving` was pushed inside, if it was.
     private var leavingTab: Int?
+    /// `leaving`'s views with `shared:`, by name, and whether it moved the
+    /// platform's way (so a shared view's flight can take its place).
+    private var leavingShared: [String: Shared] = [:]
+    private var leavingPlatform = false
     private var swiped = false
     /// The app is in a right-to-left language (its `App` says `rtl`): the
     /// layout mirrors the frames; UIKit mirrors its own bars, chevrons and
@@ -467,6 +471,8 @@ final class UIKitRenderer {
             node = Node(id, kind, KenteSkeleton(), nil)
         case "Video":
             node = Node(id, kind, KenteVideo(owner: controller), nil)
+        case "Lottie":
+            node = Node(id, kind, KenteLottie(), nil)
         case "Map":
             let m = KenteMap()
             m.moved = { [weak self] c in
@@ -797,7 +803,7 @@ final class UIKitRenderer {
                 (l as? InsetLabel)?.inset = p
             }
             return
-        case "gap", "grow", "width", "height", "align", "justify", "transition",
+        case "gap", "grow", "width", "height", "align", "justify", "transition", "shared",
              "minWidth", "maxWidth", "minHeight", "maxHeight", "aspectRatio", "place", "wrap":
             return
         // Animatable: inside `animate { }` they move there.
@@ -958,6 +964,14 @@ final class UIKitRenderer {
             case "source": video.source = value as? String
             case "autoplay": video.autoplay = value as? Bool == true
             case "loops": video.loops = value as? Bool == true
+            default: break
+            }
+        case "Lottie":
+            let l = v as! KenteLottie
+            switch name {
+            case "source": l.source = value as? String
+            case "loops": l.loops = value as? Bool == true
+            case "playing": l.playing = value as? Bool ?? true
             default: break
             }
         case "Map":
@@ -1572,6 +1586,8 @@ final class UIKitRenderer {
             leaving = c.view
             leavingStyle = style(c)
             leavingTab = tabOf(c)
+            leavingShared = shared(in: c.view)
+            leavingPlatform = platformMove(c)
         } else if parent == rootId, tabOf(c) != nil {
             c.view.removeFromSuperview()
         } else if let t = (c.props["transition"] as? Tok)?.name, t != "instant",
@@ -1830,9 +1846,12 @@ final class UIKitRenderer {
         let gone = leaving
         let goneStyle = leavingStyle
         let goneTab = leavingTab
+        let goneShared = leavingShared
+        let gonePlatform = leavingPlatform
         leaving = nil
         leavingStyle = nil
         leavingTab = nil
+        leavingShared = [:]
         guard let topId = ids.last, let top = nodes[topId] else {
             gone?.removeFromSuperview()
             return
@@ -1877,18 +1896,23 @@ final class UIKitRenderer {
                 coverTabs()
                 return
             }
-            switch s.move {
+            // Views both screens share fly from one to the other; the
+            // screen fades in under them unless it says how it comes.
+            let trips = flights(from: shared(in: belowView), to: top.view)
+            let move = !trips.isEmpty && platformMove(top) ? "fade" : s.move
+            switch move {
             case "fade": top.view.alpha = 0
             case "slideUp": top.view.transform = CGAffineTransform(translationX: 0, y: h)
             default: top.view.transform = CGAffineTransform(translationX: lead * w, y: 0)
             }
-            shadow(top.view, s.move == "slide")
+            shadow(top.view, move == "slide")
             scrim?.alpha = 0
-            UIView.animate(withDuration: s.move == "fade" ? 0.25 : 0.4, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+            fly(trips, duration: 0.4)
+            UIView.animate(withDuration: move == "fade" ? 0.3 : 0.4, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
                 top.view.alpha = 1
                 top.view.transform = self.rest(top)
                 self.scrim?.alpha = 1
-                if s.move == "slide" { belowView.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
+                if move == "slide" { belowView.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
             } completion: { _ in
                 belowView.transform = .identity
                 belowView.isHidden = self.stack.last != below.id && !(keepBelow && self.stack.last == top.id)
@@ -1901,7 +1925,7 @@ final class UIKitRenderer {
             // not the whole first screen with its bar.
             let topView = tabOf(top) == nil ? goneTab.flatMap { content(ofTab: $0) } ?? top.view : top.view
             topView.isHidden = false
-            let s = goneStyle ?? (present: "push", move: "slide")
+            var s = goneStyle ?? (present: "push", move: "slide")
             let wasOver = s.present == "modal" || s.present == "sheet"
             gone.superview?.bringSubviewToFront(gone)
             // Back to a modal or sheet: the scrim goes under it. Else it
@@ -1922,9 +1946,14 @@ final class UIKitRenderer {
                 coverTabs()
                 return
             }
+            // Shared views fly back to the screen below; the one leaving
+            // fades unless it says how it goes.
+            let trips = flights(from: goneShared, to: topView)
+            if !trips.isEmpty && gonePlatform { s.move = "fade" }
             if s.move == "slide" { topView.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
             shadow(gone, s.move == "slide")
-            UIView.animate(withDuration: s.move == "fade" ? 0.2 : 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+            fly(trips, duration: 0.35)
+            UIView.animate(withDuration: s.move == "fade" ? 0.25 : 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
                 switch s.move {
                 case "fade": gone.alpha = 0
                 case "slideUp": gone.transform = CGAffineTransform(translationX: 0, y: h)
@@ -1951,6 +1980,111 @@ final class UIKitRenderer {
             coverTabs()
         }
         swiped = false
+    }
+
+    // ------------------------------------------- shared views (`shared:`)
+
+    /// The screen says nothing of how it moves: the platform's way, which a
+    /// shared view's flight may replace with a fade.
+    private func platformMove(_ n: Node) -> Bool {
+        ((n.props["transition"] as? Tok)?.name ?? "platform") == "platform"
+    }
+
+    /// The views with `shared:` inside `root` that show, by name: in sight
+    /// (not hidden, not see-through, not scrolled away), the first of each.
+    private func shared(in root: UIView) -> [String: Shared] {
+        var out: [String: Shared] = [:]
+        for n in nodes.values.sorted(by: { $0.id < $1.id }) {
+            guard let key = n.props["shared"] as? String, !key.isEmpty, out[key] == nil,
+                  n.view.isDescendant(of: root), n.view.bounds.width > 0 else { continue }
+            var v: UIView? = n.view
+            var seen = true
+            while let x = v, x !== root {
+                if x.isHidden || x.alpha < 0.01 { seen = false; break }
+                v = x.superview
+            }
+            let f = n.view.convert(n.view.bounds, to: root)
+            if seen, root.bounds.intersects(f) { out[key] = Shared(id: n.id, view: n.view, radius: radius(n)) }
+        }
+        return out
+    }
+
+    /// A view with `shared:`, and the corners it shows: its own `radius:`,
+    /// or, for a component, its one child's.
+    struct Shared {
+        let id: Int
+        let view: UIView
+        let radius: CGFloat
+    }
+
+    private func radius(_ n: Node) -> CGFloat {
+        if let r = n.props["radius"] as? Double { return CGFloat(r) }
+        if n.children.count == 1, let c = nodes[n.children[0]] { return radius(c) }
+        return 0
+    }
+
+    /// One flight per name shared by `from` (views on the screen leaving)
+    /// and the screen `to`: where it starts and ends, measured now, before
+    /// the screens move.
+    private func flights(from: [String: Shared], to root: UIView) -> [Flight] {
+        guard !from.isEmpty, !UIAccessibility.isReduceMotionEnabled, let window = host.window else { return [] }
+        return shared(in: root).compactMap { key, end in
+            guard let start = from[key], start.view.window != nil else { return nil }
+            return Flight(from: start, to: end,
+                          start: start.view.convert(start.view.bounds, to: window),
+                          end: end.view.convert(end.view.bounds, to: window))
+        }
+    }
+
+    struct Flight {
+        let from: Shared
+        let to: Shared
+        let start: CGRect
+        let end: CGRect
+    }
+
+    /// Each shared view grows or shrinks from where it was to where its
+    /// namesake is, its corners rounding to match, the one picture fading
+    /// into the other. Pictures of the two fly over everything; the views
+    /// themselves hide until they land. One UIView animation: Core
+    /// Animation runs it, with no Kente work per frame.
+    private func fly(_ trips: [Flight], duration: Double) {
+        guard let window = host.window else { return }
+        for t in trips {
+            let box = UIView(frame: t.start)
+            box.clipsToBounds = true
+            box.isUserInteractionEnabled = false
+            box.layer.cornerRadius = t.from.radius
+            box.layer.cornerCurve = .continuous
+            let a = UIImageView(image: picture(t.from.view))
+            let b = UIImageView(image: picture(t.to.view))
+            for v in [a, b] {
+                v.frame = box.bounds
+                v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                v.contentMode = .scaleToFill
+                box.addSubview(v)
+            }
+            b.alpha = 0
+            window.addSubview(box)
+            t.from.view.alpha = 0
+            t.to.view.alpha = 0
+            UIView.animate(withDuration: duration, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
+                box.frame = t.end
+                box.layer.cornerRadius = t.to.radius
+                a.alpha = 0
+                b.alpha = 1
+            } completion: { _ in
+                // As the program last said: it may have changed mid-flight.
+                if let n = self.nodes[t.to.id] { t.to.view.alpha = Self.opacity(n) }
+                t.from.view.alpha = self.nodes[t.from.id].map { Self.opacity($0) } ?? 1
+                box.removeFromSuperview()
+            }
+        }
+    }
+
+    /// A view as a picture, as it's drawn now.
+    private func picture(_ v: UIView) -> UIImage {
+        UIGraphicsImageRenderer(bounds: v.bounds).image { v.layer.render(in: $0.cgContext) }
     }
 
     // ------------------------------------------------- a stack per tab

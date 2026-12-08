@@ -596,6 +596,11 @@ interface ViewArgs {
   style: TextStyle
   // How it comes and goes when an `if` or `for` shows or hides it.
   transition: Transition
+  // A name it shares with a view on another screen: when a screen goes
+  // on or comes back, the view on the screen leaving grows or shrinks into
+  // the one with the same name on the screen arriving, as a list row's
+  // card turns into the card on its detail screen: `shared: "card {c.id}"`.
+  shared: String
   // These four move it after layout, without moving what's around it;
   // inside `animate { }` they animate.
   // See-through, from 0 (invisible) to 1.
@@ -645,6 +650,12 @@ extern module views {
   // 18 a street. Tapping a pin runs `pick` with it. It takes the space
   // left, like a List, unless given a height.
   fn Map(center: Binding<Location>, zoom: Float = 14, pins: List<Pin> = [], pick: (fn(Pin) async)? = none) -> View
+  // A Lottie animation (a .json file from the app's assets or the web),
+  // drawn by the platform's Lottie player. Square unless given a height;
+  // the picture fits inside. It plays once when it shows; `loops: true`
+  // plays it again and again; `playing: false` holds it still. With
+  // reduced motion it shows its last frame.
+  fn Lottie(source: String, loops: Bool = false, playing: Bool = true) -> View
   // A web page inside the screen: help, terms, a receipt. It takes the
   // space left, like a List. Only http and https addresses load.
   fn WebView(url: String) -> View

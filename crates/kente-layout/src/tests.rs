@@ -317,6 +317,29 @@ fn a_map_takes_the_space_left_unless_given_a_height() {
 }
 
 #[test]
+fn a_lottie_is_square_unless_given_a_height() {
+    let frame = |props: &[(&str, f64)]| {
+        let mut l = Layout::default();
+        let mut ops = vec![
+            create(1, "Column"),
+            create(2, "Lottie"),
+            insert(1, 0, 2),
+            Op::Root { id: 1 },
+        ];
+        for (k, v) in props {
+            ops.insert(2, set(2, k, Prop::Num(*v)));
+        }
+        l.apply(&ops);
+        l.compute(&mut Approx);
+        l.frame(2).unwrap()
+    };
+    let f = frame(&[("width", 120.0)]);
+    assert_eq!((f.width, f.height), (120.0, 120.0));
+    let f = frame(&[("height", 80.0)]);
+    assert_eq!(f.height, 80.0);
+}
+
+#[test]
 fn a_date_picker_has_room_for_what_it_shows() {
     let width = |shows: Option<&str>| {
         let mut l = Layout::default();

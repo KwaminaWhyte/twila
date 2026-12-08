@@ -1367,6 +1367,97 @@ app Demo {
     );
 }
 
+/// docs/06 §2: animations run on the platform's animation system, with no
+/// VM work per frame. Each kind (an `animate` block, a `transition:`, a
+/// screen pushed with a shared view, a Lottie) sends the host one update;
+/// then a second of frames passes with no program code run, no update and
+/// nothing to wake the runtime for.
+#[test]
+fn animations_cost_no_vm_work_per_frame() {
+    let src = r#"
+screen Main {
+  state open = false
+  view {
+    Screen(title: "Cards") {
+      Column(shared: "card 1", radius: 16) {
+        Text("Visa")
+      }
+      Button("Spring") {
+        animate(.spring) { open = !open }
+      }
+      Button("Open") { go Detail() }
+      if open {
+        Text("Hello", transition: .scale)
+      }
+      Lottie("spin.json", loops: true)
+    }
+  }
+}
+
+screen Detail {
+  view {
+    Screen(title: "Card") {
+      Column(shared: "card 1", radius: 24) {
+        Text("Visa card")
+      }
+      Lottie("done.json")
+    }
+  }
+}
+
+app Demo {
+  start Main()
+}
+"#;
+    let c = kente_types::check_single(src);
+    for (f, _) in c.user_files() {
+        assert!(c.diagnostics(f).is_empty(), "{:?}", c.diagnostics(f));
+    }
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    // A second of frames at 60 Hz: the runtime is asked for nothing.
+    let still = |h: &mut Headless, what: &str| {
+        h.take_applied();
+        assert_eq!(
+            h.rt.wake_in(),
+            None,
+            "{what}: the host would wake the runtime"
+        );
+        let work = h.rt.work();
+        for _ in 0..60 {
+            h.rt.advance(1.0 / 60.0);
+            h.sync();
+        }
+        assert_eq!(
+            h.rt.work(),
+            work,
+            "{what}: program code ran while it played"
+        );
+        assert!(
+            h.take_applied().is_empty(),
+            "{what}: updates while it played"
+        );
+    };
+    still(&mut h, "a Lottie looping");
+    let before = h.rt.work();
+    h.tap("Spring").unwrap();
+    assert!(h.rt.work() > before, "the tap's handler counts as work");
+    assert!(h.sees("Hello"));
+    still(&mut h, "animate { } and transition:");
+    // Both ends of the shared view reach the host, by name.
+    assert!(h.dump().contains(r#"shared="card 1""#), "{}", h.dump());
+    h.tap("Open").unwrap();
+    assert!(h.sees("Visa card"));
+    assert!(h.dump().contains(r#"shared="card 1""#), "{}", h.dump());
+    still(&mut h, "a push with a shared view");
+    h.back().unwrap();
+    still(&mut h, "back with a shared view");
+}
+
 #[test]
 fn gestures_reach_a_components_handlers() {
     let src = r#"

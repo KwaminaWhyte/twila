@@ -90,6 +90,10 @@ pub struct Vm {
     /// How deep native calls are nested, for the "calls itself too
     /// deeply" crash.
     depth: std::cell::Cell<u32>,
+    /// The program's functions entered so far, as bytecode or native code:
+    /// the work the program has done. Budgets check it stays still while the
+    /// platform animates (docs/06 §2).
+    entered: std::cell::Cell<u64>,
     /// The language the app shows (ADR-024).
     locale: RefCell<Rc<locale::Locale>>,
 }
@@ -129,6 +133,7 @@ impl Vm {
             consts: RefCell::new(vec![None; n]),
             natives: Vec::new(),
             depth: std::cell::Cell::new(0),
+            entered: std::cell::Cell::new(0),
             locale: RefCell::new(Rc::new(locale::Locale::default())),
         }
     }
@@ -157,6 +162,12 @@ impl Vm {
     /// The native code table (empty for dev builds).
     pub fn natives(&self) -> &[Option<Native>] {
         &self.natives
+    }
+
+    /// How many times a function of the program was entered: a count of
+    /// the work the VM has done, for budgets ("no VM work per frame").
+    pub fn work(&self) -> u64 {
+        self.entered.get()
     }
 
     /// How many functions run as native code.
@@ -279,6 +290,7 @@ impl Vm {
         captures: Vec<Value>,
         host: &mut dyn Host,
     ) -> Result<Option<Value>> {
+        self.entered.set(self.entered.get() + 1);
         let code = self.module.code(f);
         let params = &self.module.program.func(f).params;
         args.resize(code.n_params as usize, Value::Missing);
