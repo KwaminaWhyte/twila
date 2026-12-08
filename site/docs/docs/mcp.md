@@ -22,13 +22,13 @@ A folder `kente new` made already has it. Its `.mcp.json` registers the server f
 }
 ```
 
-For any other app with Claude Code, in the app's folder:
+For any other app with Claude Code, in the app's [project folder](/docs/glossary#project-folder):
 
 ```sh
 claude mcp add kente -- kente mcp
 ```
 
-For any other client, the command is `kente` with the argument `mcp`, started in the app's folder. Paths in tool calls are relative to that folder. The server speaks JSON-RPC 2.0, one message per line, MCP version 2025-06-18; a client that asks for 2025-11-25, 2025-03-26 or 2024-11-05 gets that.
+For any other client, the command is `kente` with the argument `mcp`, started in the app's project folder. Paths in tool calls are relative to that folder. The server speaks JSON-RPC 2.0, one message per line, MCP version 2025-06-18; a client that asks for 2025-11-25, 2025-03-26 or 2024-11-05 gets that.
 
 When it starts, the server gives the agent short instructions: edit, `check`, `fix` until `check` is ok, then `run` and the `drive_` tools, `docs_search` for language questions and `explain` for an error code.
 
@@ -38,13 +38,15 @@ When it starts, the server gives the agent short instructions: edit, `check`, `f
 | --- | --- | --- |
 | `check` | Diagnostics as JSON, each with its code, place and fixes. `paths` is optional | `kente check --json` |
 | `fix` | Applies the `high` fixes (`all`: `medium` too), then checks again | `kente fix --json` |
-| `build` | A release build: `file`, `platform` (`android` or `ios`), and `aab`, `simulator` or `env`. Takes minutes | `kente build` |
-| `run` | Starts the app and gives its first screen as a view tree. Headless unless `headless: false` | `kente drive launch`, `kente dev` |
+| `build` | A release build: `platform` (`android` or `ios`), and `file`, `aab`, `simulator` or `env`. Takes minutes | `kente build` |
+| `run` | Starts the app and gives its first screen as a view tree. Headless unless `headless: false`. `file` is optional | `kente drive launch`, `kente dev` |
 | `drive_*` | Use the running app: one tool per `kente drive` command | `kente drive` |
 | `docs_search` | The best few sections of the language reference and these guides for a `query` | |
 | `explain` | An error code's long explanation | `kente explain` |
 | `screenshot` | A PNG of the Android phone or emulator, or the iOS simulator | |
-| `bench` | Times `check`, the build and the headless first screen against Kente's budgets | |
+| `bench` | Times `check`, the build and the headless first screen against Kente's budgets. `file` is optional | |
+
+`file` is the app's entry `.kn` file, relative to the server's folder. Leave it out when the server runs in a project folder: `run`, `build` and `bench` then use `app/app.kn`, then `<folder>.kn`, then `app.kn`, as the CLI does. In a folder of several apps, name the file.
 
 Tool names use `_`, not `.`, because model APIs only take letters, digits, `_` and `-` in tool names.
 
@@ -96,7 +98,7 @@ See [Driving an app](/docs/drive) for what each command does in detail.
 
 ## A session
 
-These are real calls from the server, in the folder `kente new market-list` made. `run` with `{"file": "app.kn"}` starts the app headless and answers with its first screen:
+These are real calls from the server, in the folder `kente new market-list` made. `run` with no arguments finds the app, `app/app.kn`, and starts it headless. It answers with its first screen:
 
 ```text
 App #1
@@ -128,10 +130,10 @@ A call that fails, such as a build error, a missing argument or no app running, 
 `drive_tap` needs `target`
 ```
 
-`bench` with `{"file": "app.kn"}` gives JSON:
+`bench` with no arguments gives JSON:
 
 ```json
-{"file":"app.kn","lines":103,"check_ms":4.3,"check_budget_ms":300,"build_ms":3.0,"headless_first_screen_ms":1.9,"views":7,"device_benchmarks":"not available yet: `kente bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/."}
+{"file":"app/app.kn","lines":103,"check_ms":3.5,"check_budget_ms":300,"build_ms":2.4,"headless_first_screen_ms":0.1,"views":7,"device_benchmarks":"not available yet: `kente bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/."}
 ```
 
 ## Sessions

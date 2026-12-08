@@ -77,21 +77,21 @@ kente new market-list
 Created market-list/ with 11 files.
 
   cd market-list
-  kente check            # no errors
-  kente test             # its tests pass
-  kente dev --web app.kn # see it in the browser
+  kente check       # no errors
+  kente test        # its tests pass
+  kente dev --web   # see it in the browser
 
 README.md says how it's laid out; AGENTS.md is for AI agents.
 ```
 
-You get a two-screen shopping list split into `app.kn`, `model.kn`, a `screens/` folder and a `components/` folder, with a test for each screen and a `kente.toml`. Run the three commands it prints:
+You get a two-screen shopping list. Its code is in an `app/` folder: `app/app.kn`, `app/model.kn`, `app/screens/` and `app/components/`, with a test for each screen. `kente.toml` and the docs sit beside `app/`. Run the three commands it prints in `market-list/`; they find the app in `app/` with no file named:
 
 ```text
 ✓ checked 5 files: no errors
 ```
 
 ```text
-app.kn
+app/app.kn
   screens/detail.kn
     ✓ an item can be done, then deleted (0 ms)
   screens/home.kn
@@ -109,24 +109,28 @@ market-list/
   .mcp.json               registers `kente mcp` for agents that speak MCP
   .gitignore              .kente/, target/ and .env files
   kente.toml              name, id and version, with icon and [ios] team commented out
-  app.kn                  the app: shared state and the first screen
-  model.kn                the Item type
-  screens/
-    home.kn               the list, and adding to it, with a test
-    detail.kn             one item: done, or deleted, with a test
-  components/
-    item-row.kn           one row of the list
+  app/                    all the Kente code
+    app.kn                the app: shared state and the first screen
+    model.kn              the Item type
+    screens/
+      home.kn             the list, and adding to it, with a test
+      detail.kn           one item: done, or deleted, with a test
+    components/
+      item-row.kn         one row of the list
 ```
+
+`market-list/` is the app's [project folder](/docs/glossary#project-folder): kente.toml, `assets/`, `locales/`, `mocks/`, `native/`, `stored.lock`, `kente.lock` and `.env` go there, beside `app/`, never in it. Commands run in it find the app: `kente dev`, `kente run`, `kente drive launch`, the builds and `kente publish-update` take `app/app.kn` when you don't name a file.
 
 As the app grows, keep to the layout its README and `AGENTS.md` name, so every Kente app reads the same:
 
 | Path | What goes there |
 | --- | --- |
-| `app.kn` | The app: state every screen shares (`app.items`), app events, `start` |
-| `screens/` | One screen per file, with its tests at the bottom |
-| `components/` | Views more than one screen uses |
-| `model.kn` | The types (a `model/` folder once it grows) |
-| `api.kn` | Calls to your server, when the app has one |
+| `app/` | All the Kente code |
+| `app/app.kn` | The app: state every screen shares (`app.items`), app events, `start` |
+| `app/screens/` | One screen per file, with its tests at the bottom |
+| `app/components/` | Views more than one screen uses |
+| `app/model.kn` | The types (a `model/` folder once it grows) |
+| `app/api.kn` | Calls to your server, when the app has one |
 | `assets/` | The icon, pictures, fonts and sounds |
 | `mocks/` | Canned server answers for `kente dev` and `kente test`: every `.json` file in it is read |
 | `locales/` | Translations, one JSON file per language |
@@ -143,6 +147,8 @@ kente dev --android examples/counter.kn
 kente dev --ios examples/counter.kn --simulator
 ```
 
-Each needs its dev host installed once: see [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#run-in-the-simulator). Both reload on save, like the browser.
+In a project `kente new` made, leave the file out: `kente dev --ios --simulator` in `market-list/` runs `app/app.kn`.
+
+Each needs its dev host installed once: see [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#run-in-the-simulator). Both reload on save, like the browser. A dev host built before projects kept their code in `app/` looks for kente.toml beside the entry file and misses it there, so rebuild and install it again.
 
 **Next:** build your own app in the [tutorial](/docs/tutorial).

@@ -8,7 +8,7 @@ next: {"text":"HTTP and JSON","link":"/docs/http-json"}
 
 # Localization
 
-Text written in a view is already translatable. There is no syntax to add: put a `locales/<code>.json` file beside the app, keyed by the text as you wrote it, and the app shows it in the phone's language (ADR-024).
+Text written in a view is already translatable. There is no syntax to add: put a `locales/<code>.json` file in the app's [project folder](/docs/glossary#project-folder), keyed by the text as you wrote it, and the app shows it in the phone's language (ADR-024).
 
 This whole program greets the person, counts their accounts and shows an amount, in English, French or Arabic:
 
@@ -50,7 +50,7 @@ Arabic has six, so the sample's `locales/ar.json` gives all of them:
 kente i18n extract greeting.kn --locale fr
 ```
 
-It writes every string the views show into `locales/fr.json` beside the app, starting the file if there isn't one. Run it again after changing the app: it keeps what's translated, adds new strings empty, and updates every other file in `locales` too. Strings no longer shown stay at the end for you to delete. A plural gets one empty form per category the language has.
+It writes every string the views show into `locales/fr.json` in the project folder, starting the file if there isn't one. Run it again after changing the app: it keeps what's translated, adds new strings empty, and updates every other file in `locales` too. Strings no longer shown stay at the end for you to delete. A plural gets one empty form per category the language has.
 
 ```text
 locales/fr.json: 4 strings, 4 new, 4 to translate

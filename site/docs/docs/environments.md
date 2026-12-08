@@ -8,7 +8,7 @@ next: {"text":"Analytics and flags","link":"/docs/analytics-flags"}
 
 # Environments and secrets
 
-An app talks to a different server in development, in staging and in production. Put each environment's values in the `kente.toml` beside the app, then `use env` and read them as `env.name`. The checker knows every key and its type, so a typo is an error before the app runs.
+An app talks to a different server in development, in staging and in production. Put each environment's values in the app's `kente.toml`, then `use env` and read them as `env.name`. The checker knows every key and its type, so a typo is an error before the app runs.
 
 ## Give the values
 
@@ -34,7 +34,7 @@ Ridge Bank makes its client the same way:
 | --- | --- |
 | `kente dev`, `kente run`, `kente test` | `dev` |
 | `kente build android`, `kente build ios` | `production` |
-| `kente build android app.kn --env staging` | `staging`, or any name you give |
+| `kente build android --env staging` | `staging`, or any name you give |
 
 Tests run in `dev`, so a test can check `env.apiBase`, as the one above does. A key needs a value in the environment built, from `[env]` or that environment's table; if it has none, the build stops and says where to add it. Mistakes in kente.toml itself, such as a key with two types, are reported by `kente check` and stop a build.
 
@@ -49,7 +49,7 @@ An API key doesn't belong in kente.toml. Under `[secrets]`, name the environment
 mapsKey = "RIDGE_MAPS_KEY"     # read when building, never written here
 ```
 
-`env.mapsKey` is then a `String`. The value comes from that variable, else from a `RIDGE_MAPS_KEY=value` line in `.env.staging` (for the environment built) or `.env` beside kente.toml. Keep those files out of git.
+`env.mapsKey` is then a `String`. The value comes from that variable, else from a `RIDGE_MAPS_KEY=value` line in `.env.staging` (for the environment built) or `.env` beside kente.toml, in the [project folder](/docs/glossary#project-folder). Keep those files out of git.
 
 A release build stops when a secret has no value. A dev build warns and gives `""`:
 

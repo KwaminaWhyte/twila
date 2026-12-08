@@ -104,7 +104,7 @@ A widget on the lock screen and in the Dynamic Island while something is under w
 
 ### Mock
 
-A canned answer for an HTTP request or a native call, kept in a `.mocks.json` file beside the app or in a `mocks/` folder beside it. See [Tests](/docs/tests#mock-requests-and-native-calls).
+A canned answer for an HTTP request or a native call, kept in a `.mocks.json` file beside the app's entry file or in the [project folder's](#project-folder) `mocks/` folder. See [Tests](/docs/tests#mock-requests-and-native-calls).
 
 ### Module
 
@@ -125,6 +125,10 @@ A new version of the app's Kente program and assets, signed by `kente publish-up
 ### Package
 
 A folder of Kente code with its own kente.toml (`[package] name, version`), and Swift and Kotlin if it needs them, added with `kente add` and imported in quotes: `use "charts" { Sparkline }`. See [Packages](/docs/packages).
+
+### Project folder
+
+The folder that holds an app's kente.toml, `assets/`, `locales/`, `mocks/`, `native/`, `stored.lock`, `kente.lock` and `.env`. It's the entry file's folder, or that folder's parent when the entry is in a folder called `app/` with no kente.toml of its own. In a `kente new` project, the entry is `app/app.kn`, so the project folder is the one above `app/`. See [What kente new makes](/docs/quick-start#what-kente-new-makes).
 
 ### Push token
 

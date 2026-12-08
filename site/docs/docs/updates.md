@@ -122,11 +122,13 @@ Production had run nothing but update 1, so it goes back to the program built in
 
 | Command | Does |
 | --- | --- |
-| `kente updates list app.kn` | Every update, and what each channel runs |
-| `kente updates promote <version> --to <channel> app.kn [--rollout PCT]` | Points a channel at an update, such as one tried on staging |
-| `kente updates rollout <pct> app.kn [--channel C]` | Changes how many phones take the channel's update; `production` unless you say |
-| `kente updates rollback app.kn [--channel C]` | Goes back to the update the channel ran before |
-| `kente updates rollback app.kn --to 0` | Goes back to the program built into the app |
+| `kente updates list [app.kn]` | Every update, and what each channel runs |
+| `kente updates promote <version> --to <channel> [app.kn] [--rollout PCT]` | Points a channel at an update, such as one tried on staging |
+| `kente updates rollout <pct> [app.kn] [--channel C]` | Changes how many phones take the channel's update; `production` unless you say |
+| `kente updates rollback [app.kn] [--channel C]` | Goes back to the update the channel ran before |
+| `kente updates rollback [app.kn] --to 0` | Goes back to the program built into the app |
+
+The examples here use `split.kn`, a lone app file. In a [project folder](/docs/glossary#project-folder), leave the file out of `publish-update` and `updates`: they find `app/app.kn`, and kente.toml, `.env` and `assets/` beside `app/`.
 
 Each takes `--out DIR` too.
 
@@ -158,7 +160,7 @@ What an update can't change:
 - The link scheme and domains
 - The native libraries built in: the game renderer, Lottie, Play's review library, Jetpack Compose
 
-Each release build records these in `.kente/hosts/<version>.txt` beside the app. `kente publish-update` compares the update with the record for `--min-host` and refuses one that differs, with E0234, saying what changed. `kente explain E0234` shows one:
+Each release build records these in `.kente/hosts/<version>.txt` in the [project folder](/docs/glossary#project-folder). `kente publish-update` compares the update with the record for `--min-host` and refuses one that differs, with E0234, saying what changed. `kente explain E0234` shows one:
 
 ```text
 error[E0234]: this update changes what only a store build can

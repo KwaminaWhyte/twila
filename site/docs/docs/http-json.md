@@ -107,7 +107,7 @@ A request still out when its screen goes away is stopped on the phone, not just 
 
 ## Work without a real server
 
-A `.mocks.json` file beside the app answers requests in dev mode and tests, and so does every `.json` file in a `mocks/` folder beside it. Notes has one. The rates program above has this one:
+A `.mocks.json` file beside the app answers requests in dev mode and tests, and so does every `.json` file in the `mocks/` folder of the [project folder](/docs/glossary#project-folder). Notes has one. The rates program above has this one:
 
 <<< @/snippets/standalone/rates/rates.mocks.json
 

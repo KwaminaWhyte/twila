@@ -31,7 +31,7 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 
 | Command | Does |
 | --- | --- |
-| `launch app.kn [--mocks m.json]` | Start the app headless, stopping any running one |
+| `launch [app.kn] [--mocks m.json]` | Start the app headless, stopping any running one. In a project folder it finds `app/app.kn` |
 | `tree [--frames]` | Print the screen as a tree of views, with positions if asked |
 | `tap <text or #id>` | Tap what shows this text: a button, a row, a checkbox, a tab |
 | `type <text or #id> <value>` | Type into the field with this placeholder |
