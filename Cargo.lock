@@ -786,7 +786,9 @@ dependencies = [
  "ed25519-dalek",
  "kente-codegen-rust",
  "kente-diagnostics",
+ "kente-driver",
  "kente-host",
+ "kente-lsp",
  "kente-mcp",
  "kente-mir",
  "kente-runtime",
@@ -868,6 +870,13 @@ dependencies = [
 [[package]]
 name = "kente-lsp"
 version = "0.0.0"
+dependencies = [
+ "kente-diagnostics",
+ "kente-driver",
+ "kente-hir",
+ "kente-syntax",
+ "kente-types",
+]
 
 [[package]]
 name = "kente-mcp"

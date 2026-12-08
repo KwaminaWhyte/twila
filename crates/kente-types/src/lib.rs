@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 
 use kente_diagnostics::{Diagnostic, LineIndex};
 use kente_hir::Program;
-use kente_hir::hir::{ExprId, FileId};
+use kente_hir::hir::{ExprId, FileId, LocalId};
 
 pub use check::theme_number;
 pub use kente_hir::{Packages, local_imports};
@@ -45,6 +45,11 @@ pub struct Checked {
     pub expr_tys: HashMap<(FileId, ExprId), Ty>,
     /// Which argument went to which parameter, at each call.
     pub call_args: HashMap<(FileId, ExprId), CallArgs>,
+    /// The type of every local (`let`, parameter, loop variable).
+    pub local_tys: HashMap<(FileId, LocalId), Ty>,
+    /// The type each `.case` was expected to be, even when the case is
+    /// misspelled: an editor offers that enum's cases.
+    pub implicit_tys: HashMap<(FileId, ExprId), Ty>,
     /// The type each field and case field of a user `type`, `entity` or
     /// `enum` declares (for decoding JSON into it).
     pub type_tys: HashMap<(FileId, kente_hir::hir::TypeId), Ty>,
@@ -215,6 +220,8 @@ fn check_inner(
     let mut errors = std::mem::take(&mut c.diags);
     check_fonts(&program, std, list, &mut errors);
     let expr_tys = c.finished_types();
+    let local_tys = c.finished_locals();
+    let implicit_tys = c.finished_implicit();
     let call_args = std::mem::take(&mut c.call_args);
     drop(c);
     let warnings = lint::lints(&program, std);
@@ -225,6 +232,8 @@ fn check_inner(
         warnings,
         expr_tys,
         call_args,
+        local_tys,
+        implicit_tys,
         type_tys,
         translations: translations(roots, read, list),
         env,

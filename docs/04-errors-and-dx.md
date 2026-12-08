@@ -197,14 +197,14 @@ Search, refresh, row actions, segmented selection, paging and keyboard modes are
 
 ## 7. Editor support (Phase 7)
 
-Language server (`kente-lsp`) on the same incremental engine as the compiler:
-- errors as you type (< 100 ms after a keystroke), with quick fixes
-- completion that knows view arguments, theme tokens and state names
-- hover docs, go to definition, rename, find references
-- inline previews of colors and images
-- formatting on save
+Language server (`kente lsp`, ADR-038) on the same incremental engine as the compiler:
+- errors as you type (< 100 ms after a keystroke; `kente lsp --bench` measures it), exactly those `kente check` prints, with their fix-its as quick fixes
+- completion that knows view arguments, members after `.`, enum cases after a leading `.`, state names and the standard modules
+- hover docs, go to definition, rename, find references, an outline of each file
+- formatting on save (`kente fmt`)
+- later: theme tokens in completion, inline previews of colors and images
 
-VS Code extension first, then Zed and JetBrains via LSP.
+VS Code extension first (`editors/vscode`: grammar, client, Run, Test and Check buttons), then Zed and JetBrains via LSP.
 
 ## 8. Docs that teach
 

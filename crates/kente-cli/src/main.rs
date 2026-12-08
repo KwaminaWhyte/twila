@@ -62,6 +62,7 @@ Commands:
   docs --llm [--out DIR]  The whole reference for AI agents in one Markdown file (`--out`: llms-full.txt, llms.txt)
   mcp               The MCP server for AI agents, over stdio: `claude mcp add kente -- kente mcp`
   explain <code>    Explain an error code, e.g. `kente explain E0702`
+  lsp               Language server for editors (stdin and stdout); `--bench` times errors after a keystroke
   --version         Print the version";
 
 fn main() -> ExitCode {
@@ -101,6 +102,7 @@ fn main() -> ExitCode {
         ["publish-update", rest @ ..] => ota::run(rest, color()),
         ["updates", rest @ ..] => ota::updates_cmd(rest),
         ["crashes", rest @ ..] => crashes(rest),
+        ["lsp", rest @ ..] => lsp(rest),
         ["explain", code] => explain(code),
         ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),
         [other, ..] => usage_error(
@@ -182,6 +184,63 @@ fn doctor(flags: &[&str]) -> ExitCode {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+/// `kente lsp`: the language server on stdin and stdout. `--bench [lines]`
+/// times how soon errors show after a keystroke on a generated project.
+fn lsp(flags: &[&str]) -> ExitCode {
+    match flags {
+        [] | ["--stdio"] => match kente_lsp::serve(std::io::stdin(), std::io::stdout()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("error: kente lsp: {e}");
+                ExitCode::FAILURE
+            }
+        },
+        ["--bench", rest @ ..] => {
+            let lines = match rest {
+                [] => 10_000,
+                [n] => match n.parse() {
+                    Ok(n) => n,
+                    Err(_) => {
+                        return usage_error(
+                            "`--bench` takes a number of lines",
+                            "kente lsp --bench 10000",
+                        );
+                    }
+                },
+                _ => {
+                    return usage_error(
+                        "`--bench` takes a number of lines",
+                        "kente lsp --bench 10000",
+                    );
+                }
+            };
+            match kente_lsp::bench::run(lines, 40) {
+                Ok(r) => {
+                    println!("{} lines in {} files", r.lines, r.files);
+                    println!("open: {:.1} ms to the first diagnostics", r.open_ms);
+                    println!(
+                        "keystroke to diagnostics over {} edits: median {:.1} ms, p95 {:.1} ms, max {:.1} ms (budget 100 ms)",
+                        r.edit_ms.len(),
+                        r.median(),
+                        r.p95(),
+                        r.max()
+                    );
+                    if r.p95() < 100.0 {
+                        ExitCode::SUCCESS
+                    } else {
+                        ExitCode::FAILURE
+                    }
+                }
+                Err(e) => {
+                    eprintln!("error: kente lsp --bench: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        [flag, ..] => usage_error(&format!("`kente lsp` doesn't take `{flag}`"), "kente lsp"),
     }
 }
 

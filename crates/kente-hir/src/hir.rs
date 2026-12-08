@@ -169,6 +169,8 @@ pub enum UseTarget {
         path: String,
         path_span: Span,
         names: Vec<Name>,
+        /// The file it reads, once loaded.
+        file: Option<FileId>,
     },
 }
 
