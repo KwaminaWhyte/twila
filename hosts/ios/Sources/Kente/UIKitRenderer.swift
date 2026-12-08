@@ -2721,7 +2721,10 @@ final class KenteCheck: UIControl {
         super.layoutSubviews()
         if let t = toggle {
             // A switch: the label, then the switch at the far end.
-            let size = t.intrinsicContentSize
+            // The size the switch draws at: since iOS 26 its intrinsic
+            // size is a little narrower than what it draws, and the switch
+            // ran past the right edge.
+            let size = t.sizeThatFits(.zero)
             t.frame = CGRect(
                 x: bounds.width - size.width, y: (bounds.height - size.height) / 2,
                 width: size.width, height: size.height)
