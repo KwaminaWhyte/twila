@@ -3,7 +3,7 @@ title: "Location, photos, scanning and audio"
 description: "Where the phone is, the photo and document pickers, filming, QR and barcode scanning, and longer sound with recording."
 lastUpdated: 1796688000000
 prev: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
-next: {"text":"Push and background refresh","link":"/docs/push"}
+next: {"text":"Watching places","link":"/docs/geofencing"}
 ---
 
 # Location, photos, scanning and audio
@@ -39,7 +39,7 @@ This program shows how far a shop is, and keeps the distance up to date as the p
 
 <<< @/snippets/standalone/nearby.kn
 
-Location is only asked for while the app is in use. Geofencing and location in the background are not built yet.
+`.location` is only for while the app is in use. To be told when the person walks into a place, even with the app closed, or to keep hearing `on location` with the app behind, see [Watching places](/docs/geofencing).
 
 ### Ridge Bank's nearest branch
 
@@ -162,4 +162,4 @@ On a phone, move the simulator or emulator instead: `xcrun simctl location boote
 
 A test shows the app asked, picked or scanned, not what the phone did. Check the real prompts, the pickers, the scanner in poor light and a recording on both phones before you ship.
 
-**Next:** hear from your server with [Push and background refresh](/docs/push).
+**Next:** be told when the person walks into a place with [Watching places](/docs/geofencing).

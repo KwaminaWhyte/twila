@@ -60,9 +60,7 @@ The phone tells the app when the person crosses into or out of a watched region,
 
 <<< @/snippets/examples/bank-branches/on-region.kn
 
-`crossing.id` is the region's name and `crossing.entered` says which way they crossed. The app schedules a local notification and shows a toast. The README describes this as working with the app open, in the background or closed (ADR-037).
-
-<!-- TODO: link a guide page for Location.watch, Region and on region once the docs have one. -->
+`crossing.id` is the region's name and `crossing.entered` says which way they crossed. The app schedules a local notification and shows a toast. It works with the app open, in the background or closed (ADR-037). See [Watching places](/docs/geofencing) for how watching works and how to try a crossing on the iOS simulator and the Android emulator.
 
 ## The tests
 
@@ -96,8 +94,8 @@ examples/bank/bank.kn
 | --- | --- | --- |
 | `Map`, `Pin`, `pick:` | The map | [Views and layout](/docs/views#maps) |
 | `Location.current`, `on location`, `distance(to:)` | Nearest branch | [Location, photos, scanning and audio](/docs/location-media#where-the-phone-is) |
-| `Permissions.ask(.locationAlways)` | Before watching | [Permissions and hand-offs](/docs/permissions) |
-| `Location.watch(Region(...))`, `on region` | Reminders | This page |
+| `Permissions.ask(.locationAlways)` | Before watching | [Watching places](/docs/geofencing#location-all-the-time) |
+| `Location.watch(Region(...))`, `on region` | Reminders | [Watching places](/docs/geofencing) |
 | `Notifications.schedule`, `Notifications.ask` | The reminder | [Device APIs](/docs/device-apis) |
 | `[permissions]` | Why the app asks | [Permissions and hand-offs](/docs/permissions#say-why-in-kente-toml) |
 | `setLocation`, `setPermission`, `spoken` | Tests | [Tests](/docs/tests#location-pickers-and-the-scanner) |

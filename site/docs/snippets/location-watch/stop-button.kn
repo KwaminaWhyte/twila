@@ -1,0 +1,8 @@
+          if reminding.contains(b.name) {
+            Button("Stop reminders near {b.name}") { Location.stopWatching(b.name) }
+          } else {
+            Button("Remind me near {b.name}") { await remindNear(b) }
+            if noReminders {
+              Text("To be reminded near a branch, let Ridge use your location all the time in Settings.", style: .caption)
+            }
+          }

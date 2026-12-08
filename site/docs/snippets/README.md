@@ -359,6 +359,12 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-chart/chart.kn` | `examples/bank/chart.kn` | `7f54ec4` | 1-6 |
 | `examples/bank-chart/use.kn` | `examples/bank/screens/home.kn` | `7f54ec4` | 63-71 |
 | `examples/bank-chart/compose.toml` | `examples/bank/kente.toml` | `7f54ec4` | 20-21 |
+| `location-watch/watch-api.kn` | `crates/kente-types/std/core.kn` | `78f691c` | 144-154 |
+| `location-watch/region-api.kn` | `crates/kente-types/std/core.kn` | `78f691c` | 157-176 |
+| `location-watch/reminding.kn` | `examples/bank/screens/branches.kn` | `78f691c` | 16-19 |
+| `location-watch/stop-button.kn` | `examples/bank/screens/branches.kn` | `78f691c` | 43-50 |
+
+`location-watch/` holds the excerpts for the Watching places guide (`docs/docs/geofencing.md`). Like the example guides' excerpts, they are byte-for-byte copies, indentation included. That guide also reuses `examples/bank-branches/remind-near.kn`, `on-region.kn`, `permissions.toml` and `test-reminders.kn`, which are still the same as their source lines at `78f691c`. Its `kente test`, `kente drive` and `region` output was recorded at `78f691c`, the drive session from a copy of `examples/bank` (with `examples/packages` beside it).
 
 ## Diagnostic samples
 

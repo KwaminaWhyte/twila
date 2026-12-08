@@ -12,7 +12,7 @@ One model for everything the person must allow, and one shape for everything the
 
 ## Permissions
 
-A `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location` or `.contacts`.
+A `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location`, `.locationAlways` or `.contacts`. `.locationAlways` is location with the app behind or closed too, which [watching places](/docs/geofencing#location-all-the-time) needs; asking for it asks for `.location` first.
 
 | Call | Does |
 | --- | --- |

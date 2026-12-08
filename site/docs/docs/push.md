@@ -2,7 +2,7 @@
 title: "Push and background refresh"
 description: "Push notifications with on pushToken and on push, a tap that opens a screen through on open, and on backgroundRefresh."
 lastUpdated: 1796688000000
-prev: {"text":"Location, photos, scanning and audio","link":"/docs/location-media"}
+prev: {"text":"Watching places","link":"/docs/geofencing"}
 next: {"text":"In-app purchases, contacts and calendar","link":"/docs/purchases"}
 ---
 

@@ -1,0 +1,20 @@
+// A circle on the Earth the phone can watch: `Region("osu", center: osu,
+// radius: 200)`. The radius is in metres; below 100 the phone may notice
+// late or not at all.
+interface Region {
+  id: String
+  center: Location
+  radius: Float
+}
+
+extern module region {
+  fn init(id: String, center: Location, radius: Float = 150) -> Region
+}
+
+// What the app's `on region(crossing)` hears: the phone went into the
+// watched region `id` (`entered`) or out of it.
+interface RegionCrossing {
+  id: String
+  entered: Bool
+  region: Region
+}

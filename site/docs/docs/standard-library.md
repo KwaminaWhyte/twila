@@ -133,6 +133,7 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `Credential` | `provider`, `user`, `email: String?`, `name: String?`, `idToken: String?`, `accessToken`, `refreshToken: String?`, `expires: Date?`, `code: String?`; what `Auth.signIn` gives. See [Sign-in](/docs/sign-in#what-comes-back) |
 | `AuthError` | `message`; why a sign-in or refresh failed |
 | `Pin` | `title`, `location: Location`, `subtitle: String?`; `Pin("Osu", location: osu, subtitle: "Oxford Street")` marks a place on a [`Map`](/docs/views#maps) |
+| `Region` | `id`, `center: Location`, `radius: Float` (metres, 150 unless you say); `Region("osu", center: osu, radius: 200)` is a circle the phone can watch with `Location.watch(region)`, `Location.stopWatching(id)` and `Location.watching() -> List<Region>`. The app's `on region(crossing)` hears a `RegionCrossing` (`id`, `entered: Bool`, `region`). See [Watching places](/docs/geofencing) |
 | `ParseError` | `message` |
 
 ## Modules

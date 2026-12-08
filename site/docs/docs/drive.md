@@ -63,7 +63,8 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `willPickContact <name> <phone>` | Who the person picks the next time the app shows the contact picker |
 | `tracked` | Print the names the app gave `track(...)`, one per line; see [Analytics and flags](/docs/analytics-flags#test-it) |
 | `flags <name=on\|off>...` | Set feature flags as the app's server would: `flags newHome=on beta=off` |
-| `location <lat> <lng> [metres]` | Put the phone there, with that accuracy: `Location.current()` gives it and `on location` hears it |
+| `location <lat> <lng> [metres]` | Put the phone there, with that accuracy: `Location.current()` gives it, `on location` hears it, and `on region` runs for each watched region it goes into or out of |
+| `region <enter\|leave> <id>` | The phone crossed a watched region: the app's `on region` runs; see [Watching places](/docs/geofencing#drive-it) |
 | `pick [file ...]` | What the camera and pickers give from now on; no files cancels |
 | `scan [code]` | The code the scanner reads from now on; no code closes it |
 | `push <open\|tap> <json>` | A push message, as `{"title": ..., "body": ..., "data": {"link": ...}}`: `open` delivers it to the open app (its `on push`), `tap` taps it (its link opens through `on open`) |

@@ -505,3 +505,12 @@ Set the real public origin in `site.config.json`. Confirm the licence. Keep the 
 ## Commit preparation
 
 Rechecked the production site build and all six current repository examples before this documentation commit. Updated the native fixture excerpts to `1fe045d` and the Kotlin list-binding description to match the newer generator. All 29 excerpts match their recorded source revisions; the provenance manifest pins those revisions so later edits do not invalidate its line references. Separate working-tree compiler edits are excluded from this documentation commit.
+
+## Watching places (8 December)
+
+New page `/docs/geofencing` for ADR-037: `Location.watch`, `Region`, `Location.watching()`, `on region(crossing)`, `.locationAlways`, `[background] location = true`, and testing crossings. Linked from the sidebar (after Location, photos, scanning and audio), Ridge Bank's branches page (its TODO removed), the drive command table, Permissions, App configuration and the standard library.
+
+- Four new excerpts in `docs/snippets/location-watch/` are byte-for-byte copies of `crates/kente-types/std/core.kn` and `examples/bank/screens/branches.kn` at `78f691c`, checked with `cmp`. The reused `examples/bank-branches/` excerpts still match their source lines.
+- `kente test examples/bank/` (86 passed) and `kente test examples/bank/screens/branches.kn` (6 passed) at `78f691c`. The `kente drive` sequence and its `handedOff`, `region leave` and unknown-region error output were run headless from a copy of `examples/bank` in a scratch folder, so no other session's `.kente/drive-port` was touched.
+- The `xcrun simctl location booted set` and `adb shell cmd location providers ...` steps are the ones checked by hand on the iOS simulator and the Android emulator on 8 December (the "You're near Osu branch" toast on iOS, the notification on Android). They were not run again for this commit.
+- `npm run check` passes. No em or en dashes in the changed files.

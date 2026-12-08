@@ -1,0 +1,4 @@
+  // The branches the phone watches for the person (ADR-037): near one,
+  // the app's `on region` reminds them, the app open or closed.
+  derived reminding = Location.watching().map { it.id }
+  state noReminders = false

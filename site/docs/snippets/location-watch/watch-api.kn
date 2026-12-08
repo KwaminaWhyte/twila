@@ -1,0 +1,11 @@
+  // Watch a region: the app's `on region(crossing)` runs each time the
+  // phone goes in or out of it, the app open, behind or closed (ADR-037).
+  // The phone keeps watching after the app closes and after a restart.
+  // Watching another region with the same id moves it. A phone watches
+  // 20 at most (iOS's limit, kept on Android too): a 21st is an error.
+  // Crossings come once the person allows `.locationAlways`.
+  fn watch(region: Region)
+  // Stop watching the region with this id.
+  fn stopWatching(id: String)
+  // The regions watched now, oldest first.
+  fn watching() -> List<Region>
