@@ -1104,6 +1104,9 @@ impl Screen<'_> {
         };
         let mut rows: Vec<(NodeId, usize)> = self.rt.bound_rows(id);
         rows.sort_by_key(|r| r.1);
+        // A host may keep a spare copy of a row (Android's RecyclerView
+        // caches some off screen): each index is read once.
+        rows.dedup_by_key(|r| r.1);
         for c in &n.children {
             self.speak(*c, out, bars);
         }
