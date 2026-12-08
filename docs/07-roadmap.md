@@ -318,7 +318,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [ ] Fill the remaining reference content in [site/TODOS.md](../site/TODOS.md), confirm the public domain and licence, and publish the docs for the alpha
 - [ ] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat`
 - [ ] Capability track C1–C6 done (no thin alpha)
-- [ ] Install script (`curl … | sh`) and Homebrew formula
+- [x] Install script (`curl … | sh`) and Homebrew formula: `install.sh` (served as twila.dev/install.sh), `packaging/homebrew/twila.rb` for the `KwaminaWhyte/homebrew-twila` tap, tarballs from `scripts/release.sh` and `.github/workflows/release.yml` on a `v*` tag. The first release needs the tap repository and a `v0.1.0-alpha.1` tag
 - [ ] 3 showcase apps on the Play Store (one offline-first app for the Ghanaian market, one game, one MoMo-style checkout flow)
 - [ ] Launch: blog post with the scorecard, demo video, GitHub release, community channel
 - [ ] Invite 10 developers; collect feedback in a structured form

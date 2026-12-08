@@ -1,8 +1,8 @@
 ---
 title: "Install and run"
-description: "Build the CLI, run an app in the browser, check it and test it."
+description: "Install the CLI, run an app in the browser, check it and test it."
 lastUpdated: 1796774400000
-prev: {"text":"What is Twila?","link":"/docs/introduction"}
+prev: {"text":"Install","link":"/docs/install"}
 next: {"text":"Tutorial: a market list","link":"/docs/tutorial"}
 ---
 
@@ -10,37 +10,29 @@ next: {"text":"Tutorial: a market list","link":"/docs/tutorial"}
 
 This page gets the `twila` command onto your machine and runs the Counter app in your browser, with edits showing on save.
 
-%STATUS% There is no installer yet, so you build the CLI from source. An install script and Homebrew are coming later.
+%STATUS%
 
-## What you need
-
-- Rust 1.88 or newer, with Cargo.
-- A C compiler and linker. On a Mac, the Xcode command-line tools have both.
-- A desktop browser.
-
-Android and iOS need more tools. Their pages cover them: [Building for Android](/docs/android) and [Building for iOS](/docs/ios).
-
-## Build the CLI
+## Install twila
 
 ```sh
-git clone %GITHUB%.git
-cd twila
-cargo install --locked --path crates/twila-cli
+curl -fsSL https://twila.dev/install.sh | sh
 ```
 
-This puts `twila` on your `PATH`. The first build downloads and compiles dependencies, so it takes a few minutes. Check it worked:
+Or `brew install kwaminawhyte/twila/twila`, or build it from source: [Install](/docs/install) has all three. You also need a desktop browser. Check it worked:
 
 ```sh
 twila --version
 ```
 
-If you'd rather not install it, run `cargo run -p twila-cli --` from the repository wherever these docs say `twila`.
+Android and iOS need more tools. Their pages cover them: [Building for Android](/docs/android) and [Building for iOS](/docs/ios).
 
 ## Run an app in the browser
 
-From the repository root:
+The examples live in the repository. Clone it and run one from its root:
 
 ```sh
+git clone %GITHUB%.git
+cd twila
 twila dev --web examples/counter.twl
 ```
 

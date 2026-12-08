@@ -32,6 +32,8 @@ hosts/ios/devhost/build.sh
 twila dev --ios examples/todos.twl --simulator
 ```
 
+A [release of twila](/docs/install) carries the simulator's dev host, so skip `build.sh`: the first `twila dev --ios --simulator` installs it.
+
 Saves reload the app and keep its state.
 
 ## Run on an iPhone
@@ -56,11 +58,11 @@ If it stays locked, unlock it and run `twila dev` again. The iPhone reaches the 
 Each dev host carries a stamp of the sources it was built from: the runtime and the host's own code, without the crates' unit test files (`tests.rs`, `tests_*.rs`), so a change to a test doesn't ask for a rebuild. When it connects, `twila` compares the stamp with its own. A host built from an older checkout or another branch may run your code differently, so `twila dev` warns and names the command that rebuilds it:
 
 ```text
-warning: the Twila dev host in the simulator was built from other Twila sources (build <stamp>, this `twila` wants <stamp>), so it may not run this code as `twila` does. Rebuild and reinstall it:
+warning: the Twila dev host in the simulator was built from other Twila sources (build <stamp>, this `twila` wants <stamp>), so it may not run this code as `twila` does. Reinstall it:
   bash <repository>/hosts/ios/devhost/build.sh
 ```
 
-On an iPhone it says "on the iPhone" and names `TWILA_TEAM=<team ID> bash <repository>/hosts/ios/devhost/build.sh --device`. `twila drive` and `twila test` refuse to drive a stale host and print the same message, since its results can't be trusted. Rebuild after you pull or switch branches.
+On an iPhone it says "on the iPhone" and names `TWILA_TEAM=<team ID> bash <repository>/hosts/ios/devhost/build.sh --device`. `twila drive` and `twila test` refuse to drive a stale host and print the same message, since its results can't be trusted. Rebuild after you pull or switch branches. With a release of twila, the simulator's message names `xcrun simctl install booted` with the release's dev host instead.
 
 `twila test --ios` waits up to 3 minutes for the dev host to start and connect, printing `waiting for the dev host to start and connect` with the seconds so far every 10 seconds, so a cold simulator isn't a failure. A `twila drive` command waits up to 60 seconds for a host that hasn't connected yet, and 10 seconds for one that was connected and went quiet.
 

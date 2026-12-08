@@ -19,6 +19,24 @@ app Counter {
 
 That code becomes a real `UILabel`/`UIButton` on iPhone and a real `TextView`/`MaterialButton` on Android. It's compiled ahead of time to native machine code. There's no JavaScript, no virtual DOM and no WebView.
 
+## Install
+
+On macOS or Linux, no Rust needed:
+
+```sh
+curl -fsSL https://twila.dev/install.sh | sh
+```
+
+It puts `twila` in `~/.twila/bin` and adds that to your `PATH`. Pin a release with `sh -s -- --version 0.1.0-alpha.1`. Or use Homebrew:
+
+```sh
+brew install kwaminawhyte/twila/twila
+```
+
+Then `twila new hello && cd hello && twila dev --web`. A release carries the dev hosts for the iOS simulator and Android, so `twila dev --ios --simulator` and `twila dev --android` install them for you. Release builds (`twila build ios|android`) still need Rust: run `twila doctor`.
+
+From source, with Rust 1.88 or newer: `cargo install --locked --path crates/twila-cli`. Releases are cut by `scripts/release.sh` and `.github/workflows/release.yml`; the [install page](site/docs/docs/install.md) has the details.
+
 ---
 
 ## What "done" means
@@ -82,7 +100,7 @@ npm run dev
 
 Run `npm run check` in `site/` to type-check and build. The static output is `site/.vitepress/dist`; deployment instructions are in the [site README](site/README.md).
 
-The site is not published and there is no public compiler release yet. Its reference pages deliberately mark missing material in [site/TODOS.md](site/TODOS.md). The generated `llms.txt` links to Markdown exports of those pages, and to `llms-full.txt` from `twila docs --llm` when the site is built next to a `twila` binary; publishing that reference with each release is Phase 9. The public domain, licence and installer are still unset or placeholders in `site/site.config.json`.
+The site is not published and there is no public compiler release yet. Its reference pages deliberately mark missing material in [site/TODOS.md](site/TODOS.md). The generated `llms.txt` links to Markdown exports of those pages, and to `llms-full.txt` from `twila docs --llm` when the site is built next to a `twila` binary; publishing that reference with each release is Phase 9. The public domain and licence are still placeholders in `site/site.config.json`.
 
 ## North-star numbers
 

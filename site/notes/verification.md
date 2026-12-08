@@ -500,7 +500,7 @@ Not checked: the examples on a phone or simulator (in use for other work), the n
 
 ## Before public deployment
 
-Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.
+Set the real public origin in `site.config.json`. Confirm the licence. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.
 
 ## Commit preparation
 
@@ -608,3 +608,9 @@ Checked against a release build of `c2bf9e2` (`5cc9b00` and `c2bf9e2`).
 - `npm run check` now starts with `scripts/check-excerpts.mjs`: it fails while any row in the two tables doesn't match its file today, and says where lines that only moved are now. 389 excerpts match.
 - The web preview's Image and WebView rules now match the phones; checked in Chrome with Playwright on a scratch app: a loaded asset picture has no background, a failed one keeps the surface, and `WebView`s with `aspectRatio: 1.78` and `height: 100` were 358x201 and 358x100 with `flex: 0 0 auto`. The pages say all three.
 - Relative time and `WebView(headers:)` follow ADR-050. Headers were checked on the iOS simulator and the Android emulator against a local server that logs them: the first page and a same-site page carry `X-Twila`, a page on `127.0.0.1` doesn't. On Android a page a script opens without a tap goes without them; the pages say so.
+
+## Install page, install.sh on the site (8 December)
+
+- New Install page (curl | sh, Homebrew, from source, what a release holds); Install and run now points to it. `public/install.sh` is a copy of the root `install.sh` (a cargo test checks they match), served as text/plain.
+- `npm run check` passes. The Install page was looked at in Chrome (Playwright) at desktop width; the built site serves `install.sh` byte for byte.
+- install.sh was run end to end against `python3 -m http.server` serving a locally built tarball (`TWILA_DOWNLOAD_URL`), under dash, zsh and bash rc files, with a bad checksum and a missing file.

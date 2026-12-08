@@ -33,5 +33,4 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 ## site.config.json
 
 - Choose the public domain and replace the reserved siteUrl placeholder.
-- Set a real installCommand when an alpha installer is published.
 - Confirm and replace the licence placeholder.
