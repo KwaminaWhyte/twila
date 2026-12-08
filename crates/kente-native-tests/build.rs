@@ -29,7 +29,9 @@ fn main() {
                         .map(|f| (name, f))
                 } else {
                     let name = p.file_stem()?.to_str()?.to_string();
-                    p.extension().is_some_and(|x| x == "kn").then_some((name, p))
+                    p.extension()
+                        .is_some_and(|x| x == "kn")
+                        .then_some((name, p))
                 }
             })
             .collect();

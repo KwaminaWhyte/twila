@@ -3099,7 +3099,7 @@ final class RecognizerTarget: NSObject {
     @objc func fire(_ g: UIGestureRecognizer) { action(g) }
 }
 
-final class TapRecognizer: UITapGestureRecognizer {
+final class TapRecognizer: UITapGestureRecognizer, UIGestureRecognizerDelegate {
     private let action: () -> Void
 
     init(_ action: @escaping () -> Void) {
@@ -3107,9 +3107,23 @@ final class TapRecognizer: UITapGestureRecognizer {
         super.init(target: nil, action: nil)
         addTarget(self, action: #selector(fire))
         cancelsTouchesInView = false
+        delegate = self
     }
 
     @objc private func fire() { action() }
+
+    /// The innermost thing tapped wins: a touch on a button, a field, or a
+    /// view with its own `on tap` inside this one isn't this view's tap too
+    /// (else a Button in a tappable card runs both).
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var v = touch.view
+        while let at = v, at !== view {
+            if at is UIControl || at is UITextView { return false }
+            if at.gestureRecognizers?.contains(where: { $0 is TapRecognizer }) == true { return false }
+            v = at.superview
+        }
+        return true
+    }
 }
 
 /// A sheet's content, presented with the system sheet.
