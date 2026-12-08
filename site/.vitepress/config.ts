@@ -75,7 +75,7 @@ export default defineConfig({
     },
     outline: { level: [2, 3], label: 'On this page' },
     editLink: { pattern: `${settings.githubUrl}/edit/${settings.branch}/site/docs/:path`, text: 'Edit this page on GitHub' },
-    lastUpdated: { text: 'Last updated', formatOptions: { dateStyle: 'medium', timeZone: 'Africa/Accra' } },
+    lastUpdated: { text: 'Last updated', formatOptions: { dateStyle: 'medium', timeZone: 'UTC' } },
     docFooter: { prev: 'Previous page', next: 'Next page' }
   }
 })

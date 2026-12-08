@@ -105,7 +105,7 @@ const later = settings.status.comingLater
     </div></section>
 
     <section class="section-shell section-space reveal split-section goals-section">
-      <div class="section-heading"><p class="eyebrow">Every megabyte matters</p><h2>Built for<br>cheap phones.</h2><p>For developers shipping in Ghana, Nigeria and Kenya. For the phones people have, and the data they pay for.</p><p>These are <strong>goals</strong>. Results will be published with the alpha, with methods and raw data.</p><span class="pill goal-pill">Goals, not measured results</span></div>
+      <div class="section-heading"><p class="eyebrow">Every megabyte matters</p><h2>Built for<br>cheap phones.</h2><p>For most of the world's phones: little RAM, patchy networks, data that costs real money. For the phones people have, and the data they pay for.</p><p>These are <strong>goals</strong>. Results will be published with the alpha, with methods and raw data.</p><span class="pill goal-pill">Goals, not measured results</span></div>
       <div class="goals-table"><table><caption>Performance goals</caption><thead><tr><th scope="col">Metric</th><th scope="col">Goal</th></tr></thead><tbody><tr v-for="goal in goals" :key="goal[0]"><th scope="row">{{ goal[0] }}</th><td>{{ goal[1] }}</td></tr></tbody></table></div>
     </section>
 
@@ -115,6 +115,6 @@ const later = settings.status.comingLater
     </div></section>
 
     <section class="section-shell closing reveal"><span class="tiny-weave" aria-hidden="true"></span><p class="eyebrow">Pick up a thread</p><h2>Your next app<br>starts with a little code.</h2><div class="actions"><a class="button primary" href="/docs/tutorial">Start the tutorial</a><a class="button secondary" :href="settings.githubUrl">Star on GitHub</a></div><p>{{ settings.name }} is a working name. Apps and games, woven from the same threads.</p></section>
-    </main><footer class="site-footer"><div class="section-shell"><div class="footer-main"><Wordmark /><p>Made in Ghana. Built for the phones we use.</p><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/tutorial">Tutorial</a><a href="/examples">Examples</a><a href="/docs/contributing">Contributing</a><a :href="settings.githubUrl">GitHub</a></nav></div><div class="footer-bottom"><span>{{ settings.tagline }}</span><span>{{ settings.license }}</span></div></div></footer>
+    </main><footer class="site-footer"><div class="section-shell"><div class="footer-main"><Wordmark /><p>Built for the phones people actually use.</p><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/tutorial">Tutorial</a><a href="/examples">Examples</a><a href="/docs/contributing">Contributing</a><a :href="settings.githubUrl">GitHub</a></nav></div><div class="footer-bottom"><span>{{ settings.tagline }}</span><span>{{ settings.license }}</span></div></div></footer>
   </div>
 </template>

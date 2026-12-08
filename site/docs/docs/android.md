@@ -68,9 +68,22 @@ The first builds an APK per ABI, which you can install directly. `--aab` builds 
 
 Run it from any folder: the Rust part builds in the generated project, not where you started it. The release build shrinks the app with R8, and keeps the Kotlin classes Rust calls by name, so device APIs and native modules work in release apps as in the dev host.
 
-The build is signed with a debug key so you can install it. Sign it with your own release key before publishing.
+The build is signed with a debug key so you can install it. Google Play won't take a debug-signed app, so sign it with your own release key before you upload. `twila build` doesn't do that step yet; the Android SDK's tools do.
 
-<!-- TODO: Document release-key configuration and store submission after the release workflow is verified. -->
+Make a key once, and keep the file and its password safe. Every update must be signed with the same key:
+
+```sh
+keytool -genkeypair -v -keystore release.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+The App Bundle from `--aab` (`app-release.aab`, at the path the build prints) carries the debug signature. Take it off, then sign with `jarsigner`, which comes with the JDK:
+
+```sh
+zip -d app-release.aab 'META-INF/*'
+jarsigner -keystore release.jks app-release.aab upload
+```
+
+An APK is signed with `apksigner` from the SDK's build tools instead, which replaces the debug signature by itself: `apksigner sign --ks release.jks app.apk`. Then upload the `.aab` in the [Play Console](https://play.google.com/console). With Play App Signing, the key above is your upload key and Google keeps the one phones see.
 
 ## Widgets and Live Activities
 

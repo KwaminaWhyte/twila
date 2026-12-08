@@ -45,4 +45,10 @@ npm run check
 
 Keep changes small. Tick a roadmap box only when the task is done, and say what you checked.
 
+## Feedback, conduct and licence
+
+- **Tried the alpha?** The [alpha feedback form](%GITHUB%/issues/new?template=alpha-feedback.yml) takes five minutes. Bugs go in a [bug report](%GITHUB%/issues/new?template=bug-report.yml); questions in [Discussions](%GITHUB%/discussions).
+- **Conduct:** everyone follows the [Code of Conduct](%GITHUB%/blob/main/CODE_OF_CONDUCT.md), the Contributor Covenant 2.1.
+- **Licence:** %PRODUCT% is dual-licensed under MIT OR Apache-2.0. A contribution you send is licensed the same way. [CONTRIBUTING.md](%GITHUB%/blob/main/CONTRIBUTING.md) has the details.
+
 **Next:** back to the [documentation index](/docs/).

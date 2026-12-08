@@ -6,8 +6,8 @@ Twila is one language for native mobile apps and games. Beautiful to write, kind
 
 - Code compiles ahead of time to native machine code. UI becomes real platform views (`TextView`, `RecyclerView` on Android; `UILabel`, `UIButton` on iPhone). No JavaScript, no virtual DOM, no WebView.
 - Files use the `.twl` extension. The command line tool is `twila`.
-- It's built for developers shipping apps in markets like Ghana, Nigeria and Kenya, where phones are cheap, RAM is tight and data is expensive. Also for AI agents building apps from a prompt, beginners who need errors that teach, and indie game makers who also need real app screens.
-- "Twila" is a working name (after the woven cloth: apps and games woven from the same threads). It may change before the alpha, so put the name, tagline, GitHub URL and install command in ONE config file and read them everywhere. No hardcoded "Twila" strings in components.
+- It's for everyone, built for most of the world's phones: cheap ones where RAM is tight, networks come and go and data is expensive. Also for AI agents building apps from a prompt, beginners who need errors that teach, and indie game makers who also need real app screens.
+- The name comes from twill, a woven fabric: views and game scenes woven from the same threads. Put the name, tagline, GitHub URL and install command in ONE config file and read them everywhere. No hardcoded "Twila" strings in components.
 
 Ranked principles (show these on the landing page):
 1. **Truly native.** Real platform views, native machine code, platform conventions respected.
@@ -258,7 +258,7 @@ Visual identity, Twila's own:
 7. **"Built for AI agents":** three cards: a spec that fits in context, machine-readable errors (`twila check --json`), `twila drive` to see and use the running app. Mention an `llms.txt`.
 8. **"Built for cheap phones":** the Goals table from section 2, labelled as goals.
 9. **Status:** two columns, "Works today" and "Coming later", from section 2.
-10. **Closing call to action** and a footer: docs links, GitHub, "Made in Ghana" line, licence placeholder.
+10. **Closing call to action** and a footer: docs links, GitHub, a short line about the phones people actually use, the licence.
 
 ## Docs index page (`/docs/`, like Elysia's table of contents)
 An intro paragraph, then card grids (title plus one-line description each), grouped as:

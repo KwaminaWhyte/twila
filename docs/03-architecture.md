@@ -58,7 +58,7 @@ Memory model (ADR-004): values are reference-counted with the compiler removing 
 - Maps views to platform controls (`TextView`, `MaterialButton`, `EditText`, `RecyclerView`, `BottomNavigationView`, …)
 - `TextMeasurer` uses `StaticLayout`; measurements cached and batched
 - `TwilaListAdapter`: `onBindViewHolder` calls Rust **synchronously** to fill the recycled cell before the frame is drawn, so rows never show up blank
-- Built for `arm64-v8a` **and** `armeabi-v7a` (many budget phones in Africa are 32-bit); R8 shrinking **on by default**
+- Built for `arm64-v8a` **and** `armeabi-v7a` (many budget phones still sold worldwide are 32-bit); R8 shrinking **on by default**
 
 ### iOS (`hosts/ios`, Swift/UIKit and C ABI)
 

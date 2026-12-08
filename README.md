@@ -2,7 +2,9 @@
 
 > **One language for native mobile apps and games.** Beautiful to write, kind when you make mistakes, built for AI agents, and fast on a cheap Android phone.
 
-*Twila is a working name (after the woven cloth: apps and games woven from the same threads). It can be renamed at any time before the alpha. Files use the `.twl` extension. The CLI is `twila`.*
+*The name comes from twill, a woven fabric: views and game scenes woven from the same threads. Files use the `.twl` extension. The CLI is `twila`. The site is [twila.dev](https://twila.dev).*
+
+Twila is for everyone. It's built for most of the world's phones: cheap ones with little RAM, on networks that come and go, where data costs real money.
 
 ```twl
 app Counter {
@@ -82,7 +84,11 @@ npm run dev
 
 Run `npm run check` in `site/` to type-check and build. The static output is `site/.vitepress/dist`; deployment instructions are in the [site README](site/README.md).
 
-The site is not published and there is no public compiler release yet. Its reference pages deliberately mark missing material in [site/TODOS.md](site/TODOS.md). The generated `llms.txt` links to Markdown exports of those pages, and to `llms-full.txt` from `twila docs --llm` when the site is built next to a `twila` binary; publishing that reference with each release is Phase 9. The public domain, licence and installer are still unset or placeholders in `site/site.config.json`.
+The site is not published yet and there is no public compiler release. It will live at [twila.dev](https://twila.dev). The few pages still waiting on a phone run or a screenshot are listed in [site/notes/todos.md](site/notes/todos.md) (`npm run report:todos` regenerates it). The generated `llms.txt` links to Markdown exports of the pages, and to `llms-full.txt` from `twila docs --llm` when the site is built next to a `twila` binary. There is no installer yet: you build the CLI from source.
+
+## Alpha
+
+Twila is in alpha. Start with [CHANGELOG.md](CHANGELOG.md), then tell us how it went with the [alpha feedback form](.github/ISSUE_TEMPLATE/alpha-feedback.yml). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and send a change, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) is how we treat each other.
 
 ## North-star numbers
 
@@ -98,3 +104,12 @@ The site is not published and there is no public compiler release yet. Its refer
 | Cost for an agent to build the app | $13 (React Native) | **lowest of all** |
 
 Full method in [docs/06-performance-and-reliability.md](docs/06-performance-and-reliability.md).
+
+## Licence
+
+Twila is dual-licensed under either of
+
+- the MIT licence ([LICENSE-MIT](LICENSE-MIT)), or
+- the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)),
+
+at your option. Unless you say otherwise, any contribution you send for inclusion in Twila, as defined in the Apache-2.0 licence, is dual-licensed as above, with no extra terms or conditions.

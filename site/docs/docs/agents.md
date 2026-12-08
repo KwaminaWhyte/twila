@@ -206,6 +206,10 @@ The server has 48 tools: `check`, `fix`, `build`, `run`, one `drive_` tool per `
 
 `twila test --android` and `twila test --ios` run the tests on the phones, with their dev hosts installed. Automated checks don't replace looking at the app on a real phone.
 
-<!-- TODO: Publish the release versioning policy for twila docs --llm and the site's llms-full.txt. -->
+## Which reference matches your CLI
+
+`twila docs --llm` prints the reference for the `twila` you have installed. `twila --version` says which one that is. The site's [llms-full.txt](/llms-full.txt) comes from the same command, run when the site is built for a release, so it matches the latest release.
+
+Twila is in alpha, and a release may change the language. Each change is listed in [CHANGELOG.md](%GITHUB%/blob/main/CHANGELOG.md). If your CLI is older or newer than the site, give the agent your own copy: `twila docs --llm --out docs/` writes `llms-full.txt` and `llms.txt` for the version you run.
 
 **Next:** [The MCP server](/docs/mcp).

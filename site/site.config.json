@@ -4,9 +4,9 @@
   "githubUrl": "https://github.com/KwaminaWhyte/twila",
   "branch": "main",
   "installCommand": null,
-  "siteUrl": "https://twila.example",
+  "siteUrl": "https://twila.dev",
   "updated": "2026-12-08",
-  "license": "Licence to be confirmed",
+  "license": "MIT OR Apache-2.0",
   "status": {
     "label": "Android and iOS",
     "summary": "Android and iOS are available in development. No public release yet.",

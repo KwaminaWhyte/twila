@@ -1055,7 +1055,7 @@ Classes and inheritance · null · exceptions · implicit conversions · operato
 
 ## 17. Open questions (settle in Phase 0)
 
-- [ ] Final name and file extension (`.twl` availability, trademark search)
+- [x] Final name and file extension: Twila, `.twl` (ADR-053)
 - [x] Int overflow: traps everywhere, both backends, debug and release (ADR-052)
 - [x] Localization syntax: none; text in views is keyed by how it's written, with `twila i18n extract` (ADR-024)
 - [x] Bindings into nested collections: `.field` and `[index]` steps from a state; a map key binds an optional; not through `?.` (ADR-052)

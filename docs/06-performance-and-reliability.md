@@ -6,7 +6,7 @@ Rule: **if it isn't measured on a real cheap phone, it isn't done.**
 
 | Tier | Device | Why |
 |---|---|---|
-| Low-end Android | An Android Go-class phone with 2 GB RAM (e.g. a Tecno/Itel/Samsung A0x model sold in Ghana); ideally one 32-bit `armeabi-v7a` device too | Our core users. If it's smooth here, it's smooth everywhere |
+| Low-end Android | An Android Go-class phone with 2 GB RAM (e.g. a Tecno, Itel or Samsung Galaxy A0x model, the kind most of the world buys); ideally one 32-bit `armeabi-v7a` device too | Our core users. If it's smooth here, it's smooth everywhere |
 | Mid Android | Pixel 8a | Same phone as the video's benchmark, so numbers compare directly |
 | iPhone | Your iPhone (and the oldest iPhone running the minimum iOS we support) | Same comparison for iOS |
 

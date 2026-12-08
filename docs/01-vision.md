@@ -17,7 +17,7 @@ Nobody offers **one beautiful language** that gives you **real native app UI and
 
 ## Who Twila is for (in order)
 
-1. **Solo developers and small teams** shipping apps for markets like Ghana, Nigeria and Kenya, where phones are cheap, RAM is tight and data is expensive
+1. **Solo developers and small teams** shipping apps for most of the world's phones: cheap ones where RAM is tight, networks come and go, and data is expensive
 2. **AI agents** (and the people directing them) building apps from a prompt
 3. **Beginners** learning to make apps and games, who need errors that teach
 4. **Indie game makers** who also need real app screens (menus, stores, profiles)
@@ -52,6 +52,6 @@ Nobody offers **one beautiful language** that gives you **real native app UI and
 ## Success at alpha (week ~42)
 
 - All benchmark targets in the README met on real devices
-- 3 showcase apps shipped to the Play Store, including one offline-first app built for the Ghanaian market
+- 3 showcase apps shipped to the Play Store, including one offline-first app that works on a patchy, expensive network
 - Agent eval suite: **≥ 90 %** of tasks compile on the first try
 - 10 developers outside the team have built something with it
