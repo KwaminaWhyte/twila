@@ -202,7 +202,28 @@ let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf"
 - **`http.client(base:)`** keeps a server's address, `headers`, `timeout` and `retries` for every call through it; a call's own options win. `refresh:` is an `async` function giving new headers: on a 401 it runs once (requests hitting a 401 meanwhile wait for the same one), its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the person out.
 - **`http.upload(url, files:, fields:)`** sends a multipart form: `files` maps each field to a file in the app's folder or one the camera gave. **`http.download(url, to:)`** saves the body to a file in the app's folder. Both take `progress:`, a function that hears how far it has got, 0 to 1.
 - **Cancelled with the screen.** A request still out when its screen goes away is stopped on the phone, not just ignored.
-- **Mocks** (`app.mocks.json`) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same.
+- **Cached answers.** `api.get("/rates", cache: 300)` keeps the answer for 300 seconds, in storage. A call within them gets it at once, with no request. After them it still comes at once, and the request goes too: if the server's answer differs, the lines after `await` run again with it, so the screen shows it (stale while revalidate). Offline, the kept answer comes instead of an error. `res.cached` says it came from the cache. Keep the lines after a cached `await` to showing what came, since they may run twice. `storage.clear()` clears the cache.
+- **Writes made offline.** `api.post("/transfers", json: t, queue: true)` (also `put`, `patch`, `delete`) sends as usual when it can. When it can't (offline, or the server can't be reached) it's kept, in storage, and the call gives a `Response` with `queued` true at once. Kept writes go in order when the phone is back online, even after a restart; one the server turns down (a 4xx) is dropped, one with no answer or a busy server waits for the next try. A write that timed out may have arrived, so it fails as usual. `http.queued()` is how many wait; views that ask draw again. Give each write an `Idempotency-Key` header so the server can tell a repeat.
+- **Online or not.** `device.online()` is whether the phone has a connection (NWPathMonitor on iOS, ConnectivityManager on Android, `navigator.onLine` in the web preview). Views that ask draw again when it changes.
+- **Sockets and server-sent events** stay open and hear what the server sends:
+
+```kn
+screen Chat {
+  state messages: List<String> = []
+  state socket: Socket? = none
+  view {
+    if socket?.status != .open { Text("Connecting…") }
+    for m in messages { Text(m) }
+    Button("Say hi") { socket?.send("hi") }
+  }
+  on appear {
+    socket = http.socket("wss://chat.ridge.bank/room", receive: { m in messages.append(m.text()) })
+  }
+}
+```
+
+  `http.socket(url, headers:, receive:)` is a WebSocket; `http.events(url, headers:, receive:)` (or a client's `api.events(path)`, with its headers) reads `text/event-stream`. `receive` hears a `Message`: `event` (an event stream's event name, else "message"), `text()` and `json<T>()`. `status` is `.connecting`, `.open` or `.closed`; views that read it draw again. A socket's `send(text)` goes now, or once it's open again. When the connection drops it connects again by itself after 0.5 s, then 1 s, 2 s, up to 30 s, and at once when the phone is back online; an event stream says the last event's id (`Last-Event-ID`). It closes with the screen that opened it (an app's stays open), or with `close()`.
+- **Mocks** (`app.mocks.json`) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer, sockets drop) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same. A socket or event stream is mocked as `{"socket": "wss://chat.ridge.bank", "messages": [{"body": "hi", "delay": 1}]}` or `{"events": "https://api.ridge.bank/live", "messages": [{"event": "credit", "body": {...}, "delay": 2}]}`: once connected it sends each message after its `delay`, once (connecting again carries on where it was). A test sends one itself with `bank.receive(json.encode(credit), from: "https://api.ridge.bank/live", event: "credit")`. `bank.wait(30)` lets 30 seconds pass at once: sleeps end, retries and reconnects go, cached answers age and `date.now()` moves (`kente drive pass 30`).
 
 ## 9. Interfaces and generics
 
