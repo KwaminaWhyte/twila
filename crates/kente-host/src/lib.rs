@@ -749,6 +749,103 @@ mod tests {
         assert!(c[3] >= 44.0 && c[3] < 80.0, "{c:?}");
     }
 
+    /// Rows a native list holds stay as a fresh draw would show them while
+    /// the list changes around them: a row's own item, another row's, rows
+    /// added, state the rows read, and a list given as a value.
+    #[test]
+    fn bound_rows_follow_every_change() {
+        use kente_ui_proto::Prop;
+        let src = r#"
+type Item {
+  id: Int
+  title: String
+  done: Bool = false
+}
+
+app Rows {
+  state items = [Item(id: 1, title: "a"), Item(id: 2, title: "b"), Item(id: 3, title: "c")]
+  state mark = "*"
+  state flat = ["x", "y"]
+
+  view {
+    Screen(title: "Rows") {
+      Button("Add") { items.append(Item(id: items.count + 1, title: "new")) }
+      Button("Mark") { mark = mark + "*" }
+      Button("Rename") { items[1].title = "B" }
+      Button("Flat") { flat.append("z") }
+      Button("Shift") { flat = ["w", "x", "y", "z"] }
+      List($items) { $item in
+        Row {
+          Checkbox(checked: $item.done)
+          Text("{mark} {item.title} {items.count}")
+        }
+      }
+      List(flat) { f in
+        Text("{f} {mark}")
+      }
+    }
+  }
+}
+"#;
+        let mut app = App::new(crate::compile(src).unwrap(), 360.0, 640.0);
+        app.rt.check_plans = true;
+        app.launch();
+        let mut tree = Tree::default();
+        let sync = |app: &mut App, tree: &mut Tree| {
+            tree.apply_all(&decode(&app.flush(&mut kente_layout::Approx)).unwrap())
+                .unwrap();
+        };
+        sync(&mut app, &mut tree);
+        let lists: Vec<u32> = tree
+            .walk()
+            .into_iter()
+            .filter(|i| tree.nodes[i].kind == "List")
+            .collect();
+        for &l in &lists {
+            for i in 0..2 {
+                app.rt.bind_row(l, i, None).unwrap();
+            }
+        }
+        sync(&mut app, &mut tree);
+        let button = |tree: &Tree, label: &str| {
+            *tree
+                .nodes
+                .iter()
+                .find(|(_, n)| {
+                    n.kind == "Button" && n.props.get("label") == Some(&Prop::Str(label.into()))
+                })
+                .unwrap()
+                .0
+        };
+        let check = *tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.kind == "Checkbox")
+            .unwrap()
+            .0;
+        // Each step checks every bound row against a fresh draw
+        // (`check_plans`), and the tree takes the ops.
+        app.change(check, Prop::Bool(true));
+        sync(&mut app, &mut tree);
+        for label in ["Add", "Mark", "Rename", "Flat", "Shift", "Add", "Mark"] {
+            let b = button(&tree, label);
+            app.event(|rt| rt.tap(b));
+            sync(&mut app, &mut tree);
+        }
+        let shown: Vec<String> = tree
+            .nodes
+            .values()
+            .filter_map(|n| match n.props.get("value") {
+                Some(Prop::Str(s)) if n.kind == "Text" => Some(s.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(shown.contains(&"*** B 5".to_string()), "{shown:?}");
+        assert!(shown.contains(&"x ***".to_string()), "{shown:?}");
+        assert!(!shown.contains(&"y ***".to_string()), "{shown:?}");
+        assert!(app.rt.crash.is_none(), "{:?}", app.rt.crash);
+    }
+
     /// A phone's dev build reads `env.<name>` from the bundle `kente dev`
     /// sends (ADR-028).
     #[test]

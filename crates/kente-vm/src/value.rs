@@ -142,7 +142,93 @@ pub enum Iter {
     Ints(i64, i64),
 }
 
+fn all_same(a: &[Value], b: &[Value]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.same(y))
+}
+
 impl Value {
+    /// Whether two values are one, for telling what changed: shared values
+    /// are the same at once when they're one value, else part by part, so
+    /// a long list with one item replaced costs a pointer check per item,
+    /// not a full compare. Functions and bindings are the same when they
+    /// run the same code on the same values.
+    pub fn same(&self, other: &Value) -> bool {
+        use Value::*;
+        match (self, other) {
+            (List(a), List(b)) | (Set(a), Set(b)) | (Fragment(a), Fragment(b)) => {
+                Rc::ptr_eq(a, b) || all_same(a, b)
+            }
+            (Map(a), Map(b)) => {
+                Rc::ptr_eq(a, b)
+                    || (a.len() == b.len()
+                        && a.iter()
+                            .zip(b.iter())
+                            .all(|((k, v), (l, w))| k.same(l) && v.same(w)))
+            }
+            (Record(t, a), Record(u, b)) => t == u && (Rc::ptr_eq(a, b) || all_same(a, b)),
+            (Case(t, k, a), Case(u, l, b)) => {
+                t == u && k == l && (Rc::ptr_eq(a, b) || all_same(a, b))
+            }
+            (Closure(a), Closure(b)) => {
+                Rc::ptr_eq(a, b) || (a.func == b.func && all_same(&a.captures, &b.captures))
+            }
+            (Bound(f, a), Bound(g, b)) => f == g && a.same(b),
+            (Binding(a), Binding(b)) => {
+                Rc::ptr_eq(a, b)
+                    || (match (&a.root, &b.root) {
+                        (Root::Member(i, k), Root::Member(j, l)) => i == j && k == l,
+                        (Root::Box(x), Root::Box(y)) => Rc::ptr_eq(x, y),
+                        (Root::Value(x), Root::Value(y)) => x.same(y),
+                        _ => false,
+                    } && a.path.len() == b.path.len()
+                        && a.path.iter().zip(&b.path).all(|p| match p {
+                            (Seg::Field(x), Seg::Field(y)) => x == y,
+                            (Seg::Index(x), Seg::Index(y)) => x.same(y),
+                            _ => false,
+                        }))
+            }
+            (Box(a), Box(b)) => Rc::ptr_eq(a, b),
+            _ => self == other,
+        }
+    }
+
+    /// Nothing in it can change in place: no entity, built-in object or
+    /// shared `var`, so a value [`Value::same`] as before still reads the
+    /// same. Looks at no more than 64 values; a bigger one counts as not.
+    pub fn frozen(&self) -> bool {
+        self.frozen_within(&mut 64)
+    }
+
+    fn frozen_within(&self, budget: &mut u32) -> bool {
+        use Value::*;
+        if *budget == 0 {
+            return false;
+        }
+        *budget -= 1;
+        let all = |vs: &[Value], budget: &mut u32| vs.iter().all(|v| v.frozen_within(budget));
+        match self {
+            Entity(..) | Object(_) | Box(_) | Iter(_) | View(_) | Ui(_) | Pending(_) => false,
+            List(a) | Set(a) | Fragment(a) | Record(_, a) | Case(_, _, a) => all(a, budget),
+            Map(a) => a
+                .iter()
+                .all(|(k, v)| k.frozen_within(budget) && v.frozen_within(budget)),
+            Range(r, _) => r.0.frozen_within(budget) && r.1.frozen_within(budget),
+            Closure(c) => all(&c.captures, budget),
+            Bound(_, v) | Err(v) => v.frozen_within(budget),
+            Binding(b) => {
+                (match &b.root {
+                    Root::Member(..) => true,
+                    Root::Box(_) => false,
+                    Root::Value(v) => v.frozen_within(budget),
+                }) && b.path.iter().all(|s| match s {
+                    Seg::Field(_) => true,
+                    Seg::Index(v) => v.frozen_within(budget),
+                })
+            }
+            _ => true,
+        }
+    }
+
     pub fn str(s: &str) -> Value {
         Value::Str(s.into())
     }

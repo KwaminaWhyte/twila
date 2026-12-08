@@ -365,6 +365,10 @@ pub struct Runtime {
     pub virtual_lists: bool,
     /// Rows a native list holds: cell root -> (list node, index, nodes).
     bound: HashMap<NodeId, (NodeId, usize, Mounted)>,
+    /// What each bound row was drawn from. A change to the list that leaves
+    /// a row's item as it was updates that row by its plans, not by
+    /// drawing it again (a message arriving in a chat).
+    drawn_from: HashMap<NodeId, RowInputs>,
     next_node: NodeId,
     ops: Vec<Op>,
     /// Per mounted node, what brings it up to date (update plans).
@@ -545,6 +549,7 @@ impl Runtime {
             handlers: HashMap::new(),
             virtual_lists: false,
             bound: HashMap::new(),
+            drawn_from: HashMap::new(),
             next_node: 0,
             ops: Vec::new(),
             subs: HashMap::new(),
@@ -2031,6 +2036,7 @@ impl Runtime {
         self.handlers.clear();
         self.subs.clear();
         self.bound.clear();
+        self.drawn_from.clear();
         self.dirty = false;
         self.render();
     }
@@ -2090,7 +2096,7 @@ impl Runtime {
         self.changed.clear();
         self.changed_tables.clear();
         if !self.bound.is_empty() {
-            self.rerender_bound();
+            self.rerender_bound(None);
         }
         self.drop_components();
     }
@@ -2329,7 +2335,7 @@ impl Runtime {
         let root = self.refresh(root, &mut up);
         self.mounted = Some(root);
         if up.rows {
-            self.rerender_bound();
+            self.rerender_bound(Some(&mut up));
         } else {
             let cells: Vec<NodeId> = self.bound.keys().copied().collect();
             for c in cells {
@@ -2779,6 +2785,16 @@ impl Runtime {
             self.queued.len(),
         );
         let fresh = self.build();
+        // And the rows native lists hold, as they'd be drawn now.
+        let cells: Vec<(NodeId, NodeId, usize)> = self
+            .bound
+            .iter()
+            .map(|(c, (l, i, _))| (*c, *l, *i))
+            .collect();
+        let rows: Vec<(NodeId, RNode)> = cells
+            .into_iter()
+            .filter_map(|(c, l, i)| Some((c, self.render_row(l, i)?)))
+            .collect();
         self.derived_runs = runs;
         self.log.truncate(logs);
         self.crash_reports.truncate(reports);
@@ -2787,6 +2803,13 @@ impl Runtime {
             && let Err(e) = same(m, &fresh, "")
         {
             panic!("the update plans missed a change: {e}");
+        }
+        for (c, n) in &rows {
+            if let Some((_, i, m)) = self.bound.get(c)
+                && let Err(e) = same(m, n, "")
+            {
+                panic!("the update plans missed a change in row {i}: {e}");
+            }
         }
     }
 
@@ -3393,7 +3416,11 @@ impl Runtime {
         index: usize,
         recycled: Option<NodeId>,
     ) -> Option<NodeId> {
-        let cell = self.render_row(list, index)?;
+        let inputs = self.row_inputs(list, index)?;
+        let cell = self.draw_row(&inputs, index);
+        if let Some(c) = recycled {
+            self.drawn_from.remove(&c);
+        }
         let old = recycled.and_then(|c| self.bound.remove(&c));
         let mut ops = Vec::new();
         let mut d = Differ {
@@ -3408,6 +3435,7 @@ impl Runtime {
         };
         let id = m.id;
         self.bound.insert(id, (list, index, m));
+        self.drawn_from.insert(id, inputs);
         self.ops.extend(ops);
         Some(id)
     }
@@ -3443,6 +3471,13 @@ impl Runtime {
     }
 
     fn render_row(&mut self, list: NodeId, index: usize) -> Option<RNode> {
+        let inputs = self.row_inputs(list, index)?;
+        Some(self.draw_row(&inputs, index))
+    }
+
+    /// What row `index` of native list `list` is drawn from now; `None`
+    /// past the end, or when the list is gone.
+    fn row_inputs(&mut self, list: NodeId, index: usize) -> Option<RowInputs> {
         let items = self.handler(list, "items")?;
         let row = self.handler(list, "row")?;
         let Some(Value::Instance(owner)) = self.handler(list, "owner") else {
@@ -3457,7 +3492,17 @@ impl Runtime {
             Ok(Value::List(l)) => l.get(index)?.clone(),
             _ => return None,
         };
-        Some(self.row(&items, &item, index, &row, owner, &path))
+        Some(RowInputs {
+            items,
+            item,
+            row,
+            owner,
+            path,
+        })
+    }
+
+    fn draw_row(&mut self, r: &RowInputs, index: usize) -> RNode {
+        self.row(&r.items, &r.item, index, &r.row, r.owner, &r.path)
     }
 
     /// Cells a native list holds, with their list: the host lays them out
@@ -3476,8 +3521,9 @@ impl Runtime {
     }
 
     /// Re-render the rows native lists hold, so what they show stays
-    /// current; drop those whose list is gone.
-    fn rerender_bound(&mut self) {
+    /// current; drop those whose list is gone. In an update (`up`), a row
+    /// drawn from what it shows now is brought up to date by its plans.
+    fn rerender_bound(&mut self, mut up: Option<&mut Update>) {
         let cells: Vec<(NodeId, NodeId, usize)> = self
             .bound
             .iter()
@@ -3486,9 +3532,20 @@ impl Runtime {
         for (cell, list, index) in cells {
             // Past the end of a shorter list, or the list is gone: the host
             // stops showing it; keep it for reuse.
-            let Some(n) = self.render_row(list, index) else {
+            let Some(inputs) = self.row_inputs(list, index) else {
                 continue;
             };
+            if let Some(up) = up.as_deref_mut()
+                && self.drawn_from.get(&cell).is_some_and(|d| d.same(&inputs))
+            {
+                if let Some((l, i, m)) = self.bound.remove(&cell) {
+                    let m = self.refresh(m, up);
+                    self.bound.insert(cell, (l, i, m));
+                }
+                continue;
+            }
+            let n = self.draw_row(&inputs, index);
+            self.drawn_from.insert(cell, inputs);
             let Some((l, i, m)) = self.bound.remove(&cell) else {
                 continue;
             };
@@ -3793,6 +3850,35 @@ impl Runtime {
 
 /// State changed: every `derived` recomputes on its next read.
 /// What an update has found so far.
+/// What a native list's row is drawn from (see [`Runtime::bind_row`]).
+struct RowInputs {
+    items: Value,
+    item: Value,
+    row: Value,
+    owner: InstanceId,
+    path: String,
+}
+
+impl RowInputs {
+    /// Drawing the row again would draw what it shows: the same item, by
+    /// the same code, and nothing in them changed in place.
+    fn same(&self, now: &RowInputs) -> bool {
+        // A list given as a value (not `$items`) is only read for this
+        // row's item; a binding is where the row's controls write.
+        let items = match (&self.items, &now.items) {
+            (Value::Binding(_), _) | (_, Value::Binding(_)) => self.items.same(&now.items),
+            _ => true,
+        };
+        items
+            && self.owner == now.owner
+            && self.path == now.path
+            && self.item.same(&now.item)
+            && self.row.same(&now.row)
+            && now.item.frozen()
+            && now.row.frozen()
+    }
+}
+
 struct Update {
     changed: HashSet<(InstanceId, u32)>,
     /// Nothing crashed.
@@ -3911,7 +3997,7 @@ impl Host for Runtime {
     fn set_member(&mut self, vm: &Vm, inst: InstanceId, k: u32, v: Value) -> kente_vm::Result<()> {
         // Make sure it has its first value (and stored state is restored).
         let old = self.member(vm, inst, k)?;
-        if old == v && !matches!(v, Value::Entity(..) | Value::Object(_)) {
+        if old.same(&v) && !matches!(v, Value::Entity(..) | Value::Object(_)) {
             return Ok(());
         }
         let i = self
