@@ -92,7 +92,9 @@ pub enum Op {
     /// Callee, then arguments.
     CallValue(u16),
     Ctor(TypeId, u16),
-    MakeUi(UiId, u16),
+    /// Arguments, then the extra view arguments named in the list
+    /// (`Trash(says: "Delete")`).
+    MakeUi(UiId, u16, u32, u32),
     /// Arguments, then the extra view arguments named in the list.
     MakeView(Name, u32, u16, u32),
     /// Container, arguments: the changed container, then the result.
@@ -735,7 +737,13 @@ impl Compiler<'_> {
             }
             Callee::Ui(u) => {
                 let n = self.args(args);
-                self.op(Op::MakeUi(*u, n));
+                for (_, e) in extra {
+                    self.expr(e);
+                }
+                let names: Vec<Name> = extra.iter().map(|(n, _)| self.names.get(n)).collect();
+                self.lists.push(names);
+                let list = self.lists.len() as u32 - 1;
+                self.op(Op::MakeUi(*u, n, list, extra.len() as u32));
             }
             Callee::View(name, params) => {
                 let n = self.args(args);

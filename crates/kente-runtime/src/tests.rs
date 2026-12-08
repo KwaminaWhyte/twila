@@ -1723,3 +1723,70 @@ fn a_mask_shapes_what_is_typed() {
     assert_eq!(masked("AA-####", "gh1234"), "gh-1234");
     assert_eq!(masked("##/##", "1225"), "12/25");
 }
+
+#[test]
+fn a_screen_reader_hears_what_each_view_says() {
+    let src = r#"
+component Shortcut(title: String, icon: String) {
+  view {
+    Column {
+      Icon(icon)
+      Text(title)
+    }
+  }
+  on tap {}
+}
+
+component Trash {
+  view {
+    Icon("trash")
+  }
+  on tap {}
+}
+
+app Bank {
+  state pin = ""
+
+  view {
+    Screen(title: "Home") {
+      Column {
+        Text("Accounts", style: .headline)
+        Row(says: "Balance, GHS 40.00") {
+          Text("Balance")
+          Text("GHS 40.00")
+        }
+        Shortcut(title: "Send", icon: "arrow.up")
+        Trash(says: "Delete", hint: "Removes the card")
+        Icon("sparkles", role: .decoration)
+        Text("Offers", role: .header)
+        TextField("PIN", text: $pin, secure: true, error: "Your PIN has 4 digits.")
+        Button("Sign in", enabled: false) {}
+      }
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let program = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(program, Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    assert_eq!(
+        h.spoken(),
+        [
+            "Home, heading",
+            "Accounts, heading",
+            "Balance, GHS 40.00",
+            "Send, button",
+            "Delete, button, Removes the card",
+            "Offers, heading",
+            "PIN, secure text field, Your PIN has 4 digits.",
+            "Sign in, button, dimmed",
+        ]
+    );
+}

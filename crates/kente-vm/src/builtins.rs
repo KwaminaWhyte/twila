@@ -238,6 +238,15 @@ impl Vm {
                 total.unwrap_or(Value::Int(0))
             }
             (Value::List(l) | Value::Set(l), "contains") => Value::Bool(l.contains(&arg(a, 0))),
+            // `["a", "b"].join(", ")`: each item as text, `separator` between.
+            (Value::List(l), "join") => {
+                let sep = match a.first() {
+                    Some(Value::Missing) | None => ", ".to_string(),
+                    _ => str_arg(a, 0),
+                };
+                let parts: Vec<String> = l.iter().map(|v| v.to_string()).collect();
+                Value::str(&parts.join(&sep))
+            }
             (Value::List(l), "sorted") => {
                 let f = arg(a, 0);
                 let mut keyed = Vec::with_capacity(l.len());

@@ -1,0 +1,19 @@
+component Trash {
+  state gone = false
+
+  view {
+    Icon("trash")
+  }
+
+  on tap {
+    gone = true
+  }
+}
+
+app Cards {
+  view {
+    Column {
+      Trash()
+    }
+  }
+}

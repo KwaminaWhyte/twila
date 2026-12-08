@@ -1,4 +1,4 @@
-//! `kente check`: reports every error in `.kn` files and the files they
+//! `kente check`: reports every error and warning in `.kn` files and the files they
 //! import: syntax, names and types.
 
 use std::path::{Path, PathBuf};
@@ -36,6 +36,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut human = String::new();
     let mut items = Vec::new();
     let mut errors = 0usize;
+    let mut warnings = 0usize;
     let mut bad_files = 0usize;
     for file in &files {
         if std::fs::read_to_string(file).is_err() {
@@ -56,8 +57,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             if !found.is_empty() {
                 bad_files += 1;
             }
-            for d in found {
-                errors += 1;
+            let warned = checked.warnings(id);
+            warnings += warned.len();
+            errors += found.len();
+            for d in found.into_iter().chain(warned) {
                 if json {
                     items.push(to_json(d, &shown, &file.text));
                 } else {
@@ -76,7 +79,13 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             items.join(",")
         );
     } else if errors == 0 {
-        println!("✓ checked {n} {files_word}: no errors");
+        print!("{human}");
+        let warned = match warnings {
+            0 => String::new(),
+            1 => ", 1 warning".into(),
+            w => format!(", {w} warnings"),
+        };
+        println!("✓ checked {n} {files_word}: no errors{warned}");
     } else {
         print!("{human}");
         let errors_word = if errors == 1 { "error" } else { "errors" };

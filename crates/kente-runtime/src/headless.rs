@@ -369,6 +369,11 @@ impl Headless {
         Ok(())
     }
 
+    /// What a screen reader says on the screen showing, stop by stop.
+    pub fn spoken(&self) -> Vec<String> {
+        self.screen().spoken()
+    }
+
     /// Press return on the field `query`: it runs the field's `submit:`.
     pub fn submit(&mut self, query: &str) -> Result<(), String> {
         let id = self
@@ -818,6 +823,227 @@ impl Screen<'_> {
             })
     }
 
+    /// What a screen reader says on this screen, one stop per item, in the
+    /// order a swipe moves through them: "Sign in, button".
+    pub fn spoken(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut bars = Vec::new();
+        if let Some(root) = self.tree.root {
+            self.speak(root, &mut out, &mut bars);
+        }
+        out.extend(bars);
+        out
+    }
+
+    fn speak(&self, id: NodeId, out: &mut Vec<String>, bars: &mut Vec<String>) {
+        let Some(n) = self.tree.nodes.get(&id) else {
+            return;
+        };
+        if self.hidden(id) && n.kind != "Tab" {
+            return;
+        }
+        let text = |k: &str| match n.props.get(k) {
+            Some(Prop::Str(s)) if !s.is_empty() => Some(s.clone()),
+            _ => None,
+        };
+        let token = |k: &str| match n.props.get(k) {
+            Some(Prop::Token(t)) => Some(t.as_str()),
+            _ => None,
+        };
+        let on = |k: &str| n.props.get(k) == Some(&Prop::Bool(true));
+        let role = token("role");
+        if role == Some("decoration") {
+            return;
+        }
+        // A tab's label goes to the tab bar, read after the screen.
+        if n.kind == "Tab"
+            && let Some(tabs) = n.parent.and_then(|p| self.tree.nodes.get(&p))
+        {
+            let at = tabs.children.iter().position(|c| *c == id).unwrap_or(0);
+            let mut s = format!("{}, tab", text("title").unwrap_or_default());
+            if shown_tab(tabs) == at {
+                s.push_str(", selected");
+            }
+            if let Some(b) = text("badge") {
+                s.push_str(&format!(", {b}"));
+            }
+            bars.push(s);
+            if shown_tab(tabs) != at {
+                return;
+            }
+        }
+        let tappable = match n.props.get("gestures") {
+            Some(Prop::Str(g)) => g.split(' ').any(|g| g == "tap"),
+            _ => false,
+        };
+        let says = text("says");
+        let hint = text("hint");
+        let leaf_has_children = !n.children.is_empty() || n.props.contains_key("sections");
+        // A container that `says:` something, or is tapped as a whole, is
+        // one stop: what it says, or the words inside it.
+        if leaf_has_children && (says.is_some() || tappable) && n.kind != "Screen" {
+            let label = says.unwrap_or_else(|| {
+                let mut inner = Vec::new();
+                let mut none = Vec::new();
+                for c in &n.children {
+                    self.speak(*c, &mut inner, &mut none);
+                }
+                inner.iter().map(|s| bare(s)).collect::<Vec<_>>().join(", ")
+            });
+            out.push(stop(
+                label,
+                if tappable {
+                    Some("button")
+                } else {
+                    role_word(role)
+                },
+                hint,
+            ));
+            return;
+        }
+        let label = says.clone();
+        let mut push = |shown: Option<String>, kind: Option<&str>, extra: Vec<String>| {
+            let Some(l) = label.clone().or(shown) else {
+                return;
+            };
+            let mut s = stop(l, role_word(role).or(kind), None);
+            for e in extra {
+                s.push_str(&format!(", {e}"));
+            }
+            if let Some(h) = &hint {
+                s.push_str(&format!(", {h}"));
+            }
+            out.push(s);
+        };
+        match n.kind.as_str() {
+            "Screen" => {
+                if let Some(t) = text("title") {
+                    out.push(format!("{t}, heading"));
+                }
+                if let Some(t) = text("subtitle") {
+                    out.push(t);
+                }
+            }
+            "Text" | "Badge" => {
+                let header = matches!(token("style"), Some("title" | "headline"));
+                let mut v = text("value");
+                if on("markdown") {
+                    v = v.map(|s| kente_layout::plain(&s));
+                }
+                push(v, header.then_some("heading"), vec![]);
+            }
+            "Link" => push(text("value"), Some("link"), vec![]),
+            "Button" | "Menu" => {
+                let dim = n.props.get("enabled") == Some(&Prop::Bool(false));
+                push(
+                    text("label"),
+                    Some("button"),
+                    if dim { vec!["dimmed".into()] } else { vec![] },
+                );
+            }
+            "TextField" | "TextArea" => {
+                let mut extra = Vec::new();
+                if let Some(t) = text("text")
+                    && !on("secure")
+                {
+                    extra.push(t);
+                }
+                if let Some(e) = text("error") {
+                    extra.push(e);
+                }
+                let kind = if on("secure") {
+                    "secure text field"
+                } else {
+                    "text field"
+                };
+                push(text("placeholder"), Some(kind), extra);
+            }
+            "Toggle" => push(
+                text("label"),
+                Some("switch"),
+                vec![if on("on") { "on" } else { "off" }.into()],
+            ),
+            "Checkbox" => push(
+                Some(String::new()),
+                Some("checkbox"),
+                vec![
+                    if on("checked") {
+                        "checked"
+                    } else {
+                        "not checked"
+                    }
+                    .into(),
+                ],
+            ),
+            "Picker" => {
+                let options: Vec<&str> = match n.props.get("options") {
+                    Some(Prop::Str(o)) => o.lines().collect(),
+                    _ => vec![],
+                };
+                let picked = match n.props.get("selected") {
+                    Some(Prop::Num(i)) => options.get(*i as usize).map(|s| s.to_string()),
+                    _ => None,
+                };
+                push(text("label"), Some("picker"), picked.into_iter().collect());
+            }
+            "Stepper" => {
+                let v = match n.props.get("value") {
+                    Some(Prop::Num(x)) => format!("{x}"),
+                    _ => String::new(),
+                };
+                push(text("label"), Some("stepper"), vec![v]);
+            }
+            "Slider" | "Progress" => {
+                let pct = match n.props.get("value") {
+                    Some(Prop::Num(x)) => format!("{}%", (x * 100.0).round()),
+                    _ => String::new(),
+                };
+                let kind = if n.kind == "Slider" {
+                    "slider"
+                } else {
+                    "progress"
+                };
+                push(Some(pct), Some(kind), vec![]);
+            }
+            "DatePicker" => push(text("label"), Some("date picker"), vec![]),
+            "Image" => push(text("description"), Some("image"), vec![]),
+            // An icon says nothing unless it's given `says:`.
+            "Icon" => push(None, Some("image"), vec![]),
+            "Spinner" => push(text("label").or(Some("Loading".into())), None, vec![]),
+            "Skeleton" => push(Some("Loading".into()), None, vec![]),
+            "Banner" => push(text("message"), None, vec![]),
+            "SectionHeader" => push(text("title"), Some("heading"), vec![]),
+            "Video" => push(Some("Video".into()), None, vec![]),
+            "WebView" => push(Some("Web page".into()), None, vec![]),
+            _ => {
+                if let Some(l) = label {
+                    out.push(stop(l, role_word(role), hint));
+                    return;
+                }
+            }
+        }
+        // A native list: its section titles before their rows.
+        let titles: Vec<(usize, String)> = match n.props.get("sections") {
+            Some(Prop::Str(s)) => s
+                .lines()
+                .filter_map(|l| l.split_once('\t'))
+                .filter_map(|(i, t)| Some((i.parse().ok()?, t.to_string())))
+                .collect(),
+            _ => vec![],
+        };
+        let mut rows: Vec<(NodeId, usize)> = self.rt.bound_rows(id);
+        rows.sort_by_key(|r| r.1);
+        for c in &n.children {
+            self.speak(*c, out, bars);
+        }
+        for (row, index) in rows {
+            if let Some((_, t)) = titles.iter().find(|t| t.0 == index) {
+                out.push(format!("{t}, heading"));
+            }
+            self.speak(row, out, bars);
+        }
+    }
+
     /// Inside a `Sheet` that isn't showing, a tab that isn't, or a screen
     /// under the top of the navigation stack.
     fn hidden(&self, id: NodeId) -> bool {
@@ -876,4 +1102,34 @@ pub fn swipe_index(actions: &[(String, String)], row: &str, action: &str) -> Res
             )
         }
     })
+}
+
+/// "label, role, hint", leaving out what's empty.
+fn stop(label: String, role: Option<&str>, hint: Option<String>) -> String {
+    let mut parts = vec![label];
+    parts.extend(role.map(str::to_string));
+    parts.extend(hint);
+    parts.retain(|p| !p.is_empty());
+    parts.join(", ")
+}
+
+/// A stop without its role, for a stop read inside another.
+fn bare(s: &str) -> &str {
+    for role in [", button", ", heading", ", link", ", image"] {
+        if let Some(b) = s.strip_suffix(role) {
+            return b;
+        }
+    }
+    s
+}
+
+/// A `role:` as a screen reader says it.
+fn role_word(role: Option<&str>) -> Option<&'static str> {
+    match role? {
+        "header" => Some("heading"),
+        "button" => Some("button"),
+        "link" => Some("link"),
+        "image" => Some("image"),
+        _ => None,
+    }
 }

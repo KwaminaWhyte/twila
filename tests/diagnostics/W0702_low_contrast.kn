@@ -1,0 +1,10 @@
+theme {
+  color background = #FFFFFF / #121212
+  color muted = #B0B0B0 / #8A8A8A
+}
+
+app Notes {
+  view {
+    Text("Saved", style: .muted)
+  }
+}

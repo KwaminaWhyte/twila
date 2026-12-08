@@ -132,6 +132,8 @@ impl ViewNode {
 pub struct UiRef {
     pub ui: UiId,
     pub args: Vec<Value>,
+    /// View arguments given where it's used: `Trash(says: "Delete")`.
+    pub props: Vec<(Rc<str>, Value)>,
 }
 
 #[derive(Debug)]

@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+warning[W0702]: `muted` text on `surface` is hard to read in light mode (2.0:1)
+
+   ┌─ W0702_low_contrast.kn:3:9
+   │
+ 3 │   color muted = #B0B0B0 / #8A8A8A
+   │         ^^^^^ 2.0:1 against `surface`
+   │
+help: use #717171 / #8A8A8A
+   │
+ 3 │   color muted = #717171 / #8A8A8A
+   │
+   = text needs at least 4.5:1 against what's behind it to be read in sunlight or with low vision (WCAG AA)
+   = more: kente explain W0702

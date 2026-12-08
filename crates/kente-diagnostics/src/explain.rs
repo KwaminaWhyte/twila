@@ -8,6 +8,68 @@ pub struct Entry {
 
 pub const ENTRIES: &[Entry] = &[
     Entry {
+        code: "W0701",
+        title: "a screen reader can't say what a tappable component does",
+        body: "\
+A component with `on tap` is one button to VoiceOver and TalkBack, and
+they read the words inside it as its name. With only icons inside, there
+are no words: they say \"button\" and nothing more, and someone who
+can't see the screen can't tell what it does.
+
+Give it words with `says:`, on its view or where it's used.
+
+Wrong:
+
+    component Trash {
+      view {
+        Icon(\"trash\")
+      }
+      on tap { remove() }
+    }
+
+Right:
+
+    component Trash {
+      view {
+        Icon(\"trash\", says: \"Delete\")
+      }
+      on tap { remove() }
+    }
+
+or, where it's used: `Trash(says: \"Delete card\")`. A test can check what
+a screen reader says with `app.spoken()`.
+
+This is a warning: the app still runs.",
+    },
+    Entry {
+        code: "W0702",
+        title: "theme colors too close for text to be read",
+        body: "\
+Text needs a contrast of at least 4.5:1 against what's behind it (WCAG
+AA) to be read in sunlight, on a dim screen, or with low vision. The
+check compares the theme's text colors with the colors they sit on, in
+light and dark mode: `text` and `muted` on `background` and `surface`,
+`onPrimary` on `primary` (a primary button), `danger` on `background`. A
+color the theme doesn't set is the phones' own.
+
+Wrong:
+
+    theme {
+      color muted = #B0B0B0         // 2.1:1 on white
+    }
+
+Right:
+
+    theme {
+      color muted = #767676         // 4.5:1 on white
+    }
+
+The fix moves the text color toward black or white just far enough. A
+value for both modes is `light / dark`: `color muted = #6B6A66 / #A8A6A0`.
+
+This is a warning: the app still runs.",
+    },
+    Entry {
         code: "E0101",
         title: "there's no view with that name",
         body: "\

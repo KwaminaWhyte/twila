@@ -31,6 +31,7 @@ let poem = """
 - No semicolons. One statement per line.
 - Operators: `+ - * / %`, `== != < > <= >=`, `&& || !`, `??`. Comparisons don't chain.
 - Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. `for i in 0..<items.count { }`. A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`, `(1..100).filter { it % 7 == 0 }`; `contains` works on any range: `(0.0..1.0).contains(x)`.
+- `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between.
 - Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
 - Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`.
@@ -356,6 +357,13 @@ An app turns with the phone unless `orientation = "portrait"` (or `"landscape"`)
 **Moving a view after layout.** Any view takes `opacity:` (0 to 1), `scale:` (1 is as laid out), `rotation:` (degrees, clockwise) and `offset: (x, y)` (points). They move the view without moving what's around it, and inside `animate { }` they animate: `Column(offset: (0, y), scale: size) { ... }`.
 
 **Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), and `on pinch(p)` (a `Pinch`: `scale` and `velocity`). Each runs once per touch event the platform reports, never per frame on its own. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` and `bank.pinch("Card", scale: 2)`; `kente drive` has the same verbs.
+
+**Accessibility.** VoiceOver, TalkBack and the web preview's screen readers read the views in the order they're written. Built-ins name themselves: a `Text` its words (`.title` and `.headline` are headings), a `Button` its label, a field its placeholder and `error:`, an `Image` its `description:`; an `Icon` says nothing. A component with `on tap` is one button named by the words inside it. Every view, a component included, also takes:
+- `says:` what a screen reader says in place of what it shows. On a `Row` or `Column` the group is read as one: `Row(says: "Balance, GHS 40.00") { ... }`.
+- `hint:` what happens when it's used, read after a pause.
+- `role:` a `Role`: `.header`, `.button`, `.link`, `.image`, or `.decoration` (skipped).
+
+A test reads the screen as a screen reader would with `bank.spoken()`: a `List<String>`, one item per swipe, like `["Home, heading", "Send, button", "Home, tab, selected"]`. `kente check` warns (W0701) when a component tapped as a whole has no words inside, and (W0702) when the theme's text colors are under 4.5:1 against what they sit on. Warnings don't stop a run or a build.
 
 ```kente
 component Card() {

@@ -29,6 +29,7 @@ theme {
   color danger = #B3261E / #FF8A80
   color onInk = #FFFFFF
   color onInkMuted = #9AA3B2
+  color onPrimary = #FFFFFF
   text title = 28 bold
   text headline = 17 semibold
   text amount = 34 bold

@@ -279,6 +279,8 @@ impl App {
                     None => String::new(),
                 }))
             }
+            // What a screen reader says, a line per stop.
+            ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
             ["sees", text] => {
                 if screen.sees(text) {
                     Ok(format!("saw \"{text}\"\n"))

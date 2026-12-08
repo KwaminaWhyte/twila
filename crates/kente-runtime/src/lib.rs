@@ -477,6 +477,7 @@ impl Runtime {
                     Value::Ui(Rc::new(UiRef {
                         ui: UiId(i as u32),
                         args: Vec::new(),
+                        props: Vec::new(),
                     }))
                 }),
             None => None,
@@ -2041,7 +2042,7 @@ impl Runtime {
             Value::Ui(r) => {
                 let kind = kente_ui_proto::ui_kind(&self.vm.module.program.ui(r.ui).name);
                 let inst = self.component(&r, owner, path);
-                let mut n = RNode::new(kind, format!("{path}:c"));
+                let mut n = RNode::new(kind.clone(), format!("{path}:c"));
                 n.subs.region = Some(Region {
                     owner: inst,
                     parts: vec![Part::View(inst)],
@@ -2058,6 +2059,28 @@ impl Runtime {
                 if !heard.is_empty() {
                     n.props
                         .insert("gestures".into(), Prop::Str(heard.join(" ")));
+                }
+                // View arguments where it's used: `Trash(says: "Delete")`.
+                let vm = self.vm.clone();
+                for (name, val) in &r.props {
+                    match val {
+                        Value::Closure(c) if vm.module.program.func(c.func).spot => {
+                            match vm.call(val, Vec::new(), self) {
+                                Ok(v) => {
+                                    if let Some(p) = view_prop(&vm, &kind, &v) {
+                                        n.props.insert(name.to_string(), p);
+                                    }
+                                }
+                                Err(c) => self.inline_crash(c, &mut n.children),
+                            }
+                            n.subs.spots.push((name.to_string(), val.clone()));
+                        }
+                        v => {
+                            if let Some(p) = view_prop(&vm, &kind, v) {
+                                n.props.insert(name.to_string(), p);
+                            }
+                        }
+                    }
                 }
                 self.render_instance(inst, &mut n);
                 out.push(n);

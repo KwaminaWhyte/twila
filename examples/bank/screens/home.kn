@@ -41,7 +41,7 @@ pub component HomeTab {
           Text(spentLabel(), style: .caption)
         }
         Picker("Period", selection: $period, options: ["Week", "Month"], style: .segmented)
-        SpendingChart(values: spending(), labels: spendingLabels(), onPick: { i in picked = i }, height: 180)
+        SpendingChart(values: spending(), labels: spendingLabels(), onPick: { i in picked = i }, height: 180, says: "Spending chart", hint: "Pick a bar to see what went out that day")
       }
       if app.cards.any { it.frozen } {
         Banner("A card is frozen: payments with it are declined.", kind: .warning) {
@@ -92,4 +92,14 @@ test "balances hide on Home" {
   let bank = launch(Main())
   bank.tap("Hide")
   bank.waitFor(text: "GHS ••••••")
+}
+
+test "a screen reader hears each shortcut as a button" {
+  let bank = launch(Main())
+  let heard = bank.spoken()
+  for name in ["Send, button", "Airtime, button", "Spending, heading", "Home, tab, selected"] {
+    if !heard.contains(name) {
+      fail("a screen reader doesn't say \"{name}\": it says {heard.join(" | ")}")
+    }
+  }
 }

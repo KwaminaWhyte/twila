@@ -664,7 +664,15 @@ impl Vm {
                 let v = self.construct(t, args, host)?;
                 s.push(v);
             }
-            Op::MakeUi(u, n) => {
+            Op::MakeUi(u, n, list, extra) => {
+                let extras = s.split_off(s.len() - extra as usize);
+                let props = m
+                    .list(list)
+                    .iter()
+                    .zip(extras)
+                    .filter(|(_, v)| !matches!(v, Value::Missing))
+                    .map(|(k, v)| (Rc::from(m.name(*k)), v))
+                    .collect();
                 let mut args = s.split_off(s.len() - n as usize);
                 for (a, p) in args.iter_mut().zip(&m.program.ui(u).params) {
                     if matches!(a, Value::Missing)
@@ -673,7 +681,7 @@ impl Vm {
                         *a = self.call_fn(d, Vec::new(), host)?;
                     }
                 }
-                s.push(Value::Ui(Rc::new(UiRef { ui: u, args })));
+                s.push(Value::Ui(Rc::new(UiRef { ui: u, args, props })));
             }
             Op::MakeView(name, list, n, extra) => {
                 let vals = s.split_off(s.len() - (n as usize + extra as usize));

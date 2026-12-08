@@ -224,7 +224,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Styling: custom fonts in `theme`, gradients, blur/material backgrounds, opacity, text truncation and line limits, rich text spans, dynamic type
 - [ ] Views: ~~remote `Image` with caching and placeholder~~, ~~`Video`~~, ~~`WebView`~~, `Map` (native maps), ~~`Badge`~~, ~~`Toast`/snackbar~~, ~~`Skeleton` loading~~, ~~`Stepper`~~, ~~time picker~~, ~~sectioned `List` with sticky headers~~, ~~lazy `Grid`~~ (`List(columns:)`), ~~`Link`~~ (struck: done)
 - [x] Forms (`TextField(error:, mask:, autofill:, submit:)`): validation with messages, focus order (next / done on the keyboard), submit on return, input masks (phone, money, card), one-time-code field with SMS autofill, autofill hints (password, email, name)
-- [ ] Accessibility: every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `kente check` warns on unlabelled icons and low contrast
+- [x] Accessibility (`says:`, `hint:`, `role:`, `app.spoken()`, W0701, W0702): every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `kente check` warns on unlabelled icons and low contrast
 - [ ] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
 - [ ] Tests: `app.snapshot()` view snapshots; accessibility tree assertions
 

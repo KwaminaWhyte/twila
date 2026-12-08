@@ -1,4 +1,5 @@
-//! Every diagnostic from the front end (syntax, names, types) has an input in `tests/diagnostics/`:
+//! Every diagnostic from the front end (syntax, names, types, and the
+//! warnings: `W` codes) has an input in `tests/diagnostics/`:
 //! a file `CODE_what.kn`, or a folder `CODE_what/` whose `main.kn` imports
 //! the other files. For each one this checks (AGENTS.md rule 1, docs/04 §2):
 //! - every diagnostic has the code in the name (one root cause, one error)
@@ -63,13 +64,17 @@ fn case_assets(path: &Path) -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
-/// (file name, text, diagnostic) for every diagnostic in the program.
-fn errors(c: &Checked) -> Vec<(String, &str, &Diagnostic)> {
+/// (file name, text, diagnostic) for every error in the program, and
+/// with `warnings`, every warning too.
+fn reported(c: &Checked, warnings: bool) -> Vec<(String, &str, &Diagnostic)> {
     c.user_files()
         .flat_map(|(id, f): (FileId, _)| {
             let name = f.path.to_string_lossy().into_owned();
-            c.diagnostics(id)
-                .into_iter()
+            let mut all = c.diagnostics(id);
+            if warnings {
+                all.extend(c.warnings(id));
+            }
+            all.into_iter()
                 .map(move |d| (name.clone(), f.text.as_str(), d))
         })
         .collect()
@@ -82,7 +87,8 @@ fn every_diagnostic_has_a_snapshot_and_a_working_fix() {
         .map(|e| e.unwrap().path())
         .filter(|p| {
             let name = p.file_name().unwrap().to_string_lossy();
-            name.starts_with('E') && (p.is_dir() || name.ends_with(".kn"))
+            (name.starts_with('E') || name.starts_with('W'))
+                && (p.is_dir() || name.ends_with(".kn"))
         })
         .collect();
     cases.sort();
@@ -99,7 +105,8 @@ fn every_diagnostic_has_a_snapshot_and_a_working_fix() {
         };
         let assets = case_assets(&path);
         let program = load(&files, &root, &assets);
-        let found = errors(&program);
+        let warns = code.starts_with('W');
+        let found = reported(&program, warns);
 
         assert!(!found.is_empty(), "{stem}: expected an error, got none");
         for (_, _, d) in &found {
@@ -119,7 +126,7 @@ fn every_diagnostic_has_a_snapshot_and_a_working_fix() {
             let mut fixed = files.clone();
             fixed.insert(file.clone(), apply_edits(text, &fix.edits));
             let again = load(&fixed, &root, &assets);
-            let left: Vec<&String> = errors(&again)
+            let left: Vec<&String> = reported(&again, warns)
                 .into_iter()
                 .map(|(_, _, d)| &d.message)
                 .collect();

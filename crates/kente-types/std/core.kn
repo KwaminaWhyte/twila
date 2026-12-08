@@ -139,6 +139,8 @@ interface List<T> {
   fn any(test_: fn(T) -> Bool) -> Bool
   fn all(test_: fn(T) -> Bool) -> Bool
   fn contains(item: T) -> Bool
+  // Each item as text, with `separator` between: `["a", "b"].join()` is "a, b".
+  fn join(separator: String = ", ") -> String
   fn sorted<K>(by: fn(T) -> K) -> List<T>
   fn append(item: T)
   fn insert(item: T, at: Int)
@@ -467,6 +469,16 @@ enum AutoFill {
   postalCode
 }
 
+// What a screen reader calls a view (`role:`).
+enum Role {
+  header
+  button
+  link
+  image
+  // Only for looks: a screen reader skips it.
+  decoration
+}
+
 enum BannerKind {
   info
   success
@@ -508,6 +520,13 @@ interface ViewArgs {
   rotation: Float
   // Moved by (x, y) points.
   offset: Point
+  // What a screen reader says for it, in place of what it shows. On a
+  // Row or Column, the whole group is read as one: `says: "Balance GHS 40"`.
+  says: String
+  // What happens when it's used, read after a pause: "Opens your cards".
+  hint: String
+  // What a screen reader calls it. `.decoration` is skipped.
+  role: Role
   // Buttons the platform's own menu shows when the person presses and
   // holds it (right-clicks in the web preview):
   // `menu: { Button("Copy") { ... } }`.
@@ -758,6 +777,9 @@ interface TestApp {
   // app's `on open(link)`.
   fn open(url: String)
   fn sees(text: String) -> Bool
+  // What a screen reader says on the screen showing, one item per swipe:
+  // `["Welcome back, heading", "Sign in, button"]`.
+  fn spoken() -> List<String>
   fn waitFor(text: String, timeout: Float = 5)
 }
 

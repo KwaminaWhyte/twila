@@ -682,7 +682,9 @@ function set(n, name, v) {
   // A field's look is its box's, not the error under it.
   const el = n.input && ["radius", "background", "border", "color", "fontSize", "padding"].includes(name) ? n.input : n.el;
   const s = el.style;
+  if (["says", "hint", "role", "gestures", "style"].includes(name)) aria(n);
   switch (name) {
+    case "says": case "hint": case "role": return;
     case "gap": if (n.kind === "List") break; s.gap = px(v); return;
     case "padding": s.padding = px(v); return;
     case "width": s.width = px(v); return;
@@ -946,6 +948,29 @@ function keyboard(n) {
   const [type, mode] = KEYBOARDS[tok(n.props.keyboard)] || ["text", "text"];
   n.input.type = n.props.secure ? "password" : type;
   n.input.inputMode = mode;
+}
+
+// What a screen reader says for it: `says:`, `hint:`, `role:`. A view
+// tapped as a whole is a button named by the words inside it.
+function aria(n) {
+  const el = n.input || n.el, p = n.props, role = tok(p.role);
+  const tappable = typeof p.gestures === "string" && p.gestures.split(" ").includes("tap");
+  for (const a of ["aria-hidden", "aria-label", "aria-description", "aria-level", "role", "tabindex"]) el.removeAttribute(a);
+  if (role === "decoration") { el.setAttribute("aria-hidden", "true"); return; }
+  if (p.says) el.setAttribute("aria-label", p.says);
+  else if (n.input && p.placeholder) el.setAttribute("aria-label", p.placeholder);
+  if (p.hint) el.setAttribute("aria-description", p.hint);
+  const heading = role === "header" || n.kind === "SectionHeader" ||
+    (n.kind === "Text" && ["title", "headline"].includes(tok(p.style)));
+  if (heading) { el.setAttribute("role", "heading"); el.setAttribute("aria-level", "2"); }
+  else if (tappable || role === "button") {
+    el.setAttribute("role", "button"); el.tabIndex = 0;
+    el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } };
+  }
+  else if (role === "link") el.setAttribute("role", "link");
+  else if (role === "image") el.setAttribute("role", "img");
+  else if (p.says && n.slot !== n.el) el.setAttribute("role", "group");
+  else if (p.says && el.children.length) el.setAttribute("role", "group");
 }
 
 // `autofill:` as the browser's autocomplete.

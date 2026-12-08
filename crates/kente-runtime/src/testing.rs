@@ -89,6 +89,7 @@ pub fn launch_target(p: &Program, args: &[&str]) -> Result<Option<Value>, String
     Ok(Some(Value::Ui(Rc::new(kente_vm::UiRef {
         ui: UiId(ui as u32),
         args,
+        props: Vec::new(),
     }))))
 }
 
@@ -266,6 +267,9 @@ impl TestHost<'_> {
                 Ok(Value::Unit)
             }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
+            "spoken" => Ok(Value::list(
+                h.spoken().iter().map(|s| Value::str(s)).collect(),
+            )),
             "waitFor" => {
                 let secs = args.get(2).and_then(Value::as_f64).unwrap_or(5.0);
                 let what = text(1);
@@ -368,6 +372,10 @@ fn on_device(
         },
         "goBack" | "dismiss" => match act(d, &[if name == "goBack" { "back" } else { name }]) {
             Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "spoken" => match d.drive(&["spoken"]) {
+            Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
             Err(e) => Err(fail(d, e)),
         },
         "sees" => match d.drive(&["sees", &text(1)]) {

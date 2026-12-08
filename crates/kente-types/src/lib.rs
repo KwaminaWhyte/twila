@@ -7,6 +7,7 @@
 
 pub mod bundle;
 mod check;
+mod lint;
 mod ty;
 
 #[cfg(test)]
@@ -34,6 +35,8 @@ pub struct Checked {
     pub std: FileId,
     /// Type errors, by file.
     errors: Vec<Vec<Diagnostic>>,
+    /// Warnings, by file: code that runs but that some people can't use.
+    warnings: Vec<Vec<Diagnostic>>,
     /// The type of every checked expression, with inference finished.
     pub expr_tys: HashMap<(FileId, ExprId), Ty>,
     /// Which argument went to which parameter, at each call.
@@ -74,6 +77,20 @@ impl Checked {
                 .map(|n| n.text.clone())
                 .unwrap_or_default()
         })
+    }
+
+    /// Warnings in `file` (they don't stop a run or a build), in source
+    /// order. Only for a program with no errors: they'd be noise.
+    pub fn warnings(&self, file: FileId) -> Vec<&Diagnostic> {
+        if self
+            .user_files()
+            .any(|(f, _)| !self.diagnostics(f).is_empty())
+        {
+            return Vec::new();
+        }
+        let mut out: Vec<&Diagnostic> = self.warnings[file.index()].iter().collect();
+        out.sort_by_key(|d| (d.span.start, d.span.end));
+        out
     }
 
     /// Syntax and name errors, then type errors on lines that have neither
@@ -141,10 +158,12 @@ pub fn check_parsed(
     let expr_tys = c.finished_types();
     let call_args = std::mem::take(&mut c.call_args);
     drop(c);
+    let warnings = lint::lints(&program, std);
     Checked {
         program,
         std,
         errors,
+        warnings,
         expr_tys,
         call_args,
         type_tys,

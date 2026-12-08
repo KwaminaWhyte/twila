@@ -84,6 +84,11 @@ fn explain_codes_are_unique() {
     let mut seen = std::collections::HashSet::new();
     for e in explain::ENTRIES {
         assert!(seen.insert(e.code), "{} is listed twice", e.code);
-        assert!(e.code.len() == 5 && e.code.starts_with('E'), "{}", e.code);
+        // E: errors; W: warnings.
+        assert!(
+            e.code.len() == 5 && (e.code.starts_with('E') || e.code.starts_with('W')),
+            "{}",
+            e.code
+        );
     }
 }

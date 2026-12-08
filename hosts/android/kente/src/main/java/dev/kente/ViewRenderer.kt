@@ -310,6 +310,50 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** The gestures a component's `on` handlers hear: one touch listener
      *  that tells taps, holds, flicks, drags and pinches apart. */
     @android.annotation.SuppressLint("ClickableViewAccessibility")
+    /** What TalkBack says for it: `says:`, `hint:`, `role:`. A container
+     * that `says:` something is one stop; one tapped as a whole is a button
+     * that reads the words inside it. */
+    private fun accessibility(n: Node) {
+        val v = (n.view as? KenteField)?.edit ?: n.view
+        val says = n.props["says"] as? String
+        val role = (n.props["role"] as? Tok)?.name
+        if (role == "decoration") {
+            v.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            return
+        }
+        v.importantForAccessibility = if (says != null) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        if (says != null) v.contentDescription = says
+        else if (n.kind != "Image" && n.kind != "Icon") v.contentDescription = null
+        val tappable = (n.props["gestures"] as? String)?.split(' ')?.contains("tap") == true
+        if (n.slot != null && (says != null || tappable)) {
+            androidx.core.view.ViewCompat.setScreenReaderFocusable(v, true)
+        }
+        val style = (n.props["style"] as? Tok)?.name
+        val heading = role == "header" || n.kind == "SectionHeader" ||
+            (n.kind == "Text" && (style == "title" || style == "headline"))
+        val hint = n.props["hint"] as? String
+        androidx.core.view.ViewCompat.setAccessibilityHeading(v, heading)
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(v, object : androidx.core.view.AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                when {
+                    tappable || role == "button" -> info.className = "android.widget.Button"
+                    role == "image" -> info.className = "android.widget.ImageView"
+                    role == "link" || n.kind == "Link" -> info.roleDescription = "Link"
+                }
+                if (hint != null) {
+                    if (host.isClickable) {
+                        // TalkBack says "double-tap to <hint>".
+                        info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                            android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, hint))
+                    } else {
+                        info.hintText = hint
+                    }
+                }
+            }
+        })
+    }
+
     private fun listen(n: Node, has: Set<String>) {
         val v = n.view
         val id = n.id
@@ -1101,8 +1145,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun set(n: Node, name: String, value: Any?) {
         if (value == null) n.props.remove(name) else n.props[name] = value
         val v = n.view
+        if (name in A11Y) accessibility(n)
+        if (name == "says" || name == "hint" || name == "role") return
         n.native?.let { if (name !in LAYOUT) { it.set(name, value); return } }
         when (name) {
+            "says", "hint", "role" -> return
             "background", "radius", "border" -> { box(n); return }
             "padding" -> {
                 // Containers place children inside their padding already;
@@ -2112,6 +2159,9 @@ internal class PagingScroll(context: Context) : android.widget.HorizontalScrollV
 /** `Skeleton(lines:)`: grey bars where text will be, the last one shorter,
  *  pulsing (still when animations are off). TalkBack says "Loading". */
 /** Marks a `Screen`'s own view: a field looks for the next one inside it. */
+/** Props that change what TalkBack says. */
+private val A11Y = setOf("says", "hint", "role", "gestures", "style")
+
 internal const val SCREEN_TAG = "kente.screen"
 
 /** A field's `error:`: this size, this far under the box (kente-layout's

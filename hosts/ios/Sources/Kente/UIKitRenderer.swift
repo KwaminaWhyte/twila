@@ -7,6 +7,36 @@ import WebKit
 /// A view that puts each child exactly where Rust's layout said (`Frame`
 /// ops, in points, relative to this box). It does no layout of its own.
 class KenteBox: UIView {
+    /// `says:`, read in place of what's inside.
+    var says: String?
+    /// Read as one element: it `says:` something, or is tapped as a whole.
+    var combined = false
+    /// Tapped as a whole (`on tap`): VoiceOver calls it a button.
+    var isButton = false
+
+    override var isAccessibilityElement: Bool {
+        get { combined }
+        set { combined = newValue }
+    }
+
+    override var accessibilityLabel: String? {
+        get { says ?? (combined ? Self.words(in: self).joined(separator: ", ") : nil) }
+        set { says = newValue }
+    }
+
+    override var accessibilityTraits: UIAccessibilityTraits {
+        get { isButton ? super.accessibilityTraits.union(.button) : super.accessibilityTraits }
+        set { super.accessibilityTraits = newValue }
+    }
+
+    /// What VoiceOver would read inside `v`, in order.
+    static func words(in v: UIView) -> [String] {
+        v.subviews.filter { !$0.isHidden && $0.alpha > 0.01 && !$0.accessibilityElementsHidden }.flatMap { c -> [String] in
+            if c.isAccessibilityElement, let l = c.accessibilityLabel, !l.isEmpty { return [l] }
+            return words(in: c)
+        }
+    }
+
     /// Height of the content: the lowest child's bottom.
     var contentHeight: CGFloat { subviews.reduce(0) { max($0, $1.frame.maxY) } }
 
@@ -617,6 +647,46 @@ final class UIKitRenderer {
         nodes[id] = node
     }
 
+    /// What VoiceOver says for it: `says:`, `hint:`, `role:`. A container
+    /// that `says:` something or is tapped as a whole is one element.
+    private func accessibility(_ n: Node) {
+        let v: UIView = (n.view as? KenteField)?.field ?? n.view
+        let says = n.props["says"] as? String
+        let role = (n.props["role"] as? Tok)?.name
+        let tappable = (n.props["gestures"] as? String)?.split(separator: " ").contains("tap") == true
+        if role == "decoration" {
+            v.isAccessibilityElement = false
+            v.accessibilityElementsHidden = true
+            return
+        }
+        v.accessibilityElementsHidden = false
+        if let box = v as? KenteBox {
+            box.says = says
+            box.combined = says != nil || tappable
+            box.isButton = tappable
+        } else if let says {
+            v.isAccessibilityElement = true
+            v.accessibilityLabel = says
+        }
+        // A field's error is read after its name, then the hint.
+        let hints = [n.props["error"] as? String, n.props["hint"] as? String].compactMap { $0 }.filter { !$0.isEmpty }
+        v.accessibilityHint = hints.isEmpty ? nil : hints.joined(separator: ". ")
+        var traits = v.accessibilityTraits.subtracting([.header, .link, .image])
+        let style = (n.props["style"] as? Tok)?.name
+        if role == "header" || (n.kind == "Text" && (style == "title" || style == "headline")) {
+            traits.insert(.header)
+        }
+        switch role {
+        case "button": traits.insert(.button)
+        case "link": traits.insert(.link)
+        case "image": traits.insert(.image)
+        default: break
+        }
+        if n.kind == "Link" { traits.insert(.link) }
+        if n.kind == "Image" { traits.insert(.image) }
+        v.accessibilityTraits = traits
+    }
+
     /// A view's own background: its color, rounded by `radius`, with a
     /// `border` line.
     private func box(_ n: Node) {
@@ -663,7 +733,9 @@ final class UIKitRenderer {
     private func set(_ n: Node, _ name: String, _ value: Any?) {
         if let value { n.props[name] = value } else { n.props[name] = nil }
         let v = n.view
+        if ["says", "hint", "role", "gestures", "style", "error"].contains(name) { accessibility(n) }
         switch name {
+        case "says", "hint", "role": return
         case "background", "radius", "border":
             box(n)
             return
@@ -769,7 +841,6 @@ final class UIKitRenderer {
                 box.message.text = e
                 box.message.isHidden = e.isEmpty
                 f.layer.borderColor = (e.isEmpty ? Palette.line : Palette.danger).cgColor
-                f.accessibilityHint = e.isEmpty ? nil : e
                 box.setNeedsLayout()
                 // Said once when it appears, while the person is in the field.
                 if !e.isEmpty, e != was, f.isFirstResponder {

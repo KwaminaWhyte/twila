@@ -233,3 +233,11 @@ fn appending_keeps_its_meaning() {
         "[1] [1, 2]"
     );
 }
+
+#[test]
+fn a_list_joins_into_text() {
+    let f = |body: &str| show(&format!("fn main() -> String {{\n  {body}\n}}\n"));
+    assert_eq!(f("[\"MTN\", \"Telecel\"].join()"), "MTN, Telecel");
+    assert_eq!(f("[1, 2, 3].join(\" / \")"), "1 / 2 / 3");
+    assert_eq!(f("let empty: List<String> = []\n  empty.join()"), "");
+}

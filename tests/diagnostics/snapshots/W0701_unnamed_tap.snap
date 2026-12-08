@@ -1,0 +1,20 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+warning[W0701]: a screen reader can't say what `Trash` does
+
+   ┌─ W0701_unnamed_tap.kn:8:3
+   │
+ 1 │ component Trash {
+   │           ───── this component
+   ·
+ 8 │   on tap {
+   │   ^^^^^^^^ tapped as a whole, with no words inside
+   │
+help: say what it does
+   │
+ 5 │     Icon("trash", says: "trash")
+   │
+   = VoiceOver and TalkBack call it "button" and nothing more
+   = give it words: `says:` on its view, or where it's used: `Trash(says: "Delete")`
+   = more: kente explain W0701
