@@ -424,7 +424,7 @@ Tests never open a browser: `bank.willSignIn("google", email: "efua@example.com"
 ### Built-in views (all map to real native controls)
 
 Layout: `Column`, `Row`, `Stack`, `Grid`, `Scroll`, `List` (virtualized via `RecyclerView` / `UICollectionView`), `Spacer`, `Divider`
-Content: `Text`, `Image`, `Icon`, `Spinner`, `Progress`, `Banner`, `Badge`, `Link`, `Video`, `Lottie`
+Content: `Text`, `Image`, `Icon`, `Spinner`, `Progress`, `Banner`, `Badge`, `Link`, `Video`, `Lottie`, `Chart`, `QRCode`
 Input: `Button`, `TextField`, `TextArea`, `Toggle`, `Checkbox`, `Slider`, `Stepper`, `Picker`, `DatePicker`
 Structure: `Screen` (native nav bar), `Tabs` (native tab bar), `Tab`, `Sheet`, `Alert`, `Menu`
 Games: `Canvas` (embeds a `game` inside any UI)
@@ -442,6 +442,20 @@ Games: `Canvas` (embeds a `game` inside any UI)
 `Map(center: $here, zoom: 12, pins: branches.map { Pin(it.name, location: it.location, subtitle: it.hours) }, pick: { pin in picked = pin.title })` shows the phone's map around `center`, with a pin at each `Pin`. `$here` (a `state` holding a `Location`) follows the person as they pan, and setting it moves the map there. `zoom` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street. Tapping a pin shows its title and runs `pick:` with it. Like a `List`, a map takes the space left unless given a `height:`. A pin's title is what a screen reader says and what a test finds: `app.sees("Osu branch")`, and `app.tap("Osu branch")` taps the pin. iOS draws Apple's maps; Android and the web preview draw MapLibre with OpenFreeMap's tiles, which need no key; `[maps] style = "https://..."` in kente.toml picks another MapLibre style (ADR-021).
 
 `Lottie("success.json")` plays a Lottie animation from the app's assets or the web, with Airbnb's player on each platform (ADR-031). It plays once when it shows; `loops: true` plays it again and again, and `playing: false` holds it still. It's square unless given a `height:`, with the picture fitted inside. With reduced motion it shows its last frame. A screen reader skips it unless it has `says:`.
+
+`Chart(usage, labels: days, style: .bar, selection: $day)` draws values as bars, a line (`.line`) or a filled line (`.area`), each over its label, scaled from 0 to the largest. It's as wide as it's given and 180 points tall unless given a `height:`, drawn in the theme's `primary` color unless given `color:`. With `selection:` (a `state` holding an `Int?`), tapping a bar or point picks its index, and tapping it again lets go (`none`). A screen reader says the chart first ("Data used, 7 bars, lowest 0.2, highest 1.4"), then each value with its label ("Mon, 0.4"), and picks one with a double tap. A test taps a bar by its label: `app.tap("Mon")`. It grows in the first time it shows, unless motion is reduced (ADR-042).
+
+```kente
+state day: Int? = none
+
+Chart([0.4, 1.2, 0.2, 1.4], labels: ["Mon", "Tue", "Wed", "Thu"], selection: $day, says: "Data used")
+Progress(0.62, style: .ring, label: "3.1 GB left")
+QRCode("LPA:1$smdp.example.com$ABC123")
+```
+
+`Progress(0.62)` is a thin bar; `style: .ring` makes it a ring that fills clockwise from the top with `label:` in the middle (the percent without one), 120 points square unless given a `width:`. A screen reader says the label, then the percent: "3.1 GB left, 62%".
+
+`QRCode("LPA:1$smdp.example.com$ABC123")` draws a QR code of the text with the quiet zone scanners need: 200 points square unless given a `width:`, black on white unless given `color:` and `background:`. The runtime encodes it (medium error correction, the smallest size that fits), so every phone draws the same modules. A screen reader says "QR code" (or its `says:`); a test sees the text it encodes: `app.sees("LPA:1$smdp.example.com$ABC123")`.
 
 `WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List`. Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load.
 

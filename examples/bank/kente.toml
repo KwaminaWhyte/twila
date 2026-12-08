@@ -17,9 +17,6 @@ client = "000000000000-ridgebank.apps.googleusercontent.com"
 # On an iPhone: the app's id and its Sign in with Apple capability.
 [auth.apple]
 
-[android]
-compose = true              # native/android/SpendingChart.kt is a Compose view
-
 # `env.apiBase` in the app. `kente dev`, `run` and `test` use dev;
 # `kente build` uses production unless `--env staging` says.
 [env]

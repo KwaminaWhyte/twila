@@ -1,13 +1,12 @@
 // A mobile bank: sign in, tabs, a send-money flow with a review step and a
 // receipt, searchable and refreshable lists, swipe actions, cards you can
-// freeze, forex, and a native spending chart (Swift Charts on iOS, Compose
-// on Android) through `extern component`.
+// freeze, forex, a spending chart (the built-in `Chart`) and QR codes to
+// be paid into.
 //
 // This file is the app: its theme and its shared state. The rest:
 //   model.kn       the types, and helpers that format and price them
 //   sample.kn      the made-up data it starts with
 //   components.kn  rows and cards the screens share
-//   chart.kn       the native spending chart
 //   screens/       one file per tab, plus the send-money flow and the lists,
 //                  each with the tests for its screens
 //   assets/        success.json, the Lottie tick on a fresh receipt

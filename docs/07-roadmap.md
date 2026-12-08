@@ -163,7 +163,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ## Phase 6: Games and native modules (weeks 25–29)
 
-**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: [Ridge Bank](../examples/bank/README.md) embeds `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones. The game performance run (Dodge on the low-end phone) is still unrecorded, so the game items stay open until it is. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
+**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: [Ridge Bank](../examples/bank/README.md) embedded `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones (it now uses the built-in `Chart`, ADR-042). The game performance run (Dodge on the low-end phone) is still unrecorded, so the game items stay open until it is. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
 
 - [ ] `kente-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
 - [ ] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits`
@@ -257,6 +257,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Audio and video playback outside games; recording audio (`Video`, `Audio.play/pause/resume/stop/seek/position/duration`, `Audio.record/stopRecording`)
 - [x] In-app purchases and subscriptions (P1) (`Store.products/buy/entitlements/restore`, `on purchase(t)`, `app.willBuy`, `app.completePurchase`, ADR-036)
 - [x] Contacts and calendar (P2) (`Contacts.pick` and `Calendar.add` through the system's picker and editor, no permission; `app.willPickContact`, ADR-036)
+- [x] Charts and QR codes without native code: `Chart(values, labels:, style: .bar | .line | .area, selection:)`, `Progress(style: .ring, label:)`, `QRCode(value)`, drawn natively on both phones and in the web preview, read by screen readers, seen by tests (ADR-042); Ridge Bank's spending chart is the built-in `Chart`
 
 **Demo:** a merchant app that scans a QR to pay, attaches a receipt photo, gets a push when the payment clears and opens its receipt from the push.
 
