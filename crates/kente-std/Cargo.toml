@@ -17,3 +17,4 @@ rusqlite.workspace = true
 kente-types.workspace = true
 kente-mir.workspace = true
 kente-vm = { path = "../kente-vm" }
+kente-ui-proto = { path = "../kente-ui-proto" }

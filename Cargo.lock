@@ -931,6 +931,7 @@ dependencies = [
  "kente-mir",
  "kente-runtime",
  "kente-types",
+ "kente-ui-proto",
  "kente-vm",
  "rusqlite",
 ]

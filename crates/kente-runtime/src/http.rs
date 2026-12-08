@@ -789,6 +789,12 @@ impl Runtime {
             .any(|(id, c)| c.background && !self.timers.contains_key(id))
     }
 
+    /// A request is out on the real network (not a mock's, not waiting
+    /// on the clock): its answer comes in real time, whatever the clock says.
+    pub fn on_network(&self) -> bool {
+        self.net.is_some() && self.calls.keys().any(|id| !self.timers.contains_key(id))
+    }
+
     /// No requests get an answer: a test's or the driver's `offline`, or
     /// the phone has no connection.
     pub(crate) fn is_offline(&self) -> bool {
