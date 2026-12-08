@@ -1,0 +1,3 @@
+// The session token from signing in with the PIN, kept in the Keychain
+// (Android: the Keystore). While it's there, Face ID can unlock the app.
+secure stored state session: String? = none

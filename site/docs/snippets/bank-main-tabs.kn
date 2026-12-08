@@ -1,6 +1,6 @@
 pub screen Main {
   view {
-    Tabs(selection: $app.tab) {
+    Tabs(selection: $app.tab, stacks: true) {
       Tab("Home", icon: "house") {
         HomeTab()
       }

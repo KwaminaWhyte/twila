@@ -34,4 +34,8 @@ dependencies {
     // http.socket and http.events: Android has no WebSocket of its own.
     // MapLibre already brings OkHttp 4.12 into the app, so this adds nothing.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Store.askForReview: Google Play's in-app review prompt; Play has no
+    // other way to rate an app without leaving it (ADR-025). Only apps that
+    // ask for a review carry it: `kente build` adds it to theirs.
+    compileOnly("com.google.android.play:review:2.0.1")
 }

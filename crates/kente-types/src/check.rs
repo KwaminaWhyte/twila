@@ -1240,6 +1240,25 @@ impl<'p> Checker<'p> {
         self.expr(e, None)
     }
 
+    /// The type of what's before a `.`: as `infer`, except that a name
+    /// that is both a view and a type (`Link`) is the type there, for its
+    /// statics (`Link.open(url)`).
+    fn infer_base(&mut self, e: ExprId) -> Ty {
+        let m = self.m(self.ctx.file);
+        if let Expr::Name {
+            res: Res::Builtin(b),
+            ..
+        } = m.expr(e)
+            && b.kind == kente_hir::prelude::BuiltinKind::TypeAndView
+            && let Some(d) = self.std.types.get(b.name).copied()
+        {
+            let t = Ty::TypeValue(d);
+            self.expr_tys.insert((self.ctx.file, e), t.clone());
+            return t;
+        }
+        self.infer(e)
+    }
+
     /// Work out `e`'s type with `exp` as the expected type, and report a mismatch.
     pub fn check(&mut self, e: ExprId, exp: &Ty) -> Ty {
         let t = self.expr(e, Some(exp));
@@ -1887,7 +1906,7 @@ impl<'p> Checker<'p> {
                 None => Ty::Error, // reported by name resolution
             };
         }
-        let bt = self.infer(base);
+        let bt = self.infer_base(base);
         let bt = self.t.shallow(&self.deref(&bt));
         let (target, wrap) = match (&bt, optional) {
             (Ty::Optional(inner), true) => ((**inner).clone(), true),
@@ -3791,7 +3810,7 @@ impl<'p> Checker<'p> {
                 name,
                 optional,
             } => {
-                let bt = self.infer(*base);
+                let bt = self.infer_base(*base);
                 self.expr_tys.insert((file, callee), Ty::Error);
                 // `x?.m()`: `m` of what's inside, and the call gives `none`
                 // when `x` is.

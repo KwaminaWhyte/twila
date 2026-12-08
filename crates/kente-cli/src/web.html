@@ -140,6 +140,14 @@
   .screen-head .back { display: none; }
   [data-depth]:not([data-depth="1"]) .back { display: inline; }
   .k-Tabs, #root *:has(.k-Tabs) { flex: 1; min-height: 0; }
+  /* `Tabs(stacks: true)`: a screen pushed inside a tab shows over the tab's
+     content, above its bar (settleTabs sets its bottom): only the top of the
+     tab showing's stack. Something presented over it covers the bar. */
+  .k-App > [data-tab] { display: none; position: absolute; left: 0; right: 0; top: 0; background: var(--bg); }
+  .k-App > .k-tab-base { display: flex; }
+  .k-App > [data-tab].k-tab-on { display: flex; }
+  .k-App > [data-tab].k-tab-on:not(.k-enter) { animation: none; }
+  .k-App > [data-tab].k-tab-on.k-enter { animation: k-slide .3s ease-out; }
   .tab-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
   .tabbar { position: sticky; bottom: 0; display: flex; border-top: 1px solid var(--line); background: var(--surface, white); }
   .tabbar button { flex: 1; font: inherit; font-size: 14px; border: 0; background: none; padding: 14px 4px; color: var(--muted); }
@@ -941,6 +949,7 @@ function set(n, name, v) {
       return;
   }
   if (name === "depth") el.dataset.depth = v;
+  if (name === "tab") { if (typeof v === "number") el.dataset.tab = v; else delete el.dataset.tab; }
   if (name === "presentation" || name === "transition") el.dataset[name] = tok(v) || "";
   if (name === "expands") expandable(el, v === true);
 }
@@ -987,13 +996,63 @@ function tabBar(n) {
     }
     b.classList.toggle("on", i === n.selected);
     b.onclick = () => {
-      // The tab showing, tapped again: back to its top.
-      if (i === n.selected) { t.querySelectorAll("*").forEach(e => { if (e.scrollTop) e.scrollTo({ top: 0, behavior: "smooth" }); }); return; }
+      // The tab showing, tapped again: back to its first screen
+      // (`stacks: true`), else back to its top.
+      if (i === n.selected && !tabStack(n, i)) { t.querySelectorAll("*").forEach(e => { if (e.scrollTop) e.scrollTo({ top: 0, behavior: "smooth" }); }); return; }
       n.selected = i; tabBar(n); send("/tab", { id: n.id, index: i });
     };
     return b;
   }));
   tabs.forEach((t, i) => t.style.display = i === n.selected ? "" : "none");
+  settleTabs();
+}
+// The `App`'s children: the navigation stack, bottom first.
+function stackEls() {
+  const app = root.querySelector(".k-App");
+  return app ? [...app.children].filter(c => !c.classList.contains("k-Confirm")) : [];
+}
+// The first screen's `Tabs(stacks: true)`, if it has one.
+function stackTabs() {
+  const first = stackEls()[0];
+  const el = first && first.querySelector(".k-Tabs");
+  const n = el && nodes.get(Number(el.dataset.id));
+  return n && n.props.stacks === true ? n : null;
+}
+// Whether a screen was pushed inside tab `i` of `n`.
+function tabStack(n, i) {
+  return n === stackTabs() && stackEls().some(c => c.dataset.tab === String(i));
+}
+// Show the top of the tab showing's stack over the tab's content, the tab
+// bar in sight; the other tabs' stacks wait, out of sight. A screen that
+// just came shows with its slide; one shown again by a tab switch doesn't.
+function settleTabs() {
+  const kids = stackEls();
+  if (!kids.length) return;
+  const tabs = stackTabs();
+  const covered = kids.slice(1).some(c => !("tab" in c.dataset));
+  let top = null;
+  for (const c of kids.slice(1)) {
+    if (!("tab" in c.dataset)) continue;
+    c.classList.remove("k-tab-on");
+    if (tabs && Number(c.dataset.tab) === tabs.selected) top = c;
+    if (tabs) c.style.bottom = tabs.bar.offsetHeight + "px";
+  }
+  // The bar's height isn't known until it's laid out (a page loaded with a
+  // detail open), and changes when the phone turns: place them again then.
+  if (tabs && !tabs.bar.k_watched) {
+    tabs.bar.k_watched = true;
+    new ResizeObserver(() => settleTabs()).observe(tabs.bar);
+  }
+  // The tabs show (with the top of the tab's stack, if it has one) unless
+  // something presented over them covers the bar.
+  kids[0].classList.toggle("k-tab-base", !!tabs && !covered);
+  if (!top || covered) return;
+  top.classList.add("k-tab-on");
+  if (!top.k_seen) {
+    top.k_seen = true;
+    top.classList.add("k-enter");
+    top.addEventListener("animationend", () => top.classList.remove("k-enter"), { once: true });
+  }
 }
 // A sheet the person can drag up to full height, and down again or away.
 function expandable(el, on) {
@@ -1229,7 +1288,21 @@ function connect() {
   es.onmessage = e => {
     const msg = JSON.parse(e.data);
     if (msg.reset) { nodes.clear(); root.replaceChildren(); }
-    if (msg.ops) msg.ops.forEach(apply);
+    if (msg.ops) { msg.ops.forEach(apply); settleTabs(); }
+    // What the app handed to the phone (ADR-025): the browser does it.
+    if (msg.copy !== undefined) {
+      navigator.clipboard?.writeText(msg.copy).catch(() => {});
+      status.textContent = "copied: " + msg.copy;
+    }
+    if (msg.open) {
+      // Only web, mail, phone and text links: never `javascript:`.
+      if (/^(https?:|mailto:|tel:|sms:)/.test(msg.open)) {
+        const w = window.open(msg.open, "_blank");
+        if (w) w.opener = null;
+        else status.textContent = "the app opened " + msg.open;
+      }
+    }
+    if (msg.note) status.textContent = msg.note;
     if ("error" in msg) {
       error.textContent = msg.error || "";
       error.style.display = msg.error ? "block" : "none";

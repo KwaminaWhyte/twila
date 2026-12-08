@@ -1,6 +1,6 @@
 ---
 title: "App configuration"
-description: "Name, ID, version, icon, links, orientation, tablets and map style in kente.toml."
+description: "Name, ID, version, icon, links, orientation, tablets, permissions and map style in kente.toml."
 lastUpdated: 1796601600000
 prev: {"text":"Crash reports","link":"/docs/crashes"}
 next: {"text":"Building for Android","link":"/docs/android"}
@@ -29,7 +29,7 @@ Both release builders read it. Without a file, they use the defaults below.
 
 `--id` on a build command overrides `id`. Build numbers are made for you from the time, to the minute, separately from `version`.
 
-The file accepts sections, quoted text, `true` and `false`, lists of quoted text (`["a", "b"]`) and `#` comments. Only the keys on this page work; there are no package or permission tables yet.
+The file accepts sections, quoted text, `true` and `false`, lists of quoted text (`["a", "b"]`) and `#` comments. Only the keys on this page work; there is no package table yet.
 
 ## Open the app from links
 
@@ -61,6 +61,25 @@ compose = true
 ```
 
 The default is `false`, and it's the only key in `[android]`. It adds the Compose plugin and libraries to the build; Kente's built-in controls stay native Android views.
+
+## Permissions
+
+Each permission the app asks for needs a reason, which the phone shows in its prompt:
+
+```toml
+[permissions]
+camera = "To scan a merchant's QR code to pay"
+contacts = "To pick who to send money to"
+```
+
+The keys are the `Permission` cases: `camera`, `photos`, `notifications`, `microphone`, `location` and `contacts`. Another key, or an empty reason, is an error that names the line.
+
+| Build | Writes |
+| --- | --- |
+| iOS | The Info.plist usage strings, such as `NSCameraUsageDescription`. The camera always has one, since `Camera.takePhoto` needs it. Code for photos, contacts and location the app doesn't name is left out, as the App Store wants |
+| Android | A `<uses-permission>` entry for each, such as `CAMERA`, `READ_MEDIA_IMAGES` for photos, `RECORD_AUDIO` for the microphone |
+
+Asking for a permission that isn't named is a no, not a crash, and the log says what to add. See [Permissions and hand-offs](/docs/permissions).
 
 ## Maps
 

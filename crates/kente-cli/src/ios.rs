@@ -186,6 +186,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         domains: config.domains.clone(),
         orientation: config.orientation.clone(),
         tablets: config.tablets,
+        permissions: config.permissions.clone(),
         icon,
         store,
         upload,
@@ -235,6 +236,8 @@ struct Project {
     orientation: Option<String>,
     /// `kente.toml`'s `tablets`: built for iPad too.
     tablets: bool,
+    /// `kente.toml`'s `[permissions]`: what the app asks for, and why.
+    permissions: Vec<(String, String)>,
     /// kente.toml `domains`: universal links (an associated domain each).
     domains: Vec<String>,
     /// A checked 1024 x 1024 PNG.
@@ -297,6 +300,46 @@ fn run_tool(cmd: &mut Command, what: &str) -> Result<(), String> {
 }
 
 /// Text for a property list.
+/// The Info.plist keys that say why the app asks for each permission in
+/// `[permissions]`. The camera always has one: `Camera.takePhoto` needs it.
+fn usage_strings(permissions: &[(String, String)]) -> String {
+    let mut out = String::new();
+    if !permissions.iter().any(|p| p.0 == "camera") {
+        out += "    <key>NSCameraUsageDescription</key><string>To take a photo when you ask.</string>\n";
+    }
+    for (kind, why) in permissions {
+        let key = match kind.as_str() {
+            "camera" => "NSCameraUsageDescription",
+            "photos" => "NSPhotoLibraryUsageDescription",
+            "microphone" => "NSMicrophoneUsageDescription",
+            "location" => "NSLocationWhenInUseUsageDescription",
+            "contacts" => "NSContactsUsageDescription",
+            // Notifications ask with the phone's own words.
+            _ => continue,
+        };
+        out += &format!(
+            "    <key>{key}</key><string>{}</string>\n",
+            plist_escape(why)
+        );
+    }
+    out
+}
+
+/// The Swift compilation conditions that leave out the host's code for
+/// permissions the app doesn't ask for: Apple turns an app away for code
+/// that reads the photo library, contacts or location without saying why.
+fn left_out(permissions: &[(String, String)]) -> Vec<&'static str> {
+    [
+        ("photos", "KENTE_NO_PHOTOS"),
+        ("location", "KENTE_NO_LOCATION"),
+        ("contacts", "KENTE_NO_CONTACTS"),
+    ]
+    .into_iter()
+    .filter(|(kind, _)| !permissions.iter().any(|p| p.0 == *kind))
+    .map(|(_, flag)| flag)
+    .collect()
+}
+
 fn plist_escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -471,8 +514,7 @@ opt-level = "s"
     <key>CFBundleShortVersionString</key><string>{version}</string>
     <key>CFBundleVersion</key><string>{build}</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
-    <key>NSCameraUsageDescription</key><string>To take a photo when you ask.</string>
-    <key>NSFaceIDUsageDescription</key><string>To unlock the app with Face ID.</string>
+{usage}    <key>NSFaceIDUsageDescription</key><string>To unlock the app with Face ID.</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>UILaunchScreen</key><dict/>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
@@ -486,6 +528,7 @@ opt-level = "s"
 </dict>
 </plist>
 "#,
+                usage = usage_strings(&self.permissions),
                 phone = match self.orientation.as_deref() {
                     Some("portrait") => "<string>UIInterfaceOrientationPortrait</string>",
                     Some("landscape") =>
@@ -668,7 +711,9 @@ opt-level = "s"
                  \t\t\t\tSWIFT_OPTIMIZATION_LEVEL = {opt};\n\
                  \t\t\t\tSWIFT_COMPILATION_MODE = wholemodule;\n\
                  \t\t\t\tDEAD_CODE_STRIPPING = YES;\n\
-                 \t\t\t\tTARGETED_DEVICE_FAMILY = {family};\n{icon_setting}{entitlements}",
+                 \t\t\t\tTARGETED_DEVICE_FAMILY = {family};\n\
+                 \t\t\t\tSWIFT_ACTIVE_COMPILATION_CONDITIONS = \"{left_out}\";\n{icon_setting}{entitlements}",
+                left_out = left_out(&self.permissions).join(" "),
                 team = pbx(self.team.as_deref().unwrap_or("")),
                 id = pbx(&self.id),
                 opt = if release { "\"-O\"" } else { "\"-Onone\"" },
@@ -953,5 +998,34 @@ opt-level = "s"
                 rel(&ipa)
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn permissions_write_their_reasons_and_leave_out_the_rest() {
+        let p = vec![
+            ("contacts".to_string(), "To pick who to pay".to_string()),
+            (
+                "notifications".to_string(),
+                "For payment alerts".to_string(),
+            ),
+        ];
+        let plist = usage_strings(&p);
+        assert!(plist.contains("<key>NSCameraUsageDescription</key><string>To take a photo"));
+        assert!(
+            plist.contains(
+                "<key>NSContactsUsageDescription</key><string>To pick who to pay</string>"
+            )
+        );
+        assert!(!plist.contains("alerts"));
+        assert_eq!(left_out(&p), ["KENTE_NO_PHOTOS", "KENTE_NO_LOCATION"]);
+        let camera = vec![("camera".to_string(), "To scan a QR code & pay".to_string())];
+        let plist = usage_strings(&camera);
+        assert_eq!(plist.matches("NSCameraUsageDescription").count(), 1);
+        assert!(plist.contains("To scan a QR code &amp; pay"));
     }
 }

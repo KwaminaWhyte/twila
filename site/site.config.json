@@ -5,7 +5,7 @@
   "branch": "main",
   "installCommand": null,
   "siteUrl": "https://kente.example",
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "license": "Licence to be confirmed",
   "status": {
     "label": "Android and iOS",
@@ -21,7 +21,10 @@
       "Native modules and views with generated Swift/Kotlin bindings",
       "Search, refresh, row actions, paging and keyboard options",
       "Labelled native tabs and mapped icons across hosts",
-      "Mock server and Android crash reports"
+      "Mock server and Android crash reports",
+      "Translations, plurals and right-to-left screens",
+      "Secure stored state with Face ID and fingerprint unlock",
+      "Permissions, clipboard, links, calls, texts and review prompts"
     ],
     "comingLater": [
       "Language server and VS Code extension",

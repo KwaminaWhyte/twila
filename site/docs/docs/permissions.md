@@ -1,0 +1,116 @@
+---
+title: "Permissions and hand-offs"
+description: "Ask for the camera, notifications and more; copy, open links, call, text and ask for a rating."
+lastUpdated: 1796688000000
+prev: {"text":"Device APIs","link":"/docs/device-apis"}
+next: {"text":"Built-in views","link":"/docs/built-in-views"}
+---
+
+# Permissions and hand-offs
+
+One model for everything the person must allow, and one shape for everything the app hands to the phone: a call to a built-in module, a reason in `kente.toml`, and a line a test can read (ADR-025). None needs an import or native code of your own.
+
+## Permissions
+
+A `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location` or `.contacts`.
+
+| Call | Does |
+| --- | --- |
+| `await Permissions.status(.camera)` | Where it stands, without asking: a `PermissionStatus` |
+| `await Permissions.ask(.camera)` | The phone's prompt the first time, the answer given after that; `true` when it's allowed |
+| `Permissions.openSettings()` | Opens the app's page in the phone's Settings |
+
+`PermissionStatus` is `.granted`, `.denied`, `.notAsked` (the app hasn't asked yet) or `.restricted` (the person can't allow it, as with parental controls). `Notifications.ask()` is the same as `Permissions.ask(.notifications)`. Location asks for while the app is in use.
+
+After a no, only Settings can change the answer, so the usual pattern is: ask, and if the answer is no, offer Settings. Ridge Bank's Profile tab warns when payment alerts are on but the phone blocks notifications:
+
+<<< @/snippets/bank-alerts-banner.kn
+
+Its Turn on button asks, then opens Settings after a no:
+
+<<< @/snippets/bank-allow-alerts.kn
+
+## Check again when the person comes back
+
+`on resume` runs when the app comes back to the front, and `on background` when it goes behind. They run on the `app` and on the screen showing, on iOS and Android. Ridge Bank checks notifications at launch and again on coming back, from Settings say:
+
+<<< @/snippets/bank-check-alerts.kn
+
+## Say why in kente.toml
+
+The phone shows your reason in its prompt. Add one per permission the app asks for:
+
+```toml
+[permissions]
+camera = "To scan a merchant's QR code to pay"
+contacts = "To pick who to send money to"
+```
+
+The iOS build writes the reasons into Info.plist, and the Android build adds the matching `<uses-permission>` entries. iOS leaves out the code for photos, contacts and location an app doesn't name, as the App Store wants. Asking for a permission that isn't named is a no, never a crash, and the log says what to add. See [App configuration](/docs/app-configuration#permissions).
+
+## Hand off to the phone
+
+| Call | Does |
+| --- | --- |
+| `Clipboard.copy(text)` | Puts text on the clipboard |
+| `await Clipboard.text()` | What's on the clipboard, or `none`; the phone may say the app pasted |
+| `Link.open(url)` | Opens a web page, or another app by its link: `https://wa.me/233500000000`, `mailto:`, `tel:` |
+| `Phone.call(number)` | Opens the phone app with the number in; the person taps to call |
+| `Phone.text(to:, body:)` | Opens a new text message with the body written in; the person sends it |
+| `Store.askForReview()` | Shows the App Store's or Google Play's rating prompt, without leaving the app |
+
+`Link.open` does what a [`Link`](/docs/views) view does when tapped. Nothing is called or sent by itself: the person always taps. The web preview copies, and opens links, calls and texts in the browser.
+
+Ridge Bank copies an account number and says so with a [toast](/docs/views#toasts):
+
+<<< @/snippets/bank-copy-number.kn
+
+The store decides whether its rating prompt shows, a few times a year at most, so ask once something went well, never from a button. Ridge Bank asks after the first transfer that goes through:
+
+<<< @/snippets/bank-review.kn
+
+On Android, the rating prompt needs Google Play's review library. `kente build android` adds it only to apps that call `Store.askForReview`.
+
+## A whole example
+
+This program asks for notifications, opens Settings after a no, checks again on resume, and hands off a copy, a link, a call, a text and a rating prompt. Its tests check each:
+
+<<< @/snippets/standalone/handoffs.kn
+
+## Test it
+
+Tests stand in for the phone, so nothing is dialled, opened or asked for real, on a phone too. Each permission starts `.notAsked`, and when the app asks, the person allows it.
+
+| Call | Does |
+| --- | --- |
+| `setPermission(.notifications, to: .denied)` | Sets where the person stands, as if they changed it in Settings and came back: the app's `on resume` runs |
+| `handedOff()` | What the app handed to the phone, oldest first |
+
+The lines `handedOff()` gives:
+
+| Line | From |
+| --- | --- |
+| `asked for camera` | `Permissions.ask(.camera)` showing the prompt |
+| `opened settings` | `Permissions.openSettings()` |
+| `copied 1020 4471 0063` | `Clipboard.copy` |
+| `opened https://ridge.example/fees` | `Link.open`, or a `Link` view tapped |
+| `called 0302000000` | `Phone.call` |
+| `texted 1515: BAL` | `Phone.text` |
+| `asked for a review` | `Store.askForReview()` |
+
+Ridge Bank's Profile tab calls the bank and opens its fees page:
+
+<<< @/snippets/bank-call-test.kn
+
+A test sees that a prompt showed, not the prompt itself. Check the real prompts, Settings and the store sheet on both phones before you ship.
+
+## Drive it
+
+```sh
+kente drive permission notifications denied
+kente drive handedOff
+```
+
+`permission <kind> <status>` sets a permission in a [driven app](/docs/drive), as `setPermission` does, and `handedOff` prints one hand-off per line.
+
+**Next:** look up every view and argument in [Built-in views](/docs/built-in-views).

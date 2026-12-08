@@ -3,3 +3,6 @@
 -keep class dev.kente.TextMeasurer { *; }
 -keep class dev.kente.KenteHttp { *; }
 -keep class dev.kente.KenteStreams { *; }
+# Store.askForReview: only apps that ask for a review carry Play's library.
+-dontwarn com.google.android.play.core.review.**
+-dontwarn com.google.android.gms.tasks.**

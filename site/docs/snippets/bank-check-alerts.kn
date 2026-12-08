@@ -1,0 +1,6 @@
+on appear { await checkAlerts() }
+on resume { await checkAlerts() }
+
+fn checkAlerts() async {
+  alertsAllowed = await Permissions.status(.notifications) == .granted
+}

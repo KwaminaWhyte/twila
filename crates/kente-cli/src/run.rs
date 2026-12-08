@@ -528,6 +528,9 @@ Usage: kente drive <command>
   pass <seconds>                  Move the clock on: sleeps end, retries and reconnects go
   receive <url> <text> [event]    The server sends text on the open socket or event stream
   locale [code]                   The app's language, or show it in another (fr, ar-EG)
+  permission <kind> <status>      Set a permission as the person would: camera granted, notifications denied
+  handedOff                       What the app handed to the phone: calls, links, copies, asks
+  biometrics <pass|reject|unavailable> [face|fingerprint]  On a phone: how Face ID or the fingerprint reader answers
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

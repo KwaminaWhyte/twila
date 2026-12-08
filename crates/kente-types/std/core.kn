@@ -752,7 +752,8 @@ extern module views {
   // `shows: .time` picks the time of day, `.dateAndTime` both.
   fn DatePicker(label: String, date: Binding<Date>, shows: DateParts = .date) -> View
   fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, expands: Bool = false, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View
-  fn Tabs(selection: Binding<Int>? = none, content: fn() -> View) -> View
+  // `stacks: true`: each tab keeps its own navigation stack, under the bar.
+  fn Tabs(selection: Binding<Int>? = none, stacks: Bool = false, content: fn() -> View) -> View
   fn Tab(title: String, icon: String? = none, badge: String? = none, content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
   fn Alert(title: String, message: String = "", isPresented: Binding<Bool>) -> View
@@ -833,8 +834,10 @@ interface Sound {
 }
 
 // The modules below are answered by the phone (ADR-017): `sound`,
-// `haptics`, `share`, `camera`, `notifications` and `biometrics` go to the
-// host's native code. Headless runs and previews log each call and answer from mocks.
+// `haptics`, `share`, `camera`, `notifications`, `biometrics`,
+// `permissions`, `clipboard`, `phone`, `store` and `link` go to the host's
+// native code. Headless runs and previews log each call and answer from
+// mocks; tests stand in for the phone's permissions and hand-offs (ADR-025).
 
 extern module sound {
   // A sound from the app's `assets` folder (WAV, or the phone's own formats).
@@ -887,12 +890,83 @@ interface Notifications {
 }
 
 extern module notifications {
-  // Ask to show notifications (once; later calls give the answer).
+  // Ask to show notifications (once; later calls give the answer). The
+  // same as `Permissions.ask(.notifications)`.
   fn ask() async -> Bool
   // A local notification `after` from now. Its id, to cancel it.
   fn schedule(title: String, body: String, after: Duration) -> String
   fn cancel(id: String)
   fn cancelAll()
+}
+
+// What the app can ask the person to allow. Each needs a reason in
+// kente.toml's `[permissions]` (`camera = "To scan a QR code to pay"`),
+// which the phone shows when it asks.
+enum Permission {
+  camera
+  photos
+  notifications
+  microphone
+  location
+  contacts
+}
+
+enum PermissionStatus {
+  granted
+  denied
+  // The app hasn't asked yet: `Permissions.ask` shows the phone's prompt.
+  notAsked
+  // The person can't allow it, as with parental controls.
+  restricted
+}
+
+interface Permissions {
+}
+
+extern module permissions {
+  // Where `kind` stands, without asking.
+  fn status(kind: Permission) async -> PermissionStatus
+  // Ask the person to allow `kind`: the phone's prompt the first time,
+  // the answer they gave after that. True when it's allowed.
+  fn ask(kind: Permission) async -> Bool
+  // The app's page in the phone's Settings, to allow what they said no to.
+  fn openSettings()
+}
+
+interface Clipboard {
+}
+
+extern module clipboard {
+  // Put `text` on the clipboard, to paste elsewhere.
+  fn copy(text: String)
+  // What's on the clipboard, or `none`. The phone may say the app pasted.
+  fn text() async -> String?
+}
+
+interface Phone {
+}
+
+extern module phone {
+  // The phone app, ready to call `number`; the person taps to call.
+  fn call(number: String)
+  // A new text message to `to`, with `body` written in; the person sends it.
+  fn text(to: String, body: String = "")
+}
+
+interface Store {
+}
+
+extern module store {
+  // The App Store's or Google Play's rating prompt, without leaving the
+  // app. The store decides whether it shows (a few times a year at most),
+  // so ask after something went well, never from a button.
+  fn askForReview()
+}
+
+// `Link.open(url)`: open a web address in the browser, or another app by
+// its link (`https://wa.me/233500000000`, `mailto:`, `tel:`).
+extern module link {
+  fn open(url: String)
 }
 
 // What the phone unlocks with.
@@ -967,6 +1041,15 @@ interface TestApp {
   // again after a change you meant.
   fn snapshot(name: String)
   fn waitFor(text: String, timeout: Float = 5)
+  // Where the person stands on `kind`, as if they changed it in Settings
+  // and came back (the app's `on resume` runs). Each starts `.notAsked`;
+  // asked then, the person allows it.
+  fn setPermission(kind: Permission, to: PermissionStatus)
+  // What the app handed to the phone, oldest first: `"asked for camera"`,
+  // `"opened settings"`, `"copied 1020 4471 0063"`, `"opened https://..."`,
+  // `"called 0302000000"`, `"texted 1515: BAL"`, `"asked for a review"`.
+  // Tests stand in for the phone, so nothing is really called or opened.
+  fn handedOff() -> List<String>
   // From now on the app's requests get no answer, as with no connection:
   // each fails with status 0 ("You're offline"). `goOnline()` ends it.
   fn goOffline()

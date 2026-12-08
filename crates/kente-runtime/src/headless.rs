@@ -338,18 +338,35 @@ impl Headless {
         match self.screen().tap_target(query)? {
             Tap::Tap(id) => self.rt.tap(id)?,
             Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
+            Tap::Link(url) => self.rt.link_tapped(&url),
             Tap::Pin(id, i) => self.rt.native_event(id, "pick", &format!("[{i}]"))?,
-            Tap::Tab(id, i) => {
-                show_tab(&mut self.tree, id, i);
-                // `Tabs(selection: $tab)` hears of it.
-                if self
-                    .tree
-                    .nodes
-                    .get(&id)
-                    .is_some_and(|n| n.props.contains_key("selection"))
-                {
-                    self.rt.change(id, Prop::Num(i as f64))?;
-                }
+            Tap::Tab(id, i) => self.tap_tab(id, i)?,
+        }
+        self.sync();
+        Ok(())
+    }
+
+    /// Tap tab `index` of the tab bar `tabs`, as a person would: it shows
+    /// that tab, or with the tab showing, goes back to its first screen.
+    pub fn tap_tab(&mut self, tabs: NodeId, index: usize) -> Result<(), String> {
+        let again = self
+            .tree
+            .nodes
+            .get(&tabs)
+            .is_some_and(|n| shown_tab(n) == index);
+        show_tab(&mut self.tree, tabs, index);
+        if again {
+            self.rt.tab_again(tabs)?;
+        } else {
+            self.rt.tab_shown(tabs, index)?;
+            // `Tabs(selection: $tab)` hears of it.
+            if self
+                .tree
+                .nodes
+                .get(&tabs)
+                .is_some_and(|n| n.props.contains_key("selection"))
+            {
+                self.rt.change(tabs, Prop::Num(index as f64))?;
             }
         }
         self.sync();
@@ -411,7 +428,7 @@ pub struct Screen<'a> {
 }
 
 /// What tapping something does.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Tap {
     /// Its `tap` handler runs.
     Tap(NodeId),
@@ -419,25 +436,15 @@ pub enum Tap {
     Flip(NodeId, bool),
     /// The tab bar (`Tabs`) shows this tab.
     Tab(NodeId, usize),
+    /// A `Link`: the phone opens its address.
+    Link(String),
     /// A `Map`'s pin, by its index: the map's `pick` runs with it.
     Pin(NodeId, usize),
 }
 
-/// The prop the host's tab bar keeps on a `Tabs` node in the tree: which
-/// tab shows (0 when unset). The runtime doesn't know it; hosts and the
-/// headless host write it so the driver sees what a person sees.
-pub const SHOWN_TAB: &str = "shownTab";
+pub use kente_ui_proto::{SHOWN_TAB, shown_tab};
 
 /// Note that the tab bar `tabs` shows tab `index`.
-/// The tab a `Tabs` shows: what `selection:` says when it's bound, else
-/// the one last picked.
-pub fn shown_tab(tabs: &Node) -> usize {
-    match tabs.props.get("selection").or(tabs.props.get(SHOWN_TAB)) {
-        Some(Prop::Num(i)) => i.max(0.0) as usize,
-        _ => 0,
-    }
-}
-
 pub fn show_tab(tree: &mut Tree, tabs: NodeId, index: usize) {
     if let Some(n) = tree.nodes.get_mut(&tabs) {
         n.props.insert(SHOWN_TAB.into(), Prop::Num(index as f64));
@@ -450,16 +457,10 @@ pub fn show_tab(tree: &mut Tree, tabs: NodeId, index: usize) {
 }
 
 impl Screen<'_> {
-    /// The screens on the stack, bottom first (not the leave guard's dialog).
+    /// The screens on the stack that show, bottom first (not the leave
+    /// guard's dialog, nor other tabs' stacks).
     fn stack(&self) -> Vec<NodeId> {
-        let Some(app) = self.tree.root.and_then(|r| self.tree.nodes.get(&r)) else {
-            return Vec::new();
-        };
-        app.children
-            .iter()
-            .copied()
-            .filter(|c| self.tree.nodes.get(c).is_some_and(|n| n.kind != "Confirm"))
-            .collect()
+        self.tree.stack()
     }
 
     /// Ok when there's a screen to go back to.
@@ -664,6 +665,19 @@ impl Screen<'_> {
                     {
                         return Ok(Tap::Tab(*id, i));
                     }
+                }
+            }
+        }
+        // A `Link`: the host opens it, with no handler of the app's.
+        for exact in [true, false] {
+            for id in self.tree.walk_rows(&|id| self.rows(id)) {
+                let n = &self.tree.nodes[&id];
+                if n.kind == "Link"
+                    && !self.hidden(id)
+                    && Self::shows(n, query, exact)
+                    && let Some(Prop::Str(to)) = n.props.get("to")
+                {
+                    return Ok(Tap::Link(to.clone()));
                 }
             }
         }
@@ -899,7 +913,8 @@ impl Screen<'_> {
                 s.push_str(&format!(", {b}"));
             }
             bars.push(s);
-            if shown_tab(tabs) != at {
+            // Another tab's, or under a screen pushed inside this tab.
+            if shown_tab(tabs) != at || self.tree.under_top(id) {
                 return;
             }
         }
