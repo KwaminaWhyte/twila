@@ -11,7 +11,7 @@ use kente_runtime::Mock;
 use kente_runtime::testing::{Device, TestResult, run_tests, run_tests_on};
 use kente_vm::bytecode::Module;
 
-use crate::build::{build_all, mocks};
+use crate::build::build_all;
 use crate::check::normalize;
 use crate::run::Target;
 use crate::session::request;
@@ -96,20 +96,18 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             .tests
             .sort_by_key(|t| (normalize(Path::new(&t.file)) != entry, t.file.clone()));
         let file = &entry;
-        // Canned HTTP: `--mocks`, else `<app>.mocks.json` beside the file.
-        let beside = file.with_extension("mocks.json");
-        let mock_path = mock_file
-            .as_deref()
-            .or(beside.exists().then_some(beside.as_path()));
-        let ms = match mock_path {
-            Some(f) => match mocks(f) {
-                Ok(m) => m,
-                Err(e) => {
-                    eprintln!("error: {e}");
-                    return ExitCode::FAILURE;
-                }
-            },
-            None => Vec::new(),
+        // Canned HTTP: `--mocks`, else `<app>.mocks.json` beside the file
+        // and every file in `mocks/`.
+        let files = match mock_file.as_deref() {
+            Some(f) => vec![f.to_path_buf()],
+            None => crate::build::mock_files(file),
+        };
+        let (ms, mock_json) = match crate::build::mocks_from(&files) {
+            Ok(m) => m,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return ExitCode::FAILURE;
+            }
         };
         // Name the files when any test isn't in the entry.
         let several = b
@@ -124,9 +122,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 run_tests(Rc::new(b.module), &ms, only.as_deref())
             }
             Some(t) => {
-                let json = mock_path
-                    .and_then(|f| std::fs::read_to_string(f).ok())
-                    .unwrap_or_else(|| "[]".into());
+                let json = mock_json;
                 let place = match t {
                     Target::Android => "Android",
                     _ => "iOS",

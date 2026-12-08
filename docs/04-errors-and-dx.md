@@ -149,7 +149,7 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 
 | Command | Does |
 |---|---|
-| `kente new <name> [--template app\|game\|tabs]` | New project with `AGENTS.md` (and a `CLAUDE.md` importing it) and tests; templates and CI config come later |
+| `kente new <name> [--template app\|game\|tabs]` | New project in the standard layout, with tests, a `README.md`, an `AGENTS.md` (and a `CLAUDE.md` importing it) and a `.mcp.json`; templates and CI config come later |
 | `kente doctor` | Checks JDK, Android SDK/NDK, Xcode, Rust targets, signing; offers to fix each |
 | `kente dev --android\|--ios\|--web <app.kn>` | Dev hosts + hot reload; `--ios --simulator` selects the iOS simulator |
 | `kente check` | Type-check only (fast; what agents run in a loop) |

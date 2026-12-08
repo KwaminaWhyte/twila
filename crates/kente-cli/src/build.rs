@@ -168,6 +168,43 @@ pub fn mocks(path: &Path) -> Result<Vec<Mock>, String> {
     Mock::parse_list(&text).map_err(|e| format!("`{}` {e}", path.display()))
 }
 
+/// The mock files an app answers its requests from, when no `--mocks`
+/// names one: `<app>.mocks.json` beside it, then every `.json` file in a
+/// `mocks/` folder beside it, by name, so a big app splits them by area.
+pub fn mock_files(app: &Path) -> Vec<std::path::PathBuf> {
+    let beside = app.with_extension("mocks.json");
+    let mut files: Vec<_> = beside.exists().then_some(beside).into_iter().collect();
+    let dir = app.parent().unwrap_or(Path::new(".")).join("mocks");
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        let mut more: Vec<_> = entries
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|x| x == "json"))
+            .collect();
+        more.sort();
+        files.extend(more);
+    }
+    files
+}
+
+/// The requests these files answer, in order, and their JSON as one list
+/// for device hosts.
+pub fn mocks_from(files: &[std::path::PathBuf]) -> Result<(Vec<Mock>, String), String> {
+    let mut all = Vec::new();
+    let mut parts = Vec::new();
+    for f in files {
+        all.extend(mocks(f)?);
+        let text = std::fs::read_to_string(f).unwrap_or_default();
+        let inner = text
+            .trim()
+            .strip_prefix('[')
+            .and_then(|t| t.strip_suffix(']'));
+        if let Some(inner) = inner.map(str::trim).filter(|t| !t.is_empty()) {
+            parts.push(inner.to_string());
+        }
+    }
+    Ok((all, format!("[{}]", parts.join(",\n"))))
+}
+
 pub fn quote(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
@@ -372,5 +409,41 @@ mod tests {
         let c = kente_types::check_single(src);
         let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
         assert!(super::calls(&m, "scanner", "scan"));
+    }
+}
+
+#[cfg(test)]
+mod mock_file_tests {
+    use super::*;
+
+    /// `<app>.mocks.json` comes first, then `mocks/*.json` by name, merged
+    /// into one list for device hosts.
+    #[test]
+    fn mocks_come_from_beside_the_app_and_the_mocks_folder() {
+        let dir = std::env::temp_dir().join(format!("kente-mocks-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("mocks")).unwrap();
+        let app = dir.join("app.kn");
+        std::fs::write(&app, "").unwrap();
+        let one = |u: &str| format!(r#"[{{"url":"https://a.example/{u}","body":{{}}}}]"#);
+        std::fs::write(dir.join("app.mocks.json"), one("first")).unwrap();
+        std::fs::write(dir.join("mocks/b.json"), one("third")).unwrap();
+        std::fs::write(dir.join("mocks/a.json"), one("second")).unwrap();
+        std::fs::write(dir.join("mocks/notes.txt"), "not a mock").unwrap();
+        let files = mock_files(&app);
+        let names: Vec<_> = files
+            .iter()
+            .map(|f| f.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, ["app.mocks.json", "a.json", "b.json"]);
+        let (ms, json) = mocks_from(&files).unwrap();
+        assert_eq!(ms.len(), 3);
+        let urls: Vec<_> = ["first", "second", "third"]
+            .iter()
+            .map(|u| json.find(u).unwrap())
+            .collect();
+        assert!(urls.windows(2).all(|w| w[0] < w[1]), "{json}");
+        assert_eq!(Mock::parse_list(&json).unwrap().len(), 3);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

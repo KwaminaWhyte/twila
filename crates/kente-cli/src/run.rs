@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use kente_runtime::headless::Headless;
 use kente_runtime::{MemoryStorage, Mock};
 
-use crate::build::{build, mocks};
+use crate::build::build;
 use crate::session::{Session, request};
 
 /// The app file from the arguments, and its mocks: `--mocks file.json`,
@@ -60,12 +60,11 @@ fn app_args_json(
     } else {
         file
     };
-    let beside = file.with_extension("mocks.json");
-    let mock_file = mock_file.or(beside.exists().then_some(beside));
-    let (ms, text) = match mock_file {
-        Some(f) => (mocks(&f)?, std::fs::read_to_string(&f).unwrap_or_default()),
-        None => (Vec::new(), "[]".to_string()),
+    let files = match mock_file {
+        Some(f) => vec![f],
+        None => crate::build::mock_files(&file),
     };
+    let (ms, text) = crate::build::mocks_from(&files)?;
     Ok((file, ms, text))
 }
 
@@ -416,7 +415,40 @@ fn lan_address() -> Option<String> {
 }
 
 /// Start the dev host on a connected iPhone, pointed at this Mac over Wi-Fi.
+/// iOS won't open an app on a locked phone, so a locked one is waited for:
+/// the app starts as soon as it's unlocked.
 fn iphone_dev(id: &str, ip: &str, port: u16, host_id: &str) -> Result<(), String> {
+    const WAIT: std::time::Duration = std::time::Duration::from_secs(120);
+    let started = std::time::Instant::now();
+    let mut said = false;
+    loop {
+        match iphone_launch(id, ip, port, host_id) {
+            Err(Locked) if started.elapsed() < WAIT => {
+                if !said {
+                    eprintln!("Unlock the iPhone: the app starts as soon as it's unlocked.");
+                    said = true;
+                }
+                std::thread::sleep(std::time::Duration::from_secs(2));
+            }
+            Err(Locked) => {
+                return Err(
+                    "the iPhone stayed locked for 2 minutes: unlock it, then run this again".into(),
+                );
+            }
+            Err(Failed(e)) => return Err(e),
+            Ok(()) => return Ok(()),
+        }
+    }
+}
+
+enum LaunchError {
+    Locked,
+    Failed(String),
+}
+use LaunchError::{Failed, Locked};
+
+/// One try at [`iphone_dev`].
+fn iphone_launch(id: &str, ip: &str, port: u16, host_id: &str) -> Result<(), LaunchError> {
     let env =
         format!("{{\"KENTE_DEV_SERVER\":\"http://{ip}:{port}\",\"KENTE_DEV_ID\":\"{host_id}\"}}");
     let out = std::process::Command::new("xcrun")
@@ -433,17 +465,18 @@ fn iphone_dev(id: &str, ip: &str, port: u16, host_id: &str) -> Result<(), String
             "dev.kente.devhost",
         ])
         .output()
-        .map_err(|_| "`xcrun` isn't there: install Xcode (`kente doctor` checks)".to_string())?;
+        .map_err(|_| Failed("`xcrun` isn't there: install Xcode (`kente doctor` checks)".into()))?;
     if !out.status.success() {
         let text = String::from_utf8_lossy(&out.stdout).to_string()
             + &String::from_utf8_lossy(&out.stderr);
-        return Err(
+        if text.contains("Locked") || text.contains("could not be, unlocked") {
+            return Err(Locked);
+        }
+        return Err(Failed(
             if text.contains("not installed") || text.contains("No application") {
                 "the Kente dev host isn't on the iPhone: build it from hosts/ios/devhost/KenteDev.xcodeproj (see hosts/ios/README.md)".into()
             } else if text.contains("trusted") {
                 "the iPhone doesn't trust the dev host yet: Settings > General > VPN & Device Management > Trust".into()
-            } else if text.contains("locked") {
-                "unlock the iPhone, then run this again".into()
             } else {
                 format!(
                     "the dev host didn't start on the iPhone: {}",
@@ -454,7 +487,7 @@ fn iphone_dev(id: &str, ip: &str, port: u16, host_id: &str) -> Result<(), String
                         .trim()
                 )
             },
-        );
+        ));
     }
     Ok(())
 }
@@ -592,6 +625,8 @@ Usage: kente drive [--port N] <command>
   willCheckout [url]              Where checkout pages come back to (none: the person closes them)
   willInstallESim <installed|handedOff|cancelled|failed|unsupported>  How the next eSIM install turns out
   visit <city> <country> [code]   The phone arrived somewhere: the app's `on visit(place)` runs
+  widget <Name> [size]            What a home screen widget shows now (size: small, medium, large, lockScreen...)
+  liveActivities                  The Live Activities running, and what each shows
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

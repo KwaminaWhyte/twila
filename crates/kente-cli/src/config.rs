@@ -12,6 +12,9 @@
 //! scheme = "todos"            # links like todos://list/3 open the app
 //! domains = ["todos.example"] # and https://todos.example/... (universal / app links)
 //!
+//! [ios]
+//! team = "ABCDE12345"         # the Apple Developer team that signs it (else --team, KENTE_TEAM)
+//!
 //! [android]
 //! compose = true              # native views in native/android use Jetpack Compose
 //!
@@ -47,6 +50,8 @@ pub struct AppConfig {
     pub logo: Option<PathBuf>,
     /// `[android] compose`: build Jetpack Compose in (ADR-017).
     pub compose: bool,
+    /// `[ios] team`: the Apple Developer team that signs iPhone builds.
+    pub team: Option<String>,
     /// Links with this scheme (`ridge://card/9967`) open the app.
     pub scheme: Option<String>,
     /// Web links on these domains open the app: universal links on iOS,
@@ -142,6 +147,27 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
         };
         let key = key.trim();
         let value = value.trim();
+        if section == "ios" {
+            match key {
+                "team" => {
+                    let t = value.trim_matches('"');
+                    if !(value.len() == 12 && value.starts_with('"') && value.ends_with('"'))
+                        || !t
+                            .chars()
+                            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+                    {
+                        return Err(format!(
+                            "line {at}: `team` is a 10-character Apple team ID in quotes, like `team = \"ABCDE12345\"` (Xcode > Settings > Accounts shows it)"
+                        ));
+                    }
+                    c.team = Some(t.to_string());
+                }
+                _ => {
+                    return Err(format!("line {at}: `[ios]` has no `{key}`: it takes team"));
+                }
+            }
+            continue;
+        }
         if section == "android" {
             match (key, value) {
                 ("compose", "true" | "false") => c.compose = value == "true",
@@ -472,6 +498,15 @@ mod tests {
                 .contains("has no `colour`: it takes name, id, version, icon, background, logo, scheme, domains, orientation and tablets")
         );
         assert!(e("[app]\nname = Todos").contains("needs text in quotes"));
+        assert_eq!(
+            parse("[ios]\nteam = \"56AK5T534Z\"", Path::new("."))
+                .unwrap()
+                .team
+                .as_deref(),
+            Some("56AK5T534Z")
+        );
+        assert!(e("[ios]\nteam = \"abc\"").contains("10-character Apple team ID"));
+        assert!(e("[ios]\nsigner = \"x\"").contains("`[ios]` has no `signer`"));
         assert!(e("[app]\nversion = \"1.x\"").contains("isn't a version"));
         assert!(e("[app\n").contains("line 1"));
     }

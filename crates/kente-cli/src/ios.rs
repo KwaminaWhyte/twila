@@ -124,9 +124,11 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     {
         return fail(&e);
     }
+    // `--team` or KENTE_TEAM win over kente.toml's `[ios] team`.
+    let team = team.or_else(|| config.team.clone());
     if !simulator && team.is_none() {
         return fail(
-            "an iPhone build is signed by your Apple Developer team: pass `--team TEAMID` (Xcode > Settings > Accounts shows it) or set KENTE_TEAM; `--simulator` needs no team",
+            "an iPhone build is signed by your Apple Developer team: put `team = \"TEAMID\"` under `[ios]` in kente.toml, pass `--team TEAMID` or set KENTE_TEAM (Xcode > Settings > Accounts shows it); `--simulator` needs no team",
         );
     }
     if let Some(t) = &team

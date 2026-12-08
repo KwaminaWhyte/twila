@@ -85,9 +85,10 @@ An agent can then: write code → `check` → `fix` → `run` → `drive_tree` �
 
 ## 6. Project conventions for agents
 
-`kente new <name>` creates an app (two screens, shared state, tests) with an `AGENTS.md` and a `CLAUDE.md` that imports it (`@AGENTS.md`, which works where symlinks don't):
+`kente new <name>` creates an app (two screens, a shared component, shared state, tests) laid out the way every Kente app is (`app.kn` at the root; `screens/`, `components/`, `model.kn`, `api.kn`, `assets/`, `mocks/`, `locales/` as they're needed). With it come a `README.md` for people, a `.mcp.json` that registers `kente mcp` so agents get its tools, and an `AGENTS.md` with a `CLAUDE.md` that imports it (`@AGENTS.md`, which works where symlinks don't):
+- that Kente isn't in a model's training data, so read `kente docs --llm` (or search it with the MCP `docs_search` tool) before writing any
 - how to run, check and test
-- the project's screens and where state lives
+- the project's screens and where state lives, and the standard layout to keep to
 - "always run `kente check --json` after edits; fix all errors before continuing"
 
 ## 7. Measuring it: the agent eval suite

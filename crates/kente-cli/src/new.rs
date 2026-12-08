@@ -1,6 +1,8 @@
-//! `kente new <name>`: a new app in its own folder: two screens, shared
-//! state on the app, tests, and an `AGENTS.md` that tells AI agents how to
-//! work on it (docs/05 §6), with a `CLAUDE.md` that points to it.
+//! `kente new <name>`: a new app in its own folder, laid out the way every
+//! Kente app is: two screens, a shared component, the app's state, tests, a
+//! `README.md` for people, an `AGENTS.md` that tells AI agents where the
+//! language reference is and how to work (docs/05 §6), a `CLAUDE.md` that
+//! points to it, and a `.mcp.json` that gives agents Kente's tools.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -24,6 +26,8 @@ pub fn run(args: &[&str]) -> ExitCode {
             println!("  kente check            # no errors");
             println!("  kente test             # its tests pass");
             println!("  kente dev --web app.kn # see it in the browser");
+            println!();
+            println!("README.md says how it's laid out; AGENTS.md is for AI agents.");
             ExitCode::SUCCESS
         }
         Err(e) => {
@@ -94,14 +98,18 @@ pub fn create(dir: &Path) -> Result<Vec<PathBuf>, String> {
             .replace("{{Name}}", &shown)
             .replace("{{id}}", &id)
     };
-    let files: [(&str, &str); 7] = [
+    let files: [(&str, &str); 11] = [
+        ("README.md", README),
+        ("AGENTS.md", AGENTS),
+        ("CLAUDE.md", CLAUDE),
+        (".mcp.json", MCP),
+        (".gitignore", IGNORE),
         ("kente.toml", KENTE_TOML),
         ("app.kn", APP),
         ("model.kn", MODEL),
         ("screens/home.kn", HOME),
         ("screens/detail.kn", DETAIL),
-        ("AGENTS.md", AGENTS),
-        ("CLAUDE.md", CLAUDE),
+        ("components/item-row.kn", ITEM_ROW),
     ];
     let mut out = Vec::new();
     for (path, text) in files {
@@ -114,10 +122,6 @@ pub fn create(dir: &Path) -> Result<Vec<PathBuf>, String> {
             .map_err(|e| format!("can't write `{}`: {e}", p.display()))?;
         out.push(p);
     }
-    let ignore = dir.join(".gitignore");
-    std::fs::write(&ignore, ".kente/\ntarget/\n.env\n.env.*\n")
-        .map_err(|e| format!("can't write `{}`: {e}", ignore.display()))?;
-    out.push(ignore);
     Ok(out)
 }
 
@@ -125,12 +129,26 @@ const KENTE_TOML: &str = r#"[app]
 name = "{{Name}}"
 id = "com.example.{{id}}"
 version = "0.1.0"
+# icon = "assets/icon.png"    # square PNG, 1024 x 1024
+
+# [ios]
+# team = "ABCDE12345"         # your Apple Developer team, for iPhone builds
+"#;
+
+const IGNORE: &str = ".kente/\ntarget/\n.env\n.env.*\n";
+
+const MCP: &str = r#"{
+  "mcpServers": {
+    "kente": { "command": "kente", "args": ["mcp"] }
+  }
+}
 "#;
 
 const APP: &str = r#"// The app: the state every screen shares, and the first screen.
-//   model.kn          the types
-//   screens/home.kn   the list, and adding to it
-//   screens/detail.kn one item: done, or deleted
+//   model.kn                the types
+//   screens/home.kn         the list, and adding to it
+//   screens/detail.kn       one item: done, or deleted
+//   components/item-row.kn  one item in the list
 
 use "./model" { Item }
 use "./screens/home" { Home }
@@ -149,7 +167,7 @@ const MODEL: &str = r#"pub type Item {
 "#;
 
 const HOME: &str = r#"use "../model" { Item }
-use "./detail" { Detail }
+use "../components/item-row" { ItemRow }
 
 pub screen Home {
   state draft = ""
@@ -176,16 +194,6 @@ pub screen Home {
     app.items.append(Item(title: draft.trim()))
     draft = ""
   }
-}
-
-component ItemRow(item: Item) {
-  view {
-    Row(gap: 12, padding: 12) {
-      Text(item.title, strike: item.done)
-    }
-  }
-
-  on tap { go Detail(itemId: item.id) }
 }
 
 test "adding an item shows it, and counts it" {
@@ -234,9 +242,79 @@ test "an item can be done, then deleted" {
 }
 "#;
 
+const ITEM_ROW: &str = r#"use "../model" { Item }
+use "../screens/detail" { Detail }
+
+// One item in the list: tapping it opens it.
+pub component ItemRow(item: Item) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Text(item.title, strike: item.done)
+    }
+  }
+
+  on tap { go Detail(itemId: item.id) }
+}
+"#;
+
+const README: &str = r#"# {{Name}}
+
+A Kente app: one codebase, native on iPhone and Android.
+
+## Run it
+
+```sh
+kente dev --web app.kn                # in the browser; edits show on save
+kente dev --ios --simulator app.kn    # on the iOS simulator
+kente dev --android app.kn            # on an Android phone or emulator
+```
+
+## Check and test
+
+```sh
+kente check     # errors and warnings, with fixes
+kente test      # every `test` block, headless and fast
+kente fmt       # one style, no options
+kente test --ios --simulator   # the same tests on a phone (or --android)
+```
+
+## Build for the stores
+
+```sh
+kente build ios --store app.kn    # needs `team` under [ios] in kente.toml
+kente build android app.kn
+```
+
+## How it's laid out
+
+| Path | What goes there |
+|---|---|
+| `app.kn` | The app: state every screen shares (`app.items`), app events, `start` |
+| `screens/` | One screen per file, with its tests at the bottom |
+| `components/` | Views more than one screen uses |
+| `model.kn` | The types (a `model/` folder once it grows) |
+| `api.kn` | Calls to your server, when the app has one |
+| `assets/` | The icon, pictures, fonts and sounds |
+| `mocks/` | Canned server answers for `kente dev` and `kente test`: every `.json` file in it is read |
+| `locales/` | Translations, one JSON file per language |
+| `kente.toml` | Name, id, version, icon, signing team, permissions |
+
+New folders only when you need them. `kente docs` says where the docs are.
+"#;
+
 const AGENTS: &str = r#"# AGENTS.md: working on {{Name}}
 
 {{Name}} is a Kente app: `.kn` files that compile to native iOS and Android views.
+
+## Learn Kente first
+
+Kente is new, so it isn't in your training data. Before writing any Kente:
+
+- Read the whole reference: `kente docs --llm` prints it (the language, every view and its
+  arguments, the standard library, the CLI and every error). It matches the installed `kente`.
+- Or, with the Kente MCP server (`.mcp.json` here registers `kente mcp`), search it with the
+  `docs_search` tool, and use `check`, `test`, `run`, `explain`, `fix` and the `drive_*` tools.
+- Copy the patterns in this app before inventing new ones.
 
 ## Rules
 
@@ -268,7 +346,22 @@ kente mcp                      # the same tools as an MCP server
 - `screens/home.kn`: `Home`, the list. Its own `state draft` is the text being typed; `derived left` counts what's not done.
   Tapping a row (`ItemRow`) goes to `Detail`.
 - `screens/detail.kn`: `Detail(itemId:)`, one item: mark it done, or delete it and go back.
-- `kente.toml`: the app's name, id and version; later its permissions, environments and packages.
+- `components/item-row.kn`: `ItemRow`, one item in the list; tapping it goes to `Detail`.
+- `kente.toml`: the app's name, id and version; later its icon, signing team, permissions,
+  environments and packages.
+
+## How Kente apps are laid out
+
+Keep to this, so every Kente app reads the same:
+
+- `app.kn` is the entry. The root holds only it, `kente.toml` and these docs.
+- `screens/`: one `screen` per file, named for it (`screens/checkout.kn`), its tests at the bottom.
+- `components/`: a `component` used by more than one screen. One used by one screen stays in its file.
+- `model.kn` for types; split into `model/` when it passes a few hundred lines.
+- `api.kn` for calls to the server; screens call its functions, not `http` directly.
+- `assets/` for pictures, fonts and sounds (`icon = "assets/icon.png"` in kente.toml).
+- `mocks/` for canned server answers, one `.json` file per area (`mocks/articles.json`).
+- `locales/` for translations.
 
 State the screens show lives on the screen (`state`) when only that screen needs it, and on the app when
 several do. `stored state` keeps it on the phone between launches.
