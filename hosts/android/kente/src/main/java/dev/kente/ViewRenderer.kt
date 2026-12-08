@@ -896,6 +896,19 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             if (large) bar.setPadding(dp(16f), dp(52f), dp(16f), dp(8f))
             else bar.setPadding(lead, dp(10f), trail, dp(8f))
+            // `search:` spans the screen under the title, as on iOS, not
+            // indented past the up arrow and the bar's buttons.
+            (bar as? ViewGroup)?.findViewWithTag<View>("search")?.let { f ->
+                (bar as ViewGroup).clipToPadding = false
+                val lp = f.layoutParams as LinearLayout.LayoutParams
+                val start = dp(16f) - bar.paddingLeft
+                val end = dp(16f) - bar.paddingRight
+                if (lp.leftMargin != start || lp.rightMargin != end) {
+                    lp.leftMargin = start
+                    lp.rightMargin = end
+                    f.layoutParams = lp
+                }
+            }
         }
     }
 
@@ -913,8 +926,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     private fun dp(v: Float) = Math.round(v * density)
 
-    private fun rounded(fill: Int, stroke: Int? = null) = GradientDrawable().apply {
-        cornerRadius = 12f * density
+    private fun rounded(fill: Int, stroke: Int? = null, radius: Float = 12f * density) = GradientDrawable().apply {
+        cornerRadius = radius
         setColor(fill)
         if (stroke != null) setStroke(dp(1f), stroke)
     }
@@ -1831,14 +1844,17 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             row?.let { frame.removeView(it) }
             row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
-                background = rounded(FIELD, LINE)
+                background = rounded(FIELD, LINE, dp(9f).toFloat())
                 setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
             }
             options.forEachIndexed { i, o ->
                 row.addView(TextView(context).apply {
                     text = o
                     gravity = android.view.Gravity.CENTER
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    // Centred in the 32 dp control, with no room kept above for accents.
+                    includeFontPadding = false
+                    isSingleLine = true
                     setOnClickListener { send { KenteNative.changeNumber(n.id, i.toDouble()) } }
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
             }
@@ -1848,7 +1864,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         for (k in 0 until row.childCount) {
             val b = row.getChildAt(k) as TextView
             val on = k == selected
-            b.background = if (on) rounded(SURFACE, LINE) else null
+            b.background = if (on) rounded(SURFACE, LINE, dp(7f).toFloat()) else null
             b.setTextColor(if (on) INK else MUTED)
             b.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
         }
@@ -1873,8 +1889,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 setHintTextColor(MUTED)
                 background = rounded(FIELD, LINE)
                 setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
-                setCompoundDrawablesRelativeWithIntrinsicBounds(android.R.drawable.ic_menu_search, 0, 0, 0)
-                compoundDrawablePadding = dp(6f)
+                val glass = IconDrawable(MUTED).apply { name = "magnifyingglass"; setBounds(0, 0, dp(20f), dp(20f)) }
+                setCompoundDrawablesRelative(glass, null, null, null)
+                compoundDrawablePadding = dp(8f)
             }
             field.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}

@@ -1307,8 +1307,7 @@ final class UIKitRenderer {
         } else {
             n.segments?.removeFromSuperview()
             seg = UISegmentedControl(items: options)
-            seg.frame = b.bounds
-            seg.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            seg.translatesAutoresizingMaskIntoConstraints = false
             seg.selectedSegmentTintColor = Palette.surface
             let id = n.id
             seg.addAction(UIAction { [weak self, weak n, weak seg] _ in
@@ -1316,7 +1315,22 @@ final class UIKitRenderer {
                 self?.send { KenteNative.changeNumber(id, Double(seg.selectedSegmentIndex)) }
             }, for: .valueChanged)
             b.addSubview(seg)
+            NSLayoutConstraint.activate([
+                seg.leadingAnchor.constraint(equalTo: b.leadingAnchor),
+                seg.trailingAnchor.constraint(equalTo: b.trailingAnchor),
+                seg.topAnchor.constraint(equalTo: b.topAnchor),
+                seg.bottomAnchor.constraint(equalTo: b.bottomAnchor),
+            ])
             n.segments = seg
+        }
+        // `padding:` is room around the control, as the layout sized it.
+        let p = CGFloat((n.props["padding"] as? Double) ?? 0)
+        for c in b.constraints where c.firstItem === seg {
+            switch c.firstAttribute {
+            case .leading, .top: c.constant = p
+            case .trailing, .bottom: c.constant = -p
+            default: break
+            }
         }
         b.label.isHidden = true
         b.backgroundColor = .clear

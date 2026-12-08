@@ -965,3 +965,33 @@ fn screens_on_a_tab_page_keep_room_for_a_floating_bar() {
     l.compute(&mut Approx);
     assert_eq!(l.frame(8).unwrap().height, 600.0 - (634.0 - full));
 }
+
+#[test]
+fn a_segmented_picker_is_its_control_and_padding_goes_around_it() {
+    let picker = |id: u32, padding: Option<f64>| {
+        let mut ops = vec![
+            create(id, "Picker"),
+            set(id, "style", Prop::Token("segmented".into())),
+            set(
+                id,
+                "options",
+                Prop::Str("All\nTransfers\nCards\nBills".into()),
+            ),
+        ];
+        if let Some(p) = padding {
+            ops.push(set(id, "padding", Prop::Num(p)));
+        }
+        ops
+    };
+    let mut ops = vec![create(1, "Column")];
+    ops.extend(picker(2, None));
+    ops.extend(picker(3, Some(12.0)));
+    ops.extend([insert(1, 0, 2), insert(1, 1, 3), Op::Root { id: 1 }]);
+    let mut l = Layout::default();
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    // The control is as tall as UIKit draws one; `padding: 12` adds room
+    // around it, never squeezes it.
+    assert_eq!(l.frame(2).unwrap().height, SEGMENT_HEIGHT);
+    assert_eq!(l.frame(3).unwrap().height, SEGMENT_HEIGHT + 24.0);
+}

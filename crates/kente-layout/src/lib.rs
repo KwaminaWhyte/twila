@@ -1023,6 +1023,11 @@ pub const SKELETON_GAP: f32 = 8.0;
 /// How far a toast sits above the bottom of the screen: over a tab bar.
 pub const TOAST_BOTTOM: f32 = 100.0;
 
+/// How tall a `Picker(style: .segmented)` control is, as UIKit draws it.
+pub const SEGMENT_HEIGHT: f32 = 32.0;
+/// Room beside each choice's words in a segmented picker.
+const SEGMENT_ROOM: f32 = 24.0;
+
 /// Under a release build's crash message; hosts show the same words.
 pub const CRASH_RETRY: &str = "Tap to try again";
 
@@ -1098,6 +1103,16 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
                 "",
                 16.0,
                 (0.0, n * SKELETON_LINE + (n - 1.0) * SKELETON_GAP),
+            )
+        }
+        // `style: .segmented`: the choices side by side in a 32-high
+        // control, as wide as their words with room around each.
+        "Picker" if token(props, "style") == Some("segmented") => {
+            let options: Vec<&str> = text(props, "options").lines().collect();
+            c(
+                &options.join(""),
+                15.0,
+                (options.len() as f32 * SEGMENT_ROOM + 6.0, SEGMENT_HEIGHT),
             )
         }
         // A field showing "Label: choice ▾"; the choice is a line of `options`.
@@ -1247,6 +1262,10 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         "TextField" => {
             s.display = Display::Flex;
             s.flex_direction = FlexDirection::Column;
+            s.min_size.width = length(80.0);
+        }
+        // A segmented picker is its control: `padding:` is room around it.
+        "Picker" if token(props, "style") == Some("segmented") => {
             s.min_size.width = length(80.0);
         }
         "TextArea" | "Picker" | "DatePicker" => {
