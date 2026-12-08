@@ -1,0 +1,7 @@
+use env
+
+app Demo {
+  view {
+    Text(env.greeting)
+  }
+}

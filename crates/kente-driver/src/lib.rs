@@ -59,7 +59,13 @@ impl PartialEq for Report {
 pub fn check(db: &dyn salsa::Database, project: Project) -> Report {
     let files = project.files(db);
     let std = project.std(db);
-    let read = |p: &Path| files.get(p).map(|f| f.text(db).clone());
+    // kente.toml's `[env]` keys type `env.name` (ADR-028): from disk
+    // when the editor hasn't given it.
+    let read = |p: &Path| match files.get(p) {
+        Some(f) => Some(f.text(db).clone()),
+        None if p.file_name().is_some_and(|n| n == "kente.toml") => std::fs::read_to_string(p).ok(),
+        None => None,
+    };
     let list = |dir: &Path| {
         files
             .keys()

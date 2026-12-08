@@ -1,0 +1,9 @@
+type Payee {
+  indexed name: String
+}
+
+app Bank {
+  view {
+    Text(Payee(name: "Ama").name)
+  }
+}

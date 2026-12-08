@@ -211,9 +211,9 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Gestures on any view: long press, double tap, swipe, drag (pan) with position and velocity, pinch, rotate (`on longPress`, `on doubleTap`, `on swipe(dir)`, `on drag(d)`, `on dragEnd(d)`, `on pinch(p)` on components; rotate later)
 - [x] Context menus on long press (native on both platforms) (`menu: { Button(...) }`)
 - [x] Reduce-motion respected by default
-- [ ] Shared element transition between a list row and its detail screen (P1)
-- [ ] Lottie playback through a built-in view (P1)
-- [ ] Budget: animations run on the platform's animation system, 60 fps on the low-end phone, no VM work per frame
+- [x] Shared element transition between a list row and its detail screen (P1) (`shared: "card {c.last4}"`, ADR-031)
+- [x] Lottie playback through a built-in view (P1) (`Lottie("success.json", loops:, playing:)`, ADR-031)
+- [x] Budget: animations run on the platform's animation system, 60 fps on the low-end phone, no VM work per frame (`animations_cost_no_vm_work_per_frame` checks no VM work; 60 fps is checked on the phone)
 
 **Demo:** a card that flips on tap, a draggable bottom card with velocity snap, swipe-to-archive, all at 60 fps on the low-end phone.
 
@@ -233,14 +233,14 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C4: Data, network and auth (5 weeks)
 
 - [x] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh) (`query:`, `headers:`, `timeout:`, `retries:`, `http.client(base:, refresh:)`, `http.upload`, `http.download(progress:)`)
-- [ ] WebSocket and server-sent events, reconnecting
-- [ ] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations
+- [x] WebSocket and server-sent events, reconnecting (`http.socket(url, receive:)`, `http.events`, `status`, backoff to 30 s, mocks and `app.receive(...)` in tests)
+- [x] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations (`stored entity`, `indexed`, `was`, `stored.lock`, E0214-E0217; ADR-027)
 - [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
-- [ ] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read
-- [ ] Response caching with stale-while-revalidate
+- [x] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read (`post(..., queue: true)`, `http.queued()`, `device.online()`)
+- [x] Response caching with stale-while-revalidate (`get(..., cache: 300)`, `res.cached`)
 - [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
 - [ ] Background work: background fetch and tasks that run after the app leaves the screen
-- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), clock control
+- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), ~~clock control~~ (`app.wait(30)`, `kente drive pass 30`)
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
 
@@ -263,11 +263,11 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C6: Packages, release and operations (3 weeks)
 
 - [ ] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin
-- [ ] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text)
+- [x] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text) (`[env]`, `[env.staging]`, `[secrets]` in kente.toml, `env.apiBase`, `--env`, E0220, ADR-028)
 - [ ] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules
-- [ ] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar
-- [ ] Analytics and feature-flag hooks
-- [ ] App icon, splash screen and adaptive icon generated from one image in `kente.toml`
+- [x] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar (`on crash(report)`, `log(...)`, ADR-029)
+- [x] Analytics and feature-flag hooks (`track(...)` and `on track(event)`, `flags.enabled`/`flags.set`, `app.tracked()`, `app.flags([...])`, ADR-030)
+- [x] App icon, splash screen and adaptive icon generated from one image in `kente.toml` (`icon`, `background`, optional `logo`)
 
 **Demo:** ship a fix to an installed release build over the air; a crash in it shows up with its `.kn` line.
 

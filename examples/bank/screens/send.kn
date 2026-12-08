@@ -42,7 +42,7 @@ pub screen Recipients {
 
   fn matches() -> List<Payee> {
     let q = query.lowercase()
-    app.payees.filter { it.name.lowercase().contains(q) || digits(it.phone).contains(digits(query)) }
+    Payee.filter { it.name.lowercase().contains(q) || digits(it.phone).contains(digits(query)) }
   }
 
   fn chosen() -> Network {
@@ -159,16 +159,24 @@ pub screen Review(payment: Payment) {
           .unknown => Banner("We don't know yet if this went through. Don't send it again: check Activity in a few minutes, where it will show once the network confirms.", kind: .warning) {
             Button("Go to Activity") { go Activity() }
           }
+          .queued => Banner("You're offline. This transfer is saved and goes when you're back online, even if you close the app.", kind: .info) {
+            Button("Done") { back to Main }
+          }
         }
       }
     }
   }
 
+  // The key tells the server a repeat from a new payment, so a transfer
+  // queued offline and sent later can't go twice.
+  let key = Id.new()
+
   fn send() async {
     status = .sending
-    let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)]) catch e {
+    let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)], headers: ["Idempotency-Key": "{key}"], queue: true) catch e {
       // No answer, or the server broke mid-way: it may have gone through,
       // so don't invite a second send. A 4xx says no: nothing moved.
+      log("transfer failed: status {e.status}")
       if e.status == 0 || e.status >= 500 {
         status = .unknown
       } else {
@@ -177,9 +185,15 @@ pub screen Review(payment: Payment) {
       }
       return
     }
+    if res.queued {
+      status = .queued
+      return
+    }
     let sent = res.json<Sent>() catch {
       Sent(reference: "pending")
     }
+    log("transfer sent: {sent.reference}")
+    track("sent money", props: ["network": "{payment.to.network}"])
     let txn = Txn(title: "Mobile money", party: payment.to.name, amount: payment.amount, fee: payment.fee, date: Date.now(), kind: .transfer, reference: sent.reference)
     for i in 0..<app.accounts.count {
       if app.accounts[i].name == payment.from {
@@ -187,6 +201,10 @@ pub screen Review(payment: Payment) {
       }
     }
     app.txns.insert(txn, at: 0)
+    // Someone new is saved for next time.
+    if !Payee.contains(payment.to) {
+      Payee.insert(payment.to)
+    }
     Haptics.notify(kind: .success)
     replace Receipt(txn: txn, fresh: true)
     // Right after something went well; the store decides if it shows.
@@ -206,7 +224,13 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
     Screen(title: if fresh { "Sent" } else { "Receipt" }) {
       Column(gap: 14, padding: .gutter) {
         Column(gap: 6, align: .center, padding: 12) {
-          Icon("checkmark.circle", size: 52, color: .success)
+          if fresh {
+            // assets/success.json: a tick drawn in a green disc, made for
+            // this example (same licence as Kente).
+            Lottie("success.json", width: 96, height: 96, says: "Payment sent")
+          } else {
+            Icon("checkmark.circle", size: 52, color: .success)
+          }
           Text(cedis(txn.amount), style: .amount)
           Text(if fresh { "is on its way to {txn.party}" } else { "{txn.title} to {txn.party}" }, style: .muted)
         }
@@ -282,8 +306,20 @@ test "sending to a new number shows the wallet's name first" {
   bank.tap("Review")
   bank.tap("Send GHS 200.00")
   bank.waitFor(text: "is on its way to Akua Sarpong")
+  // The tick plays once, as a Lottie; a screen reader hears what it means.
+  if !bank.spoken().contains("Payment sent") {
+    fail("the success animation should say what happened: {bank.spoken().join(" | ")}")
+  }
+  if bank.tracked() != ["sent money"] {
+    fail("analytics heard {bank.tracked()}")
+  }
   bank.tap("Done")
   bank.waitFor(text: "Akua Sarpong")
+  // Saved for next time.
+  bank.tap("Send")
+  bank.waitFor(text: "Saved")
+  bank.tap("Akua Sarpong")
+  bank.waitFor(text: "Send to Akua Sarpong")
 }
 
 test "the first transfer that goes through asks for a rating, once" {
@@ -325,6 +361,24 @@ test "no answer from the network means don't send it again" {
   bank.tap("Review")
   bank.tap("Send GHS 20.00")
   bank.waitFor(text: "Don't send it again")
+}
+
+test "a transfer made offline waits, then goes when back online" {
+  let bank = launch(Main())
+  bank.goOffline()
+  bank.tap("Send")
+  bank.tap("Ama Mensah")
+  bank.enter("50", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 50.00")
+  bank.waitFor(text: "goes when you're back online")
+  bank.tap("Done")
+  bank.waitFor(text: "1 transfer waits to send")
+  bank.goOnline()
+  bank.wait(3)
+  if bank.sees("1 transfer waits to send") {
+    fail("the queued transfer should have gone")
+  }
 }
 
 test "more than the balance can't be reviewed" {

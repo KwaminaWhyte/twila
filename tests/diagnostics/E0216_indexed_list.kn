@@ -1,0 +1,11 @@
+stored entity Payee {
+  id: Id = Id.new()
+  var name: String
+  indexed var tags: List<String> = []
+}
+
+app Bank {
+  view {
+    Text("{Payee.count} saved")
+  }
+}

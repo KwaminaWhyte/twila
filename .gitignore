@@ -15,3 +15,6 @@ fuzz/corpus/
 fuzz/target/
 .playwright-mcp/
 /build/
+/hosts/ios/vendor/
+.env
+.env.*

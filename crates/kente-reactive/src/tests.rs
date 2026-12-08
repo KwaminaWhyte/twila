@@ -152,3 +152,24 @@ fn examples_plan() {
         }
     }
 }
+
+/// A view that reads a stored entity's table re-runs when the table changes.
+#[test]
+fn table_reads_are_tracked() {
+    let c = kente_types::check_single(
+        r#"
+stored entity Note {
+  id: Id = Id.new()
+  var title: String
+}
+
+app Notes {
+  view {
+    Text("{Note.count} notes")
+  }
+}
+"#,
+    );
+    let p = crate::plan(kente_mir::lower(&c));
+    assert!(p.reads.iter().any(|r| r.tables == vec![0]), "{:?}", p.reads);
+}

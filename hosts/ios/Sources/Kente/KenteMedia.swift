@@ -4,7 +4,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// `Camera.recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan` and
-/// `Audio` (core.kn, ADR-026). What the person picks or records is copied
+/// `Audio` (core.kn, ADR-032). What the person picks or records is copied
 /// into the app's folder and given as a full path, for `Image`, `Video`,
 /// `files.read` and `http.upload`.
 enum Media {

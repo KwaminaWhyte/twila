@@ -25,6 +25,7 @@ enum KenteNative {
     static func setUp() {
         kente_set_measure(measureText)
         kente_set_fetch(fetch)
+        KenteStreams.setUp()
         KenteBridge.setUp()
     }
 
@@ -97,6 +98,16 @@ enum KenteNative {
         kente_set_assets_dir(path)
     }
     static func nativeReply(_ id: UInt64, _ json: String) -> Ops? { ops(kente_native_reply(id, json)) }
+    /// What a socket or event stream said: `kind` 0 opened, 1 a message, 2 closed.
+    static func streamEvent(_ id: UInt64, _ kind: Int32, event: String?, text: String, eventId: String?) -> Ops? {
+        func c<R>(_ s: String?, _ f: (UnsafePointer<CChar>?) -> R) -> R {
+            guard let s else { return f(nil) }
+            return s.withCString { f($0) }
+        }
+        return c(event) { e in c(eventId) { i in ops(kente_stream_event(id, kind, e, text, i)) } }
+    }
+    /// The phone's connection came or went.
+    static func setOnline(_ online: Bool) -> Ops? { ops(kente_set_online(online)) }
     static func nativeEvent(_ node: Int, _ event: String, _ args: String) -> Ops? {
         ops(kente_native_event(UInt32(node), event, args))
     }

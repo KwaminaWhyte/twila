@@ -3,9 +3,19 @@ name = "Ridge Bank"
 id = "dev.kente.examples.bank"
 version = "1.0.0"
 scheme = "ridge"
+icon = "icon.png"           # the home screen icon, and the splash screen's middle
+background = "#0E1420"      # the splash screen, and behind Android's adaptive icon
 
 [android]
 compose = true              # native/android/SpendingChart.kt is a Compose view
+
+# `env.apiBase` in the app. `kente dev`, `run` and `test` use dev;
+# `kente build` uses production unless `--env staging` says.
+[env]
+apiBase = "https://api.example.com"
+
+[env.staging]
+apiBase = "https://staging.api.example.com"
 
 [permissions]
 camera = "To scan a shop's QR code and photograph receipts"

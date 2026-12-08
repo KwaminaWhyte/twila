@@ -65,3 +65,64 @@ fn captured_vars_are_boxed() {
         f.locals
     );
 }
+
+/// `Payee.filter { ... }` hands SQLite the comparisons of indexed fields
+/// with values worked out at the call, and leaves the rest to the test.
+#[test]
+fn table_queries_carry_their_indexed_conditions() {
+    let c = kente_types::check_single(
+        r#"
+stored entity Payee {
+  id: Id = Id.new()
+  indexed var name: String
+  indexed var age: Int = 0
+  var phone: String = ""
+}
+
+app Demo {
+  state q = ""
+
+  view {
+    Column {
+      for p in Payee.filter { it.name.contains(q) && 30 < it.age && it.phone == q } {
+        Text(p.name)
+      }
+      for p in Payee.filter { it.name.lowercase() == q || it.age == 3 } {
+        Text(p.name)
+      }
+    }
+  }
+}
+"#,
+    );
+    let p = crate::lower(&c);
+    let mut plans = Vec::new();
+    for f in &p.fns {
+        f.body.walk(&mut |e| {
+            if let Expr::Call {
+                callee: crate::Callee::Builtin(m, n),
+                args,
+                ..
+            } = e
+                && m == "table"
+                && n == "filter"
+            {
+                plans.push(format!("{:?}", args.last()));
+            }
+        });
+    }
+    assert_eq!(plans.len(), 2, "{plans:?}");
+    // name contains q; age > 30 (flipped); `phone` isn't indexed.
+    assert!(
+        plans[0].contains("\"name\"") && plans[0].contains("\"contains\""),
+        "{}",
+        plans[0]
+    );
+    assert!(
+        plans[0].contains("\"age\"") && plans[0].contains("\">\"") && !plans[0].contains("phone"),
+        "{}",
+        plans[0]
+    );
+    // `||` and a method on the field: nothing for SQLite.
+    assert_eq!(plans[1], "Some(Some(List([])))");
+}

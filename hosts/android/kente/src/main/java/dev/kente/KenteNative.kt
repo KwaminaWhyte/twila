@@ -105,6 +105,11 @@ object KenteNative {
     /** A native view's event: its `fn(...)` parameter [event], [args] a JSON list. */
     external fun nativeEvent(node: Int, event: String, args: String): ByteBuffer?
 
+    /** What socket or event stream [id] said: [kind] 0 opened, 1 a message, 2 closed. */
+    external fun streamEvent(id: Long, kind: Int, event: String?, text: String, eventId: String?): ByteBuffer?
+    /** The phone's connection came or went; before start too. */
+    external fun setOnline(online: Boolean): ByteBuffer?
+
     /** A person chose tab [index] of the `Tabs` node [tabs]: the driver sees only that tab. */
     external fun tabShown(tabs: Int, index: Int): ByteBuffer?
 

@@ -90,6 +90,10 @@ pub struct Vm {
     /// How deep native calls are nested, for the "calls itself too
     /// deeply" crash.
     depth: std::cell::Cell<u32>,
+    /// The program's functions entered so far, as bytecode or native code:
+    /// the work the program has done. Budgets check it stays still while the
+    /// platform animates (docs/06 §2).
+    entered: std::cell::Cell<u64>,
     /// The language the app shows (ADR-024).
     locale: RefCell<Rc<locale::Locale>>,
 }
@@ -105,6 +109,7 @@ pub enum Outcome {
     Waiting(Fiber, u64),
 }
 
+#[derive(Clone)]
 struct Frame {
     func: FnId,
     pc: usize,
@@ -115,6 +120,9 @@ struct Frame {
 }
 
 /// A run of code with its own frames, which can be paused at an `await`.
+/// A copy carries on from the same place: an `http.get(cache:)` that
+/// answers again runs the lines after its `await` a second time.
+#[derive(Clone)]
 pub struct Fiber {
     frames: Vec<Frame>,
     stack: Vec<Value>,
@@ -129,6 +137,7 @@ impl Vm {
             consts: RefCell::new(vec![None; n]),
             natives: Vec::new(),
             depth: std::cell::Cell::new(0),
+            entered: std::cell::Cell::new(0),
             locale: RefCell::new(Rc::new(locale::Locale::default())),
         }
     }
@@ -157,6 +166,12 @@ impl Vm {
     /// The native code table (empty for dev builds).
     pub fn natives(&self) -> &[Option<Native>] {
         &self.natives
+    }
+
+    /// How many times a function of the program was entered: a count of
+    /// the work the VM has done, for budgets ("no VM work per frame").
+    pub fn work(&self) -> u64 {
+        self.entered.get()
     }
 
     /// How many functions run as native code.
@@ -279,6 +294,7 @@ impl Vm {
         captures: Vec<Value>,
         host: &mut dyn Host,
     ) -> Result<Option<Value>> {
+        self.entered.set(self.entered.get() + 1);
         let code = self.module.code(f);
         let params = &self.module.program.func(f).params;
         args.resize(code.n_params as usize, Value::Missing);
@@ -603,7 +619,7 @@ impl Vm {
             Op::SetField(n) => {
                 let v = pop!();
                 let c = pop!();
-                let c = self.set_field(c, m.name(n), v)?;
+                let c = self.set_field(c, m.name(n), v, host)?;
                 s.push(c);
             }
             Op::MatchText(n) => {
@@ -891,7 +907,7 @@ impl Vm {
             Seg::Field(n) => {
                 let inner = self.field(&c, n, host)?;
                 let inner = self.set_path(inner, rest, v, host)?;
-                self.set_field(c, n, inner)
+                self.set_field(c, n, inner, host)
             }
             Seg::Index(i) => {
                 let inner = index(&c, i)?;
@@ -933,7 +949,20 @@ impl Vm {
     }
 
     /// `c.name = v`: the changed value (the same one, for shared values).
-    pub fn set_field(&self, c: Value, name: &str, v: Value) -> Result<Value> {
+    /// A record of a `stored entity` that changes tells the host, which
+    /// saves it at the end of the event (ADR-027).
+    pub fn set_field(&self, c: Value, name: &str, v: Value, host: &mut dyn Host) -> Result<Value> {
+        let c = self.set_field_only(c, name, v)?;
+        if let Value::Entity(t, _) = &c
+            && self.module.program.ty(*t).stored
+            && let Some(r) = host.call(self, "table", "changed", std::slice::from_ref(&c))
+        {
+            r?;
+        }
+        Ok(c)
+    }
+
+    fn set_field_only(&self, c: Value, name: &str, v: Value) -> Result<Value> {
         let p = &self.module.program;
         match c {
             Value::Record(t, mut fields) => {

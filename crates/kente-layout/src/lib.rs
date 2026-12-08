@@ -1309,6 +1309,9 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
     } else if kind == "Video" && num(props, "height").is_none() {
         // A video is 16:9 unless told otherwise.
         s.aspect_ratio = Some(16.0 / 9.0);
+    } else if kind == "Lottie" && num(props, "height").is_none() {
+        // A Lottie animation is square unless told otherwise.
+        s.aspect_ratio = Some(1.0);
     }
     // `Row(wrap: true)`: what doesn't fit goes on to the next line.
     if kind == "Row" && props.get("wrap") == Some(&Prop::Bool(true)) {

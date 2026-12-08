@@ -7,7 +7,9 @@
 
 pub mod bundle;
 mod check;
+pub mod env;
 mod lint;
+pub mod stored;
 mod ty;
 
 #[cfg(test)]
@@ -47,6 +49,9 @@ pub struct Checked {
     /// The app's translations (ADR-024): each `locales/<code>.json` beside
     /// its entry file, by code.
     pub translations: Vec<Translation>,
+    /// kente.toml's `[env]` and `[secrets]` tables (ADR-028); empty when
+    /// there's no kente.toml beside the entry file.
+    pub env: env::EnvSpec,
 }
 
 /// One `locales/<code>.json`: `fr`, `fr-CA`, `ar`.
@@ -161,7 +166,12 @@ pub fn check_parsed(
         .position(|f| f.path == std_path)
         .map(|i| FileId(i as u32))
         .expect("std/core.kn is always loaded");
+    let toml = roots
+        .first()
+        .and_then(|e| read(&e.parent().unwrap_or(Path::new("")).join("kente.toml")));
+    let env = toml.as_deref().map(env::parse).unwrap_or_default();
     let mut c = check::Checker::new(&program, std);
+    c.env = toml.is_some().then(|| env.keys());
     c.run();
     let type_tys = c.field_types();
     let mut errors = std::mem::take(&mut c.diags);
@@ -170,7 +180,7 @@ pub fn check_parsed(
     let call_args = std::mem::take(&mut c.call_args);
     drop(c);
     let warnings = lint::lints(&program, std);
-    Checked {
+    let mut checked = Checked {
         program,
         std,
         errors,
@@ -179,7 +189,15 @@ pub fn check_parsed(
         call_args,
         type_tys,
         translations: translations(roots, read, list),
+        env,
+    };
+    // E0217: changes to stored entities that kept records can't follow.
+    if let Some(lock) = roots.first().and_then(|e| read(&stored::lock_path(e))) {
+        for (file, d) in stored::check(&checked, &lock) {
+            checked.errors[file.index()].push(d);
+        }
     }
+    checked
 }
 
 /// The `locales/*.json` files beside the entry (the first root), by code.

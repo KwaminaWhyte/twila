@@ -50,6 +50,21 @@ impl HttpReply {
         HttpReply::new(0, why)
     }
 
+    /// The reply as [`HttpReply::parse`] reads it.
+    pub fn wire(&self) -> String {
+        let mut out = format!("{}\n", self.status);
+        if self.status == 0 {
+            out.push_str(&self.body);
+            return out;
+        }
+        for (k, v) in &self.headers {
+            out.push_str(&format!("{k}: {v}\n"));
+        }
+        out.push('\n');
+        out.push_str(&self.body);
+        out
+    }
+
     /// A reply as hosts give it across FFI: the status on the first line,
     /// then `name: value` lines, a blank line, and the body. Status 0's
     /// body says why nothing answered.
@@ -92,6 +107,34 @@ pub enum NetEvent {
     Done(HttpReply),
 }
 
+/// A connection that stays open: a WebSocket or server-sent events. One
+/// is one try; the runtime connects again after it drops, on its clock.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StreamRequest {
+    /// A WebSocket; else server-sent events (a GET that keeps answering).
+    pub socket: bool,
+    pub url: String,
+    /// All of them; `Last-Event-ID` included when events connect again.
+    pub headers: Vec<(String, String)>,
+}
+
+/// What an open connection says. Hosts give these to
+/// [`Runtime::stream_event`](crate::Runtime::stream_event), on the main
+/// thread, with the id [`Net::open`] was given.
+#[derive(Clone, Debug, PartialEq)]
+pub enum StreamEvent {
+    Opened,
+    /// A socket's text message, or an event: its `event:` name ("message"
+    /// unless the server names one), its `data:` lines joined, its `id:`.
+    Message {
+        event: String,
+        data: String,
+        id: Option<String>,
+    },
+    /// It dropped, or never connected: why.
+    Closed(String),
+}
+
 pub trait Net {
     /// Start a request; what it says comes from [`Net::poll`] with the same id.
     fn send(&mut self, id: u64, req: HttpRequest);
@@ -99,6 +142,15 @@ pub trait Net {
     fn poll(&mut self) -> Vec<(u64, NetEvent)>;
     /// Stop a request: nothing more comes for `id`.
     fn cancel(&mut self, _id: u64) {}
+    /// Connect a socket or event stream: what it says comes to
+    /// `Runtime::stream_event` with `id`. False when this network can't.
+    fn open(&mut self, _id: u64, _req: StreamRequest) -> bool {
+        false
+    }
+    /// A socket's text message, out.
+    fn send_text(&mut self, _id: u64, _text: &str) {}
+    /// Close a socket or event stream: nothing more comes for `id`.
+    fn close(&mut self, _id: u64) {}
 }
 
 #[cfg(test)]
@@ -118,5 +170,12 @@ mod tests {
         assert!(r.headers.is_empty());
         let r = HttpReply::parse("0\nThe request timed out.");
         assert_eq!((r.status, r.body.as_str()), (0, "The request timed out."));
+        for r in [
+            HttpReply::parse("200\netag: 7\n\n[1]\n\n2"),
+            HttpReply::new(204, ""),
+            HttpReply::new(200, "\nleading"),
+        ] {
+            assert_eq!(HttpReply::parse(&r.wire()), r);
+        }
     }
 }

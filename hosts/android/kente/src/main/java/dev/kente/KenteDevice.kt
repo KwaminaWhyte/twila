@@ -40,7 +40,7 @@ internal object DeviceServices {
             ask(a, args.optString("kind")) { reply(it) }
             KenteBridge.Answer.Later
         }
-        // `Location.current()` and `on location` (ADR-026): asked for
+        // `Location.current()` and `on location` (ADR-032): asked for
         // first, like `Permissions.ask(.location)`.
         KenteBridge.register("location", "current") { args, reply ->
             val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(null)
@@ -206,7 +206,7 @@ internal object DeviceServices {
 }
 
 /**
- * The phone's location (ADR-026) from the platform's LocationManager, with
+ * The phone's location (ADR-032) from the platform's LocationManager, with
  * no Play services: `Location.current()`'s one fix, and the updates `on
  * location` hears while something showing has one.
  */

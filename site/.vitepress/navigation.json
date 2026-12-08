@@ -32,7 +32,7 @@
       { "slug": "bindings", "title": "Bindings", "description": "Let a control or component edit a value it doesn't own.", "coming": false },
       { "slug": "lists", "title": "Lists", "description": "Long collections as native, recycled rows.", "coming": false },
       { "slug": "navigation", "title": "Navigation and screens", "description": "Move between screens, show sheets and hand values back.", "coming": false },
-      { "slug": "tabs-icons", "title": "Tabs and icons", "description": "Top-level tabs, badges and icon names on every platform.", "coming": false },
+      { "slug": "tabs-icons", "title": "Tabs and icons", "description": "Top-level tabs, a stack per tab, badges and icon names on every platform.", "coming": false },
       { "slug": "platform-interactions", "title": "Search, refresh and input", "description": "Search fields, pull to refresh, swipe actions, context menus, paging and keyboards.", "coming": false },
       { "slug": "links", "title": "Links", "description": "Open the app from a link and route it with a text pattern.", "coming": false },
       { "slug": "theming", "title": "Theming and dark mode", "description": "Colors, text styles and spacing in one theme; your own fonts, gradients, material, markdown text and text size.", "coming": false },

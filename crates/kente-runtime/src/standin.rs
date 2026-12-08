@@ -7,7 +7,7 @@
 //! the app handed off with `app.handedOff()`.
 //!
 //! It plays the phone's location, camera, pickers, scanner and audio too
-//! (ADR-026): the phone is where `app.setLocation(...)` put it (nowhere
+//! (ADR-032): the phone is where `app.setLocation(...)` put it (nowhere
 //! until then), the camera and pickers give small sample files (or what
 //! `app.willPick(...)` says), and the scanner reads `app.willScan(...)`'s
 //! code.

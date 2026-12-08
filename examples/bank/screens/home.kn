@@ -1,17 +1,33 @@
+use device
+use http
+use json
+
 use "../chart" { SpendingChart }
 use "../components" { QuickAction, TxnRow }
-use "../model" { Txn, cedis }
+use "../model" { Credit, Txn, api, cedis }
 use "./accounts" { Accounts }
 use "./activity" { Activity }
 use "./forex" { Forex }
 use "./main" { Main }
 use "./payments" { Airtime }
 use "./send" { Recipients }
+use flags
 
 pub component HomeTab {
   state period = "Week"
   state picked = -1
+  // Money coming in, as it arrives: the bank's server sends each credit.
+  state live: EventStream? = none
   derived total = app.accounts.sum(.balance)
+
+  on appear {
+    live = api.events("/live", receive: { m in
+      if m.event == "credit" {
+        let c = m.json<Credit>() catch { return }
+        credited(c)
+      }
+    })
+  }
 
   view {
     Screen(title: "Home", subtitle: "Welcome back, {app.customer}") {
@@ -25,8 +41,18 @@ pub component HomeTab {
             }
           }
           Text(if app.hideBalance { "GHS ••••••" } else { cedis(total) }, style: .amount, color: .onInk)
-          Text(plural(app.accounts.count, one: "{app.accounts.count} account", other: "{app.accounts.count} accounts"), color: .onInkMuted)
+          Row {
+            Text(plural(app.accounts.count, one: "{app.accounts.count} account", other: "{app.accounts.count} accounts"), color: .onInkMuted)
+            Spacer()
+            Text(liveLabel(), style: .caption, color: .onInkMuted)
+          }
         }
+      }
+      if !device.online() {
+        Banner("You're offline. Balances are as they were when you were last connected.", kind: .warning)
+      }
+      if http.queued() > 0 {
+        Banner(plural(http.queued(), one: "1 transfer waits to send", other: "{http.queued()} transfers wait to send"), kind: .info)
       }
       Grid(columns: 4, padding: 16) {
         QuickAction(icon: "arrow.up.right", label: "Send") { go Recipients() }
@@ -48,6 +74,12 @@ pub component HomeTab {
           Button("Manage cards") { app.tab = 2 }
         }
       }
+      // Turned on from the bank's server, for some customers first.
+      if flags.enabled("savingsGoals") {
+        Banner("New: save toward a goal, a little each week.") {
+          Button("Start a goal") { go Accounts() as .fullScreen }
+        }
+      }
       Row(padding: 16) {
         Text("Recent activity", style: .headline)
         Spacer()
@@ -57,6 +89,27 @@ pub component HomeTab {
         TxnRow(txn: t)
       }
     }
+  }
+
+  fn liveLabel() -> String {
+    if !device.online() {
+      "Offline"
+    } else if live?.status == .open {
+      "Live"
+    } else {
+      "Connecting…"
+    }
+  }
+
+  // A credit from the live feed: the balance goes up, and it shows at the
+  // top of the activity.
+  fn credited(c: Credit) {
+    if app.accounts.isEmpty {
+      return
+    }
+    app.accounts[0].balance += c.amount
+    app.txns.insert(Txn(title: "Received", party: c.from, amount: c.amount, date: Date.now(), kind: .transfer, reference: c.reference), at: 0)
+    toast("{c.from} sent you {cedis(c.amount)}")
   }
 
   // Newest first: payments go in at the top.
@@ -90,10 +143,39 @@ pub component HomeTab {
   }
 }
 
+test "the savings goals banner shows once its flag is on" {
+  let bank = launch(HomeTab())
+  bank.waitFor(text: "Recent activity")
+  if bank.sees("save toward a goal") {
+    fail("the flag is off until the app turns it on")
+  }
+  bank.flags(["savingsGoals": true])
+  bank.waitFor(text: "New: save toward a goal, a little each week.")
+}
+
 test "balances hide on Home" {
   let bank = launch(Main())
   bank.tap("Hide")
   bank.waitFor(text: "GHS ••••••")
+}
+
+test "money sent to you shows as it arrives" {
+  let bank = launch(Main())
+  bank.waitFor(text: "Live")
+  let credit = Credit(from: "Kwame Asante", amount: 50.0, reference: "TX-900001")
+  bank.receive(json.encode(credit), from: "https://api.example.com/live", event: "credit")
+  bank.waitFor(text: "Kwame Asante sent you GHS 50.00")
+  bank.waitFor(text: "GHS 15,790.55")
+}
+
+test "offline, Home says so and the feed waits" {
+  let bank = launch(Main())
+  bank.waitFor(text: "Live")
+  bank.goOffline()
+  bank.waitFor(text: "You're offline")
+  bank.waitFor(text: "Offline")
+  bank.goOnline()
+  bank.waitFor(text: "Live")
 }
 
 test "a screen reader hears each shortcut as a button" {

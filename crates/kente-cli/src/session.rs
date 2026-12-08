@@ -64,10 +64,12 @@ pub struct Session {
     /// The phone's dev host waiting (`GET /drive-next`) for a command.
     drive_poll: Option<(TcpStream, Instant)>,
     /// The web preview: what the app asks the browser for (a file, a code)
-    /// and isn't answered yet (ADR-026).
+    /// and isn't answered yet (ADR-032).
     asks: Rc<RefCell<Asks>>,
     /// Files the browser gave so far, each in its own folder.
     uploaded: usize,
+    /// `env.<name>` for dev, sent with the source.
+    env: Vec<kente_types::env::EnvValue>,
 }
 
 /// The camera, pickers and scanner in the web preview: the browser
@@ -134,6 +136,7 @@ impl Session {
             .duration_since(SystemTime::UNIX_EPOCH)
             .map_or(1, |d| d.as_millis() as u64);
         Ok(Session {
+            env: b.env,
             files: b
                 .files
                 .into_iter()
@@ -171,6 +174,7 @@ impl Session {
         let t = Instant::now();
         match build(&self.path, false) {
             Ok(b) => {
+                self.env = b.env;
                 self.files = b
                     .files
                     .into_iter()
@@ -199,13 +203,21 @@ impl Session {
     /// What a phone's dev host builds: the app's file, or with imports a
     /// bundle of every file of the program, entry first
     /// ([`kente_types::bundle`]).
+    /// The `env` values go with it, as `.kente/env` (ADR-028).
     fn source(&self) -> std::io::Result<String> {
-        if self.files.len() < 2 {
+        if self.files.len() < 2 && self.env.is_empty() {
             return std::fs::read_to_string(&self.path);
         }
-        let mut files = Vec::with_capacity(self.files.len());
+        let mut files = Vec::with_capacity(self.files.len() + 1);
         for (p, _) in &self.files {
             files.push((p.clone(), std::fs::read_to_string(p)?));
+        }
+        if !self.env.is_empty() {
+            let dir = self.path.parent().unwrap_or(std::path::Path::new(""));
+            files.push((
+                dir.join(kente_types::env::BUNDLE_PATH),
+                kente_types::env::encode(&self.env),
+            ));
         }
         Ok(kente_types::bundle::encode(&files))
     }
@@ -375,7 +387,7 @@ impl Session {
                 }
             }
             // The web preview answers the camera, pickers and scanner
-            // (ADR-026): each file the person chose, then the answer.
+            // (ADR-032): each file the person chose, then the answer.
             ("POST", p) if p.starts_with("/upload?name=") => {
                 let name = unescape(&p["/upload?name=".len()..]);
                 let name = std::path::Path::new(&name)
@@ -479,6 +491,14 @@ impl Session {
             ("POST", "/locale") => {
                 if let Some(Value::Str(code)) = kente_vm::json::parse(&body) {
                     self.h.rt.set_locale(&code);
+                    self.h.sync();
+                }
+                reply(&mut stream, "200 OK", "text/plain", "ok")
+            }
+            // The browser's connection came or went (`navigator.onLine`).
+            ("POST", "/online") => {
+                if let Some(Value::Bool(on)) = kente_vm::json::parse(&body) {
+                    self.h.rt.set_connected(on);
                     self.h.sync();
                 }
                 reply(&mut stream, "200 OK", "text/plain", "ok")
@@ -876,7 +896,7 @@ impl Session {
                 Ok(format!("{kind} is {status}\n"))
             }
             // Where the phone is, what pickers give, what the scanner reads
-            // (ADR-026). The web preview sends the browser's location here.
+            // (ADR-032). The web preview sends the browser's location here.
             ["location", lat, lng, rest @ ..] => {
                 let (a, b, c) = kente_runtime::standin::place(lat, lng, rest)?;
                 self.h.rt.set_location(a, b, c);
@@ -907,7 +927,27 @@ impl Session {
             // Requests get no answer, as with no connection, until `off`.
             ["offline", on @ ("on" | "off")] => {
                 self.h.rt.set_offline(*on == "on");
+                self.h.sync();
                 Ok(format!("offline {on}\n"))
+            }
+            // Move the clock on, as if this long went by (a test's `wait`).
+            ["pass", secs] => {
+                let s: f64 = secs
+                    .trim_end_matches('s')
+                    .parse()
+                    .ok()
+                    .filter(|s: &f64| *s >= 0.0)
+                    .ok_or_else(|| format!("`{secs}` isn't a number of seconds"))?;
+                self.h.rt.skip(s);
+                self.h.pass(s);
+                Ok(format!("passed {s} s\n"))
+            }
+            // The server sends a message on an open socket or event stream.
+            ["receive", from, text, event @ ..] => {
+                let event = event.first().copied().unwrap_or("message");
+                self.h.rt.receive(text, from, event)?;
+                self.h.sync();
+                Ok(format!("{from} sent {text}\n"))
             }
             // Show the app in another language, as if the phone's changed.
             ["locale"] => Ok(format!(

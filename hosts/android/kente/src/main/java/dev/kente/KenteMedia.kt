@@ -25,7 +25,7 @@ import java.util.UUID
 
 /**
  * `Camera.recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan` and
- * `Audio` (core.kn, ADR-026). What the person picks or records is copied
+ * `Audio` (core.kn, ADR-032). What the person picks or records is copied
  * into the app's folder and given as a full path, for `Image`, `Video`,
  * `files.read` and `http.upload`.
  */
@@ -192,7 +192,7 @@ internal object Media {
 /**
  * `Scanner.scan`: the camera full screen until it reads a code, with ZXing
  * (zxing-android-embedded: no Play services, every Android phone). Only
- * apps that scan carry it: `kente build` adds it to theirs (ADR-026).
+ * apps that scan carry it: `kente build` adds it to theirs (ADR-032).
  */
 private object Scanner {
     fun show(a: Activity, kinds: List<String>, reply: (Any?) -> Unit) {

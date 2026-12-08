@@ -8,8 +8,11 @@
 //! ([`Runtime::take_ops`]). Async work (`http`, `time.sleep`) runs on a
 //! virtual clock, so headless runs and tests are repeatable.
 
+mod crash;
+mod device;
 mod game;
 pub mod headless;
+mod hooks;
 mod http;
 mod mock;
 mod native;
@@ -18,6 +21,9 @@ mod persist;
 pub mod pool;
 mod render;
 pub mod standin;
+mod stored;
+mod stream;
+pub mod table;
 mod tabs;
 pub mod testing;
 pub mod theme;
@@ -36,7 +42,7 @@ use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Root, Seg, UiRef
 pub use game::{GameState, Touch};
 pub use kente_canvas as canvas;
 pub use native::{Answer as NativeAnswer, Native};
-pub use net::{HttpReply, HttpRequest, Net, NetEvent};
+pub use net::{HttpReply, HttpRequest, Net, NetEvent, StreamEvent, StreamRequest};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
 
@@ -48,11 +54,43 @@ pub trait Storage {
     /// Make the `set`s since the last commit durable, all or none. Called
     /// once at the end of each event that changed stored state.
     fn commit(&mut self) {}
+
+    // The tables of `stored entity`s (ADR-027). Changes to them are part
+    // of the same commits; `clear` empties them too.
+
+    /// What `table` was made with ([`Storage::make_table`]), if it exists.
+    fn table_schema(&mut self, _table: &str) -> Option<String> {
+        None
+    }
+    /// Make `table` anew, empty, with a column for each of `keys` (the
+    /// `indexed` fields), remembering `schema` (its fields as declared).
+    fn make_table(&mut self, _table: &str, _schema: &str, _keys: &[String]) {}
+    /// The rows of `table` where every condition holds, oldest first. It
+    /// may give rows where one doesn't hold (never fewer).
+    fn rows(&mut self, _table: &str, _conds: &[table::Cond]) -> Vec<table::Row> {
+        Vec::new()
+    }
+    /// The row with this id.
+    fn row(&mut self, table: &str, id: &str) -> Option<table::Row> {
+        self.rows(table, &[]).into_iter().find(|r| r.id == id)
+    }
+    fn count_rows(&mut self, table: &str) -> usize {
+        self.rows(table, &[]).len()
+    }
+    /// Add a row, or replace the row with its id, which keeps its place.
+    fn put_row(&mut self, _table: &str, _row: table::Row) {}
+    fn delete_row(&mut self, _table: &str, _id: &str) {}
+    fn clear_table(&mut self, _table: &str) {}
+    /// Every table, copied (tests that restart an app).
+    fn copy_tables(&mut self) -> table::MemTables {
+        table::MemTables::new()
+    }
 }
 
-/// Storage in memory (tests, headless runs).
+/// Storage in memory (tests, headless runs): stored state, and the tables
+/// of stored entities.
 #[derive(Default, Clone)]
-pub struct MemoryStorage(pub BTreeMap<String, String>);
+pub struct MemoryStorage(pub BTreeMap<String, String>, pub table::MemTables);
 
 impl Storage for MemoryStorage {
     fn get(&self, key: &str) -> Option<String> {
@@ -63,6 +101,41 @@ impl Storage for MemoryStorage {
     }
     fn clear(&mut self) {
         self.0.clear();
+        self.1.clear();
+    }
+    fn table_schema(&mut self, table: &str) -> Option<String> {
+        self.1.get(table).map(|t| t.schema.clone())
+    }
+    fn make_table(&mut self, table: &str, schema: &str, keys: &[String]) {
+        self.1.insert(
+            table.into(),
+            table::MemTable {
+                schema: schema.into(),
+                keys: keys.to_vec(),
+                rows: Vec::new(),
+            },
+        );
+    }
+    fn rows(&mut self, table: &str, conds: &[table::Cond]) -> Vec<table::Row> {
+        self.1.get(table).map(|t| t.rows(conds)).unwrap_or_default()
+    }
+    fn put_row(&mut self, table: &str, row: table::Row) {
+        if let Some(t) = self.1.get_mut(table) {
+            t.put(row);
+        }
+    }
+    fn delete_row(&mut self, table: &str, id: &str) {
+        if let Some(t) = self.1.get_mut(table) {
+            t.delete(id);
+        }
+    }
+    fn clear_table(&mut self, table: &str) {
+        if let Some(t) = self.1.get_mut(table) {
+            t.rows.clear();
+        }
+    }
+    fn copy_tables(&mut self) -> table::MemTables {
+        self.1.clone()
     }
 }
 
@@ -81,6 +154,20 @@ pub struct Mock {
     /// Answers only this many requests, then lets the next match answer:
     /// a 503 `times: 1` before a 200 tests a retry.
     pub times: Option<u32>,
+    /// A socket's or event stream's (`method` "SOCKET" or "EVENTS"): what
+    /// the server sends once connected, in order. Each is sent once, so a
+    /// stream that connects again carries on where it was.
+    pub messages: Vec<MockMessage>,
+}
+
+/// A message a mocked socket or event stream sends.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MockMessage {
+    /// Seconds after the one before (or after connecting).
+    pub delay: f64,
+    /// An event stream's event name.
+    pub event: String,
+    pub body: String,
 }
 
 #[derive(Debug)]
@@ -117,6 +204,8 @@ struct Task {
     /// An `http.client`'s `refresh` (the client, by address): the calls
     /// waiting on it go again when it's done.
     then: Option<usize>,
+    /// The app's `on crash`, handling this report (see `crash.rs`).
+    crash: Option<u64>,
 }
 
 enum Timer {
@@ -131,6 +220,15 @@ enum Timer {
     Sleep,
     /// A native call's answer (mocked, or given at once to an `async` fn).
     Native(Result<Value, String>),
+    /// An answer known now: a cached response, or a queued write's.
+    Ready(Value),
+    /// A stale cached response, while call `.1` asks the server again: the
+    /// waiting task is kept to hear the fresh answer too.
+    Stale(Value, u64),
+    /// A socket or event stream: a mock's step, or the wait to connect again.
+    Stream(u64, stream::Step),
+    /// Send the oldest queued write again.
+    Replay,
 }
 
 pub struct Runtime {
@@ -166,6 +264,14 @@ pub struct Runtime {
     /// check passes, and the kind the phone has (`None`: none set up).
     pub fake_biometrics: Option<(bool, Option<String>)>,
     unsaved: HashSet<(InstanceId, u32)>,
+    /// The tables of `stored entity`s used this launch (ADR-027), by type.
+    tables: HashMap<u32, stored::Table>,
+    /// Records were written since the last commit.
+    records_unsaved: bool,
+    /// Tables changed since the last render, by type.
+    changed_tables: HashSet<u32>,
+    /// While an update runs: the tables it brings views up to date with.
+    hit_tables: HashSet<u32>,
     mocks: Vec<Mock>,
     /// How many requests each mock has answered (for `times`).
     mock_used: Vec<u32>,
@@ -178,6 +284,29 @@ pub struct Runtime {
     /// No requests get an answer, as with no connection (tests'
     /// `goOffline()`, `kente drive offline on`): see `set_offline`.
     offline: bool,
+    /// The phone has a connection, as its host says (`set_connected`).
+    connected: bool,
+    /// Sockets and event streams the app keeps open, by id.
+    streams: HashMap<u64, stream::Stream>,
+    /// Each try to connect one (a wire's id) and its stream.
+    wires: HashMap<u64, u64>,
+    /// `queue: true` writes waiting for the connection, oldest first.
+    queue: Vec<http::Queued>,
+    /// The queued write going now, and the wait before the next try.
+    replaying: Option<u64>,
+    replay_backoff: f64,
+    /// Seconds a test moved the clock on (`app.wait(30)`): `date.now()`
+    /// and cached answers' ages count them.
+    skipped: f64,
+    /// Where `date.now()` starts instead of the wall clock: two runs
+    /// that must match (the VM and the native backend) share one moment.
+    pub clock: Option<f64>,
+    /// The screen whose code is running (a handler, a resumed task), for
+    /// what it opens (a socket belongs to it).
+    acting: Option<InstanceId>,
+    /// A cached answer asked again that came before its stale one was
+    /// handed on: the task gets this instead.
+    early: HashMap<u64, Value>,
     /// Workers for `background { }`; without them it runs inline.
     pool: Option<pool::Pool>,
     /// URL prefixes to send elsewhere (dev builds against a local server).
@@ -246,6 +375,20 @@ pub struct Runtime {
     pub release: bool,
     /// Crash reports not yet taken by the host, newest last.
     pub crash_reports: Vec<String>,
+    /// The last lines the app wrote with `log(...)`, oldest first.
+    logs: std::collections::VecDeque<String>,
+    /// Reports made this launch, to tell them apart.
+    next_report: u64,
+    /// The app's `on crash` is running: a crash in it isn't reported to it.
+    delivering: bool,
+    /// Reports an `on crash` is sending now (or gave up on this launch).
+    sending: HashSet<u64>,
+    /// Reports may wait for `on crash`: look at the end of the event.
+    deliver: bool,
+    /// `track(...)` names since launch, oldest first (`app.tracked()`).
+    tracked: Vec<String>,
+    /// `flags.set(...)`'s flags, read from storage when first asked.
+    flags: Option<BTreeMap<String, bool>>,
     /// A crash view is showing, so a tap on it tries again.
     crash_shown: bool,
     // Games
@@ -269,7 +412,7 @@ pub struct Runtime {
     pub stand_in: Option<standin::StandIn>,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
     /// The phone is asked for location updates: something mounted has
-    /// `on location` (ADR-026).
+    /// `on location` (ADR-032).
     watching_location: bool,
     /// The last place the phone gave: latitude, longitude, accuracy.
     last_location: Option<(f64, f64, f64)>,
@@ -308,12 +451,26 @@ impl Runtime {
             secure_native: true,
             fake_biometrics: None,
             unsaved: HashSet::new(),
+            tables: HashMap::new(),
+            records_unsaved: false,
+            changed_tables: HashSet::new(),
+            hit_tables: HashSet::new(),
             mocks: Vec::new(),
             mock_used: Vec::new(),
             net: None,
             calls: HashMap::new(),
             refreshing: HashMap::new(),
             offline: false,
+            connected: true,
+            streams: HashMap::new(),
+            wires: HashMap::new(),
+            queue: Vec::new(),
+            replaying: None,
+            replay_backoff: http::REPLAY_BACKOFF,
+            skipped: 0.0,
+            clock: None,
+            acting: None,
+            early: HashMap::new(),
             pool: None,
             rewrites: Vec::new(),
             now: 0.0,
@@ -348,6 +505,13 @@ impl Runtime {
             mem_files: BTreeMap::new(),
             release: false,
             crash_reports: Vec::new(),
+            logs: std::collections::VecDeque::new(),
+            next_report: 0,
+            delivering: false,
+            sending: HashSet::new(),
+            deliver: true,
+            tracked: Vec::new(),
+            flags: None,
             crash_shown: false,
             games: HashMap::new(),
             ticking: None,
@@ -362,33 +526,6 @@ impl Runtime {
             watching_location: false,
             last_location: None,
             location_heard: HashSet::new(),
-        }
-    }
-
-    /// Keep a report of `c` for the host to store: when, which screen,
-    /// the message, and where in the `.kn` source each frame was.
-    fn report(&mut self, c: &Crash) {
-        let when = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0.0, |d| d.as_secs_f64());
-        let (y, mo, d, h, mi, s, _) = kente_vm::value::date_parts(when);
-        let screen = self
-            .screen()
-            .and_then(|i| self.ui_name(i))
-            .unwrap_or("app")
-            .to_string();
-        let mut r = format!(
-            "{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02} crash on {screen}: {}",
-            c.message
-        );
-        for t in &c.trace {
-            r.push_str("\n  in ");
-            r.push_str(t);
-        }
-        self.crash_reports.push(r);
-        // A release app keeps the last few; the host stores them.
-        if self.crash_reports.len() > 20 {
-            self.crash_reports.remove(0);
         }
     }
 
@@ -437,7 +574,13 @@ impl Runtime {
     /// state, at `at` or the first screen. Node ids and request numbers
     /// carry on, so nothing left over from before is taken for new.
     /// (`kente test` on a device: each `launch(...)`, in `locale`.)
-    pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>, locale: &str) -> Runtime {
+    pub fn restart(
+        mut self,
+        storage: Box<dyn Storage>,
+        at: Option<Value>,
+        locale: &str,
+    ) -> Runtime {
+        self.close_streams();
         self.vm.set_locale(locale);
         let mut new = Runtime::on(self.vm.clone(), storage);
         // A test's app starts with nothing kept, and leaves the phone's
@@ -448,6 +591,8 @@ impl Runtime {
         new.mocks = self.mocks;
         new.net = self.net;
         // A launch starts online: a test's `goOffline()` ends with its app.
+        // The phone's own connection is as it was.
+        new.connected = self.connected;
         new.dark = self.dark;
         if self.pool.is_some() {
             new.start_workers();
@@ -488,9 +633,10 @@ impl Runtime {
     }
 
     /// A copy of what's in storage (for tests that restart the app).
-    pub fn storage_snapshot(&self) -> MemoryStorage {
-        let mut m = MemoryStorage::default();
-        for key in self.stored_keys() {
+    pub fn storage_snapshot(&mut self) -> MemoryStorage {
+        self.save_records();
+        let mut m = MemoryStorage(BTreeMap::new(), self.storage.copy_tables());
+        for key in self.stored_keys().into_iter().chain(self.http_keys()) {
             if let Some(v) = self.storage.get(&key) {
                 m.set(&key, v);
             }
@@ -545,6 +691,9 @@ impl Runtime {
     /// Start the app: its own view, or the screen its `start` names. With
     /// `at`, start at that screen instead (`launch(Checkout(cart: c))`).
     pub fn launch(&mut self, at: Option<Value>) {
+        // Writes a run before left waiting go when the phone is online.
+        self.load_queue();
+        self.replay();
         let vm = self.vm.clone();
         let program = &vm.module.program;
         let app_ui = program.app;
@@ -672,6 +821,7 @@ impl Runtime {
                             screen,
                             refresh: None,
                             then: None,
+                            crash: None,
                         },
                     );
                 }
@@ -698,7 +848,10 @@ impl Runtime {
                 let mut all = vec![Value::Instance(inst)];
                 all.extend(args);
                 let vm = self.vm.clone();
-                match vm.start_fn(f, all, self) {
+                let before = self.acting.replace(self.instances[&inst].screen);
+                let started = vm.start_fn(f, all, self);
+                self.acting = before;
+                match started {
                     Ok(Outcome::Done(_)) => {}
                     Ok(Outcome::Waiting(fiber, id)) => {
                         let screen = self.instances[&inst].screen;
@@ -709,6 +862,7 @@ impl Runtime {
                                 screen,
                                 refresh: None,
                                 then: None,
+                                crash: None,
                             },
                         );
                     }
@@ -736,6 +890,9 @@ impl Runtime {
             }
         }
         self.run_queued();
+        if std::mem::take(&mut self.deliver) {
+            self.deliver_crashes();
+        }
         let mut saved = false;
         for (inst, k) in std::mem::take(&mut self.unsaved) {
             if let Some((key, secure)) = self.stored_key(inst, k)
@@ -751,7 +908,8 @@ impl Runtime {
                 }
             }
         }
-        if saved {
+        self.save_records();
+        if saved || std::mem::take(&mut self.records_unsaved) {
             self.storage.commit();
         }
         if self.dirty {
@@ -775,110 +933,6 @@ impl Runtime {
         if self.follow_location() {
             self.end_event();
         }
-    }
-
-    /// Start or stop the phone's location updates as views with `on
-    /// location` come and go, and give the last place to any that haven't
-    /// heard it. True when a handler was queued.
-    fn follow_location(&mut self) -> bool {
-        let program = &self.vm.module.program;
-        let listening: Vec<(InstanceId, kente_vm::mir::FnId)> = self
-            .instances
-            .iter()
-            .filter_map(|(id, i)| Some((*id, program.ui(i.ui).handler("location")?)))
-            .collect();
-        let want = !listening.is_empty();
-        if want != self.watching_location {
-            self.watching_location = want;
-            self.log.push(format!(
-                "location updates {}",
-                if want { "on" } else { "off" }
-            ));
-            if self.stand_in.is_none()
-                && let Some(n) = self.native.as_mut()
-            {
-                n.call(0, "location", "watch", &format!("{{\"on\":{want}}}"));
-            }
-        }
-        // The stand-in tells where it is once location is allowed, as a
-        // phone does (it never asks by itself).
-        if let Some(s) = &self.stand_in
-            && self.watching_location
-            && s.status("location") == "granted"
-            && s.location.is_some()
-            && s.location != self.last_location
-        {
-            self.last_location = s.location;
-            self.location_heard.clear();
-        }
-        self.location_heard
-            .retain(|id| self.instances.contains_key(id));
-        let Some((lat, lng, acc)) = self.last_location else {
-            return false;
-        };
-        let mut queued = false;
-        for (id, h) in listening {
-            if self.location_heard.insert(id) {
-                self.queued
-                    .push((id, h, vec![kente_vm::location(lat, lng, acc)]));
-                queued = true;
-            }
-        }
-        queued
-    }
-
-    /// Something the phone tells the app by itself (ADR-026):
-    /// `"location"` with `{"latitude":..., "longitude":..., "accuracy":...}`,
-    /// where it is now; each `on location` showing hears it.
-    pub fn device_event(&mut self, name: &str, args: &str) -> Result<(), String> {
-        match name {
-            "location" => {
-                let parsed = kente_vm::json::parse(args);
-                let num = |k: &str| match &parsed {
-                    Some(Value::Map(kv)) => kv
-                        .iter()
-                        .find(|e| e.0.as_str() == Some(k))
-                        .and_then(|e| e.1.as_f64()),
-                    _ => None,
-                };
-                let (Some(lat), Some(lng)) = (num("latitude"), num("longitude")) else {
-                    return Err(format!("a location needs latitude and longitude: {args}"));
-                };
-                self.moved_to(lat, lng, num("accuracy").unwrap_or(0.0));
-                Ok(())
-            }
-            _ => Err(format!("the app doesn't know the phone's `{name}` event")),
-        }
-    }
-
-    /// The phone is somewhere new: `on location` handlers showing hear it.
-    fn moved_to(&mut self, lat: f64, lng: f64, accuracy: f64) {
-        self.last_location = Some((lat, lng, accuracy));
-        self.location_heard.clear();
-        self.crash = None;
-        self.end_event();
-    }
-
-    /// What the camera, pickers and recorder give from now on
-    /// (`app.willPick`): these files, or `[]` for cancelling.
-    pub fn will_pick(&mut self, files: Vec<String>) {
-        self.stand_in.get_or_insert_with(Default::default).picks = Some(files);
-    }
-
-    /// The code the scanner reads from now on (`app.willScan`); none
-    /// closes it unread.
-    pub fn will_scan(&mut self, code: Option<String>) {
-        self.stand_in.get_or_insert_with(Default::default).code = code;
-    }
-
-    /// A test puts the phone at a place (`app.setLocation`): `Location.current()`
-    /// gives it, and while the app follows the phone (with location
-    /// allowed) each `on location` hears it.
-    pub fn set_location(&mut self, lat: f64, lng: f64, accuracy: f64) {
-        let s = self.stand_in.get_or_insert_with(Default::default);
-        s.location = Some((lat, lng, accuracy));
-        self.crash = None;
-        self.end_event();
     }
 
     /// Where state `k` is kept, and whether it's `secure`.
@@ -978,7 +1032,9 @@ impl Runtime {
     /// app's and each screen's `state` stay when they keep their name and
     /// type, the navigation stack is rebuilt by screen name, and the host
     /// gets only the ops for what the new code draws differently.
-    pub fn reload(self, module: Module) -> Runtime {
+    pub fn reload(mut self, module: Module) -> Runtime {
+        // Screens start over with their state: what they opened opens again.
+        self.close_streams();
         let old = &self.vm.module.program;
         // Values move between builds as tagged JSON, so types are matched
         // by name, not by their (changed) numbers.
@@ -991,6 +1047,9 @@ impl Runtime {
                 .iter()
                 .zip(&i.slots)
                 .filter_map(|(m, s)| match (m, s) {
+                    // A socket or client isn't data: it starts again from
+                    // its declaration (its socket closed with the old build).
+                    (UiMember::State { .. }, Slot::Value(Value::Object(_))) => None,
                     (UiMember::State { name, ty, .. }, Slot::Value(v)) => {
                         Some((name.clone(), ty.clone(), persist::encode(old, v)))
                     }
@@ -1030,6 +1089,10 @@ impl Runtime {
         new.mocks = self.mocks;
         new.net = self.net;
         new.offline = self.offline;
+        new.connected = self.connected;
+        new.queue = self.queue;
+        new.skipped = self.skipped;
+        new.clock = self.clock;
         new.files_dir = self.files_dir;
         new.dark = self.dark;
         new.mem_files = self.mem_files;
@@ -1425,6 +1488,19 @@ impl Runtime {
                     self.fail_task(id, Crash::new(e));
                     continue;
                 }
+                Timer::Ready(v) => v,
+                Timer::Stale(v, fresh) => {
+                    self.stale(id, v, fresh);
+                    continue;
+                }
+                Timer::Stream(wire, step) => {
+                    self.stream_step(wire, step);
+                    continue;
+                }
+                Timer::Replay => {
+                    self.replay();
+                    continue;
+                }
             };
             self.complete(id, result);
         }
@@ -1437,10 +1513,45 @@ impl Runtime {
         self.end_event();
     }
 
-    /// Something is still waiting (a request, a sleep).
+    /// The work the program has done so far: its functions entered, as
+    /// bytecode or native code. Animations, transitions and Lottie play on
+    /// the platform, so this stays still while they run (docs/06 §2).
+    pub fn work(&self) -> u64 {
+        self.vm.work()
+    }
+
+    /// A test moved the clock on by `seconds` (`app.wait(30)`): sleeps,
+    /// retries and reconnects due by then run, cached answers age, and
+    /// `date.now()` moves with it.
+    pub fn pass_time(&mut self, seconds: f64) {
+        self.skip(seconds);
+        self.advance(seconds);
+    }
+
+    /// `date.now()` and cached answers' ages count `seconds` more; the
+    /// caller lets them pass on the clock (a headless host's `pass`).
+    pub fn skip(&mut self, seconds: f64) {
+        self.skipped += seconds.max(0.0);
+    }
+
+    /// Work the app started is still out (a request, a sleep), not counting
+    /// sockets that stay open: what a run waits for before it shows the
+    /// screen.
+    pub fn settling(&self) -> bool {
+        self.toast.is_some()
+            || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+            || self.background_calls()
+    }
+
+    /// Something is still waiting (a request, a sleep, a socket's next
+    /// try), so the host must keep time.
     /// A task waiting on a screen to close isn't: the person decides when.
     pub fn busy(&self) -> bool {
-        self.toast.is_some() || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+        self.toast.is_some()
+            || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+            || self.background_calls()
+            || self.streams_waiting()
+            || self.timers.values().any(|t| matches!(t.1, Timer::Replay))
     }
 
     fn waits_on_screen(&self, id: u64) -> bool {
@@ -1461,6 +1572,7 @@ impl Runtime {
             .keys()
             .filter(|id| !self.waits_on_screen(**id))
             .any(|id| !self.timers.contains_key(id) && !self.native_waits.contains_key(id))
+            || self.background_calls_out()
         {
             return Some(0.0);
         }
@@ -1484,7 +1596,19 @@ impl Runtime {
         }
         let vm = self.vm.clone();
         let refresh = task.refresh;
-        match vm.resume(task.fiber, result, self) {
+        self.delivering = task.crash.is_some();
+        let before = self.acting.replace(task.screen);
+        let resumed = vm.resume(task.fiber, result, self);
+        self.acting = before;
+        self.delivering = false;
+        // The app's `on crash` sending a report: done, or crashed quietly.
+        if let Some(report) = task.crash
+            && !matches!(resumed, Ok(Outcome::Waiting(..)))
+        {
+            self.delivered(report, resumed.as_ref().err());
+            return;
+        }
+        match resumed {
             Ok(Outcome::Done(v)) => {
                 if let Some(list) = refresh {
                     self.refreshed(list);
@@ -1501,6 +1625,7 @@ impl Runtime {
                         screen: task.screen,
                         refresh: task.refresh,
                         then: task.then,
+                        crash: task.crash,
                     },
                 );
             }
@@ -1521,6 +1646,10 @@ impl Runtime {
         if let Some(task) = self.tasks.remove(&id)
             && self.instances.contains_key(&task.screen)
         {
+            if let Some(report) = task.crash {
+                self.delivered(report, Some(&c));
+                return;
+            }
             if let Some(list) = task.refresh {
                 self.refreshed(list);
             }
@@ -1712,6 +1841,7 @@ impl Runtime {
         self.shown = Some((self.screen(), self.crash.is_some()));
         self.full = false;
         self.changed.clear();
+        self.changed_tables.clear();
         if !self.bound.is_empty() {
             self.rerender_bound();
         }
@@ -1926,6 +2056,7 @@ impl Runtime {
     /// crashes falls back to a full render, which shows the crash in place.
     fn update(&mut self) {
         let changed = std::mem::take(&mut self.changed);
+        self.hit_tables = std::mem::take(&mut self.changed_tables);
         let Some(root) = self.mounted.take() else {
             return self.render();
         };
@@ -2315,6 +2446,7 @@ impl Runtime {
             || r.app
                 .iter()
                 .any(|k| self.app.is_none_or(|a| changed.contains(&(a, *k))))
+            || r.tables.iter().any(|t| self.hit_tables.contains(t))
     }
 
     /// Tests: the mounted tree must be what a full render draws now.
@@ -2999,6 +3131,7 @@ impl Runtime {
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
         self.drop_calls();
+        self.drop_streams();
         self.shown_as.remove(&screen);
         self.tabbed.remove(&screen);
         self.fresh.remove(&screen);
@@ -3486,7 +3619,32 @@ impl Host for Runtime {
             // `Link.parse(text)`: its parts, as `on open(link)` gives them.
             ("link", "parse") => Some(Ok(link(&text(0)))),
             ("http", "client") => Some(Ok(self.http_client(args))),
+            ("http", "socket") => Some(Ok(self.open_stream(true, None, args))),
+            ("http", "events") => Some(Ok(self.open_stream(false, None, args))),
+            ("http", "queued") => Some(Ok(Value::Int(self.queue.len() as i64))),
             ("http", name) => Some(self.http_call(vm, None, name, args)),
+            ("HttpClient", "events") => match args.first() {
+                Some(Value::Object(c)) => {
+                    Some(Ok(self.open_stream(false, Some(c.clone()), &args[1..])))
+                }
+                _ => None,
+            },
+            ("Socket" | "EventStream", name) => match args.first() {
+                Some(Value::Object(o)) => Some(self.stream_method(&o.clone(), name, &args[1..])),
+                _ => None,
+            },
+            // The phone has a connection; views that ask draw again when
+            // it comes or goes.
+            ("device", "online") => Some(Ok(Value::Bool(!self.is_offline()))),
+            // A test that moved the clock on moves the date with it.
+            ("date", "now") if self.skipped > 0.0 || self.clock.is_some() => {
+                let now = self.clock.unwrap_or_else(|| {
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map_or(0.0, |d| d.as_secs_f64())
+                });
+                Some(Ok(Value::Date(now + self.skipped)))
+            }
             ("HttpClient", name) => match args.first() {
                 Some(Value::Object(c)) => {
                     Some(self.http_call(vm, Some(c.clone()), name, &args[1..]))
@@ -3519,6 +3677,20 @@ impl Host for Runtime {
                 self.toast = Some((message, self.now + (2.0 + words * 0.25).min(6.0)));
                 self.full = true;
                 self.dirty = true;
+                Some(Ok(Value::Unit))
+            }
+            ("global", "track") => {
+                self.track(&text(0), args.get(1).cloned().unwrap_or(Value::Missing));
+                Some(Ok(Value::Unit))
+            }
+            ("flags", "enabled") => Some(Ok(Value::Bool(self.flag(&text(0))))),
+            ("flags", "set") => {
+                let values = hooks::flag_pairs(args.first().unwrap_or(&Value::Unit));
+                self.set_flags(&values);
+                Some(Ok(Value::Unit))
+            }
+            ("global", "log") => {
+                self.log_line(&text(0));
                 Some(Ok(Value::Unit))
             }
             ("global", "animate") => {
@@ -3557,8 +3729,15 @@ impl Host for Runtime {
                     ))),
                 }))
             }
+            ("table", op) => Some(self.table_call(vm, op, args)),
             ("storage", "clear") => {
                 self.storage.clear();
+                self.forget_tables();
+                // Cached answers and queued writes were in it too.
+                if !self.queue.is_empty() {
+                    self.queue.clear();
+                    self.redraw();
+                }
                 self.storage.commit();
                 for key in self.secure_keys() {
                     self.secure_set(&key, None);

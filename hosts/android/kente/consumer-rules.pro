@@ -2,9 +2,12 @@
 -keep class dev.kente.KenteNative { *; }
 -keep class dev.kente.TextMeasurer { *; }
 -keep class dev.kente.KenteHttp { *; }
+-keep class dev.kente.KenteStreams { *; }
 # Store.askForReview: only apps that ask for a review carry Play's library.
 -dontwarn com.google.android.play.core.review.**
 -dontwarn com.google.android.gms.tasks.**
+# Lottie: only apps that show a `Lottie` carry Airbnb's library.
+-dontwarn com.airbnb.lottie.**
 # Scanner.scan: only apps that scan carry ZXing.
 -dontwarn com.journeyapps.barcodescanner.**
 -dontwarn com.google.zxing.**

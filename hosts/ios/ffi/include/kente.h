@@ -32,6 +32,21 @@ void kente_http_progress(uint64_t id, double fraction);
 /// True when request `id` isn't wanted any more (its screen went): stop it.
 bool kente_http_cancelled(uint64_t id);
 
+/// Sockets and server-sent events, all on the main thread. `open` connects
+/// a WebSocket (`socket` true) or an event stream; `headers` are
+/// "name: value" lines. Each says what happens with kente_stream_event.
+typedef void (*KenteStreamOpenFn)(uint64_t id, bool socket, const char *url, const char *headers);
+typedef void (*KenteStreamSendFn)(uint64_t id, const char *text);
+typedef void (*KenteStreamCloseFn)(uint64_t id);
+void kente_set_streams(KenteStreamOpenFn open, KenteStreamSendFn send, KenteStreamCloseFn close);
+/// On the main thread. kind 0: it opened. 1: a message (`event` an event
+/// stream's name or NULL, `event_id` its id or NULL). 2: it closed or
+/// couldn't connect (`text` says why). Nothing after `close` is wanted.
+KenteBytes kente_stream_event(uint64_t id, int32_t kind, const char *event, const char *text,
+                              const char *event_id);
+/// The phone has a connection (NWPathMonitor). Before start too.
+KenteBytes kente_set_online(bool online);
+
 /// Native code (ADR-017): runs `module.name` with `args` (JSON) on the main
 /// thread. Returns a malloc'ed string: "=" + the reply as JSON, or "~" to
 /// answer later with kente_native_reply; NULL when there's no such function.

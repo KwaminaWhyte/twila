@@ -1,0 +1,15 @@
+entity Session {
+  var token: String
+}
+
+stored entity Payee {
+  id: Id = Id.new()
+  var name: String
+  var session: Session
+}
+
+app Bank {
+  view {
+    Text("{Payee.count} saved")
+  }
+}

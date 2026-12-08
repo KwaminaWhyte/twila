@@ -1,0 +1,17 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0214]: `stored entity Payee` needs an `id`
+
+   ┌─ E0214_stored_without_id.kn:1:15
+   │
+ 1 │ stored entity Payee {
+   │               ^^^^^ each record is kept under its id
+   │
+help: add `id: Id = Id.new()`
+   │
+ 1 │ stored entity Payee {
+ 2 │   id: Id = Id.new()
+   │
+   = `id: Id = Id.new()` gives each new record its own; `Id("...")` keeps a server's
+   = more: kente explain E0214

@@ -207,8 +207,10 @@ screen, use a `Sheet`.",
         body: "\
 `on ...` handles lifecycle events. Which ones exist depends on where it is:
 
-    app, screen: appear, disappear, resume, background
-    component:   appear, disappear, tap
+    app:         appear, disappear, resume, background, open(link), crash(report)
+    screen:      appear, disappear, resume, background
+    component:   appear, disappear, tap, doubleTap, longPress, swipe(dir),
+                 drag(d), dragEnd(d), pinch(p)
     game:        appear, disappear, resume, background, tick(dt)
 
 `tick` passes the seconds since the last tick, so it needs a name:
@@ -631,6 +633,143 @@ Right:
     app Bank {
       secure stored state token: String? = none
     }",
+    },
+    Entry {
+        code: "E0214",
+        title: "a `stored entity` needs an `id: Id` that never changes",
+        body: "\
+Each record of a `stored entity` is kept on the phone under its `id`, and
+`Payee.get(id)` finds it again. The field is called `id`, its type is
+`Id`, and it can't be a `var`: a record that changed its id would be a
+different record. `Id.new()` gives each new record its own; `Id(\"...\")`
+keeps an id that came from a server.
+
+Wrong:
+
+    stored entity Payee {
+      var name: String
+    }
+
+Right:
+
+    stored entity Payee {
+      id: Id = Id.new()
+      var name: String
+    }",
+    },
+    Entry {
+        code: "E0215",
+        title: "a stored record keeps plain data",
+        body: "\
+The records of a `stored entity` are saved on the phone, so their fields
+hold what can be saved: text, numbers, dates, ids, enums, records and
+lists of them. Another entity, a function or a view can't be saved; keep
+the other entity's id instead, and find it with `Other.get(id)`.
+
+Wrong:
+
+    stored entity Payee {
+      id: Id = Id.new()
+      var account: Account   // an entity
+    }
+
+Right:
+
+    stored entity Payee {
+      id: Id = Id.new()
+      var account: Id
+    }",
+    },
+    Entry {
+        code: "E0216",
+        title: "`indexed` is for a simple field of a `stored entity`",
+        body: "\
+`indexed` puts a field in a column of its stored entity's table, so a
+query that compares it (`Payee.filter { it.name == q }`) is answered by
+SQLite without reading every record. Only a `stored entity` has a table,
+and a column holds one simple value: text, a number, `Bool`, `Id`, `Date`,
+`Duration` or an `enum` case without values (each maybe `none`). `was`
+also belongs to a stored entity: it names a field's old name in the
+records already kept.
+
+Wrong:
+
+    type Payee {
+      indexed name: String
+    }
+
+Right:
+
+    stored entity Payee {
+      id: Id = Id.new()
+      indexed var name: String
+    }",
+    },
+    Entry {
+        code: "E0217",
+        title: "records kept on phones can't follow this change",
+        body: "\
+`stored.lock`, beside the app, says what the stored entities looked like
+when `kente check` last passed: what phones keep. When a field changes,
+the records already kept move over by themselves if they can: a removed
+field goes, a renamed one (`was oldName`) keeps its values, and a new one
+takes its default. These can't:
+
+- a new field with no default that isn't optional: old records have no
+  value for it
+- a field whose type changed: old values don't fit (making it optional,
+  `T` to `T?`, is fine)
+
+Wrong (the lock has `limit: Int`):
+
+    stored entity Card {
+      id: Id = Id.new()
+      var nickname: String
+      var limit: Float
+    }
+
+Right:
+
+    stored entity Card {
+      id: Id = Id.new()
+      var nickname: String = \"\"
+      var limit: Int
+    }
+
+Commit `stored.lock` with the app, so the check knows what phones have.",
+    },
+    Entry {
+        code: "E0220",
+        title: "kente.toml has no such key in `[env]`",
+        body: "\
+`env.name` reads a value from the `[env]` tables in the kente.toml beside
+the app. Each environment (dev, staging, production) can give its own
+value; `kente dev`, `run` and `test` use dev, and `kente build` uses
+production unless `--env staging` says. Kente checks every `env.name`
+against the keys there, with the type the value has.
+
+Wrong:
+
+    use env
+
+    let api = http.client(base: env.apiBse)
+
+Right:
+
+    use env
+
+    let api = http.client(base: env.apiBase)
+
+with, in kente.toml:
+
+    [env]
+    apiBase = \"https://api.example.com\"
+
+    [env.staging]
+    apiBase = \"https://staging.example.com\"
+
+A secret (an API key) goes under `[secrets]`, naming the environment
+variable the build reads it from: `mapsKey = \"RIDGE_MAPS_KEY\"`.",
     },
     Entry {
         code: "E0301",

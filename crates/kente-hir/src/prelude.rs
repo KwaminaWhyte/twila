@@ -60,7 +60,7 @@ builtins! {
     "Grid" View Everywhere, "Scroll" View Everywhere, "Spacer" View Everywhere,
     "Divider" View Everywhere, "Text" View Everywhere, "Image" View Everywhere,
     "Icon" View Everywhere, "Spinner" View Everywhere, "Progress" View Everywhere,
-    "Badge" View Everywhere, "Link" TypeAndView Everywhere, "Skeleton" View Everywhere, "WebView" View Everywhere, "Video" View Everywhere,
+    "Badge" View Everywhere, "Link" TypeAndView Everywhere, "Skeleton" View Everywhere, "WebView" View Everywhere, "Video" View Everywhere, "Lottie" View Everywhere,
     "Banner" View Everywhere, "Button" View Everywhere, "TextField" View Everywhere,
     "TextArea" View Everywhere, "Toggle" View Everywhere, "Checkbox" View Everywhere,
     "Slider" View Everywhere, "Stepper" View Everywhere, "Picker" View Everywhere, "DatePicker" View Everywhere,
@@ -71,7 +71,8 @@ builtins! {
     "Sprite" Type Everywhere, "Shape" Type Everywhere, "Particles" Type Everywhere,
     "Timer" Type Everywhere, "Sound" Type Everywhere, "Background" View Everywhere,
     "random" Function Everywhere, "animate" Function Everywhere, "gradient" Function Everywhere,
-    "toast" Function Everywhere, "plural" Function Everywhere,
+    "toast" Function Everywhere, "plural" Function Everywhere, "log" Function Everywhere,
+    "track" Function Everywhere,
     "input" Value Games,
     // docs/02 §14 native modules the phone answers (ADR-017)
     "Haptics" Type Everywhere, "Share" Type Everywhere, "Camera" Type Everywhere,
@@ -100,7 +101,16 @@ macro_rules! types {
 pub static STD: &[StdModule] = &[
     StdModule {
         name: "http",
-        types: types!["HttpError", "Response", "Request", "HttpClient"],
+        types: types![
+            "HttpError",
+            "Response",
+            "Request",
+            "HttpClient",
+            "Socket",
+            "EventStream",
+            "Message",
+            "Connection"
+        ],
     },
     StdModule {
         name: "json",
@@ -127,6 +137,14 @@ pub static STD: &[StdModule] = &[
         types: types!["Hash"],
     },
     StdModule {
+        name: "env",
+        types: types![],
+    },
+    StdModule {
+        name: "flags",
+        types: types![],
+    },
+    StdModule {
         name: "device",
         types: types!["DeviceInfo", "Locale"],
     },
@@ -148,6 +166,8 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("background", 0),
             ("open", 1),
             ("location", 1),
+            ("crash", 1),
+            ("track", 1),
         ],
         Screen => &[
             ("appear", 0),

@@ -41,6 +41,11 @@
   /* As on a phone: a screen, and what holds it, take the height they're given. */
   .k-Screen, [data-depth] { flex-grow: 1; min-height: 0; }
   .k-Video { background: #000; width: 100%; aspect-ratio: 16 / 9; display: block; }
+  .k-Lottie { aspect-ratio: 1 / 1; display: block; }
+  .k-Lottie > svg { display: block; }
+  /* A shared view's flight (`shared:`): it grows or shrinks into place. */
+  ::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.2,.9,.3,1); }
+  .k-flying .k-App > * { animation: none !important; }
   /* A map takes the space left, unless given a height (ADR-021). */
   .k-Map { flex: 1; min-height: 200px; position: relative; overflow: hidden; background: var(--surface); }
   .k-Map > .box { position: absolute; inset: 0; }
@@ -348,6 +353,41 @@ function loadMapLib() {
     document.head.append(js);
   });
 }
+// `Lottie`: lottie-web from a CDN, its light build (SVG, no expressions,
+// so no eval). Offline, it shows nothing.
+const LOTTIE = "https://unpkg.com/lottie-web@5.13.0/build/player/lottie_light.min.js";
+let lottieLib = null;
+function loadLottie() {
+  return lottieLib = lottieLib || new Promise((ok, no) => {
+    const js = Object.assign(document.createElement("script"), { src: LOTTIE });
+    js.onload = () => ok(window.lottie); js.onerror = no;
+    document.head.append(js);
+  });
+}
+// Play, hold or loop as its arguments say; with reduced motion, its last frame.
+function drawLottie(n) {
+  const src = n.props.source || "";
+  const loops = n.props.loops === true, playing = n.props.playing !== false;
+  if (n.anim && n.animSrc !== src) { n.anim.destroy(); n.anim = null; }
+  if (!n.anim && src) {
+    n.animSrc = src;
+    loadLottie().then(lottie => {
+      if (n.anim || n.animSrc !== src) return;
+      n.anim = lottie.loadAnimation({ container: n.el, renderer: "svg", loop: loops, autoplay: false,
+        path: /^https?:/i.test(src) ? src : "/asset/" + encodeURIComponent(src) });
+      n.anim.addEventListener("DOMLoaded", () => drawLottie(n));
+    }).catch(() => {});
+    return;
+  }
+  const a = n.anim;
+  if (!a || !a.isLoaded) return;
+  a.loop = loops;
+  if (calm()) a.goToAndStop(a.totalFrames - 1, true);
+  else if (!playing) a.pause();
+  else if (a.isPaused) {
+    if (!loops && a.currentFrame >= a.totalFrames - 1) a.goToAndPlay(0, true); else a.play();
+  }
+}
 const mapPins = n => (n.props.pins || "").split("\n").filter(Boolean).map(l => {
   const [lat, lng, title, subtitle] = l.split("\t");
   return { lat: +lat, lng: +lng, title: title || "", subtitle: subtitle || "" };
@@ -563,6 +603,7 @@ function make(id, kind) {
     case "Toast": el = document.createElement("div"); el.setAttribute("role", "status"); break;
     case "SectionHeader": el = document.createElement("h3"); break;
     case "Video": el = document.createElement("video"); el.controls = true; el.playsInline = true; break;
+    case "Lottie": el = document.createElement("div"); el.setAttribute("aria-hidden", "true"); break;
     case "Map":
       el = document.createElement("div"); el.setAttribute("role", "group"); el.setAttribute("aria-label", "Map");
       n.box = Object.assign(document.createElement("div"), { className: "box" });
@@ -681,6 +722,33 @@ function placed(n) {
 }
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// `shared: "card 1"` as a view transition name: letters and digits kept,
+// anything else as its code, so different names stay different.
+// The screen showing: the top of the stack, or with a stack per tab, the
+// tab's top screen, or the first screen when none is pushed in the tab.
+function shownScreen() {
+  const kids = stackEls();
+  for (let i = kids.length - 1; i >= 0; i--) {
+    const c = kids[i];
+    if (!("tab" in c.dataset) || c.classList.contains("k-tab-on")) return c;
+  }
+  return kids[0];
+}
+// Give the shared views on the screen showing their names (the first in
+// sight of each), and take every other's away, so each name is drawn once.
+function nameShared(on) {
+  for (const e of root.querySelectorAll("[data-shared]")) e.style.viewTransitionName = "";
+  const top = on && shownScreen();
+  if (!top) return;
+  const seen = new Set();
+  for (const e of top.querySelectorAll("[data-shared]")) {
+    const k = e.dataset.shared;
+    if (seen.has(k) || !e.getClientRects().length) continue;
+    seen.add(k);
+    e.style.viewTransitionName = k;
+  }
+}
+const sharedName = v => "k-" + [...String(v)].map(c => /[a-zA-Z0-9]/.test(c) ? c : "_" + c.codePointAt(0).toString(16) + "_").join("");
 // Where a view with `transition:` comes from and goes to.
 const offstage = t => ({ opacity: 0, transform: ({ slide: "translateX(32px)", slideUp: "translateY(24px)",
   scale: "scale(.85)" })[t] || "none" });
@@ -789,6 +857,10 @@ function set(n, name, v) {
     case "aspectRatio": s.aspectRatio = typeof v === "number" ? String(v) : ""; return;
     case "wrap": s.flexWrap = v === true ? "wrap" : ""; return;
     case "place": placed(n); return;
+    // The browser's own view transitions carry it between screens.
+    // Named for the browser's view transitions only while one runs
+    // (`nameShared`): a screen under the top, with a tab bar, stays drawn.
+    case "shared": if (v) el.dataset.shared = sharedName(v); else delete el.dataset.shared; return;
     case "lines":
       if (n.kind === "Skeleton") break;  // its bars, not a text clamp
       s.display = typeof v === "number" && v > 0 ? "-webkit-box" : "";
@@ -832,6 +904,7 @@ function set(n, name, v) {
       if (name === "loops") el.loop = v === true;
       return;
     case "WebView": if (name === "url" && /^https?:/i.test(v) && el.src !== v) el.src = v; return;
+    case "Lottie": if (!n.drawing) { n.drawing = true; queueMicrotask(() => { n.drawing = false; drawLottie(n); }); } return;
     case "Map": if (!n.drawing) { n.drawing = true; queueMicrotask(() => { n.drawing = false; drawMap(n); }); } return;
     case "Skeleton":
       if (name === "lines") el.replaceChildren(...Array.from({ length: Math.max(1, v | 0) }, () => document.createElement("i")));
@@ -1042,9 +1115,16 @@ function settleTabs() {
     if (tabs && Number(c.dataset.tab) === tabs.selected) top = c;
     if (tabs) c.style.bottom = tabs.bar.offsetHeight + "px";
   }
-  const shows = top && !covered;
-  kids[0].classList.toggle("k-tab-base", !!shows);
-  if (!shows) return;
+  // The bar's height isn't known until it's laid out (a page loaded with a
+  // detail open), and changes when the phone turns: place them again then.
+  if (tabs && !tabs.bar.k_watched) {
+    tabs.bar.k_watched = true;
+    new ResizeObserver(() => settleTabs()).observe(tabs.bar);
+  }
+  // The tabs show (with the top of the tab's stack, if it has one) unless
+  // something presented over them covers the bar.
+  kids[0].classList.toggle("k-tab-base", !!tabs && !covered);
+  if (!top || covered) return;
   top.classList.add("k-tab-on");
   if (!top.k_seen) {
     top.k_seen = true;
@@ -1105,7 +1185,7 @@ function aria(n) {
     el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } };
   }
   else if (role === "link") el.setAttribute("role", "link");
-  else if (role === "image") el.setAttribute("role", "img");
+  else if (role === "image" || (n.kind === "Lottie" && p.says)) el.setAttribute("role", "img");
   else if (p.says && n.slot !== n.el) el.setAttribute("role", "group");
   else if (p.says && el.children.length) el.setAttribute("role", "group");
 }
@@ -1255,7 +1335,13 @@ function apply(op) {
 }
 
 function forget(el) {
-  if (el.dataset && el.dataset.id) nodes.delete(Number(el.dataset.id));
+  if (el.dataset && el.dataset.id) {
+    const n = nodes.get(Number(el.dataset.id));
+    // A Lottie stops drawing once its view is gone.
+    if (n && n.anim) { n.anim.destroy(); n.anim = null; }
+    if (n) n.animSrc = null;
+    nodes.delete(Number(el.dataset.id));
+  }
   for (const c of el.children) forget(c);
 }
 
@@ -1272,6 +1358,10 @@ new ResizeObserver(() => {
 // The app shows itself in the browser's language.
 send("/locale", navigator.language || "en");
 addEventListener("languagechange", () => send("/locale", navigator.language || "en"));
+// The browser's connection, for `device.online()`.
+send("/online", navigator.onLine);
+addEventListener("online", () => send("/online", true));
+addEventListener("offline", () => send("/online", false));
 
 const error = document.getElementById("error");
 const status = document.getElementById("status");
@@ -1279,10 +1369,35 @@ function connect() {
   const es = new EventSource("/events");
   es.onopen = () => { document.getElementById("dot").classList.add("live"); status.textContent = "live: edits show on save"; };
   es.onerror = () => { document.getElementById("dot").classList.remove("live"); status.textContent = "reconnecting…"; };
-  es.onmessage = e => {
-    const msg = JSON.parse(e.data);
+  // Updates apply in order; one that waits for a view transition holds
+  // the next until it's in.
+  let queue = Promise.resolve();
+  es.onmessage = e => { queue = queue.then(() => receive(JSON.parse(e.data))); };
+  const receive = msg => {
     if (msg.reset) { nodes.clear(); root.replaceChildren(); }
-    if (msg.ops) { msg.ops.forEach(apply); settleTabs(); }
+    let done;
+    if (msg.ops) {
+      const update = () => { msg.ops.forEach(apply); settleTabs(); };
+      // A screen goes on or comes off and both sides share a view: the
+      // browser flies it across (View Transitions), the screen fading
+      // under it unless it says how it moves.
+      const screens = msg.ops.some(o => (o.op === "insert" || o.op === "remove") && nodes.get(o.parent)?.kind === "App");
+      if (screens && document.startViewTransition && !calm() && root.querySelector("[data-shared]")) {
+        // Its own `transition:` (not the platform's) still plays.
+        const own = n => !!n && !!tok(n.props.transition) && tok(n.props.transition) !== "platform";
+        const at = op => msg.ops.find(o => o.op === op && nodes.get(o.parent)?.kind === "App");
+        const gone = at("remove"), goneOwn = gone && own(nodes.get(gone.child));
+        nameShared(true);
+        const t = document.startViewTransition(() => {
+          const come = at("insert");
+          update();
+          nameShared(true);
+          root.classList.toggle("k-flying", !(come ? own(nodes.get(come.child)) : goneOwn));
+        });
+        t.finished.finally(() => { nameShared(false); root.classList.remove("k-flying"); });
+        done = t.updateCallbackDone.catch(() => {});
+      } else update();
+    }
     // What the app handed to the phone (ADR-025): the browser does it.
     if (msg.copy !== undefined) {
       navigator.clipboard?.writeText(msg.copy).catch(() => {});
@@ -1303,11 +1418,12 @@ function connect() {
       error.textContent = msg.error || "";
       error.style.display = msg.error ? "block" : "none";
     }
+    return done;
   };
 }
 connect();
 
-// Location (ADR-026): the computer's, from the browser, while the app
+// Location (ADR-032): the computer's, from the browser, while the app
 // follows it. Already allowed: from the start.
 let locating = false;
 function locate() {
@@ -1320,7 +1436,7 @@ function locate() {
 }
 navigator.permissions?.query({ name: "geolocation" }).then(p => { if (p.state === "granted") locate(); }).catch(() => {});
 
-// The camera, pickers and scanner (ADR-026): a file input and a prompt.
+// The camera, pickers and scanner (ADR-032): a file input and a prompt.
 // Each chosen file goes to the preview, which answers the app.
 function answer(ask) {
   const reply = v => fetch("/native-reply?id=" + ask.id, { method: "POST", body: JSON.stringify(v) });

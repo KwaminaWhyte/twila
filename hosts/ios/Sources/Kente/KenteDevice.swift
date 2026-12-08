@@ -55,7 +55,7 @@ enum DeviceServices {
             text(to: args["to"] as? String ?? "", body: args["body"] as? String ?? "")
             return .now(nil)
         }
-        // `Location.current()` and `on location` (ADR-026): asked for
+        // `Location.current()` and `on location` (ADR-032): asked for
         // first, like `Permissions.ask(.location)`.
         KenteBridge.register("location", "current") { args, reply in
             let precise = args["precise"] as? Bool ?? true

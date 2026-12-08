@@ -215,6 +215,8 @@ pub enum AdtKind {
 #[derive(Debug)]
 pub struct Adt {
     pub kind: AdtKind,
+    /// `stored entity`: its records are kept on the phone (ADR-027).
+    pub stored: bool,
     pub generics: Vec<GenericParam>,
     pub conforms: Vec<TypeId>,
     pub fields: Vec<Field>,
@@ -230,6 +232,10 @@ pub struct Field {
     pub default: Option<ExprId>,
     /// `var` (true) or `let` (false) in an entity; `None` for a plain field.
     pub mutable: Option<bool>,
+    /// `indexed name: String` in a `stored entity`.
+    pub indexed: Option<Span>,
+    /// `name: String was fullName`: what a `stored entity` called it before.
+    pub was: Option<Name>,
 }
 
 #[derive(Debug)]

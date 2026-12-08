@@ -152,8 +152,13 @@ fn give(env: &mut JNIEnv, bytes: Vec<u8>) -> jobject {
 static ASSETS: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 
 /// What every new app gets from the host before launch.
+/// The phone has a connection (`setOnline`), for apps started later too.
+static ONLINE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
 fn prepare(env: &mut JNIEnv, app: &mut App) {
     app.rt.native = bridge::native(env);
+    app.rt
+        .set_connected(ONLINE.load(std::sync::atomic::Ordering::Relaxed));
     LOCALE.with_borrow(|l| {
         if !l.is_empty() {
             app.set_locale(l);
@@ -562,25 +567,6 @@ pub extern "system" fn Java_dev_kente_KenteNative_lifecycle<'l>(
     frame(&mut env, |app| app.rt.lifecycle(&event))
 }
 
-/// `deviceEvent(name, args)`: something the phone tells the app by itself
-/// (ADR-026): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
-    mut env: JNIEnv<'l>,
-    _: JClass<'l>,
-    name: JString<'l>,
-    args: JString<'l>,
-) -> jobject {
-    let name = string(&mut env, &name);
-    let args = string(&mut env, &args);
-    if APP.with_borrow(|a| a.is_none()) {
-        return std::ptr::null_mut();
-    }
-    frame(&mut env, |app| {
-        app.event(|rt| rt.device_event(&name, &args))
-    })
-}
-
 /// A link that came before the app started (it launched the app): opened
 /// once it has.
 fn follow_link(app: &mut App) {
@@ -901,6 +887,70 @@ pub extern "system" fn Java_dev_kente_KenteNative_setTilt<'l>(
             a.rt.set_tilt(x, y);
         }
     });
+}
+
+/// `streamEvent(id, kind, event, text, eventId)`: what socket or event
+/// stream `id` said, on the main thread. `kind` 0 it opened, 1 a message
+/// (`event` an event stream's name or null, `eventId` its id or null), 2 it
+/// closed or couldn't connect (`text` says why).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_streamEvent<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    id: jni::sys::jlong,
+    kind: jint,
+    event: JString<'l>,
+    text: JString<'l>,
+    event_id: JString<'l>,
+) -> jobject {
+    use kente_runtime::StreamEvent;
+    let e = match kind {
+        0 => StreamEvent::Opened,
+        1 => StreamEvent::Message {
+            event: Some(string(&mut env, &event))
+                .filter(|e| !e.is_empty())
+                .unwrap_or_else(|| "message".into()),
+            data: string(&mut env, &text),
+            id: (!event_id.is_null()).then(|| string(&mut env, &event_id)),
+        },
+        _ => StreamEvent::Closed(string(&mut env, &text)),
+    };
+    frame(&mut env, |app| app.rt.stream_event(id as u64, e))
+}
+
+/// `setOnline(online)`: the phone's connection came or went
+/// (ConnectivityManager). Before start, how the app starts.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setOnline<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    online: jboolean,
+) -> jobject {
+    let online = online != 0;
+    ONLINE.store(online, std::sync::atomic::Ordering::Relaxed);
+    if APP.with_borrow(|a| a.is_none()) {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| app.rt.set_connected(online))
+}
+
+/// `deviceEvent(name, args)`: something the phone tells the app by itself
+/// (ADR-032): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    name: JString<'l>,
+    args: JString<'l>,
+) -> jobject {
+    let name = string(&mut env, &name);
+    let args = string(&mut env, &args);
+    if APP.with_borrow(|a| a.is_none()) {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| {
+        app.event(|rt| rt.device_event(&name, &args))
+    })
 }
 
 /// `nativeReply(id, json)`: native code answers call `id` (posted after the
