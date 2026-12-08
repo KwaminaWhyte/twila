@@ -639,7 +639,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             when (move) {
                 "fade" -> top.view.alpha = 0f
                 "slideUp" -> top.view.translationY = h
-                else -> { top.view.translationX = w * 0.25f; top.view.alpha = 0f }
+                else -> { top.view.translationX = lead * w * 0.25f; top.view.alpha = 0f }
             }
             scrim?.alpha = 0f
             scrim?.animate()?.alpha(1f)?.setDuration(250)?.start()
@@ -846,6 +846,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             "Skeleton" -> Node(id, kind, SkeletonView(c, LINE), null)
             "Video" -> Node(id, kind, KenteVideo(c), null)
+            "Map" -> Node(id, kind, KenteMap(c).apply {
+                moved = { lat, lng -> send { KenteNative.nativeEvent(id, "move", "[$lat,$lng]") } }
+                picked = { i -> send { KenteNative.nativeEvent(id, "pick", "[$i]") } }
+            }, null)
             "WebView" -> Node(id, kind, android.webkit.WebView(c).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
@@ -1142,9 +1146,26 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         return o to cols.toIntArray()
     }
 
+    /** The app is in a right-to-left language (its `App` says `rtl`): the
+     *  layout mirrors the frames; views inherit the direction for text,
+     *  icons and the system's own bars. */
+    var rtl = false
+        private set
+
+    /** The trailing side: screens come in from it and go back to it. */
+    private val lead get() = if (rtl) -1f else 1f
+
+    private fun direction(on: Boolean) {
+        rtl = on
+        val d = if (on) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        host.layoutDirection = d
+        (context as? android.app.Activity)?.window?.decorView?.layoutDirection = d
+    }
+
     private fun set(n: Node, name: String, value: Any?) {
         if (value == null) n.props.remove(name) else n.props[name] = value
         val v = n.view
+        if (n.kind == "App" && name == "rtl") { direction(value == true); return }
         if (name in A11Y) accessibility(n)
         if (name == "says" || name == "hint" || name == "role") return
         n.native?.let { if (name !in LAYOUT) { it.set(name, value); return } }
@@ -1285,6 +1306,15 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "source" -> video.source = value as? String
                     "autoplay" -> video.autoplay = value == true
                     "loops" -> video.loops = value == true
+                }
+            }
+            "Map" -> (v as KenteMap).let { m ->
+                when (name) {
+                    "latitude" -> m.latitude = (value as? Double) ?: 0.0
+                    "longitude" -> m.longitude = (value as? Double) ?: 0.0
+                    "zoom" -> m.zoom = (value as? Double) ?: 14.0
+                    "pins" -> m.pins = value as? String ?: ""
+                    "picks" -> m.picks = value == true
                 }
             }
             "WebView" -> if (name == "url") {
@@ -1958,7 +1988,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 "instant" -> slot.removeView(v)
                 "fade" -> a.alpha(0f).start()
                 "slideUp" -> a.translationY(slot.height.toFloat()).start()
-                else -> a.translationX(slot.width.toFloat()).alpha(0f).start()
+                else -> a.translationX(lead * slot.width.toFloat()).alpha(0f).start()
             }
             if (overlays(c)) scrim?.animate()?.alpha(0f)?.setDuration(250)?.start()
         } else if ((c.props["transition"] as? Tok)?.name.let { it != null && it != "instant" } &&
@@ -1983,6 +2013,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val n = nodes.remove(id) ?: return
         menus.remove(id)
         n.dialog?.let { n.dialog = null; it.dismiss() }
+        (n.view as? KenteMap)?.release()
         for (c in n.children) forget(c)
     }
 
@@ -2007,6 +2038,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun root(id: Int) {
         val n = nodes[id] ?: return
         rootId = id
+        direction(n.props["rtl"] == true)
         stack = emptyList()
         (n.view.parent as? ViewGroup)?.removeView(n.view)
         host.removeAllViews()

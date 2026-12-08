@@ -26,6 +26,7 @@
     <key>NSMicrophoneUsageDescription</key><string>The app you're building asks to use the microphone.</string>
     <key>NSLocationWhenInUseUsageDescription</key><string>The app you're building asks where you are.</string>
     <key>NSContactsUsageDescription</key><string>The app you're building asks to use your contacts.</string>
+    <key>NSFaceIDUsageDescription</key><string>To try Face ID in the app you're building.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Kente Dev loads your app from `kente dev` on your Mac.</string>
     <key>NSAppTransportSecurity</key>
     <dict>

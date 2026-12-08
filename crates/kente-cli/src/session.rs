@@ -29,7 +29,7 @@ pub struct Session {
     clients: Vec<TcpStream>,
     /// Log lines already given to `kente drive logs`.
     log_seen: usize,
-    /// Hand-offs (ADR-022) already sent to the previews.
+    /// Hand-offs (ADR-025) already sent to the previews.
     handed_seen: usize,
     stop: bool,
     /// Bumped on each successful rebuild; device hosts poll it. It starts
@@ -282,7 +282,9 @@ impl Session {
                     .file_stem()
                     .map(|s| s.to_string_lossy().to_string())
                     .unwrap_or_default();
-                let page = include_str!("web.html").replace("{{name}}", &name);
+                let page = include_str!("web.html")
+                    .replace("{{name}}", &name)
+                    .replace("{{mapStyle}}", &self.map_style().replace('"', ""));
                 reply(&mut stream, "200 OK", "text/html; charset=utf-8", &page);
             }
             ("GET", "/events") => {
@@ -300,7 +302,7 @@ impl Session {
                     self.clients.push(stream);
                 }
             }
-            ("POST", "/tap" | "/change" | "/submit") => {
+            ("POST", "/tap" | "/change" | "/submit" | "/event") => {
                 let v = kente_vm::json::parse(&body);
                 let get = |k: &str| match &v {
                     Some(Value::Map(kv)) => kv
@@ -315,6 +317,24 @@ impl Session {
                 } else if path == "/submit" {
                     // Return on a field's last field: its `submit:`.
                     self.h.rt.native_event(id, "submit", "")
+                } else if path == "/event" {
+                    // A map panned or a pin tapped:
+                    // `{"id": 7, "event": "pick", "args": [2]}`.
+                    let event = get("event")
+                        .and_then(|e| e.as_str().map(str::to_string))
+                        .unwrap_or_default();
+                    let args = match get("args") {
+                        Some(Value::List(l)) => {
+                            let nums: Vec<String> = l
+                                .iter()
+                                .filter_map(Value::as_f64)
+                                .map(|x| x.to_string())
+                                .collect();
+                            format!("[{}]", nums.join(","))
+                        }
+                        _ => String::new(),
+                    };
+                    self.h.rt.native_event(id, &event, &args)
                 } else {
                     let value = match get("value") {
                         Some(Value::Str(s)) => Prop::Str(s.to_string()),
@@ -329,6 +349,15 @@ impl Session {
                     Ok(()) => reply(&mut stream, "200 OK", "text/plain", "ok"),
                     Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
                 }
+            }
+            // The browser's language (`"fr-FR"`), at start and when it
+            // changes: the app shows itself in it (ADR-024).
+            ("POST", "/locale") => {
+                if let Some(Value::Str(code)) = kente_vm::json::parse(&body) {
+                    self.h.rt.set_locale(&code);
+                    self.h.sync();
+                }
+                reply(&mut stream, "200 OK", "text/plain", "ok")
             }
             // The preview's window changed: `{"width": 760, "height": 390}`.
             ("POST", "/resize") => {
@@ -476,6 +505,11 @@ impl Session {
                     })
                     .collect();
                 reply(&mut stream, "200 OK", "text/plain", &r);
+            }
+            // What a `Map` draws with on Android (kente.toml `[maps] style`).
+            ("GET", "/maps") => {
+                let style = self.map_style();
+                reply(&mut stream, "200 OK", "text/plain", &style);
             }
             ("GET", "/mocks") => {
                 let m = self.mocks_json.clone();
@@ -662,6 +696,7 @@ impl Session {
                     Tap::Tap(id) | Tap::Flip(id, _) => self.h.describe(id),
                     Tap::Tab(..) => format!("the tab \"{q}\""),
                     Tap::Link(ref url) => return self.h.tap(q).map(|()| format!("opened {url}\n")),
+                    Tap::Pin(..) => format!("the pin \"{q}\""),
                 };
                 self.h.tap(q)?;
                 // The tab bar is the preview's own: it shows the tab too.
@@ -709,7 +744,7 @@ impl Session {
             ["dismiss"] => self.h.dismiss().map(|()| "dismissed\n".into()),
             ["open", url] => self.h.open(url).map(|()| format!("opened {url}\n")),
             // What the app handed to the phone, and a permission's status
-            // as if the person had answered (ADR-022).
+            // as if the person had answered (ADR-025).
             ["handedOff"] => Ok(self
                 .h
                 .rt
@@ -731,6 +766,26 @@ impl Session {
                 self.wait(text, s)
             }
             ["state"] => Ok(kente_runtime::headless::state(&mut self.h.rt)),
+            // Requests get no answer, as with no connection, until `off`.
+            ["offline", on @ ("on" | "off")] => {
+                self.h.rt.set_offline(*on == "on");
+                Ok(format!("offline {on}\n"))
+            }
+            // Show the app in another language, as if the phone's changed.
+            ["locale"] => Ok(format!(
+                "{}{}\n",
+                self.h.rt.locale().code,
+                if self.h.layout.rtl() {
+                    " (right to left)"
+                } else {
+                    ""
+                }
+            )),
+            ["locale", code] => {
+                self.h.rt.set_locale(code);
+                self.h.sync();
+                Ok(format!("now in {}\n", self.h.rt.locale().code))
+            }
             ["logs"] => {
                 let lines = &self.h.rt.log[self.log_seen.min(self.h.rt.log.len())..];
                 let out: String = lines.iter().map(|l| format!("{l}\n")).collect();
@@ -759,6 +814,13 @@ impl Session {
 }
 
 impl Session {
+    /// kente.toml `[maps] style`, or OpenFreeMap's.
+    fn map_style(&self) -> String {
+        crate::config::load(&self.path)
+            .map(|c| c.map_style().to_string())
+            .unwrap_or_else(|_| crate::config::DEFAULT_MAP_STYLE.to_string())
+    }
+
     fn asset_dir(&self) -> PathBuf {
         self.path
             .parent()

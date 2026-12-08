@@ -352,11 +352,16 @@ impl Cx {
                     }
                     Expr::Binding(_) => {}
                     _ => {
-                        if kind != "Picker" && !NOT_SPOTS.contains(&name) && plain(a) && {
-                            let mut s = Sum::default();
-                            self.read(p, f, a, false, &mut s);
-                            !s.is_empty()
-                        } {
+                        if kind != "Picker"
+                            && kind != "Map"
+                            && !NOT_SPOTS.contains(&name)
+                            && plain(a)
+                            && {
+                                let mut s = Sum::default();
+                                self.read(p, f, a, false, &mut s);
+                                !s.is_empty()
+                            }
+                        {
                             let id = FnId((p.fns.len() + spots.len()) as u32);
                             let (func, caps) = spot(p.func(f), a);
                             *a = Expr::Closure(id, caps.clone());

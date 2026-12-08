@@ -9,6 +9,9 @@ impl Mock {
     /// A list of mocks as JSON:
     /// `[{"method": "POST", "url": "https://api.example.com/pay",
     ///    "status": 200, "body": {"id": "r-1"}, "delay": 1}]`
+    /// and, each optional: `"headers": {"ETag": "7"}` on the response,
+    /// `"times": 1` to answer only the first request, `"offline": true`
+    /// for no answer at all (status 0).
     pub fn parse_list(text: &str) -> Result<Vec<Mock>, String> {
         let bad = || {
             "isn't a list of mocks: [{\"method\", \"url\", \"status\", \"body\", \"delay\"}]"
@@ -31,6 +34,7 @@ impl Mock {
                     status: 200,
                     body: get("result").map_or_else(|| "null".into(), json),
                     delay: get("delay").and_then(Value::as_f64).unwrap_or(0.0),
+                    ..Mock::default()
                 });
                 continue;
             }
@@ -43,13 +47,32 @@ impl Mock {
                     .and_then(Value::as_str)
                     .ok_or_else(bad)?
                     .to_string(),
-                status: get("status").and_then(Value::as_int).unwrap_or(200),
+                status: match get("offline") {
+                    Some(Value::Bool(true)) => 0,
+                    _ => get("status").and_then(Value::as_int).unwrap_or(200),
+                },
                 body: match get("body") {
                     Some(Value::Str(s)) => s.to_string(),
                     Some(v) => json(v),
                     None => String::new(),
                 },
                 delay: get("delay").and_then(Value::as_f64).unwrap_or(0.5),
+                headers: match get("headers") {
+                    Some(Value::Map(h)) => h
+                        .iter()
+                        .filter_map(|(k, v)| {
+                            let v = match v {
+                                Value::Str(s) => s.to_string(),
+                                v => json(v),
+                            };
+                            Some((k.as_str()?.to_lowercase(), v))
+                        })
+                        .collect(),
+                    _ => Vec::new(),
+                },
+                times: get("times")
+                    .and_then(Value::as_int)
+                    .map(|n| n.clamp(0, u32::MAX as i64) as u32),
             });
         }
         Ok(out)
@@ -113,5 +136,13 @@ mod tests {
         assert_eq!(m[0].body, r#"{"id":"r-1","n":[1,true]}"#);
         assert_eq!((m[0].method.as_str(), m[0].status), ("GET", 200));
         assert!(Mock::parse_list("{}").is_err());
+        let m = Mock::parse_list(
+            r#"[{"url": "u", "status": 503, "times": 1, "headers": {"Retry-After": 2}},
+                {"url": "v", "offline": true}]"#,
+        )
+        .unwrap();
+        assert_eq!(m[0].times, Some(1));
+        assert_eq!(m[0].headers, vec![("retry-after".into(), "2".into())]);
+        assert_eq!((m[1].status, m[1].times), (0, None));
     }
 }

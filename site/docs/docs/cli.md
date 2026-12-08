@@ -41,8 +41,9 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente test [paths]` | Runs `test` blocks headless |
 | `kente test --android <paths>` | Runs them on an Android phone or emulator |
 | `kente test --ios [--simulator] <paths>` | Runs them on an iPhone or the simulator |
+| `kente test --update [paths]` | Runs them and saves their snapshots again |
 
-`--filter text` runs only tests whose name contains the text. `--mocks file.json` picks a mock file. See [Tests](/docs/tests).
+`--filter text` runs only tests whose name contains the text. `--mocks file.json` picks a mock file. `--update` saves every [snapshot](/docs/tests#snapshots) the tests take again, after a change you meant. See [Tests](/docs/tests).
 
 ## Build
 

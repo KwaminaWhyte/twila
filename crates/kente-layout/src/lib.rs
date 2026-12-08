@@ -680,11 +680,13 @@ impl Layout {
     /// resized since the last call, for hosts that place views themselves.
     pub fn frame_ops(&mut self) -> Vec<Op> {
         let mut ops = Vec::new();
+        let rtl = self.rtl();
         for (id, n) in &mut self.nodes {
             let Ok(l) = self.taffy.layout(n.t) else {
                 continue;
             };
-            let f = [l.location.x, l.location.y, l.size.width, l.size.height];
+            let x = mirrored(&self.taffy, n.t, rtl && !n.sideways);
+            let f = [x, l.location.y, l.size.width, l.size.height];
             if n.sent != Some(f) {
                 n.sent = Some(f);
                 ops.push(Op::Frame {
@@ -704,6 +706,15 @@ impl Layout {
         ops
     }
 
+    /// The app is in a right-to-left language: its root `App` says
+    /// `rtl` (ADR-024). Every frame is mirrored within its parent, so rows
+    /// run from the right and leading is on the right.
+    pub fn rtl(&self) -> bool {
+        self.root
+            .and_then(|r| self.nodes.get(&r))
+            .is_some_and(|n| matches!(n.props.get("rtl"), Some(Prop::Bool(true))))
+    }
+
     /// How wide a row of the native list `list` is: the list's width, or
     /// for `List(columns:)` a column's, `gap:` apart.
     pub fn cell_width(&self, list: NodeId) -> Option<f32> {
@@ -716,13 +727,15 @@ impl Layout {
 
     /// Where `id` is on screen, as of the last [`Layout::compute`].
     pub fn frame(&self, id: NodeId) -> Option<Frame> {
+        let rtl = self.rtl();
+        let sideways = |t: taffy::NodeId| self.nodes.values().any(|n| n.t == t && n.sideways);
         let mut t = self.t(id)?;
         let l = self.taffy.layout(t).ok()?;
-        let (mut x, mut y) = (l.location.x, l.location.y);
+        let (mut x, mut y) = (mirrored(&self.taffy, t, rtl && !sideways(t)), l.location.y);
         let (width, height) = (l.size.width, l.size.height);
         while let Some(p) = self.taffy.parent(t) {
             let pl = self.taffy.layout(p).ok()?;
-            x += pl.location.x;
+            x += mirrored(&self.taffy, p, rtl && !sideways(p));
             y += pl.location.y;
             t = p;
         }
@@ -732,6 +745,15 @@ impl Layout {
             width,
             height,
         })
+    }
+}
+
+/// `t`'s x in its parent: from the parent's right edge when `mirror`.
+fn mirrored(taffy: &TaffyTree<Content>, t: taffy::NodeId, mirror: bool) -> f32 {
+    let Ok(l) = taffy.layout(t) else { return 0.0 };
+    match taffy.parent(t).and_then(|p| taffy.layout(p).ok()) {
+        Some(p) if mirror => p.size.width - l.location.x - l.size.width,
+        _ => l.location.x,
     }
 }
 
@@ -1228,6 +1250,11 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         || kind == "WebView"
     {
         s.flex_grow = 1.0;
+    }
+    // A map takes the space left, and at least some, unless given a height.
+    if kind == "Map" && num(props, "height").is_none() {
+        s.flex_grow = 1.0;
+        s.min_size.height = length(200.0);
     }
     // Exactly that space, however long the content: a screen scrolls its
     // content rather than growing past the tab bar or the bottom of the

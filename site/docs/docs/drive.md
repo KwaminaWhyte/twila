@@ -48,6 +48,7 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `menu <text> <action>` | Press and hold what shows this text and tap `action` in its [`menu:`](/docs/platform-interactions#context-menus) |
 | `spoken` | Print what a screen reader says on the screen, one item per line; see [Accessibility](/docs/accessibility#check-it-in-a-test) |
 | `state` | Print the current screen's state |
+| `offline <on\|off>` | Give the app's requests no answer, as with no connection, or end that; see [Offline](/docs/tests#offline) |
 | `logs` | Print requests, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
 
@@ -100,6 +101,8 @@ kente drive wait "Freeze card"
 Before sign-in, Ridge Bank keeps the card link and opens it once the PIN is in. An app without `on open(link)` fails the command with a message.
 
 ## Read what happened
+
+`kente drive offline on` cuts the connection: requests already out fail, and new ones get no answer until `kente drive offline off`. Use it to check what a screen shows offline, then that it recovers.
 
 `state` shows the screen's state, which helps tell an input problem from a display problem. `logs` shows requests, crashes, reloads and [native calls](/docs/native-modules) with their arguments. A logged native call shows the call reached the bridge, not that the phone finished the action.
 

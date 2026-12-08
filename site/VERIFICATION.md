@@ -381,6 +381,14 @@ Validation for this revision:
 
 Not checked: a browser or device pass of the rendered pages, and how toasts, refreshed lists and icon variants look on iOS, Android or the web preview.
 
+## Maps and HTTP clients (8 December)
+
+- `standalone/map.kn` and `standalone/rates/rates.kn` (with `rates.mocks.json`) were each checked with no errors or warnings, formatted and tested from their own empty folders with a release build at `71a5d5c`. The rates retry test fails when `retries: 3` is changed to `retries: 0`, so it exercises the 503 mock.
+- `bank-api-client.kn`, `bank-forex-retry.kn` and `bank-offline-test.kn` match their recorded `6d761d6` lines, with common indentation removed.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, and how maps look on iOS, Android or the web preview.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

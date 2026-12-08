@@ -53,7 +53,7 @@ pub screen Recipients {
   fn lookUp() async {
     error = ""
     looking = true
-    let res = await http.get("{api}/momo/lookup?phone={digits(phone)}&network={network.lowercase()}") catch e {
+    let res = await api.get("/momo/lookup", query: ["phone": digits(phone), "network": network.lowercase()]) catch e {
       looking = false
       error = if e.status == 404 {
         "There's no {network} wallet on {phone}. Check the number and the network."
@@ -143,7 +143,7 @@ pub screen Review(payment: Payment) {
 
   fn send() async {
     status = .sending
-    let res = await http.post("{api}/transfers?to={digits(payment.to.phone)}", json: payment) catch e {
+    let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)]) catch e {
       // No answer, or the server broke mid-way: it may have gone through,
       // so don't invite a second send. A 4xx says no: nothing moved.
       if e.status == 0 || e.status >= 500 {

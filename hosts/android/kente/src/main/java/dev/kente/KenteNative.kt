@@ -26,11 +26,18 @@ object KenteNative {
     external fun crashReports(): String?
     /** Before `start`: the mode to start in. After: switch, and get the whole tree again. */
     external fun setDark(dark: Boolean): ByteBuffer?
+    /** The phone's language ("fr-FR"). Before `start`: the one to start in.
+     *  After: the app shows itself in it, and sends its whole tree again. */
+    external fun setLocale(code: String): ByteBuffer?
     /** The theme's colors for the current mode, "name #hex" per line. */
     external fun palette(): String
     /** The whole tree again, for a host that dropped its views. */
     external fun remount(): ByteBuffer?
     external fun remeasure(): ByteBuffer?
+    /** How far request [id] has got, 0 to 1 (any thread; [KenteHttp]). */
+    external fun httpProgress(id: Long, fraction: Double)
+    /** Request [id] isn't wanted any more: stop it (any thread; [KenteHttp]). */
+    external fun httpCancelled(id: Long): Boolean
     /** "from to" per line: requests to `from` go to `to` (dev builds). */
     external fun setRewrites(lines: String)
     /** Launch the program built into a release library. */

@@ -1,0 +1,6 @@
+test "offline, the rates shown are the earlier ones" {
+  let bank = launch(Forex())
+  bank.goOffline()
+  bank.waitFor(text: "Offline: these are earlier rates", timeout: 10)
+  bank.waitFor(text: "USD 100 costs GHS 1,175.00")
+}

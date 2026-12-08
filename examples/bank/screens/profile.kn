@@ -1,4 +1,5 @@
 use "../components" { ServiceRow }
+use "./branches" { Branches }
 use "./forex" { Forex }
 use "./main" { Main }
 use "./payments" { Payees }
@@ -19,10 +20,21 @@ pub component ProfileTab {
         ServiceRow(icon: "person.2", title: "Saved recipients", detail: "Add, remove or star") { go Payees() }
         ServiceRow(icon: "dollarsign.circle", title: "Exchange rates", detail: "Today's buying and selling rates") { go Forex() }
         Text("Help", style: .headline)
+        ServiceRow(icon: "map", title: "Branches and agents", detail: "Find one near you, with its hours") { go Branches() }
         ServiceRow(icon: "phone", title: "Call us", detail: "0302 000 000, any time, day or night") { Phone.call("0302000000") }
         ServiceRow(icon: "message", title: "Chat with us", detail: "WhatsApp 050 000 0000, every day 7am to 10pm") { await Share.text(text: "Hello, I need help with my account.") }
         Link("Fees and charges", to: "https://ridge.example/fees")
-        Button("Sign out", style: .destructive) { replace SignIn() }
+        // Lock keeps the session, so Face ID can open the app again;
+        // signing out forgets it.
+        Button("Lock") {
+          app.signedIn = false
+          replace SignIn()
+        }
+        Button("Sign out", style: .destructive) {
+          app.signedIn = false
+          app.session = none
+          replace SignIn()
+        }
       }
     }
   }
@@ -75,6 +87,13 @@ test "no warning when notifications are on" {
   if bank.sees("notifications, which are off") {
     fail("it warns though notifications are on")
   }
+}
+
+test "Profile opens the branches map" {
+  let bank = launch(Main())
+  bank.tap("Profile")
+  bank.tap("Branches and agents")
+  bank.waitFor(text: "East Legon branch")
 }
 
 test "sign out goes back to the PIN" {

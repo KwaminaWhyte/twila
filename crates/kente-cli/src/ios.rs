@@ -514,7 +514,8 @@ opt-level = "s"
     <key>CFBundleShortVersionString</key><string>{version}</string>
     <key>CFBundleVersion</key><string>{build}</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
-{usage}    <key>LSRequiresIPhoneOS</key><true/>
+{usage}    <key>NSFaceIDUsageDescription</key><string>To unlock the app with Face ID.</string>
+    <key>LSRequiresIPhoneOS</key><true/>
     <key>UILaunchScreen</key><dict/>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
     <key>UIApplicationSceneManifest</key>

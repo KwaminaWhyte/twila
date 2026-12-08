@@ -54,6 +54,9 @@ app Bank {
   // The tab showing: 0 is Home.
   state tab = 0
   state signedIn = false
+  // The session token from signing in with the PIN, kept in the Keychain
+  // (Android: the Keystore). While it's there, Face ID can unlock the app.
+  secure stored state session: String? = none
   // A link that came before sign-in: followed once the PIN is in.
   state waiting: String? = none
   start SignIn()

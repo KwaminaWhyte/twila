@@ -59,9 +59,13 @@ pub fn run_tests_on(
 
 /// The command that starts the app on a phone at `at`: `["launch"]` for
 /// its first screen, else `["launch", "Checkout", <each argument as
-/// tagged JSON>]`.
-pub fn launch_command(p: &Program, at: Option<&Value>) -> Vec<String> {
+/// tagged JSON>]`. In a language other than the phone's, `--locale fr`
+/// comes first.
+pub fn launch_command(p: &Program, at: Option<&Value>, locale: Option<&str>) -> Vec<String> {
     let mut cmd = vec!["launch".to_string()];
+    if let Some(l) = locale {
+        cmd.extend(["--locale".to_string(), l.to_string()]);
+    }
     if let Some(Value::Ui(r)) = at
         && Some(r.ui) != p.app
     {
@@ -71,9 +75,18 @@ pub fn launch_command(p: &Program, at: Option<&Value>) -> Vec<String> {
     cmd
 }
 
+/// The locale a `["launch", ...]` command asks for, and the rest of it.
+pub fn launch_locale<'a, 'b>(args: &'a [&'b str]) -> (Option<&'b str>, &'a [&'b str]) {
+    match args {
+        ["--locale", l, rest @ ..] => (Some(*l), rest),
+        _ => (None, args),
+    }
+}
+
 /// Where a `["launch", ...]` command starts the app (see
 /// [`launch_command`]): `None` for its first screen.
 pub fn launch_target(p: &Program, args: &[&str]) -> Result<Option<Value>, String> {
+    let (_, args) = launch_locale(args);
     let Some((name, rest)) = args.split_first() else {
         return Ok(None);
     };
@@ -311,7 +324,22 @@ impl TestHost<'_> {
                     h.rt.handed_off().iter().map(|s| Value::str(s)).collect(),
                 ))
             }
+            "goOffline" | "goOnline" => {
+                h.rt.set_offline(name == "goOffline");
+                Ok(Value::Unit)
+            }
+            "biometrics" => {
+                let (passes, kind) = biometrics(&text(1), &text(2))?;
+                h.rt.set_biometrics(passes, kind);
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
+            "rightToLeft" => {
+                h.sync();
+                Ok(Value::Bool(h.layout.rtl()))
+            }
             "spoken" => Ok(Value::list(
                 h.spoken().iter().map(|s| Value::str(s)).collect(),
             )),
@@ -338,6 +366,28 @@ fn gesture_words(name: &str, args: &[Value]) -> Vec<String> {
         ("drag", Some(Value::Point(x, y))) => vec![x.to_string(), y.to_string()],
         ("pinch", Some(v)) => vec![v.as_f64().unwrap_or(1.0).to_string()],
         _ => Vec::new(),
+    }
+}
+
+/// `app.biometrics(outcome, kind:)` as what `biometrics` answers: whether
+/// the check passes, and the kind set up (`None` for `.unavailable`).
+pub fn biometrics(outcome: &str, kind: &str) -> kente_vm::Result<(bool, Option<String>)> {
+    let kind = match kind.trim_start_matches('.') {
+        "" => "face",
+        k @ ("face" | "fingerprint") => k,
+        k => {
+            return Err(Crash::new(format!(
+                "biometrics are `.face` or `.fingerprint`, not `{k}`"
+            )));
+        }
+    };
+    match outcome.trim_start_matches('.') {
+        "pass" => Ok((true, Some(kind.into()))),
+        "reject" => Ok((false, Some(kind.into()))),
+        "unavailable" => Ok((false, None)),
+        o => Err(Crash::new(format!(
+            "a biometric check is `.pass`, `.reject` or `.unavailable`, not `{o}`"
+        ))),
     }
 }
 
@@ -426,8 +476,33 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        "goOffline" | "goOnline" => {
+            let on = if name == "goOffline" { "on" } else { "off" };
+            match d.drive(&["offline", on]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "handedOff" => match d.drive(&["handedOff"]) {
             Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
+            Err(e) => Err(fail(d, e)),
+        },
+        "biometrics" => {
+            let outcome = text(1);
+            let kind = text(2);
+            biometrics(&outcome, &kind)?;
+            let outcome = outcome.trim_start_matches('.');
+            let kind = match kind.trim_start_matches('.') {
+                "" => "face",
+                k => k,
+            };
+            match act(d, &["biometrics", outcome, kind]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "rightToLeft" => match d.drive(&["locale"]) {
+            Ok(text) => Ok(Value::Bool(text.contains("right to left"))),
             Err(e) => Err(fail(d, e)),
         },
         "spoken" => match d.drive(&["spoken"]) {
@@ -519,7 +594,11 @@ impl Host for TestHost<'_> {
         match (module, name) {
             ("global", "launch") if self.device.is_some() => {
                 let p = &self.module.program;
-                let cmd = launch_command(p, args.first());
+                let locale = match args.get(1) {
+                    Some(Value::Str(l)) => Some(l.to_string()),
+                    _ => None,
+                };
+                let cmd = launch_command(p, args.first(), locale.as_deref());
                 let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
                 let d = self.device.as_deref_mut()?;
                 if let Err(e) = d.drive(&cmd) {
@@ -543,6 +622,9 @@ impl Host for TestHost<'_> {
                     Some(v @ Value::Ui(_)) => Some(v.clone()),
                     _ => None,
                 };
+                if let Some(Value::Str(l)) = args.get(1) {
+                    h.rt.set_locale(l);
+                }
                 h.launch_at(at);
                 let crash = h.rt.crash.as_ref().map(|c| c.to_string());
                 self.apps.push(h);

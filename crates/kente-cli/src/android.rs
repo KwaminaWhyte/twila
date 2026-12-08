@@ -146,6 +146,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         orientation: config.orientation.clone(),
         permissions: config.permissions.clone(),
         review: crate::build::calls(&b.module, "store", "askForReview"),
+        map_style: config.map_style().to_string(),
     };
     println!("Building {} for Android in {}", p.app, dir.display());
     if let Err(e) = p.write(&b.module) {
@@ -201,6 +202,8 @@ struct Project {
     permissions: Vec<(String, String)>,
     /// The app asks for a review: Play's review library goes in.
     review: bool,
+    /// kente.toml `[maps] style`, or OpenFreeMap's: what a `Map` draws.
+    map_style: String,
 }
 
 impl Project {
@@ -332,7 +335,7 @@ const COMPOSE_DEPS: &str = "
     implementation(\"androidx.compose.foundation:foundation\")
     implementation(\"androidx.compose.material3:material3\")";
 
-/// `Store.askForReview`: Google Play's in-app review (ADR-022).
+/// `Store.askForReview`: Google Play's in-app review (ADR-025).
 const REVIEW_DEPS: &str = "
     implementation(\"com.google.android.play:review:2.0.1\")";
 
@@ -625,6 +628,8 @@ dependencies {{
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- What a `Map` draws with (kente.toml `[maps] style`). -->
+        <meta-data android:name="dev.kente.maps.style" android:value="{map_style}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -641,6 +646,7 @@ dependencies {{
 "#,
                 name = xml_escape(&self.name),
                 permissions = uses_permissions(&self.permissions),
+                map_style = xml_escape(&self.map_style),
                 links = self.link_filters(),
                 // Kept one way; Android 16 and later still turn tablets, as
                 // iPad does.

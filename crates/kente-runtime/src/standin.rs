@@ -1,6 +1,6 @@
 //! The phone's part in permissions, the clipboard and hand-offs (a link
 //! opened, a call, a text, the review prompt), played by the runtime where
-//! no phone answers (ADR-022): headless runs, the web preview, and tests,
+//! no phone answers (ADR-025): headless runs, the web preview, and tests,
 //! also `kente test` on a phone, so a test never dials a number or waits
 //! on a system prompt. Each permission starts not asked; asked, the person
 //! allows it. A test sets them with `app.setPermission(...)` and reads what

@@ -5,7 +5,7 @@ import UIKit
 import UserNotifications
 // Apple turns an app away for code that reads photos, contacts or the
 // location without a reason in Info.plist: `kente build` leaves these out
-// unless kente.toml's `[permissions]` names them (ADR-022).
+// unless kente.toml's `[permissions]` names them (ADR-025).
 #if !KENTE_NO_PHOTOS
 import Photos
 #endif
@@ -17,7 +17,7 @@ import CoreLocation
 #endif
 
 /// `permissions`, `clipboard`, `link`, `phone` and `store` (core.kn,
-/// ADR-022): what the app asks the phone to allow, and what it hands to
+/// ADR-025): what the app asks the phone to allow, and what it hands to
 /// other apps.
 enum DeviceServices {
     static func register() {

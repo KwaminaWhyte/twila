@@ -9,7 +9,8 @@ use kente_vm::bytecode::Module;
 
 pub struct Build {
     pub module: Module,
-    /// Every file the program is made of, to watch for changes.
+    /// Every file the program is made of, to watch for changes: its `.kn`
+    /// files, entry first, then its translations.
     pub files: Vec<PathBuf>,
 }
 
@@ -38,6 +39,8 @@ pub fn build_all(roots: &[PathBuf], color: bool) -> Result<Build, String> {
     if !errors.is_empty() {
         return Err(errors);
     }
+    // Translations are part of the program: watched, and sent to phones.
+    files.extend(checked.translations.iter().map(|t| t.path.clone()));
     let module = kente_vm::bytecode::compile(kente_mir::lower(&checked));
     Ok(Build { module, files })
 }

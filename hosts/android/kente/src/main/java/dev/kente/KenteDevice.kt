@@ -17,7 +17,7 @@ import com.google.android.play.core.review.ReviewManagerFactory
 
 /**
  * `permissions`, `clipboard`, `link`, `phone` and `store` (core.kn,
- * ADR-022): what the app asks the phone to allow, and what it hands to other
+ * ADR-025): what the app asks the phone to allow, and what it hands to other
  * apps.
  *
  * Android doesn't say whether a permission was asked for before: the first

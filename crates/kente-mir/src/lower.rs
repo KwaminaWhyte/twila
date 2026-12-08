@@ -8,8 +8,15 @@ use kente_types::{Checked, Def, Ty};
 use crate::*;
 
 /// Lower every user file of a checked program. Call only when it has no
-/// errors: anything broken becomes [`Expr::Trap`].
+/// errors: anything broken becomes [`Expr::Trap`]. The words views show
+/// are looked up in the app's translations when it has any (ADR-024).
 pub fn lower(c: &Checked) -> Program {
+    lower_with(c, !c.translations.is_empty())
+}
+
+/// [`lower`], with `words` saying whether the words views show go through
+/// the translations (`kente i18n extract` wants them, translations or not).
+pub fn lower_with(c: &Checked, words: bool) -> Program {
     let mut l = Lower {
         c,
         out: Program::default(),
@@ -19,11 +26,64 @@ pub fn lower(c: &Checked) -> Program {
         consts: HashMap::new(),
         stack: Vec::new(),
         file: FileId(0),
+        words,
+        shown: false,
+        tails: false,
     };
     l.declare();
     l.define();
     l.std_natives();
+    l.out.translations = c
+        .translations
+        .iter()
+        .map(|t| (t.locale.clone(), t.text.clone()))
+        .collect();
     l.out
+}
+
+/// The arguments of the built-in views that are words on screen, looked
+/// up in the translations as shown (ADR-024). Every view's `says:` and
+/// `hint:` are too.
+const SHOWN: &[(&str, &[&str])] = &[
+    ("Text", &["value"]),
+    ("Button", &["label"]),
+    ("Link", &["value"]),
+    ("Badge", &["value"]),
+    ("Spinner", &["label"]),
+    ("Banner", &["message"]),
+    ("TextField", &["placeholder", "error"]),
+    ("TextArea", &["placeholder"]),
+    ("Toggle", &["label"]),
+    ("Stepper", &["label"]),
+    ("Picker", &["label"]),
+    ("DatePicker", &["label"]),
+    ("Screen", &["title", "subtitle", "confirmLeave"]),
+    ("Tab", &["title"]),
+    ("Alert", &["title", "message"]),
+    ("Menu", &["label"]),
+    ("Image", &["description"]),
+];
+
+/// `view` shows its argument `param` as words.
+pub fn shows(view: &str, param: &str) -> bool {
+    param == "says"
+        || param == "hint"
+        || SHOWN
+            .iter()
+            .any(|(v, ps)| *v == view && ps.contains(&param))
+}
+
+/// What a call's arguments are, for translation.
+#[derive(Clone, Copy, PartialEq)]
+enum WordsIn<'a> {
+    /// A built-in view: some arguments are words (see [`SHOWN`]).
+    View(&'a str),
+    /// `toast(message)`.
+    Toast,
+    /// `plural(count, one:, other:, zero:)`: each form is a template.
+    Plural,
+    /// A component: its `says:` and `hint:`.
+    Other,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -56,6 +116,13 @@ struct Lower<'c> {
     consts: HashMap<Def, ConstId>,
     stack: Vec<FnCx>,
     file: FileId,
+    /// Views' words go through the translations.
+    words: bool,
+    /// The next expression lowered is words a view shows.
+    shown: bool,
+    /// The `if`, `match` or block lowered next is words a view shows: so
+    /// is each value it can end with.
+    tails: bool,
 }
 
 const TOP: u32 = u32::MAX;
@@ -406,6 +473,7 @@ impl<'c> Lower<'c> {
             let member = match &mem.kind {
                 hir::MemberKind::State {
                     stored,
+                    secure,
                     name: n,
                     value,
                     ..
@@ -423,6 +491,7 @@ impl<'c> Lower<'c> {
                         name: n.text.clone(),
                         ty,
                         stored: *stored,
+                        secure: *secure,
                         init,
                     }
                 }
@@ -695,6 +764,126 @@ impl<'c> Lower<'c> {
     }
 
     fn expr(&mut self, e: ExprId) -> Expr {
+        if std::mem::take(&mut self.shown) {
+            return self.words(e);
+        }
+        self.expr_plain(e)
+    }
+
+    /// Words a view shows (ADR-024): text written here is a template
+    /// looked up by how it's written; any other text is looked up as it
+    /// is when shown.
+    fn words(&mut self, e: ExprId) -> Expr {
+        let m = self.m();
+        match m.expr(e) {
+            hir::Expr::Str(parts) => {
+                let (key, mut vals) = self.template(parts);
+                vals.insert(0, Expr::Lit(Lit::Str(key)));
+                i18n_call("text", vals)
+            }
+            hir::Expr::If { else_: Some(_), .. }
+            | hir::Expr::Match { .. }
+            | hir::Expr::Block(_) => {
+                self.tails = true;
+                self.expr_plain(e)
+            }
+            hir::Expr::Literal(_) => self.expr_plain(e),
+            _ if self.words_in(e) == Some(WordsIn::Plural) => self.expr_plain(e),
+            _ => {
+                let x = self.expr_plain(e);
+                i18n_call("shown", vec![x])
+            }
+        }
+    }
+
+    /// `"Send to {name}"` as its key, as written between the quotes (`{`
+    /// and `}` in the text itself as `\{` and `\}`), and the values of
+    /// its holes in order.
+    fn template(&mut self, parts: &[hir::StrPart]) -> (String, Vec<Expr>) {
+        let key = self.key(parts);
+        let mut vals = Vec::new();
+        for p in parts {
+            if let hir::StrPart::Expr(x) = p {
+                vals.push(self.with_builder(false, |l| l.expr(*x)));
+            }
+        }
+        (key, vals)
+    }
+
+    /// The key of text with holes: as written between the quotes.
+    fn key(&self, parts: &[hir::StrPart]) -> String {
+        let mut key = String::new();
+        for p in parts {
+            match p {
+                hir::StrPart::Text(t) => {
+                    for c in t.chars() {
+                        if c == '{' || c == '}' {
+                            key.push('\\');
+                        }
+                        key.push(c);
+                    }
+                }
+                hir::StrPart::Expr(x) => {
+                    let span = self.expr_span(self.file, *x);
+                    let text = &self.c.program.files[self.file.index()].text;
+                    key.push('{');
+                    key.push_str(
+                        text.get(span.start as usize..span.end as usize)
+                            .unwrap_or("")
+                            .trim(),
+                    );
+                    key.push('}');
+                }
+            }
+        }
+        key
+    }
+
+    /// A form of `plural(...)`: `[key, hole values...]`, or `[text]` for
+    /// text that isn't written there.
+    fn plural_form(&mut self, e: ExprId) -> Expr {
+        let m = self.m();
+        match m.expr(e) {
+            hir::Expr::Str(parts) => {
+                let (key, mut vals) = self.template(parts);
+                vals.insert(0, Expr::Lit(Lit::Str(key)));
+                Expr::List(vals)
+            }
+            hir::Expr::Literal(hir::Literal::None) => Expr::Lit(Lit::None),
+            _ => {
+                let x = self.expr(e);
+                Expr::List(vec![x])
+            }
+        }
+    }
+
+    /// What the call `e` does with words, if it's a call.
+    fn words_in(&self, e: ExprId) -> Option<WordsIn<'static>> {
+        let m = self.m();
+        let hir::Expr::Call { callee, .. } = m.expr(e) else {
+            return None;
+        };
+        Some(match m.expr(*callee) {
+            hir::Expr::Name {
+                res: Res::Builtin(b),
+                ..
+            } => {
+                if b.is_view() && self.ty(e).is_some_and(|t| self.is_std(t, "View")) {
+                    WordsIn::View(b.name)
+                } else if b.kind == kente_hir::prelude::BuiltinKind::Function && b.name == "plural"
+                {
+                    WordsIn::Plural
+                } else if b.kind == kente_hir::prelude::BuiltinKind::Function && b.name == "toast" {
+                    WordsIn::Toast
+                } else {
+                    WordsIn::Other
+                }
+            }
+            _ => WordsIn::Other,
+        })
+    }
+
+    fn expr_plain(&mut self, e: ExprId) -> Expr {
         let m = self.m();
         match m.expr(e) {
             hir::Expr::Missing => Expr::Trap("this code didn't parse".into()),
@@ -705,6 +894,10 @@ impl<'c> Lower<'c> {
                 }
                 if parts.is_empty() {
                     return Expr::Lit(Lit::Str(String::new()));
+                }
+                if self.words {
+                    let key = self.key(parts);
+                    self.out.templates.push(key);
                 }
                 Expr::Concat(
                     parts
@@ -778,17 +971,25 @@ impl<'c> Lower<'c> {
                 }
             }
             hir::Expr::Closure { params, body, .. } => self.closure(e, params, *body),
-            hir::Expr::Block(stmts) => self.block(stmts),
+            hir::Expr::Block(stmts) => {
+                let tails = std::mem::take(&mut self.tails);
+                self.block(stmts, tails)
+            }
             hir::Expr::If { cond, then, else_ } => {
+                let tails = std::mem::take(&mut self.tails);
                 let builder = self.cx().builder;
                 let otherwise = |l: &mut Self| match else_ {
-                    Some(x) => l.expr(*x),
+                    Some(x) => {
+                        l.shown = tails;
+                        l.expr(*x)
+                    }
                     None if builder => Expr::Views(Vec::new()),
                     None => Expr::unit(),
                 };
                 match cond {
                     Cond::Expr(c) => {
                         let c = self.with_builder(false, |l| l.expr(*c));
+                        self.shown = tails;
                         let t = self.expr(*then);
                         let f = otherwise(self);
                         Expr::If(Box::new(c), Box::new(t), Box::new(f))
@@ -796,13 +997,17 @@ impl<'c> Lower<'c> {
                     Cond::Let { local, value } => {
                         let v = self.with_builder(false, |l| l.expr(*value));
                         let s = self.declare_local(*local);
+                        self.shown = tails;
                         let t = self.expr(*then);
                         let f = otherwise(self);
                         Expr::IfLet(s, Box::new(v), Box::new(t), Box::new(f))
                     }
                 }
             }
-            hir::Expr::Match { scrutinee, arms } => self.match_(*scrutinee, arms),
+            hir::Expr::Match { scrutinee, arms } => {
+                let tails = std::mem::take(&mut self.tails);
+                self.match_(*scrutinee, arms, tails)
+            }
             hir::Expr::List(items) => Expr::List(items.iter().map(|x| self.expr(*x)).collect()),
             hir::Expr::Map(kv) => Expr::Map(
                 kv.iter()
@@ -1097,16 +1302,37 @@ impl<'c> Lower<'c> {
 
     fn args(&mut self, e: ExprId) -> Option<(Vec<Option<Expr>>, Extra)> {
         let ca = self.c.call_args.get(&(self.file, e))?;
+        let kind = self.words_in(e).unwrap_or(WordsIn::Other);
+        let words = self.words;
         let args = self.with_builder(false, |l| {
             ca.given
                 .iter()
-                .map(|g| g.map(|x| l.expr(x)))
+                .zip(&ca.params)
+                .map(|(g, p)| {
+                    g.map(|x| match kind {
+                        WordsIn::Plural if ["one", "other", "zero"].contains(&p.as_str()) => {
+                            l.plural_form(x)
+                        }
+                        WordsIn::View(v) if words && shows(v, p) => {
+                            l.shown = true;
+                            l.expr(x)
+                        }
+                        WordsIn::Toast if words => {
+                            l.shown = true;
+                            l.expr(x)
+                        }
+                        _ => l.expr(x),
+                    })
+                })
                 .collect::<Vec<_>>()
         });
         let extra = self.with_builder(false, |l| {
             ca.extras
                 .iter()
-                .map(|(n, x)| (n.clone(), l.expr(*x)))
+                .map(|(n, x)| {
+                    l.shown = words && shows("", n);
+                    (n.clone(), l.expr(*x))
+                })
                 .collect()
         });
         Some((args, extra))
@@ -1474,7 +1700,8 @@ impl<'c> Lower<'c> {
         captures
     }
 
-    fn block(&mut self, stmts: &[ExprId]) -> Expr {
+    /// With `tails`, the block's value is words a view shows.
+    fn block(&mut self, stmts: &[ExprId], tails: bool) -> Expr {
         if self.cx().builder {
             let m = self.m();
             let items = stmts
@@ -1495,11 +1722,23 @@ impl<'c> Lower<'c> {
                 .collect();
             Expr::Views(items)
         } else {
-            Expr::Block(stmts.iter().map(|s| self.expr(*s)).collect())
+            let m = self.m();
+            let last = stmts.len().wrapping_sub(1);
+            Expr::Block(
+                stmts
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| {
+                        self.shown = tails && i == last && !is_statement(m.expr(*s));
+                        self.expr(*s)
+                    })
+                    .collect(),
+            )
         }
     }
 
-    fn match_(&mut self, scrutinee: ExprId, arms: &[hir::Arm]) -> Expr {
+    /// With `tails`, each arm's value is words a view shows.
+    fn match_(&mut self, scrutinee: ExprId, arms: &[hir::Arm], tails: bool) -> Expr {
         let s = self.with_builder(false, |l| l.expr(scrutinee));
         let enum_t = self.ty(scrutinee).and_then(|t| self.enum_ty(t));
         let m = self.m();
@@ -1563,6 +1802,7 @@ impl<'c> Lower<'c> {
                     },
                 });
             }
+            self.shown = tails;
             let body = self.expr(arm.body);
             out.push(Arm { pats, body });
         }
@@ -1837,4 +2077,13 @@ fn literal_json(e: &hir::Expr) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+/// A call to the translations' built-in `name` (ADR-024).
+fn i18n_call(name: &str, args: Vec<Expr>) -> Expr {
+    Expr::Call {
+        callee: Callee::Builtin("i18n".into(), name.into()),
+        args: args.into_iter().map(Some).collect(),
+        extra: Vec::new(),
+    }
 }

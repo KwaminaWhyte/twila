@@ -41,6 +41,16 @@
   /* As on a phone: a screen, and what holds it, take the height they're given. */
   .k-Screen, [data-depth] { flex-grow: 1; min-height: 0; }
   .k-Video { background: #000; width: 100%; aspect-ratio: 16 / 9; display: block; }
+  /* A map takes the space left, unless given a height (ADR-021). */
+  .k-Map { flex: 1; min-height: 200px; position: relative; overflow: hidden; background: var(--surface); }
+  .k-Map > .box { position: absolute; inset: 0; }
+  .k-Map > .pins { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 12px;
+                   background-image: linear-gradient(var(--background) 1px, transparent 1px), linear-gradient(90deg, var(--background) 1px, transparent 1px);
+                   background-size: 32px 32px; }
+  .k-Map > .pins button { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 10px; background: var(--background); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .k-Map > .pins small { display: block; color: var(--muted); }
+  .k-Map.drawn > .pins { display: none; }
+  .k-Map .pin { cursor: pointer; }
   .k-WebView { flex: 1; border: 0; width: 100%; min-height: 200px; background: var(--background); }
   .k-SectionHeader { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 16px; background: var(--background);
                      font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -81,9 +91,9 @@
   /* `Screen(bar:)`, and its `leading:`/`trailing:` buttons. */
   .screen-head { position: relative; }
   .screen-head .bar-items { position: absolute; top: 44px; gap: 4px; }
-  .screen-head .bar-items[data-edge="leading"] { left: 12px; }
-  .screen-head .bar-items[data-edge="trailing"] { right: 12px; }
-  [data-depth]:not([data-depth="1"]) .bar-items[data-edge="leading"] { left: 72px; }
+  .screen-head .bar-items[data-edge="leading"] { inset-inline-start: 12px; }
+  .screen-head .bar-items[data-edge="trailing"] { inset-inline-end: 12px; }
+  [data-depth]:not([data-depth="1"]) .bar-items[data-edge="leading"] { inset-inline-start: 72px; }
   [data-bar="large"] > .screen-head h1 { font-size: 34px; padding-top: 8px; }
   [data-bar="hidden"] > .screen-head { display: none; }
   [data-bar="transparent"] > .screen-head { position: absolute; inset: 0 0 auto; z-index: 1;
@@ -309,6 +319,69 @@ const ICON_PATHS = {
 };
 // icons:end
 
+// `Map`: MapLibre GL JS from a CDN, drawing kente.toml's `[maps] style`
+// (OpenFreeMap's without one). Offline, or until it loads, the pins show
+// as a list on a plain grid, and still answer taps.
+const MAP_STYLE = "{{mapStyle}}";
+const MAPLIBRE = "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl";
+let mapLib = null;
+function loadMapLib() {
+  if (mapLib) return mapLib;
+  const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: MAPLIBRE + ".css" });
+  document.head.append(css);
+  return mapLib = new Promise((ok, no) => {
+    const js = Object.assign(document.createElement("script"), { src: MAPLIBRE + ".js" });
+    js.onload = () => ok(window.maplibregl); js.onerror = no;
+    document.head.append(js);
+  });
+}
+const mapPins = n => (n.props.pins || "").split("\n").filter(Boolean).map(l => {
+  const [lat, lng, title, subtitle] = l.split("\t");
+  return { lat: +lat, lng: +lng, title: title || "", subtitle: subtitle || "" };
+});
+const pick = (n, i) => { if (n.props.picks) send("/event", { id: n.id, event: "pick", args: [i] }); };
+function drawMap(n) {
+  const pins = mapPins(n), lat = n.props.latitude ?? 0, lng = n.props.longitude ?? 0;
+  // Kente's zoom counts 256-point tiles, as Apple's and Google's maps do;
+  // MapLibre's tiles are 512.
+  const zoom = (n.props.zoom ?? 14) - 1;
+  n.list.replaceChildren(...pins.map((p, i) => {
+    const b = document.createElement("button");
+    b.append(p.title);
+    if (p.subtitle) b.append(Object.assign(document.createElement("small"), { textContent: p.subtitle }));
+    b.onclick = () => pick(n, i);
+    return b;
+  }));
+  loadMapLib().then(gl => {
+    if (!n.map) {
+      n.map = new gl.Map({ container: n.box, style: MAP_STYLE, center: [lng, lat], zoom, attributionControl: { compact: true } });
+      n.map.on("load", () => n.el.classList.add("drawn"));
+      n.map.on("moveend", e => {
+        if (!e.originalEvent) return;  // moved by the app, not the person
+        const c = n.map.getCenter();
+        n.props.latitude = c.lat; n.props.longitude = c.lng;
+        send("/event", { id: n.id, event: "move", args: [c.lat, c.lng] });
+      });
+      n.markers = [];
+    }
+    const c = n.map.getCenter();
+    if (Math.abs(c.lat - lat) > 1e-6 || Math.abs(c.lng - lng) > 1e-6 || Math.abs(n.map.getZoom() - zoom) > 1e-3) {
+      n.map.easeTo({ center: [lng, lat], zoom });
+    }
+    n.markers.forEach(m => m.remove());
+    n.markers = pins.map((p, i) => {
+      const m = new gl.Marker({ color: getComputedStyle(n.el).getPropertyValue("--primary").trim() || undefined })
+        .setLngLat([p.lng, p.lat]).addTo(n.map);
+      const el = m.getElement();
+      el.classList.add("pin"); el.setAttribute("role", "button"); el.tabIndex = 0;
+      el.setAttribute("aria-label", p.subtitle ? `${p.title}, ${p.subtitle}` : p.title);
+      el.title = p.title;
+      el.onclick = ev => { ev.stopPropagation(); pick(n, i); };
+      return m;
+    });
+  }).catch(() => {});
+}
+
 function make(id, kind) {
   let el, slot;
   const n = { id, kind, props: {} };
@@ -477,6 +550,12 @@ function make(id, kind) {
     case "Toast": el = document.createElement("div"); el.setAttribute("role", "status"); break;
     case "SectionHeader": el = document.createElement("h3"); break;
     case "Video": el = document.createElement("video"); el.controls = true; el.playsInline = true; break;
+    case "Map":
+      el = document.createElement("div"); el.setAttribute("role", "group"); el.setAttribute("aria-label", "Map");
+      n.box = Object.assign(document.createElement("div"), { className: "box" });
+      n.list = Object.assign(document.createElement("div"), { className: "pins" });
+      el.append(n.box, n.list);
+      break;
     case "WebView": el = document.createElement("iframe"); el.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups"); break;
     case "Skeleton": el = document.createElement("div"); el.setAttribute("aria-label", "Loading"); el.setAttribute("role", "status"); el.append(document.createElement("i")); break;
     case "Link": el = document.createElement("a"); el.target = "_blank"; el.rel = "noopener"; break;
@@ -740,6 +819,7 @@ function set(n, name, v) {
       if (name === "loops") el.loop = v === true;
       return;
     case "WebView": if (name === "url" && /^https?:/i.test(v) && el.src !== v) el.src = v; return;
+    case "Map": if (!n.drawing) { n.drawing = true; queueMicrotask(() => { n.drawing = false; drawMap(n); }); } return;
     case "Skeleton":
       if (name === "lines") el.replaceChildren(...Array.from({ length: Math.max(1, v | 0) }, () => document.createElement("i")));
       return;
@@ -1042,8 +1122,15 @@ function apply(op) {
   const n = nodes.get(op.id);
   switch (op.op) {
     case "create": make(op.id, op.kind); break;
-    case "set": if (n) set(n, op.name, op.value); break;
-    case "unset": if (n) { delete n.props[op.name]; set(n, op.name, ""); } break;
+    case "set":
+      if (n) set(n, op.name, op.value);
+      // A right-to-left language: the whole app mirrors.
+      if (n && n.kind === "App" && op.name === "rtl") root.dir = op.value ? "rtl" : "ltr";
+      break;
+    case "unset":
+      if (n) { delete n.props[op.name]; set(n, op.name, ""); }
+      if (n && n.kind === "App" && op.name === "rtl") root.dir = "ltr";
+      break;
     case "insert": {
       const p = nodes.get(op.parent), c = nodes.get(op.child);
       // `Screen(leading:, trailing:)` rows go in the screen's bar.
@@ -1089,6 +1176,7 @@ function apply(op) {
     case "root": {
       const c = nodes.get(op.id);
       root.replaceChildren(c ? c.el : "");
+      root.dir = c && c.props.rtl ? "rtl" : "ltr";
       break;
     }
     // `animate { }`: what this update changes eases there.
@@ -1124,6 +1212,10 @@ new ResizeObserver(() => {
   if (JSON.stringify(size) !== sent) { sent = JSON.stringify(size); send("/resize", size); }
 }).observe(phone);
 
+// The app shows itself in the browser's language.
+send("/locale", navigator.language || "en");
+addEventListener("languagechange", () => send("/locale", navigator.language || "en"));
+
 const error = document.getElementById("error");
 const status = document.getElementById("status");
 function connect() {
@@ -1134,7 +1226,7 @@ function connect() {
     const msg = JSON.parse(e.data);
     if (msg.reset) { nodes.clear(); root.replaceChildren(); }
     if (msg.ops) msg.ops.forEach(apply);
-    // What the app handed to the phone (ADR-022): the browser does it.
+    // What the app handed to the phone (ADR-025): the browser does it.
     if (msg.copy !== undefined) {
       navigator.clipboard?.writeText(msg.copy).catch(() => {});
       status.textContent = "copied: " + msg.copy;

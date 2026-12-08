@@ -34,6 +34,7 @@ let poem = """
 - `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between.
 - Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
+- `Location(latitude: 5.6037, longitude: -0.187)` is a place on Earth, in degrees (north and east positive). A `Map` takes one.
 - Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`.
 - Names may use any Unicode letters (`let ɔdɔ = 1`). Comments are `//`; `///` documents the item below it.
 
@@ -183,6 +184,26 @@ let thumbs = await background {                       // runs on a worker thread
 - **`background { }`** is the only way onto another thread. Only values (`type`, `enum`, primitives) can go in or come out. `entity` and UI state can't, and the compiler enforces it. **Data races are impossible.**
 - UI code runs on the main thread, compiled, in the same frame as the event.
 
+### Network requests
+
+```kn
+use http
+
+let api = http.client(base: "https://api.ridge.bank", headers: ["Authorization": "Bearer {token}"], timeout: 10, refresh: renew)
+
+let res = try await api.get("/rates", query: ["day": "today"], retries: 3)
+let sent = try await api.post("/transfers", json: payment, headers: ["Idempotency-Key": key])
+let up = try await http.upload("https://files.ridge.bank/receipts", files: ["receipt": photo], fields: ["note": "lunch"], progress: { p in uploaded = p })
+let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf", progress: { p in got = p })
+```
+
+- `http.get`, `post`, `put`, `patch` and `delete` (`json:` for the body) each take `query:` (escaped onto the address), `headers:`, `timeout:` (seconds per try, 15 unless said) and `retries:`. The result is a `Response` (`status`, `headers` with lowercase names, `text()`, `json<T>()`) or an `HttpError` (`message`, `status`; 0 when no answer came: offline, timed out, unreachable).
+- **Retries** happen when no answer comes or the server is busy or down (408, 429, 500, 502-504): after 0.5 s, then 1 s, 2 s, or the server's `Retry-After`. GET, PUT and DELETE try twice more unless said; POST and PATCH only when the call gives `retries:`, since sending a payment twice is worse than failing once.
+- **`http.client(base:)`** keeps a server's address, `headers`, `timeout` and `retries` for every call through it; a call's own options win. `refresh:` is an `async` function giving new headers: on a 401 it runs once (requests hitting a 401 meanwhile wait for the same one), its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the person out.
+- **`http.upload(url, files:, fields:)`** sends a multipart form: `files` maps each field to a file in the app's folder or one the camera gave. **`http.download(url, to:)`** saves the body to a file in the app's folder. Both take `progress:`, a function that hears how far it has got, 0 to 1.
+- **Cancelled with the screen.** A request still out when its screen goes away is stopped on the phone, not just ignored.
+- **Mocks** (`app.mocks.json`) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same.
+
 ## 9. Interfaces and generics
 
 ```kn
@@ -240,11 +261,34 @@ use "./models" { User, Order } // local file
 | `game` | A canvas scene with a tick loop |
 | `state` | Reactive value owned by this screen/component |
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
+| `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
 | `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
+
+**Secrets.** `secure stored state` reads and changes like any state, survives restarts like stored state, and is kept apart from it, in the phone's keystore:
+
+```kn
+app Bank {
+  secure stored state session: String? = none   // set at sign-in, `none` at sign-out
+}
+```
+
+It holds plain data: text, numbers, records, enums and lists of them, not entities or functions (E0213). Setting it to `none` removes it; `storage.clear()` clears it too. Deleting the app deletes it, on iOS as well (the first launch after an install clears the app's Keychain items). Tests, previews and `kente dev --web` keep it in memory, so every `launch(...)` starts without it, on a phone too; the phone's own Keychain is left alone.
+
+**Biometric unlock.** `Biometrics.kind()` is `.face`, `.fingerprint`, or `none` when the phone has nothing set up. `await Biometrics.check(reason: "Unlock Ridge Bank")` asks for Face ID, Touch ID or a fingerprint and gives `true` when it's the person; `false` when it isn't, they cancel, or nothing is set up (the app's own PIN is the fallback). A test says how it turns out: `bank.biometrics(.pass)`, `.reject` or `.unavailable` (the default, as in a preview), and `kind: .fingerprint` for a fingerprint reader. Views that ask draw again.
+
+```kn
+if app.session != none {
+  if let kind = Biometrics.kind() {
+    Button(if kind == .face { "Unlock with Face ID" } else { "Unlock with fingerprint" }) {
+      if await Biometrics.check(reason: "Unlock Ridge Bank") { enter() }
+    }
+  }
+}
+```
 
 ### Built-in views (all map to real native controls)
 
@@ -264,11 +308,13 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `Video("https://ridge.example/how-to-send.mp4")` plays a video from the web or the app's assets with the phone's own player and controls. It's 16:9 unless given a `height:`. `autoplay: true` starts it muted (tap for sound); `loops: true` plays it again from the start. It pauses when it leaves the screen.
 
+`Map(center: $here, zoom: 12, pins: branches.map { Pin(it.name, location: it.location, subtitle: it.hours) }, pick: { pin in picked = pin.title })` shows the phone's map around `center`, with a pin at each `Pin`. `$here` (a `state` holding a `Location`) follows the person as they pan, and setting it moves the map there. `zoom` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street. Tapping a pin shows its title and runs `pick:` with it. Like a `List`, a map takes the space left unless given a `height:`. A pin's title is what a screen reader says and what a test finds: `app.sees("Osu branch")`, and `app.tap("Osu branch")` taps the pin. iOS draws Apple's maps; Android and the web preview draw MapLibre with OpenFreeMap's tiles, which need no key; `[maps] style = "https://..."` in kente.toml picks another MapLibre style (ADR-021).
+
 `WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List`. Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load.
 
 `Skeleton(lines: 3)` stands where text will be while it loads: grey lines that pulse (still, when the phone asks for less motion), the last one shorter. Screen readers say "Loading".
 
-`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50".
+`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50". It writes it as the app's language does ("1 175,50" in French), as do `money.format()` and `date.format()` (see Languages below).
 
 `toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
 
@@ -509,6 +555,32 @@ Light or dark follows the device and switches while the app runs, keeping its st
 
 Token kinds: `color` (one value, or light / dark), `text` (size, then optionally `regular`, `medium`, `semibold` or `bold`, then optionally `italic`), `radius`, `space`.
 
+### Languages
+
+Text written in a view is already translatable (ADR-024). The words of the built-in views (`Text`, a `Button`'s label, a `Screen`'s title, a field's placeholder and `error:`, `says:` and `hint:`, ...) are looked up in the app's translation for the phone's language, keyed by the text as written, holes and all:
+
+```kn
+Text("Welcome back, {app.customer}")      // key: Welcome back, {app.customer}
+Text(plural(count, one: "{count} account", other: "{count} accounts"))
+```
+
+```json
+// locales/fr.json, beside the app's file
+{
+  "Welcome back, {app.customer}": "Bon retour, {app.customer}",
+  "{count} accounts": {"one": "{count} compte", "other": "{count} comptes"}
+}
+```
+
+- A translation may move the holes; it names them as the key does. Text with no translation (or an empty one) shows as written.
+- Text that reaches a view from elsewhere (a `state`, a component's argument, a function) is looked up as it is when shown; with holes, by the template it fits (`"{total} this week"`).
+- `plural(n, one:, other:, zero:)` picks the form for `n`; a translation gives the forms its language has (CLDR: `zero one two few many other`). `zero:` is for none.
+- `kente i18n extract app.kn --locale fr` writes every string the views show into `locales/fr.json`, keeping what's translated and adding new ones empty. Run it again after changing the app.
+- `x.format()`, `money.format()` and `date.format()` follow the language: "1 295,50 GHS" and "4 déc. 2026" in French. `"{x}"` stays the same everywhere, for code to read.
+- In Arabic, Hebrew, Persian and Urdu the screen lays out from the right: rows run the other way, `leading` is on the right, and back is a swipe from the right edge.
+- `device.locale()` gives `code` ("fr-FR"), `language` ("fr") and `rightToLeft`. The app follows the phone's language, and changes with it.
+- Tests start in a language with `launch(Main(), locale: "fr")`; `app.rightToLeft()` says the screen runs from the right. `kente drive locale ar` switches a running app.
+
 ### Reactivity: the rules you never have to think about
 
 - Reading a `state` inside a `view` subscribes **that exact spot**. Changing it updates only that spot: no whole-screen re-render, no virtual DOM diff. The compiler works out these updates ahead of time.
@@ -566,8 +638,8 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview` (§12, ADR-022).
-- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard and hand-offs are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-022).
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check` (§12, ADR-025).
+- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard and hand-offs are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025).
 
 ---
 
@@ -575,7 +647,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 `app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
 
-**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
+**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
 ## 16. Deliberately left out
 
@@ -585,7 +657,7 @@ Classes and inheritance · null · exceptions · implicit conversions · operato
 
 - [ ] Final name and file extension (`.kn` availability, trademark search)
 - [ ] Int overflow: trap everywhere (leaning yes) vs wrap in release
-- [ ] Localization syntax: `t"Hello {name}"` with extraction tool?
+- [x] Localization syntax: none; text in views is keyed by how it's written, with `kente i18n extract` (ADR-024)
 - [ ] Exact rules for bindings into nested collections
 - [ ] `Money` literal syntax: `GHS(12.50)` vs `12.50 GHS`
 - [ ] Minimum OS: Android API 24 + iOS 16 (proposed)

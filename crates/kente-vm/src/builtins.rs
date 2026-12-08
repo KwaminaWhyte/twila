@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::value::{Iter, Object, Value, float};
+use crate::value::{Iter, Object, Value};
 use crate::{Crash, Host, Result, Vm, compare};
 
 /// Fields of built-in values.
@@ -121,7 +121,7 @@ impl Vm {
         let call1 = |vm: &Vm, f: &Value, x: Value, host: &mut dyn Host| vm.call(f, vec![x], host);
         Ok(match (&recv, name) {
             // ------------------------------------------------ numbers
-            (Value::Int(n), "format") => Value::Str(format_int(*n).into()),
+            (Value::Int(n), "format") => Value::Str(self.locale().int(*n).into()),
             (Value::Int(n), "toFloat") => Value::Float(*n as f64),
             (Value::Int(n), "abs") => Value::Int(n.abs()),
             (Value::Int(n), "min") => Value::Int((*n).min(arg(a, 0).as_int().unwrap_or(*n))),
@@ -130,8 +130,8 @@ impl Vm {
                 clamp(&recv, &arg(a, 0)).ok_or_else(|| wrong(name, &recv))?
             }
             (Value::Float(x), "format") => match arg(a, 0).as_int() {
-                Some(d) => Value::Str(format_places(*x, d.clamp(0, 12) as usize).into()),
-                None => Value::Str(format_float(*x).into()),
+                Some(d) => Value::Str(self.locale().places(*x, d.clamp(0, 12) as usize).into()),
+                None => Value::Str(self.locale().float(*x).into()),
             },
             (Value::Float(x), "floor") => Value::Int(x.floor() as i64),
             (Value::Float(x), "ceil") => Value::Int(x.ceil() as i64),
@@ -139,9 +139,11 @@ impl Vm {
             (Value::Float(x), "abs") => Value::Float(x.abs()),
             (Value::Float(x), "min") => Value::Float(x.min(f64_arg(a, 0, *x))),
             (Value::Float(x), "max") => Value::Float(x.max(f64_arg(a, 0, *x))),
-            (Value::Money(..), "format")
-            | (Value::Date(_), "format")
-            | (Value::Duration(_), "format") => Value::Str(recv.to_string().into()),
+            (Value::Money(minor, cur), "format") => {
+                Value::Str(self.locale().money(*minor, cur).into())
+            }
+            (Value::Date(t), "format") => Value::Str(self.locale().date(*t).into()),
+            (Value::Duration(_), "format") => Value::Str(recv.to_string().into()),
             (Value::Date(t), "adding") => match arg(a, 0) {
                 Value::Duration(d) => Value::Date(t + d),
                 v => Value::Date(t + v.as_f64().unwrap_or(0.0)),
@@ -589,6 +591,27 @@ impl Vm {
                     ],
                 )
             }
+            ("location", "init") => Object::value(
+                "Location",
+                vec![
+                    ("latitude", Value::Float(f64_arg(a, 0, 0.0))),
+                    ("longitude", Value::Float(f64_arg(a, 1, 0.0))),
+                ],
+            ),
+            ("pin", "init") => Object::value(
+                "Pin",
+                vec![
+                    ("title", arg(a, 0)),
+                    ("location", arg(a, 1)),
+                    (
+                        "subtitle",
+                        match arg(a, 2) {
+                            Value::Missing => Value::None,
+                            v => v,
+                        },
+                    ),
+                ],
+            ),
             ("particles", "init") => {
                 let (x, y) = point(&arg(a, 1));
                 let image = match arg(a, 0) {
@@ -647,6 +670,38 @@ impl Vm {
                 )
             }
             ("stage", "canvas") => Value::Unit,
+            // The words views show (ADR-024): a template written in the
+            // view, with its holes' values; any other text as it is.
+            ("i18n", "text") => {
+                let key = str_arg(a, 0);
+                Value::Str(self.locale().text(&key, a.get(1..).unwrap_or(&[])).into())
+            }
+            ("i18n", "shown") => match arg(a, 0) {
+                Value::Str(s) => match self.locale().shown(&s) {
+                    Some(t) => Value::str(&t),
+                    None => Value::Str(s),
+                },
+                v => v,
+            },
+            ("global", "plural") => {
+                let n = arg(a, 0).as_int().unwrap_or(0);
+                Value::Str(
+                    self.locale()
+                        .plural(n, &arg(a, 1), &arg(a, 2), &arg(a, 3))
+                        .into(),
+                )
+            }
+            ("device", "locale") => {
+                let l = self.locale();
+                Object::value(
+                    "Locale",
+                    vec![
+                        ("code", Value::str(&l.code)),
+                        ("language", Value::str(&l.language)),
+                        ("rightToLeft", Value::Bool(l.rtl)),
+                    ],
+                )
+            }
             ("device", "info") => Object::value(
                 "DeviceInfo",
                 vec![("model", Value::str("dev")), ("os", Value::str("kente"))],
@@ -680,50 +735,6 @@ fn parse_error(text: &str, what: &str) -> Value {
         "ParseError",
         vec![("message", Value::str(&format!("\"{text}\" isn't {what}")))],
     )))
-}
-
-/// `1234567` → "1,234,567"
-fn format_int(n: i64) -> String {
-    let digits = n.unsigned_abs().to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    if n < 0 { format!("-{out}") } else { out }
-}
-
-/// `x.format(decimals: 2)`: grouped, with exactly that many places.
-fn format_places(x: f64, places: usize) -> String {
-    let s = format!("{:.*}", places, x.abs());
-    let (whole, frac) = s.split_once('.').unwrap_or((&s, ""));
-    let whole: i64 = whole.parse().unwrap_or(0);
-    let sign = if x < 0.0 && s.chars().any(|c| c.is_ascii_digit() && c != '0') {
-        "-"
-    } else {
-        ""
-    };
-    if frac.is_empty() {
-        format!("{sign}{}", format_int(whole))
-    } else {
-        format!("{sign}{}.{frac}", format_int(whole))
-    }
-}
-
-fn format_float(x: f64) -> String {
-    let s = format!("{x:.2}");
-    let (whole, frac) = s.split_once('.').unwrap_or((&s, "00"));
-    let whole: i64 = whole.parse().unwrap_or(0);
-    let sign = if x < 0.0 && whole == 0 { "-" } else { "" };
-    let f = format!("{sign}{}.{frac}", format_int(whole));
-    let t = f.trim_end_matches('0').trim_end_matches('.');
-    if t.is_empty() {
-        float(x)
-    } else {
-        t.to_string()
-    }
 }
 
 fn now() -> f64 {

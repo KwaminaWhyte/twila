@@ -12,7 +12,8 @@ pub struct Builtin {
 pub enum BuiltinKind {
     Type,
     View,
-    /// Both: `List<T>` is a type and `List(items) { ... }` a view.
+    /// Both: `List<T>` is a type and `List(items) { ... }` a view;
+    /// `Map<K, V>` and `Map(center: $here)` too.
     TypeAndView,
     Function,
     Value,
@@ -52,7 +53,8 @@ builtins! {
     "Duration" Type Everywhere, "Money" Type Everywhere, "Color" Type Everywhere,
     "ParseError" Type Everywhere,
     "Point" Type Everywhere, "Range" Type Everywhere, "List" TypeAndView Everywhere,
-    "Map" Type Everywhere, "Set" Type Everywhere,
+    "Map" TypeAndView Everywhere, "Set" Type Everywhere,
+    "Location" Type Everywhere, "Pin" Type Everywhere,
     // docs/02 §12 built-in views
     "Column" View Everywhere, "Row" View Everywhere, "Stack" View Everywhere,
     "Grid" View Everywhere, "Scroll" View Everywhere, "Spacer" View Everywhere,
@@ -69,12 +71,13 @@ builtins! {
     "Sprite" Type Everywhere, "Shape" Type Everywhere, "Particles" Type Everywhere,
     "Timer" Type Everywhere, "Sound" Type Everywhere, "Background" View Everywhere,
     "random" Function Everywhere, "animate" Function Everywhere, "gradient" Function Everywhere,
-    "toast" Function Everywhere,
+    "toast" Function Everywhere, "plural" Function Everywhere,
     "input" Value Games,
     // docs/02 §14 native modules the phone answers (ADR-017)
     "Haptics" Type Everywhere, "Share" Type Everywhere, "Camera" Type Everywhere,
-    "Notifications" Type Everywhere, "Permissions" Type Everywhere,
-    "Clipboard" Type Everywhere, "Phone" Type Everywhere, "Store" Type Everywhere,
+    "Notifications" Type Everywhere, "Biometrics" Type Everywhere, "Biometry" Type Everywhere,
+    "Permissions" Type Everywhere, "Clipboard" Type Everywhere, "Phone" Type Everywhere,
+    "Store" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }
@@ -96,7 +99,7 @@ macro_rules! types {
 pub static STD: &[StdModule] = &[
     StdModule {
         name: "http",
-        types: types!["HttpError", "Response", "Request"],
+        types: types!["HttpError", "Response", "Request", "HttpClient"],
     },
     StdModule {
         name: "json",
@@ -124,7 +127,7 @@ pub static STD: &[StdModule] = &[
     },
     StdModule {
         name: "device",
-        types: types!["DeviceInfo"],
+        types: types!["DeviceInfo", "Locale"],
     },
 ];
 

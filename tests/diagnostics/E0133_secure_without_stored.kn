@@ -1,0 +1,7 @@
+app Bank {
+  secure state token: String? = none
+
+  view {
+    Text("Hello")
+  }
+}

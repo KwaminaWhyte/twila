@@ -33,6 +33,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Image` | `source: String`, `description: String? = none`, `fit: Fit = .cover` | A picture from a web address or the app's `assets` folder; kept on the phone once loaded. `description:` is what a screen reader says. `fit:` is `.cover`, `.contain` or `.fill`. See [Images](/docs/views#images) |
 | `Video` | `source: String`, `autoplay: Bool = false`, `loops: Bool = false` | A video from a web address or the app's assets, with the phone's own player and controls. 16:9 unless given a `height:`. See [Video](/docs/views#video) |
 | `WebView` | `url: String` | A web page inside the screen, taking the space left like a `List`. Only `http` and `https` addresses load. See [Web pages](/docs/views#web-pages) |
+| `Map` | `center: Binding<Location>`, `zoom: Float = 14`, `pins: List<Pin> = []`, `pick: (fn(Pin) async)? = none` | The phone's own map around `center`, with a `Pin` at each place. `$center` follows panning, and setting it moves the map. Tapping a pin runs `pick:` with it. Takes the space left unless given a `height:`. See [Maps](/docs/views#maps) |
 | `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names). A screen reader says nothing for it unless you give it `says:` |
 | `Spinner` | `label: String? = none` | Work of unknown length |
 | `Skeleton` | `lines: Int = 1` | Grey lines that pulse where text will be while it loads; screen readers say "Loading". See [Loading states](/docs/views#loading-states) |
@@ -138,6 +139,7 @@ A component takes these arguments too, where it's used: `Trash(says: "Delete", p
 | `Button` | Material button | `UIButton` |
 | `List` | `RecyclerView` | `UICollectionView` |
 | `Tabs` | Material 3 navigation bar | Tab bar controller |
+| `Map` | MapLibre Native with OpenFreeMap's tiles | MapKit (`MKMapView`) |
 
 The web preview draws HTML stand-ins for every view.
 

@@ -39,13 +39,14 @@ kente test --ios --simulator examples/
 | Call | Does |
 | --- | --- |
 | `launch(Main())` | Starts the app at that app or screen, with empty storage |
-| `tap("Save")` | Taps the button, row, checkbox or tab showing that text |
+| `tap("Save")` | Taps the button, row, checkbox, tab or [map pin](/docs/views#maps) showing that text |
 | `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
 | `submit("PIN")` | Presses return on the field with that placeholder: on the last field it runs its [`submit:`](/docs/platform-interactions#forms) |
 | `enter("5", into: "Guests")` | Sets the [stepper](/docs/views#steppers-and-sliders) whose label starts with that text to 5 |
 | `waitFor(text: "Saved")` | Waits until the text shows; 5 seconds unless you pass `timeout:`. An [`Image`](/docs/views#images) shows its `description:` |
 | `sees("Saved")` | `true` if the text shows right now |
 | `spoken()` | What a screen reader says on the screen showing, one item per swipe: `["Home, heading", "Send, button", "Home, tab, selected"]`. See [Accessibility](/docs/accessibility#check-it-in-a-test) |
+| `snapshot("short PIN")` | Compares the screen with the one saved under that name; the first run saves it. See [Snapshots](#snapshots) |
 | `refresh()` | Pulls the list showing down |
 | `swipe("Kofi", action: "Star")` | Taps one of a row's swipe actions |
 | `menu("Mobile money", action: "Send again")` | Opens the [`menu:`](/docs/platform-interactions#context-menus) of what shows that text and taps one of its buttons |
@@ -57,6 +58,7 @@ kente test --ios --simulator examples/
 | `dismiss()` | Closes the modal or sheet showing, like its close mark |
 | `open("ridge://card/9967")` | Opens the app with a link, running its `on open(link)` |
 | `resize(width: 1024, height: 768)` | Makes the window that size, like a tablet or a turned phone; see [A wider window](#a-wider-window) |
+| `goOffline()`, `goOnline()` | Cuts the app's connection, then brings it back; see [Offline](#offline) |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
@@ -104,6 +106,57 @@ On a phone (`kente test --ios` or `--android`) the window is the phone's screen,
 
 Check the wide layout on a real tablet, or a phone on its side, before you ship.
 
+## Snapshots
+
+`snapshot("name")` saves the screen as text, so a test can catch a change to any view without a `sees` for each one:
+
+<<< @/snippets/standalone/snapshots.kn
+
+The first run saves the screen beside the test file, in `snapshots/<file>/<test> - <name>.txt`, and says so:
+
+```text
+snapshots.kn
+    saved snapshot snapshots/snapshots/a short PIN shows its error - short PIN.txt
+  ✓ a short PIN shows its error (1 ms)
+✓ 1 passed
+```
+
+The file lists each view on the screen with its arguments, one per line and indented under its parent, with no node ids, so it reads like the screen and stays the same from run to run:
+
+```text
+App
+  SignIn depth=1
+    Screen title="Welcome back"
+      Column gap=16 padding=20
+        TextField error="Your PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
+        Button enabled=false label="Sign in" style=.primary
+```
+
+Later runs compare the screen with the file and fail the test if it differs. The failure shows the first line that changed, `-` as saved and `+` as it is now. Here the error message was reworded:
+
+```text
+snapshots.kn
+  ✗ a short PIN shows its error
+    the screen isn't the snapshot "short PIN" (snapshots/snapshots/a short PIN shows its error - short PIN.txt):
+      line 5:
+      - TextField error="Your PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
+      + TextField error="A PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
+      (if this change is meant: `kente test --update`)
+✗ 1 failed, 0 passed
+```
+
+If you meant the change, save the snapshots again and look at the new files in your diff:
+
+```sh
+kente test --update examples/
+```
+
+A test can take more than one snapshot. Ridge Bank's sign-in screen saves the empty form and then its short-PIN error:
+
+<<< @/snippets/bank-snapshot-test.kn
+
+On a phone (`kente test --ios` or `--android`) the files end `.ios.txt` and `.android.txt`, since a phone's lists hold only the rows on screen. Each platform keeps its own snapshots. Commit the `snapshots` folder with the tests, so everyone compares with the same screens.
+
 ## Mock requests and native calls
 
 A `.mocks.json` file beside the app answers its HTTP requests in tests and dev mode, so a test doesn't need a server. The Notes example's mock:
@@ -120,10 +173,20 @@ A `.mocks.json` file beside the app answers its HTTP requests in tests and dev m
 ]
 ```
 
+Each entry can also give `headers` for its answer, `times` to answer only that many requests, and `"offline": true` to give no answer at all. A 503 for `"times": 1` followed by a 200 tests a retry; a `delay` over the call's `timeout` tests a timeout. Retries, backoff and timeouts run on the same clock as on a phone, so a test sees what the phone would. See [HTTP and JSON](/docs/http-json#work-without-a-real-server).
+
 `--mocks other.json` picks a different file. The same list can answer [native calls](/docs/native-modules#mock-native-calls): `{"native": "Wallet.balance", "result": 120}`. A matching mock wins over a real implementation, so a test can choose the reply. Without one, a native call gets its type's empty value and a warning, so add mocks when a zero or `none` would hide a missing integration.
+
+## Offline
+
+`goOffline()` makes the app's requests get no answer, as with no connection: each fails with status 0. Requests already out fail too. `goOnline()` ends it. Ridge Bank's Forex screen shows the rates it shipped with when offline:
+
+<<< @/snippets/bank-offline-test.kn
+
+`kente drive offline on` and `off` do the same for a [driven app](/docs/drive).
 
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

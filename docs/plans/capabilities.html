@@ -63,7 +63,7 @@
 <h2 id="summary">Where Kente stands</h2>
 <div class="stats" id="stats"></div>
 <p>The core is strong for its age: a typed language with good errors, a VM and a Rust backend, native UI on both phones with hot reload, a driver for tests, games on wgpu and a native escape hatch. What's thin is the <b>surface a product team touches every day</b>: how screens are presented, motion, gestures, forms, accessibility, localization, networking past the basics, auth, device services and shipping. Today most of those need <code>extern</code> Swift and Kotlin, which defeats the point of the language.</p>
-<p><b>Progress (December 2026):</b> C1 navigation and C2 motion are done, apart from a stack per tab, shared element transitions and Lottie. C3 has its layout and styling items: placing and sizing views, wrapping rows, line limits, gradients, blur, markdown text, the app's own fonts, the phone's text size, and responsive layouts that turn with the phone or fill a tablet. Media and missing views are in (Image, Video, WebView, lazy grids, skeletons; Map waits on ADR-021), and so are forms (field errors, masks, autofill, return to the next field). Accessibility is in too (says:, hint:, role:, spoken() in tests, contrast and unnamed-tap warnings). Next in C3: localization.</p>
+<p><b>Progress (December 2026):</b> C1 navigation and C2 motion are done, apart from a stack per tab, shared element transitions and Lottie. C3 has its layout and styling items: placing and sizing views, wrapping rows, line limits, gradients, blur, markdown text, the app's own fonts, the phone's text size, and responsive layouts that turn with the phone or fill a tablet. Media and missing views are in (Image, Video, WebView, Map, lazy grids, skeletons), and so are forms (field errors, masks, autofill, return to the next field). Accessibility is in too (says:, hint:, role:, spoken() in tests, contrast and unnamed-tap warnings), and so is localization (translations keyed by the text as written, plurals, right-to-left layout, numbers, money and dates in the phone's language). C3 is done. C4 is under way: secure stored state (Keychain, Keystore) and Face ID or fingerprint unlock are in. It has full HTTP: query, headers, timeouts, retries with backoff, clients with a base URL and a 401 refresh, uploads and downloads with progress, cancellation with the screen, and offline in tests.</p>
 
 <h2 id="timeline">Timeline</h2>
 <p class="muted">About 24 weeks at the current pace, overlapping with Phase 7 (tooling) where they don't compete. Order is by what blocks real apps first.</p>
@@ -133,24 +133,24 @@ const rows = [
   ["Custom fonts, gradients, blur, opacity, line limits, rich text","have","Theme fonts from assets/, gradient(), .material, opacity:, Text(lines:), Text(markdown:), dynamic type","expo-font, expo-linear-gradient, expo-blur","Full painting API","C3","P0"],
   ["Dark mode","have","Theme light/dark","useColorScheme","ThemeMode","","" ],
   ["Remote images with cache and placeholder","have","Image: memory and disk cache, sized decode, pulse while loading, glyph on failure, description:, fit: (Fit)","expo-image","cached_network_image","C3","P0"],
-  ["Video, WebView, Map","part","WebView and Video built in; Map waits on ADR-021 (Android needs Google Maps or MapLibre)","expo-video, react-native-webview, react-native-maps","video_player, webview_flutter, google_maps_flutter","C3","P0"],
+  ["Video, WebView, Map","have","Video, WebView and Map built in; Map is MapKit on iOS and MapLibre on Android with OpenFreeMap tiles, no key (ADR-021)","expo-video, react-native-webview, react-native-maps","video_player, webview_flutter, google_maps_flutter","C3","P0"],
   ["Toast, badge, skeleton, stepper, time picker, sectioned list, lazy grid","have","Badge, Link, toast(), Stepper, DatePicker with time, Skeleton, List(sections:) with sticky titles, List(columns:) grids, Banner, Spinner, Progress","Community libraries","Material widgets","C3","P1"],
  ]],
  ["Forms, accessibility, localization", [
   ["Validation, focus order, return key, masks, OTP autofill","have","TextField(error:, mask:, autofill:, submit:); return moves to the next field","react-hook-form, textContentType","Form, FocusNode, autofillHints","C3","P0"],
   ["Accessibility labels, roles, screen-reader tests","have","says:, hint:, role: on every view; app.spoken() in tests; check warns on unnamed taps and low contrast","accessibilityLabel, role","Semantics","C3","P0"],
-  ["Localization, plurals, right-to-left","miss","Open question in 02 §17","i18next, expo-localization","intl, ARB files","C3","P0"],
-  ["Locale formatting of numbers, dates, money","part","Money with currencies","Intl","intl","C3","P0"],
+  ["Localization, plurals, right-to-left","have","Text in views is keyed by how it's written, translated from locales/*.json; kente i18n extract; plural() with CLDR forms; right-to-left layout on all hosts; launch(locale:) in tests","i18next, expo-localization","intl, ARB files","C3","P0"],
+  ["Locale formatting of numbers, dates, money","have","format() on numbers, Money and Date follows the language; device.locale()","Intl","intl","C3","P0"],
  ]],
  ["Data, network and auth", [
-  ["HTTP headers, query, timeouts, cancel, retries, interceptors","miss","get/post/put/delete with a JSON body only","fetch, axios","http, dio","C4","P0"],
-  ["File upload (multipart) and download progress","miss","No","fetch FormData, expo-file-system","dio","C4","P0"],
+  ["HTTP headers, query, timeouts, cancel, retries, interceptors","have","get/post/put/patch/delete with query:, headers:, timeout:, retries: (backoff, Retry-After); http.client(base:, headers:, refresh:) refreshes on a 401; cancelled with its screen; mocks for any method and status, goOffline() in tests","fetch, axios","http, dio","C4","P0"],
+  ["File upload (multipart) and download progress","have","http.upload(files:, fields:) and http.download(to:), each with progress:","fetch FormData, expo-file-system","dio","C4","P0"],
   ["WebSocket, server-sent events","miss","No","WebSocket","web_socket_channel","C4","P0"],
   ["Local database with queries and migrations","part","stored state (key-value), files","expo-sqlite, WatermelonDB","sqflite, drift","C4","P0"],
-  ["Secure storage for tokens","miss","No","expo-secure-store","flutter_secure_storage","C4","P0"],
+  ["Secure storage for tokens","have","secure stored state: Keychain on iOS, Keystore-encrypted on Android; in memory in tests and previews","expo-secure-store","flutter_secure_storage","C4","P0"],
   ["Offline write queue, connectivity state","part","Offline-first example; no built-in queue","NetInfo, TanStack Query","connectivity_plus","C4","P0"],
   ["OAuth / OIDC, Apple and Google sign-in","miss","No","expo-auth-session, expo-apple-authentication","flutter_appauth, google_sign_in","C4","P0"],
-  ["Biometric unlock","miss","No","expo-local-authentication","local_auth","C4","P0"],
+  ["Biometric unlock","have","Biometrics.kind() and await Biometrics.check(reason:): LocalAuthentication, BiometricPrompt; app.biometrics(.pass / .reject / .unavailable) in tests","expo-local-authentication","local_auth","C4","P0"],
   ["Background fetch and tasks","part","background work on threads; not after the app leaves","expo-background-task","workmanager","C4","P1"],
  ]],
  ["Device and platform services", [

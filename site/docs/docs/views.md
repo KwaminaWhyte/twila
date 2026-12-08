@@ -1,6 +1,6 @@
 ---
 title: "Views and layout"
-description: "Build a screen from rows, columns and native controls, size and place each view, show badges, links and toasts, and fit tablets and turned phones."
+description: "Build a screen from rows, columns and native controls, size and place each view, show badges, links, toasts and maps, and fit tablets and turned phones."
 lastUpdated: 1796601600000
 prev: {"text":"Modules","link":"/docs/modules"}
 next: {"text":"State and stored state","link":"/docs/state"}
@@ -154,6 +154,24 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - Only `http` and `https` addresses load.
 - It works on iOS, Android and the web preview.
 - In the web preview it's an iframe. Some sites refuse to be shown in a frame in a browser, so they stay blank there but work on a phone.
+
+## Maps
+
+`Map` shows the phone's own map around a `Location`, with a `Pin` at each place you list:
+
+<<< @/snippets/standalone/map.kn
+
+- `Location(latitude:, longitude:)` is a place in degrees; north and east are positive.
+- `center:` is a binding. It follows the person as they pan, and setting it moves the map there.
+- `zoom:` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street.
+- `Pin(title, location:, subtitle:)` marks a place. Tapping a pin shows its title and runs `pick:` with it.
+- It takes the space left, like a `List`, unless you give it a `height:`.
+- A pin's title is what a screen reader says and what a test finds: `sees("Osu shop")`, and `tap("Osu shop")` taps the pin. `spoken()` reads "Map", then each pin.
+- iOS draws Apple's maps with MapKit. Android draws MapLibre with OpenFreeMap's tiles, which need no account or key. Pins take the theme's `primary` color.
+- The web preview draws MapLibre from a CDN. Offline, it shows the pins as a list that still answers taps.
+- To use another MapLibre style, such as a paid provider or your own tiles, set [`[maps] style`](/docs/app-configuration#maps) in `kente.toml`.
+
+Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/screens/branches.kn) puts four Accra branches on a map and shows the hours of the one you tap.
 
 ## Steppers and sliders
 
