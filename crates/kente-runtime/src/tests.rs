@@ -4106,6 +4106,54 @@ app A {
     assert!(h.tap("Tue").unwrap_err().contains("no `selection:`"));
 }
 
+/// In dark mode an `Image`'s asset is its `~dark` twin when the app has
+/// one (ADR-046), on the first render, after a change, and back in light.
+#[test]
+fn dark_mode_shows_an_assets_dark_twin() {
+    struct Named(&'static [&'static str]);
+    impl kente_canvas::Assets for Named {
+        fn load(&self, name: &str) -> Option<Vec<u8>> {
+            self.0.contains(&name).then(Vec::new)
+        }
+    }
+    let src = "app Demo {\n  state wide = false\n  view {\n    Column {\n      Image(if wide { \"wordmark.png\" } else { \"logo.png\" }, description: \"Logo\")\n      Image(\"mark.png\", description: \"Mark\")\n      Button(\"Wide\") { wide = true }\n    }\n  }\n}\n";
+    let c = kente_types::check_single(src);
+    for (id, _) in c.user_files() {
+        assert!(c.diagnostics(id).is_empty(), "{:?}", c.diagnostics(id));
+    }
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.rt.assets = Some(std::rc::Rc::new(Named(&[
+        "logo.png",
+        "logo~dark.png",
+        "mark.png",
+        "wordmark.png",
+        "wordmark~dark.png",
+    ])));
+    h.launch();
+    let has = |h: &Headless, s: &str| h.dump().contains(&format!("source=\"{s}\""));
+    assert!(has(&h, "logo.png") && has(&h, "mark.png"), "{}", h.dump());
+    h.rt.set_dark(true);
+    h.sync();
+    assert!(
+        has(&h, "logo~dark.png") && has(&h, "mark.png"),
+        "{}",
+        h.dump()
+    );
+    h.tap("Wide").unwrap();
+    assert!(has(&h, "wordmark~dark.png"), "{}", h.dump());
+    h.rt.set_dark(false);
+    h.sync();
+    assert!(
+        has(&h, "wordmark.png") && !has(&h, "wordmark~dark.png"),
+        "{}",
+        h.dump()
+    );
+}
+
 /// A `List` a level down in a component fills the screen as one written
 /// straight in it does, so its rows show; a list given no room (in a
 /// `Column` in a `Scroll`) shows none, headless as on a phone, and a test

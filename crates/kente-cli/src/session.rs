@@ -594,6 +594,15 @@ impl Session {
                 }
                 reply(&mut stream, "200 OK", "text/plain", "ok")
             }
+            // Light or dark: the browser's, or the preview's switch. An
+            // `Image`'s asset shows its `~dark` twin in dark (ADR-046).
+            ("POST", "/dark") => {
+                if let Some(Value::Bool(dark)) = kente_vm::json::parse(&body) {
+                    self.h.rt.set_dark(dark);
+                    self.h.sync();
+                }
+                reply(&mut stream, "200 OK", "text/plain", "ok")
+            }
             // The browser's connection came or went (`navigator.onLine`).
             ("POST", "/online") => {
                 if let Some(Value::Bool(on)) = kente_vm::json::parse(&body) {

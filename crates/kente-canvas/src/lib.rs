@@ -301,6 +301,27 @@ pub fn png_size(bytes: &[u8]) -> Option<(u32, u32)> {
 /// the app's `.kn` file in dev, the app bundle in release builds.
 pub trait Assets {
     fn load(&self, name: &str) -> Option<Vec<u8>>;
+
+    /// Whether there's an asset by this name.
+    fn has(&self, name: &str) -> bool {
+        self.load(name).is_some()
+    }
+}
+
+/// The dark mode twin of an asset's name: `logo~dark.png` for `logo.png`
+/// (ADR-046). `None` for a web address or a file the phone gave.
+pub fn dark_name(name: &str) -> Option<String> {
+    if name.is_empty() || name.contains("://") || name.starts_with('/') || name.contains("~dark") {
+        return None;
+    }
+    let file = name.rsplit('/').next().unwrap_or(name);
+    Some(match file.rfind('.').filter(|i| *i > 0) {
+        Some(i) => {
+            let at = name.len() - file.len() + i;
+            format!("{}~dark{}", &name[..at], &name[at..])
+        }
+        None => format!("{name}~dark"),
+    })
 }
 
 /// Assets in a folder.
@@ -313,11 +334,28 @@ impl Assets for Folder {
         }
         std::fs::read(self.0.join(name)).ok()
     }
+
+    fn has(&self, name: &str) -> bool {
+        !name.contains("..") && self.0.join(name).is_file()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_assets_dark_twin() {
+        assert_eq!(dark_name("logo.png").as_deref(), Some("logo~dark.png"));
+        assert_eq!(
+            dark_name("brand/logo.v2.png").as_deref(),
+            Some("brand/logo.v2~dark.png")
+        );
+        assert_eq!(dark_name("logo").as_deref(), Some("logo~dark"));
+        assert_eq!(dark_name("logo~dark.png"), None);
+        assert_eq!(dark_name("https://x.example/logo.png"), None);
+        assert_eq!(dark_name("/var/mobile/photo.jpg"), None);
+    }
 
     #[test]
     fn fit_contain_letterboxes() {
