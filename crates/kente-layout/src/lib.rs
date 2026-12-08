@@ -844,6 +844,11 @@ impl Layout {
             st.size.width = length(width);
             let _ = self.taffy.set_style(t, st);
         }
+        // Nothing in it changed since it was laid out at this width (a
+        // list's other rows, each time the host binds one).
+        if self.taffy.dirty(t) == Ok(false) {
+            return;
+        }
         let cache = &mut self.cache;
         let measured = &mut self.measured;
         let scale = self.text_scale;

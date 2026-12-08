@@ -68,6 +68,9 @@ Matches the video so results are comparable, then goes further.
 - Competitors: React Native, Nitro UI, Expo Exact, Flutter, KMP (Compose Multiplatform). Use the open-source chat benchmark from the video where possible; write the Kente version to the same spec.
 - `kente bench` automates all of the above on connected devices and writes `bench/results/<date>.md`
 - **Regression gate:** any metric more than 5 % worse than `main` blocks the merge
+- **Runtime costs on the desktop:** `cargo test -p kente-native-tests --release -- --ignored --nocapture perf` times what the hosts call (launch, binding a list row, a state update, copying op buffers) for `bench/` programs on both backends. `KENTE_PERF_ONLY=chat KENTE_PERF_REPEAT=20` makes a run long enough for a profiler
+
+**Where we stand (8 Dec 2026):** [`docs/audits/performance-2026-12.html`](audits/performance-2026-12.html), raw numbers in `bench/results/2026-12-08-perf-audit.md`. Hello-world APK 3.92 MB arm64 (budget 4); state update in the chat 27 µs on a desktop; a tick in the 10,000-row list 462 µs on a desktop, most of it the program's own `rows.count { it.done }`, which is likely over the 2 ms budget on a low-end phone. Not yet measured on the reference phones.
 
 ## 5. Reliability guarantees
 

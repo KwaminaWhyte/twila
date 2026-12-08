@@ -111,7 +111,7 @@ pub struct Differ<'a> {
     pub next_id: &'a mut NodeId,
     pub ops: &'a mut Vec<Op>,
     pub handlers: &'a mut HashMap<NodeId, Vec<(&'static str, Value)>>,
-    pub subs: &'a mut HashMap<NodeId, Subs>,
+    pub subs: &'a mut HashMap<NodeId, Rc<Subs>>,
 }
 
 impl Differ<'_> {
@@ -138,7 +138,7 @@ impl Differ<'_> {
             self.handlers.insert(id, n.handlers);
         }
         if !n.subs.is_empty() {
-            self.subs.insert(id, n.subs);
+            self.subs.insert(id, Rc::new(n.subs));
         }
         let mut children = Vec::new();
         for (i, c) in n.children.into_iter().enumerate() {
@@ -197,7 +197,7 @@ impl Differ<'_> {
         if new.subs.is_empty() {
             self.subs.remove(&id);
         } else {
-            self.subs.insert(id, new.subs);
+            self.subs.insert(id, Rc::new(new.subs));
         }
         old.children = self.patch_children(id, std::mem::take(&mut old.children), new.children);
         old
@@ -210,6 +210,20 @@ impl Differ<'_> {
         mut old: Vec<Mounted>,
         new: Vec<RNode>,
     ) -> Vec<Mounted> {
+        // The same children in the same order (most updates, and a
+        // recycled list row): patch each in place, with no lookups.
+        if old.len() == new.len()
+            && old
+                .iter()
+                .zip(&new)
+                .all(|(o, n)| o.key == n.key && o.kind == n.kind)
+        {
+            return old
+                .into_iter()
+                .zip(new)
+                .map(|(o, n)| self.patch(o, n))
+                .collect();
+        }
         // Children, matched by key and kind. `old` is in the host's order.
         let old_pos: HashMap<NodeId, usize> =
             old.iter().enumerate().map(|(i, c)| (c.id, i)).collect();

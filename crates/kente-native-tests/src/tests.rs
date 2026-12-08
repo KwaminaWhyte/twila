@@ -8,7 +8,7 @@ use kente_vm::bytecode::Module;
 
 use super::*;
 
-fn module(p: &Program) -> Rc<Module> {
+pub(crate) fn module(p: &Program) -> Rc<Module> {
     Rc::new(Module::from_bytes(p.module).expect("the embedded module reads back"))
 }
 

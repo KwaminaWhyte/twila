@@ -41,4 +41,6 @@ dependencies {
     implementation("com.google.android.gms:play-services-wallet:20.0.0")
     // Scanner.scan works in any app the dev host runs.
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    // The `Map` view works in any app the dev host runs (ADR-021).
+    implementation("org.maplibre.gl:android-sdk:13.8.0")
 }

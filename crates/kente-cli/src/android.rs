@@ -179,6 +179,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         billing: crate::build::sells(&b.module),
         scanner: crate::build::calls(&b.module, "scanner", "scan"),
         lottie: crate::build::makes_view(&b.module, "Lottie"),
+        map: crate::build::makes_view(&b.module, "Map"),
         map_style: config.map_style().to_string(),
         push: push_config(&b.module, &config),
         refresh: crate::build::app_handles(&b.module, "backgroundRefresh")
@@ -262,6 +263,8 @@ struct Project {
     scanner: bool,
     /// The app shows a `Lottie`: Airbnb's lottie-android goes in (ADR-031).
     lottie: bool,
+    /// The app shows a `Map`: MapLibre goes in (ADR-021).
+    map: bool,
     /// kente.toml `[maps] style`, or OpenFreeMap's: what a `Map` draws.
     map_style: String,
     /// The app takes push (`on push`, `on pushToken`) and has FCM's
@@ -514,6 +517,10 @@ const SCANNER_DEPS: &str = "
 const LOTTIE_DEPS: &str = "
     implementation(\"com.airbnb.android:lottie:6.7.1\")";
 
+/// `Map`: MapLibre (ADR-021), 12 MB of native code on arm64.
+const MAP_DEPS: &str = "
+    implementation(\"org.maplibre.gl:android-sdk:13.8.0\")";
+
 /// `Pay`: Google Pay, through Play services' wallet library (ADR-043).
 const PAY_DEPS: &str = "
     implementation(\"com.google.android.gms:play-services-wallet:20.0.0\")";
@@ -715,7 +722,7 @@ kente-vm = {{ path = {vm:?} }}
 [workspace]
 
 [profile.release]
-opt-level = 3
+opt-level = "s"
 lto = true
 codegen-units = 1
 strip = true
@@ -723,6 +730,17 @@ strip = true
 # SQLite for stored state (ADR-016) is C; small beats fast for it.
 [profile.release.package.libsqlite3-sys]
 opt-level = "s"
+
+# Small everywhere (docs/06 §3), except where each event's work runs:
+# the VM, the runtime and layout.
+[profile.release.package.kente-vm]
+opt-level = 3
+
+[profile.release.package.kente-runtime]
+opt-level = 3
+
+[profile.release.package.kente-layout]
+opt-level = 3
 "#,
             jni = host.join("jni").display().to_string(),
             features = if self.game {
@@ -848,7 +866,7 @@ kotlin {{
 }}
 
 dependencies {{
-    implementation(project(":kente")){compose_deps}{review_deps}{billing_deps}{lottie_deps}{scanner_deps}{push_deps}{pay_deps}
+    implementation(project(":kente")){compose_deps}{review_deps}{billing_deps}{lottie_deps}{map_deps}{scanner_deps}{push_deps}{pay_deps}
 }}
 "#,
                 compose_plugin = if self.compose {
@@ -866,6 +884,7 @@ dependencies {{
                 billing_deps = if self.billing { BILLING_DEPS } else { "" },
                 scanner_deps = if self.scanner { SCANNER_DEPS } else { "" },
                 lottie_deps = if self.lottie { LOTTIE_DEPS } else { "" },
+                map_deps = if self.map { MAP_DEPS } else { "" },
                 push_plugin = if self.push.is_some() {
                     "\n    id(\"com.google.gms.google-services\")"
                 } else {

@@ -96,7 +96,19 @@ pub struct Vm {
     entered: std::cell::Cell<u64>,
     /// The language the app shows (ADR-024).
     locale: RefCell<Rc<locale::Locale>>,
+    /// Emptied value stacks, kept for the next call: a call's arguments,
+    /// and a native function's stack, come from here and go back when it
+    /// returns, so calling a closure on each of a list's items doesn't
+    /// allocate (`rows.count { it.done }`).
+    stacks: RefCell<Vec<Vec<Value>>>,
+    /// Per field name, the record type it was last read from and where the
+    /// field is in it: `it.done` on each of a list's items finds the field
+    /// once.
+    fields: RefCell<Vec<(mir::TypeId, u32)>>,
 }
+
+/// Room a fresh stack starts with: a small function's slots and stack.
+const STACK_ROOM: usize = 16;
 
 /// A function compiled to Rust by `kente-codegen-rust`: its arguments and
 /// then its captures, as the bytecode's first slots hold them.
@@ -131,6 +143,7 @@ pub struct Fiber {
 impl Vm {
     pub fn new(module: impl Into<Rc<Module>>) -> Vm {
         let module = module.into();
+        let names = module.names.len();
         let n = module.program.consts.len();
         Vm {
             module,
@@ -139,6 +152,39 @@ impl Vm {
             depth: std::cell::Cell::new(0),
             entered: std::cell::Cell::new(0),
             locale: RefCell::new(Rc::new(locale::Locale::default())),
+            stacks: RefCell::new(Vec::new()),
+            fields: RefCell::new(vec![(mir::TypeId(u32::MAX), 0); names]),
+        }
+    }
+
+    /// An empty value stack for a call's arguments: one given back before
+    /// ([`Vm::give_back`]), else a new one with room to grow into.
+    pub fn stack(&self) -> Vec<Value> {
+        self.stacks
+            .borrow_mut()
+            .pop()
+            .unwrap_or_else(|| Vec::with_capacity(STACK_ROOM))
+    }
+
+    /// A call's arguments: the top `n` values of `s`, on a stack from
+    /// [`Vm::stack`].
+    pub fn args(&self, s: &mut Vec<Value>, n: usize) -> Vec<Value> {
+        let mut a = self.stack();
+        a.extend(s.drain(s.len() - n..));
+        a
+    }
+
+    /// A stack done with: emptied and kept for the next call.
+    pub fn give_back(&self, mut s: Vec<Value>) {
+        // Keep a handful of small ones: deep recursion or a huge stack
+        // shouldn't pin memory.
+        if s.capacity() == 0 || s.capacity() > 1024 {
+            return;
+        }
+        s.clear();
+        let mut stacks = self.stacks.borrow_mut();
+        if stacks.len() < 64 {
+            stacks.push(s);
         }
     }
 
@@ -246,7 +292,7 @@ impl Vm {
             frames: Vec::new(),
             stack: Vec::new(),
         };
-        if let Some(v) = self.enter(&mut fiber, f, args, Vec::new(), host)? {
+        if let Some(v) = self.enter(&mut fiber, f, args, &[], host)? {
             return Ok(Outcome::Done(v));
         }
         self.run(fiber, host)
@@ -291,7 +337,7 @@ impl Vm {
         fiber: &mut Fiber,
         f: FnId,
         mut args: Vec<Value>,
-        captures: Vec<Value>,
+        captures: &[Value],
         host: &mut dyn Host,
     ) -> Result<Option<Value>> {
         self.entered.set(self.entered.get() + 1);
@@ -306,7 +352,7 @@ impl Vm {
             }
         }
         if let Some(Some(nf)) = self.natives.get(f.index()) {
-            args.extend(captures);
+            args.extend_from_slice(captures);
             return self.native(f, *nf, args, host).map(Some);
         }
         if fiber.frames.len() > 2000 {
@@ -316,8 +362,14 @@ impl Vm {
             )));
         }
         let base = fiber.stack.len();
-        fiber.stack.extend(args);
-        fiber.stack.extend(captures);
+        if base == 0 && fiber.stack.capacity() == 0 {
+            // A fresh fiber: the arguments' stack becomes its stack.
+            fiber.stack = args;
+        } else {
+            fiber.stack.append(&mut args);
+            self.give_back(args);
+        }
+        fiber.stack.extend_from_slice(captures);
         fiber
             .stack
             .resize(base + code.n_slots as usize, Value::Unit);
@@ -339,10 +391,10 @@ impl Vm {
         host: &mut dyn Host,
     ) -> Result<Option<Value>> {
         match f {
-            Value::Closure(c) => self.enter(fiber, c.func, args, c.captures.clone(), host),
+            Value::Closure(c) => self.enter(fiber, c.func, args, &c.captures, host),
             Value::Bound(func, recv) => {
                 args.insert(0, (**recv).clone());
-                self.enter(fiber, *func, args, Vec::new(), host)
+                self.enter(fiber, *func, args, &[], host)
             }
             Value::KeyPath(name) => {
                 let v = args.into_iter().next().unwrap_or_default();
@@ -356,7 +408,10 @@ impl Vm {
 
     fn run(&self, mut fiber: Fiber, host: &mut dyn Host) -> Result<Outcome> {
         match self.exec(&mut fiber, host) {
-            Ok(Some(v)) => Ok(Outcome::Done(v)),
+            Ok(Some(v)) => {
+                self.give_back(fiber.stack);
+                Ok(Outcome::Done(v))
+            }
             Ok(None) => {
                 let Some(Value::Pending(id)) = fiber.stack.last() else {
                     unreachable!("paused without a pending value")
@@ -396,23 +451,23 @@ impl Vm {
             }
             match op {
                 Op::Call(f, n) => {
-                    let args = s.split_off(s.len() - n as usize);
-                    if let Some(v) = self.enter(fb, f, args, Vec::new(), host)? {
+                    let args = self.args(s, n as usize);
+                    if let Some(v) = self.enter(fb, f, args, &[], host)? {
                         fb.stack.push(v);
                     }
                 }
                 Op::CallValue(n) => {
-                    let args = s.split_off(s.len() - n as usize);
+                    let args = self.args(s, n as usize);
                     let f = pop!();
                     if let Some(v) = self.enter_value(fb, &f, args, host)? {
                         fb.stack.push(v);
                     }
                 }
                 Op::CallMethod(name, n) => {
-                    let args = s.split_off(s.len() - n as usize);
+                    let args = self.args(s, n as usize);
                     let (user, args) = self.method_target(name, args, host)?;
                     let v = match user {
-                        Some(f) => self.enter(fb, f, args, Vec::new(), host)?,
+                        Some(f) => self.enter(fb, f, args, &[], host)?,
                         None => Some(self.method(m.name(name), args, host)?),
                     };
                     if let Some(v) = v {
@@ -604,7 +659,29 @@ impl Vm {
             }
             Op::Field(n) => {
                 let v = pop!();
-                let v = self.field(&v, m.name(n), host)?;
+                let v = match &v {
+                    Value::Record(t, fields) => {
+                        let hit = self.fields.borrow().get(n as usize).copied();
+                        match hit {
+                            Some((u, i)) if u == *t => fields[i as usize].clone(),
+                            _ => {
+                                let name = m.name(n);
+                                match m.program.ty(*t).field(name) {
+                                    Some(i) => {
+                                        if let Some(slot) =
+                                            self.fields.borrow_mut().get_mut(n as usize)
+                                        {
+                                            *slot = (*t, i as u32);
+                                        }
+                                        fields[i].clone()
+                                    }
+                                    None => self.field(&v, name, host)?,
+                                }
+                            }
+                        }
+                    }
+                    _ => self.field(&v, m.name(n), host)?,
+                };
                 s.push(v);
             }
             Op::OptField(n) => {

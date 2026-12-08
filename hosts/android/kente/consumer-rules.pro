@@ -9,6 +9,8 @@
 -dontwarn com.google.android.gms.tasks.**
 # Lottie: only apps that show a `Lottie` carry Airbnb's library.
 -dontwarn com.airbnb.lottie.**
+# MapLibre: only apps that show a `Map` carry it.
+-dontwarn org.maplibre.**
 # In-app purchases: only apps that sell something carry Play Billing.
 -dontwarn com.android.billingclient.**
 # Scanner.scan: only apps that scan carry ZXing.
