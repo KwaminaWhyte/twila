@@ -2371,7 +2371,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val n = nodes.remove(id) ?: return
         menus.remove(id)
         n.dialog?.let { n.dialog = null; it.dismiss() }
-        (n.view as? KenteMap)?.release()
+        // Only apps with a `Map` carry MapLibre: don't touch KenteMap otherwise.
+        if (n.kind == "Map") (n.view as? KenteMap)?.release()
         for (c in n.children) forget(c)
     }
 
