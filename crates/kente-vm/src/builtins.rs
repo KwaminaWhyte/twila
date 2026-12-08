@@ -119,7 +119,11 @@ impl Vm {
         }
         let recv = args[0].clone();
         let a = &args[1..];
-        let call1 = |vm: &Vm, f: &Value, x: Value, host: &mut dyn Host| vm.call(f, vec![x], host);
+        let call1 = |vm: &Vm, f: &Value, x: Value, host: &mut dyn Host| {
+            let mut a = vm.stack();
+            a.push(x);
+            vm.call(f, a, host)
+        };
         Ok(match (&recv, name) {
             // ------------------------------------------------ numbers
             (Value::Int(n), "format") => Value::Str(self.locale().int(*n).into()),

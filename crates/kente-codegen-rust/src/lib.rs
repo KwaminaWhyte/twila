@@ -74,11 +74,20 @@ fn leaders(code: &Code) -> BTreeSet<usize> {
 
 fn function(out: &mut String, m: &Module, index: usize, code: &Code) {
     let _ = writeln!(out, "/// `{}`", code.name.replace('`', "'"));
+    // The stack (the arguments' own, from `vm.stack()`) goes back to the
+    // VM however the body returns, for the next call to reuse.
     let _ = writeln!(
         out,
         "fn f{index}(vm: &Vm, args: Vec<Value>, host: &mut dyn Host) -> Result<Value> {{"
     );
     let _ = writeln!(out, "    let mut s = args;");
+    let _ = writeln!(out, "    let r = b{index}(vm, &mut s, host);");
+    let _ = writeln!(out, "    vm.give_back(s);");
+    let _ = writeln!(out, "    r\n}}\n");
+    let _ = writeln!(
+        out,
+        "fn b{index}(vm: &Vm, s: &mut Vec<Value>, host: &mut dyn Host) -> Result<Value> {{"
+    );
     let _ = writeln!(out, "    s.resize({}, Value::Unit);", code.n_slots);
     let _ = writeln!(out, "    let mut loops: Vec<usize> = Vec::new();");
     let _ = writeln!(out, "    let mut pc: u32 = 0;");
@@ -112,7 +121,7 @@ fn op(out: &mut String, m: &Module, f: usize, pc: usize, op: Op) -> bool {
     let w = |out: &mut String, line: String| {
         let _ = writeln!(out, "                {line}");
     };
-    let split = |n: u16| format!("let a = s.split_off(s.len() - {n});");
+    let split = |n: u16| format!("let a = vm.args(s, {n});");
     match op {
         Op::Unit => w(out, "s.push(Value::Unit);".into()),
         Op::Missing => w(out, "s.push(Value::Missing);".into()),
@@ -214,7 +223,7 @@ fn op(out: &mut String, m: &Module, f: usize, pc: usize, op: Op) -> bool {
         Op::Trap(_) => {
             w(
                 out,
-                format!("vm.step(vm.module.code[{f}].ops[{pc}], &mut s, 0, host)?;"),
+                format!("vm.step(vm.module.code[{f}].ops[{pc}], s, 0, host)?;"),
             );
             w(out, "unreachable!(\"a trap always crashes\");".into());
             return true;
@@ -223,7 +232,7 @@ fn op(out: &mut String, m: &Module, f: usize, pc: usize, op: Op) -> bool {
         op => w(
             out,
             format!(
-                "vm.step(vm.module.code[{f}].ops[{pc}], &mut s, 0, host)?; // {}",
+                "vm.step(vm.module.code[{f}].ops[{pc}], s, 0, host)?; // {}",
                 describe(m, op)
             ),
         ),
