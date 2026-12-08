@@ -59,7 +59,8 @@ Commands:
   publish-update <app.kn> [--channel C] [--rollout PCT]  Sign the program and assets as an over-the-air update (`--new-key` makes the key)
   updates list | promote <v> --to <channel> | rollout <pct> | rollback  <app.kn>  Edit what each update channel runs
   mock-server <mocks.json> [--port 7701]   A real HTTP server answering from mocks
-  (run and dev take `--api https://api.example.com=http://localhost:7701` to send requests elsewhere)
+  (run and dev take `--api https://api.example.com=http://localhost:7701` to send requests elsewhere;
+   dev takes `--env production` to use kente.toml's [env] values and the real servers, no mocks)
   doctor [--json]   Check the tools needed to build for Android and iOS
   docs --llm [--out DIR]  The whole reference for AI agents in one Markdown file (`--out`: llms-full.txt, llms.txt)
   mcp               The MCP server for AI agents, over stdio: `claude mcp add kente -- kente mcp`

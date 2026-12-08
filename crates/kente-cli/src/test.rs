@@ -221,7 +221,7 @@ fn on_device(
     let (tx, rx) = std::sync::mpsc::channel();
     let path = file.to_path_buf();
     let server = std::thread::spawn(move || {
-        match crate::run::open(path, ms, ms_json, Vec::new(), target, 7700) {
+        match crate::run::open(path, ms, ms_json, Vec::new(), target, 7700, "dev") {
             Ok((mut s, listener, port)) => {
                 // A stale host is this run's error, said once below.
                 s.warn_stale = false;

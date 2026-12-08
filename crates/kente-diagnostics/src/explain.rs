@@ -119,6 +119,10 @@ Names from other languages get Kente's: `print` is `log`, `nil` and
 `null` are `none`, `navigate(...)` is `go Screen(...)`, `pop()` is `back`,
 `max(a, b)` is `a.max(b)`.
 
+A `pub` name from another file of the app needs a `use` naming it:
+`use \"./api\" { api }`. When another file has it, the error says which,
+and `kente fix` adds the `use`.
+
 `app.name` reads state declared on the `app`, so the name has to exist
 there. Some names only exist in one place: `input` inside a `game`,
 `launch` inside a `test`.",

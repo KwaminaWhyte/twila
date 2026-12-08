@@ -36,7 +36,7 @@ fn app_args_json(
                 mock_file = Some(PathBuf::from(f));
                 i += 1;
             }
-            "--api" => i += 1,
+            "--api" | "--env" => i += 1,
             a if extra.contains(&a) => {}
             a if a.starts_with("--port") => i += 1,
             a if a.starts_with('-') => return Err(format!("`kente {cmd}` doesn't take `{a}`")),
@@ -187,13 +187,36 @@ pub fn dev(args: &[&str]) -> ExitCode {
     } else {
         Target::Web
     };
-    let (mut s, listener, port) = match open(file.clone(), ms, ms_json, rewrites, target, port) {
-        Ok(v) => v,
-        Err(e) => {
-            eprint!("{e}");
-            return ExitCode::FAILURE;
-        }
+    // `--env production`: kente.toml's `[env]` (or `[env.NAME]`) values,
+    // and the real servers: the mocks answer only when `--mocks` asks.
+    let env = match args.iter().position(|a| *a == "--env") {
+        Some(i) => match args.get(i + 1) {
+            Some(e) if !e.starts_with('-') => e.to_string(),
+            _ => return fail("`--env` needs a name: `kente dev --ios --env production`"),
+        },
+        None => "dev".to_string(),
     };
+    let (ms, ms_json) = if env != "dev" && !args.contains(&"--mocks") {
+        (Vec::new(), "[]".to_string())
+    } else {
+        (ms, ms_json)
+    };
+    if env != "dev" {
+        println!("Using kente.toml's `{env}` settings and the real servers (no mocks).");
+        if !android && !ios {
+            println!(
+                "note: the browser preview reaches only http:// servers; for https ones run it on a phone: `kente dev --ios --simulator --env {env}`"
+            );
+        }
+    }
+    let (mut s, listener, port) =
+        match open(file.clone(), ms, ms_json, rewrites, target, port, &env) {
+            Ok(v) => v,
+            Err(e) => {
+                eprint!("{e}");
+                return ExitCode::FAILURE;
+            }
+        };
     match target {
         Target::Web => {}
         Target::Android => println!(
@@ -249,8 +272,9 @@ pub fn open(
     rewrites: Vec<(String, String)>,
     target: Target,
     port: u16,
+    env: &str,
 ) -> Result<(Session, TcpListener, u16), String> {
-    let mut s = Session::start(file, ms, ms_json, rewrites.clone())?;
+    let mut s = Session::start_env(file, ms, ms_json, rewrites.clone(), env)?;
     let err = |e: String| format!("error: {e}\n");
     // A real iPhone reaches this Mac over Wi-Fi (there's no USB port
     // forwarding as with `adb reverse`): only then is the server on the network.

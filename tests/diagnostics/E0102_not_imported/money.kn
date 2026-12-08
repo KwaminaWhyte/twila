@@ -1,0 +1,4 @@
+/// A price, in cedis.
+pub fn price(n: Int) -> String {
+  "GHS {n}"
+}

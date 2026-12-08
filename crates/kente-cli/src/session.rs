@@ -19,9 +19,11 @@ use kente_runtime::{MemoryStorage, Mock};
 use kente_ui_proto::{Op, Prop};
 use kente_vm::Value;
 
-use crate::build::{build, quote};
+use crate::build::quote;
 
 pub struct Session {
+    /// The kente.toml environment it runs with: "dev" unless `--env`.
+    env_name: String,
     path: PathBuf,
     files: Vec<(PathBuf, Option<SystemTime>)>,
     pub h: Headless,
@@ -235,7 +237,19 @@ impl Session {
         mocks_json: String,
         rewrites: Vec<(String, String)>,
     ) -> Result<Session, String> {
-        let b = build(&path, false)?;
+        Session::start_env(path, mocks, mocks_json, rewrites, "dev")
+    }
+
+    /// [`Session::start`] with kente.toml's `[env.NAME]` values (ADR-028):
+    /// `kente dev --env production` runs against the real servers.
+    pub fn start_env(
+        path: PathBuf,
+        mocks: Vec<Mock>,
+        mocks_json: String,
+        rewrites: Vec<(String, String)>,
+        env_name: &str,
+    ) -> Result<Session, String> {
+        let b = crate::build::build_env(&[path.clone()], false, env_name, false)?;
         let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), mocks);
         h.rt.assets = Some(crate::run::assets_for(&path));
         let asks = Rc::new(RefCell::new(Asks::default()));
@@ -247,6 +261,7 @@ impl Session {
             .duration_since(SystemTime::UNIX_EPOCH)
             .map_or(1, |d| d.as_millis() as u64);
         Ok(Session {
+            env_name: env_name.to_string(),
             env: b.env,
             files: b
                 .files
@@ -290,7 +305,7 @@ impl Session {
             return None;
         }
         let t = Instant::now();
-        match build(&self.path, false) {
+        match crate::build::build_env(&[self.path.clone()], false, &self.env_name, false) {
             Ok(b) => {
                 self.env = b.env;
                 self.files = b

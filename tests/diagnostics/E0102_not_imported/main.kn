@@ -1,0 +1,9 @@
+app Shop {
+  start Main()
+}
+
+screen Main {
+  view {
+    Text(price(12))
+  }
+}

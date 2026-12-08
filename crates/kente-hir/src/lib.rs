@@ -187,6 +187,7 @@ impl Program {
                 errors: l.diags,
             });
         }
+        suggest_imports(&mut files, roots, read, list);
         Program { files }
     }
 
@@ -265,6 +266,172 @@ fn import_path(from: &Path, import: &str, packages: &Packages) -> PathBuf {
 }
 
 /// `a/./b/../c.kn` → `a/c.kn`, without touching the file system.
+/// A name used but declared nowhere in its file, that another file of the
+/// program makes `pub`: say where it lives and offer the `use` line (or
+/// add the name to that file's `use` when there is one).
+fn suggest_imports(
+    files: &mut [File],
+    roots: &[PathBuf],
+    read: &dyn Fn(&Path) -> Option<String>,
+    list: &dyn Fn(&Path) -> Vec<PathBuf>,
+) {
+    use hir::{ItemKind, UseTarget};
+    use kente_diagnostics::{Edit, Fix};
+    let wanted =
+        |d: &Diagnostic| matches!(d.code, "E0102" | "E0103" | "E0106") && d.fixes.is_empty();
+    if !files.iter().any(|f| f.errors.iter().any(wanted)) {
+        return;
+    }
+    // Where each public name lives: the program's files, then the other
+    // `.kn` files of the project (a file nothing imports yet isn't loaded).
+    let mut paths: Vec<PathBuf> = files.iter().map(|f| f.path.clone()).collect();
+    let mut exported: Vec<(String, usize)> = Vec::new();
+    for (i, f) in files.iter().enumerate() {
+        if f.path == Path::new(STD_PATH) {
+            continue;
+        }
+        for it in &f.module.items {
+            if let (true, Some(n)) = (it.public, &it.name) {
+                exported.push((n.text.clone(), i));
+            }
+        }
+    }
+    if let Some(root) = roots.iter().find(|r| r.as_path() != Path::new(STD_PATH)) {
+        let dir = root.parent().unwrap_or(Path::new("")).to_path_buf();
+        let mut stack = vec![(dir, 0)];
+        while let Some((d, depth)) = stack.pop() {
+            for p in list(&d) {
+                let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                if name.starts_with('.') || paths.contains(&normalize(&p)) {
+                    continue;
+                }
+                if p.extension().is_some_and(|e| e == "kn") {
+                    let Some(text) = read(&p) else { continue };
+                    let at = paths.len();
+                    paths.push(normalize(&p));
+                    for line in text.lines() {
+                        let mut w = line.split_whitespace();
+                        if w.next() != Some("pub") {
+                            continue;
+                        }
+                        let _kind = w.next();
+                        if let Some(n) = w.next() {
+                            let n: String = n
+                                .chars()
+                                .take_while(|c| c.is_alphanumeric() || *c == '_')
+                                .collect();
+                            if !n.is_empty() {
+                                exported.push((n, at));
+                            }
+                        }
+                    }
+                } else if p.extension().is_none()
+                    && depth < 4
+                    && !matches!(name, "target" | "node_modules")
+                {
+                    stack.push((p, depth + 1));
+                }
+            }
+        }
+    }
+    for (i, f) in files.iter_mut().enumerate() {
+        let text = f.text.clone();
+        // Where a new `use` line goes: after the last `use` at the top.
+        let after_uses = f
+            .module
+            .items
+            .iter()
+            .filter(|it| matches!(it.kind, ItemKind::Use(_)))
+            .map(|it| it.span.end as usize)
+            .max()
+            .map(|end| text[end..].find('\n').map_or(text.len(), |n| end + n + 1));
+        let uses: Vec<(String, Option<usize>)> = f
+            .module
+            .items
+            .iter()
+            .filter_map(|it| match &it.kind {
+                ItemKind::Use(u) => match &u.target {
+                    UseTarget::File { path, .. } => {
+                        // The `}` closing its names, to add one before.
+                        let span = &text[it.span.start as usize..it.span.end as usize];
+                        Some((
+                            path.clone(),
+                            span.rfind('}').map(|c| it.span.start as usize + c),
+                        ))
+                    }
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        for d in f.errors.iter_mut() {
+            if !wanted(d) {
+                continue;
+            }
+            let Some(name) = text.get(d.span.start as usize..d.span.end as usize) else {
+                continue;
+            };
+            let Some(&(_, from)) = exported.iter().find(|(n, j)| n == name && *j != i) else {
+                continue;
+            };
+            let target = relative(&paths[i], &paths[from]);
+            let used = uses.iter().find(|(p, _)| *p == target);
+            d.label = Some(match used {
+                Some(_) => format!("`{name}` is in {target}.kn, but its `use` doesn't name it"),
+                None => format!("`{name}` is in {target}.kn, which this file doesn't use"),
+            });
+            let fix = match used {
+                Some((_, Some(close))) => {
+                    // After the last name: `{ api }` becomes `{ api, helper }`.
+                    let at = text[..*close].trim_end().len();
+                    Fix {
+                        title: format!("add `{name}` to `use \"{target}\"`"),
+                        confidence: kente_diagnostics::Confidence::High,
+                        edits: vec![Edit {
+                            span: Span::at(at as u32),
+                            insert: format!(", {name}"),
+                        }],
+                    }
+                }
+                _ => Fix::insert(
+                    format!("add `use \"{target}\" {{ {name} }}`"),
+                    after_uses.unwrap_or(0) as u32,
+                    if after_uses.is_some() {
+                        format!("use \"{target}\" {{ {name} }}\n")
+                    } else {
+                        format!("use \"{target}\" {{ {name} }}\n\n")
+                    },
+                ),
+            };
+            d.fixes.push(fix);
+        }
+    }
+}
+
+/// How `to` is written in a `use` from the file `from`: "./api",
+/// "../model", "./screens/home" (no `.kn`).
+fn relative(from: &Path, to: &Path) -> String {
+    let base: Vec<_> = from
+        .parent()
+        .unwrap_or(Path::new(""))
+        .components()
+        .collect();
+    let to = to.with_extension("");
+    let target: Vec<_> = to.components().collect();
+    let common = base.iter().zip(&target).take_while(|(a, b)| a == b).count();
+    let ups = base.len() - common;
+    let rest: Vec<String> = target[common..]
+        .iter()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    let lead = if ups == 0 {
+        "./".to_string()
+    } else {
+        "../".repeat(ups)
+    };
+    format!("{lead}{}", rest.join("/"))
+}
+
 fn normalize(p: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for c in p.components() {
