@@ -1,0 +1,11 @@
+// Shown by SignUp once the form is fine. The name comes from app.userName.
+
+pub screen Welcome {
+  view {
+    Screen(title: "Welcome") {
+      Column(gap: 12, padding: 16) {
+        Text("Welcome, {app.userName}!", style: .title)
+      }
+    }
+  }
+}

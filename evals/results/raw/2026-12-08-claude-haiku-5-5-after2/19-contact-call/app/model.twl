@@ -1,0 +1,10 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+pub type Person {
+  name: String
+  number: String
+}

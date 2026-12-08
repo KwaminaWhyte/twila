@@ -1,0 +1,73 @@
+use http
+
+type Headline {
+  id: Int
+  title: String
+}
+
+enum LoadState {
+  loading
+  loaded
+  empty
+  failed
+}
+
+pub screen Headlines {
+  state headlines: List<Headline> = []
+  state loadState: LoadState = .loading
+
+  view {
+    Screen(title: "Headlines") {
+      match loadState {
+        .loading => Spinner(label: "Loading headlines…", padding: 32)
+        .loaded => List(headlines) { h in
+          Text(h.title, padding: 12)
+        }
+        .empty => Text("No headlines right now", padding: 32)
+        .failed => Column(gap: 12, padding: 32) {
+          Text("Couldn't load headlines")
+          Button("Retry") { await load() }
+        }
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    loadState = .loading
+    let res = await http.get("https://api.example.com/headlines") catch {
+      loadState = .failed
+      return
+    }
+    headlines = res.json<List<Headline>>() catch {
+      loadState = .failed
+      return
+    }
+    if headlines.isEmpty {
+      loadState = .empty
+    } else {
+      loadState = .loaded
+    }
+  }
+}
+
+test "shows a loading label, then the headlines" {
+  let news = launch(Headlines())
+  expect(news.sees("Loading headlines…"))
+  news.waitFor(text: "Rains return to the north")
+  expect(news.sees("New ferry starts on the Volta"))
+  expect(!news.sees("Couldn't load headlines"))
+}
+
+test "shows a retry when the headlines can't load, and retry loads them" {
+  let news = launch(Headlines())
+  news.goOffline()
+  news.waitFor(text: "Couldn't load headlines", timeout: 10)
+  expect(news.sees("Retry"))
+  news.goOnline()
+  news.tap("Retry")
+  news.waitFor(text: "Rains return to the north", timeout: 10)
+}

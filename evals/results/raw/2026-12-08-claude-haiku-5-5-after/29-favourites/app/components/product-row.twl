@@ -1,0 +1,15 @@
+use "../model" { Product }
+
+// One product: tapping it marks it as a favourite, or unmarks it.
+pub component ProductRow(product: Product) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Text(product.name, grow: 1)
+      if app.favourites.contains(product.id) {
+        Icon("heart.fill", size: 20)
+      }
+    }
+  }
+
+  on tap { app.toggleFavourite(product.id) }
+}

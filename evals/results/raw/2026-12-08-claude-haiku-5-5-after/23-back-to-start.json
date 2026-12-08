@@ -1,0 +1,54 @@
+{
+  "task": "23-back-to-start",
+  "title": "Checkout flow that returns to the start",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 71.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.023147150000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 70611,
+    "result": "The checkout flow is built and both `twila check` and `twila test` pass (3 tests, all passing), and `twila fmt` reports no changes.\n\n**What's in the app**\n- `Basket` (`app/screens/basket.twl`): nav title \"Your basket\", with a \"Checkout\" button that does `go Payment()`.\n- `Payment` (`app/screens/payment.twl`): nav title \"Pay GHS 50\", with a \"Pay now\" button that does `go Done()`.\n- `Done` (`app/screens/done.twl`): nav title \"Order placed\", with a \"Back to shop\" button that does `back to Basket`. That pops `Done` and `Payment` together, so going back from `Basket` doesn't return to either.\n- `app/app.twl` starts on `Basket()`. None of the screens takes parameters.\n\n**Choices I made**\n- Each screen's message is its `Screen(title:)`, since `title:` is required and I didn't want to invent extra words. \"Your basket\", \"Pay GHS 50\" and \"Order placed\" each appear once.\n- Each file has one test for its own screen. The `done.twl` test runs the whole flow and checks that \"Order placed\" and \"Pay GHS 50\" are gone after \"Back to shop\".\n- I didn't commit anything, because the project isn't a git repository.\n\n**Needs your action:** the old list sample is still on disk as four files: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. My shell can't delete files, so I replaced each one's contents with a one-line comment saying it's unused. Those files would otherwise fail `twila test`, because `twila test` runs every file in `app/`. Please delete the four files.",
+    "tokens_in": 705675,
+    "tokens_out": 12526,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "Back to shop pops to the Basket (`back to`), not a new Basket on top",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila --help",
+    "twila check --json",
+    "twila fmt",
+    "twila test"
+  ]
+}

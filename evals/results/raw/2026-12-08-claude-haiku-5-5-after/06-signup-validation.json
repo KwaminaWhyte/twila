@@ -1,0 +1,52 @@
+{
+  "task": "06-signup-validation",
+  "title": "Sign-up form with validation",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 82.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.019052519999999993,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 82166,
+    "result": "The sign-up form is built and `twila check` and `twila test` both pass (5 tests). `twila fmt` changed nothing.\n\n**What the app does**\n- `SignUp` (`app/screens/signup.twl`) is now the start screen. It has Name, Email (email keyboard) and Password (hidden), plus a \"Create account\" button.\n- Tapping the button checks the fields. Each message appears under its field with the exact wording you gave. Nothing shows before the first tap.\n- After the first tap, messages update as you type and clear once a field is fixed.\n- A valid form saves the trimmed name and opens `Welcome` (`app/screens/welcome.twl`), which shows \"Welcome, {name}!\".\n\n**Choices I made**\n- **Name passing:** screens take no parameters, so the name goes in shared app state as `app.userName` (`app/app.twl`).\n- **Email rule:** the address must contain exactly one `@` and a `.` after it.\n- **Whitespace:** a name made only of spaces counts as empty.\n- **Sample removed:** I emptied `app/model.twl`, `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. The sample list crashed once `app.items` was gone, and AGENTS.md says to drop sample files you don't keep.\n\n**Needs your action**\n- This session can't delete files, so those four files still exist, just empty. Delete them yourself.\n- The Welcome screen has no test of its own. Its text is checked through the sign-up flow test in `signup.twl`.",
+    "tokens_in": 507448,
+    "tokens_out": 15345,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check app/screens/home.twl --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

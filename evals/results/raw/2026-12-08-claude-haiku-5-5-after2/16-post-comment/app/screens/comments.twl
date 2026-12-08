@@ -1,0 +1,43 @@
+use "../model" { Comment }
+use "../api" { loadComments, saveComment }
+
+pub screen Comments {
+  state comments: List<Comment> = []
+  state draft = ""
+
+  on appear { await load() }
+
+  view {
+    Screen(title: "Comments") {
+      List(comments) { c in
+        Column(gap: 4, padding: 12) {
+          Text(c.author, style: .headline)
+          Text(c.text)
+        }
+      }
+      Row(gap: 8, padding: 16) {
+        TextField("Add a comment", text: $draft, grow: 1)
+        Button("Post", enabled: !draft.trim().isEmpty) { await post() }
+      }
+    }
+  }
+
+  fn load() async {
+    comments = try await loadComments() catch { return }
+  }
+
+  fn post() async {
+    let saved = try await saveComment(draft.trim()) catch { return }
+    comments.append(saved)
+    draft = ""
+  }
+}
+
+test "shows the comments, and posts a new one" {
+  let page = launch(Comments())
+  page.waitFor(text: "Great post")
+  page.waitFor(text: "Kofi")
+  page.enter("Nice one", into: "Add a comment")
+  page.tap("Post")
+  page.waitFor(text: "You")
+}

@@ -1,0 +1,11 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+/// One line of the market: what it is and what it costs.
+pub type Price {
+  item: String
+  price: Float
+}

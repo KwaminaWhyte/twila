@@ -1,0 +1,22 @@
+pub screen NameTag {
+  state name = ""
+  derived greeting: String = if name.isEmpty { "Hello, stranger" } else { "Hello, {name}" }
+
+  view {
+    Screen(title: "Name tag") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your name", text: $name)
+        Text(greeting, style: .title)
+      }
+    }
+  }
+}
+
+test "greets a stranger until a name is typed" {
+  let tag = launch(NameTag())
+  expect(tag.sees("Hello, stranger"))
+  tag.enter("Ama", into: "Your name")
+  expect(tag.sees("Hello, Ama"))
+  tag.enter("", into: "Your name")
+  expect(tag.sees("Hello, stranger"))
+}

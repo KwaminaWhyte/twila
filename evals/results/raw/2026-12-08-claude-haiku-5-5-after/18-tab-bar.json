@@ -1,0 +1,64 @@
+{
+  "task": "18-tab-bar",
+  "title": "Three tabs, and a button that switches tab",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 86.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 37,
+    "total_cost_usd": 0.01961551,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 85982,
+    "result": "The app now starts on a bottom tab bar, with `MainTabs` as the first screen. `twila check` and `twila test` both pass (5 tests), and `twila fmt` reports no changes.\n\n- **`app/screens/main-tabs.twl`** (new): `MainTabs` with three tabs.\n  - \"Home\" (house icon): \"Good morning\" and an \"Open profile\" button that switches to the Profile tab.\n  - \"Search\" (magnifying glass icon): \"Search anything\".\n  - \"Profile\" (person icon): \"Your profile\".\n  - Three tests sit at the bottom of the file, one per behaviour.\n- **`app/app.twl`**: `start MainTabs()` replaces `start Home()`.\n\nChoices I made:\n- **Tab selection is by index.** `Tabs` takes an Int selection, so the Profile tab is index `2` and \"Open profile\" sets it to `2`. I used `Tab(title:, icon:)` with no tag argument, since `Tab` doesn't take one.\n- **The list sample is still in the project.** `Home`, `Detail` and `ItemRow` still exist and their tests still run, but nothing reaches them from the new start screen. Delete them if you don't want them.\n- **The icon names are SF Symbol names** (`house`, `magnifyingglass`, `person`). The checker accepts them, but I haven't seen them rendered on a phone or in the simulator, so please check the icons there.\n\nI didn't change the sample's `home.twl`. My first test run failed on the list sample because I had removed its `Home` import from `app.twl`. Restoring the import fixed it.",
+    "tokens_in": 668589,
+    "tokens_out": 14912,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 7,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0201",
+    "E0202"
+  ],
+  "first_errors": "error[E0201]: `selection:` takes an optional `Binding<Int>?`, but this is a `Binding<String>`\n\n   \u250c\u2500 app/screens/main-tabs.twl:5:21\n   \u2502\n 5 \u2502     Tabs(selection: $tab) {\n   \u2502                     ^^^^ this is a `Binding<String>`\n   \u2502\n   = more: twila explain E0201\n\nerror[E0202]: `Tab` has no argument called `tag`\n\n   \u250c\u2500 app/screens/main-tabs.twl:6:34\n   \u2502\n 6 \u2502       Tab(\"Home\", icon: \"house\", tag: \"home\") {\n   \u2502                                  ^^^ not one of its arguments\n   \u2502\n   = `Tab` takes `title:`, `icon:`, `badge:`, `content:`\n   = more: twila explain E0202\n\nerror[E0202]: `Tab` has no argument called `tag`\n\n    \u250c\u2500 app/screens/main-tabs.twl:14:46\n    \u2502\n 14 \u2502       Tab(\"Search\", icon: \"magnifyingglass\", tag: \"search\") {\n    \u2502                                              ^^^ not one of its arguments\n    \u2502\n    = `Tab` takes `title:`, `icon:`, `badge:`, `content:`\n    = more: twila explain E0202\n\nerror[E0202]: `Tab` has no argument called `tag`\n\n    \u250c\u2500 app/screens/main-tabs.twl:19:38\n    \u2502\n 19 \u2502       Tab(\"Profile\", icon: \"person\", tag: \"profile\") {\n    \u2502                                      ^^^ not one of its arguments\n    \u2502\n    = `Tab` takes `title:`, `icon:`, `badge:`, `content:`\n    = more: twila explain E0202\n\n\u2717 4 errors in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs tabs",
+    "twila --help",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila run --headless app/app.twl",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila fmt",
+    "twila test"
+  ]
+}

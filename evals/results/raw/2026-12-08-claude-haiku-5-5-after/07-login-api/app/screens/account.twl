@@ -1,0 +1,17 @@
+// Shown after a successful sign-in. Reads the session the app kept.
+pub screen Account {
+  derived name = app.session?.name ?? ""
+
+  view {
+    Screen(title: "Account") {
+      Column(gap: 12, padding: 16) {
+        Text("Hi, {name}", style: .title)
+      }
+    }
+  }
+}
+
+test "Account greets the person who signed in" {
+  let login = launch(Account())
+  login.waitFor(text: "Hi, ")
+}

@@ -1,0 +1,17 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+/// One blog post in the list.
+pub type Post {
+  id: Int
+  title: String
+}
+
+/// One page of posts from the blog API.
+pub type PostPage {
+  posts: List<Post>
+  hasMore: Bool
+}

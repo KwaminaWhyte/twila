@@ -1,0 +1,14 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+pub type Comment {
+  author: String
+  text: String
+}
+
+pub type NewComment {
+  text: String
+}

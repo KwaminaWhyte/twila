@@ -1,0 +1,63 @@
+{
+  "task": "25-expenses-db",
+  "title": "Expenses in the local database",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 126.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 40,
+    "total_cost_usd": 0.03614532,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 126144,
+    "result": "The `Expenses` screen is built and both `twila check` and `twila test` pass (6 tests).\n\n- **Screen:** `app/screens/expenses.twl` is the start screen. It shows \"Total: 32.50\"-style text at the top, then an Amount field (decimal keyboard), a Category picker (Food, Transport, Bills; Food to start), an \"Add\" button, a \"Clear all\" button, and one \"Food 12.50\"-style row per expense.\n- **Storage:** `app/model.twl` has a new `pub stored entity Expense` with `category` and `amount`. Each expense is one record on the phone, and the total is a `derived` sum over the table.\n- **Validation:** Amounts that aren't a positive number are ignored, and the field clears after a successful add.\n- **Tests:** four blocks cover adding a row and total, the running total, ignoring bad amounts, and Clear all.\n\nThings to check:\n\n- **Old template files still there.** This shell can't delete files, so `home.twl`, `detail.twl`, `components/item-row.twl` and the `Item` type are still in the project. I kept `state items` and the `Home` import in `app.twl`, because removing them made the template's tests fail. Delete those files, the `Item` type, the `items` state and the `Home` import when you can, then update the \"Where things are\" section of AGENTS.md, which now describes the old todo app.\n- **Picker not tested.** The headless test driver can't choose a value in a `Picker`, so there's no test that picking Transport saves a Transport row. The default Food is covered by the first test.\n- **Amount stored as a `Float`,** not `Money`. The screen only needs display to two decimals, so I kept it simple.\n- **Not checked:** whether `Float.parse` accepts text like \"inf\", which would pass the \"positive\" check.\n- **Scratch folder:** I made `/tmp/twila-scratch-pristine` to compare against a fresh template. It's outside the project and can be deleted.",
+    "tokens_in": 1240225,
+    "tokens_out": 22608,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "each expense is a record in the local database",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila check --json app/screens/home.twl",
+    "twila test",
+    "twila new /tmp/twila-scratch-pristine",
+    "twila test /tmp/twila-scratch-pristine/app/app.twl",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

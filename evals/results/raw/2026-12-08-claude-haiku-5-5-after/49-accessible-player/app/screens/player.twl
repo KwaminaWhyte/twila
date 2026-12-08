@@ -1,0 +1,42 @@
+pub screen Player {
+  state playing = false
+  state track = 1
+
+  view {
+    Screen(title: "Music") {
+      Column(gap: 16, padding: 24, align: .center) {
+        Text("Now playing", style: .muted, role: .header)
+        Image("https://picsum.photos/id/145/400", width: 240, height: 240, radius: 12, says: "Album cover for Highlife Classics")
+        Text("Highlife Classics, track {track}")
+        Image("https://picsum.photos/id/146/400/40", height: 40, role: .decoration)
+        Row(gap: 32) {
+          IconButton(icon: "backward.fill", says: "Previous track") { track = (track - 1).max(1) }
+          IconButton(icon: if playing { "pause.fill" } else { "play.fill" }, says: if playing { "Pause" } else { "Play" }) { playing = !playing }
+          IconButton(icon: "forward.fill", says: "Next track") { track += 1 }
+        }
+      }
+    }
+  }
+}
+
+component IconButton(icon: String, says: String, action: fn()) {
+  on tap { action() }
+
+  view {
+    Icon(icon, size: 32, says: says)
+  }
+}
+
+test "the player's controls, cover and heading are labelled for screen readers" {
+  let player = launch(Player())
+  expect(player.spoken().any { it.contains("Previous track") })
+  expect(player.spoken().any { it.contains("Play") })
+  expect(player.spoken().any { it.contains("Next track") })
+  expect(player.spoken().any { it.contains("Album cover for Highlife Classics") })
+}
+
+test "play button says Pause while playing" {
+  let player = launch(Player())
+  player.tap("Play")
+  expect(player.spoken().any { it.contains("Pause") })
+}

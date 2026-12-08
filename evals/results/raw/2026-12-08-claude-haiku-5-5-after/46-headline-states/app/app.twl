@@ -1,0 +1,8 @@
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/headlines" { Headlines }
+
+app News {
+  state items: List<Item> = []
+  start Headlines()
+}

@@ -1,0 +1,51 @@
+{
+  "task": "44-spending-filter",
+  "title": "Add filters, a total and sorting to a spending list",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 48.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.01348505,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 48072,
+    "result": "The Spending screen now has the filter buttons, the total, and the \"Biggest first\" switch. `twila check` passes with no errors, `twila test` passes all 6 tests, and `twila fmt` reports nothing to change.\n\nAll changes are in `app/screens/spending.twl`:\n\n- **Filter buttons** \"All\", \"Food\" and \"Transport\" sit in a row above the list. \"All\" is selected at start, and each button shows only that category.\n- **\"Total: 85.00\"** is under the buttons. It totals the expenses showing, so the total is 139.50 under All, 85.00 under Food and 34.50 under Transport.\n- **\"Biggest first\"** is a switch, off at start. When on, the shown expenses sort by amount, largest first. When off, they keep the original order.\n\nI added the new state to `Spending`, since no other screen uses it. The screen keeps the `Spending` name and takes no parameters. The labels and the `Spending` title are unchanged.\n\nI also drove the app headlessly. With the switch on, the rows appeared as 60.00, 30.00, 25.00, 20.00, 4.50, so the sort works. The tests don't check row order, only which expenses show and the totals.\n\nI added four tests at the bottom of the file: All shows everything with a 139.50 total, Food only, Transport only, and Biggest first keeps the filter and total.\n\nTwo things I left alone:\n- \"Data bundle\" is in the \"Bills\" category, which has no filter button. It shows only under All.\n- `app/app.twl` still imports `Home` and `Item`, which are unused by the Spending screen. I didn't touch them because you didn't ask me to remove the sample files.",
+    "tokens_in": 359951,
+    "tokens_out": 9028,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila drive launch",
+    "twila drive tap Biggest first",
+    "twila drive tree",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

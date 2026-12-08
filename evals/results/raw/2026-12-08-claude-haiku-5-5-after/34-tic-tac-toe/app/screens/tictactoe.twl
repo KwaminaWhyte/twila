@@ -1,0 +1,110 @@
+// Tic-tac-toe for two people on one phone. X goes first.
+
+pub screen TicTacToe {
+  state cells: List<String> = ["", "", "", "", "", "", "", "", ""]
+  state turn = "X"
+
+  derived winner: String = winnerOf(cells)
+  derived full: Bool = cells.all { it != "" }
+  derived status: String = if winner != "" { "{winner} wins!" } else if full { "It's a draw" } else { "{turn}'s turn" }
+
+  view {
+    Screen(title: "Tic-tac-toe") {
+      Column(gap: 16, padding: 24, align: .center) {
+        Text(status, style: .title)
+        Grid(columns: 3, gap: 8) {
+          for i in 0..<9 {
+            Button(square(i), height: 80) { play(i) }
+          }
+        }
+        Button("New game") { newGame() }
+      }
+    }
+  }
+
+  // The text on square i: its number while it's empty, then its mark.
+  fn square(i: Int) -> String {
+    if cells[i] == "" { "{i + 1}" } else { cells[i] }
+  }
+
+  // Takes square i for whoever's turn it is, unless it's taken or the game is over.
+  fn play(i: Int) {
+    if cells[i] == "" && winner == "" && !full {
+      cells[i] = turn
+      turn = if turn == "X" { "O" } else { "X" }
+    }
+  }
+
+  fn newGame() {
+    cells = ["", "", "", "", "", "", "", "", ""]
+    turn = "X"
+  }
+}
+
+// The mark that has three in a row, or "" when there isn't one.
+fn winnerOf(cells: List<String>) -> String {
+  for line in [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]] {
+    let mark = cells[line[0]]
+    if mark != "" && mark == cells[line[1]] && mark == cells[line[2]] {
+      return mark
+    }
+  }
+  ""
+}
+
+test "X goes first, then O, and a taken square shows its mark" {
+  let board = launch(TicTacToe())
+  board.waitFor(text: "X's turn")
+  board.tap("1")
+  board.waitFor(text: "O's turn")
+  board.tap("2")
+  board.waitFor(text: "X's turn")
+  expect(board.sees("O"))
+}
+
+test "three in a row wins, and no move counts after that" {
+  let board = launch(TicTacToe())
+  board.tap("1")
+  board.tap("2")
+  board.tap("4")
+  board.tap("5")
+  board.tap("7")
+  board.waitFor(text: "X wins!")
+  board.tap("3")
+  expect(board.sees("X wins!"))
+  expect(board.sees("3"))
+}
+
+test "a full board with no winner is a draw" {
+  let board = launch(TicTacToe())
+  board.tap("1")
+  board.tap("2")
+  board.tap("3")
+  board.tap("5")
+  board.tap("4")
+  board.tap("6")
+  board.tap("8")
+  board.tap("7")
+  board.tap("9")
+  board.waitFor(text: "It's a draw")
+}
+
+test "O can win too" {
+  let board = launch(TicTacToe())
+  board.tap("1")
+  board.tap("2")
+  board.tap("3")
+  board.tap("5")
+  board.tap("7")
+  board.tap("8")
+  board.waitFor(text: "O wins!")
+}
+
+test "New game clears the board and gives X the first turn" {
+  let board = launch(TicTacToe())
+  board.tap("1")
+  board.tap("2")
+  board.tap("New game")
+  board.waitFor(text: "X's turn")
+  expect(board.sees("1"))
+}

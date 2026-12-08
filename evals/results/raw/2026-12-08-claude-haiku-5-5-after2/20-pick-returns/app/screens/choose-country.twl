@@ -1,0 +1,12 @@
+// A sheet listing the countries we ship to. Tapping one hands it back
+// to the screen that opened the sheet, and the sheet closes.
+
+pub screen ChooseCountry returns String {
+  view {
+    Screen(title: "Choose country", presentation: .sheet) {
+      List(["Ghana", "Nigeria", "Kenya", "South Africa"]) { name in
+        Button(name) { back with name }
+      }
+    }
+  }
+}

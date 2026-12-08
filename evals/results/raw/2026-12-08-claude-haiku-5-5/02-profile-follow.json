@@ -1,0 +1,49 @@
+{
+  "task": "02-profile-follow",
+  "title": "Profile with a follow button",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 44.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.019125510000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 43550,
+    "result": "The `Profile` screen is in `app/screens/profile.twl`. `twila check` passes, `twila test` passes (4 of 4, including the 2 new ones), and `twila fmt` reports no changes.\n\nWhat's on the screen:\n- A round 120-point photo from `https://picsum.photos/id/64/200`, read out as \"Photo of Ama Mensah\".\n- \"Ama Mensah\" as the heading, with \"Product designer in Accra\" under it.\n- \"120 followers\".\n- A \"Follow\" button. Tapping it switches to \"Following\" and the count to \"121 followers\". Tapping \"Following\" switches back and the count returns to \"120 followers\".\n\nThe follow state and the count are `state` on the screen, since only `Profile` uses them. `Profile` takes no parameters.\n\nChoices I made:\n- **Not linked from anywhere.** `app.twl` still starts at `Home`, and I didn't add a way to reach `Profile` from it. Say if you want a link from the list.\n- **Spoken-text test.** The photo check reads the joined spoken text and looks for \"Photo of Ama Mensah\". An exact list match failed because VoiceOver-style output adds a role suffix to each item.",
+    "tokens_in": 486907,
+    "tokens_out": 7406,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila test",
+    "twila check --json",
+    "twila fmt"
+  ]
+}

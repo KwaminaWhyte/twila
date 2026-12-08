@@ -1,0 +1,47 @@
+{
+  "task": "15-recipe-detail",
+  "title": "Recipe list that opens a detail screen",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 66.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.023526890000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 66318,
+    "result": "The two screens are built, and `twila check` and `twila test` both pass (3 tests). I also ran `twila fmt`, which changed nothing.\n\n**What's in place**\n- **`Recipes`** (`app/screens/recipes.twl`) loads `GET https://api.example.com/recipes`. Each row shows the title and \"45 min\". Tapping a row opens `RecipeDetail`.\n- **`RecipeDetail(id: Int)`** (`app/screens/recipe-detail.twl`) loads `GET .../recipes/{id}`. It shows the title, an \"Ingredients\" heading with each ingredient, and a \"Steps\" heading with numbered steps such as \"1. Wash the rice\". While loading it shows \"Loading recipe\u2026\".\n- **`app/api.twl`** holds the two HTTP calls, so screens don't call `http` directly.\n- **`app/model.twl`** has `RecipeSummary` (id, title, minutes) and `Recipe` (title, ingredients, steps).\n- **`app/app.twl`** now starts at `Recipes()`.\n\n**Choices I made**\n- `RecipeDetail` takes an `id: Int`, because you said it opens \"for that recipe\". `Recipes` takes no parameters.\n- Your spec didn't cover a failed load, so each screen shows a short message: \"Couldn't load recipes.\" and \"Couldn't load this recipe.\".\n- The screen titles \"Recipes\" and \"Recipe\" are mine, since you didn't give any.\n- `RecipeRow` is declared inside `recipes.twl`, because only that screen uses it.\n\n**Tests** cover the list showing \"45 min\" and opening a recipe, the detail page's ingredients and numbered steps, and the \"Loading recipe\u2026\" state.\n\n**Things to check**\n- **Delete three files.** This shell only runs `twila` commands, so I couldn't remove them. I emptied them instead: `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Please delete them. They're leftovers from the template.\n- **The mocks differ from your examples.** `mocks/recipes.json` is unchanged. It has a second recipe, \"Red red\", and recipe 1 has two ingredients (\"2 cups rice\", \"3 tomatoes\") and two steps. The tests use those mock values. If you want exactly the one recipe and one ingredient from your message, edit the mock file.\n- `twila.toml` still names the app \"Recipedetail\", since you didn't give a new name.",
+    "tokens_in": 377066,
+    "tokens_out": 14843,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

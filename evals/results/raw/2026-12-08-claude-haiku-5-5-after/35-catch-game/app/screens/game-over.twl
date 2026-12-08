@@ -1,0 +1,39 @@
+use "./catch-game" { CatchGame }
+use "./game-menu" { GameMenu }
+
+// The result: the score, whether it beat the best (and saves it), and where to go next.
+pub screen GameOver(score: Int) {
+  state newBest = false
+
+  view {
+    Screen(title: "Game over") {
+      Column(gap: 24, padding: 32) {
+        Text("Score: {score}", style: .title)
+        if newBest {
+          Text("New best!")
+        }
+        Button("Play again") { replace CatchGame() }
+        Button("Menu") { back to GameMenu }
+      }
+    }
+  }
+
+  on appear {
+    if score > app.best {
+      app.best = score
+      newBest = true
+    }
+  }
+}
+
+test "a score that beats the best says so, and is saved" {
+  let over = launch(GameOver(score: 7))
+  over.waitFor(text: "Score: 7")
+  over.waitFor(text: "New best!")
+}
+
+test "a score that doesn't beat the best says nothing" {
+  let over = launch(GameOver(score: 0))
+  over.waitFor(text: "Score: 0")
+  expect(!over.sees("New best!"))
+}

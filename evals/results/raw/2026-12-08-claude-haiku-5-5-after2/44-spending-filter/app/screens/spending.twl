@@ -1,0 +1,55 @@
+use "../spend" { Expense, thisMonth }
+
+pub screen Spending {
+  state category = "All"
+  state biggestFirst = false
+
+  derived filtered: List<Expense> = thisMonth.filter { category == "All" || it.category == category }
+  derived shown: List<Expense> = if biggestFirst { filtered.sorted(by: .amount).reversed() } else { filtered }
+  derived total = shown.sum(.amount).format(decimals: 2)
+
+  view {
+    Screen(title: "Spending") {
+      Row(gap: 8, padding: 16) {
+        Button("All") { category = "All" }
+        Button("Food") { category = "Food" }
+        Button("Transport") { category = "Transport" }
+      }
+      Text("Total: {total}", padding: 16)
+      Toggle("Biggest first", on: $biggestFirst)
+      List(shown) { e in
+        Row(padding: 12) {
+          Text(e.title, grow: 1)
+          Text(e.amount.format(decimals: 2))
+        }
+      }
+    }
+  }
+}
+
+test "a filter shows only its category, with the total of what shows" {
+  let shop = launch(Spending())
+  expect(shop.sees("Total: 139.50"))
+  shop.tap("Food")
+  expect(shop.sees("Groceries"))
+  expect(!shop.sees("Trotro"))
+  expect(shop.sees("Total: 85.00"))
+  shop.tap("Transport")
+  expect(shop.sees("Taxi"))
+  expect(!shop.sees("Lunch"))
+  expect(shop.sees("Total: 34.50"))
+  shop.tap("All")
+  expect(shop.sees("Data bundle"))
+  expect(shop.sees("Total: 139.50"))
+}
+
+test "biggest first sorts what shows by amount, largest at the top" {
+  let shop = launch(Spending())
+  expect(shop.spoken().join(" | ").endsWith("Lunch | 25.00 | Trotro | 4.50 | Groceries | 60.00 | Taxi | 30.00 | Data bundle | 20.00"))
+  shop.tap("Biggest first")
+  expect(shop.spoken().join(" | ").endsWith("Groceries | 60.00 | Taxi | 30.00 | Lunch | 25.00 | Data bundle | 20.00 | Trotro | 4.50"))
+  shop.tap("Food")
+  expect(shop.spoken().join(" | ").endsWith("Groceries | 60.00 | Lunch | 25.00"))
+  shop.tap("Biggest first")
+  expect(shop.spoken().join(" | ").endsWith("Lunch | 25.00 | Groceries | 60.00"))
+}

@@ -1,0 +1,14 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/tic-tac-toe.twl  the board: two people, one phone
+//   model.twl, screens/home.twl, screens/detail.twl, components/item-row.twl
+//     are the old sample list. Nothing shows them now; delete them, and the
+//     two lines below marked "sample", when you're sure.
+
+use "./model" { Item }                    // sample
+use "./screens/home" { Home }             // sample
+use "./screens/tic-tac-toe" { TicTacToe }
+
+app Tictactoe {
+  state items: List<Item> = []            // sample
+  start TicTacToe()
+}

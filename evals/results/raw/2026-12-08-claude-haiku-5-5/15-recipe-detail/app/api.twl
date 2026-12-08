@@ -1,0 +1,16 @@
+// Calls to the recipe server. Screens call these, not `http` directly.
+
+use http
+use "./model" { RecipeSummary, Recipe }
+
+/// All recipes, for the list.
+pub fn fetchRecipes() async -> List<RecipeSummary> ! HttpError {
+  let res = try await http.get("https://api.example.com/recipes")
+  try res.json<List<RecipeSummary>>()
+}
+
+/// One recipe, with its ingredients and steps.
+pub fn fetchRecipe(id: Int) async -> Recipe ! HttpError {
+  let res = try await http.get("https://api.example.com/recipes/{id}")
+  try res.json<Recipe>()
+}

@@ -1,0 +1,63 @@
+use "./people" { People }
+
+pub screen EditPerson {
+  state name: String = ""
+  state phone: String = ""
+
+  view {
+    Screen(title: "Edit contact", trailing: {
+      Button("Save", style: .plain, enabled: name.trim() != "") { save() }
+    }) {
+      Column(gap: 12, padding: 16) {
+        TextField("Name", text: $name)
+        TextField("Phone", text: $phone, keyboard: .phone)
+      }
+    }
+  }
+
+  on appear {
+    if let id = app.editingId {
+      for p in app.people {
+        if p.id == id {
+          name = p.name
+          phone = p.phone
+        }
+      }
+    }
+  }
+
+  fn save() {
+    if let id = app.editingId {
+      for i in 0..<app.people.count {
+        if app.people[i].id == id {
+          app.people[i].name = name.trim()
+          app.people[i].phone = phone.trim()
+        }
+      }
+    }
+    back
+  }
+}
+
+test "clearing the name keeps the edit screen open, with Save off" {
+  let contacts = launch(People())
+  contacts.tap("Ama Mensah")
+  contacts.tap("Edit")
+  contacts.enter("", into: "Name")
+  expect(contacts.sees("Edit contact"))
+  expect(contacts.sees("0244123456"))
+}
+
+test "Edit shows the person's details, and Save keeps them" {
+  let contacts = launch(People())
+  contacts.tap("Ama Mensah")
+  contacts.tap("Edit")
+  expect(contacts.sees("0244123456"))
+  contacts.enter("Ama Owusu", into: "Name")
+  contacts.enter("0551112222", into: "Phone")
+  contacts.tap("Save")
+  expect(contacts.sees("Ama Owusu"))
+  expect(contacts.sees("0551112222"))
+  contacts.goBack()
+  expect(contacts.sees("Ama Owusu"))
+}

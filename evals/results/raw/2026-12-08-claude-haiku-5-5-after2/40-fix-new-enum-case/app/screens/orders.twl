@@ -1,0 +1,35 @@
+use "../orders" { Order, OrderStatus, statusText }
+
+pub screen Orders {
+  state orders = [
+    Order(id: 1, item: "Kente scarf", status: .delivered),
+    Order(id: 2, item: "Shea butter", status: .refunded),
+    Order(id: 3, item: "Cocoa powder", status: .shipped),
+  ]
+
+  view {
+    Screen(title: "Orders") {
+      Text("{orders.count { it.status == .refunded }} refunded", padding: 16)
+      List(orders) { o in
+        Row(padding: 12) {
+          Text(o.item, grow: 1)
+          Text(statusText(o.status), color: colorFor(o.status))
+        }
+      }
+    }
+  }
+
+  fn colorFor(s: OrderStatus) -> Color {
+    match s {
+      .placed, .shipped => .primary
+      .delivered => .success
+      .refunded => .muted
+    }
+  }
+}
+
+test "a refunded order is shown as refunded, and counted" {
+  let shop = launch(Orders())
+  shop.waitFor(text: "Refunded")
+  shop.waitFor(text: "1 refunded")
+}

@@ -1,0 +1,16 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   api.twl                  calls to the server
+//   screens/products.twl     the products from the server (the first screen)
+//   screens/home.twl         sample list, and adding to it
+//   screens/detail.twl       one sample item: done, or deleted
+//   components/item-row.twl  one sample item in the list
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/products" { Products }
+
+app Productslist {
+  state items: List<Item> = []
+  start Products()
+}

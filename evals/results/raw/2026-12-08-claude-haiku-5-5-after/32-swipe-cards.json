@@ -1,0 +1,54 @@
+{
+  "task": "32-swipe-cards",
+  "title": "Cards you swipe right to like, left to skip",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 99.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.028103079999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 98739,
+    "result": "`SwipeDeck` is built and working. `twila check` passes with no errors, `twila test` passes 6 of 6 (4 new, 2 existing), and `twila fmt` made no changes.\n\n**What changed**\n\n- **`app/screens/swipe-deck.twl`** (new): the `SwipeDeck` screen, with no parameters, and a `SwipeCard` component below it. The card follows your drag sideways. Released past 100 points right it says \"Liked \u2026\" and shows the next product. Past 100 points left it says \"Skipped \u2026\". A shorter drag springs it back with nothing else happening. After the last card it shows \"That's all for today\". The four tests are at the bottom of the file.\n- **`app/app.twl`**: the app now starts on `SwipeDeck()`.\n\n**Choices I made**\n\n- The card lives in its own file because only this screen uses it, as AGENTS.md asks.\n- After the last card, the \"Liked Cocoa powder\" line stays on screen above \"That's all for today\".\n- The card resets to the middle when the next product arrives, so it doesn't carry its offset over.\n- The sample `Home`, `Detail` and `ItemRow` files are still there. They aren't started, but `app.twl` still imports `Home`. AGENTS.md says to delete sample files you don't keep, but my shell only runs `twila` commands, so I couldn't delete anything. Removing the import broke their tests, so I kept it. If you don't need them, delete `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`, then remove the `Home` import and the `items` state from `app.twl` and the `Item` type from `app/model.twl`.\n\nThe project isn't a git repo, so I haven't committed anything.",
+    "tokens_in": 671000,
+    "tokens_out": 19991,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "a short drag springs the card back",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless"
+  ]
+}

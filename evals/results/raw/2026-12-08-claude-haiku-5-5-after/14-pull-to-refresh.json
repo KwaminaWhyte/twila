@@ -1,0 +1,72 @@
+{
+  "task": "14-pull-to-refresh",
+  "title": "Exchange rates with pull to refresh",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 88.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 49,
+    "total_cost_usd": 0.019818679999999998,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 87955,
+    "result": "The `Rates` screen is built and `twila check` and `twila test` both pass (5 tests, including 3 new ones). `twila fmt` made no changes.\n\n**What it does**\n- `app/screens/rates.twl` fetches `https://api.example.com/rates` when it opens. It shows \"Updated 09:00\" above a list with one row per currency, like \"USD 11.40\".\n- Pulling the list down fetches the rates again. The tests use the second canned answer in `mocks/rates.json` to check this: \"Updated 09:30\" and \"USD 11.45\".\n- `app/model.twl` has the two types the response decodes into.\n\n**Choices I made**\n- **Reachable from Home:** the app still starts on `Home`, so I added a \"Rates\" button to `app/screens/home.twl` that opens the screen. If you want `Rates` to be the start screen, change `start` in `app/app.twl`.\n- **Type names:** the screen is `Rates`, so the types are `RatesReply` and `RateRow` rather than `Rates` and `Rate`, which would clash with the screen name.\n- **Loading state:** the screen shows \"Loading\u2026\" until the rates arrive. If the request fails, it stays on \"Loading\u2026\"; I didn't add an error message because you didn't give a wording.\n\n**Things to know**\n- I couldn't read the full Twila reference from the shell, so the HTTP, decoding, refresh and formatting syntax comes from the checker's error messages and then passing `twila check`, not from the docs.\n- This folder isn't a git repository, so I made no commit.",
+    "tokens_in": 649511,
+    "tokens_out": 15139,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 10,
+  "failed_before_pass": 4,
+  "first_codes": [
+    "E0102",
+    "E0103",
+    "E0104",
+    "E0203",
+    "E0205"
+  ],
+  "first_errors": "s no `updated`\n\n   \u250c\u2500 app/screens/rates.twl:9:26\n   \u2502\n 9 \u2502         Text(\"Updated {d.updated}\", padding: 16)\n   \u2502                          ^^^^^^^ not a field or method of it\n   \u2502\n   = more: twila explain E0203\n\nerror[E0203]: a `Rates` has no `rates`\n\n    \u250c\u2500 app/screens/rates.twl:10:16\n    \u2502\n 10 \u2502         List(d.rates) { r in\n    \u2502                ^^^^^ not a field or method of it\n    \u2502\n    = more: twila explain E0203\n\nerror[E0205]: Twila can't tell what this is, so it can't find `.code`\n\n    \u250c\u2500 app/screens/rates.twl:11:20\n    \u2502\n 11 \u2502           Text(\"{r.code} {r.rate}\", padding: 12)\n    \u2502                    ^^^^ the type isn't known yet here\n    \u2502\n    = give the value a type where it's declared, like `{ (todo: Todo) in ... }` or `let x: Todo = ...`\n    = more: twila explain E0205\n\nerror[E0205]: Twila can't tell what this is, so it can't find `.rate`\n\n    \u250c\u2500 app/screens/rates.twl:11:29\n    \u2502\n 11 \u2502           Text(\"{r.code} {r.rate}\", padding: 12)\n    \u2502                             ^^^^ the type isn't known yet here\n    \u2502\n    = give the value a type where it's declared, like `{ (todo: Todo) in ... }` or `let x: Todo = ...`\n    = more: twila explain E0205\n\nerror[E0102]: there's nothing called `http` here\n\n    \u250c\u2500 app/screens/rates.twl:20:12\n    \u2502\n 20 \u2502     data = http.get(\"https://api.example.com/rates\")\n    \u2502            ^^^^ this module isn't imported\n    \u2502\nhelp: add `use http`\n    \u2502\n  1 \u2502 use http\n  2 \u2502\n    \u2502\n    = more: twila explain E0102\n\n\u2717 7 errors in 2 files (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila check --json",
+    "twila explain E0206",
+    "twila check --json",
+    "twila check --json",
+    "twila explain E0201",
+    "twila explain E0302",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

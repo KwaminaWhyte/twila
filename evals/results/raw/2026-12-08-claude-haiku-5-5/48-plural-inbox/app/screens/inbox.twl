@@ -1,0 +1,39 @@
+pub screen Inbox {
+  state count = 0
+
+  view {
+    Screen(title: "Inbox") {
+      Column(gap: 12, padding: 16) {
+        Text(plural(count, zero: "No new messages", one: "You have {count} new message", other: "You have {count} new messages"))
+        Row(gap: 8) {
+          Button("New message") { count += 1 }
+          Button("Clear") { count = 0 }
+        }
+      }
+    }
+  }
+}
+
+test "the line counts new messages, with the right plural" {
+  let inbox = launch(Inbox())
+  inbox.waitFor(text: "No new messages")
+  inbox.tap("New message")
+  inbox.waitFor(text: "You have 1 new message")
+  inbox.tap("New message")
+  inbox.tap("New message")
+  inbox.waitFor(text: "You have 3 new messages")
+  inbox.tap("Clear")
+  inbox.waitFor(text: "No new messages")
+}
+
+test "the line and the buttons follow French" {
+  let inbox = launch(Inbox(), locale: "fr")
+  inbox.waitFor(text: "Aucun nouveau message")
+  inbox.tap("Nouveau message")
+  inbox.waitFor(text: "Vous avez 1 nouveau message")
+  inbox.tap("Nouveau message")
+  inbox.tap("Nouveau message")
+  inbox.waitFor(text: "Vous avez 3 nouveaux messages")
+  inbox.tap("Effacer")
+  inbox.waitFor(text: "Aucun nouveau message")
+}

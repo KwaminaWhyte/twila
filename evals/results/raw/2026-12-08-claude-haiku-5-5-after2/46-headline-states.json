@@ -1,0 +1,61 @@
+{
+  "task": "46-headline-states",
+  "title": "Add loading, error and empty states to a news list",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 123.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 46,
+    "total_cost_usd": 0.03139475,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 122938,
+    "result": "The `Headlines` screen now has loading, failed and empty states, and the loaded list is unchanged. `twila check` passes, `twila fmt` reports no changes, and `twila test` passes (4 tests).\n\n**What changed in `app/screens/headlines.twl`**\n- A new `LoadState` enum (`loading`, `loaded`, `empty`, `failed`) and a `loadState` state on the screen.\n- The fetch moved into `fn load()`, which sets the state for each outcome. `on appear` and the Retry button both call it.\n- The view matches on `loadState`:\n  - Loading shows `Spinner` with the label \"Loading headlines\u2026\".\n  - Failed shows \"Couldn't load headlines\" and a \"Retry\" button.\n  - Empty shows \"No headlines right now\".\n  - Loaded shows the same `List` as before.\n\n**Tests**\n- \"shows a loading label, then the headlines\" checks the loading label, then the headlines.\n- \"shows a retry when the headlines can't load, and retry loads them\" goes offline, waits for the failed state, comes back online, taps Retry, and waits for the headlines.\n\n**Checks I ran by hand**\n- The empty state: a mock with an empty list shows \"No headlines right now\".\n- Server errors: a 500 response and a 200 response with a non-list body both show \"Couldn't load headlines\".\n\n**Things to know**\n- **Empty state has no test block.** Twila's test host loads every file in `mocks/` and can't give one test a different answer. I checked the empty state by hand instead.\n- **Please delete `mocks/headlines-empty.json`.** I created it for the manual check. I can't delete files from this shell, so I emptied it to `[]`. It has to stay out of the way: while it had an entry for the headlines URL, plain `twila test` failed.\n- **Unmocked requests show \"No headlines right now\".** In the headless host, a request with no mock returns something that decodes to an empty list, so it shows the empty state, not the failed state. If you'd rather treat that as a failure, the empty-body case would need a check in `load()`.",
+    "tokens_in": 1093905,
+    "tokens_out": 22751,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test --mocks mocks/headlines.json",
+    "twila test",
+    "twila run --headless app/app.twl --mocks /tmp/headlines-check/empty-mocks.json",
+    "twila run --headless app/app.twl --mocks mocks/headlines-empty.json",
+    "twila run --headless app/app.twl --mocks mocks/headlines.json",
+    "twila run --headless app/app.twl",
+    "twila drive launch app/app.twl",
+    "twila drive wait Couldn't load headlines 15",
+    "twila run --headless app/app.twl --mocks mocks/headlines-empty.json",
+    "twila run --headless app/app.twl --mocks mocks/headlines-empty.json",
+    "twila run --headless app/app.twl --mocks mocks/headlines-empty.json",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila test"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "task": "26-offline-queue",
+  "title": "Reports that send when the phone is back online",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 101.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.03600046,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 100493,
+    "result": "The Reports screen is in place and is now the app's first screen. `twila check` passes with no diagnostics, `twila fmt` changed nothing, and `twila test` passes all 5 tests, including the 3 new ones.\n\n**What it does**\n- `app/screens/reports.twl` has `pub screen Reports` with a \"What happened?\" field and a \"Send\" button.\n- Send posts `{\"text\": \"...\"}` to `https://api.example.com/reports` through `app/api.twl`. The field clears on every Send.\n- The write uses Twila's built-in offline queue (`queue: true`). A report made without a connection is stored on the phone and sent once it's back online, including after the app has been closed. I didn't write any storage code myself.\n- The status line shows \"All sent\" when nothing is waiting, and \"N waiting to send\" otherwise.\n\n**Choices I made**\n- Send is disabled while the field is blank, as the sample Home screen does.\n- Each POST carries an `Idempotency-Key` header, so the server can recognise a repeat if a queued report is retried.\n- The spec gave no error wording, so I added no error message. If the server rejects a report with a 4xx, it's dropped and the field still clears.\n\n**Not done: removing the sample files**\nMy shell can only run `twila` commands, so I couldn't delete anything. These are still on disk:\n- `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl`\n- `app/model.twl` (`Item`) and `state items` in `app/app.twl`\n\n`app/app.twl` still imports Home. Those sample tests only pass while that import stays, so remove the files, the import, `state items` and `Item` together.\n\n**Not verified**\nThe tests run headless against the canned mock. They don't cover a real network, a real phone, or a restart with reports still queued. The restart behaviour is what the reference says the queue does, but I haven't tried it.",
+    "tokens_in": 1300661,
+    "tokens_out": 19238,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless app/app.twl"
+  ]
+}

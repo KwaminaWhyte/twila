@@ -1,0 +1,28 @@
+// One question, its answer shown or hidden on demand.
+
+pub screen Faq {
+  state answerShown = false
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text("How do refunds work?", style: .headline)
+      Button(if answerShown { "Hide answer" } else { "Show answer" }) {
+        animate(.smooth) { answerShown = !answerShown }
+      }
+      if answerShown {
+        Text("Refunds reach your account within 3 days.")
+      }
+    }
+  }
+}
+
+test "the answer shows, then hides again" {
+  let faq = launch(Faq())
+  expect(!faq.sees("Refunds reach your account within 3 days."))
+  faq.tap("Show answer")
+  faq.waitFor(text: "Refunds reach your account within 3 days.")
+  expect(faq.sees("Hide answer"))
+  faq.tap("Hide answer")
+  expect(!faq.sees("Refunds reach your account within 3 days."))
+  expect(faq.sees("Show answer"))
+}

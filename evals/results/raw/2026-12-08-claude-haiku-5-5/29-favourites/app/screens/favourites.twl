@@ -1,0 +1,34 @@
+use "../model" { products }
+use "../components/product-row" { ProductRow }
+use "./catalog" { Catalog }
+
+pub screen Favourites {
+  derived listed = products.filter { app.favourites.contains(it.id) }
+
+  view {
+    Screen(title: "Favourites") {
+      if app.favourites.isEmpty {
+        Text("No favourites yet", padding: 32)
+      } else {
+        List(listed) { p in
+          ProductRow(product: p)
+        }
+      }
+    }
+  }
+}
+
+test "a new shop has no favourites yet" {
+  let shop = launch(Favourites())
+  shop.waitFor(text: "No favourites yet")
+}
+
+test "the favourites screen lists only the marked products" {
+  let shop = launch(Catalog())
+  shop.tap("Kente scarf")
+  shop.tap("Moringa tea")
+  shop.tap("Favourites (2)")
+  expect(shop.sees("Kente scarf"))
+  expect(shop.sees("Moringa tea"))
+  expect(!shop.sees("Shea butter"))
+}

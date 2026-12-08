@@ -1,0 +1,10 @@
+[
+  {
+    "url": "https://api.example.com/posts?page=1",
+    "body": { "posts": [ { "id": 1, "title": "Why we built offline mode" }, { "id": 2, "title": "Five tips for slow networks" } ], "hasMore": true }
+  },
+  {
+    "url": "https://api.example.com/posts?page=2",
+    "body": { "posts": [ { "id": 3, "title": "Our new pricing" } ], "hasMore": false }
+  }
+]

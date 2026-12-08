@@ -1,0 +1,78 @@
+use "../spend" { Expense, thisMonth }
+
+pub screen Spending {
+  state category = "All"
+  state biggest = false
+
+  derived filtered = if category == "All" { thisMonth } else { thisMonth.filter { it.category == category } }
+  derived shown = if biggest { filtered.sorted(by: .amount).reversed() } else { filtered }
+  derived total = shown.sum(.amount)
+
+  view {
+    Screen(title: "Spending") {
+      Row(gap: 8, padding: 12) {
+        Button("All") { category = "All" }
+        Button("Food") { category = "Food" }
+        Button("Transport") { category = "Transport" }
+      }
+      Text("Total: {total.format(decimals: 2)}", padding: 12)
+      Toggle("Biggest first", on: $biggest)
+      List(shown) { e in
+        Row(padding: 12) {
+          Text(e.title, grow: 1)
+          Text(e.amount.format(decimals: 2))
+        }
+      }
+    }
+  }
+}
+
+test "All shows every expense, and the total of them" {
+  let list = launch(Spending())
+  list.waitFor(text: "Total: 139.50")
+  expect(list.sees("Lunch"))
+  expect(list.sees("Data bundle"))
+}
+
+test "Food shows only food, and the total of it" {
+  let list = launch(Spending())
+  list.tap("Food")
+  list.waitFor(text: "Total: 85.00")
+  expect(list.sees("Lunch"))
+  expect(list.sees("Groceries"))
+  expect(!list.sees("Trotro"))
+  expect(!list.sees("Data bundle"))
+}
+
+test "Transport shows only transport, and the total of it" {
+  let list = launch(Spending())
+  list.tap("Transport")
+  list.waitFor(text: "Total: 34.50")
+  expect(list.sees("Taxi"))
+  expect(!list.sees("Lunch"))
+  expect(!list.sees("Groceries"))
+}
+
+test "Biggest first sorts what's showing, largest at the top" {
+  let list = launch(Spending())
+  list.tap("Biggest first")
+  list.waitFor(text: "Total: 139.50")
+  expect(list.spoken().join(" | ").contains("Groceries | 60.00 | Taxi | 30.00 | Lunch | 25.00 | Data bundle | 20.00 | Trotro | 4.50"))
+}
+
+test "Biggest first sorts only the filtered expenses" {
+  let list = launch(Spending())
+  list.tap("Food")
+  list.tap("Biggest first")
+  list.waitFor(text: "Total: 85.00")
+  expect(list.spoken().join(" | ").contains("Groceries | 60.00 | Lunch | 25.00"))
+  expect(!list.sees("Taxi"))
+}
+
+test "Biggest first off keeps the original order" {
+  let list = launch(Spending())
+  list.tap("Biggest first")
+  list.tap("Biggest first")
+  list.waitFor(text: "Total: 139.50")
+  expect(list.spoken().join(" | ").contains("Lunch | 25.00 | Trotro | 4.50 | Groceries | 60.00 | Taxi | 30.00 | Data bundle | 20.00"))
+}

@@ -1,0 +1,46 @@
+{
+  "task": "03-settings-toggles",
+  "title": "Settings with switches",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 31.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.01665858,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 31029,
+    "result": "The Settings screen is in place and `twila check`, `twila test` and `twila fmt` all pass (5 tests, all green).\n\n- **Settings screen** (`app/screens/settings.twl`): \"Notifications\" (on) and \"Dark mode\" (off) switches. Below them, the line \"Notifications on, dark mode off\", which updates as the switches change. A \"Reset\" button puts both back to their starting values. The screen takes no parameters.\n- **How to reach it**: I added a \"Settings\" button to the top bar of the Home list, since nothing else would open the screen. It's the one change outside the screen you named.\n- **Tests**: two in `settings.twl` (the starting line, and switching then Reset), and one in `home.twl` (the Settings button opens the screen).\n\nChoices I made that you may want to change:\n\n- **Dark mode doesn't change the app's look.** The switch records the choice and nothing else. Twila's theme follows the phone's setting, and I found no way in the reference to override it per app. Say if you want a different approach.\n- **Notifications don't schedule or send anything.** The switch only stores the choice.\n- **Settings aren't kept between launches.** I used plain `state`, since you didn't ask for saving. Switching to `stored state` would keep them across restarts.",
+    "tokens_in": 274385,
+    "tokens_out": 6534,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

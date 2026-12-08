@@ -1,0 +1,18 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                 the Person type
+//   screens/contacts.twl      the list, sorted A to Z
+//   screens/contact-detail.twl one person: call or text them
+
+use "./model" { Person }
+use "./screens/contacts" { Contacts }
+
+app Contactcall {
+  state people: List<Person> = [
+    Person(name: "Kofi Boateng", phone: "0201234567"),
+    Person(name: "Ama Mensah", phone: "0244123456"),
+    Person(name: "Efua Owusu", phone: "0551234567"),
+  ]
+  // The person tapped in Contacts, shown by ContactDetail.
+  state selected: Person? = none
+  start Contacts()
+}

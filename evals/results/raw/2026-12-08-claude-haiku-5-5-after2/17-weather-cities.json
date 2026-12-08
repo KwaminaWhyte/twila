@@ -1,0 +1,52 @@
+{
+  "task": "17-weather-cities",
+  "title": "Weather for a picked city, with an error",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 86.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.027372479999999998,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 86262,
+    "result": "The Weather screen is built, and `twila check` and `twila test` both pass (3 tests). The one thing left for you is deleting three files I couldn't remove.\n\n**Delete these by hand:** `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. This session's tools can't delete files, so I replaced each with a one-line comment saying to delete it. They're the old to-do list sample and nothing uses them.\n\n**What's there**\n- **`app/screens/weather.twl`**: `pub screen Weather`, no parameters. Three buttons, \"Accra\", \"Kumasi\" and \"Tamale\", start on Accra. Changing the city loads `GET https://api.example.com/weather?city=\u2026` (via `query:`) and shows \"Weather in {city}\", \"{temp}\u00b0\" and the summary. A failure shows \"Couldn't get the weather for {city}\". While loading, a spinner shows.\n- **`app/model.twl`**: `Forecast` (`city`, `temp`, `summary`) replaces the `Item` type.\n- **`app/app.twl`**: now `start Weather()`. The shared `items` state is gone.\n- **`mocks/weather.json`**: used as it was. Tamale's mock returns 404, which is the failure case.\n- Tests are at the bottom of `weather.twl`: Accra on open, Kumasi after a tap, and the Tamale failure message.\n\n**Choices I made**\n- A status of 400 or more counts as a failure, whether or not the HTTP call itself throws. I couldn't confirm from the reference whether a 404 becomes an error, so I handle both.\n- Loading is driven by `on appear` and `on change(city)`. Twila cancels an earlier load when the city changes, so a slow earlier response can't overwrite a later one.\n- `twila fmt` changed nothing. `twila run --headless` shows the Accra screen as expected.",
+    "tokens_in": 763777,
+    "tokens_out": 16379,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0603"
+  ],
+  "first_errors": "error[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = the app doesn't use item-row.twl: if it's left over, delete it\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = the app doesn't use home.twl: if it's left over, delete it\n   = more: twila explain E0603\n\n\u2717 2 errors in 2 files (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}

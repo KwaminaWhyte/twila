@@ -1,0 +1,67 @@
+{
+  "task": "35-catch-game",
+  "title": "A small canvas game with a saved best score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 105.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 32,
+    "total_cost_usd": 0.03263855000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 105183,
+    "result": "Catch is built and `twila check` and `twila test` both pass (6 tests). Four leftover sample files still need deleting by hand: I couldn't remove files from this session, so I overwrote them with a one-line comment. Delete `app/model.twl`, `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`.\n\n**What's there**\n\n- `app/app.twl`: the app, with `stored state best: Int = 0` (saved on the phone) and `start GameMenu()`.\n- `app/screens/menu.twl`: `GameMenu`, titled \"Catch\", showing \"Best: {n}\" and a \"Play\" button that goes to the game.\n- `app/screens/play.twl`: `Play`, a `game` on a 360\u00d7640 canvas. The basket follows the finger along the bottom. Coloured circles fall from random x positions at the top. Each caught fruit adds 1, the shown score is \"Score: n\", and \"Missed: n of 3\" is shown too. Fall speed rises over time and spawns get closer together, down to 0.4 s. After 3 misses it does `replace GameOver(score: score)`.\n- `app/screens/game-over.twl`: `GameOver(score: Int)`, with \"Score: n\", \"New best!\" when the score beats the best (it also saves the new best), \"Play again\" (replaces with a new game) and \"Menu\" (goes back to `GameMenu`).\n\n**Choices I made**\n\n- \"Play again\" uses `replace` so the finished game isn't left on the stack.\n- The game shows its score and misses as text drawn on the canvas, since the game's own state can't be read by a surrounding screen.\n- Fruit is `Shape.circle`, and the basket is `Shape.rect`. I assumed a shape's `x`/`y` is its top-left corner when checking for catches.\n\n**Not verified**\n\n- The tests cover the menu, the game-over screen, the on-screen score and misses, and the game ending after three misses. No test catches a fruit, and I haven't run the game with a finger, so the catch detection and basket movement are unchecked.\n- Whether `Best` persists across real launches comes from the `stored state` docs; the tests don't check it.",
+    "tokens_in": 793971,
+    "tokens_out": 20999,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the play screen is a real-time canvas game",
+      "ok": true
+    },
+    {
+      "why": "the game moves every frame",
+      "ok": true
+    },
+    {
+      "why": "the best score is saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 5,
+  "grader_missing": [],
+  "grader_passed": 5,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0102",
+    "E0202"
+  ],
+  "first_errors": "\n    \u2502\n 25 \u2502         Color.rgb(144, green: 97, 249),\n    \u2502\n    = more: twila explain E0202\n\nerror[E0202]: only the first argument can go without a name\n\n    \u250c\u2500 app/screens/play.twl:25:28\n    \u2502\n 25 \u2502         Color.rgb(144, 97, 249),\n    \u2502                            ^^^ name this one\n    \u2502\nhelp: name it `blue:`\n    \u2502\n 25 \u2502         Color.rgb(144, 97, blue: 249),\n    \u2502\n    = more: twila explain E0202\n\nerror[E0202]: only the first argument can go without a name\n\n    \u250c\u2500 app/screens/play.twl:26:24\n    \u2502\n 26 \u2502         Color.rgb(241, 91, 181)\n    \u2502                        ^^ name this one\n    \u2502\nhelp: name it `green:`\n    \u2502\n 26 \u2502         Color.rgb(241, green: 91, 181)\n    \u2502\n    = more: twila explain E0202\n\nerror[E0202]: only the first argument can go without a name\n\n    \u250c\u2500 app/screens/play.twl:26:28\n    \u2502\n 26 \u2502         Color.rgb(241, 91, 181)\n    \u2502                            ^^^ name this one\n    \u2502\nhelp: name it `blue:`\n    \u2502\n 26 \u2502         Color.rgb(241, 91, blue: 181)\n    \u2502\n    = more: twila explain E0202\n\nerror[E0102]: there's nothing called `shape` here\n\n    \u250c\u2500 app/screens/play.twl:28:21\n    \u2502\n 28 \u2502       fruits.append(shape.circle(radius: 12, at: (random(12.0..348.0), -24.0), color: palette[random(0..<5)]))\n    \u2502                     ^^^^^ did you mean `Shape`?\n    \u2502\nhelp: use `Shape`\n    \u2502\n 28 \u2502       fruits.append(Shape.circle(radius: 12, at: (random(12.0..348.0), -24.0), color: palette[random(0..<5)]))\n    \u2502\n    = more: twila explain E0102\n\n\u2717 12 errors in 1 file (checked 8 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

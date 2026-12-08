@@ -1,0 +1,12 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// The weather for one city, as the server answers it.
+pub type Forecast {
+  city: String
+  temp: Int
+  summary: String
+}

@@ -1,0 +1,53 @@
+{
+  "task": "13-load-more",
+  "title": "Paged posts with a Load more button",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 150.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 37,
+    "total_cost_usd": 0.05014364000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 149978,
+    "result": "`Posts` is built, and `twila check` and `twila test` both pass (4 tests, all green). I didn't look at it in the browser or on a phone, so the layout is untested visually.\n\n**What's in place**\n- `app/screens/posts.twl`: the `Posts` screen. It loads page 1 when it appears and shows the titles. \"Load more\" fetches the next page and adds its posts under the others. When a page says `\"hasMore\": false`, the button is replaced by \"That's everything\". It has two tests: the paging flow, and a failed load followed by a successful retry.\n- `app/api.twl` (new): `fetchPosts(page:)` makes the `GET https://api.example.com/posts?page=N` call, so the screen doesn't use `http` directly.\n- `app/model.twl`: added `Post` and `PostPage` types.\n- `app/app.twl`: added `use \"./screens/posts\" { Posts }`.\n\n**Choices I made**\n- **The import in `app.twl` is needed.** Without it, the test runner didn't load `mocks/posts.json`, and the tests got a \"no mock\" 503. Once `Posts` is part of the app's program, plain `twila test` passes.\n- **`Posts` isn't reachable in the app yet.** `Home` is still the start screen, and nothing links to `Posts`. I didn't want to change `Home` without asking. To open it, add a button in `Home` that does `go Posts()`, or change `start`.\n- **Error text.** You didn't give one, so a failed load shows \"Couldn't load posts. Try again.\" and keeps the Load more button so the person can retry.\n- **Layout.** I used a `Scroll` with a `Column` rather than a `List`, so the button sits directly under the last post.\n- **Button state.** Load more is disabled and a spinner shows while a page loads, so it can't be tapped twice.\n\n`twila fmt` changed nothing.",
+    "tokens_in": 2069478,
+    "tokens_out": 27733,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/posts.twl",
+    "twila test app/app.twl --mocks mocks/posts.json --filter Posts",
+    "twila test app/app.twl --mocks mocks/posts.json",
+    "twila test app/screens/posts.twl --mocks mocks/posts.json",
+    "twila test --help",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

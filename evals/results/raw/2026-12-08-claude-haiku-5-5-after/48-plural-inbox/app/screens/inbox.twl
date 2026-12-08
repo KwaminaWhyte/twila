@@ -1,0 +1,41 @@
+// The inbox: a count of new messages, with the line about it in the phone's language.
+
+pub screen Inbox {
+  state unread = 0
+
+  view {
+    Screen(title: "Inbox") {
+      Column(gap: 12, padding: 16) {
+        Text(plural(unread, zero: "No new messages", one: "You have {unread} new message", other: "You have {unread} new messages"))
+        Row(gap: 8) {
+          Button("New message") { unread += 1 }
+          Button("Clear") { unread = 0 }
+        }
+      }
+    }
+  }
+}
+
+test "the inbox counts new messages" {
+  let inbox = launch(Inbox())
+  inbox.waitFor(text: "No new messages")
+  inbox.tap("New message")
+  inbox.waitFor(text: "You have 1 new message")
+  inbox.tap("New message")
+  inbox.tap("New message")
+  inbox.waitFor(text: "You have 3 new messages")
+  inbox.tap("Clear")
+  inbox.waitFor(text: "No new messages")
+}
+
+test "the inbox reads in French" {
+  let inbox = launch(Inbox(), locale: "fr")
+  inbox.waitFor(text: "Aucun nouveau message")
+  inbox.tap("Nouveau message")
+  inbox.waitFor(text: "Vous avez 1 nouveau message")
+  inbox.tap("Nouveau message")
+  inbox.tap("Nouveau message")
+  inbox.waitFor(text: "Vous avez 3 nouveaux messages")
+  inbox.tap("Effacer")
+  inbox.waitFor(text: "Aucun nouveau message")
+}

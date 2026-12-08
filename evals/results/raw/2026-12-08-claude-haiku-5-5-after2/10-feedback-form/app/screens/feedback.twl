@@ -1,0 +1,78 @@
+use http
+use "../model" { FeedbackBody }
+
+pub screen Feedback {
+  state rating: Int? = none
+  state comment = ""
+  state sending = false
+  state sent = false
+  state failed = false
+
+  view {
+    Screen(title: "Feedback") {
+      if sent {
+        Text("Thanks for your feedback!", padding: 16)
+      } else {
+        Column(gap: 16, padding: 16) {
+          Row(gap: 8) {
+            for n in 1..5 {
+              Button("{n}") { rating = n }
+            }
+          }
+          if let r = rating {
+            Text("Your rating: {r}")
+          }
+          TextArea("Tell us more", text: $comment)
+          if failed {
+            Text("Couldn't send. Try again.", color: .danger)
+          }
+          Button("Send", enabled: rating != none && !sending) {
+            await send()
+          }
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    sending = true
+    failed = false
+    let res = await http.post("https://api.example.com/feedback", json: FeedbackBody(rating: rating ?? 0, comment: comment.trim())) catch e {
+      sending = false
+      failed = true
+      return
+    }
+    sending = false
+    if res.status >= 200 && res.status < 300 {
+      sent = true
+    } else {
+      failed = true
+    }
+  }
+}
+
+test "picking a rating shows it" {
+  let form = launch(Feedback())
+  expect(!form.sees("Your rating: 4"))
+  form.tap("4")
+  form.waitFor(text: "Your rating: 4")
+}
+
+test "sending thanks the person and replaces the form" {
+  let form = launch(Feedback())
+  form.tap("5")
+  form.enter("Works well", into: "Tell us more")
+  form.tap("Send")
+  form.waitFor(text: "Thanks for your feedback!")
+  expect(!form.sees("Send"))
+}
+
+test "a failed send keeps the form and says so" {
+  let form = launch(Feedback())
+  form.tap("2")
+  form.goOffline()
+  form.tap("Send")
+  form.waitFor(text: "Couldn't send. Try again.")
+  expect(form.sees("Send"))
+  expect(!form.sees("Thanks for your feedback!"))
+}

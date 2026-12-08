@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/prices.twl       the market prices, saved for offline
+//   screens/home.twl         the sample list (not the entry any more)
+//   screens/detail.twl       the sample item screen
+//   components/item-row.twl  the sample row
+
+use "./model" { Item }
+use "./screens/prices" { Prices }
+use "./screens/home" { Home }
+
+app Cachedprices {
+  state items: List<Item> = []
+  start Prices()
+}

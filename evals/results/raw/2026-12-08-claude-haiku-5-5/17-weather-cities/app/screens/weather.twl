@@ -1,0 +1,67 @@
+use "../api" { weather }
+use "../model" { Forecast }
+
+// The weather in one of three cities, Accra to start.
+pub screen Weather {
+  state city = "Accra"
+  state forecast: Forecast? = none
+  state failed = false
+
+  on appear {
+    await load()
+  }
+
+  on change(city) {
+    await load()
+  }
+
+  view {
+    Screen(title: "Weather") {
+      Column(gap: 16, padding: 16) {
+        Row(gap: 8) {
+          Button("Accra") { city = "Accra" }
+          Button("Kumasi") { city = "Kumasi" }
+          Button("Tamale") { city = "Tamale" }
+        }
+        if failed {
+          Text("Couldn't get the weather for {city}")
+        } else if let f = forecast {
+          Text("Weather in {f.city}", style: .title)
+          Text("{f.temp}°", style: .title)
+          Text(f.summary)
+        } else {
+          Spinner()
+        }
+      }
+    }
+  }
+
+  fn load() async {
+    failed = false
+    forecast = none
+    let f = await weather(city) catch {
+      failed = true
+      return
+    }
+    forecast = f
+  }
+}
+
+test "shows Accra to start, then the city picked" {
+  let w = launch(Weather())
+  w.waitFor(text: "Weather in Accra")
+  w.waitFor(text: "31°")
+  w.waitFor(text: "Sunny")
+  w.tap("Kumasi")
+  w.waitFor(text: "Weather in Kumasi")
+  w.waitFor(text: "27°")
+  w.waitFor(text: "Cloudy")
+  expect(!w.sees("Sunny"))
+}
+
+test "a city with no station says the weather couldn't be got" {
+  let w = launch(Weather())
+  w.tap("Tamale")
+  w.waitFor(text: "Couldn't get the weather for Tamale")
+  expect(!w.sees("Weather in Tamale"))
+}

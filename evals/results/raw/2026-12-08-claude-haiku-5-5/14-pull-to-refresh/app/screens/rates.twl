@@ -1,0 +1,52 @@
+use "../model" { Rate }
+use "../api" { fetchRates }
+
+// The exchange rates, one row per currency. Pulling the list down fetches them again.
+pub screen Rates {
+  state updated = ""
+  state rates: List<Rate> = []
+  state failed = false
+
+  view {
+    Screen(title: "Exchange rates") {
+      if failed {
+        Text("Couldn't load the rates. Pull down to try again.", padding: 16)
+      }
+      if updated != "" {
+        Text("Updated {updated}", style: .caption, padding: 16)
+      }
+      List(rates, refresh: { await load() }) { r in
+        Text("{r.code} {r.rate.format(decimals: 2)}", padding: 12)
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    let reply = await fetchRates() catch e {
+      failed = true
+      return
+    }
+    updated = reply.updated
+    rates = reply.rates
+    failed = false
+  }
+}
+
+test "the rates show per currency, under the time they were updated" {
+  let rates = launch(Rates())
+  rates.waitFor(text: "Updated 09:00")
+  rates.waitFor(text: "USD 11.40")
+  rates.waitFor(text: "EUR 12.90")
+}
+
+test "pulling the list down fetches the rates again" {
+  let rates = launch(Rates())
+  rates.waitFor(text: "Updated 09:00")
+  rates.refresh()
+  rates.waitFor(text: "Updated 09:30")
+  rates.waitFor(text: "USD 11.45")
+}

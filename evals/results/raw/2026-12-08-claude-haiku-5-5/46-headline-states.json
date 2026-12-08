@@ -1,0 +1,47 @@
+{
+  "task": "46-headline-states",
+  "title": "Add loading, error and empty states to a news list",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 74.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.02242887,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 74143,
+    "result": "Headlines now has all three states: loading, failed with Retry, and loaded-but-empty. The happy path renders the same as before. `twila check` passes, `twila test` passes (5 of 5), and `twila fmt` changed nothing.\n\n**What changed:** only `app/screens/headlines.twl`.\n- **Loading:** a spinner and \"Loading headlines\u2026\" while the request runs.\n- **Failed:** \"Couldn't load headlines\" and a \"Retry\" button that runs the load again. This covers a request that gets no answer, a non-2xx status, and a response that doesn't decode.\n- **Empty:** \"No headlines right now\" when the server returns an empty list.\n- **Happy path:** the same `List` of `Text(h.title, padding: 12)` rows as before.\n\nI used two new screen states (`isLoading`, `didFail`) and kept the `headlines` state and the `Headlines` screen name. The screen still takes no parameters.\n\n**Tests** (at the bottom of the same file):\n- The loading message shows first, then the stories replace it.\n- The stories list when they load.\n- A failed load shows the error, and Retry loads the stories again. The test uses `goOffline()`/`goOnline()`.\n\n**Not covered: the empty state.** No test exercises \"No headlines right now\". Every test shares `mocks/headlines.json`, and the test helpers can't set a per-test response. An empty answer would have to replace the happy-path mock, which would break the happy path. The empty branch is in the code, but nothing checks it. If you want it tested, add a second mock or a per-test hook.\n\nI did not touch `mocks/headlines.json` or any other screen. The project isn't a git repo, so there's nothing to commit.",
+    "tokens_in": 605233,
+    "tokens_out": 13441,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

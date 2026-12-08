@@ -1,0 +1,6 @@
+// One quiz question: its text, the answers to choose from, and the right one.
+pub type Question {
+  text: String
+  options: List<String>
+  answer: String
+}

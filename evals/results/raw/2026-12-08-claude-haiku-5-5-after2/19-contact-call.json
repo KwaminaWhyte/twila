@@ -1,0 +1,62 @@
+{
+  "task": "19-contact-call",
+  "title": "Contacts list, detail and a call",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 138.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 45,
+    "total_cost_usd": 0.03769677,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 137934,
+    "result": "The Contacts screen and the ContactDetail screen are in place. `twila check` passes, `twila test` passes (5 of 5), and `twila fmt` changed nothing.\n\n**What the app does**\n- The app starts on `Contacts`, which lists Ama Mensah, Efua Owusu and Kofi Boateng, sorted A to Z. The headless tree confirms that order.\n- Tapping a name opens `ContactDetail`, which shows the name, the number, a \"Call\" button and a \"Send a text\" button.\n- \"Call\" runs `Phone.call(number)`. \"Send a text\" runs `Phone.text(to: number)`, which opens Messages with no body.\n\n**Choices I made**\n- `ContactDetail` takes no parameters, as you asked, so the tapped person goes in shared app state: `app.selected`.\n- The list of people lives on the `Contacts` screen, since only that screen reads it.\n- Each name is a plain `Button`, which is how the list rows are tappable.\n- The phone and text actions were checked only in the headless host, via `handedOff()`. I haven't run them on a real phone.\n\n**Files**\n- `app/app.twl`: starts on `Contacts`, holds `selected`.\n- `app/model.twl`: adds the `Person` type (`name`, `number`).\n- `app/screens/contacts.twl`: the `Contacts` screen and its test.\n- `app/screens/contact-detail.twl`: the `ContactDetail` screen and its two tests.\n\n**Needs your action: the old sample screens**\nThis shell can't delete files, so `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are still there. Nothing in the app uses them now. To keep their tests passing, `app.twl` still imports `Home` and keeps `state items`, which is more than the app needs. Once you delete the three files, also remove these from `app.twl`: `Item` from the `use` line, `state items`, and the `use \"./screens/home\"` line. Then remove the `Item` type from `model.twl`.",
+    "tokens_in": 1373318,
+    "tokens_out": 26234,
+    "denied": [
+      "Read",
+      "Write",
+      "Write",
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0124",
+    "E0126"
+  ],
+  "first_errors": "error[E0124]: expected a `]` to close the `[` on line 5\n\n   \u250c\u2500 app/screens/contacts.twl:6:55\n   \u2502\n 5 \u2502   state people: List<Person> = [\n   \u2502                                \u2500 opened here\n 6 \u2502     Person(name: \"Kofi Boateng\", number: \"0201234567\")\n   \u2502                                                       ^ the `]` should go here\n   \u2502\nhelp: add the `]`\n   \u2502\n 6 \u2502     Person(name: \"Kofi Boateng\", number: \"0201234567\")]\n   \u2502\n   = more: twila explain E0124\n\nerror[E0126]: expected `state`, `derived`, `view`, `on` or `fn` here\n\n   \u250c\u2500 app/screens/contacts.twl:7:5\n   \u2502\n 7 \u2502     Person(name: \"Ama Mensah\", number: \"0244123456\")\n   \u2502     ^^^^^^ found this instead\n   \u2502\n   = code that runs goes inside `on appear { }`, a `fn`, or a button's `{ }`\n   = more: twila explain E0126\n\nerror[E0126]: expected `state`, `derived`, `view`, `on` or `fn` here\n\n   \u250c\u2500 app/screens/contacts.twl:9:3\n   \u2502\n 9 \u2502   ]\n   \u2502   ^ found this instead\n   \u2502\n   = more: twila explain E0126\n\n\u2717 3 errors in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila run --headless",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "task": "12-people-search",
+  "title": "People directory with search",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 83.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.02512482,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 82582,
+    "result": "The `People` screen is in place and is now the app's first screen. `twila check` passes, `twila test` passes (5 of 5), and `twila fmt` made no changes. The headless run shows the four people from `mocks/people.json`, each with their team under the name.\n\n**What changed**\n- **`app/screens/people.twl`** (new): the `People` screen, with its state and tests.\n  - Each row shows the name, with the team under it.\n  - The search field uses the placeholder \"Search people\". It filters by name as you type, ignoring case and leading or trailing spaces.\n  - When nothing matches, it shows \"No one matches\".\n  - Three tests cover the listing, case-insensitive search, and the no-match message.\n- **`app/api.twl`** (new): `fetchPeople()` makes the `GET https://api.example.com/people` call and decodes the list. The screen calls this function rather than `http` directly, as AGENTS.md asks.\n- **`app/model.twl`**: added a `Person` type with `id`, `name` and `team`.\n- **`app/app.twl`**: now starts on `People()`.\n\n**Choices I made that you didn't specify**\n- The screen title is \"People\".\n- While the list loads, it shows a spinner. If the request fails, it shows \"Couldn't load people\". That wording is mine, so change it if you want something else.\n- Because the filter matches names only, the team text is not searched.\n\n**Left for you to delete**\nMy shell in this session only runs `twila` commands, so I couldn't delete files. The old to-do sample is still there and no longer starts the app:\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n- the `Item` type in `app/model.twl`, and the `items` state and `Home` import in `app/app.twl`\n\n`app/app.twl` still imports `Home`, because its tests stop running without that import. Once you delete those files, remove the `Home` import, the `items` state, and their lines from the comment in `app/app.twl`, then run `twila check` and `twila test` again.",
+    "tokens_in": 666652,
+    "tokens_out": 15912,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless app/app.twl"
+  ]
+}

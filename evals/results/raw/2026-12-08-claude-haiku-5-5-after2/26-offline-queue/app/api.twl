@@ -1,0 +1,13 @@
+// The calls to the server.
+
+use http
+
+type ReportBody {
+  text: String
+}
+
+// Files a field report. With no connection it's kept on the phone and sent
+// once the phone is back online, even if the app was closed in between.
+pub fn sendReport(text: String) async -> Response ! HttpError {
+  try await http.post("https://api.example.com/reports", json: ReportBody(text: text), headers: ["Idempotency-Key": "{Id.new()}"], queue: true)
+}

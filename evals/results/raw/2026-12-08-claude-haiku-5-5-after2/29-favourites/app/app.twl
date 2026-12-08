@@ -1,0 +1,12 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the Product type and the catalog
+//   screens/catalog.twl      the catalog: tap a row to favourite it
+//   screens/favourites.twl   the favourites, kept between launches
+
+use "./screens/catalog" { Catalog }
+
+app Favourites {
+  // Ids of the products marked as favourites, kept on the phone between launches.
+  stored state favourites: List<String> = []
+  start Catalog()
+}

@@ -1,0 +1,52 @@
+{
+  "task": "50-accessible-form",
+  "title": "An accessible contact form",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 75.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.02380758000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 75224,
+    "result": "The `ContactUs` screen is in `app/screens/contact-us.twl`, with its tests at the bottom. `twila check` passes, `twila fmt` made no changes, and `twila test` passes 7 of 7, including the 5 new ones.\n\nBehaviour, as the tests confirm:\n- **Email field:** \"Your email\", with the email keyboard. Sending an email without an @ shows \"Enter a valid email\" under it, and VoiceOver/TalkBack read it as part of the field.\n- **Message box:** a multi-line `TextArea` labelled \"Message\". An empty message shows \"Write a message\" in red under it. The spoken label reads \"Message. Write a message, text field\".\n- **Send button:** its hint is \"Sends your message to our support team\". The spoken output is \"Send, button, Sends your message to our support team\".\n- **Success:** when both fields pass, \"Message sent\" appears and the message box clears. The email stays filled in.\n\nChoices I made:\n- `TextArea` has no `error:` argument, so the message error goes into the field's `says:` label instead. The visible red text is marked as decoration so a screen reader doesn't read it twice.\n- Errors only appear after Send is tapped, not while typing.\n- The screen isn't linked from `Home` yet, since you didn't ask for navigation. It's reachable only once you add a `go ContactUs()` from somewhere.\n- This folder isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 863748,
+    "tokens_out": 12465,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0601"
+  ],
+  "first_errors": "error[E0601]: there's no module called `color`\n\n   \u250c\u2500 app/screens/contact-us.twl:1:5\n   \u2502\n 1 \u2502 use color\n   \u2502     ^^^^^ not in the standard library or `twila.toml`\n   \u2502\n   = the standard library has http, json, storage, files, time, money, crypto, env, flags, device; for a package, run `twila add color`\n   = more: twila explain E0601\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/contact-us.twl",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

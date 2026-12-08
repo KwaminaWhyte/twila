@@ -1,0 +1,12 @@
+// The app: the first screen is the daily step goal.
+//   screens/steps.twl        the step ring, and adding steps
+//   model.twl, screens/home.twl, screens/detail.twl, components/item-row.twl
+//                            the old list sample, no longer reached; delete them
+
+use "./model" { Item }
+use "./screens/steps" { Steps }
+
+app Progressring {
+  state items: List<Item> = []   // used only by the old list sample
+  start Steps()
+}

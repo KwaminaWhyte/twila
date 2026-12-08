@@ -1,0 +1,71 @@
+use "../model" { Product }
+use "../api" { fetchProducts }
+
+enum ProductsStatus {
+  loading
+  loaded(products: List<Product>)
+  failed
+}
+
+pub screen Products {
+  state status: ProductsStatus = .loading
+
+  on appear {
+    await load()
+  }
+
+  view {
+    Screen(title: "Products") {
+      match status {
+        .loading => Spinner(label: "Loading products…", padding: 32)
+        .failed => Column(gap: 12, padding: 32, align: .center) {
+          Text("Couldn't load products")
+          Button("Try again") { await load() }
+        }
+        .loaded(products) => {
+          if products.isEmpty {
+            Text("No products yet", padding: 32)
+          } else {
+            List(products) { product in
+              Row(gap: 12, padding: 16, justify: .spaceBetween) {
+                Text(product.name)
+                Text(product.price.format(decimals: 2))
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fn load() async {
+    status = .loading
+    let products = await fetchProducts() catch e {
+      log("loading products failed: status {e.status} {e.message}")
+      status = .failed
+      return
+    }
+    status = .loaded(products)
+  }
+}
+
+test "shows a spinner, then each product with its price" {
+  let shop = launch(Products())
+  expect(shop.sees("Loading products…"))
+  shop.waitFor(text: "Shea butter")
+  expect(shop.sees("45.00"))
+  expect(shop.sees("Kente scarf"))
+  expect(shop.sees("120.00"))
+  expect(shop.sees("18.50"))
+  expect(!shop.sees("Loading products…"))
+}
+
+test "offline shows the failure, and Try again loads again" {
+  let shop = launch(Products())
+  shop.goOffline()
+  shop.waitFor(text: "Couldn't load products", timeout: 60)
+  shop.goOnline()
+  shop.tap("Try again")
+  shop.waitFor(text: "Shea butter")
+  expect(!shop.sees("Couldn't load products"))
+}

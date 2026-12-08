@@ -1,0 +1,53 @@
+{
+  "task": "18-tab-bar",
+  "title": "Three tabs, and a button that switches tab",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 91.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.026892900000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 90518,
+    "result": "The app now opens on a bottom tab bar. `twila check` passes with no diagnostics, `twila test` passes (5 of 5), and `twila fmt` made no changes.\n\n**What changed**\n- **`app/screens/main-tabs.twl`** (new): `pub screen MainTabs`, with no parameters. It has three tabs:\n  - \"Home\" (`house`): \"Good morning\" and an \"Open profile\" button that sets the tab to Profile.\n  - \"Search\" (`magnifyingglass`): \"Search anything\".\n  - \"Profile\" (`person`): \"Your profile\".\n- **`app/app.twl`**: `start MainTabs()`. A headless run shows `MainTabs` as the first screen with the three tabs.\n- The tab selection is `state tab` on `MainTabs`, since only that screen uses it.\n- Three tests in that file: the Home tab's greeting with the profile button, the Search tab, and the Profile tab.\n\n**Decision for you: the old list sample is still on disk**\nI have no delete tool here, so I couldn't remove the list files (`model.twl`, `screens/home.twl`, `screens/detail.twl`, `components/item-row.twl`). The app no longer shows them. I kept `state items` and the `Home` import in `app.twl` so their 2 existing tests still pass. Without those, `twila test` runs them as standalone programs and they crash. Once you delete those four files, you can also drop `state items`, the `Item` import, and the `Home` import from `app.twl`.\n\nI didn't run the browser preview or a phone build, so the visual result is unchecked beyond the headless tree.",
+    "tokens_in": 898581,
+    "tokens_out": 16259,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila check --json app/screens/home.twl",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

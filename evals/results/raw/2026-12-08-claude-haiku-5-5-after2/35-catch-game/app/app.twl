@@ -1,0 +1,11 @@
+// The app: the best score every screen shares, and the first screen.
+//   screens/menu.twl       GameMenu: the title, the best score, Play
+//   screens/play.twl       Play: the game, drawn on a canvas
+//   screens/game-over.twl  GameOver: the score, and whether it's a new best
+
+use "./screens/menu" { GameMenu }
+
+app Catchgame {
+  stored state best: Int = 0
+  start GameMenu()
+}

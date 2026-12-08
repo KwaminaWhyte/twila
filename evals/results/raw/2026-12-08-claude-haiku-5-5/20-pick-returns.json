@@ -1,0 +1,51 @@
+{
+  "task": "20-pick-returns",
+  "title": "A picker screen that hands back a value",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 47.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 25,
+    "total_cost_usd": 0.012090799999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 46929,
+    "result": "The `Shipping` screen and the `ChooseCountry` sheet are in place. `twila check` and `twila test` both pass (5 tests), and `twila fmt` made no changes.\n\n**What changed**\n\n- **`app/screens/choose-country.twl`** (new): `pub screen ChooseCountry returns String`, shown as a sheet with Ghana, Nigeria, Kenya and South Africa. Tapping one returns it with `back with`.\n- **`app/screens/shipping.twl`** (new): `pub screen Shipping` with `state country: String? = none`. It shows \"Country: not chosen\" until a country comes back, then \"Country: Kenya\" (or whichever was picked). The \"Choose country\" button opens the sheet with `await go ChooseCountry()`.\n- **`app/screens/home.twl`**: the start screen had no route to `Shipping`, so I added a \"Shipping\" button in its bar and a test that opens it. You didn't name a label for this, so rename it if you want something else.\n\n**Choices I made**\n\n- The sheet's title is \"Countries\", not \"Choose country\", so the test tap on \"Choose country\" can't match two buttons.\n- The country list is inline in the screen rather than in a separate file.\n\n**Not verified**\n\nThe tests run headless. They confirm the text changes and the list contents, but I didn't see the sheet on a device or in the browser preview.",
+    "tokens_in": 302994,
+    "tokens_out": 8956,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0301"
+  ],
+  "first_errors": "error[E0301]: `choose()` takes time, so it needs `await`\n\n    \u250c\u2500 app/screens/shipping.twl:13:36\n    \u2502\n 13 \u2502         Button(\"Choose country\") { choose() }\n    \u2502                                    ^^^^^^^^ this is `async`\n    \u2502\nhelp: add `await`\n    \u2502\n 13 \u2502         Button(\"Choose country\") { await choose() }\n    \u2502\n    = more: twila explain E0301\n\n\u2717 1 error in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

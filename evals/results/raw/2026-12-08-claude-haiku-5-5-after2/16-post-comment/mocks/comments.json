@@ -1,0 +1,12 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.example.com/posts/7/comments",
+    "body": [ { "author": "Kofi", "text": "Great post" }, { "author": "Efua", "text": "Thanks for writing this" } ]
+  },
+  {
+    "method": "POST",
+    "url": "https://api.example.com/posts/7/comments",
+    "body": { "author": "You", "text": "Nice one" }
+  }
+]

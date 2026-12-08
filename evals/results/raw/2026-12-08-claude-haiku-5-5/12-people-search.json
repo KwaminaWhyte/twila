@@ -1,0 +1,57 @@
+{
+  "task": "12-people-search",
+  "title": "People directory with search",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 71.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.027595900000000007,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 70679,
+    "result": "The `People` screen is built and `twila check`, `twila test` and `twila fmt` all pass. The headless run shows each name with its team under it.\n\n**What changed**\n- `app/model.twl`: new `Person` type (`id: Int`, `name`, `team`) matching the JSON.\n- `app/screens/people.twl`: the `People` screen, with its tests at the bottom.\n  - On appear it calls `http.get(\"https://api.example.com/people\")` and decodes the list. A spinner shows until the request finishes.\n  - A `TextField` with the placeholder \"Search people\" filters by name as you type, ignoring case and surrounding spaces.\n  - When nothing matches, it shows \"No one matches\".\n- `app/app.twl`: `People` is now the start screen in place of `Home`. `Home` is still in the project with its tests passing; it's just no longer shown first.\n\n**Tests (5 passing)**\n- The 5 blocks: the 3 in `people.twl` (list with teams, case-insensitive search, no-match message) plus the 2 existing ones. Tests load the canned answers from `mocks/people.json` automatically.\n\n**Choices I made**\n- If the request fails, the spinner stops and the screen shows \"No one matches\", since the spec gave no error message. Say if you want a different message for a failed load.\n- The search trims spaces, so `\"  kofi \"` still finds Kofi.\n- The screen title is \"People\", since you didn't name one.\n\n**Leftover:** I wrote the Twila reference to `.twila/docs/` to read it, because the file tools can't reach the saved copy. That folder is gitignored, but I couldn't delete it from this shell. You can remove it with `rm -r .twila/docs`.",
+    "tokens_in": 835938,
+    "tokens_out": 12668,
+    "denied": [
+      "Grep",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0102",
+    "E0306"
+  ],
+  "first_errors": "error[E0102]: there's nothing called `http` here\n\n    \u250c\u2500 app/screens/people.twl:12:21\n    \u2502\n 12 \u2502     let res = await http.get(\"https://api.example.com/people\") catch e { return }\n    \u2502                     ^^^^ this module isn't imported\n    \u2502\nhelp: add `use http`\n    \u2502\n  1 \u2502 use http\n  2 \u2502\n    \u2502\n    = more: twila explain E0102\n\nerror[E0306]: `catch` isn't needed: nothing here can fail\n\n    \u250c\u2500 app/screens/people.twl:13:38\n    \u2502\n 13 \u2502     people = res.json<List<Person>>() catch e { return }\n    \u2502                                      ^^^^^^^^^^^^^^^^^^^ `catch` handles a call that can fail\n    \u2502\n    = more: twila explain E0306\n\n\u2717 2 errors in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila docs --llm --out $TMP/twila-eval-12-people-search-zlvt_ytt/peo",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless app/app.twl"
+  ]
+}

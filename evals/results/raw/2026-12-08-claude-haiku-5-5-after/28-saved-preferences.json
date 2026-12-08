@@ -1,0 +1,58 @@
+{
+  "task": "28-saved-preferences",
+  "title": "Preferences that survive a restart",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 66.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 35,
+    "total_cost_usd": 0.024893359999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 65775,
+    "result": "The Preferences screen is in place. `twila check` passes, `twila test` passes (7 of 7), and `twila fmt` changed nothing.\n\n**What I built**\n\n- **`app/screens/preferences.twl`**: `pub screen Preferences`, with no parameters.\n  - A \"Units\" picker over `\"Metric\"` and `\"Imperial\"`, starting at Metric.\n  - A \"Sound\" switch, starting on.\n  - Below them, \"Distances in km\" or \"Distances in miles\", and \"Sound is on\" or \"Sound is off\".\n  - Both choices are `stored state` on the screen, so they're saved on the phone and come back after a restart.\n- **`app/screens/home.twl`**: a \"Preferences\" button in the Home bar that opens the new screen. Without it there was no way to reach the screen. This is the one change outside the new file.\n\n**Choices I made**\n\n- The units are stored as the text `\"Metric\"` or `\"Imperial\"` rather than an enum, so the picker shows your exact labels.\n- The two label wordings are top-level functions, `distanceLabel` and `soundLabel`, so their tests can check both branches directly.\n\n**Things you should know**\n\n- **The picker's Imperial option isn't tested through the UI.** The headless test host has no way to choose an option in a picker. Neither the segmented nor the menu style worked. The tests check the wording for Imperial directly instead, but tapping the picker to switch isn't covered by a test.\n- **Restart persistence isn't tested.** The headless host can't restart the app. It relies on the same `stored state` mechanism AGENTS.md describes, but I haven't seen it survive a real restart.\n\n**Tests (all passing)**\n\n- Starts as Metric and on.\n- Tapping \"Sound\" shows \"Sound is off\".\n- Imperial gives \"Distances in miles\", and Metric gives \"Distances in km\".\n- The sound labels read on or off.\n- Home's Preferences button opens the screen.",
+    "tokens_in": 765497,
+    "tokens_out": 12572,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the preferences are saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila test",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "task": "32-swipe-cards",
+  "title": "Cards you swipe right to like, left to skip",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 55.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 14,
+    "total_cost_usd": 0.021240130000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 54622,
+    "result": "I added the `SwipeDeck` screen in `app/screens/swipe-deck.twl`. `twila check` passes, `twila test` passes (6 of 6, including 4 new ones for this screen), and `twila fmt` changed nothing.\n\n**What it does**\n- Shows Kente scarf, then Shea butter, then Cocoa powder, one card at a time.\n- Dragging a card moves it with your finger.\n- Letting go more than 100 points to the right shows \"Liked Kente scarf\" and brings up the next card. More than 100 to the left shows \"Skipped Kente scarf\" and does the same.\n- A shorter drag springs the card back to the middle and changes nothing.\n- After the last card, the deck shows \"That's all for today\".\n\n**Choices I made**\n- **Drag state lives on the screen.** `SwipeCard` is a component in the same file, used only by this screen. It has no state of its own: the screen holds the drag distance, so the next card always starts in the middle.\n- **No exit animation.** A liked or skipped card jumps back to the middle as the next card appears. Animating it off first would need a timed step, so I left it out.\n- **The message stays on screen** after the last card, so \"That's all for today\" appears under \"Liked Cocoa powder\" (or \"Skipped Cocoa powder\").\n- **Not linked from Home.** I left `app/app.twl` and `Home` alone, so the app still starts on the list. To open the deck, change the app's `start` to `SwipeDeck()`, or add a link from Home.\n- **Tests** are at the bottom of `swipe-deck.twl`. They cover a right like, a left skip, a short drag, and the end message. They check the drag's end result, not the card moving mid-drag.",
+    "tokens_in": 368048,
+    "tokens_out": 11002,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "a short drag springs the card back",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "task": "43-todos-clear-done",
+  "title": "Add delete, a count and Clear done to a to-do app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 53.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.014078659999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 53027,
+    "result": "All three changes are in `app/screens/todos.twl`, and `twila check`, `twila test` and `twila fmt` all pass (6 tests, including 3 new ones).\n\n- **\"N left\" line:** A derived `left` count shows \"3 left\" as the first line on the screen, above the add row.\n- **Swipe to delete:** Swiping a to-do left reveals a red \"Delete\" button that removes it. I used the `swipeActions` pattern from the Twila reference rather than `swipeToDelete: true`, because the reference doesn't say what that flag removes.\n- **Clear done:** A \"Clear done (N)\" button sits between the add row and the list. It only appears when at least one to-do is done, and tapping it removes every done to-do.\n\nI kept the names and labels you gave, and `TodoRow` and the existing test are unchanged. The three new tests cover the count line, the swipe delete, and clear done appearing only when something is done. The headless render shows \"0 left\" at the top of the screen. I didn't change `app.twl`, `home.twl` or any other file.\n\nThe project isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 345109,
+    "tokens_out": 10764,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

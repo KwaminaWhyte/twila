@@ -1,0 +1,11 @@
+[
+  {
+    "url": "https://api.example.com/people",
+    "body": [
+      { "id": 1, "name": "Kofi Boateng", "team": "Design" },
+      { "id": 2, "name": "Ama Mensah", "team": "Engineering" },
+      { "id": 3, "name": "Kwame Asante", "team": "Sales" },
+      { "id": 4, "name": "Efua Owusu", "team": "Engineering" }
+    ]
+  }
+]

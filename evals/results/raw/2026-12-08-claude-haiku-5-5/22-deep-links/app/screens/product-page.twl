@@ -1,0 +1,13 @@
+// Opened by shop://product/{id}.
+pub screen ProductPage(id: String) {
+  view {
+    Screen(title: "Product") {
+      Text("Product {id}", padding: 16)
+    }
+  }
+}
+
+test "a product page says its id" {
+  let page = launch(ProductPage(id: "42"))
+  expect(page.sees("Product 42"))
+}

@@ -1,0 +1,19 @@
+use "./play" { Play }
+
+pub screen GameMenu {
+  view {
+    Screen(title: "Catch") {
+      Column(gap: 16, padding: 24, align: .center) {
+        Text("Best: {app.best}", style: .headline)
+        Button("Play") { go Play() }
+      }
+    }
+  }
+}
+
+test "the menu shows the best score and opens the game" {
+  let menu = launch(GameMenu())
+  menu.waitFor(text: "Best: 0")
+  menu.tap("Play")
+  menu.waitFor(text: "Score: 0")
+}

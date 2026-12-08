@@ -1,0 +1,8 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.example.com/login",
+    "delay": 0.3,
+    "body": { "name": "Ama", "token": "tok_123" }
+  }
+]

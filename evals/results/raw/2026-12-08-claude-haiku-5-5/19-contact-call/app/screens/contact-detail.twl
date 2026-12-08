@@ -1,0 +1,25 @@
+use "./contacts" { Contacts }
+
+pub screen ContactDetail {
+  view {
+    Screen(title: "Contact") {
+      if let person = app.selected {
+        Column(gap: 12, padding: 16) {
+          Text(person.name, style: .title)
+          Text(person.phone)
+          Button("Call") { Phone.call(person.phone) }
+          Button("Send a text") { Phone.text(to: person.phone) }
+        }
+      }
+    }
+  }
+}
+
+test "a person's number is shown, and Call and Send a text reach the phone" {
+  let list = launch(Contacts())
+  list.tap("Ama Mensah")
+  list.waitFor(text: "0244123456")
+  list.tap("Call")
+  list.tap("Send a text")
+  expect(list.handedOff() == ["called 0244123456", "texted 0244123456"])
+}

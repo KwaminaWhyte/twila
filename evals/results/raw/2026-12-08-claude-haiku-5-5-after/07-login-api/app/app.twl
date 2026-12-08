@@ -1,0 +1,18 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/login.twl        sign in with an email and a password
+//   screens/account.twl      the account, after signing in
+//   screens/home.twl         the list, and adding to it
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item, Session }
+use "./screens/login" { Login }
+use "./screens/home" { Home }
+
+app Loginapi {
+  state items: List<Item> = []
+  // The session from sign-in, kept in the phone's keystore; `none` until signed in.
+  secure stored state session: Session? = none
+  start Login()
+}

@@ -1,0 +1,77 @@
+use http
+use "../model" { Product }
+
+pub screen Products {
+  state products: List<Product> = []
+  state loading = true
+  state failed = false
+
+  view {
+    Screen(title: "Products") {
+      if loading {
+        Column(gap: 12, padding: 32, align: .center) {
+          Spinner("Loading products…")
+        }
+      } else if failed {
+        Column(gap: 12, padding: 32, align: .center) {
+          Text("Couldn't load products")
+          Button("Try again") { await load() }
+        }
+      } else if products.isEmpty {
+        Text("No products yet", padding: 32)
+      } else {
+        List(products) { p in
+          Row(gap: 12, padding: 12) {
+            Text(p.name, grow: 1)
+            Text(p.price.format(decimals: 2))
+          }
+        }
+      }
+    }
+  }
+
+  on appear { await load() }
+
+  fn showFailure() {
+    failed = true
+    loading = false
+  }
+
+  fn load() async {
+    loading = true
+    failed = false
+    let res = await http.get("https://api.example.com/products") catch {
+      showFailure()
+      return
+    }
+    if res.status < 200 || res.status > 299 {
+      showFailure()
+      return
+    }
+    let decoded = res.json<List<Product>>() catch {
+      showFailure()
+      return
+    }
+    products = decoded
+    loading = false
+  }
+}
+
+test "products show a spinner, then each name and price" {
+  let shop = launch(Products())
+  expect(shop.sees("Loading products…"))
+  shop.waitFor(text: "Shea butter")
+  expect(shop.sees("Kente scarf"))
+  expect(shop.sees("45.00"))
+  expect(shop.sees("120.00"))
+  expect(shop.sees("18.50"))
+}
+
+test "a failed load says so, and Try again loads the products" {
+  let shop = launch(Products())
+  shop.goOffline()
+  shop.waitFor(text: "Couldn't load products")
+  shop.goOnline()
+  shop.tap("Try again")
+  shop.waitFor(text: "Shea butter")
+}

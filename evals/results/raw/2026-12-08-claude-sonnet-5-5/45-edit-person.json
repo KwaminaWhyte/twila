@@ -1,0 +1,51 @@
+{
+  "task": "45-edit-person",
+  "title": "Add an edit screen to a contacts app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-sonnet-5-5",
+  "wall_s": 38.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.32104299999999997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 37592,
+    "result": "The detail screen now has an \"Edit\" button that opens `EditPerson`, with \"Name\" and \"Phone\" filled in. \"Save\" keeps the change and goes back, and the new details show on the detail screen and in the list. `twila check` passes with no diagnostics, all 4 tests pass, and `twila fmt` had nothing to change. I tested it headless only, not in the browser preview or on a phone.\n\n**What changed**\n- `app/screens/edit-person.twl` (new): the `EditPerson` screen, titled \"Edit contact\", with two tests. One edits a person and checks both screens; the other checks that \"Save\" is disabled while the name is empty.\n- `app/screens/person-detail.twl`: added the \"Edit\" button below the phone number.\n- `app/app.twl`: added `state editingId`.\n\n**Choices I made**\n- **No parameters on `EditPerson`:** as you asked, it takes none. The detail screen sets `app.editingId` before opening it, so anything else that opens `EditPerson` needs to set that first, or the fields will be blank and Save will change nothing.\n- **Names with only spaces:** these count as empty, and spaces around a name are trimmed on save. The phone number is saved as typed and may be left empty.\n- **Going back without saving:** this discards the edits without asking.\n- **How long changes last:** `app.people` was not `stored state`, and I left it that way, so edits are lost when the app restarts. Making it `stored state` would keep them.\n\nThe sample item-list files from `twila new` (`home.twl`, `detail.twl` and so on) are still in the project; I didn't touch them.",
+    "tokens_in": 387457,
+    "tokens_out": 5384,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

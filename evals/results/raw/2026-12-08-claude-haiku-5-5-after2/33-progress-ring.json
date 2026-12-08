@@ -1,0 +1,61 @@
+{
+  "task": "33-progress-ring",
+  "title": "A step goal ring that fills with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 55.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 29,
+    "total_cost_usd": 0.015408679999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 54746,
+    "result": "The `Steps` screen is done. `twila check` passes, `twila test` passes 5/5 (3 new), and `twila fmt` made no changes.\n\n**What's in place**\n\n- **`app/screens/steps.twl`**: `pub screen Steps`, with no parameters. It starts at 3,000 steps.\n  - The ring is `Progress(..., style: .ring, width: 240)`, labelled \"3,000 of 10,000 steps\" in the middle. The count uses `steps.format()`, so it gets the thousands comma.\n  - \"Add 1,000 steps\" adds 1,000 inside `animate(.spring)`, so the ring fills with an animation. The total is capped at 10,000.\n  - At 10,000, \"Goal reached!\" appears and the button is disabled (`enabled: !reached`).\n  - Three tests sit at the bottom of the file: the starting value, adding 1,000, and stopping at the goal.\n- **`app/app.twl`**: `start` now opens `Steps()` instead of `Home()`, so the app launches onto the new screen.\n\n**Checked by driving the app:** after seven taps the ring read \"10,000 of 10,000 steps\" with value 1, \"Goal reached!\" showed, and the button reported `enabled=false`.\n\n**Choices I made**\n\n- The list screens (`Home`, `Detail`, `ItemRow`) and `model.twl` are still in the project, and still compile. They're unreachable now, since `Steps` is the start screen. Delete them if you don't want them.\n- The goal of 10,000 is written as a literal in four places in `steps.twl`: the fraction, the \"reached\" check, the cap in `add()`, and the label text. If you change the goal, change all four.\n- The tests don't assert the disabled button. I checked that in the driven run above, but the test API has no check for it.",
+    "tokens_in": 578125,
+    "tokens_out": 9175,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the ring fills with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila drive launch",
+    "twila drive tap Add 1,000 steps",
+    "twila drive tap Add 1,000 steps",
+    "twila drive tap Add 1,000 steps",
+    "twila drive tap Add 1,000 steps",
+    "twila drive tap Add 1,000 steps",
+    "twila drive tap Add 1,000 steps",
+    "twila drive tap Add 1,000 steps",
+    "twila drive tree"
+  ]
+}

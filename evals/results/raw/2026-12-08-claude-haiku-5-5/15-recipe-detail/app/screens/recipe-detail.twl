@@ -1,0 +1,54 @@
+use "../model" { Recipe }
+use "../api" { fetchRecipe }
+
+// One recipe: its title, ingredients and numbered steps.
+pub screen RecipeDetail(id: Int) {
+  state recipe: Recipe? = none
+  state loading = true
+  state failed = false
+
+  view {
+    Screen(title: recipe?.title ?? "Recipe") {
+      if loading {
+        Text("Loading recipe…", padding: 16)
+      } else if failed {
+        Text("Couldn't load this recipe.", padding: 16)
+      } else if let r = recipe {
+        Column(gap: 12, padding: 16) {
+          Text(r.title, style: .title, role: .header)
+          Text("Ingredients", style: .headline, role: .header)
+          for ingredient in r.ingredients {
+            Text(ingredient)
+          }
+          Text("Steps", style: .headline, role: .header)
+          for n in 0..<r.steps.count {
+            Text("{n + 1}. {r.steps[n]}")
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    let loaded = await fetchRecipe(id) catch e {
+      log("recipe {id} failed: {e.message}")
+      failed = true
+      loading = false
+      return
+    }
+    recipe = loaded
+    loading = false
+  }
+}
+
+test "a recipe shows its ingredients and numbered steps" {
+  let detail = launch(RecipeDetail(id: 1))
+  expect(detail.sees("Loading recipe…"))
+  detail.waitFor(text: "Ingredients")
+  expect(detail.sees("Jollof rice"))
+  expect(detail.sees("2 cups rice"))
+  expect(detail.sees("3 tomatoes"))
+  expect(detail.sees("Steps"))
+  expect(detail.sees("1. Wash the rice"))
+  expect(detail.sees("2. Fry the tomatoes"))
+}

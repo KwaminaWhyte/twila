@@ -1,0 +1,16 @@
+// The app: the best score, kept on the phone, and the first screen.
+//   screens/game-menu.twl   the menu: Best, and Play
+//   screens/catch-game.twl  the game
+//   screens/game-over.twl   the score, and what to do next
+
+use "./screens/game-menu" { GameMenu }
+
+theme {
+  color basket = #3DDC97
+  color fruit = #E53935
+}
+
+app Catch {
+  stored state best: Int = 0
+  start GameMenu()
+}

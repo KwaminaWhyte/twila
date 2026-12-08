@@ -1,0 +1,16 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   api.twl                  calls to the weather server
+//   screens/weather.twl      the weather in three cities
+//   screens/home.twl         the list, and adding to it (not shown yet)
+//   screens/detail.twl       one item: done, or deleted (not shown yet)
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item }
+use "./screens/weather" { Weather }
+use "./screens/home" { Home }
+
+app Weathercities {
+  state items: List<Item> = []
+  start Weather()
+}

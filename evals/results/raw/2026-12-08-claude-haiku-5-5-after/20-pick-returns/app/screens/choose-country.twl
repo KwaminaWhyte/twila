@@ -1,0 +1,20 @@
+// The countries to ship to, as a sheet. Tapping one hands it back to Shipping.
+pub screen ChooseCountry returns String {
+  view {
+    Screen(title: "Where to ship", presentation: .sheet) {
+      Column(gap: 12, padding: 16) {
+        for c in ["Ghana", "Nigeria", "Kenya", "South Africa"] {
+          Button(c) { back with c }
+        }
+      }
+    }
+  }
+}
+
+test "the sheet lists the four countries" {
+  let sheet = launch(ChooseCountry())
+  expect(sheet.sees("Ghana"))
+  expect(sheet.sees("Nigeria"))
+  expect(sheet.sees("Kenya"))
+  expect(sheet.sees("South Africa"))
+}

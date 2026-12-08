@@ -1,0 +1,11 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+/// The JSON body sent to the feedback endpoint.
+pub type FeedbackBody {
+  rating: Int
+  comment: String
+}

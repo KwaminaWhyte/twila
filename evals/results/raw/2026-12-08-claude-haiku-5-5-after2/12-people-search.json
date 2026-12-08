@@ -1,0 +1,55 @@
+{
+  "task": "12-people-search",
+  "title": "People directory with search",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 84.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 35,
+    "total_cost_usd": 0.021763510000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 83466,
+    "result": "The `People` screen is in place. It's the app's start screen, and `twila check`, `twila fmt` and `twila test` all pass (5 tests, 3 of them new).\n\n**What it does**\n- `app/screens/people.twl` loads `GET https://api.example.com/people` when it opens and shows a spinner while it loads.\n- Each row shows the name, with the team underneath in caption style.\n- The search field's placeholder is \"Search people\". It filters by name as you type, ignoring case, and matches anywhere in the name.\n- When nothing matches, it shows \"No one matches\".\n- The tests check the list, case-insensitive search, and the no-match message. The headless render shows the four people from `mocks/people.json`.\n\n**Choices I made**\n- **Failed load:** if the request or the decode fails, the screen shows \"Couldn't load people.\" You didn't give a message for this, so change it if you want different wording.\n- **Search field:** I used a plain `TextField`, not `Screen(search:)`, because the reference doesn't give the native search bar a placeholder option.\n- **Model:** I added a `Person` type (`id: Int`, `name`, `team`) to `app/model.twl`.\n- **App entry:** `app/app.twl` now starts on `People()`.\n\n**Not done: cleanup**\nMy shell can only run `twila` commands, so I couldn't delete anything. Please remove these by hand:\n- `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl`: the old sample list, still compiling and unused by the start screen. `app/app.twl` still imports `Home` and keeps `state items`, so these can go with the `Item` type once you delete them.\n- `.docs-tmp/` in the project folder: I wrote the Twila reference there to read it, because the file tools can't open files outside the project. It holds `llms.txt` and `llms-full.txt`.\n\nI haven't run the app on the web preview, simulator or a phone, only headless. This folder isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 571972,
+    "tokens_out": 16123,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila docs --llm --out $TMP/twila-eval-12-people-search-1dok4_qg/peo",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

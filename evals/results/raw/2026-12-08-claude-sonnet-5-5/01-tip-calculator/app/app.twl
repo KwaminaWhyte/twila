@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/tip-calculator.twl  the first screen: bill, tip and total
+//   screens/home.twl            the sample list, and adding to it
+//   screens/detail.twl          one item: done, or deleted
+//   components/item-row.twl     one item in the list
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/tip-calculator" { TipCalculator }
+
+app Tipcalculator {
+  state items: List<Item> = []
+  start TipCalculator()
+}

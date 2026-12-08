@@ -1,0 +1,18 @@
+use "./payment" { Payment }
+
+pub screen Basket {
+  view {
+    Screen(title: "Basket") {
+      Column(gap: 12, padding: 16) {
+        Text("Your basket", style: .title)
+        Button("Checkout") { go Payment() }
+      }
+    }
+  }
+}
+
+test "checkout opens payment" {
+  let shop = launch(Basket())
+  shop.tap("Checkout")
+  expect(shop.sees("Pay GHS 50"))
+}

@@ -1,0 +1,13 @@
+use "../model" { Item }
+use "../screens/detail" { Detail }
+
+// One item in the list: tapping it opens it.
+pub component ItemRow(item: Item) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Text(item.title, strike: item.done)
+    }
+  }
+
+  on tap { go Detail(itemId: item.id) }
+}

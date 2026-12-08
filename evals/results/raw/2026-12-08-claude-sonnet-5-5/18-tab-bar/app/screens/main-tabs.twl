@@ -1,0 +1,48 @@
+pub screen MainTabs {
+  state tab = 0
+
+  view {
+    Tabs(selection: $tab) {
+      Tab("Home", icon: "house") {
+        Screen(title: "Home") {
+          Column(gap: 12, padding: 16) {
+            Text("Good morning")
+            Button("Open profile") { tab = 2 }
+          }
+        }
+      }
+      Tab("Search", icon: "magnifyingglass") {
+        Screen(title: "Search") {
+          Column(padding: 16) {
+            Text("Search anything")
+          }
+        }
+      }
+      Tab("Profile", icon: "person") {
+        Screen(title: "Profile") {
+          Column(padding: 16) {
+            Text("Your profile")
+          }
+        }
+      }
+    }
+  }
+}
+
+test "the tab bar switches between the three tabs" {
+  let tabs = launch(MainTabs())
+  expect(tabs.sees("Good morning"))
+  tabs.tap("Search")
+  expect(tabs.sees("Search anything"))
+  tabs.tap("Profile")
+  expect(tabs.sees("Your profile"))
+  tabs.tap("Home")
+  expect(tabs.sees("Good morning"))
+}
+
+test "Open profile switches to the Profile tab" {
+  let tabs = launch(MainTabs())
+  tabs.tap("Open profile")
+  expect(tabs.sees("Your profile"))
+  expect(!tabs.sees("Good morning"))
+}

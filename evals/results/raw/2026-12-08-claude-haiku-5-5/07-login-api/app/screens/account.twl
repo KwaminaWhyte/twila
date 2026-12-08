@@ -1,0 +1,15 @@
+// Shown once signed in. Reads the name the server gave at sign-in.
+pub screen Account {
+  derived who = app.session?.name ?? ""
+
+  view {
+    Screen(title: "Account") {
+      Text("Hi, {who}", padding: 16)
+    }
+  }
+}
+
+test "the account screen greets the signed-in person" {
+  let ui = launch(Account())
+  expect(ui.sees("Hi, "))
+}

@@ -1,0 +1,35 @@
+type Person {
+  name: String
+  nickname: String?
+}
+
+pub screen Greeting {
+  state people = [
+    Person(name: "Ama Mensah", nickname: "Ama"),
+    Person(name: "Kofi Boateng", nickname: none),
+  ]
+
+  view {
+    Screen(title: "Hello") {
+      Column(gap: 8, padding: 16) {
+        for p in people {
+          if let nick = p.nickname {
+            Text("Hi, {nick.uppercase()}")
+          } else {
+            Text("Hi, {p.name}")
+          }
+        }
+        if let first = people.first {
+          Text("First: {first.name}")
+        }
+      }
+    }
+  }
+}
+
+test "greets by nickname in capitals, or by full name, and names the first person" {
+  let greeting = launch(Greeting())
+  expect(greeting.sees("Hi, AMA"))
+  expect(greeting.sees("Hi, Kofi Boateng"))
+  expect(greeting.sees("First: Ama Mensah"))
+}

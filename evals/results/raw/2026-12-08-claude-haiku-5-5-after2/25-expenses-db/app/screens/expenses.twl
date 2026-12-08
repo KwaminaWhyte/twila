@@ -1,0 +1,75 @@
+use "../model" { Expense }
+
+// Expenses: add one, see each one and the total, or clear them all.
+pub screen Expenses {
+  state amount = ""
+  state category = "Food"
+
+  derived total = Expense.all.sum(.amount).format(decimals: 2)
+
+  view {
+    Screen(title: "Expenses") {
+      Text("Total: {total}", padding: 16)
+      Row(gap: 8, padding: 16) {
+        TextField("Amount", text: $amount, keyboard: .decimal, grow: 1)
+        Button("Add") { add() }
+      }
+      Picker("Category", selection: $category, options: ["Food", "Transport", "Bills"])
+      List(Expense.all) { e in
+        Text("{e.category} {e.amount.format(decimals: 2)}", padding: 12)
+      }
+      Button("Clear all") { Expense.clear() }
+    }
+  }
+
+  // Anything that isn't a positive number is ignored, and the amount stays in the field.
+  fn add() {
+    let value = Float.parse(amount.trim()) catch { 0.0 }
+    if value > 0 {
+      Expense.insert(Expense(amount: value, category: category))
+      amount = ""
+    }
+  }
+}
+
+test "adding an expense shows it in the list and the total" {
+  let expenses = launch(Expenses())
+  expenses.enter("12.50", into: "Amount")
+  expenses.tap("Add")
+  expenses.waitFor(text: "Food 12.50")
+  expenses.waitFor(text: "Total: 12.50")
+}
+
+test "expenses add up in the total" {
+  let expenses = launch(Expenses())
+  expenses.enter("20", into: "Amount")
+  expenses.tap("Add")
+  expenses.enter("12.5", into: "Amount")
+  expenses.tap("Add")
+  expenses.waitFor(text: "Total: 32.50")
+  expect(expenses.sees("Food 20.00"))
+  expect(expenses.sees("Food 12.50"))
+}
+
+test "an amount that isn't a positive number is ignored" {
+  let expenses = launch(Expenses())
+  expenses.enter("abc", into: "Amount")
+  expenses.tap("Add")
+  expenses.enter("0", into: "Amount")
+  expenses.tap("Add")
+  expenses.enter("-5", into: "Amount")
+  expenses.tap("Add")
+  expenses.waitFor(text: "Total: 0.00")
+  expect(!expenses.sees("Food 0.00"))
+  expect(!expenses.sees("Food -5.00"))
+}
+
+test "clear all deletes every expense" {
+  let expenses = launch(Expenses())
+  expenses.enter("8", into: "Amount")
+  expenses.tap("Add")
+  expenses.waitFor(text: "Food 8.00")
+  expenses.tap("Clear all")
+  expenses.waitFor(text: "Total: 0.00")
+  expect(!expenses.sees("Food 8.00"))
+}

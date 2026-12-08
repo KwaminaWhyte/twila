@@ -1,0 +1,14 @@
+use http
+
+// Calls to the server. Screens call these functions, not `http` directly.
+
+// Sends one field report. Offline (or the server can't be reached), it is kept
+// on the phone and sent, in order, once the phone is back online, even after a restart.
+pub fn sendReport(text: String, key: String) async -> Response ! HttpError {
+  try await http.post("https://api.example.com/reports", json: ["text": text], headers: ["Idempotency-Key": key], queue: true)
+}
+
+// How many reports wait on the phone to be sent.
+pub fn reportsWaiting() -> Int {
+  http.queued()
+}

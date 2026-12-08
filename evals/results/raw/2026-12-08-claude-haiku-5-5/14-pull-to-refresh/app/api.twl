@@ -1,0 +1,10 @@
+use http
+use "./model" { RatesReply }
+
+// Calls to the server. Screens call these, not `http` directly.
+
+// The exchange rates, as the server last published them.
+pub fn fetchRates() async -> RatesReply ! HttpError {
+  let res = try await http.get("https://api.example.com/rates")
+  try res.json<RatesReply>()
+}

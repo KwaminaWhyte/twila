@@ -1,0 +1,50 @@
+{
+  "task": "10-feedback-form",
+  "title": "Feedback form that posts to an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 72.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.02904978,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 72039,
+    "result": "The `Feedback` screen is in place. `twila check` and `twila test` both pass (5 tests), and `twila fmt` reports no changes.\n\n**What's there**\n\n- **`app/screens/feedback.twl`**: the `Feedback` screen, with no parameters.\n  - Buttons \"1\" to \"5\", then \"Your rating: 4\" once one is picked.\n  - A \"Tell us more\" text area.\n  - A \"Send\" button, disabled until a rating is picked.\n  - On success the form is replaced by \"Thanks for your feedback!\". On failure the form stays and \"Couldn't send. Try again.\" shows.\n- **`app/api.twl`** (new): `sendFeedback` posts `{\"rating\", \"comment\"}` to `https://api.example.com/feedback`. Screens call this rather than `http` directly, as AGENTS.md asks.\n- **`app/model.twl`**: a `FeedbackRequest` type for the request body.\n- **`app/screens/home.twl`**: a \"Feedback\" button in the bar that opens the screen.\n\n**Choices I made without you**\n\n- **Kept the to-do sample.** You asked me to add a screen, not replace the app, so Home still starts the app and links to Feedback. To make Feedback the start screen instead, change `start Home()` in `app/app.twl`.\n- **Named the body type `FeedbackRequest`.** `Feedback` is also a built-in enum (for haptics), so I used a different name for the type. The screen keeps your name.\n- **Send is also disabled while a request is in flight.** You didn't ask for this; it stops a double send.\n- **The existing canned answer in `mocks/feedback.json` is used as-is.** The failure test uses `goOffline()` instead of a second mock.\n\n**Tests**\n\n- Sending a rating and comment shows the thanks message.\n- A failed send keeps the form and shows the error.\n- The Feedback button opens the form.\n\nThe disabled Send state has no automated test. I checked it by driving the running app: Send shows `enabled=false` before a rating is picked.\n\nNothing is committed; this folder isn't a git repository.",
+    "tokens_in": 930578,
+    "tokens_out": 13559,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila drive launch app/app.twl",
+    "twila drive tap Feedback",
+    "twila drive tree",
+    "twila drive stop"
+  ]
+}

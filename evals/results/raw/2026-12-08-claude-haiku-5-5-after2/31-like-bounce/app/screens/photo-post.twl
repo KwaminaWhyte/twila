@@ -1,0 +1,54 @@
+use time
+
+// One photo post: the picture, its like count, and a Like / Unlike button.
+pub screen PhotoPost {
+  state liked = false
+  state likes = 12
+  state pop: Float = 1.0
+
+  view {
+    Screen(title: "Photo") {
+      Column(gap: 12, padding: 16) {
+        Image("https://picsum.photos/id/1025/600/400", description: "A dog in a blanket", aspectRatio: 1.5)
+        Text("{likes} likes")
+        Row(gap: 8) {
+          Icon("heart", scale: pop)
+          Button(if liked { "Unlike" } else { "Like" }) {
+            await toggle()
+          }
+        }
+      }
+    }
+  }
+
+  fn toggle() async {
+    if liked {
+      animate(.spring) {
+        liked = false
+        likes -= 1
+      }
+    } else {
+      liked = true
+      likes += 1
+      animate(.quick) { pop = 1.4 }
+      await time.sleep(0.12)
+      animate(.spring) { pop = 1.0 }
+    }
+  }
+}
+
+test "liking adds one and offers Unlike; Unlike takes it back" {
+  let post = launch(PhotoPost())
+  post.waitFor(text: "12 likes")
+  post.tap("Like")
+  post.waitFor(text: "13 likes")
+  post.waitFor(text: "Unlike")
+  post.tap("Unlike")
+  post.waitFor(text: "12 likes")
+  post.waitFor(text: "Like")
+}
+
+test "the photo is described as a dog in a blanket" {
+  let post = launch(PhotoPost())
+  expect(post.spoken().join(" | ").contains("A dog in a blanket, image"))
+}

@@ -1,0 +1,50 @@
+{
+  "task": "14-pull-to-refresh",
+  "title": "Exchange rates with pull to refresh",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 65.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.020427320000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 64401,
+    "result": "The `Rates` screen is in place, and `twila check` and `twila test` both pass (5 tests, including the two new ones for the screen and one for the Home button).\n\n- **Rates screen** (`app/screens/rates.twl`): loads `https://api.example.com/rates` when it appears. It shows \"Updated 09:00\" above one row per currency, like \"USD 11.40\". Pulling the list down fetches again, and the mock's second answer shows \"Updated 09:30\".\n- **Calls to the server** (`app/api.twl`): `fetchRates()` holds the `http` call, so the screen doesn't call `http` directly.\n- **Types** (`app/model.twl`): `Rate` (one currency) and `RatesReply` (the server's answer). You didn't name these, so I picked them.\n\nChoices I made that you may want to change:\n\n- **How you reach it:** Home is still the start screen. I added a \"Rates\" button in Home's bar that opens the screen. Making `Rates` the start screen instead would have hidden the to-do list.\n- **Failure message:** if the load fails, the screen shows \"Couldn't load the rates. Pull down to try again.\" You didn't give a message, so I wrote one.\n- **Number format:** rates use the reference's `format(decimals: 2)`, so big values get thousands separators, e.g. \"1,175.50\".\n\nI didn't commit anything, and `mocks/rates.json` is unchanged.",
+    "tokens_in": 584182,
+    "tokens_out": 11366,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

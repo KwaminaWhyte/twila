@@ -1,0 +1,16 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types (Post, PostPage; Item is the old sample's)
+//   api.twl                  fetchPosts: one page of the blog's posts
+//   screens/posts.twl        the posts, page by page, with Load more
+//   screens/home.twl         old sample: not started any more, delete it
+//   screens/detail.twl       old sample: not started any more, delete it
+//   components/item-row.twl  old sample: used only by the old sample, delete it
+
+use "./model" { Item }
+use "./screens/posts" { Posts }
+use "./screens/home" { Home }
+
+app Loadmore {
+  state items: List<Item> = []
+  start Posts()
+}

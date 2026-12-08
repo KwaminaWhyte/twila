@@ -1,0 +1,22 @@
+use "./home" { Home }
+
+// One product, opened by a shop://product/<id> link.
+pub screen ProductPage(id: String) {
+  view {
+    Screen(title: "Product") {
+      Text("Product {id}", padding: 16)
+    }
+  }
+}
+
+test "a product link opens the product page" {
+  let shop = launch(Home())
+  shop.open("shop://product/42")
+  shop.waitFor(text: "Product 42")
+}
+
+test "a product link takes any id" {
+  let shop = launch(Home())
+  shop.open("shop://product/7")
+  shop.waitFor(text: "Product 7")
+}

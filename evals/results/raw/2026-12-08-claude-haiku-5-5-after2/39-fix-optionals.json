@@ -1,0 +1,48 @@
+{
+  "task": "39-fix-optionals",
+  "title": "Fix code that treats optionals as always there",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 27.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.006306150000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 26402,
+    "result": "Both errors are fixed, and `twila check`, `twila test` and `twila fmt` all pass.\n\nThe changes are in `app/screens/greeting.twl`, the only file that needed them:\n\n- **Line 16:** `p.nickname` is `String?`, so it can't call `.uppercase()` directly. It is now `{p.nickname?.uppercase() ?? p.name}`. Anyone with a nickname gets it in capitals (\"Hi, AMA\"), and anyone without one gets their full name (\"Hi, Kofi Boateng\").\n- **Line 18:** `people.first` is `Person?` because the list might be empty. The \"First\" line is now inside `if let first = people.first { ... }`, so it shows \"First: Ama Mensah\" and is skipped when there is no first person.\n- **New test:** I added a `test` block at the bottom of `greeting.twl` that launches `Greeting()` and checks all three lines. It passes.\n\nYour other files are unchanged. `twila check` reports 6 files with no diagnostics, and `twila test` reports 3 passed.\n\nGreeting isn't the app's start screen (`Home` is), so `twila run --headless` shows Home, not Greeting. The new test is what confirms the Greeting output.",
+    "tokens_in": 175228,
+    "tokens_out": 4543,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}

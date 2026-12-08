@@ -1,0 +1,17 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/basket.twl       the checkout flow starts here
+//   screens/payment.twl      pay for the basket
+//   screens/done.twl         order placed; back to the basket
+//   screens/home.twl         the list, and adding to it
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item }
+use "./screens/basket" { Basket }
+use "./screens/home" { Home }
+
+app Backtostart {
+  state items: List<Item> = []
+  start Basket()
+}

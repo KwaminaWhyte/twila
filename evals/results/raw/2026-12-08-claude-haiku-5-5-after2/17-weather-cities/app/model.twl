@@ -1,0 +1,6 @@
+// The weather in one city, as the API gives it.
+pub type Forecast {
+  city: String
+  temp: Int
+  summary: String
+}

@@ -1,0 +1,57 @@
+{
+  "task": "43-todos-clear-done",
+  "title": "Add delete, a count and Clear done to a to-do app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 93.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 34,
+    "total_cost_usd": 0.022839550000000007,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 92747,
+    "result": "All three changes are in `app/screens/todos.twl`. `twila check` and `twila test` both pass (6 tests), and `twila fmt` made no changes.\n\n- **Count at the top:** the first line reads \"3 left\" (or \"0 left\" when empty). It's a `derived` value, so it updates as you add and complete to-dos.\n- **Swipe to delete:** the list uses `swipeToDelete: true`, so swiping a row left shows the native Delete action. I checked it in the headless driver: the row went away and the count dropped.\n- **Clear done:** \"Clear done (N)\" sits on the same top row as the count. It only appears when `doneCount > 0`, and tapping it removes every done to-do.\n\nI kept the names you gave (`Todos`, `TodoRow`, and the labels), and `TodoRow` and the existing test are unchanged. The screen still takes no parameters.\n\nI added three tests, at the bottom of the same file: the count line, swipe-to-delete, and the button being hidden when nothing is done.\n\n**Not covered by tests:** the Clear done button appearing and removing done items. The test harness can only tap a control by its label, and `Checkbox` has no label, so a test can't mark a to-do done. I didn't change the row to make it testable, since you asked to keep everything else as it is. That path is checked by reading the code and the compile check only. If you want it tested, give the checkbox a label, or I can add a way to mark a to-do done.",
+    "tokens_in": 807623,
+    "tokens_out": 15474,
+    "denied": [
+      "Glob"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila drive launch",
+    "twila drive type What needs doing? Buy plantain",
+    "twila drive tap Add",
+    "twila drive tree",
+    "twila drive tap Checkbox",
+    "twila drive swipe Buy plantain",
+    "twila drive swipe Buy plantain Delete",
+    "twila drive tree",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

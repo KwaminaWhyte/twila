@@ -1,0 +1,9 @@
+// The app: the first screen.
+//   model.twl             the Expense record, kept on the phone
+//   screens/expenses.twl  the Expenses screen: add, list, total, clear all
+
+use "./screens/expenses" { Expenses }
+
+app Expensesdb {
+  start Expenses()
+}

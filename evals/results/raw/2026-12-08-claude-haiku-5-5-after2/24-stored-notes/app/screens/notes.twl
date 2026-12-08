@@ -1,0 +1,55 @@
+use "../model" { Note }
+
+// The notes, newest first. Kept on the phone between launches.
+pub screen Notes {
+  stored state notes: List<Note> = []
+  state draft = ""
+
+  derived countText = if notes.isEmpty {
+    "No notes yet"
+  } else if notes.count == 1 {
+    "1 note"
+  } else {
+    "{notes.count} notes"
+  }
+
+  view {
+    Screen(title: "Notes") {
+      Row(gap: 8, padding: 16) {
+        TextField("New note", text: $draft, grow: 1)
+        Button("Save", enabled: !draft.trim().isEmpty) { save() }
+      }
+      Text(countText, padding: 16)
+      List($notes, swipeToDelete: true) { $n in
+        Text(n.text, padding: 12)
+      }
+    }
+  }
+
+  fn save() {
+    notes = [Note(text: draft.trim())] + notes
+    draft = ""
+  }
+}
+
+test "a new note shows at the top and is counted" {
+  let page = launch(Notes())
+  page.waitFor(text: "No notes yet")
+  page.enter("Buy milk", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "1 note")
+  page.enter("Call Ama", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "2 notes")
+  expect(page.spoken().join(" | ") == "Notes, heading | New note, text field | Save, button, dimmed | 2 notes | Call Ama | Buy milk")
+}
+
+test "swiping a note to the left deletes it" {
+  let page = launch(Notes())
+  page.enter("Buy milk", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "1 note")
+  page.swipe("Buy milk", action: "Delete")
+  page.waitFor(text: "No notes yet")
+  expect(!page.sees("Buy milk"))
+}

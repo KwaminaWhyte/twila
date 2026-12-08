@@ -1,0 +1,31 @@
+use "./edit-person" { EditPerson }
+use "./people" { People }
+
+pub screen PersonDetail(personId: Id) {
+  view {
+    Screen(title: "Contact", trailing: {
+      Button("Edit", style: .plain) {
+        app.editingId = personId
+        go EditPerson()
+      }
+    }) {
+      for p in app.people {
+        if p.id == personId {
+          Column(gap: 8, padding: 16) {
+            Text(p.name, style: .title)
+            Text(p.phone)
+          }
+        }
+      }
+    }
+  }
+}
+
+test "Edit opens the edit screen for this person" {
+  let contacts = launch(People())
+  contacts.tap("Ama Mensah")
+  contacts.tap("Edit")
+  expect(contacts.sees("Edit contact"))
+  expect(contacts.sees("Name"))
+  expect(contacts.sees("Phone"))
+}

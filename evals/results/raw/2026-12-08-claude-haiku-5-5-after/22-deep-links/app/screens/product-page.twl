@@ -1,0 +1,15 @@
+use "./home" { Home }
+
+pub screen ProductPage(id: String) {
+  view {
+    Screen(title: "Product") {
+      Text("Product {id}", style: .title, padding: 16)
+    }
+  }
+}
+
+test "a product link opens the product page" {
+  let list = launch(Home())
+  list.open("shop://product/42")
+  list.waitFor(text: "Product 42")
+}

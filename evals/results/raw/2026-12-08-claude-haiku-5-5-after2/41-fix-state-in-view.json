@@ -1,0 +1,46 @@
+{
+  "task": "41-fix-state-in-view",
+  "title": "Fix a view that changes state while it draws",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 19.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 15,
+    "total_cost_usd": 0.00513396,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 19430,
+    "result": "`twila check` now passes, `twila test` passes (3 of 3), and `twila fmt` changed nothing.\n\nThe fix is in `app/screens/name-tag.twl`:\n\n- **E0401:** the field is now `TextField(\"Your name\", text: $name)`. The `$` makes it a two-way binding, so typing updates `name`.\n- **E0411:** the `state greeting` and the `if` that assigned it inside `view` are gone. `greeting` is now a `derived` value: `if name.isEmpty { \"Hello, stranger\" } else { \"Hello, {name}\" }`. It recalculates whenever `name` changes, so the big line follows the field as you type. An empty field shows \"Hello, stranger\".\n\nI kept the screen name, the title \"Name tag\", the field label \"Your name\", the greeting wording, and the `Text(greeting, style: .title)` line as they were. The screen takes no parameters.\n\nI added one test at the bottom of the file. It checks that \"Hello, stranger\" shows at launch, and that typing \"Ama\" changes the line to \"Hello, Ama\". The other two test blocks in `detail.twl` and `home.twl` pass unchanged.",
+    "tokens_in": 115737,
+    "tokens_out": 3806,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

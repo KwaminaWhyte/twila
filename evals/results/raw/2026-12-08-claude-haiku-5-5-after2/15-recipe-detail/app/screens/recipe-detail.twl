@@ -1,0 +1,51 @@
+use "../model" { Recipe }
+use "../api" { loadRecipe }
+
+pub screen RecipeDetail(id: Int) {
+  state recipe: Recipe? = none
+  state failed = false
+
+  on appear {
+    recipe = await loadRecipe(id) catch e {
+      failed = true
+      return
+    }
+  }
+
+  view {
+    Screen(title: "Recipe") {
+      if let r = recipe {
+        Column(gap: 12, padding: 16) {
+          Text(r.title, style: .title)
+          Text("Ingredients", style: .headline)
+          for ing in r.ingredients {
+            Text(ing)
+          }
+          Text("Steps", style: .headline)
+          for i in 0..<r.steps.count {
+            Text("{i + 1}. {r.steps[i]}")
+          }
+        }
+      } else if failed {
+        Text("Couldn't load this recipe.", padding: 16)
+      } else {
+        Text("Loading recipe…", padding: 16)
+      }
+    }
+  }
+}
+
+test "a recipe shows its ingredients and numbered steps" {
+  let detail = launch(RecipeDetail(id: 1))
+  detail.waitFor(text: "Ingredients")
+  expect(detail.sees("Jollof rice"))
+  expect(detail.sees("2 cups rice"))
+  expect(detail.sees("1. Wash the rice"))
+  expect(detail.sees("2. Fry the tomatoes"))
+}
+
+test "a recipe says it is loading until it arrives" {
+  let detail = launch(RecipeDetail(id: 1))
+  expect(detail.sees("Loading recipe…"))
+  detail.waitFor(text: "Ingredients")
+}

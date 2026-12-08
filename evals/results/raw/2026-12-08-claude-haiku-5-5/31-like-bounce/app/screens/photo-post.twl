@@ -1,0 +1,46 @@
+// One photo post: a picture, its like count, and the Like button.
+// Liking adds one and pops the heart; Unlike takes it back.
+
+use time
+
+pub screen PhotoPost {
+  state liked = false
+  state likes = 12
+  state heartScale = 1.0
+
+  view {
+    Screen(title: "Photo") {
+      Column(gap: 12, padding: 16) {
+        Image("https://picsum.photos/id/1025/600/400", description: "A dog in a blanket", aspectRatio: 1.5, radius: 12)
+        Text("{likes} likes")
+        Button(if liked { "Unlike" } else { "Like" }, scale: heartScale) {
+          await toggleLike()
+        }
+      }
+    }
+  }
+
+  fn toggleLike() async {
+    if liked {
+      liked = false
+      likes -= 1
+    } else {
+      liked = true
+      likes += 1
+    }
+    animate(.spring) { heartScale = 1.4 }
+    await time.sleep(0.15)
+    animate(.spring) { heartScale = 1.0 }
+  }
+}
+
+test "liking a post counts it, and unliking undoes it" {
+  let post = launch(PhotoPost())
+  post.waitFor(text: "12 likes")
+  post.tap("Like")
+  post.waitFor(text: "13 likes")
+  expect(post.sees("Unlike"))
+  post.tap("Unlike")
+  post.waitFor(text: "12 likes")
+  expect(post.sees("Like"))
+}

@@ -1,0 +1,71 @@
+use http
+use "../model" { Session }
+use "./account" { Account }
+
+// Sign in with an email and a password.
+pub screen Login {
+  state email = ""
+  state password = ""
+  state message = ""
+  state busy = false
+
+  derived ready = !email.trim().isEmpty && !password.isEmpty
+
+  view {
+    Screen(title: "Welcome") {
+      Column(gap: 12, padding: 16) {
+        TextField("Email", text: $email, keyboard: .email)
+        TextField("Password", text: $password, secure: true)
+        Button("Sign in", enabled: ready && !busy) {
+          await signIn()
+        }
+        if busy {
+          Text("Signing in…")
+        }
+        if !message.isEmpty {
+          Text(message)
+        }
+      }
+    }
+  }
+
+  fn signIn() async {
+    busy = true
+    message = ""
+    let res = await http.post("https://api.example.com/login", json: ["email": email.trim(), "password": password]) catch e {
+      showFailure(e.status)
+      return
+    }
+    if res.status != 200 {
+      showFailure(res.status)
+      return
+    }
+    let session = res.json<Session>() catch {
+      showFailure(0)
+      return
+    }
+    app.session = session
+    busy = false
+    replace Account()
+  }
+
+  fn showFailure(status: Int) {
+    busy = false
+    message = if status == 401 { "Email or password is wrong" } else { "Couldn't sign in. Try again." }
+  }
+}
+
+test "a typed email alone doesn't let the person sign in" {
+  let login = launch(Login())
+  login.enter("ama@example.com", into: "Email")
+  expect(!login.sees("Signing in…"))
+  expect(!login.sees("Hi, Ama"))
+}
+
+test "the right details open Account, which says hi" {
+  let login = launch(Login())
+  login.enter("ama@example.com", into: "Email")
+  login.enter("secret", into: "Password")
+  login.tap("Sign in")
+  login.waitFor(text: "Hi, Ama")
+}

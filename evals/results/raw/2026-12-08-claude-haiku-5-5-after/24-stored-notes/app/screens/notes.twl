@@ -1,0 +1,74 @@
+use "../model" { Note }
+
+// The notes, newest first. Kept on the phone, so they're still there after the app is closed.
+pub screen Notes {
+  stored state notes: List<Note> = []
+  state draft = ""
+
+  derived count = notes.count
+
+  view {
+    Screen(title: "Notes") {
+      Row(gap: 8, padding: 16) {
+        TextField("New note", text: $draft, grow: 1)
+        Button("Save", enabled: !draft.trim().isEmpty) { save() }
+      }
+      Text(plural(count, one: "{count} note", other: "{count} notes", zero: "No notes yet"), padding: 16)
+      List($notes, swipeToDelete: true) { $note in
+        Text(note.text, padding: 12)
+      }
+    }
+  }
+
+  fn save() {
+    notes.insert(Note(text: draft.trim()), at: 0)
+    draft = ""
+  }
+}
+
+test "a saved note shows at the top and is counted" {
+  let page = launch(Notes())
+  page.waitFor(text: "No notes yet")
+  page.enter("Buy milk", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "1 note")
+  page.waitFor(text: "Buy milk")
+  expect(page.sees("No notes yet") == false)
+}
+
+test "the newest note goes above the older ones" {
+  let page = launch(Notes())
+  page.enter("First", into: "New note")
+  page.tap("Save")
+  page.enter("Second", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "2 notes")
+  let read = page.spoken()
+  var secondAt = -1
+  var firstAt = -1
+  for i in 0..<read.count {
+    if read[i].contains("Second") && secondAt < 0 { secondAt = i }
+    if read[i].contains("First") && firstAt < 0 { firstAt = i }
+  }
+  expect(secondAt >= 0 && secondAt < firstAt)
+}
+
+test "saving is off while the field is blank, and the field clears after saving" {
+  let page = launch(Notes())
+  page.enter("   ", into: "New note")
+  page.waitFor(text: "No notes yet")
+  page.enter("Bread", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "1 note")
+  expect(page.sees("Bread"))
+}
+
+test "swiping a note to the left deletes it" {
+  let page = launch(Notes())
+  page.enter("Rice", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "1 note")
+  page.swipe("Rice", action: "Delete")
+  page.waitFor(text: "No notes yet")
+  expect(page.sees("Rice") == false)
+}

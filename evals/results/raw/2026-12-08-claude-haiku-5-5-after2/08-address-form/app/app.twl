@@ -1,0 +1,8 @@
+// The app: the first screen is the delivery address form.
+//   screens/address-form.twl  the form, its checks and its tests
+
+use "./screens/address-form" { AddressForm }
+
+app Addressform {
+  start AddressForm()
+}

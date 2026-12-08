@@ -1,0 +1,49 @@
+{
+  "task": "10-feedback-form",
+  "title": "Feedback form that posts to an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 79.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.028339050000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 78574,
+    "result": "The Feedback screen is in place. `twila check` passes and `twila test` passes all 5 tests.\n\n**What I built**\n- **`app/screens/feedback.twl`**: the `Feedback` screen, which takes no parameters.\n  - Buttons \"1\" to \"5\". Picking one shows \"Your rating: 4\".\n  - A `TextArea` with the placeholder \"Tell us more\".\n  - A \"Send\" button, disabled until a rating is picked and again while a send is in flight.\n  - Send posts `FeedbackBody(rating:, comment:)` to `https://api.example.com/feedback`. On success the form is replaced by \"Thanks for your feedback!\". On failure the form stays and \"Couldn't send. Try again.\" appears.\n- **`app/model.twl`**: a new `pub type FeedbackBody { rating: Int, comment: String }`, so the request encodes as `{\"rating\": 4, \"comment\": \"...\"}`.\n- **`app/screens/home.twl`**: I added a \"Feedback\" button to the list's top bar. Without it the new screen couldn't be reached. It's a choice you didn't ask for, so remove it if you want the screen unlinked.\n- **Tests**: two in `feedback.twl` (a successful send, and a failed send while offline) and one in `home.twl` (the button opens the form).\n\n**Not covered by tests**\n- The disabled state of Send. The test harness refuses to tap a disabled button, so I checked it from the tree output instead: `Button #12 enabled=false label=\"Send\"` before a rating is picked.\n- The request body. The mock doesn't record requests, so I haven't confirmed the posted JSON beyond the type's shape.\n\nI used the existing `mocks/feedback.json`, which already answers that POST with a 200. I didn't change it. I also treated any status of 300 or above as a failure, since the reference doesn't say whether a 4xx or 5xx comes back as an error.",
+    "tokens_in": 976731,
+    "tokens_out": 13368,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

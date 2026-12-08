@@ -1,0 +1,40 @@
+// Ama Mensah's profile: photo, name, role, followers and a follow button.
+pub screen Profile {
+  state following = false
+  state followers = 120
+
+  view {
+    Screen(title: "Profile") {
+      Column(gap: 12, padding: 24, align: .center) {
+        Image("https://picsum.photos/id/64/200", description: "Photo of Ama Mensah", width: 120, height: 120, radius: 60)
+        Text("Ama Mensah", style: .title, role: .header)
+        Text("Product designer in Accra")
+        Text("{followers} followers")
+        Button(if following { "Following" } else { "Follow" }) {
+          toggleFollow()
+        }
+      }
+    }
+  }
+
+  fn toggleFollow() {
+    if following {
+      following = false
+      followers -= 1
+    } else {
+      following = true
+      followers += 1
+    }
+  }
+}
+
+test "following adds one follower, and tapping again removes it" {
+  let profile = launch(Profile())
+  profile.waitFor(text: "120 followers")
+  profile.tap("Follow")
+  profile.waitFor(text: "Following")
+  profile.waitFor(text: "121 followers")
+  profile.tap("Following")
+  profile.waitFor(text: "Follow")
+  profile.waitFor(text: "120 followers")
+}

@@ -1,0 +1,83 @@
+use "./welcome" { Welcome }
+
+pub screen SignUp {
+  state name = ""
+  state email = ""
+  state password = ""
+  state submitted = false
+
+  derived nameBad: Bool = name.trim().isEmpty
+  derived emailBad: Bool = !isValidEmail(email)
+  derived passwordBad: Bool = password.count < 8
+
+  derived nameError: String? = if submitted && nameBad { "Enter your name" } else { none }
+  derived emailError: String? = if submitted && emailBad { "Enter a valid email" } else { none }
+  derived passwordError: String? = if submitted && passwordBad { "Use at least 8 characters" } else { none }
+
+  view {
+    Screen(title: "Sign up") {
+      Column(gap: 12, padding: 16) {
+        TextField("Name", text: $name, error: nameError)
+        TextField("Email", text: $email, keyboard: .email, error: emailError)
+        TextField("Password", text: $password, secure: true, error: passwordError)
+        Button("Create account") { submit() }
+      }
+    }
+  }
+
+  fn isValidEmail(text: String) -> Bool {
+    let parts = text.trim().split("@")
+    parts.count == 2 && (parts.get(1) ?? "").contains(".")
+  }
+
+  fn submit() {
+    submitted = true
+    if !nameBad && !emailBad && !passwordBad {
+      go Welcome(name: name.trim())
+    }
+  }
+}
+
+test "no message shows before the first tap" {
+  let form = launch(SignUp())
+  expect(!form.sees("Enter your name"))
+  expect(!form.sees("Enter a valid email"))
+  expect(!form.sees("Use at least 8 characters"))
+}
+
+test "a tap with empty fields shows each problem" {
+  let form = launch(SignUp())
+  form.tap("Create account")
+  expect(form.sees("Enter your name"))
+  expect(form.sees("Enter a valid email"))
+  expect(form.sees("Use at least 8 characters"))
+}
+
+test "only the fields with a problem show a message" {
+  let form = launch(SignUp())
+  form.enter("Ama", into: "Name")
+  form.enter("ama@example.com", into: "Email")
+  form.enter("short", into: "Password")
+  form.tap("Create account")
+  expect(!form.sees("Enter your name"))
+  expect(!form.sees("Enter a valid email"))
+  expect(form.sees("Use at least 8 characters"))
+}
+
+test "an email without a dot after the @ is not valid" {
+  let form = launch(SignUp())
+  form.enter("Ama", into: "Name")
+  form.enter("ama@example", into: "Email")
+  form.enter("secret123", into: "Password")
+  form.tap("Create account")
+  expect(form.sees("Enter a valid email"))
+}
+
+test "valid details open the welcome screen" {
+  let form = launch(SignUp())
+  form.enter("Ama", into: "Name")
+  form.enter("ama@example.com", into: "Email")
+  form.enter("secret123", into: "Password")
+  form.tap("Create account")
+  form.waitFor(text: "Welcome, Ama!")
+}

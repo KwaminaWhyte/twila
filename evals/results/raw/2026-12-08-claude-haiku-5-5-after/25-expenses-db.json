@@ -1,0 +1,52 @@
+{
+  "task": "25-expenses-db",
+  "title": "Expenses in the local database",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 62.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.02309435,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 61585,
+    "result": "The Expenses screen is built. `twila check` passes, `twila fmt` changed nothing, and `twila test` passes all 3 tests.\n\n**One thing you need to do:** this shell can't delete files, so I emptied `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` instead. Please delete them:\n\n```sh\nrm app/screens/home.twl app/screens/detail.twl app/components/item-row.twl\n```\n\n**What changed**\n\n- `app/model.twl`: `Item` is gone. It's now `pub stored entity Expense` with `category: String` and `amount: Float`. Each expense is its own record in the phone's database.\n- `app/screens/expenses.twl` (new): `pub screen Expenses`, no parameters.\n  - \"Total: {total}\" at the top, with the sum of all records.\n  - An \"Amount\" field with the decimal keyboard, a \"Category\" picker (Food, Transport, Bills; Food to start), and an \"Add\" button.\n  - Each record shows as a row like \"Food 12.50\".\n  - \"Clear all\" deletes every expense.\n- `app/app.twl`: starts on `Expenses()`. The shared `items` state is removed.\n- `stored.lock` was created by the checker. Commit it, as AGENTS.md asks.\n\n**Choices I made**\n\n- The amount is read with `Float.parse`. Text that isn't a number, zero, or a negative number is ignored, and the text stays in the field.\n- The category is stored as plain text rather than an enum, so the row can show it directly.\n- Amounts show two decimal places. Totals of 1,000 or more get a thousands separator, e.g. \"1,175.50\".\n- The \"Add\" button is never disabled, because invalid amounts are simply ignored.\n- The field clears after a successful add. The category picker keeps its choice.\n\n**Tests** (in `expenses.twl`): adding shows the row and updates the total; invalid and non-positive amounts are ignored; \"Clear all\" empties the list and resets the total to 0.00.",
+    "tokens_in": 366506,
+    "tokens_out": 13420,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "each expense is a record in the local database",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila fmt",
+    "twila test",
+    "twila check"
+  ]
+}

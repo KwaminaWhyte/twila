@@ -1,0 +1,14 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                    the types
+//   screens/contacts.twl         the people, sorted A to Z
+//   screens/contact-detail.twl   one person: call them, or text them
+
+use "./model" { Item, Person }
+use "./screens/contacts" { Contacts }
+use "./screens/home" { Home }
+
+app Contactcall {
+  state items: List<Item> = []
+  state selected: Person? = none
+  start Contacts()
+}

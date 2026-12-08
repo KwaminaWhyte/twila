@@ -1,0 +1,46 @@
+{
+  "task": "41-fix-state-in-view",
+  "title": "Fix a view that changes state while it draws",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 26.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.00796863,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 25877,
+    "result": "`twila check` passes with no diagnostics, `twila test` passes (3 of 3), and `twila fmt` reports no changes.\n\nThe three errors came from one problem in `app/screens/name-tag.twl`: the screen tried to assign `greeting` while drawing, and it passed `name` to the field without a `$`.\n\nThe fix:\n- **`greeting` is now `derived`**, computed from `name`: `\"Hello, stranger\"` when the field is empty, `\"Hello, {name}\"` otherwise. Views can't assign state, so this is the right form.\n- **`TextField` uses `text: $name`**, so typing updates `name` and the greeting follows.\n- **Removed `state greeting`**, since the derived value replaces it.\n\nI also added one test, `greets a stranger until a name is typed`, which checks \"Hello, stranger\", then types \"Ama\" and expects \"Hello, Ama\", then clears the field and expects \"Hello, stranger\" again. The screen's title, field label and greeting text are unchanged.",
+    "tokens_in": 199580,
+    "tokens_out": 5020,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

@@ -1,0 +1,43 @@
+use time
+
+// One photo post: the picture, its like count, and a heart to like it.
+pub screen PhotoPost {
+  state likes: Int = 12
+  state liked = false
+  state heartScale: Float = 1.0
+
+  view {
+    Screen(title: "Photo") {
+      Column(gap: 12, padding: 16) {
+        Image("https://picsum.photos/id/1025/600/400", description: "A dog in a blanket", aspectRatio: 1.5)
+        Text("{likes} likes")
+        Row(gap: 8) {
+          Icon("heart", scale: heartScale)
+          Button(if liked { "Unlike" } else { "Like" }) { await toggle() }
+        }
+      }
+    }
+  }
+
+  fn toggle() async {
+    liked = !liked
+    if liked {
+      likes = likes + 1
+    } else {
+      likes = likes - 1
+    }
+    animate(.spring) { heartScale = 1.4 }
+    await time.sleep(0.15)
+    animate(.spring) { heartScale = 1.0 }
+  }
+}
+
+test "liking adds one and says Unlike, and Unlike undoes it" {
+  let post = launch(PhotoPost())
+  post.waitFor(text: "12 likes")
+  post.tap("Like")
+  post.waitFor(text: "13 likes")
+  expect(post.sees("Unlike"))
+  post.tap("Unlike")
+  post.waitFor(text: "12 likes")
+}

@@ -1,0 +1,56 @@
+{
+  "task": "29-favourites",
+  "title": "Favourites, kept, on their own screen",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 85.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.025348370000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 84858,
+    "result": "The Favourites app is built. `twila check` passes and all four `twila test` blocks pass. One thing needs you: I couldn't delete three old sample files from this shell, so please delete them yourself:\n\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n\nI replaced each with a one-line comment so the check passes. Nothing uses them.\n\n**What's in place**\n\n- **`Catalog`** (`app/screens/catalog.twl`): a \"Favourites (n)\" button at the top, then the four products. Tapping a row adds or removes it as a favourite. A favourite shows a filled heart beside its name. The button opens `Favourites`.\n- **`Favourites`** (`app/screens/favourites.twl`): lists only the favourited products, in catalog order, or shows \"No favourites yet\".\n- **Persistence**: the favourites are a `stored state` list of product ids on the app (`app/app.twl`), so they're kept between launches.\n- **`Product`** type and the catalog list in `app/model.twl`.\n\n**Choices I made**\n\n- The heart uses the icon name `\"heart.fill\"`. The reference doesn't list icon names, so check that it renders on both phones.\n- Unfavourited rows show no heart at all. Favourites rows aren't tappable.\n- The `Favourites` screen title is \"Favourites\".\n- Product ids are `kente-scarf`, `shea-butter`, `cocoa-powder` and `moringa-tea`.\n\n**Not verified**\n\n- Persistence across a real relaunch. The tests run headless and don't restart the app, so I checked the `stored state` declaration but not a relaunch.",
+    "tokens_in": 684057,
+    "tokens_out": 16334,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "favourites are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0603"
+  ],
+  "first_errors": "error[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = the app doesn't use item-row.twl: if it's left over, delete it\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = the app doesn't use home.twl: if it's left over, delete it\n   = more: twila explain E0603\n\n\u2717 2 errors in 2 files (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless app/app.twl"
+  ]
+}

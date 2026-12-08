@@ -1,0 +1,56 @@
+use http
+use "../api" { sendReport }
+
+// A short field report. Send files it now, or keeps it until the phone is online.
+pub screen Reports {
+  state draft = ""
+
+  view {
+    Screen(title: "Reports") {
+      Column(gap: 12, padding: 16) {
+        TextField("What happened?", text: $draft)
+        Button("Send", enabled: !draft.trim().isEmpty) { await send() }
+        if http.queued() == 0 {
+          Text("All sent")
+        } else {
+          Text("{http.queued()} waiting to send")
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    draft = ""
+    await sendReport(text) catch e { return }
+  }
+}
+
+test "a report sent offline waits, then goes once online" {
+  let reports = launch(Reports())
+  reports.goOffline()
+  reports.enter("Flooded road at Ho", into: "What happened?")
+  reports.tap("Send")
+  reports.waitFor(text: "1 waiting to send")
+  reports.goOnline()
+  reports.waitFor(text: "All sent")
+}
+
+test "each report kept while offline is counted" {
+  let reports = launch(Reports())
+  reports.goOffline()
+  reports.enter("Clinic closed", into: "What happened?")
+  reports.tap("Send")
+  reports.enter("Bridge out", into: "What happened?")
+  reports.tap("Send")
+  reports.waitFor(text: "2 waiting to send")
+}
+
+test "a report sent online is not kept" {
+  let reports = launch(Reports())
+  reports.enter("Market open", into: "What happened?")
+  reports.tap("Send")
+  reports.wait(1)
+  expect(!reports.sees("1 waiting to send"))
+  reports.waitFor(text: "All sent")
+}

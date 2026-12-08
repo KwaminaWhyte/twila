@@ -1,0 +1,77 @@
+use "../api" { signIn, signInProblem }
+use "./account" { Account }
+
+pub screen Login {
+  state email = ""
+  state password = ""
+  state waiting = false
+  state problem: String? = none
+
+  view {
+    Screen(title: "Welcome") {
+      Column(gap: 12, padding: 16) {
+        TextField("Email", text: $email, keyboard: .email, autofill: .email)
+        TextField("Password", text: $password, secure: true, autofill: .password)
+        Button("Sign in", enabled: !email.isEmpty && !password.isEmpty && !waiting) { await submit() }
+        if waiting {
+          Text("Signing in…")
+        }
+        if let message = problem {
+          Text(message, color: .danger)
+        }
+      }
+    }
+  }
+
+  fn submit() async {
+    waiting = true
+    problem = none
+    let result = await signIn(email, password: password)
+    waiting = false
+    match result {
+      .signedIn(session) => {
+        app.name = session.name
+        app.token = session.token
+        replace Account()
+      }
+      .failed(message) => problem = message
+    }
+  }
+}
+
+test "the button waits for both fields" {
+  let login = launch(Login())
+  expect(login.spoken().contains("Sign in, button, dimmed"))
+  login.enter("ama@example.com", into: "Email")
+  expect(login.spoken().contains("Sign in, button, dimmed"))
+  login.enter("", into: "Email")
+  login.enter("secret", into: "Password")
+  expect(login.spoken().contains("Sign in, button, dimmed"))
+  login.enter("ama@example.com", into: "Email")
+  expect(login.spoken().contains("Sign in, button"))
+}
+
+test "signing in opens the account" {
+  let login = launch(Login())
+  login.enter("ama@example.com", into: "Email")
+  login.enter("secret", into: "Password")
+  login.tap("Sign in")
+  expect(login.sees("Signing in…"))
+  login.waitFor(text: "Hi, Ama")
+}
+
+test "no connection says to try again" {
+  let login = launch(Login())
+  login.goOffline()
+  login.enter("ama@example.com", into: "Email")
+  login.enter("secret", into: "Password")
+  login.tap("Sign in")
+  login.waitFor(text: "Couldn't sign in. Try again.")
+  expect(!login.sees("Signing in…"))
+}
+
+test "only a 401 says the details are wrong" {
+  expect(signInProblem(401) == "Email or password is wrong")
+  expect(signInProblem(500) == "Couldn't sign in. Try again.")
+  expect(signInProblem(0) == "Couldn't sign in. Try again.")
+}

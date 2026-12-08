@@ -1,0 +1,68 @@
+{
+  "task": "28-saved-preferences",
+  "title": "Preferences that survive a restart",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 76.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 41,
+    "total_cost_usd": 0.02842183,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 75504,
+    "result": "The Preferences screen is in, and `twila check` and `twila test` both pass. One requirement is not verified: I couldn't confirm the settings survive a restart.\n\n**What I built**\n- `app/app.twl`: two `stored state` values on the app, `units: String = \"Metric\"` and `sound: Bool = true`.\n- `app/screens/preferences.twl`: `pub screen Preferences` (no parameters) with:\n  - a \"Units\" picker, Metric or Imperial, shown as a segmented control;\n  - a \"Sound\" switch;\n  - \"Distances in km\" / \"Distances in miles\" and \"Sound is on\" / \"Sound is off\" underneath, derived from the two settings.\n- `app/screens/home.twl`: a \"Preferences\" button in the top bar that opens the screen. You didn't say how to reach it, so I chose this.\n\n**Choices I made**\n- Units are stored as text, not an enum. That keeps the picker labels exactly \"Metric\" and \"Imperial\" without relying on how enum cases display.\n- The picker is segmented rather than a menu. The headless test host can't tap a menu option, so the segmented style is the one I could exercise.\n\n**Tests and checks**\n- `twila check`: passes with no diagnostics.\n- `twila test`: 4 passed. Two are the existing Home and Detail tests; two are new on the Preferences screen, checking the Metric and sound-on defaults and that turning sound off shows \"Sound is off\".\n- `twila fmt` has been run.\n\n**Not verified**\n- **Imperial:** no test covers choosing Imperial. The test host can't select a picker option, and `twila drive` has no command for it. I wrote such a test, saw it fail, and removed it. The \"Distances in miles\" branch is a simple `if` and I checked it by reading only.\n- **Restart:** I launched headless, turned Sound off, stopped the app and relaunched. Sound came back on. The toggle does work within a session, so the headless host doesn't seem to keep stored state across a stop and relaunch. Whether a phone keeps it is unconfirmed. Please check with `twila dev --ios --simulator` or `twila dev --android`: change both settings, close the app fully, reopen it.",
+    "tokens_in": 1179859,
+    "tokens_out": 13064,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the preferences are saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/preferences.twl",
+    "twila test app/screens/preferences.twl",
+    "twila drive help",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila drive launch app/app.twl",
+    "twila drive tap Preferences",
+    "twila drive tap Sound",
+    "twila drive stop",
+    "twila drive launch app/app.twl",
+    "twila drive tap Preferences",
+    "twila drive state",
+    "twila drive tap Sound",
+    "twila drive state",
+    "twila drive stop"
+  ]
+}

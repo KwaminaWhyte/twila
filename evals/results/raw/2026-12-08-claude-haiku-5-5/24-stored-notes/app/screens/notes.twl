@@ -1,0 +1,55 @@
+use "../model" { Note }
+
+pub screen Notes {
+  stored state notes: List<Note> = []
+  state draft = ""
+
+  derived total = notes.count
+  derived summary = if total == 0 { "No notes yet" } else { plural(total, one: "{total} note", other: "{total} notes") }
+
+  view {
+    Screen(title: "Notes") {
+      Row(gap: 8, padding: 16) {
+        TextField("New note", text: $draft, grow: 1)
+        Button("Save", enabled: !draft.trim().isEmpty) { save() }
+      }
+      Text(summary, padding: 16)
+      List($notes, swipeToDelete: true) { $note in
+        Text(note.text)
+      }
+    }
+  }
+
+  fn save() {
+    notes.insert(Note(text: draft.trim()), at: 0)
+    draft = ""
+  }
+}
+
+test "a saved note is shown and counted" {
+  let page = launch(Notes())
+  page.waitFor(text: "No notes yet")
+  page.enter("Buy milk", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "1 note")
+  expect(page.sees("Buy milk"))
+}
+
+test "the newest note is at the top" {
+  let page = launch(Notes())
+  page.enter("First", into: "New note")
+  page.tap("Save")
+  page.enter("Second", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "2 notes")
+  expect(page.spoken().last == "First")
+}
+
+test "swiping a note to the left deletes it" {
+  let page = launch(Notes())
+  page.enter("Buy milk", into: "New note")
+  page.tap("Save")
+  page.waitFor(text: "1 note")
+  page.swipe("Buy milk", action: "Delete")
+  page.waitFor(text: "No notes yet")
+}

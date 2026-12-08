@@ -1,0 +1,52 @@
+{
+  "task": "30-expand-answer",
+  "title": "An answer that expands with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-sonnet-5-5",
+  "wall_s": 20.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 12,
+    "total_cost_usd": 0.2575695,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 19775,
+    "result": "I made the `Faq` screen in `app/screens/faq.twl`. It shows \"How do refunds work?\" with a \"Show answer\" button. Tapping it reveals \"Refunds reach your account within 3 days.\" and renames the button to \"Hide answer\", which hides the answer again.\n\nBoth showing and hiding are wrapped in `animate(.smooth)`.\n\n`twila check` passes with no diagnostics, `twila fmt` changed nothing, and `twila test` passes all 3 tests, including a new one for showing and hiding the answer. The headless tests check what's on screen, not motion, so **I haven't seen the animation itself**. To check how it looks, run `twila dev --web`, or `twila dev --ios --simulator` / `--android`.\n\nChoices I made that you might change:\n- **First screen:** the app now opens on `Faq` (`start Faq()` in `app/app.twl`).\n- **Sample list:** I left the starter `Home` and `Detail` screens and their tests in place, though you can no longer reach them from the app. If you don't want them, delete `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. Then remove their imports, the `items` state and the file-list comments from `app/app.twl`.\n- **Layout:** the screen's title is \"FAQ\", and the answer appears between the question and the button.",
+    "tokens_in": 194394,
+    "tokens_out": 2654,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the answer opens and closes with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless"
+  ]
+}

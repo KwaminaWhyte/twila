@@ -1,0 +1,4 @@
+pub type Note {
+  id: Id = Id.new()
+  text: String
+}

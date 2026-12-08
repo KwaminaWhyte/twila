@@ -1,0 +1,55 @@
+{
+  "task": "36-quiz",
+  "title": "A three-question quiz with a score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 93.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.031871479999999994,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 93269,
+    "result": "The quiz is built and `twila check`, `twila test` (4 passing) and `twila fmt` all pass.\n\n**Flow**\n- **Question screen (`Home`, `app/screens/home.twl`):** shows the prompt and three answer buttons. Tapping one shows \"Correct!\" or \"Not quite: the answer is Accra\", and the choices lock. The button then reads \"Next question\", or \"See score\" on the last question.\n- **Score screen (`Score`, `app/screens/score.twl`):** shows \"You got 2 of 3\" and a \"Play again\" button that resets the score and returns to the first question.\n- **App state (`app/app.twl`):** the three questions, the current step and the score. The `Question` type is in `app/model.twl`.\n\n**Choices I made**\n- The only label I added beyond your text is the screen title \"Quiz\", which I took from the app name.\n- Each correct tap adds one to the score as soon as the answer is chosen.\n- Moving between screens uses `replace`, so the back button doesn't return to a finished quiz.\n- The lock is `enabled: picked == none` on the answer buttons. Twila has no way to assert a button is disabled, so no test covers it directly. In a test run, the harness refused a tap on a locked button, which is the behaviour you want.\n\n**Tests:** four blocks, in the files of the screens they test: a right answer, a wrong answer, moving to the next question, and a full run to the score and back through \"Play again\".\n\n**Needs you:** this session can't delete files. `app/screens/detail.twl` and `app/components/item-row.twl` are left over from the to-do template. I've emptied them to a single comment, and they are safe to delete.",
+    "tokens_in": 1143102,
+    "tokens_out": 16754,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [
+    "Quiz"
+  ],
+  "grader_note": "the grader didn't compile against this app: error[E0102]: there's nothing called `Quiz` here\n\n   \u250c\u2500 app/eval_grader.twl:4:18\n   \u2502\n 4 \u2502   let a = launch(Quiz())\n   \u2502                  ^^^^ not declared anywhere\n   \u2502\n   = more: twila explain E0102\n\nerror[E0102]: there's nothing called `Quiz` here\n\n    \u250c\u2500 app/eval_grader.twl:22:18\n    \u2502\n 22 \u2502   let a = launch(Quiz())\n    \u2502                  ^^^^ not declared anywhere\n    \u2502\n    = more: twila explain E0102\n\n\u2717 2 errors in 1 file (checked 7 files)\n",
+  "grader_passed": 0,
+  "passed": false,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0603"
+  ],
+  "first_errors": "error[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

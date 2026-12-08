@@ -1,0 +1,11 @@
+[
+  {
+    "url": "https://api.example.com/products",
+    "delay": 0.5,
+    "body": [
+      { "id": 1, "name": "Shea butter", "price": 45.0 },
+      { "id": 2, "name": "Kente scarf", "price": 120.0 },
+      { "id": 3, "name": "Cocoa powder", "price": 18.5 }
+    ]
+  }
+]

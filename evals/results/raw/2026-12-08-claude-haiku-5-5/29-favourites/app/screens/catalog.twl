@@ -1,0 +1,27 @@
+use "../model" { products }
+use "../components/product-row" { ProductRow }
+use "./favourites" { Favourites }
+
+pub screen Catalog {
+  derived count = app.favourites.count
+
+  view {
+    Screen(title: "Catalog") {
+      Row(padding: 16) {
+        Button("Favourites ({count})") { go Favourites() }
+      }
+      List(products) { p in
+        ProductRow(product: p)
+      }
+    }
+  }
+}
+
+test "tapping a product marks it, and tapping it again unmarks it" {
+  let shop = launch(Catalog())
+  shop.tap("Shea butter")
+  shop.waitFor(text: "Favourites (1)")
+  shop.snapshot("marked shows a heart")
+  shop.tap("Shea butter")
+  shop.waitFor(text: "Favourites (0)")
+}

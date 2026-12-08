@@ -1,0 +1,8 @@
+use http
+use "./model" { Price }
+
+// The market prices from the server: a list of {"item", "price"}.
+pub fn fetchPrices() async -> List<Price> ! HttpError {
+  let res = try await http.get("https://api.example.com/prices")
+  try res.json<List<Price>>()
+}

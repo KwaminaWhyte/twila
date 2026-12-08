@@ -1,0 +1,60 @@
+{
+  "task": "27-cached-prices",
+  "title": "Prices that still show offline",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 97.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 29,
+    "total_cost_usd": 0.03344931,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 96612,
+    "result": "The `Prices` screen is in place and starts the app. `twila check` passes with no diagnostics, `twila fmt` changed nothing, and `twila test` passes 5 of 5.\n\n**What's there**\n- **`app/screens/prices.twl`**: `Prices` shows \"Market prices\" and loads `GET https://api.example.com/prices` on appear. Each row reads `Rice 5kg: 95.00`, with two decimals. Pulling down refreshes it.\n- **Saved prices:** the list is `stored state prices`, so the last good answer is on the phone and shows at once on the next launch, offline included. A failed or non-2xx request keeps what's saved.\n- **Offline line:** while `device.online()` is false, a `Banner` reads \"Offline: showing saved prices\" above the list. It disappears when the connection returns.\n- **`app/model.twl`**: new `pub type Price { item: String, price: Float }`.\n- **`app/app.twl`**: `start Prices()` replaces `start Home()`.\n- **Tests:** three in `prices.twl`, covering rows, the offline line appearing, and the line staying hidden online.\n\n**Choices you may want to change**\n- **Start screen:** I made `Prices` the start screen. The to-do screens (`Home`, `Detail`, `ItemRow`) are no longer reachable from the UI but are still compiled and tested.\n- **Thousands:** `format(decimals: 2)` groups large numbers, so 1175 shows as `1,175.00`. Your examples only go up to 95, so I kept the built-in format.\n- **Empty state:** \"No prices yet. Connect to load them.\" appears when nothing is saved. You didn't give a wording, so this is mine.\n- **Title:** \"Market prices\", from your description of the screen.\n\n**Not verified**\n- The \"saved prices on the next launch while offline\" behaviour is designed but not tested end to end. The test host has no way to go offline before a launch, so I couldn't write a test that proves it.\n- The offline test checks that the banner appears after `goOffline()`, which passes. I didn't check that the line disappears when the connection comes back.\n\n**One fix outside the new screen:** the existing `Home` tests were failing with \"there's no app\", because I'd first removed `Home` from `app.twl`'s imports. Putting the import back fixed it, and `Home` itself is unchanged from your version.",
+    "tokens_in": 974168,
+    "tokens_out": 19006,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the last prices are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila explain E0205",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless app/app.twl --mocks mocks/prices.json",
+    "twila test"
+  ]
+}

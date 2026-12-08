@@ -1,0 +1,48 @@
+{
+  "task": "06-signup-validation",
+  "title": "Sign-up form with validation",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 65.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.022859420000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 64809,
+    "result": "The sign-up form is in place and starts the app. `twila check` and `twila test` both pass (8 tests), and `twila fmt` changed nothing.\n\n**What's there**\n- `app/screens/signup.twl`: `SignUp` with Name, Email (email keyboard) and Password (hidden) fields and a \"Create account\" button. Each problem message shows under its field, only after the first tap. After that, the messages update as the person types.\n- `app/screens/welcome.twl`: `Welcome(name: String)` shows \"Welcome, {name}!\" with the name they typed.\n- `app/app.twl`: now starts on `SignUp()`.\n\n**Choices I made**\n- **Screen title:** \"Sign up\". You didn't give one.\n- **Welcome takes a `name` parameter.** It needs the typed name, so this is the one screen with a parameter.\n- **Name check:** a name of only spaces counts as empty.\n- **Email check:** exactly one \"@\", with a dot somewhere after it. So `ama@example` is invalid, and `ama@example.com` is valid.\n- **Password check:** 8 or more characters.\n- **Tests:** five in `signup.twl` and one in `welcome.twl`. They cover no messages before the tap, all three messages after an empty tap, only the failing fields showing messages, the email dot rule, and the valid path to Welcome.\n\n**Not done: removing the to-do sample.** AGENTS.md says to delete the sample files you don't keep. My shell here can only run `twila` commands, so I couldn't delete anything. `home.twl`, `detail.twl`, `components/item-row.twl` and `model.twl` are still there. They're no longer the first screen, and their tests still pass. You can delete them. If you delete them, also remove the `Item` state and the `use` lines in `app.twl`.",
+    "tokens_in": 368281,
+    "tokens_out": 14234,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless app/app.twl"
+  ]
+}

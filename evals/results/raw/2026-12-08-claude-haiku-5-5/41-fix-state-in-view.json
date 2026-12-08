@@ -1,0 +1,46 @@
+{
+  "task": "41-fix-state-in-view",
+  "title": "Fix a view that changes state while it draws",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 19.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 11,
+    "total_cost_usd": 0.004701240000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 18417,
+    "result": "`twila check` now passes, and `twila test` passes all 3 tests, including a new one for the name tag. `twila fmt` changed nothing.\n\nThe three errors were all in `app/screens/name-tag.twl`:\n\n- **E0401:** the field passed `name` instead of a binding. It now reads `TextField(\"Your name\", text: $name)`.\n- **E0411 (twice):** the `if` block assigned `greeting` while the view was drawing. I replaced it with a `derived greeting = if name.isEmpty { \"Hello, stranger\" } else { \"Hello, {name}\" }`, which recomputes whenever `name` changes.\n\nI removed the `if` from the view and kept the rest as it was: the screen name, the \"Name tag\" title, the \"Your name\" label, the gap and padding, and the greeting text with its `.title` style. The screen still takes no parameters.\n\nThe new test types \"Ama\" into the field and checks that \"Hello, Ama\" appears. It also checks that \"Hello, stranger\" shows before anything is typed. I did not run the app in the browser or a simulator, so the behaviour is confirmed by the test only.",
+    "tokens_in": 100196,
+    "tokens_out": 3023,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

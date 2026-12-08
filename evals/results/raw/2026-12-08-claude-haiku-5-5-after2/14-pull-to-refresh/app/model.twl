@@ -1,0 +1,17 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// One currency and its rate, as the server gives it.
+pub type Rate {
+  code: String
+  rate: Float
+}
+
+// The answer of GET /rates: when it was updated, and every rate.
+pub type RateList {
+  updated: String
+  rates: List<Rate>
+}

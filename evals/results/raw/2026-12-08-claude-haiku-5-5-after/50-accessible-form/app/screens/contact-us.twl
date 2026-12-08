@@ -1,0 +1,77 @@
+// Contact us: a form for support. Errors are read with the field they belong to.
+
+pub screen ContactUs {
+  state email = ""
+  state message = ""
+  state emailError: String? = none
+  state messageError: String? = none
+  state sent = false
+
+  // TextArea has no error: argument, so its error goes into what a screen reader says for it.
+  derived messageSays = if let e = messageError { "Message. {e}" } else { "Message" }
+
+  view {
+    Screen(title: "Contact us") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your email", text: $email, keyboard: .email, error: emailError)
+        TextArea("Message", text: $message, says: messageSays)
+        if let e = messageError {
+          Text(e, color: .danger, role: .decoration)
+        }
+        Button("Send", hint: "Sends your message to our support team") { send() }
+        if sent {
+          Text("Message sent")
+        }
+      }
+    }
+  }
+
+  fn send() {
+    if email.trim().contains("@") {
+      emailError = none
+    } else {
+      emailError = "Enter a valid email"
+    }
+    if message.trim().isEmpty {
+      messageError = "Write a message"
+    } else {
+      messageError = none
+    }
+    sent = emailError == none && messageError == none
+  }
+}
+
+test "a valid email and message show Message sent" {
+  let contact = launch(ContactUs())
+  contact.enter("ama@example.com", into: "Your email")
+  contact.enter("Hello, I need help", into: "Message")
+  contact.tap("Send")
+  contact.waitFor(text: "Message sent")
+}
+
+test "an email without @ shows the error under the email field" {
+  let contact = launch(ContactUs())
+  contact.enter("ama.example.com", into: "Your email")
+  contact.enter("Hello", into: "Message")
+  contact.tap("Send")
+  expect(contact.sees("Enter a valid email"))
+  expect(!contact.sees("Message sent"))
+}
+
+test "an empty message shows Write a message" {
+  let contact = launch(ContactUs())
+  contact.enter("ama@example.com", into: "Your email")
+  contact.tap("Send")
+  expect(contact.sees("Write a message"))
+  expect(!contact.sees("Message sent"))
+}
+
+test "screen readers hear each error with its field, and the Send hint" {
+  let contact = launch(ContactUs())
+  contact.enter("ama.example.com", into: "Your email")
+  contact.tap("Send")
+  let heard = contact.spoken().join(" | ")
+  expect(heard.contains("Your email, text field, ama.example.com, Enter a valid email"))
+  expect(heard.contains("Message. Write a message, text field"))
+  expect(heard.contains("Send, button, Sends your message to our support team"))
+}

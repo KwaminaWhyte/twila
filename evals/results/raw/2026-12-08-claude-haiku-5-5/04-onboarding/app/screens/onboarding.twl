@@ -1,0 +1,66 @@
+use "./home" { Home }
+
+pub screen Onboarding {
+  state page = 0
+
+  derived step = page + 1
+
+  derived pageTitle = if page == 0 {
+    "Track your spending"
+  } else if page == 1 {
+    "Set a budget"
+  } else {
+    "Save for goals"
+  }
+
+  view {
+    Screen(title: "") {
+      Column(gap: 16, padding: 24) {
+        Text("{step} of 3", style: .caption)
+        Text(pageTitle, style: .title)
+        Spacer()
+        Button(if page == 2 { "Get started" } else { "Next" }) {
+          if page == 2 {
+            replace Home()
+          } else {
+            page += 1
+          }
+        }
+        if page < 2 {
+          Button("Skip", style: .plain) {
+            replace Home()
+          }
+        }
+      }
+    }
+  }
+}
+
+test "the three pages, then Get started opens Home" {
+  let flow = launch(Onboarding())
+  expect(flow.sees("Track your spending"))
+  expect(flow.sees("1 of 3"))
+  flow.tap("Next")
+  flow.waitFor(text: "Set a budget")
+  expect(flow.sees("2 of 3"))
+  flow.tap("Next")
+  flow.waitFor(text: "Save for goals")
+  expect(flow.sees("3 of 3"))
+  expect(flow.sees("Get started"))
+  flow.tap("Get started")
+  flow.waitFor(text: "You're all set")
+}
+
+test "Skip on the first page goes straight to Home" {
+  let flow = launch(Onboarding())
+  flow.tap("Skip")
+  flow.waitFor(text: "You're all set")
+}
+
+test "Skip on the second page goes straight to Home" {
+  let flow = launch(Onboarding())
+  flow.tap("Next")
+  flow.waitFor(text: "Set a budget")
+  flow.tap("Skip")
+  flow.waitFor(text: "You're all set")
+}

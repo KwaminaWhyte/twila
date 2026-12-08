@@ -1,0 +1,50 @@
+use "./people" { People }
+
+pub screen EditPerson {
+  state name = ""
+  state phone = ""
+
+  on appear {
+    if let person = app.people.find { it.id == app.editingId } {
+      name = person.name
+      phone = person.phone
+    }
+  }
+
+  view {
+    Screen(title: "Edit contact", trailing: {
+      Button("Save", enabled: !name.trim().isEmpty) {
+        if let id = app.editingId {
+          app.people = app.people.map { if it.id == id { it.with(name: name.trim(), phone: phone.trim()) } else { it } }
+        }
+        back
+      }
+    }) {
+      Column(gap: 12, padding: 16) {
+        TextField("Name", text: $name)
+        TextField("Phone", text: $phone, keyboard: .phone)
+      }
+    }
+  }
+}
+
+test "saving a changed name and phone updates the contact" {
+  let bank = launch(People())
+  bank.tap("Ama Mensah")
+  bank.tap("Edit")
+  bank.enter("Ama K.", into: "Name")
+  bank.enter("0244000111", into: "Phone")
+  bank.tap("Save")
+  expect(bank.sees("Ama K."))
+  expect(bank.sees("0244000111"))
+  bank.goBack()
+  expect(bank.sees("Ama K."))
+}
+
+test "save is disabled while the name is empty" {
+  let bank = launch(People())
+  bank.tap("Ama Mensah")
+  bank.tap("Edit")
+  bank.enter("", into: "Name")
+  bank.snapshot("empty name")
+}

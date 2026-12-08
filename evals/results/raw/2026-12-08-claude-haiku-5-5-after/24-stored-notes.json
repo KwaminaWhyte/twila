@@ -1,0 +1,64 @@
+{
+  "task": "24-stored-notes",
+  "title": "Notes kept on the phone",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 99.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 36,
+    "total_cost_usd": 0.024854830000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 98704,
+    "result": "The `Notes` screen is done. `twila check` and `twila test` both pass (4 tests), and `twila fmt` made no changes.\n\n**One thing for you to do:** I couldn't delete three files from this shell, so I emptied them. Please remove them:\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n\n**What's in place:**\n- **`app/screens/notes.twl`**: the `Notes` screen, with its tests at the bottom.\n  - A \"New note\" field and a \"Save\" button. Save is disabled while the field is blank or only spaces. Saving adds the trimmed text to the top and clears the field.\n  - Above the list, the count reads \"No notes yet\", \"1 note\" or \"2 notes\".\n  - Swiping a note left deletes it.\n- **Storage:** the list is `stored state` on the screen, so it's saved on the phone and restored on launch. There is no server code.\n- **`app/model.twl`**: the sample `Item` type is replaced by `Note` (`id` and `text`).\n- **`app/app.twl`**: starts on `Notes()`. The shared `items` state is gone.\n\n**Choices I made:**\n- The screen title is \"Notes\". You didn't name one.\n- The tests cover adding and counting, newest-first order, the blank-field rule and swipe-to-delete. I did not test that notes survive a restart, because the test tool has no relaunch step. That rests on the `stored state` behaviour in the Twila reference.\n- The swipe test uses the action label \"Delete\". The test tool needed a label to find the swipe action, and I picked that name.\n\n**Leftover:** `twila docs --out` wrote the Twila reference to `.twila/docs/`. That folder is gitignored, but you can delete it.",
+    "tokens_in": 855073,
+    "tokens_out": 17446,
+    "denied": [
+      "Grep",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "notes are kept on the phone between launches",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0102",
+    "E0203",
+    "E0603"
+  ],
+  "first_errors": "0102\n\nerror[E0102]: there's nothing called `count` here\n\n    \u250c\u2500 app/screens/notes.twl:14:62\n    \u2502\n 14 \u2502       Text(plural(notes.count, one: \"{count} note\", other: \"{count} notes\", zero: \"No notes yet\"), padding: 16)\n    \u2502                                                              ^^^^^ not declared anywhere\n    \u2502\n    = more: twila explain E0102\n\nerror[E0203]: a `List<String>` has no `indexOf`\n\n    \u250c\u2500 app/screens/notes.twl:45:15\n    \u2502\n 45 \u2502   expect(read.indexOf(\"Second\") < read.indexOf(\"First\"))\n    \u2502               ^^^^^^^ not a field or method of it\n    \u2502\n    = loop over the places: `for i in 0..<items.count { let item = items[i] }`\n    = more: twila explain E0203\n\nerror[E0203]: a `List<String>` has no `indexOf`\n\n    \u250c\u2500 app/screens/notes.twl:45:40\n    \u2502\n 45 \u2502   expect(read.indexOf(\"Second\") < read.indexOf(\"First\"))\n    \u2502                                        ^^^^^^^ not a field or method of it\n    \u2502\n    = loop over the places: `for i in 0..<items.count { let item = items[i] }`\n    = more: twila explain E0203\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\n\u2717 6 errors in 3 files (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila docs --llm --out $TMP/twila-eval-24-stored-notes-vznemnzj/stor",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

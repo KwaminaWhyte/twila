@@ -1,0 +1,8 @@
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/spending" { Spending }
+
+app Spending_ {
+  state items: List<Item> = []
+  start Spending()
+}

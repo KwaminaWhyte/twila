@@ -1,0 +1,64 @@
+use "../api" { fetchPeople }
+use "../model" { Person }
+
+// The directory: everyone, with a search field that filters by name.
+pub screen People {
+  state people: List<Person> = []
+  state query = ""
+  state loading = true
+  state failed = false
+
+  derived shown: List<Person> = people.filter { it.name.lowercase().contains(query.trim().lowercase()) }
+
+  on appear {
+    let list = await fetchPeople() catch e {
+      failed = true
+      loading = false
+      return
+    }
+    people = list
+    loading = false
+  }
+
+  view {
+    Screen(title: "People") {
+      TextField("Search people", text: $query, padding: 16)
+      if loading {
+        Spinner()
+      } else if failed {
+        Text("Couldn't load people", padding: 32)
+      } else if shown.isEmpty {
+        Text("No one matches", padding: 32)
+      } else {
+        List(shown) { person in
+          Column(gap: 4, padding: 12) {
+            Text(person.name, style: .headline)
+            Text(person.team, style: .caption)
+          }
+        }
+      }
+    }
+  }
+}
+
+test "lists each person with their team under the name" {
+  let page = launch(People())
+  page.waitFor(text: "Kofi Boateng")
+  expect(page.sees("Design"))
+  expect(page.sees("Ama Mensah"))
+}
+
+test "search matches names, ignoring upper and lower case" {
+  let page = launch(People())
+  page.waitFor(text: "Kofi Boateng")
+  page.enter("AMA", into: "Search people")
+  expect(page.sees("Ama Mensah"))
+  expect(!page.sees("Kofi Boateng"))
+}
+
+test "a search with no match says so" {
+  let page = launch(People())
+  page.waitFor(text: "Kofi Boateng")
+  page.enter("zzz", into: "Search people")
+  expect(page.sees("No one matches"))
+}

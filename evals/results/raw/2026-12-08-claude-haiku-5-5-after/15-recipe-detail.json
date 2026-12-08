@@ -1,0 +1,51 @@
+{
+  "task": "15-recipe-detail",
+  "title": "Recipe list that opens a detail screen",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 87.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 32,
+    "total_cost_usd": 0.028069800000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 86938,
+    "result": "The two screens are built and `twila check` and `twila test` both pass (3 tests). `twila fmt` changed nothing, and `twila run --headless` shows the two recipes from the mock.\n\n**Action for you:** I can't delete files from this shell, so I emptied three leftover sample files. Please remove them:\n\n```sh\nrm app/screens/home.twl app/screens/detail.twl app/components/item-row.twl\n```\n\n**What's in place**\n\n- `app/screens/recipes.twl`: `Recipes` loads `GET https://api.example.com/recipes` on appear. Each row shows the title and \"45 min\", and tapping it opens `RecipeDetail`. The row is a small `RecipeRow` component, used only on this screen, so it lives in the same file.\n- `app/screens/recipe-detail.twl`: `RecipeDetail(recipeId: Int)` loads `GET https://api.example.com/recipes/{recipeId}`. It shows \"Loading recipe\u2026\" while loading, then the title, an \"Ingredients\" heading with each ingredient, and a \"Steps\" heading with numbered steps (\"1. Wash the rice\").\n- `app/model.twl`: the `Item` type is replaced by `RecipeSummary` (`id`, `title`, `minutes`) and `Recipe` (`title`, `ingredients`, `steps`).\n- `app/app.twl`: the app now starts on `Recipes()`.\n- The tests cover the list text, tapping through to the detail, and the loading text, ingredients and numbered steps.\n\n**Choices I made where you didn't say**\n\n- Type names: `RecipeSummary` and `Recipe`.\n- `RecipeDetail` takes `recipeId: Int`, because it has to know which recipe to load. That is the one screen with a parameter.\n- Screen titles: \"Recipes\" for the list and \"Recipe\" for the detail.\n- The list shows a spinner (no words) while it loads.\n- If a request fails, the screen stops loading and shows nothing, and the error goes to `log`. I didn't invent an error message because you gave no wording for one.\n\nNothing is committed, since this folder isn't a git repository.",
+    "tokens_in": 793958,
+    "tokens_out": 15932,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0603"
+  ],
+  "first_errors": "error[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\n\u2717 2 errors in 2 files (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}

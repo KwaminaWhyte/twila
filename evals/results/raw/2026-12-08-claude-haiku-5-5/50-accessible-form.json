@@ -1,0 +1,48 @@
+{
+  "task": "50-accessible-form",
+  "title": "An accessible contact form",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 52.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.018613920000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 52077,
+    "result": "I made the `ContactUs` screen in `app/screens/contact-us.twl`. `twila check` passes with no errors, `twila test` passes (6 of 6, including 4 new ones for `ContactUs`), and `twila fmt` ran with no changes needed.\n\n- **Fields:** \"Your email\" uses the email keyboard. \"Message\" is a multi-line `TextArea`.\n- **Send:** the button's hint is \"Sends your message to our support team\".\n- **Errors:** an email without `@` shows \"Enter a valid email\" under the email field, through the field's `error:` argument, so screen readers read it with the field. An empty message shows \"Write a message\".\n- **Success:** when both are fine, \"Message sent\" appears.\n\nChoices I made:\n- `TextArea` has no `error:` argument, so the message error works differently. The box's screen-reader label becomes \"Message. Write a message\" while the error is showing. The visible \"Write a message\" text is marked as decoration so it isn't read twice.\n- Errors update as the person types, and \"Message sent\" clears when either field changes. Without this, a fixed error would stay on screen.\n- Nothing in the app links to `ContactUs` yet, since you didn't ask for navigation. It can be reached once you add a button to `Home` or elsewhere.",
+    "tokens_in": 490347,
+    "tokens_out": 9541,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test app/screens/contact-us.twl",
+    "twila fmt",
+    "twila test",
+    "twila check"
+  ]
+}

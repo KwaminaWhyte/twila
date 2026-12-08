@@ -1,0 +1,61 @@
+{
+  "task": "27-cached-prices",
+  "title": "Prices that still show offline",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 85.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.028081239999999997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 85272,
+    "result": "The Prices screen is in place and `twila check` and `twila test` both pass (4 tests, including two new ones for the Prices screen). `twila fmt` reported no changes.\n\n**What changed**\n- `app/screens/prices.twl`: `pub screen Prices`, with no parameters. It shows the saved prices as \"Rice 5kg: 95.00\" and loads them on appear. It also shows \"Offline: showing saved prices\" above the list while `device.online()` is false, and hides it when the connection returns.\n- `app/api.twl`: `fetchPrices()` makes the `GET https://api.example.com/prices` call, so the screen doesn't call `http` directly.\n- `app/model.twl`: a new `Price` type with `item` and `price`.\n- `app/app.twl`: now starts on `Prices()`.\n\n**Choices I made**\n- **Offline saving:** the last list is kept in `stored state` on the screen, so it shows at once on the next launch. A failed fetch leaves the saved list as it was.\n- **Title:** \"Market prices\". You didn't give one.\n- **Price format:** `format(decimals: 2)`, so prices over 1,000 get a thousands separator (\"1,000.00\").\n- **Pull to refresh:** added, since the list would otherwise stay stale after the connection returns until the next launch.\n\n**Not done / needs you**\n- **Old sample files still exist.** This shell can't delete files, so `app/screens/home.twl`, `detail.twl`, `components/item-row.twl` and the `Item` type are still there. They compile and their tests pass. Please delete them, then remove `state items` from `app/app.twl`.\n- **Scratch folder:** to read the Twila reference I wrote it to `.twila-ref/` in the project folder. Please delete that folder too.\n- **Not verified on a device:** I didn't check a cold relaunch with no signal. The tests can't restart the app, so the \"saved prices on the next launch, offline\" behaviour rests on `stored state` and hasn't been run.",
+    "tokens_in": 878964,
+    "tokens_out": 15757,
+    "denied": [
+      "Read",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the last prices are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila docs --llm --out /tmp/twila-ref-cachedprices",
+    "twila docs --llm --out $TMP/twila-eval-27-cached-prices-y0adc8so/cac",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila check",
+    "twila test"
+  ]
+}

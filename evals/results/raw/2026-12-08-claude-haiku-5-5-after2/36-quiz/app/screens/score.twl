@@ -1,0 +1,38 @@
+use "./quiz" { Quiz }
+
+// The score: how many questions were right, and a way to play again.
+pub screen Score {
+  view {
+    Screen(title: "Score") {
+      Column(gap: 16, padding: 16) {
+        Text("You got {app.correct} of {app.questions.count}", style: .title)
+        Button("Play again") { playAgain() }
+      }
+    }
+  }
+
+  fn playAgain() {
+    app.correct = 0
+    replace Quiz()
+  }
+}
+
+test "the score counts right answers, and Play again starts over" {
+  let quiz = launch(Quiz())
+  quiz.tap("Accra")
+  quiz.tap("Next question")
+  quiz.tap("5")
+  quiz.tap("Next question")
+  quiz.tap("Red")
+  quiz.tap("See score")
+  quiz.waitFor(text: "You got 2 of 3")
+  quiz.tap("Play again")
+  quiz.waitFor(text: "What is the capital of Ghana?")
+  quiz.tap("Accra")
+  quiz.tap("Next question")
+  quiz.tap("7")
+  quiz.tap("Next question")
+  quiz.tap("Red")
+  quiz.tap("See score")
+  quiz.waitFor(text: "You got 3 of 3")
+}

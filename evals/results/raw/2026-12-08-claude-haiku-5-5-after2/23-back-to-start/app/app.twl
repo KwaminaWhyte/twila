@@ -1,0 +1,10 @@
+// The app: the checkout flow.
+//   screens/basket.twl   "Your basket", and Checkout
+//   screens/payment.twl  "Pay GHS 50", and Pay now
+//   screens/done.twl     "Order placed", and Back to shop
+
+use "./screens/basket" { Basket }
+
+app Backtostart {
+  start Basket()
+}

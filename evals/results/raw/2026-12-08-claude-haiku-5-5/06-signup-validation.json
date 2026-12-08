@@ -1,0 +1,47 @@
+{
+  "task": "06-signup-validation",
+  "title": "Sign-up form with validation",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 70.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.0215097,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 69803,
+    "result": "The sign-up form is built, and `twila check` and `twila test` both pass (8 of 8 tests, formatter reports no changes).\n\n**What's in place**\n- `app/screens/sign-up.twl`: the `SignUp` screen with Name, Email (email keyboard) and Password (hidden), and a \"Create account\" button. Each problem message appears under its own field, and nothing shows until the first tap. It has six tests.\n- `app/screens/welcome.twl`: the `Welcome` screen, which says \"Welcome, Ama!\" using the typed name. The valid form opens it with `replace`, so Back doesn't return to the filled-in form.\n- `app/app.twl`: `SignUp` is now the start screen, and the app has a `userName` state that carries the name to Welcome.\n\n**Choices I made**\n- **Welcome takes no parameters**, since you didn't ask for any. The name goes on the app as `app.userName`.\n- **Name is trimmed** before the empty check and before it's shown, so spaces alone count as empty.\n- **Email is valid** when it has exactly one `@`, text before it, and a `.` somewhere after it.\n- **Password** is checked on its character count (under 8 fails).\n- **Messages stay live** after the first tap: a message clears as soon as its field is fixed.\n\n**Left alone**\n- The template's to-do screens (`Home`, `Detail`, `ItemRow`, `Item`) are still in the project and their tests still run, but nothing navigates to them now. I didn't delete them, since this folder isn't a git repo.\n- `AGENTS.md` still says `start Home()` is the first screen. I didn't edit it.",
+    "tokens_in": 565605,
+    "tokens_out": 12893,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

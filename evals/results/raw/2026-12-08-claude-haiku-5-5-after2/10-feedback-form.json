@@ -1,0 +1,50 @@
+{
+  "task": "10-feedback-form",
+  "title": "Feedback form that posts to an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 92.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 29,
+    "total_cost_usd": 0.02991229,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 91481,
+    "result": "The Feedback screen is in place. `twila check` passes with no errors, and `twila test` passes (6 of 6). `twila fmt` ran and changed nothing.\n\n**What's in place**\n\n- **`app/screens/feedback.twl`**: `pub screen Feedback`, which takes no parameters.\n  - Five buttons \"1\" to \"5\". Picking one shows \"Your rating: 4\" (with the number picked).\n  - A multi-line `TextArea` with the placeholder \"Tell us more\".\n  - A \"Send\" button, disabled until a rating is picked.\n  - Send posts `{\"rating\": 4, \"comment\": \"...\"}` to `https://api.example.com/feedback`. On success the form is replaced by \"Thanks for your feedback!\". On failure the form stays and \"Couldn't send. Try again.\" appears.\n- **`app/model.twl`**: a `FeedbackBody` type (`rating`, `comment`) for the JSON body.\n- **`mocks/feedback.json`**: unchanged. Its existing canned `POST` answer (`{\"ok\": true}`) is what the success test uses.\n\n**Choices I made**\n\n- **Navigation.** Your brief didn't say how people reach the screen. I added a \"Feedback\" button to the trailing slot of Home's bar. Home is still the start screen.\n- **Type name.** The JSON type is `FeedbackBody`, because `Feedback` is the screen's name.\n- **Success check.** A reply counts as success only if its status is 200 to 299. A network failure also counts as a failure.\n- **Send while in flight.** Send is also disabled while a request is in progress, so a double tap can't post twice. Send still needs a rating.\n\n**Tests added**: the rating display, the success replacing the form, a failed send (using `goOffline()`) keeping the form, and the Home button opening the form.\n\n**Not checked by a test**: Send's disabled state before a rating. The headless tree shows `enabled=false` on the Send button before a rating is picked, but the test harness has no assertion for that. I first wrote a test that tapped the disabled button, and the harness rejected the tap, so I dropped that step.\n\nThis folder isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 1016159,
+    "tokens_out": 16861,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila run --headless app/app.twl",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

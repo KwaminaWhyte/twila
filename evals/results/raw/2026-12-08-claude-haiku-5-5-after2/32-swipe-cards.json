@@ -1,0 +1,57 @@
+{
+  "task": "32-swipe-cards",
+  "title": "Cards you swipe right to like, left to skip",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 107.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 29,
+    "total_cost_usd": 0.03143239999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 107288,
+    "result": "The `SwipeDeck` screen is in `app/screens/swipe-deck.twl`. `twila check` reports no errors, `twila fmt` changed nothing, and `twila test` passes all 6 tests.\n\n**What it does**\n- Shows one card at a time, in the order Kente scarf, Shea butter, Cocoa powder.\n- The card follows the finger sideways. Releasing more than 100 points right shows \"Liked Kente scarf\" and brings up the next card. More than 100 points left shows \"Skipped Kente scarf\". A shorter drag springs the card back to the middle and nothing else happens.\n- After the last card it shows \"That's all for today\".\n\n**Choices I made**\n- **App entry:** `app/app.twl` now starts on `SwipeDeck()` instead of `Home()`, so the app opens on the deck.\n- **Sample files kept:** I didn't delete the to-do sample (`home.twl`, `detail.twl`, `item-row.twl`, `model.twl`). The `Home` import stays in `app.twl` so their tests still run. If you want them gone, delete them and that import together.\n- **Card component:** `SwipeCard` lives in `swipe-deck.twl` because only this screen uses it. It resets its position when it gets the next product.\n- **Feedback line:** the \"Liked \u2026\"/\"Skipped \u2026\" message appears under the card. After the last card, both that line and \"That's all for today\" show.\n- **Screen title:** \"Swipecards\", since you didn't give one.\n\n**Tests** (in `swipe-deck.twl`): right drag likes, left drag skips, short drag does nothing, and the end-of-deck message.\n\nI didn't commit anything, and this folder isn't a git repository.",
+    "tokens_in": 1164190,
+    "tokens_out": 19055,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "a short drag springs the card back",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless"
+  ]
+}

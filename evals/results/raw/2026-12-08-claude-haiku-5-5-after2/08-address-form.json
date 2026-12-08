@@ -1,0 +1,49 @@
+{
+  "task": "08-address-form",
+  "title": "Delivery address form",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 78.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.023428540000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 77862,
+    "result": "`AddressForm` is built in `app/screens/address-form.twl`, and the app now starts on it. `twila check` and `twila test` both pass (4 tests), and `twila fmt` made no changes.\n\nThe form has the \"Full name\" field, the \"Phone\" field with the phone keyboard, the \"City\" picker (Accra, Kumasi, Tamale, Cape Coast; Accra selected), and the \"Save address\" button. On save, each message appears under its field, and when both pass the messages are replaced by \"Deliver to Ama Mensah, Kumasi, 0244123456\" (with the name, city and phone the user entered).\n\nChoices I made:\n- **Name check:** surrounding spaces are trimmed, so a name of only spaces counts as empty. The summary uses the trimmed name.\n- **Phone check:** exactly 10 characters, all digits. Spaces, `+` or `-` are refused, so \"0244 123 456\" fails. I check the digits by removing each of 0\u20139 from the text and requiring nothing to remain, rather than relying on `Int.parse`.\n- **Screen title:** \"Delivery address\". You didn't name one, so I picked it.\n\n**Action needed:** I couldn't delete files, because the shell only runs `twila` commands. I emptied the four old sample files so they no longer break the build: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. Please delete them with `rm`. Their old code was the todo list, which no longer runs.",
+    "tokens_in": 728171,
+    "tokens_out": 13780,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless"
+  ]
+}

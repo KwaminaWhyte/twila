@@ -1,0 +1,23 @@
+App
+  Catalog depth=1
+    Screen title="Catalog"
+      Row padding=16
+        Button label="Favourites (1)"
+      List
+        Cell
+          ProductRow gestures="tap"
+            Row gap=12 padding=16
+              Text grow=1 value="Kente scarf"
+        Cell
+          ProductRow gestures="tap"
+            Row gap=12 padding=16
+              Text grow=1 value="Shea butter"
+              Icon name="heart.fill"
+        Cell
+          ProductRow gestures="tap"
+            Row gap=12 padding=16
+              Text grow=1 value="Cocoa powder"
+        Cell
+          ProductRow gestures="tap"
+            Row gap=12 padding=16
+              Text grow=1 value="Moringa tea"

@@ -1,0 +1,69 @@
+{
+  "task": "35-catch-game",
+  "title": "A small canvas game with a saved best score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 158.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 52,
+    "total_cost_usd": 0.04719542,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 157391,
+    "result": "Catch is built: the menu, the game, and the game-over screen. `twila check` passes, `twila test` passes (5 tests), and `twila fmt` changed nothing.\n\n**Files**\n- `app/app.twl`: the app, with `stored state best: Int = 0` and the colour theme.\n- `app/screens/game-menu.twl`: `GameMenu`, titled \"Catch\", showing \"Best: 0\" and a \"Play\" button.\n- `app/screens/catch-game.twl`: `CatchGame`, a real-time `game` on a 360\u00d7640 canvas. The basket follows the finger, and fruit falls from random x positions at the top, faster over time. Each catch scores 1, and three misses go to `GameOver`. The score shows at the top.\n- `app/screens/game-over.twl`: `GameOver(score: Int)`, with \"Score: \u2026\", \"New best!\" when it beats the saved best, \"Play again\", and \"Menu\".\n- `twila.toml`: the app name is now \"Catch\". The id is unchanged.\n\n**Choices I made**\n- The game is `CatchGame`, since you didn't name it. It's a whole screen, reached with `go` and `replace`.\n- `GameOver` saves the new best in `on appear`, and \"New best!\" is a state set at the same moment. Saving at game end would have hidden the \"New best!\" check.\n- The game-over title is \"Game over\". You didn't specify one.\n- Fruit is one red colour and the basket is green, both as theme tokens.\n\n**Tests**\n- Menu shows \"Best: 0\", and Play starts the game.\n- A new game starts at \"Score: 0\".\n- Game over shows the score, with \"New best!\" when it beats the best and no \"New best!\" when it doesn't.\n- After 60 simulated seconds the game reaches \"Game over\", which exercises the miss counting.\n\n**Not verified**\n- Catching scores 1: I didn't write a test, because fruit positions are random. The catch maths assumes a shape's `x`/`y` is its top-left corner. If it's the centre, the catch zone is off by about 14 points.\n- I didn't look at it in a browser or on a phone.\n\n**Needs you**\n- I couldn't delete files from this shell, so I emptied the four `Item` leftovers: `app/model.twl`, `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Please delete them, plus the now-empty `app/components/` folder.\n- `AGENTS.md` and `README.md` still describe the old to-do list sample.",
+    "tokens_in": 1643453,
+    "tokens_out": 29486,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the play screen is a real-time canvas game",
+      "ok": true
+    },
+    {
+      "why": "the game moves every frame",
+      "ok": true
+    },
+    {
+      "why": "the best score is saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 5,
+  "grader_missing": [],
+  "grader_passed": 5,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 3,
+  "first_codes": [
+    "E0126",
+    "E0134"
+  ],
+  "first_errors": "error[E0134]: colors are named in the theme\n\n   \u250c\u2500 app/screens/catch-game.twl:8:75\n   \u2502\n 8 \u2502   state basket = shape.rect(width: 90, height: 14, at: (135, 600), color: #3DDC97)\n   \u2502                                                                           ^^^^^^^ a color can't be written here\n   \u2502\n   = add `color brand = #3DDC97` (or `#3DDC97 / #lighter` for dark mode) to `theme { }`, then write `.brand`\n   = more: twila explain E0134\n\nerror[E0134]: colors are named in the theme\n\n    \u250c\u2500 app/screens/catch-game.twl:24:89\n    \u2502\n 24 \u2502       fruits.append(shape.circle(radius: 14.0, at: (random(14.0..346.0), -28.0), color: #E53935))\n    \u2502                                                                                         ^^^^^^^ a color can't be written here\n    \u2502\n    = add `color brand = #E53935` (or `#E53935 / #lighter` for dark mode) to `theme { }`, then write `.brand`\n    = more: twila explain E0134\n\nerror[E0126]: `game` is a keyword, so it can't be a name\n\n    \u250c\u2500 app/screens/catch-game.twl:57:7\n    \u2502\n 57 \u2502   let game = launch(CatchGame())\n    \u2502       ^^^^ pick another name here\n    \u2502\nhelp: call it `play`\n    \u2502\n 57 \u2502   let play = launch(CatchGame())\n 58 \u2502   play.waitFor(text: \"Score: 0\")\n    \u2502\n    = keywords are listed in docs/02 \u00a715\n    = more: twila explain E0126\n\n\u2717 3 errors in 1 file (checked 8 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless app/app.twl"
+  ]
+}

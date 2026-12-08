@@ -1,0 +1,59 @@
+{
+  "task": "24-stored-notes",
+  "title": "Notes kept on the phone",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-sonnet-5-5",
+  "wall_s": 44.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.3577421,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 43574,
+    "result": "I built the `Notes` screen in `app/screens/notes.twl`, and it's now the app's first screen. `twila check` passes with no warnings, all 5 tests pass, and `twila fmt` changed nothing.\n\n**What it does**\n- The \"New note\" field and \"Save\" button add a note at the top of the list. The keyboard's return key saves too.\n- Above the list it shows \"1 note\" or \"2 notes\", and \"No notes yet\" when there are none.\n- Swiping a note left deletes it.\n- Notes are kept on the phone with `stored state`, with no server.\n\n**Not verified: notes surviving a restart.** I saved a note in the headless runner, stopped it and launched it again, and the list came back empty. I believe the headless runner just doesn't keep data between launches, but the reference doesn't say so for `stored state`. Please check it on a simulator or phone: run `twila dev --ios --simulator` (or `--android`), save a note, close the app fully and reopen it.\n\n**Choices I made**\n- Blank notes aren't saved, \"Save\" is disabled until you type something, and spaces at the start and end are trimmed.\n- The swipe test uses the list's \"Delete\" swipe action, since a plain left swipe in a test didn't reach it. I haven't tried the gesture itself on a device.\n- I added a `Note` type in `app/model.twl` and removed the sample's `Item` code.\n\n**Cleanup for you**\n- I couldn't delete files here, so these three now hold only a comment and are safe to delete: `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`.\n- The \"Where things are\" section of `AGENTS.md` still describes the old sample app. I only removed the outdated `app.items` mention from `README.md`.",
+    "tokens_in": 588800,
+    "tokens_out": 6140,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "notes are kept on the phone between launches",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila drive launch app/app.twl",
+    "twila drive type New note Survives restart",
+    "twila drive tap Save",
+    "twila drive stop",
+    "twila drive launch app/app.twl",
+    "twila drive stop",
+    "twila check --json"
+  ]
+}

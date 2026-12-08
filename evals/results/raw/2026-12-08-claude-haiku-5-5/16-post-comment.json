@@ -1,0 +1,61 @@
+{
+  "task": "16-post-comment",
+  "title": "Comments: load and post",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 169.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 55,
+    "total_cost_usd": 0.05083274,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 168758,
+    "result": "The Comments screen is in place and `twila check` passes. `twila test` does not pass on its own yet: one test fails because `twila test` doesn't load the canned file in `mocks/`. With the file passed explicitly, all 3 tests pass.\n\n**Failing command:** `twila test` shows \"Great post\" never appearing, because the request has no mock. `twila test --mocks mocks/comments.json` passes all 3. I tried `\"status\": 200` in the mock file and a copy at `app/app.mocks.json`, and neither got picked up, so I reverted both. I didn't find a setting that makes plain `twila test` load `mocks/`. Options: have the test runner pass `--mocks`, or ask whoever owns the Twila CLI why `mocks/` isn't discovered.\n\n**Cleanup needed:** `app/app.mocks.json` is still there, now containing `[]`. I can't delete files from this shell, so please remove it.\n\n**What I added**\n- `app/model.twl`: `Comment` type with `author` and `text`.\n- `app/api.twl`: `loadComments(post:)` (GET) and `postComment(post:, text:)` (POST `{\"text\": ...}`). Screens call these rather than `http` directly, as AGENTS.md asks.\n- `app/screens/comments.twl`: the `Comments` screen, which takes no parameters and hard-codes post 7.\n  - Each comment shows the author in headline style with the text below.\n  - At the bottom, a field with placeholder \"Add a comment\" and a \"Post\" button, disabled while the field is empty.\n  - A posted comment is appended to the end and the field clears.\n  - Three tests in the file: the list loads, and a posted comment is added. Each uses the canned answers in `mocks/comments.json`.\n\n**Choices I made**\n- Screen title is \"Comments\".\n- The text is trimmed before it's sent, as `Home` does.\n- \"Post\" is also disabled while a request is in flight, so a double tap can't post twice.\n- If loading fails, the list is empty. If posting fails, the text stays in the field. Neither shows a message, since you gave no wording for one.\n- The `Comments` screen isn't reachable: the app still starts on `Home`, and I didn't add a link, since you didn't ask for one. Tell me where it should be opened from and I'll wire it in.\n\n`twila fmt` made no changes. The project isn't a git repo, so nothing was committed.",
+    "tokens_in": 2103738,
+    "tokens_out": 30054,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 1
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 8,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0126",
+    "E0202"
+  ],
+  "first_errors": "isted in docs/02 \u00a715\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/comments.twl:45:3\n    \u2502\n 45 \u2502   screen.waitFor(text: \"Great post\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/comments.twl:46:3\n    \u2502\n 46 \u2502   screen.waitFor(text: \"Thanks for writing this\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/comments.twl:47:3\n    \u2502\n 47 \u2502   screen.enter(\"Nice one\", into: \"Add a comment\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/comments.twl:48:3\n    \u2502\n 48 \u2502   screen.tap(\"Post\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/comments.twl:49:3\n    \u2502\n 49 \u2502   screen.waitFor(text: \"Nice one\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/comments.twl:50:10\n    \u2502\n 50 \u2502   expect(screen.sees(\"Great post\"))\n    \u2502          ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/comments.twl:51:10\n    \u2502\n 51 \u2502   expect(screen.sees(\"Thanks for writing this\"))\n    \u2502          ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\n\u2717 9 errors in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/comments.twl",
+    "twila test app/screens/comments.twl",
+    "twila docs",
+    "twila test app/screens/comments.twl --mocks mocks/comments.json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test --mocks mocks/comments.json",
+    "twila check --json",
+    "twila test",
+    "twila test --mocks mocks/comments.json"
+  ]
+}

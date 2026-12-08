@@ -1,0 +1,17 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl          the types
+//   screens/quiz.twl   the questions, one at a time
+//   screens/score.twl  the score, and playing again
+
+use "./model" { Question }
+use "./screens/quiz" { Quiz }
+
+app QuizApp {
+  state questions: List<Question> = [
+    Question(text: "What is the capital of Ghana?", choices: ["Kumasi", "Accra", "Tamale"], answer: "Accra"),
+    Question(text: "How many days are in a week?", choices: ["5", "7", "10"], answer: "7"),
+    Question(text: "Which is a primary colour?", choices: ["Green", "Red", "Purple"], answer: "Red")
+  ]
+  state correct = 0
+  start Quiz()
+}

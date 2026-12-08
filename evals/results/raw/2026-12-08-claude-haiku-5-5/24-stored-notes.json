@@ -1,0 +1,57 @@
+{
+  "task": "24-stored-notes",
+  "title": "Notes kept on the phone",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 81.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 25,
+    "total_cost_usd": 0.03013825,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 81281,
+    "result": "The Notes screen is in place, and `twila check` and `twila test` both pass (3 tests).\n\n- **Screen:** `app/screens/notes.twl` has `Notes`, the app's start screen. It has a \"New note\" field and a \"Save\" button. Saving adds the note at the top of the list. The line above the list reads \"No notes yet\", \"1 note\" or \"2 notes\". Swiping a row to the left deletes it.\n- **Storage:** the notes are a `stored state` list on the screen, so they're kept on the phone with no server. The `Note` type (`id` and `text`) is in `app/model.twl`.\n- **Tests:** three tests cover adding and counting, newest-first order, and swipe-to-delete.\n\nThings to know:\n\n- **Template files emptied, not deleted.** `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` were the to-do screens. This shell can't delete files, so I emptied them. Please delete those three files yourself.\n- **Save is disabled while the field is blank.** That's my choice, matching the template's Add button.\n- **Persistence is not tested across a relaunch.** The headless tests start each screen fresh, so I couldn't check that the notes survive closing and reopening the app. Please check that on a phone or in the simulator.\n- **Docs are stale.** `AGENTS.md` and `README.md` still describe the to-do layout. I left them alone.",
+    "tokens_in": 884992,
+    "tokens_out": 15136,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "notes are kept on the phone between launches",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0126",
+    "E0603"
+  ],
+  "first_errors": "re\n    \u2502\n    = keywords are listed in docs/02 \u00a715\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/notes.twl:50:3\n    \u2502\n 50 \u2502   screen.enter(\"Buy milk\", into: \"New note\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/notes.twl:51:3\n    \u2502\n 51 \u2502   screen.tap(\"Save\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/notes.twl:52:3\n    \u2502\n 52 \u2502   screen.waitFor(text: \"1 note\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/notes.twl:53:3\n    \u2502\n 53 \u2502   screen.swipe(\"Buy milk\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/notes.twl:54:3\n    \u2502\n 54 \u2502   screen.waitFor(text: \"No notes yet\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\n\u2717 21 errors in 3 files (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

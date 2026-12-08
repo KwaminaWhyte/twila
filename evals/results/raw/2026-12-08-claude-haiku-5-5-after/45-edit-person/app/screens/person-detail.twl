@@ -1,0 +1,35 @@
+use "./edit-person" { EditPerson }
+use "./people" { People }
+
+pub screen PersonDetail(personId: Id) {
+  view {
+    Screen(title: "Contact") {
+      for p in app.people {
+        if p.id == personId {
+          Column(gap: 8, padding: 16) {
+            Text(p.name, style: .title)
+            Text(p.phone)
+            Button("Edit") { edit() }
+          }
+        }
+      }
+    }
+  }
+
+  fn edit() {
+    for p in app.people {
+      if p.id == personId {
+        app.editing = p
+      }
+    }
+    go EditPerson()
+  }
+}
+
+test "Edit opens the form with this person's details" {
+  let shop = launch(People())
+  shop.tap("Kofi Boateng")
+  shop.tap("Edit")
+  expect(shop.sees("Save"))
+  expect(shop.sees("0201234567"))
+}

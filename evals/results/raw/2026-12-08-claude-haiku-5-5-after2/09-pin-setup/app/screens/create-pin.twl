@@ -1,0 +1,70 @@
+pub screen CreatePin {
+  state newPin = ""
+  state confirmPin = ""
+  state message = ""
+
+  view {
+    Screen(title: "Create PIN") {
+      Column(gap: 12, padding: 16) {
+        TextField("New PIN", text: $newPin, keyboard: .number, secure: true)
+        TextField("Confirm PIN", text: $confirmPin, keyboard: .number, secure: true)
+        Button("Set PIN") { setPin() }
+        if message != "" {
+          Text(message)
+        }
+      }
+    }
+  }
+
+  fn isFourDigits(text: String) -> Bool {
+    if text.count != 4 { return false }
+    let number = Int.parse(text) catch { -1 }
+    number >= 0 && !text.contains("+") && !text.contains("-")
+  }
+
+  fn setPin() {
+    if !isFourDigits(newPin) {
+      message = "PIN must be 4 digits"
+    } else if newPin != confirmPin {
+      message = "PINs don't match"
+    } else {
+      app.pin = newPin
+      message = "PIN set"
+    }
+  }
+}
+
+test "a PIN must be exactly 4 digits" {
+  let pin = launch(CreatePin())
+  pin.enter("123", into: "New PIN")
+  pin.enter("123", into: "Confirm PIN")
+  pin.tap("Set PIN")
+  pin.waitFor(text: "PIN must be 4 digits")
+  expect(!pin.sees("PIN set"))
+}
+
+test "a PIN with a sign or letters is not 4 digits" {
+  let pin = launch(CreatePin())
+  pin.enter("+123", into: "New PIN")
+  pin.enter("+123", into: "Confirm PIN")
+  pin.tap("Set PIN")
+  pin.waitFor(text: "PIN must be 4 digits")
+  expect(!pin.sees("PIN set"))
+}
+
+test "the two PINs must match" {
+  let pin = launch(CreatePin())
+  pin.enter("1234", into: "New PIN")
+  pin.enter("1235", into: "Confirm PIN")
+  pin.tap("Set PIN")
+  pin.waitFor(text: "PINs don't match")
+  expect(!pin.sees("PIN set"))
+}
+
+test "a matching 4-digit PIN is set" {
+  let pin = launch(CreatePin())
+  pin.enter("1234", into: "New PIN")
+  pin.enter("1234", into: "Confirm PIN")
+  pin.tap("Set PIN")
+  pin.waitFor(text: "PIN set")
+}

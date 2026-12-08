@@ -1,0 +1,52 @@
+use "./play" { Play }
+use "./menu" { GameMenu }
+
+pub screen GameOver(score: Int) {
+  state beat = false
+
+  on appear {
+    if score > app.best {
+      app.best = score
+      beat = true
+    }
+  }
+
+  view {
+    Screen(title: "Game over") {
+      Column(gap: 16, padding: 24, align: .center) {
+        Text("Score: {score}", style: .title)
+        if beat {
+          Text("New best!", style: .headline)
+        }
+        Button("Play again") { replace Play() }
+        Button("Menu") { back to GameMenu }
+      }
+    }
+  }
+}
+
+test "a new best is saved and announced" {
+  let over = launch(GameOver(score: 7))
+  over.waitFor(text: "Score: 7")
+  expect(over.sees("New best!"))
+}
+
+test "a score that doesn't beat the best says nothing" {
+  let over = launch(GameOver(score: 0))
+  over.waitFor(text: "Score: 0")
+  expect(!over.sees("New best!"))
+}
+
+test "Play again starts a new game, Menu goes back to the menu" {
+  let menu = launch(GameMenu())
+  menu.tap("Play")
+  menu.wait(60)
+  menu.waitFor(text: "Game over")
+  menu.tap("Play again")
+  menu.waitFor(text: "Missed: 0 of 3")
+  menu.wait(60)
+  menu.waitFor(text: "Game over")
+  menu.tap("Menu")
+  menu.waitFor(text: "Play")
+  expect(menu.sees("Catch"))
+}

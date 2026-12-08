@@ -1,0 +1,18 @@
+use http
+
+use "./model" { Forecast }
+
+// The weather for a city, or none when it can't be had: no answer,
+// a failed status, or an answer that isn't a forecast.
+pub fn fetchWeather(city: String) async -> Forecast? {
+  let res = await http.get("https://api.example.com/weather", query: ["city": city]) catch {
+    return none
+  }
+  if res.status != 200 {
+    return none
+  }
+  let forecast = res.json<Forecast>() catch {
+    return none
+  }
+  forecast
+}

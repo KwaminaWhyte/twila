@@ -1,0 +1,60 @@
+use "../spend" { Expense, thisMonth }
+
+pub screen Spending {
+  state category = "All"
+  state biggestFirst = false
+
+  derived inCategory = if category == "All" { thisMonth } else { thisMonth.filter { it.category == category } }
+  derived shown = if biggestFirst { inCategory.sorted(by: .amount).reversed() } else { inCategory }
+  derived total = shown.sum(.amount)
+
+  view {
+    Screen(title: "Spending") {
+      Row(gap: 8, padding: 16) {
+        Button("All") { category = "All" }
+        Button("Food") { category = "Food" }
+        Button("Transport") { category = "Transport" }
+      }
+      Text("Total: {total.format(decimals: 2)}", padding: 16)
+      Toggle("Biggest first", on: $biggestFirst)
+      List(shown) { e in
+        Row(padding: 12) {
+          Text(e.title, grow: 1)
+          Text(e.amount.format(decimals: 2))
+        }
+      }
+    }
+  }
+}
+
+test "All shows every expense, and the total of them" {
+  let list = launch(Spending())
+  list.waitFor(text: "Total: 139.50")
+  expect(list.sees("Data bundle"))
+}
+
+test "Food shows only food, and totals it" {
+  let list = launch(Spending())
+  list.tap("Food")
+  list.waitFor(text: "Total: 85.00")
+  expect(list.sees("Lunch"))
+  expect(!list.sees("Trotro"))
+  expect(!list.sees("Data bundle"))
+}
+
+test "Transport shows only transport, and totals it" {
+  let list = launch(Spending())
+  list.tap("Transport")
+  list.waitFor(text: "Total: 34.50")
+  expect(list.sees("Taxi"))
+  expect(!list.sees("Lunch"))
+}
+
+test "Biggest first keeps the filter and the total" {
+  let list = launch(Spending())
+  list.tap("Food")
+  list.tap("Biggest first")
+  list.waitFor(text: "Total: 85.00")
+  expect(list.sees("Groceries"))
+  expect(!list.sees("Trotro"))
+}

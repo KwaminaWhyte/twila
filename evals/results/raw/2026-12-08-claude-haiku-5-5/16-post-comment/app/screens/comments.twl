@@ -1,0 +1,52 @@
+use "../api" { loadComments, postComment }
+use "../model" { Comment }
+
+// The comments on post 7, with a field at the bottom to add one.
+pub screen Comments {
+  state comments: List<Comment> = []
+  state draft = ""
+  state posting = false
+
+  derived canPost = !draft.trim().isEmpty && !posting
+
+  view {
+    Screen(title: "Comments") {
+      List(comments, grow: 1) { c in
+        Column(gap: 4, padding: 12) {
+          Text(c.author, style: .headline)
+          Text(c.text)
+        }
+      }
+      Row(gap: 8, padding: 16) {
+        TextField("Add a comment", text: $draft, grow: 1)
+        Button("Post", enabled: canPost) { await send() }
+      }
+    }
+  }
+
+  on appear {
+    comments = await loadComments(7) catch { [] }
+  }
+
+  fn send() async {
+    posting = true
+    let saved = await postComment(7, text: draft.trim()) catch {
+      posting = false
+      return
+    }
+    comments.append(saved)
+    draft = ""
+    posting = false
+  }
+}
+
+test "the comments load, and a posted one is added" {
+  let page = launch(Comments())
+  page.waitFor(text: "Great post")
+  page.waitFor(text: "Thanks for writing this")
+  page.enter("Nice one", into: "Add a comment")
+  page.tap("Post")
+  page.waitFor(text: "Nice one")
+  expect(page.sees("Great post"))
+  expect(page.sees("Thanks for writing this"))
+}

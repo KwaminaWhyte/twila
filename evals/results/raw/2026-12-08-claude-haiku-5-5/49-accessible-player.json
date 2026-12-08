@@ -1,0 +1,51 @@
+{
+  "task": "49-accessible-player",
+  "title": "Make a music player work with a screen reader",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 62.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.02263284,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 61954,
+    "result": "The `Player` screen now has the accessibility labels and roles you asked for, and `twila check`, `twila test` and `twila fmt` all pass. The only file changed is `app/screens/player.twl`.\n\n- **Previous, Play/Pause, Next:** `IconButton` now takes a `label` and passes it to the icon as `says:`, with `role: .button`. The play button's label is \"Pause\" while playing and \"Play\" otherwise.\n- **Album art:** the cover image has `description: \"Album cover for Highlife Classics\"`.\n- **\"Now playing\":** it has `role: .header`, which the headless reader reports as \"heading\".\n- **Sound wave:** the image has `role: .decoration`, so it is skipped.\n\nVisuals are unchanged: I only added the accessibility arguments and didn't touch any layout or style values.\n\nThe reader says the album cover as \"Album cover for Highlife Classics, image\". The \", image\" part is added by the platform for every picture, and I didn't try to suppress it. If the blind user objects to it, tell me and I'll look at it.\n\nI added two tests in `player.twl`. One checks what is announced: the heading, the cover, the three buttons, and that exactly seven items are read, which confirms the wave is skipped. The other checks that the play button says \"Pause\" after a tap. These tests check the screen reader output headlessly, not on a real VoiceOver or TalkBack device.",
+    "tokens_in": 835629,
+    "tokens_out": 10144,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/player.twl",
+    "twila fmt",
+    "twila test",
+    "twila check"
+  ]
+}

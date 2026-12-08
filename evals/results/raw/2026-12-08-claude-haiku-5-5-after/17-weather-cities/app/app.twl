@@ -1,0 +1,13 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/weather.twl      the weather for a city, one of three picks
+//   api.twl                  the call to the weather server
+//   model.twl                the types
+
+use "./model" { Item }
+use "./screens/weather" { Weather }
+
+app Weathercities {
+  // Only the to-do screens still read this; delete it with them.
+  state items: List<Item> = []
+  start Weather()
+}

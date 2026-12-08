@@ -1,0 +1,54 @@
+{
+  "task": "36-quiz",
+  "title": "A three-question quiz with a score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 79.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.025367630000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 79045,
+    "result": "The quiz is built, and `twila check` and `twila test` both pass (3 of 3 tests). `twila fmt` made no changes.\n\n**What's in the project**\n- `app/screens/quiz.twl` has the `Quiz` screen. It takes no parameters and runs the three questions with the exact wording you gave. Each answer is a button. After a tap it shows \"Correct!\" or \"Not quite: the answer is \u2026\", and the answers lock. The button reads \"Next question\", or \"See score\" on the last question. The score view says \"You got {score} of {total}\" and has \"Play again\", which resets everything.\n- `app/model.twl` now holds a `Question` type (text, options, answer) in place of the sample `Item`.\n- `app/app.twl` starts `Quiz()`.\n- Tests sit at the bottom of `quiz.twl`: a right answer, a wrong answer, and a full run that scores 2 of 3 and then plays again.\n\n**Choices I made**\n- The app is named `QuizApp` in `app.twl`, because `app Quiz` clashed with the `Quiz` screen. The name in `twila.toml` is still \"Quiz\".\n- The score view is part of the `Quiz` screen, not a separate screen, since you didn't name one.\n- The answer lock has no test. The test harness can't query whether a button is enabled, and it refuses to tap a disabled one. The headless tree shows `enabled=false` on all three answers after a tap, which I checked.\n\n**Needs your action**\n- I can't delete files in this session, so `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now empty. Please delete them. The project checks and tests fine with them empty.",
+    "tokens_in": 798618,
+    "tokens_out": 14586,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0104",
+    "E0603"
+  ],
+  "first_errors": "error[E0104]: `Quiz` is declared twice\n\n   \u250c\u2500 app/app.twl:7:5\n   \u2502\n 5 \u2502 use \"./screens/quiz\" { Quiz }\n   \u2502                        \u2500\u2500\u2500\u2500 and imported on line 5\n   \u00b7\n 7 \u2502 app Quiz {\n   \u2502     ^^^^ declared here\n   \u2502\nhelp: call the app `QuizApp`\n   \u2502\n 7 \u2502 app QuizApp {\n   \u2502\n   = more: twila explain E0104\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\n\u2717 3 errors in 3 files (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila run --headless app/app.twl",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

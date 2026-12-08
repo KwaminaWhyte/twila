@@ -1,0 +1,48 @@
+{
+  "task": "08-address-form",
+  "title": "Delivery address form",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 80.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.026321750000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 79991,
+    "result": "The `AddressForm` screen is built and `twila check` and `twila test` both pass (7 tests, no errors). `twila fmt` reports no changes.\n\n**What's there**\n- **`app/screens/address-form.twl`**: `pub screen AddressForm()` with no parameters. It has the \"Full name\" field, the \"Phone\" field with the phone keyboard, a \"City\" picker with Accra (default), Kumasi, Tamale and Cape Coast, and a \"Save address\" button. Errors show under their fields: \"Enter your full name\" and \"Enter a 10-digit phone number\". With both fields valid, the messages are cleared and the summary line appears: \"Deliver to Ama Mensah, Kumasi, 0244123456\".\n- **`app/screens/home.twl`**: added a \"Delivery address\" button that opens the form. Without it the form couldn't be reached, since the app still starts on `Home`. The import and one navigation test went with it.\n\n**Choices I made**\n- The screen title is \"Delivery address\". You didn't give one.\n- Name and phone are trimmed before checking, so a name of only spaces counts as empty.\n- Twila's `String` has no way to read single characters, so the digit check is: exactly 10 characters, no `+` or `-`, and it parses as a whole number. Letters and spaces fail the parse.\n- The summary uses the trimmed name and number, and the chosen city.\n- If the form is invalid, the summary line is cleared.\n\n**Tests**\n- Valid address shows the summary; the summary says Accra by default.\n- Empty name and short phone each show their message.\n- A name of only spaces is treated as empty.\n- A phone with a letter, or with a leading `+`, is refused.\n- The \"Delivery address\" button opens the form.\n\nNothing covers choosing a city other than Accra. The test helpers I found have no picker call, so that path is only checked by reading the code.",
+    "tokens_in": 724427,
+    "tokens_out": 14577,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

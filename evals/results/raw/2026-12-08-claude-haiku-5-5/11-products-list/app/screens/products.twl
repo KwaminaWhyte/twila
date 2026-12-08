@@ -1,0 +1,65 @@
+use "../api" { fetchProducts }
+use "../model" { Product }
+
+pub screen Products {
+  state loading = true
+  state failed = false
+  state products: List<Product> = []
+
+  view {
+    Screen(title: "Products") {
+      if loading {
+        Spinner(label: "Loading products…")
+      } else if failed {
+        Column(gap: 12, padding: 16) {
+          Text("Couldn't load products")
+          Button("Try again") { await load() }
+        }
+      } else if products.isEmpty {
+        Text("No products yet", padding: 32)
+      } else {
+        List(products) { p in
+          Row(gap: 8, padding: 16) {
+            Text(p.name, grow: 1)
+            Text(p.price.format(decimals: 2))
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    loading = true
+    failed = false
+    let list = await fetchProducts() catch e {
+      failed = true
+      loading = false
+      return
+    }
+    products = list
+    loading = false
+  }
+}
+
+test "shows a spinner, then each product with its price" {
+  let shop = launch(Products())
+  expect(shop.sees("Loading products…"))
+  shop.waitFor(text: "Shea butter")
+  expect(shop.sees("Kente scarf"))
+  expect(shop.sees("45.00"))
+  expect(shop.sees("120.00"))
+  expect(shop.sees("18.50"))
+}
+
+test "offline, it says it couldn't load, and Try again loads again" {
+  let shop = launch(Products())
+  shop.goOffline()
+  shop.waitFor(text: "Couldn't load products")
+  shop.goOnline()
+  shop.tap("Try again")
+  shop.waitFor(text: "Shea butter")
+}

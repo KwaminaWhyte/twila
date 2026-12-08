@@ -1,0 +1,52 @@
+{
+  "task": "21-booking-wizard",
+  "title": "A three-step booking wizard that keeps its answers",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 81.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.024739550000000006,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 80872,
+    "result": "The three-step Booking flow is on the `Booking` screen, and `twila check` and `twila test` both pass (6 files, 4 tests).\n\n**What's in `app/screens/booking.twl`**\n- **Step 1:** \"Step 1 of 3\" and a \"Your name\" field. Next is disabled until the name has text.\n- **Step 2:** \"Step 2 of 3\" and Mon, Tue, Wed buttons. Next is disabled until a day is picked. Back returns to step 1.\n- **Step 3:** \"Step 3 of 3\" and \"{name} on {day}\", so \"Ama on Tue\". Back returns to step 2. Confirm replaces Next and shows \"Booked!\" after the tap, then is disabled.\n- Going back keeps what was typed, because the name and day are state on the screen.\n\n**Choices I made**\n- `app/app.twl` now starts on `Booking()`.\n- The screen title is \"Booking\", since you didn't give one.\n- Confirm turns into \"Booked!\" and disables itself, so it can't be tapped twice. I read \"shows Booked!\" as the button's own label.\n- Two tests cover the flow: step 1 to step 2, and a full run that goes back and forward, then confirms.\n- The disabled Next has no test. The test harness fails when a test taps a disabled button, and it has no way to assert that a button is disabled. I checked it with `twila run --headless app/app.twl` instead, which shows `enabled=false` on Next at step 1.\n\n**Needs your action:** I couldn't delete files from this shell. The sample list still exists, and I left it in place: `app/model.twl`, `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl`. `app.twl` still declares the sample's `items` state so those files and their tests keep working. Once you delete those four files, remove the `Item` and `Home` imports and the `items` state from `app.twl` as well.",
+    "tokens_in": 783209,
+    "tokens_out": 15413,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless app/app.twl"
+  ]
+}

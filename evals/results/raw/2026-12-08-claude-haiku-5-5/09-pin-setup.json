@@ -1,0 +1,60 @@
+{
+  "task": "09-pin-setup",
+  "title": "Create a PIN, kept securely",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 83.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 32,
+    "total_cost_usd": 0.02291324,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 82671,
+    "result": "`CreatePin` is in place. `twila check` passes, `twila test` passes 6 of 6, and `twila fmt` changed nothing.\n\n**What's there**\n- `app/screens/create-pin.twl` has the `CreatePin` screen, with no parameters. It has two hidden number fields, \"New PIN\" and \"Confirm PIN\", and a \"Set PIN\" button. The messages are \"PIN must be 4 digits\", \"PINs don't match\" and \"PIN set\", shown as text under the button.\n- `app/app.twl` gets `secure stored state pin: String? = none`. This is the Keychain on iOS and the Keystore on Android, so the PIN survives restarts and stays out of plain storage. Other screens can read `app.pin` later.\n- Four tests sit at the bottom of the screen file: a matching PIN is set, a 3-digit PIN is refused, a PIN with a minus sign is refused, and mismatched PINs are refused.\n\n**Choices I made**\n- \"4 digits\" means exactly four characters, no sign, and a valid whole number. Twila's String has no per-character digit check, so this is the closest available test.\n- I titled the screen \"Create PIN\" so it doesn't clash with the \"Set PIN\" button label.\n- I didn't add a way to reach `CreatePin`. The app still starts on `Home`, and nothing links to the new screen yet. Tell me where you want the link and I'll add it.\n\n**Not verified**\n- Tests keep secure state in memory, so the tests don't prove the PIN survives a restart. I couldn't check the real Keychain or Keystore from here.\n\n**Leftover file**\n- I wrote the Twila reference into `pinsetup/.twila-docs/` so I could read it with the file tools. It's a scratch folder that isn't part of the app, and I couldn't delete it from this shell. You can remove it.",
+    "tokens_in": 664331,
+    "tokens_out": 15275,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the PIN is kept in the phone's secure storage",
+      "ok": true
+    }
+  ],
+  "grader_total": 4,
+  "grader_missing": [],
+  "grader_passed": 4,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0126"
+  ],
+  "first_errors": "26\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/create-pin.twl:61:3\n    \u2502\n 61 \u2502   screen.tap(\"Set PIN\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/create-pin.twl:62:3\n    \u2502\n 62 \u2502   screen.waitFor(text: \"PIN must be 4 digits\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: `screen` is a keyword, so it can't be a name\n\n    \u250c\u2500 app/screens/create-pin.twl:66:7\n    \u2502\n 66 \u2502   let screen = launch(CreatePin())\n    \u2502       ^^^^^^ pick another name here\n    \u2502\n    = keywords are listed in docs/02 \u00a715\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/create-pin.twl:67:3\n    \u2502\n 67 \u2502   screen.enter(\"1234\", into: \"New PIN\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/create-pin.twl:68:3\n    \u2502\n 68 \u2502   screen.enter(\"1235\", into: \"Confirm PIN\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/create-pin.twl:69:3\n    \u2502\n 69 \u2502   screen.tap(\"Set PIN\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/create-pin.twl:70:3\n    \u2502\n 70 \u2502   screen.waitFor(text: \"PINs don't match\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\n\u2717 20 errors in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila docs --llm --out $TMP/twila-eval-09-pin-setup-0ktn199s/pinsetu",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

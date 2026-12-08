@@ -1,0 +1,56 @@
+{
+  "task": "25-expenses-db",
+  "title": "Expenses in the local database",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 71.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.02272537000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 70511,
+    "result": "The Expenses screen is built. `twila check` passes, `twila test` passes (4 of 4), and `twila fmt` made no changes.\n\n**What's in the app**\n- **`app/screens/expenses.twl`**: `Expenses`, a screen with no parameters. It has:\n  - a \"Total: \u2026\" line at the top, formatted to two decimals (`Total: 0.00` when empty);\n  - an \"Amount\" field with the decimal keyboard, a \"Category\" picker (Food, Transport, Bills; Food to start) and an \"Add\" button;\n  - one row per expense, shown as \"Food 12.50\";\n  - a \"Clear all\" button that deletes every expense.\n- **`app/model.twl`**: `Expense`, a `stored entity` with `amount` and `category`. Each expense is its own record in the phone's local database.\n- **`app/app.twl`**: now starts on `Expenses()`. The shared `items` state is gone.\n\n**Choices I made**\n- An amount counts only if it parses as a number and is greater than zero. Otherwise nothing is added and the text stays in the field so it can be corrected.\n- After a successful add, the amount field clears and the category stays as it was.\n- The total is the sum of all stored expenses, with no date or sorting.\n\n**Tests** (in `expenses.twl`): adding shows the row and total; several expenses add up; zero, negative and non-numeric amounts are ignored; \"Clear all\" empties the list and total.\n\n**Action needed from you:** my shell can't delete files, so I replaced the three to-do sample files with a one-line comment: `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Please delete them. They're no longer part of the app.\n\nI didn't check the category picker's selection in the tests, since I don't know how the test driver operates the picker. The headless run shows the picker, with Food selected by default.",
+    "tokens_in": 650141,
+    "tokens_out": 13186,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "each expense is a record in the local database",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0603"
+  ],
+  "first_errors": "error[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = the app doesn't use item-row.twl: if it's left over, delete it\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = the app doesn't use home.twl: if it's left over, delete it\n   = more: twila explain E0603\n\n\u2717 2 errors in 2 files (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}
