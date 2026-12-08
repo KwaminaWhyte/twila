@@ -112,7 +112,7 @@ enum Purchases {
                 await t.finish()
                 if refunded { continue }
                 await MainActor.run {
-                    KenteBridge.send { KenteNative.appEvent("purchase", event) }
+                    KenteBridge.send { KenteNative.deviceEvent("purchase", event) }
                 }
             }
         }

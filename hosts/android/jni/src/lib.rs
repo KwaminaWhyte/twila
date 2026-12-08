@@ -32,7 +32,7 @@ use kente_host::FILES;
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
     static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
-    /// What the phone told the app before it started (`app_event`).
+    /// What the phone told the app before it started (`deviceEvent`).
     static EVENTS: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     /// The last ops given to Kotlin; Kotlin reads them before calling again.
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
@@ -575,34 +575,9 @@ fn follow_link(app: &mut App) {
     if let Some(url) = LINK.take() {
         let _ = app.rt.open(&url);
     }
-    for (event, json) in EVENTS.take() {
-        if let Err(e) = app.rt.app_event(&event, &json) {
-            app.rt.log.push(e);
-        }
+    for (name, args) in EVENTS.take() {
+        app.event(|rt| rt.device_event(&name, &args));
     }
-}
-
-/// `appEvent(event, json)`: something happened outside a call the app
-/// made: `purchase` with a transaction runs its `on purchase(t)`
-/// (ADR-036). Before the app starts, it waits for it.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_appEvent<'l>(
-    mut env: JNIEnv<'l>,
-    _: JClass<'l>,
-    event: JString<'l>,
-    json: JString<'l>,
-) -> jobject {
-    let event = string(&mut env, &event);
-    let json = string(&mut env, &json);
-    if APP.with_borrow(|a| a.is_none()) {
-        EVENTS.with_borrow_mut(|e| e.push((event, json)));
-        return std::ptr::null_mut();
-    }
-    frame(&mut env, |app| {
-        if let Err(e) = app.rt.app_event(&event, &json) {
-            app.rt.log.push(e);
-        }
-    })
 }
 
 /// `back()`: null when there's nothing to go back to, so Android leaves.
@@ -962,6 +937,27 @@ pub extern "system" fn Java_dev_kente_KenteNative_setOnline<'l>(
         return std::ptr::null_mut();
     }
     frame(&mut env, |app| app.rt.set_connected(online))
+}
+
+/// `deviceEvent(name, args)`: something the phone tells the app by itself
+/// (ADR-032): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`,
+/// `purchase` with a transaction (ADR-036). Before the app starts, it waits.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    name: JString<'l>,
+    args: JString<'l>,
+) -> jobject {
+    let name = string(&mut env, &name);
+    let args = string(&mut env, &args);
+    if APP.with_borrow(|a| a.is_none()) {
+        EVENTS.with_borrow_mut(|e| e.push((name, args)));
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| {
+        app.event(|rt| rt.device_event(&name, &args))
+    })
 }
 
 /// `nativeReply(id, json)`: native code answers call `id` (posted after the

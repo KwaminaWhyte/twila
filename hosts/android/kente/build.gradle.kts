@@ -45,4 +45,9 @@ dependencies {
     // Billing, the only way to sell in an app on Play. Only apps that sell
     // something carry it: `kente build` adds it to theirs.
     compileOnly("com.android.billingclient:billing:8.3.0")
+    // Scanner.scan: Android has no barcode reader of its own. ZXing reads
+    // every kind on any phone, with no Play services (ML Kit needs them, and
+    // CameraX besides). Only apps that scan carry it: `kente build` adds it
+    // to theirs (ADR-032).
+    compileOnly("com.journeyapps:zxing-android-embedded:4.3.0")
 }

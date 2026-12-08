@@ -170,18 +170,24 @@ pub struct NativeParam {
 }
 
 /// The built-in modules whose functions native code answers: they go
-/// through the same bridge as an app's own (ADR-017).
+/// through the same bridge as an app's own (ADR-017). `module.name` is one
+/// function of a module whose others the runtime answers.
 pub const NATIVE_STD: &[&str] = &[
     "sound",
     "haptics",
     "share",
     "camera",
+    "photos",
+    "scanner",
+    "audio",
+    "location.current",
+    "files.pick",
     "notifications",
     "permissions",
     "clipboard",
     "phone",
     "store",
-    "link",
+    "link.open",
     "biometrics",
     "contacts",
     "calendar",
@@ -262,6 +268,8 @@ pub enum Shape {
     /// `Transaction`): an object, made a map of these fields, each fitted
     /// to its shape (ADR-036).
     Fields(Vec<(String, Shape)>),
+    /// `{"latitude": 5.6, "longitude": -0.19, "accuracy": 12}`, a `Location`.
+    Location,
 }
 
 impl Program {

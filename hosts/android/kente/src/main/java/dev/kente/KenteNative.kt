@@ -63,8 +63,8 @@ object KenteNative {
     external fun open(url: String): ByteBuffer?
     /** "resume" or "background": the app's `on resume` / `on background`. */
     external fun lifecycle(event: String): ByteBuffer?
-    /** "purchase" and a transaction as JSON: the app's `on purchase(t)`. Waits if the app hasn't started. */
-    external fun appEvent(event: String, json: String): ByteBuffer?
+    /** Something the phone tells the app by itself: `location` or `purchase`, with its JSON. Waits if the app hasn't started. */
+    external fun deviceEvent(name: String, args: String): ByteBuffer?
     /** Time passed, in seconds; null when nothing is waiting. */
     external fun tick(seconds: Double): ByteBuffer?
     external fun resize(width: Float, height: Float): ByteBuffer?

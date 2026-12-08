@@ -532,11 +532,14 @@ Usage: kente drive <command>
   handedOff                       What the app handed to the phone: calls, links, copies, asks
   tracked                         What the app gave `track(...)`
   flags <name=on|off>...          Set feature flags as the app's server would
+  location <lat> <lng> [metres]   Put the phone here: `Location.current()`, `on location`
+  pick [file ...]                 What the camera and pickers give from now on (none: cancel)
+  scan [code]                     The code the scanner reads from now on (none: it's closed)
   biometrics <pass|reject|unavailable> [face|fingerprint]  On a phone: how Face ID or the fingerprint reader answers
   products <id>...                The store sells only these products (a test's stand-in)
   willBuy <purchased|pending|cancelled|failed>  How each `Store.buy` turns out
   completePurchase <id>           Bought outside `Store.buy`: the app's `on purchase(t)` runs
-  willPick <name> <phone>         Who the person picks in the contact picker next
+  willPickContact <name> <phone>  Who the person picks in the contact picker next
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

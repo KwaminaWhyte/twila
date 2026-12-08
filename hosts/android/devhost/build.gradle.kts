@@ -36,4 +36,6 @@ dependencies {
     // (ADR-036); Play answers only for an app it sells, so the dev host
     // shows no products.
     implementation("com.android.billingclient:billing:8.3.0")
+    // Scanner.scan works in any app the dev host runs.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

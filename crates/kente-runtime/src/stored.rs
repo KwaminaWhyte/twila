@@ -75,6 +75,7 @@ fn shape_name(p: &Program, s: &Shape) -> String {
         Shape::Type(t) => p.ty(*t).name.clone(),
         Shape::Token => "Case".into(),
         Shape::Fields(_) => "Any".into(),
+        Shape::Location => "Location".into(),
     }
 }
 

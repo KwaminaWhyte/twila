@@ -158,6 +158,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         permissions: config.permissions.clone(),
         review: crate::build::calls(&b.module, "store", "askForReview"),
         billing: crate::build::sells(&b.module),
+        scanner: crate::build::calls(&b.module, "scanner", "scan"),
         lottie: crate::build::makes_view(&b.module, "Lottie"),
         map_style: config.map_style().to_string(),
     };
@@ -225,6 +226,8 @@ struct Project {
     review: bool,
     /// The app sells something: Play Billing goes in (ADR-036).
     billing: bool,
+    /// The app scans codes: ZXing goes in.
+    scanner: bool,
     /// The app shows a `Lottie`: Airbnb's lottie-android goes in (ADR-031).
     lottie: bool,
     /// kente.toml `[maps] style`, or OpenFreeMap's: what a `Map` draws.
@@ -370,6 +373,10 @@ const REVIEW_DEPS: &str = "
 /// Billing (ADR-036). It adds the BILLING permission itself.
 const BILLING_DEPS: &str = "
     implementation(\"com.android.billingclient:billing:8.3.0\")";
+
+/// `Scanner.scan`: ZXing's barcode reading (ADR-032).
+const SCANNER_DEPS: &str = "
+    implementation(\"com.journeyapps:zxing-android-embedded:4.3.0\")";
 
 /// `Lottie`: Airbnb's player (ADR-031).
 const LOTTIE_DEPS: &str = "
@@ -693,7 +700,7 @@ kotlin {{
 }}
 
 dependencies {{
-    implementation(project(":kente")){compose_deps}{review_deps}{billing_deps}{lottie_deps}
+    implementation(project(":kente")){compose_deps}{review_deps}{billing_deps}{lottie_deps}{scanner_deps}
 }}
 "#,
                 compose_plugin = if self.compose {
@@ -709,6 +716,7 @@ dependencies {{
                 compose_deps = if self.compose { COMPOSE_DEPS } else { "" },
                 review_deps = if self.review { REVIEW_DEPS } else { "" },
                 billing_deps = if self.billing { BILLING_DEPS } else { "" },
+                scanner_deps = if self.scanner { SCANNER_DEPS } else { "" },
                 lottie_deps = if self.lottie { LOTTIE_DEPS } else { "" },
                 id = self.id,
                 code = version_code(),

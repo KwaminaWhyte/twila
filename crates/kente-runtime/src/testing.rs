@@ -241,6 +241,9 @@ impl TestHost<'_> {
         match name {
             "tap" => {
                 h.tap(&text(1)).map_err(|e| shown(h, e))?;
+                // What the tap started that's due at once (an `await` the
+                // stand-in answers) finishes first, as a phone's drive does.
+                h.pass(0.0);
                 crashed(h)?;
                 Ok(Value::Unit)
             }
@@ -344,6 +347,24 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "setLocation" => {
+                let (lat, lng, acc) = place(args.get(1))?;
+                h.rt.set_location(lat, lng, acc);
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "willPick" => {
+                h.rt.will_pick(texts(args.get(1)));
+                Ok(Value::Unit)
+            }
+            "willScan" => {
+                h.rt.will_scan(match args.get(1) {
+                    Some(Value::Str(s)) => Some(s.to_string()),
+                    _ => None,
+                });
+                Ok(Value::Unit)
+            }
             "biometrics" => {
                 let (passes, kind) = biometrics(&text(1), &text(2))?;
                 h.rt.set_biometrics(passes, kind);
@@ -363,7 +384,7 @@ impl TestHost<'_> {
             }
             // In-app purchases and the contact picker (ADR-036).
             "products" => {
-                h.rt.set_products(string_list(args.get(1)));
+                h.rt.set_products(texts(args.get(1)));
                 Ok(Value::Unit)
             }
             "willBuy" => {
@@ -376,7 +397,7 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
-            "willPick" => {
+            "willPickContact" => {
                 h.rt.set_will_pick(&text(1), &text(2));
                 Ok(Value::Unit)
             }
@@ -410,17 +431,6 @@ fn gesture_words(name: &str, args: &[Value]) -> Vec<String> {
     match (name, args.get(2)) {
         ("drag", Some(Value::Point(x, y))) => vec![x.to_string(), y.to_string()],
         ("pinch", Some(v)) => vec![v.as_f64().unwrap_or(1.0).to_string()],
-        _ => Vec::new(),
-    }
-}
-
-/// A `List<String>` argument's items (`app.products(["gold"])`).
-fn string_list(v: Option<&Value>) -> Vec<String> {
-    match v {
-        Some(Value::List(l)) => l
-            .iter()
-            .filter_map(|x| x.as_str().map(str::to_string))
-            .collect(),
         _ => Vec::new(),
     }
 }
@@ -532,6 +542,33 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        "setLocation" => {
+            let (lat, lng, acc) = place(args.get(1))?;
+            let words = [lat, lng, acc].map(|x| x.to_string());
+            match act(d, &["location", &words[0], &words[1], &words[2]]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "willPick" => {
+            let files = texts(args.get(1));
+            let mut cmd = vec!["pick"];
+            cmd.extend(files.iter().map(String::as_str));
+            match d.drive(&cmd) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "willScan" => {
+            let reply = match args.get(1) {
+                Some(Value::Str(s)) => d.drive(&["scan", s]),
+                _ => d.drive(&["scan"]),
+            };
+            match reply {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "goOffline" | "goOnline" => {
             let on = if name == "goOffline" { "on" } else { "off" };
             match d.drive(&["offline", on]) {
@@ -592,7 +629,7 @@ fn on_device(
         // In-app purchases and the contact picker (ADR-036).
         "products" => {
             let mut cmd = vec!["products".to_string()];
-            cmd.extend(string_list(args.get(1)));
+            cmd.extend(texts(args.get(1)));
             let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
             match d.drive(&cmd) {
                 Ok(_) => Ok(Value::Unit),
@@ -607,7 +644,7 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
-        "willPick" => match d.drive(&["willPick", &text(1), &text(2)]) {
+        "willPickContact" => match d.drive(&["willPickContact", &text(1), &text(2)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
@@ -643,6 +680,27 @@ pub const ACT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 /// runtime changes it (a list binds its rows as they show), so the target
 /// may not be there yet. A miss changes nothing, so trying again is safe;
 /// a crash fails at once.
+/// `app.setLocation(to)`'s place: latitude, longitude, accuracy.
+fn place(v: Option<&Value>) -> kente_vm::Result<(f64, f64, f64)> {
+    let Some(Value::Object(o)) = v else {
+        return Err(Crash::new("`setLocation` needs a Location"));
+    };
+    let o = o.borrow();
+    let num = |k: &str| o.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    Ok((num("latitude"), num("longitude"), num("accuracy")))
+}
+
+/// A list of text, as Rust strings.
+fn texts(v: Option<&Value>) -> Vec<String> {
+    match v {
+        Some(Value::List(items)) => items
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 fn act(d: &mut dyn Device, args: &[&str]) -> Result<String, String> {
     let until = Instant::now() + ACT_WAIT;
     loop {

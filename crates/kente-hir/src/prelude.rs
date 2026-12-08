@@ -83,6 +83,8 @@ builtins! {
     "Product" Type Everywhere, "Purchase" Type Everywhere, "PurchaseStatus" Type Everywhere,
     "Transaction" Type Everywhere, "Contacts" Type Everywhere, "Contact" Type Everywhere,
     "Calendar" Type Everywhere,
+    "Store" Type Everywhere, "Photos" Type Everywhere, "Media" Type Everywhere,
+    "Scanner" Type Everywhere, "CodeKind" Type Everywhere, "Audio" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }
@@ -125,7 +127,7 @@ pub static STD: &[StdModule] = &[
     },
     StdModule {
         name: "files",
-        types: types!["File", "FileError"],
+        types: types!["File", "FileError", "FileKind"],
     },
     StdModule {
         name: "time",
@@ -168,6 +170,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("resume", 0),
             ("background", 0),
             ("open", 1),
+            ("location", 1),
             ("crash", 1),
             ("track", 1),
             ("purchase", 1),
@@ -177,6 +180,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("disappear", 0),
             ("resume", 0),
             ("background", 0),
+            ("location", 1),
         ],
         Component => &[
             ("appear", 0),

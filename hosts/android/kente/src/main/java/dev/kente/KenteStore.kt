@@ -206,7 +206,7 @@ internal object Purchases {
     /** A purchase completed outside `buy`: the app's `on purchase(t)`, then acknowledged. */
     private fun handOver(p: Purchase) {
         val json = transaction(p).toString()
-        KenteBridge.send { KenteNative.appEvent("purchase", json) }
+        KenteBridge.send { KenteNative.deviceEvent("purchase", json) }
         acknowledge(p)
     }
 

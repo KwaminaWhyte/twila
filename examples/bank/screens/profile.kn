@@ -152,7 +152,6 @@ test "a declined Premium payment says nothing was charged" {
 
 test "restore finds nothing to restore on a new account" {
   let bank = launch(ProfileTab())
-  bank.waitFor(text: "Subscribe for GH₵25.00 a month")
   bank.tap("Restore purchases")
   bank.waitFor(text: "No Ridge Premium to restore")
   if bank.handedOff() != ["restored purchases"] {

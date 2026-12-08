@@ -10,7 +10,7 @@
 //!
 //! A purchase that completes outside `Store.buy` (a parent approves it, a
 //! payment clears, a subscription renews) comes to the app's
-//! `on purchase(t)`: from the host through [`Runtime::app_event`], or from
+//! `on purchase(t)`: from the host through [`Runtime::device_event`], or from
 //! a test's `app.completePurchase(...)`.
 
 use kente_vm::Value;
@@ -35,7 +35,7 @@ pub struct StoreStandIn {
     owned: Vec<(String, String)>,
     /// Transactions made so far, for their ids.
     made: u32,
-    /// Who the person picks next in the contact picker (`app.willPick`).
+    /// Who the person picks next in the contact picker (`app.willPickContact`).
     pick: Option<(String, String)>,
     /// The time now, seconds since 1970: the runtime's clock, which a
     /// test can move.
@@ -148,11 +148,11 @@ impl StoreStandIn {
             }
             ("contacts", "pick") => match self.pick.take() {
                 Some((name, phone)) => {
-                    handed_off.push(HandOff::Picked(Some(name.clone())));
+                    handed_off.push(HandOff::PickedContact(Some(name.clone())));
                     format!("{{\"name\":{},\"phone\":{}}}", quote(&name), quote(&phone))
                 }
                 None => {
-                    handed_off.push(HandOff::Picked(None));
+                    handed_off.push(HandOff::PickedContact(None));
                     "null".into()
                 }
             },
@@ -197,7 +197,7 @@ impl Runtime {
         Ok(())
     }
 
-    /// A test's `app.willPick(name, phone:)`: who the person picks the
+    /// A test's `app.willPickContact(name, phone:)`: who the person picks the
     /// next time the app shows the contact picker.
     pub fn set_will_pick(&mut self, name: &str, phone: &str) {
         self.store_stand_in().pick = Some((name.to_string(), phone.to_string()));
@@ -212,27 +212,25 @@ impl Runtime {
         s.store.now = now;
         let json = s.store.transaction(product);
         s.handed_off.push(HandOff::Bought(product.to_string()));
-        self.app_event("purchase", &json)
+        self.purchase_event(&json)
     }
 
-    /// The phone tells the app something happened outside a call it made
-    /// (`kente_app_event`): `purchase` with a transaction as JSON runs the
-    /// app's `on purchase(t)`. An app without the handler ignores it.
-    pub fn app_event(&mut self, event: &str, json: &str) -> Result<(), String> {
-        let shape = match event {
-            // The shape of a `Transaction`, as `Store.entitlements` gives
-            // a list of them.
-            "purchase" => match self
-                .vm
-                .module
-                .program
-                .native("store", "entitlements")
-                .and_then(|d| d.ret.clone())
-            {
-                Some(Shape::List(s)) => *s,
-                _ => Shape::Any,
-            },
-            _ => return Err(format!("the app has no event `{event}` from the phone")),
+    /// The phone says a purchase completed outside `Store.buy`
+    /// (`device_event("purchase", ...)`): the app's `on purchase(t)` runs
+    /// with the transaction. An app without the handler ignores it.
+    pub(crate) fn purchase_event(&mut self, json: &str) -> Result<(), String> {
+        let event = "purchase";
+        // The shape of a `Transaction`, as `Store.entitlements` gives a
+        // list of them.
+        let shape = match self
+            .vm
+            .module
+            .program
+            .native("store", "entitlements")
+            .and_then(|d| d.ret.clone())
+        {
+            Some(Shape::List(s)) => *s,
+            _ => Shape::Any,
         };
         self.log.push(format!("app event {event} {json}"));
         let Some(app) = self.app else {

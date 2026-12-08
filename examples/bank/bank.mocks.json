@@ -8,6 +8,7 @@
   { "native": "store.products", "result": [
     { "id": "ridge.premium.monthly", "title": "Ridge Premium", "description": "Your monthly statement, ready to share", "price": "GH₵25.00", "period": "month" }
   ] },
+  { "method": "POST", "url": "https://api.example.com/receipts", "status": 200, "body": {}, "delay": 0.8 },
   { "method": "GET", "url": "https://api.example.com/rates", "status": 503, "times": 1, "headers": { "Retry-After": "0.5" }, "delay": 0.6 },
   { "method": "GET", "url": "https://api.example.com/rates", "status": 200, "delay": 1.2, "body": [
     { "currency": "USD", "buying": 11.40, "selling": 11.75 },
