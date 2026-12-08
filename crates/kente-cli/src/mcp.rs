@@ -1058,7 +1058,7 @@ impl Server {
 
 /// A screenshot of the phone or simulator the running session drives.
 fn screenshot() -> Reply {
-    const START: &str = "Start one with `run` {\"file\": \"app.kn\", \"headless\": false, \"platform\": \"ios\", \"simulator\": true} (or platform \"android\" with an emulator or phone connected), or `kente dev --ios --simulator app.kn` in a terminal.";
+    const START: &str = "Start one with `run` {\"headless\": false, \"platform\": \"ios\", \"simulator\": true} (or platform \"android\" with an emulator or phone connected), or `kente dev --ios --simulator` in a terminal, in the project folder.";
     let Some(port) = crate::run::session_port() else {
         return Reply::error(format!("no app is running here. {START}"));
     };

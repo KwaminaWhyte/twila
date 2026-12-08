@@ -35,8 +35,9 @@ use kente_host::updates::{self, Manifest};
 const DEFAULT_VAR: &str = "KENTE_UPDATE_KEY";
 
 const USAGE: &str = "\
-Usage: kente publish-update <app.kn> [--channel C] [--rollout PCT] [--min-host 1.2.0] [--env NAME] [--out DIR]
-       kente publish-update --new-key <app.kn>
+Usage: kente publish-update [app] [--channel C] [--rollout PCT] [--min-host 1.2.0] [--env NAME] [--out DIR]
+       kente publish-update --new-key [app]
+  (app: the entry file or the project folder; in the project folder, leave it out)
 
   Signs the app's program and assets for apps already installed and points
   the channel (default: the environment, production) at it: upload what's
@@ -45,10 +46,11 @@ Usage: kente publish-update <app.kn> [--channel C] [--rollout PCT] [--min-host 1
   launch. Only the program and assets change; native code needs the store.";
 
 const UPDATES_USAGE: &str = "\
-Usage: kente updates list <app.kn>
-       kente updates promote <version> --to <channel> <app.kn> [--rollout PCT]
-       kente updates rollout <pct> <app.kn> [--channel C]
-       kente updates rollback <app.kn> [--channel C] [--to VERSION]
+Usage: kente updates list [app]
+       kente updates promote <version> --to <channel> [app] [--rollout PCT]
+       kente updates rollout <pct> [app] [--channel C]
+       kente updates rollback [app] [--channel C] [--to VERSION]
+  (app: the entry file or the project folder; in the project folder, leave it out)
   (each takes --out DIR, default build/updates/<app>; upload the folder again after)
 
   Edit what each channel's manifest.json asks phones to run: promote an
@@ -346,16 +348,16 @@ pub fn updates_cmd(args: &[&str]) -> ExitCode {
         };
     }
     let words: Vec<String> = f.free.clone();
-    let app = match crate::project::entry(
-        words.iter().find(|w| w.ends_with(".kn")).map(Path::new),
-        "updates",
-    ) {
-        Ok(a) => a,
-        Err(e) => return fail(&format!("error: {e}\n\n{UPDATES_USAGE}")),
-    };
+    // The app: a `.kn` file or a folder; the other words are the command.
+    let is_app = |w: &String| w.ends_with(".kn") || Path::new(w).is_dir();
+    let app =
+        match crate::project::entry(words.iter().find(|w| is_app(w)).map(Path::new), "updates") {
+            Ok(a) => a,
+            Err(e) => return fail(&format!("error: {e}\n\n{UPDATES_USAGE}")),
+        };
     let rest: Vec<&str> = words
         .iter()
-        .filter(|w| !w.ends_with(".kn"))
+        .filter(|w| !is_app(w))
         .map(String::as_str)
         .collect();
     let out = f.out(&app);

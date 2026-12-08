@@ -32,7 +32,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         eprintln!("error: `kente fix` doesn't take `{flag}`");
         eprintln!();
         eprintln!("help: for example");
-        eprintln!("  │ kente fix app.kn --all");
+        eprintln!("  │ kente fix --all");
         return ExitCode::FAILURE;
     }
     match report(&roots, all, json, color) {
