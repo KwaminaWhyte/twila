@@ -665,6 +665,20 @@ pub fn started(crashed: bool) {
     }
 }
 
+/// The program picked at launch stopped the runtime before its first
+/// screen (a panic the host caught): if it's an update, roll it back at
+/// the next launch rather than try it again.
+pub fn failed_to_start() {
+    let running = PICKED
+        .lock()
+        .ok()
+        .and_then(|p| p.as_ref().map(|l| l.version))
+        .unwrap_or(0);
+    if running > 0 {
+        unusable();
+    }
+}
+
 /// The program picked at launch can't run on this runtime: roll it back
 /// at the next launch.
 pub fn unusable() {

@@ -254,16 +254,25 @@ fn give(bytes: Vec<u8>) -> KenteBytes {
 
 /// Run `f` on the app, lay out, and give the host the ops.
 fn frame(f: impl FnOnce(&mut App)) -> KenteBytes {
-    let r = catch_unwind(AssertUnwindSafe(|| {
+    let r = guard(None, || {
         APP.with_borrow_mut(|app| {
             let app = app.as_mut()?;
             f(app);
             Some(app.flush(&mut Host))
         })
-    }));
+    });
     match r {
-        Ok(Some(b)) => give(b),
-        Ok(None) => NONE,
+        Some(b) => give(b),
+        None => NONE,
+    }
+}
+
+/// `f`, with a panic (a runtime bug) stopped here: unwinding into Swift
+/// would abort the app. It becomes the error `kente_error` gives, and the
+/// call gives `fallback`.
+fn guard<T>(fallback: T, f: impl FnOnce() -> T) -> T {
+    match catch_unwind(AssertUnwindSafe(f)) {
+        Ok(v) => v,
         Err(p) => {
             let msg = p
                 .downcast_ref::<String>()
@@ -271,9 +280,64 @@ fn frame(f: impl FnOnce(&mut App)) -> KenteBytes {
                 .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
                 .unwrap_or_else(|| "the runtime stopped".into());
             ERROR.set(Some(format!("Kente runtime bug: {msg}")));
-            NONE
+            fallback
         }
     }
+}
+
+/// Build `source` (dev builds) and launch it on a `width` x `height` point
+/// screen, answering requests from `mocks` (JSON) where they match.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_start(
+    source: *const c_char,
+    mocks: *const c_char,
+    width: f32,
+    height: f32,
+) -> KenteBytes {
+    guard(NONE, || start(source, mocks, width, height))
+}
+
+/// Launch the program built into this library (release builds), or the
+/// over-the-air update `kente_updates_launch` picked (ADR-035). An update
+/// that panics before its first screen is rolled back at the next launch.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_start_embedded(width: f32, height: f32) -> KenteBytes {
+    guard(None, || Some(start_embedded(width, height))).unwrap_or_else(|| {
+        kente_host::updates::failed_to_start();
+        NONE
+    })
+}
+
+/// New code, same state.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_reload(source: *const c_char) -> KenteBytes {
+    guard(NONE, || reload(source))
+}
+
+/// After `kente_set_files_dir`, before start: pick the program to run (an
+/// update, or the built-in one). The update's assets folder, or null to
+/// keep the app's own.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_updates_launch() -> *mut c_char {
+    guard(std::ptr::null_mut(), updates_launch)
+}
+
+/// Given the manifest's text: the bundle's address to download, or null.
+/// Any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_updates_wants(manifest: *const c_char) -> *mut c_char {
+    guard(std::ptr::null_mut(), || updates_wants(manifest))
+}
+
+/// The downloaded bundle: checked and kept for the next launch. True if
+/// kept. Any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_updates_stage(
+    manifest: *const c_char,
+    bytes: *const u8,
+    len: usize,
+) -> bool {
+    guard(false, || updates_stage(manifest, bytes, len))
 }
 
 fn fetch(wire: u64, req: &HttpRequest) -> HttpReply {
@@ -550,13 +614,7 @@ pub extern "C" fn kente_set_rewrites(lines: *const c_char) {
 
 /// Build `source` (dev builds) and launch it on a `width` x `height` point
 /// screen, answering requests from `mocks` (JSON) where they match.
-#[unsafe(no_mangle)]
-pub extern "C" fn kente_start(
-    source: *const c_char,
-    mocks: *const c_char,
-    width: f32,
-    height: f32,
-) -> KenteBytes {
+fn start(source: *const c_char, mocks: *const c_char, width: f32, height: f32) -> KenteBytes {
     let source = text(source);
     let mocks = text(mocks);
     match kente_host::compile(&source) {
@@ -589,8 +647,7 @@ pub fn embed(module: &'static [u8], natives: &'static [Option<kente_vm::Native>]
 
 /// Launch the program built into this library (release builds), or the
 /// over-the-air update `kente_updates_launch` picked (ADR-035).
-#[unsafe(no_mangle)]
-pub extern "C" fn kente_start_embedded(width: f32, height: f32) -> KenteBytes {
+fn start_embedded(width: f32, height: f32) -> KenteBytes {
     let Some((bytes, natives)) = EMBEDDED.get() else {
         ERROR.set(Some("no program is built into this library".into()));
         return NONE;
@@ -646,8 +703,7 @@ pub fn embed_updates(url: &str, key: &str, channel: &str, app: &str, native: &st
 /// After `kente_set_files_dir`, before start: pick the program to run (an
 /// update, or the built-in one). The update's assets folder, or null to
 /// keep the app's own.
-#[unsafe(no_mangle)]
-pub extern "C" fn kente_updates_launch() -> *mut c_char {
+fn updates_launch() -> *mut c_char {
     owned(kente_host::updates::launch_here().map(|p| p.to_string_lossy().into_owned()))
 }
 
@@ -660,19 +716,13 @@ pub extern "C" fn kente_updates_url() -> *mut c_char {
 
 /// Given the manifest's text: the bundle's address to download, or null.
 /// Any thread.
-#[unsafe(no_mangle)]
-pub extern "C" fn kente_updates_wants(manifest: *const c_char) -> *mut c_char {
+fn updates_wants(manifest: *const c_char) -> *mut c_char {
     owned(kente_host::updates::wants_here(&text(manifest)))
 }
 
 /// The downloaded bundle: checked and kept for the next launch. True if
 /// kept. Any thread.
-#[unsafe(no_mangle)]
-pub extern "C" fn kente_updates_stage(
-    manifest: *const c_char,
-    bytes: *const u8,
-    len: usize,
-) -> bool {
+fn updates_stage(manifest: *const c_char, bytes: *const u8, len: usize) -> bool {
     let Some(bundle) = byte_slice(bytes, len) else {
         return false;
     };
@@ -686,8 +736,7 @@ pub extern "C" fn kente_updates_stage(
 }
 
 /// New code, same state.
-#[unsafe(no_mangle)]
-pub extern "C" fn kente_reload(source: *const c_char) -> KenteBytes {
+fn reload(source: *const c_char) -> KenteBytes {
     match kente_host::compile(&text(source)) {
         Ok(module) => {
             ERROR.set(None);
