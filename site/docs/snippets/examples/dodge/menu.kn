@@ -1,0 +1,11 @@
+screen Menu {
+  view {
+    Screen(title: "Dodge") {
+      Column(gap: 24, align: .center, padding: 32) {
+        Text("DODGE", style: .display)
+        Text("Best: {app.best}s")
+        Button("Play", style: .primary) { go Play }
+      }
+    }
+  }
+}

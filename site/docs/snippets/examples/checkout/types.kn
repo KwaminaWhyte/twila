@@ -1,0 +1,18 @@
+use http
+use money
+
+type Product {
+  id: Id
+  name: String
+  price: Money
+}
+
+type PayRequest {
+  items: List<Id>
+  total: Money
+}
+
+type Receipt {
+  id: String
+  total: Money
+}

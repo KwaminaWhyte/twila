@@ -1,0 +1,15 @@
+// The network a number's prefix belongs to: "mtn", "telecel" or
+// "airteltigo"; none for one it doesn't know.
+pub fn networkOf(text: String) -> String? {
+  let d = digitsOnly(text)
+  if mtn.any { d.startsWith(it) } {
+    return "mtn"
+  }
+  if telecel.any { d.startsWith(it) } {
+    return "telecel"
+  }
+  if airteltigo.any { d.startsWith(it) } {
+    return "airteltigo"
+  }
+  none
+}

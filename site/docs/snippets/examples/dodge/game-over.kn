@@ -1,0 +1,21 @@
+screen GameOver(score: Int) {
+  state isRecord = false   // not `derived`: it would flip back to false once app.best updates
+
+  on appear {
+    isRecord = score > app.best
+    if isRecord { app.best = score }
+  }
+
+  view {
+    Screen(title: "Game over") {
+      Column(gap: 16, align: .center, padding: 32) {
+        Text("You lasted {score}s", style: .title)
+        if isRecord {
+          Text("New record!", color: .success)
+        }
+        Button("Play again", style: .primary) { replace Play }
+        Button("Menu") { back }
+      }
+    }
+  }
+}

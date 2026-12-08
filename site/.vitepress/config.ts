@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import { fileURLToPath } from 'node:url'
 import settings from '../site.config.json'
 import groups from './navigation.json'
+import exampleGroups from './examples.json'
 import grammar from './kente.tmLanguage.json'
 
 export default defineConfig({
@@ -52,7 +53,7 @@ export default defineConfig({
     siteTitle: false,
     nav: [
       { text: 'Docs', link: '/docs/', activeMatch: '/docs/' },
-      { text: 'Examples', link: '/examples' },
+      { text: 'Examples', link: '/examples', activeMatch: '^/examples' },
       { text: 'Blog', link: '/blog' }
     ],
     socialLinks: [{ icon: 'github', link: settings.githubUrl }],
@@ -65,7 +66,12 @@ export default defineConfig({
           text: group.icon ? `<span class="sb-icon sb-${group.icon}" aria-hidden="true"></span>${group.title}` : group.title,
           items: group.items.map(page => ({ text: page.title + (page.coming ? ' · Coming later' : ''), link: `/docs/${page.slug}` }))
         }))
-      ]
+      ],
+      // '/examples' (no slash) also matches the index page, examples.md.
+      '/examples': exampleGroups.map(group => ({
+        text: `<span class="sb-icon sb-${group.icon}" aria-hidden="true"></span>${group.title}`,
+        items: group.items.map(page => ({ text: page.title, link: page.slug ? `/examples/${page.slug}` : '/examples' }))
+      }))
     },
     outline: { level: [2, 3], label: 'On this page' },
     editLink: { pattern: `${settings.githubUrl}/edit/${settings.branch}/site/docs/:path`, text: 'Edit this page on GitHub' },

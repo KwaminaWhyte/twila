@@ -316,3 +316,32 @@ a, button { -webkit-tap-highlight-color: transparent; }
 .start-steps article > code { display: block; margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); overflow-wrap: anywhere; }
 .start-section .section-aside a { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 3px; }
 .start-steps p code { white-space: nowrap; }
+
+/* Examples: one card per example on /examples, and phone screenshots on each guide. */
+.example-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 20px 0 8px; }
+.vp-doc a.example-card { position: relative; display: grid; grid-template-columns: 112px 1fr; gap: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 400; transition: box-shadow .2s, border-color .2s, transform .2s; }
+.vp-doc a.example-card:hover { border-color: #b6a36b80; box-shadow: 0 8px 25px #35452409; transform: translateY(-2px); }
+.example-card-shot { display: flex; align-items: flex-start; justify-content: center; height: 150px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--vp-c-bg-soft); }
+.example-card-shot img { width: 100%; height: auto; }
+.example-card-noshot { align-self: center; padding: 10px; color: var(--muted); font-size: 12px; line-height: 1.4; text-align: center; }
+.example-card-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.example-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.example-card-title { font-size: 19px; font-weight: 550; line-height: 1.3; }
+.example-card .docs-card-description { margin-top: 0; }
+.pill.level-start-here { color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, transparent); }
+.pill.level-next { color: var(--gold-text); border-color: color-mix(in srgb, var(--gold-text) 35%, transparent); }
+.pill.level-complete-app { color: #b4553f; border-color: #b4553f55; }
+.dark .pill.level-complete-app { color: #e58f78; }
+.example-card-features { display: flex; flex-wrap: wrap; gap: 5px; }
+.vp-doc .example-card-features code { font-size: 12px; padding: 1px 6px; }
+.vp-doc .example-card-run code { display: inline-block; max-width: 100%; font-size: 12.5px; overflow-wrap: anywhere; white-space: normal; }
+.example-shots { display: flex; flex-wrap: wrap; gap: 16px; margin: 20px 0; }
+.vp-doc figure.example-shot { margin: 0; width: 220px; max-width: 100%; }
+.example-shot img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 22px; background: #fff; }
+.example-shot figcaption { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+@media (max-width: 540px) {
+  .vp-doc a.example-card { grid-template-columns: 1fr; }
+  .example-card-shot { height: 120px; }
+  .example-shots { gap: 12px; }
+  .vp-doc figure.example-shot { width: calc(50% - 6px); }
+}

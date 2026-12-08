@@ -1,0 +1,7 @@
+      if todos.isEmpty {
+        Text("Nothing yet. Add your first task above.", style: .muted, padding: 32)
+      } else {
+        List($todos, swipeToDelete: true) { $todo in
+          TodoRow($todo)
+        }
+      }

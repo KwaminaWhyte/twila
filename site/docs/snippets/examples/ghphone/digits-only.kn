@@ -1,0 +1,4 @@
+// "024 412 3456" or "024-412-3456" -> "0244123456".
+pub fn digitsOnly(text: String) -> String {
+  text.replacing(" ", with: "").replacing("-", with: "")
+}

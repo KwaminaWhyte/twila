@@ -1,0 +1,76 @@
+// A small game with native menu screens, shared app state and a saved high score.
+// Menu and GameOver are real native screens; Play is a GPU canvas.
+
+app Dodge {
+  stored state best = 0     // shared by every screen as `app.best`, saved on device
+  start Menu
+}
+
+screen Menu {
+  view {
+    Screen(title: "Dodge") {
+      Column(gap: 24, align: .center, padding: 32) {
+        Text("DODGE", style: .display)
+        Text("Best: {app.best}s")
+        Button("Play", style: .primary) { go Play }
+      }
+    }
+  }
+}
+
+game Play {
+  canvas(width: 360, height: 640, fit: .contain)
+
+  state ship = Sprite("ship.png", at: (180, 560))
+  state rocks: List<Sprite> = []
+  state spawn = Timer(every: 0.6)
+  state time = 0.0
+
+  on tick(dt) {
+    time += dt
+    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20..340)
+
+    if spawn.fire(dt) {
+      rocks.append(Sprite("rock.png", at: (random(20..340), -20)))
+    }
+
+    for rock in rocks {
+      rock.y += (220 + time * 6) * dt   // rocks speed up over time
+    }
+    rocks.removeWhere { it.y > 680 }
+
+    if rocks.any { it.hits(ship) } {
+      Sound.play("crash.wav")
+      replace GameOver(score: time.floor())
+    }
+  }
+
+  view {
+    Background("space.png")
+    draw rocks
+    draw ship
+    Text("{time.floor()}s", at: (16, 16), style: .score)
+  }
+}
+
+screen GameOver(score: Int) {
+  state isRecord = false   // not `derived`: it would flip back to false once app.best updates
+
+  on appear {
+    isRecord = score > app.best
+    if isRecord { app.best = score }
+  }
+
+  view {
+    Screen(title: "Game over") {
+      Column(gap: 16, align: .center, padding: 32) {
+        Text("You lasted {score}s", style: .title)
+        if isRecord {
+          Text("New record!", color: .success)
+        }
+        Button("Play again", style: .primary) { replace Play }
+        Button("Menu") { back }
+      }
+    }
+  }
+}

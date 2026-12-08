@@ -1,0 +1,20 @@
+  view {
+    Screen(title: "Notes", subtitle: status()) {
+      Row(gap: 8, padding: 16) {
+        TextField("Write a note", text: $draft, grow: 1)
+        Button("Save", enabled: !draft.trim().isEmpty) { save() }
+      }
+
+      if !problem.isEmpty {
+        Text(problem, style: .muted, padding: 16)
+      }
+
+      if notes.isEmpty {
+        Text("No notes yet. They save even with no connection.", style: .muted, padding: 32)
+      } else {
+        List(notes) { note in
+          NoteRow(note: note)
+        }
+      }
+    }
+  }

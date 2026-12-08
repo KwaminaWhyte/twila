@@ -1,0 +1,18 @@
+  on tick(dt) {
+    time += dt
+    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20..340)
+
+    if spawn.fire(dt) {
+      rocks.append(Sprite("rock.png", at: (random(20..340), -20)))
+    }
+
+    for rock in rocks {
+      rock.y += (220 + time * 6) * dt   // rocks speed up over time
+    }
+    rocks.removeWhere { it.y > 680 }
+
+    if rocks.any { it.hits(ship) } {
+      Sound.play("crash.wav")
+      replace GameOver(score: time.floor())
+    }
+  }

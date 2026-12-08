@@ -43,7 +43,7 @@ State declared on the `app` is shared: any screen reads it as `app.name` and bin
 
 ## What stored state promises
 
-Stored state is saved with atomic writes, using SQLite on phones, so a crash mid-save doesn't corrupt it. It stays on the device: it doesn't upload anything or merge with a server. The [Notes example](/examples#offline-first-notes) saves first and uploads separately, marking each note when the server confirms it.
+Stored state is saved with atomic writes, using SQLite on phones, so a crash mid-save doesn't corrupt it. It stays on the device: it doesn't upload anything or merge with a server. The [Notes example](/examples/notes) saves first and uploads separately, marking each note when the server confirms it.
 
 When you change the shape of a stored type, check how the app handles data saved by the old version. Tests start with empty storage, so they won't catch that.
 

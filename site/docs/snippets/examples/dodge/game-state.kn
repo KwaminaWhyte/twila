@@ -1,0 +1,7 @@
+game Play {
+  canvas(width: 360, height: 640, fit: .contain)
+
+  state ship = Sprite("ship.png", at: (180, 560))
+  state rocks: List<Sprite> = []
+  state spawn = Timer(every: 0.6)
+  state time = 0.0

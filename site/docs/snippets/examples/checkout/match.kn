@@ -1,0 +1,12 @@
+      match status {
+        .idle => Button("Pay {total.format()} with MoMo", style: .primary) { await submit() }
+        .paying => Spinner(label: "Approve the payment on your phone…")
+        .paid(receipt) => Column(gap: 8, align: .center) {
+          Icon("checkmark.circle", color: .success, size: 48)
+          Text("Paid ✓  Receipt {receipt.id}")
+          Button("Done") { back }
+        }
+        .failed(message) => Banner(message, kind: .error) {
+          Button("Try again") { await submit() }
+        }
+      }

@@ -1,0 +1,1 @@
+use "./prefixes" { airteltigo, mtn, telecel }

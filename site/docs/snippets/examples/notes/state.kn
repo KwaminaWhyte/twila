@@ -1,0 +1,5 @@
+app Notes {
+  stored state notes: List<Note> = []   // kept across restarts, sent or not
+  state draft = ""
+  state problem = ""
+  derived waiting = notes.count { !it.synced }

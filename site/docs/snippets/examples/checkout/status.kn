@@ -1,0 +1,6 @@
+enum PayStatus {
+  idle
+  paying
+  paid(receipt: Receipt)
+  failed(message: String)
+}

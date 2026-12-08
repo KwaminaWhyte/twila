@@ -1,0 +1,4 @@
+  fn add() {
+    todos.append(Todo(title: draft.trim()))
+    draft = ""
+  }

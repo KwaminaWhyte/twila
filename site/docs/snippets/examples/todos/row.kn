@@ -1,0 +1,8 @@
+component TodoRow(bind todo: Todo) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Checkbox(checked: $todo.done)
+      Text(todo.title, strike: todo.done)
+    }
+  }
+}

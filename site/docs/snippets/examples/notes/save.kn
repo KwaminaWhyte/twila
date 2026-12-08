@@ -1,0 +1,17 @@
+  fn status() -> String {
+    if waiting == 0 { "All synced" } else { "{waiting} waiting to sync" }
+  }
+
+  fn save() {
+    notes.append(Note(text: draft.trim()))
+    draft = ""
+  }
+
+  /// Send the oldest note not yet on the server; false if it couldn't go.
+  fn sendNext() async -> Bool {
+    let unsent = notes.filter { !it.synced }
+    if let next = unsent.first {
+      return await send(next)
+    }
+    return true
+  }

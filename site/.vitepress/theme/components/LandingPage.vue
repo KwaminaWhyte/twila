@@ -81,7 +81,7 @@ const later = settings.status.comingLater
     <section class="tinted-section native-section"><div class="section-shell section-space reveal">
       <div class="split-heading"><div><p class="eyebrow">Small language. Real apps.</p><h2>Write it once,<br>it's native.</h2></div><p>A to-do list with memory, a native list and a test. The pieces belong together.</p></div>
       <div class="demo-grid"><CodeWindow label="todos" :tabs="['todos.kn', 'test']"><template #panel-0><slot name="todos" /></template><template #panel-1><slot name="test" /></template></CodeWindow>
-        <div class="feature-stack"><article v-for="(feature, index) in features" :key="feature[0]"><span class="feature-glyph" aria-hidden="true">{{ ['▤', '☷', '$', '✓'][index] }}</span><div><h3>{{ feature[0] }}</h3><p>{{ feature[1] }}</p></div></article><a class="text-link" href="/examples#offline-first-to-do-list">Explore the full example</a></div>
+        <div class="feature-stack"><article v-for="(feature, index) in features" :key="feature[0]"><span class="feature-glyph" aria-hidden="true">{{ ['▤', '☷', '$', '✓'][index] }}</span><div><h3>{{ feature[0] }}</h3><p>{{ feature[1] }}</p></div></article><a class="text-link" href="/examples/todos">Explore the full example</a></div>
       </div>
       <p class="section-aside">Compile-time reactivity updates only the views that read a value. <a href="/docs/reactivity">See how reactivity works</a></p>
     </div></section>

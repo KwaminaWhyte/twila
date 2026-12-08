@@ -1,0 +1,13 @@
+  // Send what's waiting, one note at a time, for as long as the app is open.
+  on appear {
+    while true {
+      if waiting == 0 {
+        await time.sleep(1.0)
+      } else {
+        let sent = await sendNext()
+        if !sent {
+          await time.sleep(3.0)
+        }
+      }
+    }
+  }

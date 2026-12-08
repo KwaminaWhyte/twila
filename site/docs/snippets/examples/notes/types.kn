@@ -1,0 +1,10 @@
+type Note {
+  id: Id = Id.new()
+  text: String
+  synced: Bool = false
+}
+
+type Upload {
+  id: Id
+  text: String
+}

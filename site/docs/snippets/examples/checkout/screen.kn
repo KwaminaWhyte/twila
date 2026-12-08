@@ -1,0 +1,3 @@
+screen Checkout(cart: List<Product>) {
+  state status: PayStatus = .idle
+  derived total = cart.sum(.price)

@@ -1,0 +1,7 @@
+test "a note saved offline syncs" {
+  let notes = launch(Notes())
+  notes.enter("Buy kenkey", into: "Write a note")
+  notes.tap("Save")
+  notes.waitFor(text: "1 waiting to sync")
+  notes.waitFor(text: "All synced")
+}

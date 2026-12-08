@@ -1,0 +1,110 @@
+// Offline-first notes: each note is saved on the device at once and sent
+// to the server when it can be. With no connection the app keeps working;
+// when the server answers again, what's waiting goes up by itself.
+
+use http
+use time
+
+type Note {
+  id: Id = Id.new()
+  text: String
+  synced: Bool = false
+}
+
+type Upload {
+  id: Id
+  text: String
+}
+
+app Notes {
+  stored state notes: List<Note> = []   // kept across restarts, sent or not
+  state draft = ""
+  state problem = ""
+  derived waiting = notes.count { !it.synced }
+
+  view {
+    Screen(title: "Notes", subtitle: status()) {
+      Row(gap: 8, padding: 16) {
+        TextField("Write a note", text: $draft, grow: 1)
+        Button("Save", enabled: !draft.trim().isEmpty) { save() }
+      }
+
+      if !problem.isEmpty {
+        Text(problem, style: .muted, padding: 16)
+      }
+
+      if notes.isEmpty {
+        Text("No notes yet. They save even with no connection.", style: .muted, padding: 32)
+      } else {
+        List(notes) { note in
+          NoteRow(note: note)
+        }
+      }
+    }
+  }
+
+  // Send what's waiting, one note at a time, for as long as the app is open.
+  on appear {
+    while true {
+      if waiting == 0 {
+        await time.sleep(1.0)
+      } else {
+        let sent = await sendNext()
+        if !sent {
+          await time.sleep(3.0)
+        }
+      }
+    }
+  }
+
+  fn status() -> String {
+    if waiting == 0 { "All synced" } else { "{waiting} waiting to sync" }
+  }
+
+  fn save() {
+    notes.append(Note(text: draft.trim()))
+    draft = ""
+  }
+
+  /// Send the oldest note not yet on the server; false if it couldn't go.
+  fn sendNext() async -> Bool {
+    let unsent = notes.filter { !it.synced }
+    if let next = unsent.first {
+      return await send(next)
+    }
+    return true
+  }
+
+  fn send(note: Note) async -> Bool {
+    let res = await http.post("https://api.example.com/notes", json: Upload(id: note.id, text: note.text)) catch e {
+      problem = "Offline. Notes will sync when the connection is back."
+      return false
+    }
+    if res.status != 200 {
+      problem = "The server said {res.status}. Trying again soon."
+      return false
+    }
+    problem = ""
+    notes = notes.map { if it.id == note.id { Note(id: it.id, text: it.text, synced: true) } else { it } }
+    return true
+  }
+}
+
+component NoteRow(note: Note) {
+  view {
+    Row(gap: 12, padding: 16) {
+      Text(note.text, grow: 1)
+      if !note.synced {
+        Text("waiting", style: .muted)
+      }
+    }
+  }
+}
+
+test "a note saved offline syncs" {
+  let notes = launch(Notes())
+  notes.enter("Buy kenkey", into: "Write a note")
+  notes.tap("Save")
+  notes.waitFor(text: "1 waiting to sync")
+  notes.waitFor(text: "All synced")
+}

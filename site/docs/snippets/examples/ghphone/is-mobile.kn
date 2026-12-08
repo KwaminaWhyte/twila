@@ -1,0 +1,5 @@
+// Ten digits starting with 0: a number mobile money can send to.
+pub fn isMobile(text: String) -> Bool {
+  let d = digitsOnly(text)
+  d.count == 10 && d.startsWith("0")
+}

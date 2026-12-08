@@ -1,0 +1,8 @@
+  fn submit() async {
+    status = .paying
+    let receipt = await pay(cart) catch e {
+      status = .failed(message: e.message)
+      return
+    }
+    status = .paid(receipt: receipt)
+  }

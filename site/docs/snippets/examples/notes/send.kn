@@ -1,0 +1,13 @@
+  fn send(note: Note) async -> Bool {
+    let res = await http.post("https://api.example.com/notes", json: Upload(id: note.id, text: note.text)) catch e {
+      problem = "Offline. Notes will sync when the connection is back."
+      return false
+    }
+    if res.status != 200 {
+      problem = "The server said {res.status}. Trying again soon."
+      return false
+    }
+    problem = ""
+    notes = notes.map { if it.id == note.id { Note(id: it.id, text: it.text, synced: true) } else { it } }
+    return true
+  }

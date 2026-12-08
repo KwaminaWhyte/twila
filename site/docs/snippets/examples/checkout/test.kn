@@ -1,0 +1,6 @@
+test "paying shows a receipt" {
+  let shop = launch(Checkout(cart: sampleCart))
+  shop.tap("Pay GHS 295.00 with MoMo")
+  shop.waitFor(text: "Approve the payment")
+  shop.waitFor(text: "Paid ✓")
+}

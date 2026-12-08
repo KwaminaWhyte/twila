@@ -1,0 +1,2 @@
+app Counter {
+  state count = 0

@@ -1,0 +1,9 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.example.com/notes",
+    "status": 200,
+    "body": { "ok": true },
+    "delay": 0.5
+  }
+]

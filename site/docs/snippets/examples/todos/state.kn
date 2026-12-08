@@ -1,0 +1,4 @@
+app Todos {
+  stored state todos: List<Todo> = []   // saved on the device, restored on launch
+  state draft = ""
+  derived left = todos.count { !it.done }

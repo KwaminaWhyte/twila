@@ -1,0 +1,54 @@
+// Offline-first to-do list: stored state, bindings, a native recycled list, derived values.
+
+type Todo {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+  created: Date = Date.now()
+}
+
+app Todos {
+  stored state todos: List<Todo> = []   // saved on the device, restored on launch
+  state draft = ""
+  derived left = todos.count { !it.done }
+
+  view {
+    Screen(title: "Todos", subtitle: "{left} left") {
+      Row(gap: 8, padding: 16) {
+        TextField("What needs doing?", text: $draft, grow: 1)
+        Button("Add", enabled: !draft.trim().isEmpty) { add() }
+      }
+
+      if todos.isEmpty {
+        Text("Nothing yet. Add your first task above.", style: .muted, padding: 32)
+      } else {
+        List($todos, swipeToDelete: true) { $todo in
+          TodoRow($todo)
+        }
+      }
+    }
+  }
+
+  fn add() {
+    todos.append(Todo(title: draft.trim()))
+    draft = ""
+  }
+}
+
+component TodoRow(bind todo: Todo) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Checkbox(checked: $todo.done)
+      Text(todo.title, strike: todo.done)
+    }
+  }
+}
+
+test "adding and finishing a task" {
+  let todos = launch(Todos())
+  todos.enter("Buy plantain", into: "What needs doing?")
+  todos.tap("Add")
+  todos.waitFor(text: "1 left")
+  todos.tap("Buy plantain")
+  todos.waitFor(text: "0 left")
+}

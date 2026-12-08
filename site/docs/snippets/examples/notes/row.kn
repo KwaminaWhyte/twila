@@ -1,0 +1,10 @@
+component NoteRow(note: Note) {
+  view {
+    Row(gap: 12, padding: 16) {
+      Text(note.text, grow: 1)
+      if !note.synced {
+        Text("waiting", style: .muted)
+      }
+    }
+  }
+}

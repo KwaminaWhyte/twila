@@ -1,0 +1,5 @@
+fn pay(cart: List<Product>) async -> Receipt ! HttpError {
+  let request = PayRequest(items: cart.map(.id), total: cart.sum(.price))
+  let res = try await http.post("https://api.example.com/pay", json: request)
+  try res.json<Receipt>()
+}

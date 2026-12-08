@@ -1,0 +1,8 @@
+let sampleCart = [
+  Product(id: Id("kente-01"), name: "Kente stole", price: GHS(250.00)),
+  Product(id: Id("shea-02"), name: "Shea butter, 500 g", price: GHS(45.00)),
+]
+
+app Shop {
+  start Checkout(cart: sampleCart)
+}
