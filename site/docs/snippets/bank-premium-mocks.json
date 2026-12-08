@@ -1,0 +1,3 @@
+{ "native": "store.products", "result": [
+  { "id": "ridge.premium.monthly", "title": "Ridge Premium", "description": "Your monthly statement, ready to share", "price": "GH₵25.00", "period": "month" }
+] },

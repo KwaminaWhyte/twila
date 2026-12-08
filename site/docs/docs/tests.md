@@ -74,6 +74,10 @@ kente test --ios --simulator examples/
 | `willScan("ridge://pay?to=0244123456")` | The code the scanner reads; without it, the scanner is closed unread |
 | `push("Delivered", body: "At your door", data: ["link": "courier://parcel/P-31"])` | A push message comes while the app is open: its `on push(message)` runs. With `tap: true` the person taps it instead, and `data["link"]` opens through `on open(link)`; see [Push and background refresh](#push-and-background-refresh) |
 | `backgroundRefresh()` | The app's `on backgroundRefresh` runs to the end |
+| `products(["ridge.premium.monthly"])` | The store sells only these ids; without it, any id at `"$0.99"`. See [Purchases, contacts and calendar](#purchases-contacts-and-calendar) |
+| `willBuy(.pending)` | How each `Store.buy` turns out: `.purchased` (the default), `.pending`, `.cancelled` or `.failed` |
+| `completePurchase("ridge.premium.monthly")` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
+| `willPickContact("Akua Sarpong", phone: "+233 24 498 7654")` | Who the next contact picker gives; without it, the person closes the picker |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
@@ -254,7 +258,7 @@ See [Sign-in](/docs/sign-in#test-it) for every outcome.
 
 ## Permissions and hand-offs
 
-Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review` and `sign in with google`.
+Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review`, `sign in with google`, `bought ridge.premium.monthly` and `restored purchases`.
 
 <<< @/snippets/bank-call-test.kn
 
@@ -278,6 +282,14 @@ A launched app gets the push token `"kente-test-push-token"`, so its `on pushTok
 
 See [Push and background refresh](/docs/push#test-it).
 
+## Purchases, contacts and calendar
+
+A test never shows the store's sheet, the contact picker or the calendar editor. The store sells any product at `"$0.99"` and each buy goes through, the contact picker is closed and each event is saved, until the test says otherwise with `products`, `willBuy`, `completePurchase` or `willPickContact`. Each adds a `handedOff()` line, such as `bought ridge.premium.monthly`, `picked Akua Sarpong` or `added Pay Electricity: Prepaid meter 0417 to the calendar`. Ridge Bank picks a recipient from the contacts:
+
+<<< @/snippets/bank-contacts-test.kn
+
+See [In-app purchases, contacts and calendar](/docs/purchases#test-it) for every outcome.
+
 ## Languages
 
 `launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. `rightToLeft()` says whether the screen runs from the right:
@@ -288,6 +300,6 @@ See [Localization](/docs/localization#test-it).
 
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, sign-in pages, location, the camera, the pickers, the scanner, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, sign-in pages, the store's sheet, the contact picker, the calendar editor, location, the camera, the pickers, the scanner, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

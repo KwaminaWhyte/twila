@@ -55,6 +55,10 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `permission <kind> <status>` | Set a permission as if changed in Settings, such as `permission camera denied`; the app's `on resume` runs |
 | `handedOff` | Print what the app handed to the phone, one per line: `called 0302000000` |
 | `willSignIn <provider> [outcome] [email] [name]` | How sign-ins with a provider turn out from now on, without a browser: `pass`, `cancel`, `reject` or `unavailable`; see [Sign-in](/docs/sign-in#drive-it) |
+| `products <id>...` | The store sells only these products, as a test's `products([...])` does; see [In-app purchases](/docs/purchases#drive-it) |
+| `willBuy <purchased\|pending\|cancelled\|failed>` | How each `Store.buy` turns out from now on |
+| `completePurchase <id>` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
+| `willPickContact <name> <phone>` | Who the person picks the next time the app shows the contact picker |
 | `tracked` | Print the names the app gave `track(...)`, one per line; see [Analytics and flags](/docs/analytics-flags#test-it) |
 | `flags <name=on\|off>...` | Set feature flags as the app's server would: `flags newHome=on beta=off` |
 | `location <lat> <lng> [metres]` | Put the phone there, with that accuracy: `Location.current()` gives it and `on location` hears it |
@@ -174,6 +178,18 @@ kente drive handedOff
 ```
 
 `handedOff` then prints `sign in with google`.
+
+The store and the contact picker answer as in a test. On the cookbook sample from [In-app purchases, contacts and calendar](/docs/purchases):
+
+```sh
+kente drive willBuy pending
+kente drive wait 'Get Pro for $4.99 a year'
+kente drive tap 'Get Pro for $4.99 a year'
+kente drive completePurchase cookbook.pro.yearly
+kente drive handedOff
+```
+
+`handedOff` then prints `tried to buy cookbook.pro.yearly: pending` and `bought cookbook.pro.yearly`, and the app's `on purchase(t)` has turned Pro on. `willPickContact "Kate Bell" "(555) 564-8583"` answers the next contact picker.
 
 `tracked` prints what the app gave `track(...)`, and `flags newHome=on` turns a feature flag on, in a `launch`ed app and in a `kente dev` session alike. A value other than `on` or `off` is an error.
 

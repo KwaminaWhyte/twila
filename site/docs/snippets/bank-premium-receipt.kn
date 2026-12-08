@@ -1,0 +1,9 @@
+// The bank's server hears of a purchase with the store's receipt (a
+// signed transaction from Apple, a purchase token from Google) and checks
+// it on its side; it goes later if the phone is offline.
+pub fn sendReceipt(t: Transaction) async {
+  await api.post("/premium", json: ["product": t.product, "store": t.store, "receipt": t.receipt], queue: true) catch e {
+    log("premium receipt not sent: status {e.status}")
+    return
+  }
+}

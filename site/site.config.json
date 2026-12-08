@@ -33,6 +33,7 @@
       "Shared views that fly between screens, and Lottie animations",
       "Location, photo and document pickers, filming, QR scanning and audio",
       "Push notifications and background refresh",
+      "In-app purchases and subscriptions, the contact picker and calendar events",
       "Packages from git, a folder or an index, pinned in kente.lock",
       "Signed over-the-air updates with channels, rollouts and rollback"
     ],

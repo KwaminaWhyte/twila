@@ -1,0 +1,9 @@
+test "a bill's receipt adds the next one to the calendar" {
+  let bank = launch(Activity())
+  bank.tap("Electricity")
+  bank.tap("Remind me of the next bill")
+  bank.waitFor(text: "Added to your calendar")
+  if bank.handedOff() != ["added Pay Electricity: Prepaid meter 0417 to the calendar"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}

@@ -79,10 +79,11 @@
     "items": [
       { "slug": "games", "title": "Games", "description": "A canvas, a tick loop, sprites and sound. In development.", "coming": false },
       { "slug": "native-modules", "title": "Native modules", "description": "Call your own Swift and Kotlin, and show native views.", "coming": false },
-      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications; where to find location, pickers, scanning and audio.", "coming": false },
+      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications; where to find location, pickers, scanning, audio, purchases, contacts and calendar.", "coming": false },
       { "slug": "permissions", "title": "Permissions and hand-offs", "description": "Ask for the camera, notifications and more; copy, open links, call, text and ask for a rating.", "coming": false },
       { "slug": "location-media", "title": "Location, photos, scanning and audio", "description": "Where the phone is, photo and document pickers, filming, QR and barcode scanning, and longer sound with recording.", "coming": false },
-      { "slug": "push", "title": "Push and background refresh", "description": "Push tokens and messages, a tap that opens a screen through on open, and on backgroundRefresh.", "coming": false }
+      { "slug": "push", "title": "Push and background refresh", "description": "Push tokens and messages, a tap that opens a screen through on open, and on backgroundRefresh.", "coming": false },
+      { "slug": "purchases", "title": "In-app purchases, contacts and calendar", "description": "Subscriptions and products with Store.buy, on purchase for late ones, the contact picker and the calendar editor, and willBuy in tests.", "coming": false }
     ]
   },
   {

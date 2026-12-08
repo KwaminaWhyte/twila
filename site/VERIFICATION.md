@@ -459,6 +459,20 @@ Documented ADR-033 (commit `bd4694a`, merged at `30ab6cc`), checked again at `6c
 
 Not checked: a browser or device pass of the rendered pages, a completed sign-in with real client ids, Sign in with Apple's sheet, a Custom Tab on Android, and the web preview's popup.
 
+## In-app purchases, contacts and calendar (8 December)
+
+Documented ADR-036 (commits `e8458d2` and `7c3e692`, merged at `6c2de3f`) and the masked-field fix at `5991af4`. New page: In-app purchases, contacts and calendar, after Push and background refresh. App configuration, Tests, Driving an app, CLI, Standard library, Glossary, Permissions, Device APIs and Search, refresh and input (`mask:` now shapes text the app sets) were updated, with the navigation and previous and next links. The README status line now links the page and says only geofencing and background location are left in C5, and `site.config.json` lists purchases, contacts and calendar as working today.
+
+- All checks below used a release build of `5991af4` made from `git archive` in a scratch folder, because another merge was in progress in the main checkout.
+- `standalone/cookbook/cookbook.kn`, with `cookbook.mocks.json`, and `standalone/supper.kn` were checked with no errors or warnings, formatted and tested (5 and 3 passed) from copies in empty folders. With `on purchase(t)` removed, the cookbook's approval test fails. Every other standalone sample still checks and passes, except `fonts`, which needs its font files as before. `kente check examples/`, `kente fmt --check examples/` and Ridge Bank's 84 tests pass, including its five purchase, contact and calendar tests.
+- The `kente drive willBuy`, `wait`, `tap`, `completePurchase`, `willPickContact` and `handedOff` lines were run against a copy of the cookbook sample, and `willPickContact`, `tap` and `tree` against `supper.kn`: a picked `5555648583` showed as `text="555 564 8583"` with the state still `5555648583`.
+- The twelve new Ridge Bank excerpts match `5991af4` at their recorded lines, with common indentation removed.
+- E0241 to E0245 don't exist at `5991af4` (`kente explain` has no entry and no code reports them), so the Error index is unchanged.
+- On the iOS simulator, Ridge Bank's "Choose from contacts" opened the system contact picker, and picking Kate Bell's mobile showed "555 564 8583" in the masked field. This was a hand check reported with the task, not run for this commit.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, a real purchase (it needs products in App Store Connect or the Play Console, or a StoreKit configuration file), the Android contact picker and calendar editor, and the iOS event editor.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

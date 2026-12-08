@@ -1,0 +1,6 @@
+fn fromContacts() async {
+  if let c = await Contacts.pick() {
+    phone = localPhone(c.phone)
+    error = ""
+  }
+}

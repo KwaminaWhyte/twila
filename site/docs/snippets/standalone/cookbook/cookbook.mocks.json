@@ -1,0 +1,6 @@
+[
+  { "native": "store.products", "result": [
+    { "id": "cookbook.pro.yearly", "title": "Cookbook Pro", "description": "Every recipe, offline", "price": "$4.99", "period": "year" }
+  ] },
+  { "method": "POST", "url": "https://api.example.com/purchases", "status": 204, "body": {} }
+]

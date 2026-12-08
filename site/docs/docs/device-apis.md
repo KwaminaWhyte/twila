@@ -1,6 +1,6 @@
 ---
 title: "Device APIs"
-description: "Sound, haptics, sharing, the camera and notifications; where to find location, pickers, scanning and audio."
+description: "Sound, haptics, sharing, the camera and notifications; where to find location, pickers, scanning, audio, purchases, contacts and calendar."
 lastUpdated: 1796688000000
 prev: {"text":"Native modules","link":"/docs/native-modules"}
 next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
@@ -8,7 +8,7 @@ next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
 
 # Device APIs
 
-`Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint).
+`Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint); selling in the app, the contact picker and the calendar editor in [In-app purchases, contacts and calendar](/docs/purchases).
 
 <<< @/snippets/standalone/device.kn
 

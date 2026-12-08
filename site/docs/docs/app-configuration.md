@@ -103,13 +103,15 @@ Ridge Bank scans shops' QR codes, photographs receipts and finds the nearest bra
 | `Audio.record` | `microphone` |
 | `Location.current`, `on location` | `location` (while the app is in use) |
 | `Photos.pick`, `files.pick` | Nothing: the system pickers show the app only what the person picks |
+| `Contacts.pick`, `Calendar.add` | Nothing: the system's contact picker and event editor. The iOS build writes their Info.plist reasons itself. Don't add `contacts` for the picker alone: that key is for `Permissions.ask(.contacts)`, and adds `READ_CONTACTS` on Android |
+| `Store.products`, `buy`, `entitlements`, `restore` | Nothing. Products are set up in App Store Connect and the Play Console, and named in code |
 
-See [Location, photos, scanning and audio](/docs/location-media).
+See [Location, photos, scanning and audio](/docs/location-media) and [In-app purchases, contacts and calendar](/docs/purchases).
 
 | Build | Writes |
 | --- | --- |
-| iOS | The Info.plist usage strings: `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSMicrophoneUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSContactsUsageDescription`. The camera always has one, since `Camera.takePhoto` needs it. Code for photos, contacts and location the app doesn't name is left out, as the App Store wants |
-| Android | A `<uses-permission>` entry for each: `CAMERA`, `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` for photos, `RECORD_AUDIO` for the microphone, `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` for location, `READ_CONTACTS` |
+| iOS | The Info.plist usage strings: `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSMicrophoneUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSContactsUsageDescription`. The camera always has one, since `Camera.takePhoto` needs it. Code for photos, contacts and location the app doesn't name is left out, as the App Store wants. An app that calls `Contacts.pick` or `Calendar.add` also gets `NSContactsUsageDescription` or `NSCalendarsWriteOnlyAccessUsageDescription`, and only those apps carry the picker or the editor |
+| Android | A `<uses-permission>` entry for each: `CAMERA`, `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` for photos, `RECORD_AUDIO` for the microphone, `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` for location, `READ_CONTACTS`. An app that sells gets Google Play Billing, which brings `BILLING` |
 
 Asking for a permission that isn't named is a no, not a crash, and the log says what to add. See [Permissions and hand-offs](/docs/permissions).
 

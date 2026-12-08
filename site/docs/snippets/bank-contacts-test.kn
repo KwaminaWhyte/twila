@@ -1,0 +1,11 @@
+test "a recipient can come from the phone's contacts" {
+  let bank = launch(Recipients())
+  bank.tap("Choose from contacts")
+  if bank.handedOff() != ["closed the contact picker"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  bank.willPickContact("Akua Sarpong", phone: "+233 24 498 7654")
+  bank.tap("Choose from contacts")
+  bank.tap("Continue")
+  bank.waitFor(text: "Send to Akua Sarpong")
+}
