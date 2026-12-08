@@ -1028,6 +1028,16 @@ pub const TOAST_BOTTOM: f32 = 100.0;
 
 /// How tall a `Picker(style: .segmented)` control is, as UIKit draws it.
 pub const SEGMENT_HEIGHT: f32 = 32.0;
+
+/// A `Chart`'s height unless given one (ADR-042).
+pub const CHART_HEIGHT: f32 = 180.0;
+/// The row of labels at the bottom of a `Chart` that has them, as hosts
+/// draw it: 12-point text.
+pub const CHART_LABELS: f32 = 20.0;
+/// A `QRCode`'s side unless given a width.
+pub const QR_SIZE: f32 = 200.0;
+/// A `Progress(style: .ring)`'s side unless given a width.
+pub const RING_SIZE: f32 = 120.0;
 /// Room beside each choice's words in a segmented picker.
 const SEGMENT_ROOM: f32 = 24.0;
 
@@ -1150,7 +1160,11 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
             let s = num(props, "size").unwrap_or(24.0);
             c("", 16.0, (s, s))
         }
+        "Progress" if token(props, "style") == Some("ring") => c("", 16.0, (RING_SIZE, RING_SIZE)),
         "Slider" | "Progress" => c("", 16.0, (0.0, 24.0)),
+        // As wide as it's given; the labels under the values are inside.
+        "Chart" => c("", 16.0, (0.0, CHART_HEIGHT)),
+        "QRCode" => c("", 16.0, (QR_SIZE, QR_SIZE)),
         "Image" => c("", 16.0, (100.0, 100.0)),
         "Divider" => c("", 16.0, (0.0, 1.0)),
         _ => None,
@@ -1195,6 +1209,16 @@ pub const SEARCH_BAR: f32 = 52.0;
 pub const LARGE_BAR: f32 = 100.0;
 /// The height of the row of `leading:` or `trailing:` buttons in a bar.
 pub const BAR_ITEMS: f32 = 40.0;
+
+/// The side of a view that's square unless told otherwise: a `QRCode`, a
+/// `Progress(style: .ring)`.
+fn square(kind: &str, props: &BTreeMap<String, Prop>) -> Option<f32> {
+    match kind {
+        "QRCode" => Some(QR_SIZE),
+        "Progress" if token(props, "style") == Some("ring") => Some(RING_SIZE),
+        _ => None,
+    }
+}
 
 fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
     let mut s = Style {
@@ -1431,6 +1455,15 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
     } else if kind == "Lottie" && num(props, "height").is_none() {
         // A Lottie animation is square unless told otherwise.
         s.aspect_ratio = Some(1.0);
+    } else if let Some(side) = square(kind, props) {
+        // A QR code and a ring are square: their own size, or as wide as
+        // they're told.
+        if num(props, "height").is_none() {
+            s.aspect_ratio = Some(1.0);
+            if num(props, "width").is_none() {
+                s.size.width = length(side);
+            }
+        }
     }
     // `Row(wrap: true)`: what doesn't fit goes on to the next line.
     if kind == "Row" && props.get("wrap") == Some(&Prop::Bool(true)) {

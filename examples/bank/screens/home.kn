@@ -2,7 +2,6 @@ use device
 use http
 use json
 
-use "../chart" { SpendingChart }
 use "../components" { QuickAction, TxnRow }
 use "../model" { Credit, Txn, api, cedis }
 use "./accounts" { Accounts }
@@ -15,7 +14,8 @@ use flags
 
 pub component HomeTab {
   state period = "Week"
-  state picked = -1
+  // The bar picked on the spending chart, if any.
+  state picked: Int? = none
   // Money coming in, as it arrives: the bank's server sends each credit.
   state live: EventStream? = none
   derived total = app.accounts.sum(.balance)
@@ -67,7 +67,13 @@ pub component HomeTab {
           Text(spentLabel(), style: .caption)
         }
         Picker("Period", selection: $period, options: ["Week", "Month"], style: .segmented)
-        SpendingChart(values: spending(), labels: spendingLabels(), onPick: { i in picked = i }, height: 180, says: "Spending chart", hint: "Pick a bar to see what went out that day")
+        Chart(spending(), labels: spendingLabels(), selection: $picked, color: .ink, height: 180, says: "Spending chart", hint: "Pick a bar to see what went out that day")
+        if period == "Month" {
+          Row(gap: 16) {
+            Progress(budgetUsed(), style: .ring, label: "{(budgetUsed() * 100).round()}%", color: .gold, width: 88)
+            Text("Of your {cedis(budget)} monthly budget", grow: 1)
+          }
+        }
       }
       if app.cards.any { it.frozen } {
         Banner("A card is frozen: payments with it are declined.", kind: .warning) {
@@ -122,14 +128,22 @@ pub component HomeTab {
     if period == "Week" { [120.0, 64.5, 20.0, 600.0, 170.0, 16.0, 45.0] } else { [1840.0, 2210.0, 1395.0, 2520.5] }
   }
 
+  // What the month's spending is held against.
+  let budget = 10000.0
+
+  fn budgetUsed() -> Float {
+    spending().sum { it } / budget
+  }
+
   fn spendingLabels() -> List<String> {
     if period == "Week" { ["M", "T", "W", "T", "F", "S", "S"] } else { ["W1", "W2", "W3", "W4"] }
   }
 
   fn spentLabel() -> String {
     let values = spending()
-    if picked >= 0 && picked < values.count {
-      "{spendingLabels()[picked]}: {cedis(values[picked])}"
+    let i = picked ?? -1
+    if i >= 0 && i < values.count {
+      "{spendingLabels()[i]}: {cedis(values[i])}"
     } else if period == "Week" {
       "{cedis(values.sum { it })} this week"
     } else {
@@ -173,6 +187,36 @@ test "offline, Home says so and the feed waits" {
   bank.waitFor(text: "Offline")
   bank.goOnline()
   bank.waitFor(text: "Live")
+}
+
+test "picking a bar on the spending chart shows that day" {
+  let bank = launch(HomeTab())
+  bank.waitFor(text: "GHS 1,035.50 this week")
+  bank.tap("W")
+  bank.waitFor(text: "W: GHS 20.00")
+  // Tapped again, it lets go.
+  bank.tap("W")
+  bank.waitFor(text: "GHS 1,035.50 this week")
+}
+
+test "a screen reader hears the spending chart, then each day" {
+  let bank = launch(HomeTab())
+  bank.waitFor(text: "Recent activity")
+  let heard = bank.spoken()
+  for said in ["Spending chart, 7 bars, lowest 16, highest 600, Pick a bar to see what went out that day", "M, 120, button", "W, 20, button"] {
+    if !heard.contains(said) {
+      fail("a screen reader doesn't say \"{said}\": it says {heard.join(" | ")}")
+    }
+  }
+}
+
+test "the month shows how much of the budget is spent" {
+  let bank = launch(HomeTab())
+  bank.enter("Month", into: "Period")
+  bank.waitFor(text: "Of your GHS 10,000.00 monthly budget")
+  if !bank.spoken().contains("80%, progress, 80%") {
+    fail("the ring says {bank.spoken().join(" | ")}")
+  }
 }
 
 test "a screen reader hears each shortcut as a button" {

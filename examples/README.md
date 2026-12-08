@@ -9,7 +9,7 @@ These programs define what Kente v0 must accept **exactly as written**. They're 
 | `checkout.kn` | `use`, `enum` with payloads, typed errors (`!`, `try`, `catch`), `async` handlers, `match` in views, `screen` params, `start`, `back` |
 | `notes.kn` | offline-first sync: `stored state` as a queue, `http.post` with `catch`, a retry loop in `on appear`, `if let` |
 | `dodge.kn` | `game`, `canvas`, `on tick`, entities (`Sprite`), `Timer`, `input.tilt`, `Sound`, app-wide `stored state`, `go`, `replace`, mixing native screens with a game |
-| [bank/](bank/README.md) | an app folder (`bank.kn`, `kente.toml`, mocks, `native/`): labelled `Tab` wrappers around components with mapped icons, pushed and replaced screens, `List` with search, refresh and swipe actions, segmented pickers, `$app` bindings, `http` with mocks, and an `extern component` drawn with Swift Charts and Compose |
+| [bank/](bank/README.md) | an app folder (`bank.kn`, `kente.toml`, mocks, `native/`): labelled `Tab` wrappers around components with mapped icons, pushed and replaced screens, `List` with search, refresh and swipe actions, segmented pickers, `$app` bindings, `http` with mocks, a built-in `Chart` with a picked bar, a budget ring and QR codes |
 
 ## Offline-first Notes
 

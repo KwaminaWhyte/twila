@@ -14,6 +14,7 @@ kente-layout = { path = "../kente-layout" }
 kente-vm = { path = "../kente-vm" }
 kente-ui-proto = { path = "../kente-ui-proto" }
 kente-canvas = { path = "../kente-canvas" }
+qrcodegen.workspace = true
 
 [dev-dependencies]
 kente-types.workspace = true

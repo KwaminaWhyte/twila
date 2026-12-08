@@ -803,6 +803,24 @@ enum BannerKind {
   error
 }
 
+// How `Progress` shows how far along it is.
+enum ProgressStyle {
+  // A thin line that fills from the leading edge.
+  bar
+  // A ring that fills clockwise from the top, its `label:` in the middle.
+  ring
+}
+
+// How a `Chart` draws its values.
+enum ChartStyle {
+  // A bar per value.
+  bar
+  // A line through the values.
+  line
+  // A line with the space under it filled.
+  area
+}
+
 interface ViewArgs {
   gap: Float
   padding: Float
@@ -906,7 +924,20 @@ extern module views {
   fn Badge(value: String) -> View
   // Text that opens `to` (a web address, `mailto:` or `tel:`) when tapped.
   fn Link(value: String, to: String) -> View
-  fn Progress(value: Float) -> View
+  // How far along, from 0 to 1. `style: .ring` is a ring with `label:`
+  // in the middle, like data left on a plan:
+  // `Progress(0.62, style: .ring, label: "3.1 GB left")`.
+  // `color:` fills it (the theme's primary color by default).
+  fn Progress(value: Float, style: ProgressStyle = .bar, label: String? = none) -> View
+  // Values as bars, a line or an area, each over its label. Scaled from 0
+  // to the largest value. `selection: $day` picks a bar or point when it's
+  // tapped (none: nothing picked). `color:` draws it (the theme's primary
+  // color by default). A screen reader says a summary, then each value.
+  fn Chart(values: List<Float>, labels: List<String> = [], style: ChartStyle = .bar, selection: Binding<Int?>? = none) -> View
+  // A QR code of `value`, with the quiet zone round it that scanners need.
+  // 200 points square unless given a `width:`; black on white unless
+  // given `color:` and `background:`.
+  fn QRCode(value: String) -> View
   fn Banner(message: String, kind: BannerKind = .info, actions: (fn() -> View)? = none) -> View
   fn Button(label: String, style: ButtonStyle = .standard, enabled: Bool = true, action: fn() async) -> View
   // `error:` shows under the field in red (none: it's fine). `autofill:`

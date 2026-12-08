@@ -8,7 +8,6 @@ A multi-screen demonstration of Kente UI and native integration, split into file
 | `model.kn` | Types (accounts, payments, cards) and helpers that format and price them |
 | `sample.kn` | The made-up accounts, recipients, cards and transactions it starts with |
 | `components.kn` | Rows and the card face the screens share |
-| `chart.kn` | The native `SpendingChart` declaration |
 | `screens/` | One file per tab (`home`, `payments`, `cards`, `profile`), the send-money flow (`send`), sign-in, the lists and the branches map (`branches`), each with the tests for its screens |
 
 Files bring in what they use with `use "../model" { Txn, cedis }` and mark it `pub` where it's declared. Commands take `bank.kn`; it pulls in the rest. `kente test examples/bank/bank.kn` runs all of the app's tests, grouped by file; `kente test examples/bank/screens/send.kn` runs one screen's. `bank.mocks.json` supplies HTTP responses for development and tests. It is not connected to a bank, mobile-money network or payment provider.
@@ -35,25 +34,12 @@ Home, Payments, Cards and Profile are explicit `Tab` items. Home and Profile sha
 
 Every screen file has its own UI tests. They cover sign-in, each tab, request outcomes, filtering/refresh, row actions, a card flag, balance visibility, airtime, forex, accounts, the branches map, permissions and hand-offs. Run them headlessly or use `kente test --android examples/bank/bank.kn` / `kente test --ios examples/bank/bank.kn` after installing the current native dev host.
 
-## Run the native chart
+## The spending chart, the budget ring and QR codes
 
-The app declares `extern component SpendingChart`. Its inputs are computed values and labels; selecting a bar sends an index to Kente through `onPick`.
+Home's spending chart is the built-in `Chart` (ADR-042): `Chart(spending(), labels: spendingLabels(), selection: $picked)`. Tapping a bar picks that day (tapping it again lets go), and a screen reader says the chart's range, then each day. In a month, a `Progress(style: .ring)` shows how much of the budget is spent. Each account's Receive button shows a `QRCode` to be paid into. All three draw natively on both phones and in the web preview, with no native code of the app's own.
 
-- `native/ios/SpendingChart.swift` implements the generated contract using SwiftUI and Swift Charts.
-- `native/android/SpendingChart.kt` returns a ComposeView and watches incoming props to update Compose state.
-- `kente.toml` enables `[android] compose = true`; the generated Android activity supplies the Compose lifecycle.
-
-Standard dev hosts and the browser show a placeholder for this custom component. To include the implementation, build a release app:
-
-```sh
-kente build android examples/bank/bank.kn
-kente build ios examples/bank/bank.kn --team YOURTEAMID
-```
-
-Choose the target you need and replace the iOS team placeholder. Follow the [Android](../../site/docs/docs/android.md) or [iOS](../../site/docs/docs/ios.md) toolchain and signing guide first. Companion HTTP mocks apply to development/tests; the release builders do not package `bank.mocks.json`, so the release commands are not the same mocked network workflow.
-
-The [roadmap](../../docs/07-roadmap.md) records the SwiftUI/Compose release integration criterion as complete on both phones. That result is separate from the still-open low-end Dodge performance check.
+Earlier versions drew the chart with Swift Charts and Compose through `extern component`; the roadmap records that SwiftUI/Compose release run on both phones. The [native modules guide](../../site/docs/docs/native-modules.md) still shows how to bring in a view of your own.
 
 ## Follow the implementation
 
-Read the [site walkthrough](../../site/docs/examples.md#ridge-bank), [tabs and icons guide](../../site/docs/docs/tabs-icons.md), [binding guide](../../site/docs/docs/bindings.md) and [native chart guide](../../site/docs/docs/native-modules.md#follow-the-bank-chart-implementation). The tab labels use SF Symbol names; Android and web display the mapped Material glyphs. The set is limited to the mapping in `tools/icons/gen.py`.
+Read the [site walkthrough](../../site/docs/examples.md#ridge-bank), [tabs and icons guide](../../site/docs/docs/tabs-icons.md), [binding guide](../../site/docs/docs/bindings.md) and [native modules guide](../../site/docs/docs/native-modules.md). The tab labels use SF Symbol names; Android and web display the mapped Material glyphs. The set is limited to the mapping in `tools/icons/gen.py`.

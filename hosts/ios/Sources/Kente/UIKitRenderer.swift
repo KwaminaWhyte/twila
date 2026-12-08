@@ -521,9 +521,14 @@ final class UIKitRenderer {
             }, for: .valueChanged)
             node = n
         case "Progress":
-            let p = UIProgressView(progressViewStyle: .default)
-            p.progressTintColor = Palette.primary
-            node = Node(id, kind, p, nil)
+            node = Node(id, kind, KenteProgress(), nil)
+        // ADR-042: the runtime worked out what they draw.
+        case "Chart":
+            let c = KenteChart()
+            c.picked = { [weak self] i in self?.send { KenteNative.changeNumber(id, Double(i)) } }
+            node = Node(id, kind, c, nil)
+        case "QRCode":
+            node = Node(id, kind, KenteQR(), nil)
         case "Spinner":
             let row = UIView()
             let spin = UIActivityIndicatorView(style: .medium)
@@ -734,6 +739,13 @@ final class UIKitRenderer {
             return
         }
         v.accessibilityElementsHidden = false
+        // A chart reads its own values; a ring its label and how far.
+        if let c = v as? KenteChart {
+            c.says = says
+            c.hint = n.props["hint"] as? String
+            return
+        }
+        if let p = v as? KenteProgress { p.says = says }
         if let box = v as? KenteBox {
             box.says = says
             box.combined = says != nil || tappable
@@ -757,7 +769,7 @@ final class UIKitRenderer {
         default: break
         }
         if n.kind == "Link" { traits.insert(.link) }
-        if n.kind == "Image" { traits.insert(.image) }
+        if n.kind == "Image" || n.kind == "QRCode" { traits.insert(.image) }
         v.accessibilityTraits = traits
     }
 
@@ -1032,7 +1044,34 @@ final class UIKitRenderer {
             }
             n.updating = false
         case "Progress":
-            if name == "value" { (v as! UIProgressView).progress = Float((value as? Double) ?? 0) }
+            let p = v as! KenteProgress
+            switch name {
+            case "value": p.value = (value as? Double) ?? 0
+            case "style": p.ring = (value as? Tok)?.name == "ring"
+            case "label": p.label = value as? String
+            case "color": p.tint = color(value) ?? Palette.primary
+            default: break
+            }
+        case "Chart":
+            let c = v as! KenteChart
+            let lines = { (value as? String).map { $0.isEmpty ? [] : $0.components(separatedBy: "\n") } ?? [] }
+            switch name {
+            case "values": c.values = lines().map { Double($0) ?? 0 }
+            case "heights": c.heights = lines().map { Double($0) ?? 0 }
+            case "labels": c.labels = lines()
+            case "style": c.style = (value as? Tok)?.name ?? "bar"
+            case "selection": c.selection = Int((value as? Double) ?? -1)
+            case "selects": c.selects = value as? Bool == true
+            case "color": c.tint = color(value) ?? Palette.primary
+            default: break
+            }
+        case "QRCode":
+            let q = v as! KenteQR
+            switch name {
+            case "modules": q.modules = value as? String ?? ""
+            case "color": q.tint = color(value) ?? .black
+            default: break
+            }
         case "List":
             switch name {
             case "count", "head", "sections", "columns": if !changedLists.contains(n.id) { changedLists.append(n.id) }
