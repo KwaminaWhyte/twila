@@ -256,7 +256,7 @@ pub struct SqliteStorage {
     pub problem: Option<String>,
     writer: Arc<SqlWriter>,
     sent: u64,
-    /// Reads the tables of stored entities (ADR-026) on the main thread.
+    /// Reads the tables of stored entities (ADR-027) on the main thread.
     /// In WAL mode the writer never blocks it.
     reader: Option<rusqlite::Connection>,
     /// Each table's schema and `indexed` columns, as made.

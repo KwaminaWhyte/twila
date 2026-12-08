@@ -63,7 +63,7 @@ struct Sum {
     state: BTreeSet<u32>,
     /// Members of the app.
     app: BTreeSet<u32>,
-    /// Tables of stored entities, by type (ADR-026).
+    /// Tables of stored entities, by type (ADR-027).
     tables: BTreeSet<u32>,
     any: bool,
 }

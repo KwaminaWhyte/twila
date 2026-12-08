@@ -547,6 +547,21 @@ pub extern "system" fn Java_dev_kente_KenteNative_open<'l>(
     })
 }
 
+/// `lifecycle(event)`: the app came to the front (`resume`) or went behind
+/// (`background`): its `on resume` or `on background`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_lifecycle<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    event: JString<'l>,
+) -> jobject {
+    let event = string(&mut env, &event);
+    if APP.with_borrow(|a| a.is_none()) {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| app.rt.lifecycle(&event))
+}
+
 /// A link that came before the app started (it launched the app): opened
 /// once it has.
 fn follow_link(app: &mut App) {
@@ -695,19 +710,27 @@ pub extern "system" fn Java_dev_kente_KenteNative_drive<'l>(
 }
 
 /// `tabShown(tabs, index)`: a person chose that tab; the driver sees
-/// only it.
+/// only it, and with `Tabs(stacks: true)` that tab's stack shows.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_tabShown<'l>(
-    _: JNIEnv<'l>,
+    mut env: JNIEnv<'l>,
     _: JClass<'l>,
     tabs: jint,
     index: jint,
-) {
-    APP.with_borrow_mut(|app| {
-        if let Some(app) = app.as_mut() {
-            app.tab_shown(tabs as u32, index.max(0) as usize);
-        }
-    });
+) -> jobject {
+    frame(&mut env, |app| {
+        app.tab_shown(tabs as u32, index.max(0) as usize)
+    })
+}
+
+/// `tabAgain(tabs)`: a person tapped the tab already showing.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_tabAgain<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    tabs: jint,
+) -> jobject {
+    frame(&mut env, |app| app.tab_again(tabs as u32))
 }
 
 /// `relaunch()`: after a `relaunch` reply, once Kotlin has cleared its

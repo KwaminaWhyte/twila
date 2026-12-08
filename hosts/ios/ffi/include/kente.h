@@ -74,6 +74,8 @@ KenteBytes kente_bind_row(uint32_t list, int32_t index, int32_t recycled);
 KenteBytes kente_back(void);
 /// A link opened the app: its `on open(link)`. Waits if the app hasn't started.
 KenteBytes kente_open(const char *url);
+/// The app came to the front ("resume") or went behind ("background").
+KenteBytes kente_lifecycle(const char *event);
 KenteBytes kente_tick(double seconds);
 KenteBytes kente_resize(float width, float height);
 /// The phone's text size setting: 1 as designed. Before or after start.
@@ -90,7 +92,8 @@ char *kente_drive_reply(void);
 /* After a `relaunch` reply, once the host has cleared its views: start the app over. */
 KenteBytes kente_relaunch(void);
 /* A person chose tab `index` of the `Tabs` node `tabs` (the driver sees only that tab). */
-void kente_tab_shown(uint32_t tabs, uint32_t index);
+KenteBytes kente_tab_shown(uint32_t tabs, uint32_t index);
+KenteBytes kente_tab_again(uint32_t tabs);
 
 /* Games. A `Canvas` node's `game` prop names the game; its view's layer is a CAMetalLayer. */
 void kente_set_assets_dir(const char *path);

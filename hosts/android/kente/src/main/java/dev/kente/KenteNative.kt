@@ -61,6 +61,8 @@ object KenteNative {
     external fun back(): ByteBuffer?
     /** A link opened the app: its `on open(link)`. Waits if the app hasn't started. */
     external fun open(url: String): ByteBuffer?
+    /** "resume" or "background": the app's `on resume` / `on background`. */
+    external fun lifecycle(event: String): ByteBuffer?
     /** Time passed, in seconds; null when nothing is waiting. */
     external fun tick(seconds: Double): ByteBuffer?
     external fun resize(width: Float, height: Float): ByteBuffer?
@@ -102,5 +104,8 @@ object KenteNative {
     external fun nativeEvent(node: Int, event: String, args: String): ByteBuffer?
 
     /** A person chose tab [index] of the `Tabs` node [tabs]: the driver sees only that tab. */
-    external fun tabShown(tabs: Int, index: Int)
+    external fun tabShown(tabs: Int, index: Int): ByteBuffer?
+
+    /** The tab already showing, tapped again. */
+    external fun tabAgain(tabs: Int): ByteBuffer?
 }

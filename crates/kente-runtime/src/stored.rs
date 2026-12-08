@@ -1,4 +1,4 @@
-//! `stored entity` records (ADR-026): `Payee.all`, `Payee.insert(p)`, ...
+//! `stored entity` records (ADR-027): `Payee.all`, `Payee.insert(p)`, ...
 //!
 //! Each stored entity has a table in [`crate::Storage`]. The runtime keeps
 //! one live entity per record it has handed out (so `Payee.get(id)` twice
@@ -73,6 +73,7 @@ fn shape_name(p: &Program, s: &Shape) -> String {
         Shape::Map(s) => format!("Map<String, {}>", shape_name(p, s)),
         Shape::Optional(s) => format!("{}?", shape_name(p, s)),
         Shape::Type(t) => p.ty(*t).name.clone(),
+        Shape::Token => "Case".into(),
     }
 }
 

@@ -1,0 +1,7 @@
+test "in French, sign-in is in French" {
+  let bank = launch(SignIn(), locale: "fr")
+  bank.waitFor(text: "Connectez-vous avec le code PIN")
+  bank.enter("1234", into: "Code PIN")
+  bank.tap("Se connecter")
+  bank.waitFor(text: "Bon retour, Efua")
+}

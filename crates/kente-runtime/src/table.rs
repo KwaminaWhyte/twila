@@ -1,4 +1,4 @@
-//! The tables of `stored entity`s (ADR-026), as storage sees them: rows of
+//! The tables of `stored entity`s (ADR-027), as storage sees them: rows of
 //! tagged JSON under an id, plus the values of the `indexed` fields, which
 //! queries test before the record's own test runs.
 

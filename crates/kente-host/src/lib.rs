@@ -99,6 +99,9 @@ impl App {
         rt.start_workers();
         // Lists are RecyclerViews: rows are bound as they show.
         rt.virtual_lists = true;
+        // The phone answers permissions and hand-offs itself, except in
+        // `kente test` (`relaunch`), where the runtime stands in (ADR-025).
+        rt.stand_in = None;
         App {
             rt,
             layout: Layout::new(width, height),
@@ -186,12 +189,18 @@ impl App {
     }
 
     /// The person (or `kente drive`) chose tab `index` of the `Tabs` node
-    /// `tabs`: dev builds note it, so the driver sees only that tab.
+    /// `tabs`: with `Tabs(stacks: true)` that tab's stack shows. Dev builds
+    /// note it, so the driver sees only that tab.
     pub fn tab_shown(&mut self, tabs: u32, index: usize) {
         #[cfg(feature = "dev")]
         kente_runtime::headless::show_tab(&mut self.mirror, tabs, index);
-        #[cfg(not(feature = "dev"))]
-        let _ = (tabs, index);
+        self.event(|rt| rt.tab_shown(tabs, index));
+    }
+
+    /// The person tapped the tab already showing: with `Tabs(stacks:
+    /// true)`, that tab goes back to its first screen.
+    pub fn tab_again(&mut self, tabs: u32) {
+        self.event(|rt| rt.tab_again(tabs));
     }
 
     /// A user event. Its failure (a stale node) is logged, not fatal.
@@ -243,8 +252,17 @@ impl App {
     }
 
     /// One `kente drive` command, run on the device's own runtime: what a
-    /// tap or a field shows is what the phone shows.
+    /// tap or a field shows is what the phone shows. What it starts that's
+    /// due at once (a call answered right away, as a test's stand-ins do)
+    /// finishes before the reply, as in a headless test, instead of on the
+    /// phone's next frame, after the test's next step.
     pub fn drive(&mut self, args: &[String]) -> Drive {
+        let reply = self.drive_one(args);
+        self.rt.advance(0.0);
+        reply
+    }
+
+    fn drive_one(&mut self, args: &[String]) -> Drive {
         use kente_runtime::headless::{Screen, Tap};
         let a: Vec<&str> = args.iter().map(String::as_str).collect();
         let screen = Screen {
@@ -297,6 +315,18 @@ impl App {
                     None => String::new(),
                 }))
             }
+            // `kente test`: what the app handed to the phone, a line each,
+            // and where the person stands on a permission (ADR-025).
+            ["handedOff"] => Ok(self
+                .rt
+                .handed_off()
+                .iter()
+                .map(|s| format!("{s}\n"))
+                .collect()),
+            ["permission", kind, status] => self
+                .rt
+                .set_permission(kind, status)
+                .map(|()| format!("{kind} is {status}\n")),
             // What a screen reader says, a line per stop.
             ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
             // Requests get no answer, as with no connection, until `off`.
@@ -314,12 +344,25 @@ impl App {
             ["tap", q] => match screen.tap_target(q) {
                 Ok(Tap::Flip(id, _)) => return Drive::Toggle(id),
                 Ok(Tap::Tab(id, i)) => {
-                    kente_runtime::headless::show_tab(&mut self.mirror, id, i);
+                    let again = self
+                        .mirror
+                        .nodes
+                        .get(&id)
+                        .is_some_and(|n| kente_runtime::headless::shown_tab(n) == i);
+                    if again {
+                        self.tab_again(id);
+                    } else {
+                        self.tab_shown(id, i);
+                    }
                     return Drive::SelectTab(id, i);
                 }
                 Ok(Tap::Tap(id)) => {
                     let what = screen.describe(id);
                     self.rt.tap(id).map(|()| format!("tapped {what}\n"))
+                }
+                Ok(Tap::Link(url)) => {
+                    self.rt.link_tapped(&url);
+                    Ok(format!("opened {url}\n"))
                 }
                 Ok(Tap::Pin(id, i)) => self
                     .rt

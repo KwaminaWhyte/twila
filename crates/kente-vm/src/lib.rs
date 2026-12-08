@@ -934,7 +934,7 @@ impl Vm {
 
     /// `c.name = v`: the changed value (the same one, for shared values).
     /// A record of a `stored entity` that changes tells the host, which
-    /// saves it at the end of the event (ADR-026).
+    /// saves it at the end of the event (ADR-027).
     pub fn set_field(&self, c: Value, name: &str, v: Value, host: &mut dyn Host) -> Result<Value> {
         let c = self.set_field_only(c, name, v)?;
         if let Value::Entity(t, _) = &c

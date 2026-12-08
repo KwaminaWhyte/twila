@@ -1,4 +1,4 @@
-//! `stored.lock` (ADR-026): the fields of an app's stored entities as
+//! `stored.lock` (ADR-027): the fields of an app's stored entities as
 //! phones keep them, beside the app's entry file. `kente check` writes it
 //! and compares the entities declared now with it, so a change that saved
 //! records can't follow is an error (E0217) before it reaches a phone:

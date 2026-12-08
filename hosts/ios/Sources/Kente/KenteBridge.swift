@@ -185,6 +185,7 @@ private enum BuiltIns {
     static var camera: CameraDelegate?
 
     static func register() {
+        DeviceServices.register()
         Keychain.forgetAfterReinstall()
         KenteBridge.register("sound", "play") { args, _ in
             play(args["file"] as? String ?? "", volume: args["volume"] as? Double ?? 1)

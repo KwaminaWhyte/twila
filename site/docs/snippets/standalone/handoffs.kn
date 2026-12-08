@@ -1,0 +1,92 @@
+app Shop {
+  state alertsOn = false
+  state pasted = ""
+
+  on appear { await checkAlerts() }
+  // Back from Settings, say: the person may have changed their mind.
+  on resume { await checkAlerts() }
+
+  fn checkAlerts() async {
+    alertsOn = await Permissions.status(.notifications) == .granted
+  }
+
+  view {
+    Column(gap: 12, padding: 16) {
+      if !alertsOn {
+        Banner("Order updates need notifications.", kind: .warning) {
+          Button("Turn on") {
+            if await Permissions.ask(.notifications) {
+              alertsOn = true
+            } else {
+              Permissions.openSettings()
+            }
+          }
+        }
+      }
+      Button("Copy order number") {
+        Clipboard.copy("ORD-2291")
+        toast("Order number copied")
+      }
+      Button("Paste a code") {
+        if let text = await Clipboard.text() {
+          pasted = text
+        }
+      }
+      Button("Track on the web") { Link.open("https://shop.example/track/2291") }
+      Button("Call the shop") { Phone.call("0302000000") }
+      Button("Text the shop") { Phone.text(to: "1515", body: "ORDER 2291") }
+      Button("Done") { Store.askForReview() }
+      Text(pasted)
+    }
+  }
+}
+
+test "turning on alerts asks once" {
+  let shop = launch(Shop())
+  shop.tap("Turn on")
+  if shop.handedOff() != ["asked for notifications"] {
+    fail("handed off: {shop.handedOff().join(" | ")}")
+  }
+  if shop.sees("Order updates need notifications.") {
+    fail("the warning stayed after notifications were allowed")
+  }
+}
+
+test "after a no, it opens Settings" {
+  let shop = launch(Shop())
+  shop.setPermission(.notifications, to: .denied)
+  shop.tap("Turn on")
+  if shop.handedOff() != ["opened settings"] {
+    fail("handed off: {shop.handedOff().join(" | ")}")
+  }
+}
+
+test "allowed in Settings, the warning goes on resume" {
+  let shop = launch(Shop())
+  shop.waitFor(text: "Order updates need notifications.")
+  shop.setPermission(.notifications, to: .granted)
+  if shop.sees("Order updates need notifications.") {
+    fail("on resume should check again")
+  }
+}
+
+test "each hand-off is recorded, not done" {
+  let shop = launch(Shop())
+  shop.tap("Copy order number")
+  shop.waitFor(text: "Order number copied")
+  shop.tap("Track on the web")
+  shop.tap("Call the shop")
+  shop.tap("Text the shop")
+  shop.tap("Done")
+  let want = ["copied ORD-2291", "opened https://shop.example/track/2291", "called 0302000000", "texted 1515: ORDER 2291", "asked for a review"]
+  if shop.handedOff() != want {
+    fail("handed off: {shop.handedOff().join(" | ")}")
+  }
+}
+
+test "the clipboard reads back what was copied" {
+  let shop = launch(Shop())
+  shop.tap("Copy order number")
+  shop.tap("Paste a code")
+  shop.waitFor(text: "ORD-2291")
+}

@@ -1,0 +1,44 @@
+use device
+use money
+
+app Greeting {
+  state name = "Efua"
+  state count = 2
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text("Welcome back, {name}")
+      Text(plural(count, one: "{count} account", other: "{count} accounts"))
+      Text(money.GHS(1295.5).format())
+      Button("Add an account") { count = count + 1 }
+      Text("Language: {device.locale().language}")
+    }
+  }
+}
+
+test "French has its own words, plurals and numbers" {
+  let greeting = launch(Greeting(), locale: "fr")
+  greeting.waitFor(text: "Bon retour, Efua")
+  greeting.waitFor(text: "2 comptes")
+  greeting.waitFor(text: "1 295,50 GHS")
+  greeting.tap("Ajouter un compte")
+  greeting.waitFor(text: "3 comptes")
+  if greeting.rightToLeft() {
+    fail("French reads from the left")
+  }
+}
+
+test "Arabic reads from the right" {
+  let greeting = launch(Greeting(), locale: "ar")
+  greeting.waitFor(text: "حسابان")
+  if !greeting.rightToLeft() {
+    fail("Arabic should lay the screen out from the right")
+  }
+}
+
+test "English is the text as written" {
+  let greeting = launch(Greeting())
+  greeting.waitFor(text: "Welcome back, Efua")
+  greeting.waitFor(text: "2 accounts")
+  greeting.waitFor(text: "Language: en")
+}

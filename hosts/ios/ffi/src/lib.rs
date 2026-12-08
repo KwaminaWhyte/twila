@@ -585,6 +585,17 @@ pub extern "C" fn kente_open(url: *const c_char) -> KenteBytes {
     })
 }
 
+/// The app came to the front (`resume`) or went behind (`background`):
+/// its `on resume` or `on background`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_lifecycle(event: *const c_char) -> KenteBytes {
+    let event = text(event);
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.rt.lifecycle(&event))
+}
+
 /// A link that came before the app started (it launched the app): opened
 /// once it has.
 fn follow_link(app: &mut App) {
@@ -723,12 +734,14 @@ pub extern "C" fn kente_drive_reply() -> *mut c_char {
 
 /// A person chose tab `index` of the `Tabs` node `tabs`.
 #[unsafe(no_mangle)]
-pub extern "C" fn kente_tab_shown(tabs: u32, index: u32) {
-    APP.with_borrow_mut(|app| {
-        if let Some(app) = app.as_mut() {
-            app.tab_shown(tabs, index as usize);
-        }
-    });
+pub extern "C" fn kente_tab_shown(tabs: u32, index: u32) -> KenteBytes {
+    frame(|app| app.tab_shown(tabs, index as usize))
+}
+
+/// A person tapped the tab already showing of the `Tabs` node `tabs`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_tab_again(tabs: u32) -> KenteBytes {
+    frame(|app| app.tab_again(tabs))
 }
 
 /// After a `relaunch` reply, once the host has cleared its views: the app

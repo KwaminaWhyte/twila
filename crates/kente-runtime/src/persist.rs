@@ -270,7 +270,7 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
 }
 
 /// A stored record's fields as saved (`["ent", "Payee", {...}]`), by
-/// name, each decoded if it still can be (ADR-026: the table matches them
+/// name, each decoded if it still can be (ADR-027: the table matches them
 /// to the fields declared now).
 pub fn decode_fields(p: &Program, text: &str) -> Option<Vec<(String, Option<Value>)>> {
     let Value::List(parts) = json::parse(text)? else {

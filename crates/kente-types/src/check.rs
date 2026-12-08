@@ -610,7 +610,7 @@ impl<'p> Checker<'p> {
         {
             return Some(Member::Case(d, i));
         }
-        // `Payee.all`: a stored entity's name is its table (ADR-026).
+        // `Payee.all`: a stored entity's name is its table (ADR-027).
         if let ItemKind::Adt(a) = &self.item(d).kind
             && a.stored
         {
@@ -641,7 +641,7 @@ impl<'p> Checker<'p> {
                 _ => Vec::new(),
             },
             Ty::TypeValue(d) => match &self.item(d).kind {
-                // A stored entity's table (ADR-026).
+                // A stored entity's table (ADR-027).
                 ItemKind::Adt(a) if a.stored => match self.std.types.get("Table") {
                     Some(t) => self.member_names(&Ty::Named(*t, Vec::new())),
                     None => Vec::new(),
@@ -950,7 +950,7 @@ impl<'p> Checker<'p> {
         }
     }
 
-    /// A `stored entity` (ADR-026): an `id: Id` that never changes (E0214),
+    /// A `stored entity` (ADR-027): an `id: Id` that never changes (E0214),
     /// fields that can be saved (E0215), and indexes on fields a column can
     /// hold (E0216).
     fn check_stored(&mut self, d: Def, a: &'p Adt) {
@@ -1065,7 +1065,7 @@ impl<'p> Checker<'p> {
         }
     }
 
-    /// A value an index column can hold (ADR-026).
+    /// A value an index column can hold (ADR-027).
     fn indexable(&self, t: &Ty) -> bool {
         match self.t.shallow(t) {
             Ty::Optional(inner) => self.indexable(&inner),
@@ -1387,6 +1387,25 @@ impl<'p> Checker<'p> {
 
     fn infer(&mut self, e: ExprId) -> Ty {
         self.expr(e, None)
+    }
+
+    /// The type of what's before a `.`: as `infer`, except that a name
+    /// that is both a view and a type (`Link`) is the type there, for its
+    /// statics (`Link.open(url)`).
+    fn infer_base(&mut self, e: ExprId) -> Ty {
+        let m = self.m(self.ctx.file);
+        if let Expr::Name {
+            res: Res::Builtin(b),
+            ..
+        } = m.expr(e)
+            && b.kind == kente_hir::prelude::BuiltinKind::TypeAndView
+            && let Some(d) = self.std.types.get(b.name).copied()
+        {
+            let t = Ty::TypeValue(d);
+            self.expr_tys.insert((self.ctx.file, e), t.clone());
+            return t;
+        }
+        self.infer(e)
     }
 
     /// Work out `e`'s type with `exp` as the expected type, and report a mismatch.
@@ -2036,7 +2055,7 @@ impl<'p> Checker<'p> {
                 None => Ty::Error, // reported by name resolution
             };
         }
-        let bt = self.infer(base);
+        let bt = self.infer_base(base);
         let bt = self.t.shallow(&self.deref(&bt));
         let (target, wrap) = match (&bt, optional) {
             (Ty::Optional(inner), true) => ((**inner).clone(), true),
@@ -3032,7 +3051,7 @@ impl<'p> Checker<'p> {
                     Some(Capture::State("is app state")),
                 ),
                 // `Payee.all`: a stored entity's records live on the main
-                // thread (ADR-026).
+                // thread (ADR-027).
                 Expr::Field { base, .. } if self.is_table(*base) => {
                     let table = self.snippet(self.span(*base)).to_string();
                     if !seen.contains(&table) {
@@ -3967,7 +3986,7 @@ impl<'p> Checker<'p> {
                 name,
                 optional,
             } => {
-                let bt = self.infer(*base);
+                let bt = self.infer_base(*base);
                 self.expr_tys.insert((file, callee), Ty::Error);
                 // `x?.m()`: `m` of what's inside, and the call gives `none`
                 // when `x` is.

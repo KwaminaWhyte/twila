@@ -1131,6 +1131,13 @@ impl<'c> Lower<'c> {
                     "Money" => Shape::Money,
                     "List" => Shape::List(arg(0)),
                     "Map" => Shape::Map(arg(1)),
+                    _ if matches!(
+                        &self.item(*d).kind,
+                        ItemKind::Adt(a) if a.kind == hir::AdtKind::Enum
+                    ) =>
+                    {
+                        Shape::Token
+                    }
                     _ => Shape::Any,
                 }
             }
@@ -1226,7 +1233,7 @@ impl<'c> Lower<'c> {
                 res: Res::Module(md),
                 ..
             } => Expr::BuiltinFn(md.to_string(), name.into()),
-            // `Payee.all`, `Payee.count`, `Payee.isEmpty` (ADR-026).
+            // `Payee.all`, `Payee.count`, `Payee.isEmpty` (ADR-027).
             _ if self.stored_table(base).is_some() => {
                 let t = self.stored_table(base).expect("checked above");
                 Expr::Call {
@@ -1260,7 +1267,7 @@ impl<'c> Lower<'c> {
         }
     }
 
-    /// The table `e` names, if it's a `stored entity`'s name (ADR-026).
+    /// The table `e` names, if it's a `stored entity`'s name (ADR-027).
     fn stored_table(&self, e: ExprId) -> Option<TypeId> {
         let hir::Expr::Name {
             res: Res::Item(f, i),

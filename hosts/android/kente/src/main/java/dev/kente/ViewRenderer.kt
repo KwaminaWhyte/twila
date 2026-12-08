@@ -573,7 +573,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     private fun settleStack() {
         val app = nodes[rootId] ?: return
         val slot = app.slot ?: return
-        val ids = app.children.filter { nodes[it] != null && nodes[it]?.kind != "Confirm" }
+        val all = app.children.filter { nodes[it] != null && nodes[it]?.kind != "Confirm" }
+        // `Tabs(stacks: true)`: only the tab showing's stack is on it; the
+        // other tabs' stacks wait, out of sight (ADR-020).
+        val shownTab = stackTabs()?.selected
+        val ids = all.filter { id -> nodes[id]?.let { tabOf(it) }.let { it == null || it == shownTab } }
+        for (id in all) if (id !in ids) nodes[id]?.view?.visibility = View.INVISIBLE
+        val switched = shownTab != lastTab
+        lastTab = shownTab
         val old = stack
         stack = ids
         if (ids == old) return
@@ -586,7 +593,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             seen.add(ids[i - 1])
             i--
         }
-        val below = old.lastOrNull()?.takeIf { it != top.id && it in ids }?.let { nodes[it] }
+        // A screen pushed inside a tab shows over the tab's content: the
+        // first screen, with its tab bar, stays in sight under it.
+        if ((seen + top.id).any { id -> nodes[id]?.let { tabOf(it) } != null }) seen.add(ids[0])
+        // A tab switch shows that tab's stack as it was, without a push.
+        val below = old.lastOrNull()?.takeIf { !switched && it != top.id && it in ids }?.let { nodes[it] }
         for (id in ids.dropLast(1)) {
             if (id != below?.id && id !in seen) nodes[id]?.view?.visibility = View.INVISIBLE
         }
@@ -603,6 +614,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         } else {
             null
         }
+        // Inside a tab, over the tab's content: its own background.
+        if (tabOf(top) != null) top.view.setBackgroundColor(BG)
         // Its own background and rounded top corners when presented.
         if (present != "push") {
             top.view.setBackgroundColor(BG)
@@ -655,6 +668,23 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }
         backButtons()
     }
+
+    /** The tab showing when the stack last settled (`Tabs(stacks: true)`). */
+    private var lastTab: Int? = null
+
+    /** The first screen's `Tabs(stacks: true)`, if it has one (ADR-020). */
+    private fun stackTabs(): Node? {
+        fun find(id: Int): Node? {
+            val n = nodes[id] ?: return null
+            if (n.kind == "Tabs") return n.takeIf { it.props["stacks"] == true }
+            for (c in n.children) find(c)?.let { return it }
+            return null
+        }
+        return nodes[rootId]?.children?.firstOrNull()?.let { find(it) }
+    }
+
+    /** The tab whose stack a screen was pushed on, if it was pushed inside one. */
+    private fun tabOf(n: Node): Int? = (n.props["tab"] as? Double)?.toInt()
 
     private fun backButtons() {
         for (n in nodes.values) {
@@ -1790,6 +1820,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         if (n.kind != "Tabs") return
         n.selected = index
         tabBar(n)
+        // As a finger's pick: `Tabs(selection: $tab)` hears of it, and with
+        // `stacks: true` the runtime shows that tab's stack.
+        send { KenteNative.tabShown(n.id, index) }
+        if (n.props.containsKey("selection")) send { KenteNative.changeNumber(n.id, index.toDouble()) }
+        settleStack()
     }
 
     /** A tab's label: the title of the first `Screen` in it (the tab
@@ -1832,13 +1867,18 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 gravity = Gravity.CENTER
                 setOnClickListener {
                     if (n.selected == i) {
-                        // The tab showing, tapped again: back to its top.
-                        nodes[child]?.view?.let { firstScroll(it) }?.smoothScrollTo(0, 0)
+                        // The tab showing, tapped again: back to its first
+                        // screen (`Tabs(stacks: true)`), else to its top.
+                        val stacked = n === stackTabs() && stack.any { id -> nodes[id]?.let { tabOf(it) } == i }
+                        if (stacked) send { KenteNative.tabAgain(n.id) }
+                        else nodes[child]?.view?.let { firstScroll(it) }?.smoothScrollTo(0, 0)
                         return@setOnClickListener
                     }
                     n.selected = i
                     tabBar(n)
-                    KenteNative.tabShown(n.id, i)
+                    // With `stacks: true`, the runtime shows that tab's stack.
+                    send { KenteNative.tabShown(n.id, i) }
+                    settleStack()
                     // `Tabs(selection: $tab)` hears of it.
                     if (n.props.containsKey("selection")) send { KenteNative.changeNumber(n.id, i.toDouble()) }
                 }

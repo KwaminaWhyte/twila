@@ -1,0 +1,9 @@
+// The phone's prompt the first time; after a no, only Settings can
+// turn them on.
+fn allowAlerts() async {
+  if await Permissions.ask(.notifications) {
+    app.alertsAllowed = true
+  } else {
+    Permissions.openSettings()
+  }
+}

@@ -944,6 +944,8 @@ pub mod json {
         };
         Ok(match (shape, v) {
             (Shape::Any, v) => v,
+            (Shape::Token, Value::Str(s) | Value::Token(s)) => Value::Token(s),
+            (Shape::Token, v) => return wrong("a case's name (text)", &v),
             (Shape::Optional(_), Value::None) => Value::None,
             (Shape::Optional(s), v) => fit(vm, host, s, v, path)?,
             (Shape::Int, Value::Int(n)) => Value::Int(n),

@@ -106,7 +106,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     }
 }
 
-/// Keep the app's `stored.lock` (ADR-026) up to date with its stored
+/// Keep the app's `stored.lock` (ADR-027) up to date with its stored
 /// entities, once they check: what phones will keep from now on.
 fn write_lock(checked: &kente_types::Checked, roots: &[PathBuf]) {
     let Some(entry) = roots.first() else {

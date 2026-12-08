@@ -215,7 +215,7 @@ pub enum AdtKind {
 #[derive(Debug)]
 pub struct Adt {
     pub kind: AdtKind,
-    /// `stored entity`: its records are kept on the phone (ADR-026).
+    /// `stored entity`: its records are kept on the phone (ADR-027).
     pub stored: bool,
     pub generics: Vec<GenericParam>,
     pub conforms: Vec<TypeId>,

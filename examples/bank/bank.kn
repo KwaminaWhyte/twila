@@ -45,6 +45,11 @@ app Bank {
   state cards = sampleCards
   stored state hideBalance = false
   stored state alerts = true
+  // The phone lets the app show payment alerts: checked at launch and on
+  // coming back (from Settings, say).
+  state alertsAllowed = true
+  // Asked for an App Store or Play rating once, after a transfer went through.
+  stored state askedForReview = false
   state customer = "Efua"
   // The tab showing: 0 is Home.
   state tab = 0
@@ -66,6 +71,12 @@ app Bank {
       }
       seeded = true
     }
+    await checkAlerts()
+  }
+  on resume { await checkAlerts() }
+
+  fn checkAlerts() async {
+    alertsAllowed = await Permissions.status(.notifications) == .granted
   }
 
   // `ridge://card/9967` opens that card.

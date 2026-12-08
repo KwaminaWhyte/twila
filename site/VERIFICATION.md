@@ -389,6 +389,25 @@ Not checked: a browser or device pass of the rendered pages, and how toasts, ref
 
 Not checked: a browser or device pass of the rendered pages, and how maps look on iOS, Android or the web preview.
 
+## Secure storage, localization and device services (8 December)
+
+- `standalone/secure.kn`, `standalone/handoffs.kn` and `standalone/greeting/greeting.kn` (with its `locales/fr.json` and `locales/ar.json`) were each checked with no errors or warnings, formatted and tested from their own empty folders with a release build at `9aa2c53`. The greeting tests fail without the `locales` folder; the handoffs resume test fails without `on resume`.
+- `kente drive locale`, `kente drive permission notifications denied` and `kente drive handedOff` were run against the samples, and their output matches the Drive page.
+- The twelve new Ridge Bank excerpts match their recorded `9aa2c53` lines, with common indentation removed. The E0133 output on the Secure storage page is what `kente check` prints for `tests/diagnostics/E0133_secure_without_stored.kn`.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, real permission prompts, Face ID, and how right-to-left screens look on iOS, Android or the web preview.
+
+## A stack per tab (8 December)
+
+Documented commits `43a55e6`, `ffad10a` and `3fc26a3`: `Tabs(stacks: true)`. Tabs and icons gained "A stack per tab" (pushes inside the tab showing, each stack kept, tapping the tab showing goes back to its first screen, modals and sheets still cover the bar, setting `selection:` brings its stack, per-platform table) and a test excerpt; Navigation and screens, Built-in views (`stacks:` row) and Tests point to it. The README status line now says C1 is done.
+
+- `standalone/tabstack.kn` was checked with no errors or warnings, formatted and tested (4 passed) from its own empty folder with a release build at `3fc26a3`. With `stacks: true` removed, all four tests fail.
+- `bank-main-tabs.kn` and the new `bank-tab-stacks-test.kn` match `examples/bank/screens/main.kn` at `43a55e6`, lines 6-29 and 67-78.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, and the tab stacks on iOS, Android or the web preview.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

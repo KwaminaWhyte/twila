@@ -14,7 +14,7 @@ Every diagnostic Kente reports has a stable code. Find it here, or run `kente ex
 kente explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`.
 
 ## Names and syntax
 
@@ -42,6 +42,7 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0130 | Nested too deeply | `kente explain E0130` |
 | E0131 | A text pattern's `{ }` needs a name | [Page](/docs/e0131) |
 | E0132 | A theme text token names a font the app doesn't have | [Page](/docs/e0132) |
+| E0133 | `secure` state must also be `stored` | [Secure storage](/docs/secure-storage#mistakes-the-checker-catches) |
 
 ## Types
 
@@ -59,6 +60,7 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0210 | That case doesn't exist | `kente explain E0210` |
 | E0211 | This type doesn't have what the interface needs | `kente explain E0211` |
 | E0212 | This should give a value but doesn't | `kente explain E0212` |
+| E0213 | `secure stored state` keeps plain data, not an entity or a function | [Secure storage](/docs/secure-storage#mistakes-the-checker-catches) |
 
 ## Failure and waiting
 

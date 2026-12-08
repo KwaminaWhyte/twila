@@ -107,6 +107,11 @@ pub const NATIVE_STD: &[&str] = &[
     "share",
     "camera",
     "notifications",
+    "permissions",
+    "clipboard",
+    "phone",
+    "store",
+    "link",
     "biometrics",
 ];
 
@@ -127,7 +132,7 @@ pub struct Reads {
     pub state: Vec<u32>,
     /// Members of the app.
     pub app: Vec<u32>,
-    /// Tables of stored entities, by [`TypeId`] (ADR-026).
+    /// Tables of stored entities, by [`TypeId`] (ADR-027).
     #[serde(default)]
     pub tables: Vec<u32>,
     /// It reads something that isn't tracked (a binding, a function
@@ -179,6 +184,8 @@ pub enum Shape {
     /// object with `case` and the case's fields). Field shapes are on its
     /// `TypeDef`, so a type can contain itself.
     Type(TypeId),
+    /// A built-in `enum` (`PermissionStatus`): a case's name, as text.
+    Token,
 }
 
 impl Program {
@@ -257,7 +264,7 @@ pub struct TypeDef {
     /// Methods take the value as parameter 0.
     pub methods: Vec<(String, FnId)>,
     /// `stored entity`: its records are kept in a table on the phone
-    /// (ADR-026), found by its `id` field.
+    /// (ADR-027), found by its `id` field.
     #[serde(default)]
     pub stored: bool,
 }

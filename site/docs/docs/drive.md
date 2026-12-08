@@ -49,6 +49,9 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `spoken` | Print what a screen reader says on the screen, one item per line; see [Accessibility](/docs/accessibility#check-it-in-a-test) |
 | `state` | Print the current screen's state |
 | `offline <on\|off>` | Give the app's requests no answer, as with no connection, or end that; see [Offline](/docs/tests#offline) |
+| `locale [code]` | Show the app in another language, as if the phone's changed (`fr`, `ar-EG`); without a code, print the current one. See [Localization](/docs/localization#try-it-in-a-running-app) |
+| `permission <kind> <status>` | Set a permission as if changed in Settings, such as `permission camera denied`; the app's `on resume` runs |
+| `handedOff` | Print what the app handed to the phone, one per line: `called 0302000000` |
 | `logs` | Print requests, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
 
@@ -103,6 +106,28 @@ Before sign-in, Ridge Bank keeps the card link and opens it once the PIN is in. 
 ## Read what happened
 
 `kente drive offline on` cuts the connection: requests already out fail, and new ones get no answer until `kente drive offline off`. Use it to check what a screen shows offline, then that it recovers.
+
+`kente drive locale ar` shows the app in Arabic, from the right; `kente drive locale` prints the language, with `(right to left)` when it is:
+
+```sh
+kente drive locale ar
+kente drive locale
+```
+
+```text
+now in ar
+ar (right to left)
+```
+
+`permission` and `handedOff` check [permissions and hand-offs](/docs/permissions) without a phone. A driven app stands in for the phone, so a call or a link is recorded, not made:
+
+```sh
+kente drive permission notifications denied
+kente drive tap "Turn on"
+kente drive handedOff
+```
+
+`handedOff` prints what has been handed off so far; an `async` handler may still be waiting when `tap` returns, so `wait` for what the screen shows next before you read it.
 
 `state` shows the screen's state, which helps tell an input problem from a display problem. `logs` shows requests, crashes, reloads and [native calls](/docs/native-modules) with their arguments. A logged native call shows the call reached the bridge, not that the phone finished the action.
 

@@ -197,7 +197,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] A screen that returns a value: open a picker screen and wait for what the user chose (`screen P returns T`, `back with v`, `await go P()`)
 - [x] Leaving guards: confirm before discarding a half-filled form (back, swipe and system back): `Screen(confirmLeave:)`
 - [x] Tabs: badges, switch tab from code, tap the current tab to scroll to top (`Tabs(selection:)`, `Tab(badge:)`)
-- [ ] Optional stack per tab (tab bar stays under a detail)
+- [x] Optional stack per tab (tab bar stays under a detail) (`Tabs(stacks: true)`)
 - [x] Deep links and universal/app links: a URL opens a screen with its arguments; `kente.toml` declares the scheme and domains (`on open(link)`, text patterns `"card/{last4}"`)
 - [x] Driver: `app.goBack()`, `app.dismiss()`, `app.open(url)`, screen stack in `drive tree` (`depth=`)
 
@@ -234,7 +234,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 - [x] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh) (`query:`, `headers:`, `timeout:`, `retries:`, `http.client(base:, refresh:)`, `http.upload`, `http.download(progress:)`)
 - [ ] WebSocket and server-sent events, reconnecting
-- [x] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations (`stored entity`, `indexed`, `was`, `stored.lock`, E0214-E0217; ADR-026)
+- [x] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations (`stored entity`, `indexed`, `was`, `stored.lock`, E0214-E0217; ADR-027)
 - [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
 - [ ] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read
 - [ ] Response caching with stale-while-revalidate
@@ -246,12 +246,12 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ### C5: Device, media and platform services (4 weeks)
 
-- [ ] One permissions model: status, ask, open settings; `kente.toml` writes the usage strings and manifest entries
+- [x] One permissions model: status, ask, open settings; `kente.toml` writes the usage strings and manifest entries (`Permissions.status/ask/openSettings`, `[permissions]`, `app.setPermission`, `on resume` wired on both phones)
 - [ ] Location (one-off and updates), geofencing (P1)
 - [ ] Photo library and file pickers (images, video, documents); camera video capture
 - [ ] QR and barcode scanning (MoMo and ticket flows)
 - [ ] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links)
-- [ ] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt
+- [x] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt (`Clipboard`, `Link.open`, `Phone.call/text`, `Store.askForReview`, `app.handedOff()`)
 - [ ] Audio and video playback outside games; recording audio
 - [ ] In-app purchases and subscriptions (P1)
 - [ ] Contacts and calendar (P2)

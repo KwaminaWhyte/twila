@@ -1,0 +1,5 @@
+if app.alerts && !app.alertsAllowed {
+  Banner("Payment alerts need notifications, which are off for Ridge.", kind: .warning) {
+    Button("Turn on") { await allowAlerts() }
+  }
+}

@@ -3,7 +3,7 @@ title: "Accessibility"
 description: "What a screen reader says for each view, says:, hint: and role:, checking it in a test, and the check warnings."
 lastUpdated: 1796601600000
 prev: {"text":"Animation","link":"/docs/animation"}
-next: {"text":"HTTP and JSON","link":"/docs/http-json"}
+next: {"text":"Localization","link":"/docs/localization"}
 ---
 
 # Accessibility
