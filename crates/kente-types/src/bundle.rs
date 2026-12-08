@@ -7,12 +7,16 @@
 //! <120 bytes>
 //! //file screens/home.kn 64
 //! <64 bytes>
+//! //asset assets/Fraunces.ttf
 //! ```
 //!
 //! The first file is the entry. Paths are relative to the project folder
 //! ([`crate::project_dir`]): `app/app.kn`, `app/screens/home.kn`, `kente.toml`. Lengths are in bytes, so a
 //! file's text needs no escaping. A package's files (ADR-035) go under
 //! `.packages/<name>/`, wherever they are on the computer: see [`place`].
+//! An `//asset` line names a file of the app's `assets` folder, for the
+//! checks that look for one (a theme's font, E0132); the phone fetches the
+//! files themselves on their own (`GET /asset/<name>`).
 
 use std::path::{Component, Path, PathBuf};
 
@@ -20,6 +24,11 @@ const MAGIC: &str = "//kente-bundle 1\n";
 
 /// Put `files` (entry first, each a path and its text) into one bundle.
 pub fn encode(files: &[(PathBuf, String)]) -> String {
+    encode_with_assets(files, &[])
+}
+
+/// [`encode`], naming the files of the app's `assets` folder too.
+pub fn encode_with_assets(files: &[(PathBuf, String)], assets: &[PathBuf]) -> String {
     let base = files
         .first()
         .map(|(p, _)| crate::project_dir(p))
@@ -32,6 +41,9 @@ pub fn encode(files: &[(PathBuf, String)]) -> String {
         out.push_str(text);
         out.push('\n');
     }
+    for path in assets {
+        out.push_str(&format!("//asset {}\n", relative(&base, path)));
+    }
     out
 }
 
@@ -41,6 +53,10 @@ pub fn decode(text: &str) -> Option<Vec<(PathBuf, String)>> {
     let mut files = Vec::new();
     while !rest.is_empty() {
         let (head, after) = rest.split_once('\n')?;
+        if head.starts_with(ASSET) {
+            rest = after;
+            continue;
+        }
         let (path, len) = head.strip_prefix("//file ")?.rsplit_once(' ')?;
         let len: usize = len.parse().ok()?;
         let body = after.get(..len)?;
@@ -48,6 +64,38 @@ pub fn decode(text: &str) -> Option<Vec<(PathBuf, String)>> {
         files.push((PathBuf::from(path), body.to_string()));
     }
     (!files.is_empty()).then_some(files)
+}
+
+const ASSET: &str = "//asset ";
+
+/// The asset files a bundle names (`assets/Fraunces.ttf`), relative to the
+/// entry's folder as its files are.
+pub fn assets(text: &str) -> Vec<PathBuf> {
+    if !text.starts_with(MAGIC) {
+        return Vec::new();
+    }
+    // After the files: a file's text can't hold a line that looks like one.
+    let mut rest = &text[MAGIC.len()..];
+    let mut out = Vec::new();
+    while let Some((head, after)) = rest.split_once('\n') {
+        if let Some(path) = head.strip_prefix(ASSET) {
+            out.push(PathBuf::from(path));
+            rest = after;
+            continue;
+        }
+        let Some(len) = head
+            .strip_prefix("//file ")
+            .and_then(|h| h.rsplit_once(' '))
+            .and_then(|(_, l)| l.parse::<usize>().ok())
+        else {
+            break;
+        };
+        let Some(next) = after.get(len..).and_then(|r| r.strip_prefix('\n')) else {
+            break;
+        };
+        rest = next;
+    }
+    out
 }
 
 /// Where packages' files go in a bundle: `.packages/charts/lib.kn`.

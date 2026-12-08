@@ -228,6 +228,49 @@ fn a_bundle_carries_its_translations() {
     assert_eq!(c.translations[1].text, "{\"Hi\": \"Salut\"}");
 }
 
+/// A phone's dev bundle names the app's assets, so a theme's font is found
+/// (E0132) there as on the computer.
+#[test]
+fn a_bundle_names_its_assets() {
+    use std::path::PathBuf;
+    let files = [
+        (
+            PathBuf::from("demo/main.kn"),
+            "use \"./screens/home\" { Home }\n\ntheme {\n  text title = 28 semibold SourceSerif\n}\n\napp A {\n  view {\n    Home()\n  }\n}\n"
+                .to_string(),
+        ),
+        (
+            PathBuf::from("demo/screens/home.kn"),
+            "pub component Home {\n  view {\n    Text(\"Hi\", style: .title)\n  }\n}\n".to_string(),
+        ),
+    ];
+    let errors = |bundle: &str| -> Vec<String> {
+        let c = crate::check_bundle(bundle);
+        c.user_files()
+            .flat_map(|(id, _)| c.diagnostics(id).into_iter().map(|d| d.code.to_string()))
+            .collect()
+    };
+    let with = crate::bundle::encode_with_assets(
+        &files,
+        &[
+            PathBuf::from("demo/assets/SourceSerif.ttf"),
+            PathBuf::from("demo/assets/logo.png"),
+        ],
+    );
+    assert_eq!(
+        crate::bundle::assets(&with),
+        [
+            PathBuf::from("assets/SourceSerif.ttf"),
+            PathBuf::from("assets/logo.png")
+        ]
+    );
+    assert_eq!(crate::bundle::decode(&with).unwrap().len(), 2);
+    assert_eq!(errors(&with), Vec::<String>::new());
+    let without =
+        crate::bundle::encode_with_assets(&files, &[PathBuf::from("demo/assets/logo.png")]);
+    assert_eq!(errors(&without), ["E0132"]);
+}
+
 /// A package's files travel in a dev bundle under `.packages/<name>/`,
 /// wherever they are on the computer (ADR-035), and the phone finds them.
 #[test]

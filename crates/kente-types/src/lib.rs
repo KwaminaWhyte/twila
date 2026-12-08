@@ -236,8 +236,7 @@ fn check_inner(
     c.run();
     let type_tys = c.field_types();
     let mut errors = std::mem::take(&mut c.diags);
-    let project = roots.first().map(|e| project_dir(e).to_path_buf());
-    check_fonts(&program, std, project.as_deref(), list, &mut errors);
+    check_fonts(&program, std, roots, list, &mut errors);
     widgets::check(&program, std, &mut errors);
     let expr_tys = c.finished_types();
     let local_tys = c.finished_locals();
@@ -294,23 +293,28 @@ fn translations(
 
 /// E0132: a theme's `text` token names a font that isn't in the app's
 /// `assets` folder (`text title = 28 bold Fraunces` wants
-/// `assets/Fraunces.ttf` or `.otf`). Only where the files can be listed: a
-/// phone's dev build has no folder to look in.
+/// `assets/Fraunces.ttf` or `.otf`): the project folder's `assets`,
+/// wherever the theme is. Only where the files can be listed: one file on
+/// its own (tests, tools) has no folder to look in; a phone's dev bundle
+/// names its assets.
 fn check_fonts(
     p: &Program,
     std: FileId,
-    project: Option<&Path>,
+    roots: &[PathBuf],
     list: &dyn Fn(&Path) -> Vec<PathBuf>,
     errors: &mut [Vec<Diagnostic>],
 ) {
     use kente_diagnostics::{Confidence, Edit, Fix, Span, closest};
     use kente_hir::hir::ItemKind;
     const WORDS: [&str; 5] = ["regular", "medium", "semibold", "bold", "italic"];
+    let Some(dir) = roots.first().map(|e| project_dir(e)) else {
+        return;
+    };
+    let mut fonts: Option<Vec<String>> = None;
     for (i, f) in p.files.iter().enumerate() {
         if FileId(i as u32) == std {
             continue;
         }
-        let dir = project.unwrap_or_else(|| f.path.parent().unwrap_or(Path::new("")));
         let tokens: Vec<_> = f
             .module
             .items
@@ -325,11 +329,13 @@ fn check_fonts(
         if tokens.is_empty() || list(dir).is_empty() {
             continue;
         }
-        let fonts: Vec<String> = list(&dir.join("assets"))
-            .iter()
-            .filter(|p| p.extension().is_some_and(|e| e == "ttf" || e == "otf"))
-            .filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned()))
-            .collect();
+        let fonts = fonts.get_or_insert_with(|| {
+            list(&dir.join("assets"))
+                .iter()
+                .filter(|p| p.extension().is_some_and(|e| e == "ttf" || e == "otf"))
+                .filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned()))
+                .collect()
+        });
         for t in tokens {
             let mut named = None;
             let mut from = t.name.span.end as usize;
@@ -422,8 +428,10 @@ pub fn check_bundle(text: &str) -> Checked {
     let entry = files[0].0.clone();
     let packages = bundle::packages(&files);
     let files: HashMap<PathBuf, String> = files.into_iter().collect();
-    // Only the translations are found by listing a folder.
-    let paths: Vec<PathBuf> = files.keys().cloned().collect();
+    // Found by listing a folder: the translations, and the fonts in
+    // `assets` (named, not sent: the phone fetches those itself).
+    let mut paths: Vec<PathBuf> = files.keys().cloned().collect();
+    paths.extend(bundle::assets(text));
     check_inner(
         &[entry],
         &move |p| files.get(p).cloned(),

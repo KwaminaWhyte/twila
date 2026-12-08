@@ -85,6 +85,8 @@ pub struct Headless {
     applied: Vec<kente_ui_proto::Op>,
     /// Where each view is, on a 390 by 844 point phone screen.
     pub layout: kente_layout::Layout,
+    /// Lists of data with rows but no room: a phone shows none of them.
+    collapsed: Vec<NodeId>,
 }
 
 /// The props that hold what a node shows.
@@ -125,6 +127,7 @@ impl Headless {
             tree: Tree::default(),
             applied: Vec::new(),
             layout: kente_layout::Layout::default(),
+            collapsed: Vec::new(),
         }
     }
 
@@ -145,7 +148,54 @@ impl Headless {
             self.rt.log.push(format!("host: {}", e.0));
         }
         self.layout.apply(&ops);
+        if !ops.is_empty() {
+            self.collapsed = self.collapsed_lists();
+        }
         self.applied.extend(ops);
+    }
+
+    /// Lists with rows laid out 0 points tall: a phone's native list is as
+    /// tall as the room it's given, so one given none shows nothing (a
+    /// list in a `Column` in a `Scroll`). Tests see what the phone does.
+    fn collapsed_lists(&mut self) -> Vec<NodeId> {
+        let lists: Vec<NodeId> = self
+            .tree
+            .nodes
+            .iter()
+            .filter(|(_, n)| {
+                n.kind == "List"
+                    && n.children
+                        .iter()
+                        .any(|c| self.tree.nodes.get(c).is_some_and(|c| c.kind == "Cell"))
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        if lists.is_empty() {
+            return lists;
+        }
+        self.layout.compute(&mut kente_layout::Approx);
+        let mut out: Vec<NodeId> = lists
+            .into_iter()
+            .filter(|id| !self.in_sheet(*id))
+            .filter(|id| self.layout.frame(*id).is_some_and(|f| f.height < 0.5))
+            .collect();
+        out.sort();
+        out
+    }
+
+    /// In a `Sheet`: the dialog sizes itself to what's in it.
+    fn in_sheet(&self, id: NodeId) -> bool {
+        let mut at = self.tree.nodes.get(&id).and_then(|n| n.parent);
+        while let Some(a) = at {
+            let Some(n) = self.tree.nodes.get(&a) else {
+                return false;
+            };
+            if n.kind == "Sheet" {
+                return true;
+            }
+            at = n.parent;
+        }
+        false
     }
 
     /// The ops applied since the last call.
@@ -245,7 +295,13 @@ impl Headless {
         Screen {
             rt: &self.rt,
             tree: &self.tree,
+            collapsed: &self.collapsed,
         }
+    }
+
+    /// Why rows that are in the tree don't show, when that's so.
+    pub fn collapsed_note(&self) -> Option<String> {
+        self.screen().collapsed_note()
     }
 
     pub fn find(&self, query: &str, event: &str) -> Result<NodeId, String> {
@@ -311,10 +367,7 @@ impl Headless {
 
     /// Swipe the row showing `row` and tap `action`.
     pub fn swipe(&mut self, row: &str, action: &str) -> Result<(), String> {
-        let screen = Screen {
-            rt: &self.rt,
-            tree: &self.tree,
-        };
+        let screen = self.screen();
         let (list, index) = screen.row(row)?;
         let actions = self.rt.row_actions(list, index)?;
         let k = swipe_index(&actions, row, action)?;
@@ -446,6 +499,9 @@ impl Headless {
 pub struct Screen<'a> {
     pub rt: &'a Runtime,
     pub tree: &'a Tree,
+    /// Lists with no room to show their rows (headless; a phone's own
+    /// lists show what they show).
+    pub collapsed: &'a [NodeId],
 }
 
 /// What tapping something does.
@@ -922,7 +978,21 @@ impl Screen<'_> {
             "pinch" => "nothing with `on pinch`",
             _ => "nothing with `on drag`",
         };
-        Err(format!("{verb} shows \"{query}\""))
+        let note = self
+            .collapsed_note()
+            .map(|n| format!("\n    {n}"))
+            .unwrap_or_default();
+        Err(format!("{verb} shows \"{query}\"{note}"))
+    }
+
+    /// Why rows that are in the tree don't show, when a list has no room.
+    pub fn collapsed_note(&self) -> Option<String> {
+        let list = self.collapsed.iter().find(|l| !self.hidden(**l))?;
+        Some(format!(
+            "note: List #{list} is 0 points tall, so a phone shows none of its rows: \
+             a list is as tall as the room it's given. Put it straight in a `Screen`, \
+             or give it (or what holds it) `grow: 1` or a `height:`"
+        ))
     }
 
     /// Nodes under `id` that handle `event`.
@@ -1264,6 +1334,9 @@ impl Screen<'_> {
                 return true;
             }
             if self.tree.under_top(a) {
+                return true;
+            }
+            if a != id && self.collapsed.contains(&a) {
                 return true;
             }
             if let Some(p) = n.parent.and_then(|p| self.tree.nodes.get(&p))

@@ -922,7 +922,11 @@ fn with_tree(msg: String, tree: &str) -> Crash {
 /// A failure with the screen it happened on.
 fn shown(h: &Headless, msg: String) -> Crash {
     let tree: String = h.dump().lines().map(|l| format!("\n      {l}")).collect();
-    Crash::new(format!("{msg}\n    the screen shows:{tree}"))
+    let note = h
+        .collapsed_note()
+        .map(|n| format!("\n    {n}"))
+        .unwrap_or_default();
+    Crash::new(format!("{msg}\n    the screen shows:{tree}{note}"))
 }
 
 const NOT_HERE: &str = "a test can only reach the app through `launch(...)`";

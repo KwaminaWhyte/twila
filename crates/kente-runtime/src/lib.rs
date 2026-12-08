@@ -1901,6 +1901,19 @@ impl Runtime {
         self.dark
     }
 
+    /// An `Image`'s asset in dark mode: its `~dark` twin when the app has
+    /// one (`logo~dark.png` for `logo.png`, ADR-047), else itself.
+    fn scheme_source(&self, p: Option<Prop>) -> Option<Prop> {
+        match p {
+            Some(Prop::Str(s)) if self.dark => {
+                let dark = kente_canvas::dark_name(&s)
+                    .filter(|d| self.assets.as_ref().is_some_and(|a| a.has(d)));
+                Some(Prop::Str(dark.unwrap_or(s)))
+            }
+            p => p,
+        }
+    }
+
     /// A test's `app.biometrics(outcome, kind:)`: from now on `biometrics`
     /// answers as a phone would with `kind` set up (`None`: nothing set up)
     /// where the person's check `passes` or not. Views that ask draw again.
@@ -2490,6 +2503,11 @@ impl Runtime {
     }
 
     fn set_prop(&mut self, m: &mut Mounted, name: &str, p: Option<Prop>) {
+        let p = if name == "source" && m.kind == "Image" {
+            self.scheme_source(p)
+        } else {
+            p
+        };
         if m.props.get(name) == p.as_ref() {
             return;
         }
@@ -3017,6 +3035,13 @@ impl Runtime {
                 }
                 styled(&mut n);
                 self.theme.apply(&mut n.props, self.dark);
+                if &*node.kind == "Image" {
+                    let source = n.props.remove("source");
+                    n.props.extend(
+                        self.scheme_source(source)
+                            .map(|s| ("source".to_string(), s)),
+                    );
+                }
                 if &*node.kind == "RichText" {
                     // A column of the article's views (ADR-040).
                     n.kind = "Column".into();

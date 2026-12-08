@@ -436,7 +436,7 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `DatePicker("Day", date: $day)` picks a date with the system's own picker; `shows: .time` picks the time of day instead (the date stays), and `shows: .dateAndTime` both. The label shows the pick the phone's way: "7 Dec 2026", "10:30 PM".
 
-`Image("https://…/ama.jpg", description: "Ama's photo", width: 64, height: 64, radius: 32)` shows a picture from the web or an asset's name (`Image("logo.png")`). Once loaded it's kept on the phone, so it shows at once next time and offline. While it loads its frame pulses softly; if it can't load, a picture glyph shows instead. `description:` is what a screen reader says, and what a test finds it by; leave it out for decoration. `fit:` takes the same `Fit` as a game's canvas: `.cover` (the default) fills the frame and crops, `.contain` shows the whole picture, `.fill` stretches it.
+`Image("https://…/ama.jpg", description: "Ama's photo", width: 64, height: 64, radius: 32)` shows a picture from the web or an asset's name (`Image("logo.png")`). In dark mode an asset's `~dark` twin shows instead when there is one (`assets/logo~dark.png`, ADR-047). Once loaded it's kept on the phone, so it shows at once next time and offline. While it loads its frame pulses softly; if it can't load, a picture glyph shows instead. `description:` is what a screen reader says, and what a test finds it by; leave it out for decoration. `fit:` takes the same `Fit` as a game's canvas: `.cover` (the default) fills the frame and crops, `.contain` shows the whole picture, `.fill` stretches it.
 
 `Video("https://ridge.example/how-to-send.mp4")` plays a video from the web or the app's assets with the phone's own player and controls. It's 16:9 unless given a `height:`. `autoplay: true` starts it muted (tap for sound); `loops: true` plays it again from the start. It pauses when it leaves the screen.
 
@@ -487,6 +487,7 @@ Screen(title: "Payees", search: $query) {            // the native search field
 }
 ```
 
+- A list of items is as tall as the room it's given, not its rows: straight in a `Screen`, or in a component that is, it fills the rest of the screen. A `Column` hugs what's in it, so a list in one has no room and shows nothing unless the column has `grow: 1` (or the list a `height:`); tests say so too.
 - `List(refresh:)` is pull to refresh; the spinner stays until the `async` function returns. `swipeActions:` gives each row's buttons (`.destructive` ones go red); `swipeToDelete: true` adds Delete, which removes the row through the binding.
 - `List(photos, columns: 3, gap: 4) { p in Image(p.url, aspectRatio: 1) }` lays rows out in columns, `gap:` apart: a gallery that only builds what's on screen, however many items. (`Grid` is for a few views written out.) With `sections:`, each section starts a new row.
 - `List(txns, sections: { monthOf(it.date) }) { t in ... }` groups rows under titles: each run of rows with the same title is a section, and its title stays at the top while its rows scroll under it. Sort the items first; the list doesn't.
@@ -937,7 +938,7 @@ After a `text` token's size come a weight (`regular`, `medium`, `semibold`, `bol
 
 A token may take a keyword's name, as in `color background = #F6F4F0`. Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults. A `space` or `radius` token works wherever a number does (`padding: .gutter`, `.gutter * 2`).
 
-Light or dark follows the device and switches while the app runs, keeping its state. Colors with these names also restyle the built-in controls: `primary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface`, `line`.
+Light or dark follows the device (in the web preview, the browser, or its Dark switch) and switches while the app runs, keeping its state. Colors with these names also restyle the built-in controls: `primary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface`, `line`.
 
 Token kinds: `color` (one value, or light / dark), `text` (size, then optionally `regular`, `medium`, `semibold` or `bold`, then optionally `italic`), `radius`, `space`.
 
