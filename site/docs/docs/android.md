@@ -60,6 +60,7 @@ Twila opens the dev host and connects it with `adb reverse`. Saves reload the ap
 ```sh
 twila build android
 twila build android --aab
+twila build android --release
 ```
 
 Run them in the project folder: they find the app in `app/`. For a lone app file, name it: `twila build android examples/counter.twl`.
@@ -68,9 +69,31 @@ The first builds an APK per ABI, which you can install directly. `--aab` builds 
 
 Run it from any folder: the Rust part builds in the generated project, not where you started it. The release build shrinks the app with R8, and keeps the Kotlin classes Rust calls by name, so device APIs and native modules work in release apps as in the dev host.
 
-The build is signed with a debug key so you can install it. Sign it with your own release key before publishing.
+### Sign for Google Play
 
-<!-- TODO: Document release-key configuration and store submission after the release workflow is verified. -->
+`--release` builds the App Bundle you upload to Google Play, signed with your upload key, and stops if there's no key. The other two are signed with your upload key when twila.toml names one, and with a debug key when not: those install, but Play refuses them.
+
+Make an upload key once per app, outside the project:
+
+```sh
+mkdir -p ~/.twila-keys/jotter
+keytool -genkeypair -v -keystore ~/.twila-keys/jotter/upload.jks \
+  -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Then name it in twila.toml's [`[android]`](/docs/app-configuration#the-upload-key) and give its password as `TWILA_KEYSTORE_PASSWORD`, or in a file `password` beside it (`chmod 600`). Gradle gets the password in its environment; it's never written into the generated project. Back the keystore and its password up somewhere safe: Play only takes updates signed with the same upload key, unless you ask Play Console to reset it.
+
+What a release bundle has for Google Play:
+
+| Play wants | The build |
+| --- | --- |
+| A recent target SDK (35 or later) | Targets API 36, and runs from API 24 |
+| A version code that grows | Minutes since 1970, so each build is higher than the last; the store shows twila.toml's `version` |
+| Small, shrunk code | R8 shrinks and obfuscates the Kotlin, and removes unused resources |
+| 16 KB memory pages (Android 15 and later) | Native libraries are linked with `max-page-size=16384` |
+| An adaptive icon | From `icon` or `logo` on `background`, with the splash screen ([App configuration](/docs/app-configuration)) |
+
+The [showcase apps](/showcase/) are built this way, each with its own key.
 
 ## Widgets and Live Activities
 

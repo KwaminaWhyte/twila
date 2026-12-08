@@ -13,12 +13,29 @@ use std::time::Instant;
 use crate::build::build_env;
 
 const USAGE: &str = "\
-Usage: twila build android <app.twl> [--aab] [--env staging] [--id com.example.app] [--out dir]
+Usage: twila build android <app.twl> [--release | --aab] [--env staging] [--id com.example.app] [--out dir]
 
   Builds a release APK per ABI (arm64-v8a, armeabi-v7a), shrunk with R8, and
-  reports its size. `--aab` builds an App Bundle for Google Play instead.
-  It's signed with the debug key so it installs; sign with your own key
-  before publishing.
+  reports its size. `--aab` builds an App Bundle instead.
+
+  `--release` builds the App Bundle you upload to Google Play, signed with
+  your upload key, and stops if there isn't one. Name the key in twila.toml:
+
+      [android]
+      keystore = \"~/.twila-keys/todos/upload.jks\"   # outside the project
+      keyAlias = \"upload\"                           # default: upload
+
+  Its password comes from TWILA_KEYSTORE_PASSWORD (a variable, or a line in
+  .env beside twila.toml), else from a file `password` beside the keystore.
+  TWILA_KEYSTORE names another keystore (for CI). Without a keystore, other
+  builds are signed with the debug key, so they install but Play refuses them.
+  Make a key once with:
+
+      keytool -genkeypair -v -keystore ~/.twila-keys/todos/upload.jks \
+        -alias upload -keyalg RSA -keysize 2048 -validity 10000
+
+  and back it up: Play only takes updates signed with the same upload key
+  (or after Play Console resets it).
 
   `--env` picks the environment from twila.toml's `[env]` tables
   (default: production); secrets come from environment variables or .env.
@@ -42,6 +59,7 @@ fn fail(msg: &str) -> ExitCode {
 pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut file = None;
     let mut aab = false;
+    let mut release = false;
     let mut id = None;
     let mut out = None;
     let mut env = "production".to_string();
@@ -53,6 +71,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--aab" => aab = true,
+            "--release" => {
+                aab = true;
+                release = true;
+            }
             "--id" | "--out" | "--env" => {
                 let Some(v) = args.get(i + 1) else {
                     return fail(&format!("`{}` needs a value\n\n{USAGE}", args[i]));
@@ -121,6 +143,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             "`{id}` isn't an application id: use dotted lowercase words, like `com.example.todos`"
         ));
     }
+    let signing = match signing(&config, twila_types::project_dir(&file), &env, release) {
+        Ok(s) => s,
+        Err(e) => return fail(&e),
+    };
     let dir = out.unwrap_or(PathBuf::from("build/android").join(&stem));
     let home = match twila_home().canonicalize() {
         Ok(h) if h.join("hosts/android/twila").exists() => h,
@@ -189,6 +215,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         background_location: config.background_location,
         google_pay,
         widgets: crate::widgets::placeholders(&b.module),
+        signing,
     };
     println!(
         "Building {} ({env}) for Android in {}",
@@ -206,6 +233,16 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     }
     println!();
     p.report(aab);
+    match &p.signing {
+        Some(k) => println!(
+            "\nSigned with the upload key `{}` (alias {}).",
+            k.store.display(),
+            k.alias
+        ),
+        None => println!(
+            "\nSigned with the debug key: it installs, but Google Play refuses it. `twila build android --release` signs with your upload key."
+        ),
+    }
     println!("\nBuilt in {:.0} s.", start.elapsed().as_secs_f64());
     ExitCode::SUCCESS
 }
@@ -286,7 +323,109 @@ struct Project {
     /// The app's widgets, drawn with their defaults: a provider each
     /// (ADR-045).
     widgets: Vec<twila_runtime::widgets::Drawn>,
+    /// The upload key release builds are signed with; the debug key
+    /// without one.
+    signing: Option<Signing>,
 }
+
+/// An upload key: Google Play takes App Bundles signed with it.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Signing {
+    pub store: PathBuf,
+    pub alias: String,
+    /// Handed to Gradle in its environment, never written to a file.
+    pub password: String,
+}
+
+/// The upload key for this build: `TWILA_KEYSTORE`, else twila.toml's
+/// `[android] keystore`. `--release` needs one; other builds take the
+/// debug key without one.
+pub(crate) fn signing(
+    config: &crate::config::AppConfig,
+    project: &Path,
+    env: &str,
+    release: bool,
+) -> Result<Option<Signing>, String> {
+    let store = std::env::var_os("TWILA_KEYSTORE")
+        .map(PathBuf::from)
+        .or(config.keystore.clone());
+    let Some(store) = store else {
+        if release {
+            return Err("a release for Google Play is signed with your upload key, and this app has none: add `[android] keystore = \"~/.twila-keys/<app>/upload.jks\"` to twila.toml (`twila build android --help` shows how to make one)".into());
+        }
+        return Ok(None);
+    };
+    if !store.is_file() {
+        return Err(format!(
+            "the keystore `{}` isn't there: make it with keytool (`twila build android --help` shows how), or fix `[android] keystore` in twila.toml",
+            store.display()
+        ));
+    }
+    let inside = |dir: &Path| {
+        let (Ok(a), Ok(b)) = (store.canonicalize(), dir.canonicalize()) else {
+            return false;
+        };
+        a.starts_with(b)
+    };
+    if inside(project) {
+        return Err(format!(
+            "the keystore `{}` is inside the project, where it could be committed: move it out, to ~/.twila-keys/ say, and back it up",
+            store.display()
+        ));
+    }
+    let beside = store.parent().map(|d| d.join("password"));
+    let password = crate::build::secret(project, env, "TWILA_KEYSTORE_PASSWORD")
+        .or_else(|| {
+            let text = std::fs::read_to_string(beside.as_ref()?).ok()?;
+            Some(text.trim_end_matches(['\n', '\r']).to_string())
+        })
+        .filter(|p| !p.is_empty())
+        .ok_or_else(|| {
+            format!(
+                "the keystore `{}` needs its password: set TWILA_KEYSTORE_PASSWORD, or put it in `{}` (chmod 600)",
+                store.display(),
+                beside.as_deref().unwrap_or(Path::new("password")).display()
+            )
+        })?;
+    let alias = std::env::var("TWILA_KEY_ALIAS")
+        .ok()
+        .or(config.key_alias.clone())
+        .unwrap_or_else(|| "upload".into());
+    Ok(Some(Signing {
+        store,
+        alias,
+        password,
+    }))
+}
+
+/// The Gradle lines that sign a release: the upload key's file and alias,
+/// with the password read from the environment Gradle runs in.
+fn signing_gradle(signing: Option<&Signing>) -> (String, &'static str) {
+    match signing {
+        Some(k) => (
+            format!(
+                "\n    signingConfigs {{\n        create(\"upload\") {{\n            storeFile = file({:?})\n            keyAlias = {:?}\n            // From `twila build`, never written here.\n            storePassword = System.getenv(\"TWILA_KEYSTORE_PASSWORD\")\n            keyPassword = System.getenv(\"TWILA_KEYSTORE_PASSWORD\")\n        }}\n    }}",
+                k.store.display().to_string(),
+                k.alias
+            ),
+            "// Signed with the upload key from twila.toml's `[android] keystore`.\n            signingConfig = signingConfigs.getByName(\"upload\")",
+        ),
+        None => (
+            String::new(),
+            "// The debug key: it installs, but Google Play refuses it. `--release` signs with the upload key.\n            signingConfig = signingConfigs.getByName(\"debug\")",
+        ),
+    }
+}
+
+/// The generated crate's Cargo settings: Android 15 and later run on phones
+/// with 16 KB memory pages, and Google Play wants every native library
+/// aligned to them (the NDK before r28 links for 4 KB).
+const CARGO_CONFIG: &str = "# Generated by `twila build android`.\n\
+# 16 KB pages: Google Play wants native libraries aligned for them.\n\
+[target.aarch64-linux-android]\n\
+rustflags = [\"-C\", \"link-arg=-Wl,-z,max-page-size=16384\"]\n\n\
+[target.armv7-linux-androideabi]\n\
+rustflags = [\"-C\", \"link-arg=-Wl,-z,max-page-size=16384\"]\n";
 
 /// FCM's config for an app that takes push, or a warning that it gets no
 /// token without one (the build goes on, without FCM).
@@ -587,6 +726,8 @@ fn ndk(sdk: &Path) -> Option<PathBuf> {
     let mut versions: Vec<PathBuf> = std::fs::read_dir(sdk.join("ndk"))
         .ok()?
         .filter_map(|e| Some(e.ok()?.path()))
+        // One the SDK Manager is still unpacking has no source.properties.
+        .filter(|p| p.join("source.properties").is_file())
         .collect();
     versions.sort_by_key(|p| {
         p.file_name().and_then(|n| n.to_str()).map(|n| {
@@ -751,6 +892,7 @@ opt-level = 3
             vm = self.home.join("crates/twila-vm").display().to_string(),
         );
         write(&rust.join("Cargo.toml"), &toml)?;
+        write(&rust.join(".cargo/config.toml"), CARGO_CONFIG)?;
         write(
             &rust.join("lib.rs"),
             &format!(
@@ -837,14 +979,13 @@ android {{
         targetSdk = 36
         versionCode = {code}
         versionName = "{version}"
-    }}
+    }}{signing_configs}
     buildTypes {{
         release {{
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Installs as is; sign with your own key before publishing.
-            signingConfig = signingConfigs.getByName("debug")
+            {signing_config}
         }}
     }}
     splits {{
@@ -893,6 +1034,8 @@ dependencies {{
                 push_deps = if self.push.is_some() { PUSH_DEPS } else { "" },
                 pay_deps = if self.google_pay { PAY_DEPS } else { "" },
                 id = self.id,
+                signing_configs = signing_gradle(self.signing.as_ref()).0,
+                signing_config = signing_gradle(self.signing.as_ref()).1,
                 code = version_code(),
                 version = self.version,
             ),
@@ -1158,6 +1301,9 @@ dependencies {{
         let mut cmd = Command::new("./gradlew");
         cmd.current_dir(&self.dir)
             .args([":app:".to_string() + task, "-q".into()]);
+        if let Some(k) = &self.signing {
+            cmd.env("TWILA_KEYSTORE_PASSWORD", &k.password);
+        }
         run_tool(&mut cmd, "Gradle")
     }
 
@@ -1362,5 +1508,113 @@ mod keep_rules {
                 "consumer-rules.pro doesn't keep dev.twila.{class}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod release_tests {
+    use super::*;
+    use crate::config::AppConfig;
+
+    fn temp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("twila-signing-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn a_release_needs_an_upload_key() {
+        let project = temp("none");
+        let e = signing(&AppConfig::default(), &project, "production", true).unwrap_err();
+        assert!(e.contains("[android] keystore"), "{e}");
+        assert_eq!(
+            signing(&AppConfig::default(), &project, "production", false),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn the_upload_key_comes_from_twila_toml_with_its_password_beside_it() {
+        let keys = temp("keys");
+        let project = temp("project");
+        let store = keys.join("upload.jks");
+        std::fs::write(&store, b"not a real keystore").unwrap();
+        let config = AppConfig {
+            keystore: Some(store.clone()),
+            ..Default::default()
+        };
+        let e = signing(&config, &project, "production", true).unwrap_err();
+        assert!(e.contains("needs its password"), "{e}");
+        std::fs::write(keys.join("password"), "s3cret\n").unwrap();
+        let k = signing(&config, &project, "production", true)
+            .unwrap()
+            .unwrap();
+        assert_eq!(k.password, "s3cret");
+        assert_eq!(k.alias, "upload");
+        assert_eq!(k.store, store);
+        // A key inside the project could be committed.
+        let inside = project.join("upload.jks");
+        std::fs::write(&inside, b"x").unwrap();
+        let config = AppConfig {
+            keystore: Some(inside),
+            ..Default::default()
+        };
+        let e = signing(&config, &project, "production", true).unwrap_err();
+        assert!(e.contains("inside the project"), "{e}");
+        // One that isn't there says how to make it.
+        let config = AppConfig {
+            keystore: Some(keys.join("missing.jks")),
+            ..Default::default()
+        };
+        let e = signing(&config, &project, "production", true).unwrap_err();
+        assert!(e.contains("isn't there"), "{e}");
+    }
+
+    #[test]
+    fn gradle_signs_with_the_upload_key_and_never_holds_its_password() {
+        let k = Signing {
+            store: PathBuf::from("/keys/jotter/upload.jks"),
+            alias: "upload".into(),
+            password: "s3cret".into(),
+        };
+        let (configs, use_it) = signing_gradle(Some(&k));
+        assert!(
+            configs.contains(r#"storeFile = file("/keys/jotter/upload.jks")"#),
+            "{configs}"
+        );
+        assert!(configs.contains(r#"keyAlias = "upload""#), "{configs}");
+        assert!(configs.contains(r#"System.getenv("TWILA_KEYSTORE_PASSWORD")"#));
+        assert!(!configs.contains("s3cret"));
+        assert!(use_it.contains(r#"getByName("upload")"#));
+        let (none, debug) = signing_gradle(None);
+        assert!(none.is_empty());
+        assert!(debug.contains(r#"getByName("debug")"#));
+    }
+
+    #[test]
+    fn native_libraries_are_aligned_for_16_kb_pages() {
+        for abi in ["aarch64-linux-android", "armv7-linux-androideabi"] {
+            let table = format!(
+                "[target.{abi}]\nrustflags = [\"-C\", \"link-arg=-Wl,-z,max-page-size=16384\"]"
+            );
+            assert!(CARGO_CONFIG.contains(&table), "{abi}");
+        }
+    }
+
+    #[test]
+    fn play_gets_a_new_enough_target_sdk_and_a_growing_version_code() {
+        let src = include_str!("android.rs");
+        let target: u32 = src
+            .split("targetSdk = ")
+            .nth(1)
+            .and_then(|t| t.split_whitespace().next())
+            .and_then(|t| t.parse().ok())
+            .unwrap();
+        // Google Play wants API 35 or later for new apps and updates.
+        assert!(target >= 35, "targetSdk {target}");
+        assert!(src.contains("isMinifyEnabled = true"));
+        let a = version_code();
+        assert!(a > 29_000_000 && a < 2_100_000_000, "{a}");
     }
 }
