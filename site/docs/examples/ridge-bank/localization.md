@@ -10,9 +10,9 @@ Ridge Bank is written in English, with translations in `locales/fr.json` and `lo
 **Files:** [`locales/fr.json`](%GITHUB%/blob/main/examples/bank/locales/fr.json), [`locales/ar.json`](%GITHUB%/blob/main/examples/bank/locales/ar.json), and the tests in [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/screens/home.kn) and [`screens/signin.kn`](%GITHUB%/blob/main/examples/bank/screens/signin.kn)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-fr-signin.webp" alt="The sign-in screen in French: Bon retour, Code PIN, Se connecter, Continuer avec Apple and Continuer avec Google." width="390" height="520" loading="lazy"><figcaption>Sign-in in French.</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-fr-home.webp" alt="Home in French: Accueil, Solde total, 15 740,55 GHS, 2 comptes, Envoyer, Crédit, Comptes, Devises, Dépenses, 1 035,50 GHS cette semaine, Semaine and Mois." width="390" height="744" loading="lazy"><figcaption>Home in French: <code>15 740,55 GHS</code>.</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-ar-home.webp" alt="Home in Arabic, laid out from the right, with the balance card, shortcuts and tab bar mirrored. Some labels without a translation yet are in English." width="390" height="744" loading="lazy"><figcaption>Home in Arabic, from the right. Untranslated text stays English.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-fr-signin.webp" alt="The sign-in screen in French: Bon retour, Code PIN, Se connecter, Continuer avec Apple and Continuer avec Google." width="390" height="848" loading="lazy"><figcaption>Sign-in in French.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-fr-home.webp" alt="Home in French: Accueil, Solde total, 15 740,55 GHS, 2 comptes, Envoyer, Crédit, Comptes, Devises, Dépenses, 1 035,50 GHS cette semaine, Semaine and Mois." width="390" height="848" loading="lazy"><figcaption>Home in French: <code>15 740,55 GHS</code>.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-ar-home.webp" alt="Home in Arabic, laid out from the right, with the balance card, shortcuts and tab bar mirrored. Some labels without a translation yet are in English." width="390" height="848" loading="lazy"><figcaption>Home in Arabic, from the right. Untranslated text stays English.</figcaption></figure>
 </div>
 
 ## See it in another language

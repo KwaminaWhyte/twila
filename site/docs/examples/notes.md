@@ -10,8 +10,8 @@ A notes app that works with no connection. Each note is saved on the phone the m
 **Level:** next. **Files:** [`examples/notes.kn`](%GITHUB%/blob/main/examples/notes.kn) and [`examples/notes.mocks.json`](%GITHUB%/blob/main/examples/notes.mocks.json)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/notes-waiting.webp" alt="Notes with one note, Buy kenkey, marked waiting, the subtitle 1 waiting to sync and the message Offline. Notes will sync when the connection is back." width="390" height="340" loading="lazy"><figcaption>Offline: saved, waiting to send.</figcaption></figure>
-<figure class="example-shot"><img src="/examples/notes.webp" alt="Notes with two notes and the subtitle All synced." width="390" height="320" loading="lazy"><figcaption>Back online: all synced.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/notes-waiting.webp" alt="Notes with one note, Buy kenkey, marked waiting, the subtitle 1 waiting to sync and the message Offline. Notes will sync when the connection is back." width="390" height="330" loading="lazy"><figcaption>Offline: saved, waiting to send.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/notes.webp" alt="Notes with two notes and the subtitle All synced." width="390" height="330" loading="lazy"><figcaption>Back online: all synced.</figcaption></figure>
 </div>
 
 ## What you'll learn

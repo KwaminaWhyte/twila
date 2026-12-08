@@ -10,7 +10,7 @@ Home's spending chart is the one part of Ridge Bank not written in Kente. It's d
 **Files:** [`chart.kn`](%GITHUB%/blob/main/examples/bank/chart.kn), [`native/ios/SpendingChart.swift`](%GITHUB%/blob/main/examples/bank/native/ios/SpendingChart.swift), [`native/android/SpendingChart.kt`](%GITHUB%/blob/main/examples/bank/native/android/SpendingChart.kt), the chart in [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/screens/home.kn)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Home in the browser preview. Under Spending, Week and Month, a dashed box reads SpendingChart, native view, shown on a phone." width="390" height="744" loading="lazy"><figcaption>In the preview and the dev hosts, a labelled placeholder stands in for the chart.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Home on the iOS simulator. Under Spending, Week and Month, a box reads SpendingChart: native view (not in this host)." width="390" height="848" loading="lazy"><figcaption>In the preview and the dev hosts, a labelled placeholder stands in for the chart.</figcaption></figure>
 </div>
 
 ## Where it runs

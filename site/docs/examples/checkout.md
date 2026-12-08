@@ -12,7 +12,7 @@ A checkout screen for a two-item cart. Tap **Pay**, the app posts the cart to a 
 The payment URL is an example. Nothing here connects to a real payment provider: the mock file answers instead.
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/checkout.webp" alt="Checkout with Kente stole GHS 250.00, Shea butter GHS 45.00, Total GHS 295.00, a tick, Paid Receipt r-123 and a Done button." width="390" height="400" loading="lazy"><figcaption>After paying: the mock's receipt.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/checkout.webp" alt="Checkout with Kente stole GHS 250.00, Shea butter GHS 45.00, Total GHS 295.00, a tick, Paid Receipt r-123 and a Done button." width="390" height="848" loading="lazy"><figcaption>After paying: the mock's receipt.</figcaption></figure>
 </div>
 
 ## What you'll learn

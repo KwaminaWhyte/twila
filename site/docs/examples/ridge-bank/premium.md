@@ -10,7 +10,7 @@ Ridge Premium is a monthly subscription sold through the App Store and Google Pl
 **Files:** [`screens/premium.kn`](%GITHUB%/blob/main/examples/bank/screens/premium.kn), parts of [`screens/profile.kn`](%GITHUB%/blob/main/examples/bank/screens/profile.kn), [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn) and [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-profile.webp" alt="The Profile tab: settings toggles, a warning that payment alerts need notifications with a Turn on button, Saved recipients and Exchange rates rows, and the Ridge Premium offer with Subscribe for GH₵25.00 a month." width="390" height="744" loading="lazy"><figcaption>Profile with the Premium offer. The price comes from the mock store.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-profile.webp" alt="The Profile tab: settings toggles, a warning that payment alerts need notifications with a Turn on button, Saved recipients and Exchange rates rows, and the Ridge Premium offer with Subscribe for GH₵25.00 a month." width="390" height="848" loading="lazy"><figcaption>Profile with the Premium offer. The price comes from the mock store.</figcaption></figure>
 </div>
 
 ## The product

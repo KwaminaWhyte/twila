@@ -11,7 +11,7 @@ The first screen Ridge Bank shows. A person signs in with their phone number and
 **Files:** [`screens/signin.kn`](%GITHUB%/blob/main/examples/bank/screens/signin.kn), parts of [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn), [`screens/profile.kn`](%GITHUB%/blob/main/examples/bank/screens/profile.kn) and [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-signin.webp" alt="Ridge Bank's sign-in screen with a phone number, a PIN field, a greyed Sign in button and Continue with Apple and Google buttons." width="390" height="520" loading="lazy"><figcaption>Sign-in in the browser preview. Sign in stays grey until the PIN has 4 digits.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-signin.webp" alt="Ridge Bank's sign-in screen with a phone number, a PIN field, a greyed Sign in button and Continue with Apple and Google buttons." width="390" height="848" loading="lazy"><figcaption>Sign-in on the iOS simulator. Sign in stays grey until the PIN has 4 digits.</figcaption></figure>
 </div>
 
 ::: warning A demonstration

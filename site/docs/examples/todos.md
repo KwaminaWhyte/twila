@@ -10,7 +10,7 @@ A to-do list. Type a task, tap **Add**, tick it off. The list is saved on the ph
 **Level:** start here. **File:** [`examples/todos.kn`](%GITHUB%/blob/main/examples/todos.kn)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/todos.webp" alt="Todos with three tasks, the first ticked and struck through, and 2 left under the title." width="390" height="380" loading="lazy"><figcaption>Three tasks, one done.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/todos.webp" alt="Todos with three tasks, the first ticked and struck through, and 2 left under the title." width="390" height="389" loading="lazy"><figcaption>Three tasks, one done.</figcaption></figure>
 </div>
 
 ## What you'll learn

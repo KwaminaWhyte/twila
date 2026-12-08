@@ -12,12 +12,12 @@ It's a demonstration. The accounts are made up, the PIN is checked on the phone,
 **Level:** complete app. **Folder:** [`examples/bank/`](%GITHUB%/tree/main/examples/bank)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-signin.webp" alt="Ridge Bank's sign-in screen: Welcome back, a phone number, a PIN field, Sign in, Continue with Apple and Continue with Google." width="390" height="520" loading="lazy"><figcaption>Sign-in.</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Ridge Bank's Home tab: a dark balance card with GHS 15,740.55, Send, Airtime, Accounts and Forex shortcuts, and a Week and Month spending picker." width="390" height="744" loading="lazy"><figcaption>Home, with a live balance.</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-review.webp" alt="The Review screen: GHS 200.00 to Ama Mensah, the account, amount, fee, total and note, and a Send GHS 200.00 button." width="390" height="744" loading="lazy"><figcaption>Reviewing a transfer.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-signin.webp" alt="Ridge Bank's sign-in screen: Welcome back, a phone number, a PIN field, Sign in, Continue with Apple and Continue with Google." width="390" height="848" loading="lazy"><figcaption>Sign-in.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Ridge Bank's Home tab: a dark balance card with GHS 15,740.55, Send, Airtime, Accounts and Forex shortcuts, and a Week and Month spending picker." width="390" height="848" loading="lazy"><figcaption>Home, with a live balance.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-review.webp" alt="The Review screen: GHS 200.00 to Ama Mensah, the account, amount, fee, total and note, and a Send GHS 200.00 button." width="390" height="848" loading="lazy"><figcaption>Reviewing a transfer.</figcaption></figure>
 </div>
 
-All screenshots in this guide come from the browser preview. On a phone the same views are native, and the spending chart is drawn by Swift Charts or Compose instead of the placeholder you see here.
+All screenshots in this guide come from the iOS simulator, with the app running in Kente's dev host. The dev host doesn't carry the app's own Swift code, so the spending chart shows a placeholder there; a built app draws it with Swift Charts, or Compose on Android.
 
 ## Run it
 

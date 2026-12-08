@@ -10,8 +10,8 @@ A small game. Tilt the phone to steer a ship and dodge falling rocks, which spee
 **Level:** next. **Files:** [`examples/dodge.kn`](%GITHUB%/blob/main/examples/dodge.kn) and the pictures and sound in [`examples/assets/`](%GITHUB%/tree/main/examples/assets)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/dodge-menu.webp" alt="The Dodge menu screen: DODGE, Best: 0s and a Play button." width="390" height="300" loading="lazy"><figcaption>The menu, a native screen, in the browser preview.</figcaption></figure>
-<figure class="example-shot"><img src="/examples/dodge-art.webp" alt="A starry background with four grey rocks and a white ship near the bottom." width="360" height="640" loading="lazy"><figcaption>The game's own pictures, laid out by hand. Not a capture: the browser preview doesn't run games.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/dodge-menu.webp" alt="The Dodge menu screen: DODGE, Best: 0s and a Play button." width="390" height="343" loading="lazy"><figcaption>The menu, a native screen, on the iOS simulator.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/dodge-art.webp" alt="The game running: a starry background with three grey rocks, a white ship near the bottom and the time, 2s, in the corner, with black bars above and below." width="390" height="848" loading="lazy"><figcaption>Two seconds into a game, on the iOS simulator.</figcaption></figure>
 </div>
 
 ## What you'll learn

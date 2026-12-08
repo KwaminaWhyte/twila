@@ -10,10 +10,10 @@ The flow a person follows to send mobile money: pick who to pay, check the name 
 **Files:** [`screens/send.kn`](%GITHUB%/blob/main/examples/bank/screens/send.kn), parts of [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn), [`bank.mocks.json`](%GITHUB%/blob/main/examples/bank/bank.mocks.json) and [`stored.lock`](%GITHUB%/blob/main/examples/bank/stored.lock)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-send.webp" alt="Send to: a search field, a mobile number field, Choose from contacts, MTN, Telecel and AirtelTigo, Continue, Scan a merchant's QR code, and the saved recipients." width="390" height="688" loading="lazy"><figcaption>1. Recipients</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-amount.webp" alt="Send to Ama Mensah: amount 200, from Savings, available balance, a note, the fee GHS 2.00 and the total GHS 202.00, and a Review button." width="390" height="744" loading="lazy"><figcaption>2. Amount (a credit's toast is passing)</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-review.webp" alt="Review: GHS 200.00 to Ama Mensah, MTN 0244 123 456, the details, a warning that mobile money can't be pulled back, and Send GHS 200.00." width="390" height="744" loading="lazy"><figcaption>3. Review</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-receipt.webp" alt="Sent: a green tick, GHS 200.00 is on its way to Ama Mensah, the reference TX-830301, photo buttons, Share receipt and Done." width="390" height="744" loading="lazy"><figcaption>4. Receipt</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-send.webp" alt="Send to: a search field, a mobile number field, Choose from contacts, MTN, Telecel and AirtelTigo, Continue, Scan a merchant's QR code, and the saved recipients." width="390" height="848" loading="lazy"><figcaption>1. Recipients</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-amount.webp" alt="Send to Ama Mensah: amount 200, from Savings, available balance, a note, the fee GHS 2.00 and the total GHS 202.00, and a Review button." width="390" height="848" loading="lazy"><figcaption>2. Amount</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-review.webp" alt="Review: GHS 200.00 to Ama Mensah, MTN 0244 123 456, the details, a warning that mobile money can't be pulled back, and Send GHS 200.00." width="390" height="848" loading="lazy"><figcaption>3. Review</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-receipt.webp" alt="Sent: a green tick, GHS 200.00 is on its way to Ama Mensah, the reference TX-830301, photo buttons, Share receipt and Done." width="390" height="848" loading="lazy"><figcaption>4. Receipt</figcaption></figure>
 </div>
 
 ## Try it

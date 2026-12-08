@@ -10,7 +10,7 @@ After sign-in, Ridge Bank shows four tabs: Home, Payments, Cards and Profile. Ho
 **Files:** [`screens/main.kn`](%GITHUB%/blob/main/examples/bank/screens/main.kn), [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/screens/home.kn), [`screens/accounts.kn`](%GITHUB%/blob/main/examples/bank/screens/accounts.kn)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Home: Welcome back, Efua; a dark balance card with GHS 15,740.55, Hide, 2 accounts and Live; Send, Airtime, Accounts and Forex; Spending with Week and Month; a chart placeholder; and the tab bar." width="390" height="744" loading="lazy"><figcaption>Home. "Live" means the feed is connected.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Home: Welcome back, Efua; a dark balance card with GHS 15,740.55, Hide, 2 accounts and Live; Send, Airtime, Accounts and Forex; Spending with Week and Month; a chart placeholder; and the tab bar." width="390" height="848" loading="lazy"><figcaption>Home. "Live" means the feed is connected.</figcaption></figure>
 </div>
 
 ## The tabs

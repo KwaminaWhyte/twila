@@ -10,7 +10,7 @@ Profile's **Branches and agents** opens a map of Accra with a pin for each branc
 **Files:** [`screens/branches.kn`](%GITHUB%/blob/main/examples/bank/screens/branches.kn), `on region` in [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn), `sampleBranches` in [`sample.kn`](%GITHUB%/blob/main/examples/bank/sample.kn), `[permissions]` in [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-branches.webp" alt="Branches and agents, Accra: a street map with four pins at Osu, Airport City, Makola and East Legon, a Find the nearest branch button, and Tap a pin to see a branch's hours." width="390" height="744" loading="lazy"><figcaption>The map in the browser preview. Map data © OpenStreetMap contributors.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-branches.webp" alt="Branches and agents, Accra: a street map with four pins at Osu, Airport City, Makola and East Legon, a Find the nearest branch button, and Tap a pin to see a branch's hours." width="390" height="848" loading="lazy"><figcaption>The map on the iOS simulator, drawn by Apple Maps.</figcaption></figure>
 </div>
 
 ## The branches

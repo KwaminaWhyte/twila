@@ -10,8 +10,8 @@ The Payments tab is a menu of services: send mobile money, buy airtime, manage s
 **Files:** [`screens/payments.kn`](%GITHUB%/blob/main/examples/bank/screens/payments.kn), [`screens/activity.kn`](%GITHUB%/blob/main/examples/bank/screens/activity.kn), `TxnRow` in [`components.kn`](%GITHUB%/blob/main/examples/bank/components.kn)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-payments.webp" alt="The Payments tab with a large title, Send money with Mobile money and Airtime rows, and Manage with Saved recipients and All activity rows." width="390" height="744" loading="lazy"><figcaption>The Payments tab.</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-activity.webp" alt="Activity: a search field, All, Transfers, Cards and Bills, and payments grouped under December 2026, August 2026 and July 2026, with money in shown in green." width="390" height="688" loading="lazy"><figcaption>Activity, grouped by month.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-payments.webp" alt="The Payments tab with a large title, Send money with Mobile money and Airtime rows, and Manage with Saved recipients and All activity rows." width="390" height="848" loading="lazy"><figcaption>The Payments tab.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-activity.webp" alt="Activity: a search field, All, Transfers, Cards and Bills, and payments grouped under December 2026, August 2026 and July 2026, with money in shown in green." width="390" height="848" loading="lazy"><figcaption>Activity, grouped by month.</figcaption></figure>
 </div>
 
 ## The Payments tab

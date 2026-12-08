@@ -10,7 +10,7 @@ The smallest Kente app: a label that counts taps, a button that adds one, and a 
 **Level:** start here. **File:** [`examples/counter.kn`](%GITHUB%/blob/main/examples/counter.kn)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/counter.webp" alt="The counter in the browser preview: Tapped 3 times, a Tap me button and a Reset link." width="390" height="190" loading="lazy"><figcaption>After three taps, in the browser preview.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/counter.webp" alt="The counter on the iOS simulator: Tapped 3 times, a Tap me button and a Reset link." width="390" height="246" loading="lazy"><figcaption>After three taps, on the iOS simulator.</figcaption></figure>
 </div>
 
 ## What you'll learn
