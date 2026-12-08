@@ -88,6 +88,7 @@ abstract class KenteActivity : Activity() {
         }
         KenteBridge.activity = this
         KenteBridge.send = { call -> call(call()) }
+        KenteStreams.watch(this)
         KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
         dark = isDark(resources.configuration)
         KenteNative.setDark(dark)

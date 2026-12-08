@@ -2,3 +2,4 @@
 -keep class dev.kente.KenteNative { *; }
 -keep class dev.kente.TextMeasurer { *; }
 -keep class dev.kente.KenteHttp { *; }
+-keep class dev.kente.KenteStreams { *; }

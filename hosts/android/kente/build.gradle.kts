@@ -31,4 +31,7 @@ dependencies {
     // Map (ADR-021): Android has no map of its own. MapLibre is open source
     // and draws any MapLibre style; OpenFreeMap's needs no key or account.
     implementation("org.maplibre.gl:android-sdk:13.8.0")
+    // http.socket and http.events: Android has no WebSocket of its own.
+    // MapLibre already brings OkHttp 4.12 into the app, so this adds nothing.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
