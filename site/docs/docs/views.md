@@ -1,7 +1,7 @@
 ---
 title: "Views and layout"
 description: "Build a screen from rows, columns and native controls, size and place each view, show badges, links, toasts and maps, and fit tablets and turned phones."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Modules","link":"/docs/modules"}
 next: {"text":"State and stored state","link":"/docs/state"}
 ---
@@ -171,7 +171,7 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - The web preview draws MapLibre from a CDN. Offline, it shows the pins as a list that still answers taps.
 - To use another MapLibre style, such as a paid provider or your own tiles, set [`[maps] style`](/docs/app-configuration#maps) in `kente.toml`.
 
-Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/screens/branches.kn) puts four Accra branches on a map and shows the hours of the one you tap.
+Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/screens/branches.kn) puts four Accra branches on a map and shows the hours of the one you tap. Once the person allows location, it also finds the nearest branch and follows them as they walk; see [Where the phone is](/docs/location-media#where-the-phone-is).
 
 ## Steppers and sliders
 

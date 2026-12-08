@@ -1,7 +1,7 @@
 ---
 title: "Native modules"
 description: "Call your own Swift and Kotlin, and show native views."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Games","link":"/docs/games"}
 next: {"text":"Device APIs","link":"/docs/device-apis"}
 ---
@@ -65,7 +65,7 @@ Generated event methods, such as `onPick`, send their arguments back to the Kent
 
 | Running in | Module calls | Native views |
 | --- | --- | --- |
-| Headless tests and the web preview | Logged, then answered from mocks or with the type's empty value | A placeholder |
+| Headless tests and the web preview | Logged, then answered from mocks or with the type's empty value | A placeholder; the web preview's is labelled with the component's name |
 | The standard phone dev hosts | The same, unless you rebuild a host with your code | A placeholder |
 | A release build with your `native/` files | Your implementation | Your view |
 

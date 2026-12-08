@@ -1,7 +1,7 @@
 ---
 title: "The kente CLI"
 description: "Every command and option."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Standard library","link":"/docs/standard-library"}
 next: {"text":"Glossary","link":"/docs/glossary"}
 ---
@@ -31,7 +31,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente dev --android app.kn` | Phone or emulator with hot reload |
 | `kente dev --ios app.kn [--simulator]` | iPhone over Wi-Fi, or the simulator, with hot reload |
 | `kente run --headless app.kn [--mocks m.json]` | Runs without a screen and prints what it shows |
-| `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `pass`, `receive`, `locale`, `permission` and `handedOff`; see [Driving an app](/docs/drive#commands) |
+| `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `pass`, `receive`, `locale`, `permission`, `handedOff`, `tracked`, `flags`, `location`, `pick` and `scan`; see [Driving an app](/docs/drive#commands) |
 
 `run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, a `.mocks.json` beside the app is used when there is one. See [Dev mode](/docs/dev-mode).
 

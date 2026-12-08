@@ -1,14 +1,14 @@
 ---
 title: "Animation"
-description: "Animate a change, choose how views come and go, move views and respond to gestures."
-lastUpdated: 1796601600000
+description: "Animate a change, choose how views come and go, fly a view between screens, play Lottie, move views and respond to gestures."
+lastUpdated: 1796688000000
 prev: {"text":"Theming and dark mode","link":"/docs/theming"}
 next: {"text":"Accessibility","link":"/docs/accessibility"}
 ---
 
 # Animation
 
-Wrap a state change in `animate` and the views it moves, resizes or recolours glide there instead of jumping; give a view `transition:` and it comes and goes its own way; give a component gesture handlers and it follows the finger.
+Wrap a state change in `animate` and the views it moves, resizes or recolours glide there instead of jumping; give a view `transition:` and it comes and goes its own way; give two views on two screens one `shared:` name and one flies into the other; show a `Lottie` for a designer's animation; give a component gesture handlers and it follows the finger.
 
 Animations run on the platform's own animation system: UIKit on iOS, Android's transitions on Android and CSS transitions in the web preview.
 
@@ -88,6 +88,72 @@ Any view takes four arguments that move it after layout, without moving what's a
 
 Set them from state, and change that state inside `animate` to make them glide: `Column(offset: (0, y), scale: size) { ... }`. Changed outside `animate`, they jump. A parent doesn't clip a child moved past its edges.
 
+## Fly a view between screens
+
+Give a view on one screen and a view on the next the same name with `shared:`, and they become one view moving: when the screen goes on, the first grows or shrinks into the second, its frame and corners changing and one picture fading into the other. Going back, it flies home (ADR-031).
+
+Ridge Bank's Cards tab shows each card in a row, named after its last four digits:
+
+<<< @/snippets/bank-cards-shared.kn
+
+The card's own screen names its card the same way, so tapping a card's row grows the card from the row into the detail screen:
+
+<<< @/snippets/bank-card-detail-shared.kn
+
+The name is any `String`; put an id in it, such as `"card {c.last4}"`, so each card has its own. `shared:` works on any view, and on a component it is the component's frame, with its one child's corners.
+
+| The screen arriving | What happens |
+| --- | --- |
+| Keeps `transition: .platform` (the default) | It fades in under the flight instead of sliding |
+| Names its own `transition:` | It keeps it, and the flight runs over it |
+| Has `transition: .instant` | No flight |
+
+There is no flight with reduced motion, on an edge swipe back, or when either view is out of sight (scrolled away, or under a hidden tab). When two views on one screen have the same name, the first in sight flies. The flight lasts about 0.35 s and is a picture of each end, so content that changes meanwhile, such as a video or a map, shows as it was.
+
+| Platform | How it flies |
+| --- | --- |
+| iOS | Both views drawn to pictures, with one `UIView` spring over the window |
+| Android | A `ValueAnimator` on a view in the host's overlay |
+| Web preview | The browser's View Transitions (`view-transition-name`) |
+
+A test sees the name, not the flight. Ridge Bank's test saves the detail screen as a [snapshot](/docs/tests#snapshots):
+
+<<< @/snippets/bank-shared-test.kn
+
+The snapshot shows the card with its name:
+
+<<< @/snippets/bank-shared-snapshot.txt
+
+## Play a Lottie animation
+
+`Lottie(source, loops:, playing:)` is a built-in view that plays a Lottie animation, a `.json` file from the app's `assets/` folder or the web, with Airbnb's player on each platform:
+
+| Argument | Default | Does |
+| --- | --- | --- |
+| `source` | | The file: `"success.json"` from `assets/`, or a web address |
+| `loops` | `false` | `true` plays it again and again |
+| `playing` | `true` | `false` holds it still |
+
+It plays once when it shows. It is square unless given a `height:`, with the picture fitted inside. With reduced motion it shows its last frame. A screen reader skips it unless it has `says:`, so say what it means.
+
+Ridge Bank's receipt plays a tick drawn in a green disc (`assets/success.json`, 120 by 120, under a second at 60 frames a second) right after a transfer goes through, and a plain icon when the receipt is opened later:
+
+<<< @/snippets/bank-lottie.kn
+
+The send test checks a screen reader hears it:
+
+<<< @/snippets/bank-lottie-test.kn
+
+| Platform | Player |
+| --- | --- |
+| iOS | lottie-ios 4.6.1, on its Core Animation engine |
+| Android | lottie-android 6.7.1 |
+| Web preview | lottie-web 5.13.0's light build (SVG, no expressions), from a CDN |
+
+Apps without a `Lottie` don't carry the player: `kente build ios` leaves the framework out, and `kente build android` adds lottie-android only to apps that show one. An app with one is a few MB bigger on iOS and a few hundred KB on Android. The first iOS build fetches the prebuilt framework once, about 30 MB. The dev hosts always carry it.
+
+Flights, transitions and Lottie all run on the platform, with no Kente work per frame; a runtime test fails if that changes.
+
 ## Gestures
 
 A component hears gestures with `on` handlers, the way it hears `on tap`. This card follows the finger as it is dragged, springs back when it is let go, and grows on a double tap:
@@ -144,7 +210,7 @@ People who turn motion down get the change without the animation, and views with
 | Android | Animations off (animator duration scale 0) | The change happens at once |
 | Web preview | `prefers-reduced-motion: reduce` | The change happens at once |
 
-You don't need to check the setting yourself. The state change still happens either way; only the motion is skipped.
+A [shared view](#fly-a-view-between-screens) doesn't fly, and a [`Lottie`](#play-a-lottie-animation) shows its last frame. You don't need to check the setting yourself. The state change still happens either way; only the motion is skipped.
 
 ## Tests and drive sessions
 

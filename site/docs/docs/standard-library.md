@@ -1,7 +1,7 @@
 ---
 title: "Standard library"
 description: "Built-in types, their fields and methods, and the library modules."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Built-in views","link":"/docs/built-in-views"}
 next: {"text":"The kente CLI","link":"/docs/cli"}
 ---
@@ -129,7 +129,7 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `Money` | `amount: Float`, `currency: String`, `format()` ("GHS 1,295.50", "1 295,50 GHS" in French) |
 | `Color` | `Color.rgb(red:, green:, blue:)`, or `#RRGGBB` in a theme |
 | `Point` | `x`, `y`, `offset(by:)`; written `(180, 560)` |
-| `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive); `Location(latitude: 5.6037, longitude: -0.187)` is Accra |
+| `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive), `accuracy` (how far off a reading from the phone may be, in metres; 0 for a place the app made), `distance(to: Location) -> Float` (metres over the Earth's surface); `Location(latitude: 5.6037, longitude: -0.187)` is Accra. `Location.current(precise: Bool = true, timeout: Float = 15) async -> Location?` asks the phone; see [Where the phone is](/docs/location-media#where-the-phone-is) |
 | `Pin` | `title`, `location: Location`, `subtitle: String?`; `Pin("Osu", location: osu, subtitle: "Oxford Street")` marks a place on a [`Map`](/docs/views#maps) |
 | `ParseError` | `message` |
 
@@ -139,7 +139,7 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | --- | --- | --- |
 | `http` | `get(url)`, `post(url, json:)`, `put(url, json:)`, `patch(url, json:)`, `delete(url)`, each taking `query:`, `headers:`, `timeout:` and `retries:`, with `cache:` on `get` and `queue:` on the writes; `upload(url, files:, fields:, progress:)`, `download(url, to:, progress:)`; all `async`. `client(base:, headers:, timeout:, retries:, refresh:)`. `socket(url, headers:, receive:) -> Socket`, `events(url, headers:, receive:) -> EventStream`, `queued() -> Int` | `HttpError` (`message`, `status`, 0 when no answer came); `Response` (`status`, `headers` with lowercase names, `cached`, `queued`, `text()`, `json<T>()`); `HttpClient` (`base`, `headers`, the same calls with paths after `base`, and `events(path)`); `Socket`, `EventStream`, `Message` and `Connection`, below |
 | `json` | `encode(value) -> String`, `decode<T>(text) -> T` | `JsonError` (`message`) |
-| `files` | `read(path) async -> String`, `write(path, text:) async` | `FileError` (`message`) |
+| `files` | `read(path) async -> String`, `write(path, text:) async`, `pick(types: List<FileKind> = [.any], limit: Int = 1) async -> List<String>` (the phone's document picker; see [Photos, files and the camera](/docs/location-media#photos-files-and-the-camera)) | `FileError` (`message`); `FileKind` (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`) |
 | `storage` | `clear() async` | `StorageError` (`message`) |
 | `time` | `sleep(seconds) async`, `seconds(n)`, `minutes(n)`, `hours(n)`, `days(n)` | Durations |
 | `money` | `GHS`, `NGN`, `KES`, `ZAR`, `XOF`, `USD`, `EUR`, `GBP`, each `(amount) -> Money` | |
@@ -192,7 +192,7 @@ What the app's `on crash(report)` and `on track(event)` receive.
 
 ## Links
 
-`Link` is what the app's `on open(link)` receives: `url` (the whole link), `path` (such as `card/9967`) and `query` (a `Map<String, String>`). See [Links](/docs/links).
+`Link` is what the app's `on open(link)` receives: `url` (the whole link), `path` (such as `card/9967`) and `query` (a `Map<String, String>`). See [Links](/docs/links). `Link.parse(text)` gives the same parts for any link, such as a scanned code: `ridge://pay?to=0244123456` has `path` `"pay"` and `query["to"]`. See [Scan a code](/docs/location-media#scan-a-code).
 
 ## Layout
 
@@ -214,6 +214,24 @@ What a component's gesture handlers receive; see [Gestures](/docs/animation#gest
 
 `Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are listed in [Device APIs](/docs/device-apis). `Sprite`, `Shape`, `Particles`, `Timer` and `input` are in [Games](/docs/games).
 
+## Location, pickers, scanning and audio
+
+Built in, with no import (`files.pick` needs `use files`). The phone answers each call; tests stand in for it. See [Location, photos, scanning and audio](/docs/location-media).
+
+| Module | Functions |
+| --- | --- |
+| `Location` | `current(precise: Bool = true, timeout: Float = 15) async -> Location?`; and `on location(here)` on the `app` or a screen |
+| `Photos` | `pick(kind: Media = .images, limit: Int = 1) async -> List<String>` |
+| `Camera` | `takePhoto() async -> String?`, `recordVideo() async -> String?` |
+| `Scanner` | `scan(kinds: List<CodeKind> = [.qr]) async -> String?` |
+| `Audio` | `play(source: String)`, `pause()`, `resume()`, `stop()`, `seek(to: Float)`, `position() -> Float`, `duration() -> Float`, `record() async -> Bool`, `stopRecording() async -> String?` |
+
+| Enum | Cases |
+| --- | --- |
+| `Media` | `.images`, `.videos`, `.any` |
+| `FileKind` | `.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text` (plain text, CSV and JSON) |
+| `CodeKind` | `.qr`, `.ean13`, `.ean8`, `.upcE`, `.code128`, `.code39`, `.pdf417`, `.aztec`, `.dataMatrix` |
+
 ## Permissions, hand-offs and biometrics
 
 Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions) and [Secure storage and biometrics](/docs/secure-storage).
@@ -222,7 +240,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | --- | --- |
 | `Permissions` | `status(kind: Permission) async -> PermissionStatus`, `ask(kind: Permission) async -> Bool`, `openSettings()` |
 | `Clipboard` | `copy(text: String)`, `text() async -> String?` |
-| `Link` | `open(url: String)` |
+| `Link` | `open(url: String)`, `parse(url: String) -> Link` |
 | `Phone` | `call(number: String)`, `text(to: String, body: String = "")` |
 | `Store` | `askForReview()` |
 | `Biometrics` | `kind() -> Biometry?`, `check(reason: String) async -> Bool` |
@@ -280,7 +298,10 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `flags(values: Map<String, Bool>)` | Sets feature flags as the app's `flags.set(...)` would |
 | `biometrics(outcome: BiometricOutcome, kind: Biometry = .face)` | From now on Face ID or the fingerprint reader answers as told. See [Biometrics in tests](/docs/tests#face-id-and-fingerprints) |
 | `setPermission(kind: Permission, to: PermissionStatus)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
-| `handedOff() -> List<String>` | What the app handed to the phone, oldest first: `"called 0302000000"`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs) |
+| `handedOff() -> List<String>` | What the app handed to the phone, oldest first: `"called 0302000000"`, `"picked 2 images"`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs) |
+| `setLocation(to: Location)` | Puts the phone there: `Location.current()` gives it and each `on location` showing hears it. Until then the phone can't tell where it is |
+| `willPick(files: List<String>)` | What the next photo or document picker, camera or recorder gives; `[]` cancels. Without it, small sample files |
+| `willScan(code: String?)` | The code the scanner reads from now on; `none`, as when a test doesn't say, closes it unread |
 
 
 **Next:** every command in [The kente CLI](/docs/cli).

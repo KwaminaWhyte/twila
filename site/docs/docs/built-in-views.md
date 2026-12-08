@@ -2,7 +2,7 @@
 title: "Built-in views"
 description: "Every built-in view, its arguments and their defaults."
 lastUpdated: 1796688000000
-prev: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
+prev: {"text":"Location, photos, scanning and audio","link":"/docs/location-media"}
 next: {"text":"Standard library","link":"/docs/standard-library"}
 ---
 
@@ -33,6 +33,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Image` | `source: String`, `description: String? = none`, `fit: Fit = .cover` | A picture from a web address or the app's `assets` folder; kept on the phone once loaded. `description:` is what a screen reader says. `fit:` is `.cover`, `.contain` or `.fill`. See [Images](/docs/views#images) |
 | `Video` | `source: String`, `autoplay: Bool = false`, `loops: Bool = false` | A video from a web address or the app's assets, with the phone's own player and controls. 16:9 unless given a `height:`. See [Video](/docs/views#video) |
 | `WebView` | `url: String` | A web page inside the screen, taking the space left like a `List`. Only `http` and `https` addresses load. See [Web pages](/docs/views#web-pages) |
+| `Lottie` | `source: String`, `loops: Bool = false`, `playing: Bool = true` | A Lottie animation from the app's `assets` or the web, with Airbnb's player. Plays once when it shows; square unless given a `height:`; the last frame with reduced motion; skipped by a screen reader unless it has `says:`. See [Play a Lottie animation](/docs/animation#play-a-lottie-animation) |
 | `Map` | `center: Binding<Location>`, `zoom: Float = 14`, `pins: List<Pin> = []`, `pick: (fn(Pin) async)? = none` | The phone's own map around `center`, with a `Pin` at each place. `$center` follows panning, and setting it moves the map. Tapping a pin runs `pick:` with it. Takes the space left unless given a `height:`. See [Maps](/docs/views#maps) |
 | `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names). A screen reader says nothing for it unless you give it `says:` |
 | `Spinner` | `label: String? = none` | Work of unknown length |
@@ -95,6 +96,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `shadow` | `Float` | A shadow |
 | `style` | `TextStyle` | A text style token, such as `.title` |
 | `transition` | `Transition` | How it comes and goes when an `if` or `for` shows or hides it; see [Animation](/docs/animation#show-and-hide-a-view) |
+| `shared` | `String` | A name it shares with a view on the next screen: as the screen goes on, this view flies into that one; see [Fly a view between screens](/docs/animation#fly-a-view-between-screens) |
 | `opacity` | `Float` | See-through, from 0 (invisible) to 1; see [Move a view after layout](/docs/animation#move-a-view-after-layout) |
 | `scale` | `Float` | Bigger or smaller around its centre; 1 is as laid out |
 | `rotation` | `Float` | Turned clockwise, in degrees |
@@ -140,7 +142,8 @@ A component takes these arguments too, where it's used: `Trash(says: "Delete", p
 | `List` | `RecyclerView` | `UICollectionView` |
 | `Tabs` | Material 3 navigation bar | Tab bar controller |
 | `Map` | MapLibre Native with OpenFreeMap's tiles | MapKit (`MKMapView`) |
+| `Lottie` | lottie-android | lottie-ios |
 
-The web preview draws HTML stand-ins for every view.
+The web preview draws HTML stand-ins for every view, in the app's theme colors, and a labelled placeholder for an [`extern component`](/docs/native-modules#show-a-native-view).
 
 **Next:** the types and modules views work with: [Standard library](/docs/standard-library).

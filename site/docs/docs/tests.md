@@ -68,6 +68,9 @@ kente test --ios --simulator examples/
 | `biometrics(.pass)` | Face ID or the fingerprint reader answers as told: `.pass`, `.reject` or `.unavailable`; see [Face ID and fingerprints](#face-id-and-fingerprints) |
 | `setPermission(.camera, to: .denied)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
 | `handedOff()` | What the app handed to the phone, oldest first: `["called 0302000000"]`; see [Permissions and hand-offs](#permissions-and-hand-offs) |
+| `setLocation(Location(latitude: 5.556, longitude: -0.182))` | Puts the phone there: `Location.current()` gives it and `on location` hears it; see [Location, pickers and the scanner](#location-pickers-and-the-scanner) |
+| `willPick(["/tmp/invoice.jpg"])` | What the next photo or document picker, camera or recorder gives; `[]` cancels |
+| `willScan("ridge://pay?to=0244123456")` | The code the scanner reads; without it, the scanner is closed unread |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
@@ -246,6 +249,16 @@ Tests stand in for the phone, on a phone too: nothing is dialled, opened or aske
 
 See [Permissions and hand-offs](/docs/permissions#test-it).
 
+## Location, pickers and the scanner
+
+A test never waits on a GPS fix, a camera or a picker. The phone is nowhere until `setLocation(...)` puts it somewhere; calling it again moves it, and each `on location` showing hears the move. The camera and pickers give small sample files (`photo-1.png`, `document-2.pdf`) unless `willPick([...])` says what the person picks, and `willPick([])` cancels. The scanner reads what `willScan(...)` says, and is closed without it. Each adds `handedOff()` lines, such as `picked 1 image` and `scanned ridge://pay?...`.
+
+Ridge Bank's QR code payment:
+
+<<< @/snippets/bank-scan-test.kn
+
+See [Location, photos, scanning and audio](/docs/location-media#test-it) for every line.
+
 ## Languages
 
 `launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. `rightToLeft()` says whether the screen runs from the right:
@@ -256,6 +269,6 @@ See [Localization](/docs/localization#test-it).
 
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, location, the camera, the pickers, the scanner and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

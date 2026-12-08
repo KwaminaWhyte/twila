@@ -1,24 +1,24 @@
 ---
 title: "Device APIs"
-description: "Sound, haptics, sharing, the camera and notifications."
-lastUpdated: 1796601600000
+description: "Sound, haptics, sharing, the camera and notifications; where to find location, pickers, scanning and audio."
+lastUpdated: 1796688000000
 prev: {"text":"Native modules","link":"/docs/native-modules"}
 next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
 ---
 
 # Device APIs
 
-`Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint).
+`Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint).
 
 <<< @/snippets/standalone/device.kn
 
-On Android and iOS, the phone answers each call. Headless runs, tests and the web preview log the call and answer it from mocks, or with an empty value: in the test, the camera gives `none`, as if the person cancelled.
+On Android and iOS, the phone answers each call. Headless runs, tests and the web preview log the call and answer it from mocks, or with an empty value. The camera is stood in for: it gives a small sample photo unless the test says what the person does, and `willPick([])` in this program's test closes it, so it gives `none`.
 
 ## Sound
 
 <<< @/snippets/sound-api.kn
 
-Put sound files in `assets/` beside the app. iOS plays them with AVAudioPlayer in an ambient session, which mixes with other audio and follows the silent switch. Android uses SoundPool, which loads each effect once and plays it when ready. This is for short effects, not music.
+Put sound files in `assets/` beside the app. For a voice note, a podcast or recording, use [`Audio`](/docs/location-media#longer-sound-and-recording). iOS plays them with AVAudioPlayer in an ambient session, which mixes with other audio and follows the silent switch. Android uses SoundPool, which loads each effect once and plays it when ready. This is for short effects, not music.
 
 A missing or unreadable file plays nothing, with no error. If it's silent, check the file is in the built app and try it on the phone.
 
@@ -38,7 +38,7 @@ The person may have haptics turned off, so always show the result on screen too.
 
 ## Camera
 
-`Camera.takePhoto()` gives the saved photo's path, ready for `Image`, or `none` if the person cancelled or didn't allow the camera. Handle the `none`. Release builds add the iOS usage text and the Android file provider the camera needs. The photo stays on the phone until you send or save it yourself.
+`Camera.takePhoto()` gives the saved photo's path, ready for `Image`, or `none` if the person cancelled or didn't allow the camera. Handle the `none`. `Camera.recordVideo()` films, giving a path for `Video`; it needs a `microphone` reason as well as a `camera` one. To choose existing photos or documents, see [the pickers](/docs/location-media#photos-files-and-the-camera). Release builds add the iOS usage text and the Android file provider the camera needs. The photo stays on the phone until you send or save it yourself.
 
 ## Notifications
 
@@ -61,6 +61,6 @@ These are local notifications, not push. The delay is at least one second. Andro
 
 ## Test them
 
-Mock device calls like [native calls](/docs/native-modules#mock-native-calls), with lowercase module names: `{"native": "camera.takePhoto", "result": null}` for a cancelled photo, or `share.text`. That covers a cancel without opening a dialog. Tests stand in for the phone's permissions: set one with `setPermission`, as in [Permissions and hand-offs](/docs/permissions#test-it). Check real permission prompts, share sheets, sounds and notifications on the phones before you ship.
+Mock device calls like [native calls](/docs/native-modules#mock-native-calls), with lowercase module names: `{"native": "share.text", "result": false}` for a closed share sheet. A mock wins over the stand-in, so `{"native": "camera.takePhoto", "result": null}` is a cancelled photo too; `willPick` is the shorter way, see [Test it](/docs/location-media#test-it). Tests stand in for the phone's permissions: set one with `setPermission`, as in [Permissions and hand-offs](/docs/permissions#test-it). Check real permission prompts, share sheets, sounds and notifications on the phones before you ship.
 
 **Next:** look up every view and argument in [Built-in views](/docs/built-in-views).
