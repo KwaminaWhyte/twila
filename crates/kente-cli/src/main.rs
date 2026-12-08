@@ -10,6 +10,7 @@ mod fix;
 mod fmt;
 mod i18n;
 mod ios;
+mod mcp;
 mod mockserver;
 mod ota;
 mod pkg;
@@ -55,6 +56,7 @@ Commands:
   mock-server <mocks.json> [--port 7701]   A real HTTP server answering from mocks
   (run and dev take `--api https://api.example.com=http://localhost:7701` to send requests elsewhere)
   doctor [--json]   Check the tools needed to build for Android and iOS
+  mcp               The MCP server for AI agents, over stdio: `claude mcp add kente -- kente mcp`
   explain <code>    Explain an error code, e.g. `kente explain E0702`
   --version         Print the version";
 
@@ -85,6 +87,7 @@ fn main() -> ExitCode {
         ["dev", rest @ ..] => run::dev(rest),
         ["test", rest @ ..] => test::run(rest, color()),
         ["drive", rest @ ..] => run::drive(rest, color()),
+        ["mcp", rest @ ..] => mcp::run(rest),
         ["mock-server", rest @ ..] => mockserver::run(rest),
         ["add", rest @ ..] => pkg::add(rest),
         ["remove", rest @ ..] => pkg::remove(rest),

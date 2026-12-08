@@ -21,6 +21,7 @@ kente-ui-proto = { path = "../kente-ui-proto" }
 kente-codegen-rust = { path = "../kente-codegen-rust" }
 kente-std = { path = "../kente-std" }
 kente-host = { path = "../kente-host" }
+kente-mcp = { path = "../kente-mcp" }
 ed25519-dalek.workspace = true
 
 [lints]
