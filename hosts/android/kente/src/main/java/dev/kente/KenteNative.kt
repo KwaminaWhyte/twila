@@ -72,6 +72,8 @@ object KenteNative {
     external fun open(url: String): ByteBuffer?
     /** "resume" or "background": the app's `on resume` / `on background`. */
     external fun lifecycle(event: String): ByteBuffer?
+    /** Something the phone tells the app by itself: `location` with its JSON. */
+    external fun deviceEvent(name: String, args: String): ByteBuffer?
     /** Time passed, in seconds; null when nothing is waiting. */
     external fun tick(seconds: Double): ByteBuffer?
     external fun resize(width: Float, height: Float): ByteBuffer?

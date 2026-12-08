@@ -36,6 +36,8 @@ pub type Txn {
   date: Date
   kind: TxnKind
   reference: String
+  // A photo of the paper receipt or invoice, kept on the phone.
+  photo: String? = none
 }
 
 // A saved recipient, kept on the phone: `Payee.all`, `Payee.insert(p)`.

@@ -168,6 +168,7 @@ internal object BuiltIns {
 
     fun register() {
         DeviceServices.register()
+        Media.register()
         KenteBridge.register("sound", "play") { args, _ ->
             play(args.optString("file"), args.optDouble("volume", 1.0).toFloat())
             KenteBridge.Answer.Now(null)
@@ -197,20 +198,7 @@ internal object BuiltIns {
         }
         KenteBridge.register("camera", "takePhoto") { _, reply ->
             val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(null)
-            val dir = File(a.filesDir, "photos").apply { mkdirs() }
-            val file = File(dir, UUID.randomUUID().toString() + ".jpg")
-            val uri = androidx.core.content.FileProvider.getUriForFile(a, a.packageName + ".kente.files", file)
-            val take = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
-                .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)
-                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            try {
-                camera = file to reply
-                @Suppress("DEPRECATION")
-                a.startActivityForResult(take, CAMERA)
-            } catch (_: android.content.ActivityNotFoundException) {
-                camera = null
-                return@register KenteBridge.Answer.Now(null)
-            }
+            Media.withCamera(a, listOf("camera"), { reply(null) }) { takePhoto(a, reply) }
             KenteBridge.Answer.Later
         }
         KenteBridge.register("notifications", "ask") { _, reply ->
@@ -259,6 +247,24 @@ internal object BuiltIns {
             if (Biometrics.kind(a) == null) return@register KenteBridge.Answer.Now(false)
             Biometrics.check(a, args.optString("reason"), reply)
             KenteBridge.Answer.Later
+        }
+    }
+
+    /** The camera app, writing the photo into the app's folder. */
+    private fun takePhoto(a: Activity, reply: (Any?) -> Unit) {
+        val dir = File(a.filesDir, "photos").apply { mkdirs() }
+        val file = File(dir, UUID.randomUUID().toString() + ".jpg")
+        val uri = androidx.core.content.FileProvider.getUriForFile(a, a.packageName + ".kente.files", file)
+        val take = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+            .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)
+            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        try {
+            camera = file to reply
+            @Suppress("DEPRECATION")
+            a.startActivityForResult(take, CAMERA)
+        } catch (_: android.content.ActivityNotFoundException) {
+            camera = null
+            reply(null)
         }
     }
 

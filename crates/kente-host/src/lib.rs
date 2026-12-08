@@ -338,6 +338,25 @@ impl App {
                 .rt
                 .set_permission(kind, status)
                 .map(|()| format!("{kind} is {status}\n")),
+            // `kente test`: where the phone is, what the pickers give and
+            // the code the scanner reads (ADR-032).
+            ["location", lat, lng, rest @ ..] => {
+                kente_runtime::standin::place(lat, lng, rest).map(|(a, b, c)| {
+                    self.rt.set_location(a, b, c);
+                    format!("at {a}, {b}\n")
+                })
+            }
+            ["pick", files @ ..] => {
+                self.rt
+                    .will_pick(files.iter().map(|f| f.to_string()).collect());
+                Ok(format!("picks {}\n", files.len()))
+            }
+            ["scan", code @ ..] => {
+                let code = code.first().map(|c| c.to_string());
+                let said = format!("scans {}\n", code.as_deref().unwrap_or("nothing"));
+                self.rt.will_scan(code);
+                Ok(said)
+            }
             // What a screen reader says, a line per stop.
             ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
             // Requests get no answer, as with no connection, until `off`.

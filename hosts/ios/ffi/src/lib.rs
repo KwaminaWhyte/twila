@@ -415,6 +415,17 @@ pub extern "C" fn kente_set_online(online: bool) -> KenteBytes {
     frame(|app| app.rt.set_connected(online))
 }
 
+/// Something the phone tells the app by itself (ADR-032): `location`
+/// with `{"latitude":..., "longitude":..., "accuracy":...}`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_device_event(name: *const c_char, args: *const c_char) -> KenteBytes {
+    let (name, args) = (text(name), text(args));
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.event(|rt| rt.device_event(&name, &args)))
+}
+
 /// Native code (ADR-017): once, before anything starts.
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_set_native(f: NativeFn) {

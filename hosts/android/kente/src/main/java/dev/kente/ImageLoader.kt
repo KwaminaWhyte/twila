@@ -65,6 +65,9 @@ internal object ImageLoader {
                     c.disconnect()
                 }
             }
+        } else if (source.startsWith("/")) {
+            // A file the phone gave: a photo taken or picked.
+            File(source).takeIf { it.isFile }?.readBytes() ?: return null
         } else {
             // An asset, shipped with the app (or sent by `kente dev`).
             val dir = KenteBridge.assetsDir ?: return null

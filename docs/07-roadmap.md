@@ -248,11 +248,13 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 - [x] One permissions model: status, ask, open settings; `kente.toml` writes the usage strings and manifest entries (`Permissions.status/ask/openSettings`, `[permissions]`, `app.setPermission`, `on resume` wired on both phones)
 - [ ] Location (one-off and updates), geofencing (P1)
-- [ ] Photo library and file pickers (images, video, documents); camera video capture
-- [ ] QR and barcode scanning (MoMo and ticket flows)
+  - [x] One-off and updates: `Location.current()`, `on location(here)`, `accuracy`, `distance(to:)`, `app.setLocation` in tests
+  - [ ] Geofencing (P1), and location in the background
+- [x] Photo library and file pickers (images, video, documents); camera video capture (`Photos.pick`, `files.pick`, `Camera.recordVideo`, `app.willPick`)
+- [x] QR and barcode scanning (MoMo and ticket flows) (`Scanner.scan`, `Link.parse`, `app.willScan`)
 - [ ] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links)
 - [x] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt (`Clipboard`, `Link.open`, `Phone.call/text`, `Store.askForReview`, `app.handedOff()`)
-- [ ] Audio and video playback outside games; recording audio
+- [x] Audio and video playback outside games; recording audio (`Video`, `Audio.play/pause/resume/stop/seek/position/duration`, `Audio.record/stopRecording`)
 - [ ] In-app purchases and subscriptions (P1)
 - [ ] Contacts and calendar (P2)
 

@@ -289,5 +289,10 @@ mod tests {
         let c = kente_types::check_single(src);
         let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
         assert!(super::makes_view(&m, "Lottie"));
+        // Android builds carry ZXing only for apps that scan (ADR-032).
+        let src = "app A {\n  view {\n    Button(\"Scan\") { await Scanner.scan() }\n  }\n}\n";
+        let c = kente_types::check_single(src);
+        let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        assert!(super::calls(&m, "scanner", "scan"));
     }
 }
