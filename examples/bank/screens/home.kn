@@ -101,14 +101,9 @@ pub component HomeTab {
     }
   }
 
-  // A credit from the live feed: the balance goes up, and it shows at the
-  // top of the activity.
+  // A credit from the live feed: the app adds it, and says so.
   fn credited(c: Credit) {
-    if app.accounts.isEmpty {
-      return
-    }
-    app.accounts[0].balance += c.amount
-    app.txns.insert(Txn(title: "Received", party: c.from, amount: c.amount, date: Date.now(), kind: .transfer, reference: c.reference), at: 0)
+    app.credited(c)
     toast("{c.from} sent you {cedis(c.amount)}")
   }
 

@@ -16,3 +16,14 @@ apiBase = "https://api.example.com"
 
 [env.staging]
 apiBase = "https://staging.api.example.com"
+
+# Payment alerts come by push (`on pushToken`, `on push`). Android's come
+# through Firebase Cloud Messaging: put the app's google-services.json from
+# the Firebase console beside this file and name it here.
+# [push]
+# android = "google-services.json"
+
+# `on backgroundRefresh` fetches the day's rates: at most every 30 minutes,
+# when the phone chooses.
+[background]
+refresh = 30
