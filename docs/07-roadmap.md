@@ -319,7 +319,8 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [ ] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat`
 - [ ] Capability track C1–C6 done (no thin alpha)
 - [ ] Install script (`curl … | sh`) and Homebrew formula
-- [ ] 3 showcase apps on the Play Store (one offline-first app for the Ghanaian market, one game, one MoMo-style checkout flow)
+- [x] 3 showcase apps ready to upload to Google Play ([showcase/](../showcase/README.md)): Jotter (offline-first notes), Rock Dodge (a game) and Till (a mobile money and card checkout demo), each with tests, a signed `twila build android --release` App Bundle, a store listing and a privacy page
+- [ ] The 3 showcase apps live on the Play Store (needs the owner's Play Console account, screenshots from `store/screenshots.sh`, and review)
 - [ ] Launch: blog post with the scorecard, demo video, GitHub release, community channel
 - [ ] Invite 10 developers; collect feedback in a structured form
 

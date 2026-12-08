@@ -54,6 +54,7 @@ export default defineConfig({
     nav: [
       { text: 'Docs', link: '/docs/', activeMatch: '/docs/' },
       { text: 'Examples', link: '/examples', activeMatch: '^/examples' },
+      { text: 'Showcase', link: '/showcase/', activeMatch: '^/showcase' },
       { text: 'Blog', link: '/blog' }
     ],
     socialLinks: [{ icon: 'github', link: settings.githubUrl }],

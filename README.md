@@ -45,6 +45,7 @@ Twila is **done end-to-end** when a developer (or an AI agent) can:
 | 8 | [docs/08-decisions.md](docs/08-decisions.md) | Architecture decision records (ADRs) |
 | 9 | [docs/09-risks.md](docs/09-risks.md) | Risks, mitigations, go/no-go checkpoints |
 | - | [examples/](examples/) | Target programs the language must compile exactly as written |
+| - | [showcase/](showcase/README.md) | Three finished apps for Google Play (notes, a game, a checkout demo): ready to upload, not on the store yet |
 | - | [site/README.md](site/README.md) | Website and docs: local development, content, configuration and deployment |
 | - | [AGENTS.md](AGENTS.md) | Rules for any AI agent working in this repo |
 
