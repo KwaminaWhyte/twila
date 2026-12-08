@@ -40,7 +40,7 @@ A sign-in form needs more than a box to type in. `TextField` takes four more arg
 - The return key moves to the next field on the screen, in the order they're written. On the last field it says Done and runs `submit:`. Number pads on iPhone have no return key, so they get a bar above them with Next or Done.
 - In a test, `submit("PIN")` presses return on the field named PIN.
 
-Ridge Bank's [sign-in screen](%GITHUB%/blob/main/examples/bank/screens/signin.kn) works the same way.
+Ridge Bank's [sign-in screen](%GITHUB%/blob/main/examples/bank/app/screens/signin.kn) works the same way.
 
 ## Scroll sideways and page
 

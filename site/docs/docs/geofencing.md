@@ -133,11 +133,11 @@ Ridge Bank's trip test arrives in Lisbon, then Porto, and shares the trips card:
 <<< @/snippets/examples/bank-travel/test-trips.kn
 
 ```sh
-kente test examples/bank/screens/branches.kn
+kente test examples/bank/app/screens/branches.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/branches.kn
     ✓ branches show on the map, and a pin shows its hours (0 ms)
     ✓ a screen reader hears each pin (0 ms)
@@ -153,7 +153,7 @@ examples/bank/bank.kn
 With `kente drive`, `location` moves the phone the same way, and `region enter|leave <id>` says the phone crossed a watched region, as it does when the app is closed. From `examples/bank`:
 
 ```sh
-kente drive launch bank.kn
+kente drive launch
 kente drive type PIN 1234
 kente drive tap "Sign in"
 kente drive tap Profile
@@ -191,7 +191,7 @@ See [Driving an app](/docs/drive).
 
 On a simulator or emulator, move the phone across the edge yourself. Start Ridge Bank with `kente dev`, tap **Find the nearest branch**, then **Remind me near Osu branch**, and allow location all the time. The phone starts 206 m from the Osu branch; the second point is 31 m from it, inside the 150 m circle.
 
-**iOS simulator.** Run `kente dev --ios --simulator examples/bank/bank.kn` in one terminal, and in another:
+**iOS simulator.** Run `kente dev --ios --simulator examples/bank` in one terminal, and in another:
 
 ```sh
 xcrun simctl location booted set 5.5571,-0.1835
@@ -200,7 +200,7 @@ xcrun simctl location booted set 5.5562,-0.1822
 
 The simulator reports the crossing and the "You're near Osu branch" toast shows. To skip the prompt in dev, `xcrun simctl privacy booted grant location-always dev.kente.devhost` allows it ahead of time for the dev app.
 
-**Android emulator.** Add test location providers, then set them all to the same point (Android's proximity alerts follow its providers). Run `kente dev --android examples/bank/bank.kn` in one terminal, and in another (latitude comes first here):
+**Android emulator.** Add test location providers, then set them all to the same point (Android's proximity alerts follow its providers). Run `kente dev --android examples/bank` in one terminal, and in another (latitude comes first here):
 
 ```sh
 adb shell appops set com.android.shell android:mock_location allow

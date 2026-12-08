@@ -26,7 +26,7 @@ Importing a name that doesn't exist, or isn't `pub`, is E0603. A path to a file 
 
 An app split into files is one program. The file with the `app` is its entry, and the rest are the files it imports, directly or through others. Files may import each other. Every file sees the app's `theme`, and `app.name` means that app's state from any of them.
 
-`kente dev` sends every file to the preview or phone and reloads when you save any of them. Given a folder, `kente check` checks each app in it with its own files. Given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` lives in the file of the screen it tests: `kente test bank.kn` runs every test of the app, and `kente test screens/send.kn` runs only that file's.
+`kente dev` sends every file to the preview or phone and reloads when you save any of them. Given a folder, `kente check` checks each app in it with its own files. Given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` lives in the file of the screen it tests: `kente test app/app.kn` runs every test of the app, and `kente test app/screens/send.kn` runs only that file's.
 
 ## The standard library
 

@@ -127,8 +127,8 @@ The dev hosts don't have the widget extension or its receivers, so the widget it
 An app with widgets gets the native parts at build time. An app without any gets none.
 
 ```sh
-kente build ios examples/bank/bank.kn --simulator
-kente build android examples/bank/bank.kn
+kente build ios examples/bank --simulator
+kente build android examples/bank
 ```
 
 **iOS:**
@@ -201,7 +201,7 @@ Run it from a copy of `roam.kn` in an empty folder, since the snippets folder ha
 A [driven app](/docs/drive) answers the same questions. From `examples/bank`, sign in:
 
 ```sh
-kente drive launch bank.kn
+kente drive launch
 kente drive type PIN 1234
 kente drive tap "Sign in"
 ```

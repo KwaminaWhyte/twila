@@ -131,7 +131,7 @@ A screen closed this way hands `none` to the `await go` that opened it.
 ## Open a link
 
 ```sh
-kente drive launch examples/bank/bank.kn
+kente drive launch examples/bank
 kente drive open "ridge://card/9967"
 kente drive type "PIN" "1234"
 kente drive tap "Sign in"

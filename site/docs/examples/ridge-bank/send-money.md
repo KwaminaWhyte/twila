@@ -7,7 +7,7 @@ description: The send-money flow, screen by screen. Saved recipients in a local 
 
 The flow a person follows to send mobile money: pick who to pay, check the name on their wallet, type an amount, review it, send, and get a receipt. It's four screens in one file, and it handles what goes wrong: no wallet on that number, a declined transfer, no answer, or no connection at all.
 
-**Files:** [`screens/send.kn`](%GITHUB%/blob/main/examples/bank/screens/send.kn), parts of [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn), [`bank.mocks.json`](%GITHUB%/blob/main/examples/bank/bank.mocks.json) and [`stored.lock`](%GITHUB%/blob/main/examples/bank/stored.lock)
+**Files:** [`screens/send.kn`](%GITHUB%/blob/main/examples/bank/app/screens/send.kn), parts of [`model.kn`](%GITHUB%/blob/main/examples/bank/app/model.kn), [`mocks/bank.json`](%GITHUB%/blob/main/examples/bank/mocks/bank.json) and [`stored.lock`](%GITHUB%/blob/main/examples/bank/stored.lock)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-send.webp" alt="Send to: a search field, a mobile number field, Choose from contacts, MTN, Telecel and AirtelTigo, Continue, Scan a merchant's QR code, and the saved recipients." width="390" height="848" loading="lazy"><figcaption>1. Recipients</figcaption></figure>
@@ -18,7 +18,7 @@ The flow a person follows to send mobile money: pick who to pay, check the name 
 
 ## Try it
 
-In the preview (`kente dev --web examples/bank/bank.kn`), sign in with `1234`, tap **Send** on Home, pick **Ama Mensah**, type an amount and follow the screens. Type a new number such as `024 498 7654` and tap **Continue** to see the name check: the mock answers "Akua Sarpong".
+In the preview (`kente dev --web examples/bank`), sign in with `1234`, tap **Send** on Home, pick **Ama Mensah**, type an amount and follow the screens. Type a new number such as `024 498 7654` and tap **Continue** to see the name check: the mock answers "Akua Sarpong".
 
 ## 1. Recipients
 
@@ -32,7 +32,7 @@ In the preview (`kente dev --web examples/bank/bank.kn`), sign in with `1234`, t
 
 <<< @/snippets/examples/bank-send/payee.kn
 
-`stored entity Payee` is a table in SQLite on the phone. Records are saved when you `insert` them and when you change a `var` field. `indexed var name` makes searching by name fast. The app saves four sample recipients on first launch (in `bank.kn`), and the screens use:
+`stored entity Payee` is a table in SQLite on the phone. Records are saved when you `insert` them and when you change a `var` field. `indexed var name` makes searching by name fast. The app saves four sample recipients on first launch (in `app.kn`), and the screens use:
 
 <<< @/snippets/examples/bank-send/matches.kn
 
@@ -160,11 +160,11 @@ A shared picture shows in `handedOff()` with its words, so a test can check what
 Run them:
 
 ```sh
-kente test examples/bank/screens/send.kn
+kente test examples/bank/app/screens/send.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/send.kn
     ✓ sending to a new number shows the wallet's name first (8 ms)
     ✓ the first transfer that goes through asks for a rating, once (2 ms)
@@ -217,5 +217,5 @@ examples/bank/bank.kn
 ## Full source
 
 ::: details screens/send.kn
-<<< @/snippets/examples/full/bank/screens/send.kn
+<<< @/snippets/examples/full/bank/app/screens/send.kn
 :::

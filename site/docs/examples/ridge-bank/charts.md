@@ -9,7 +9,7 @@ Home shows the week's spending as a bar chart. Tap a bar and the heading says wh
 
 All three are built-in views: `Chart`, `Progress(style: .ring)` and `QRCode`. They're drawn natively on both phones and in the web preview, with no Swift or Kotlin in the app (ADR-042).
 
-**Files:** [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/screens/home.kn), [`screens/accounts.kn`](%GITHUB%/blob/main/examples/bank/screens/accounts.kn)
+**Files:** [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/app/screens/home.kn), [`screens/accounts.kn`](%GITHUB%/blob/main/examples/bank/app/screens/accounts.kn)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-chart-pick.webp" alt="Spending with Week chosen and seven bars from M to S. The F bar is dark and the others are grey; the header reads F: GHS 170.00." width="390" height="848" loading="lazy"><figcaption>Friday picked: the other days fade.</figcaption></figure>
@@ -53,8 +53,8 @@ A test taps a bar by its label, `"W"`, as a person taps it on the phone. `spoken
 A test sees the text a QR code holds, so `waitFor` finds `ridge://pay/102044710063`.
 
 ```sh
-kente test examples/bank/screens/home.kn
-kente test examples/bank/screens/accounts.kn
+kente test examples/bank/app/screens/home.kn
+kente test examples/bank/app/screens/accounts.kn
 ```
 
 The first prints 12 passed, the second 4. To try them in a running app:
@@ -86,9 +86,9 @@ kente drive wait "monthly budget"
 ## Full source
 
 ::: details screens/home.kn
-<<< @/snippets/examples/full/bank/screens/home.kn
+<<< @/snippets/examples/full/bank/app/screens/home.kn
 :::
 
 ::: details screens/accounts.kn
-<<< @/snippets/examples/full/bank/screens/accounts.kn
+<<< @/snippets/examples/full/bank/app/screens/accounts.kn
 :::

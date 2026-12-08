@@ -7,7 +7,7 @@ description: The Payments tab, airtime with a sheet that hands back a saved reci
 
 The Payments tab is a menu of services: send mobile money, buy airtime, manage saved recipients, see all activity. This page covers the last three. Sending has [its own page](/examples/ridge-bank/send-money).
 
-**Files:** [`screens/payments.kn`](%GITHUB%/blob/main/examples/bank/screens/payments.kn), [`screens/activity.kn`](%GITHUB%/blob/main/examples/bank/screens/activity.kn), `TxnRow` in [`components.kn`](%GITHUB%/blob/main/examples/bank/components.kn)
+**Files:** [`screens/payments.kn`](%GITHUB%/blob/main/examples/bank/app/screens/payments.kn), [`screens/activity.kn`](%GITHUB%/blob/main/examples/bank/app/screens/activity.kn), `TxnRow` in [`components.kn`](%GITHUB%/blob/main/examples/bank/app/components.kn)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-payments.webp" alt="The Payments tab with a large title, Send money with Mobile money and Airtime rows, and Manage with Saved recipients and All activity rows." width="390" height="848" loading="lazy"><figcaption>The Payments tab.</figcaption></figure>
@@ -86,12 +86,12 @@ Pulling down fetches `/transactions` and adds the ones the app doesn't have yet,
 `enter("Bills", into: "Show")` picks a segment. `refresh()` pulls the list down. `menu("Mobile money", action: "Send again")` presses and holds a row and taps a menu button.
 
 ```sh
-kente test examples/bank/screens/payments.kn
-kente test examples/bank/screens/activity.kn
+kente test examples/bank/app/screens/payments.kn
+kente test examples/bank/app/screens/activity.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/payments.kn
     ✓ saved recipients swipe to send or remove (0 ms)
     ✓ airtime comes off Savings with no fee (0 ms)
@@ -99,7 +99,7 @@ examples/bank/bank.kn
     ✓ saved recipients search by name (0 ms)
     ✓ the bar's Add starts a new recipient (0 ms)
 ✓ 5 passed
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/activity.kn
     ✓ activity searches, filters and refreshes (1 ms)
     ✓ a payment's menu sends to the same person again (0 ms)
@@ -122,15 +122,15 @@ examples/bank/bank.kn
 ## Things to try
 
 1. **Add a filter.** Add `"Airtime"` to the Show picker's options and a matching case in `shown()`.
-2. **Stop sorting.** Remove `.sorted(by: { it.name })` from `found()`, and run `kente test examples/bank/screens/payments.kn`. Does any test notice? What test would?
-3. **Refresh in the preview.** Open Activity in `kente dev --web examples/bank/bank.kn` and tap **Refresh** above the list (the browser's stand-in for pulling down): "Internet" from the mock arrives with a "1 new payment" toast.
+2. **Stop sorting.** Remove `.sorted(by: { it.name })` from `found()`, and run `kente test examples/bank/app/screens/payments.kn`. Does any test notice? What test would?
+3. **Refresh in the preview.** Open Activity in `kente dev --web examples/bank` and tap **Refresh** above the list (the browser's stand-in for pulling down): "Internet" from the mock arrives with a "1 new payment" toast.
 
 ## Full source
 
 ::: details screens/payments.kn
-<<< @/snippets/examples/full/bank/screens/payments.kn
+<<< @/snippets/examples/full/bank/app/screens/payments.kn
 :::
 
 ::: details screens/activity.kn
-<<< @/snippets/examples/full/bank/screens/activity.kn
+<<< @/snippets/examples/full/bank/app/screens/activity.kn
 :::

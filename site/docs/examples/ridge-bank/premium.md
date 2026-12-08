@@ -7,7 +7,7 @@ description: Ridge Premium, a monthly subscription bought in the app. The store'
 
 Ridge Premium is a monthly subscription sold through the App Store and Google Play. Someone without it sees an offer on Profile with the store's price, a **Subscribe** button and **Restore purchases**. With it, Profile shows a **Monthly statement** to share instead.
 
-**Files:** [`screens/premium.kn`](%GITHUB%/blob/main/examples/bank/screens/premium.kn), parts of [`screens/profile.kn`](%GITHUB%/blob/main/examples/bank/screens/profile.kn), [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn) and [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn)
+**Files:** [`screens/premium.kn`](%GITHUB%/blob/main/examples/bank/app/screens/premium.kn), parts of [`screens/profile.kn`](%GITHUB%/blob/main/examples/bank/app/screens/profile.kn), [`app.kn`](%GITHUB%/blob/main/examples/bank/app/app.kn) and [`model.kn`](%GITHUB%/blob/main/examples/bank/app/model.kn)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-profile.webp" alt="The Profile tab: settings toggles, a warning that payment alerts need notifications with a Turn on button, Saved recipients and Exchange rates rows, and the Ridge Premium offer with Subscribe for GH₵25.00 a month." width="390" height="848" loading="lazy"><figcaption>Profile with the Premium offer. The price comes from the mock store.</figcaption></figure>
@@ -25,7 +25,7 @@ The `"native": "store.products"` entry answers `Store.products`. The `POST` to `
 
 ## Does this person have it?
 
-`app.premium` is plain `state`, filled in from the store. At launch, in `bank.kn`'s `on appear`:
+`app.premium` is plain `state`, filled in from the store. At launch, in `app.kn`'s `on appear`:
 
 <<< @/snippets/examples/bank-premium/entitlements.kn
 
@@ -60,7 +60,7 @@ The `"native": "store.products"` entry answers `Store.products`. The `POST` to `
 
 ## A purchase that completes later
 
-A pending purchase can be approved after the person has left the screen. The store tells the app, in `bank.kn`:
+A pending purchase can be approved after the person has left the screen. The store tells the app, in `app.kn`:
 
 <<< @/snippets/examples/bank-premium/on-purchase.kn
 
@@ -79,11 +79,11 @@ The app doesn't decide on its own that a payment is real. It sends the store's r
 By default a test's purchase goes through. `willBuy(.pending)` or `willBuy(.failed)` sets how the next one answers. `completePurchase("ridge.premium.monthly")` approves a pending one, which runs `on purchase`. `handedOff()` records `bought ...` and `restored purchases`.
 
 ```sh
-kente test examples/bank/screens/profile.kn
+kente test examples/bank/app/screens/profile.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/profile.kn
     ✓ help calls the bank and links to the fees (0 ms)
     ✓ payment alerts ask for notifications when they're off (0 ms)
@@ -114,12 +114,12 @@ The other Profile tests cover calling the bank, the fees link and the notificati
 
 ## Things to try
 
-1. **Change the price** in `bank.mocks.json` to `"GH₵30.00"`. The preview's button follows; the tests that tap "Subscribe for GH₵25.00 a month" now fail.
+1. **Change the price** in `mocks/bank.json` to `"GH₵30.00"`. The preview's button follows; the tests that tap "Subscribe for GH₵25.00 a month" now fail.
 2. **Try each outcome in the preview.** With the preview running, `kente drive` can set how the store answers; see [Drive it](/docs/purchases#drive-it).
 3. **Offer a yearly plan.** Add a second product id and a second entry in the mock's `result`, and show a button for each product `Store.products` returns.
 
 ## Full source
 
 ::: details screens/premium.kn
-<<< @/snippets/examples/full/bank/screens/premium.kn
+<<< @/snippets/examples/full/bank/app/screens/premium.kn
 :::

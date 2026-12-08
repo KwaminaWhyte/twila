@@ -177,7 +177,7 @@ Only the first request carries `headers:`; links followed inside the page don't.
 - The web preview draws MapLibre from a CDN. Offline, it shows the pins as a list that still answers taps.
 - To use another MapLibre style, such as a paid provider or your own tiles, set [`[maps] style`](/docs/app-configuration#maps) in `kente.toml`.
 
-Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/screens/branches.kn) puts four Accra branches on a map and shows the hours of the one you tap. Once the person allows location, it also finds the nearest branch and follows them as they walk; see [Where the phone is](/docs/location-media#where-the-phone-is).
+Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/app/screens/branches.kn) puts four Accra branches on a map and shows the hours of the one you tap. Once the person allows location, it also finds the nearest branch and follows them as they walk; see [Where the phone is](/docs/location-media#where-the-phone-is).
 
 ## Steppers and sliders
 

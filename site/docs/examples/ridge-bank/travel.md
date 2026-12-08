@@ -7,7 +7,7 @@ description: Ridge Bank's Travel screen. The countries a trip reaches, noted by 
 
 Profile's **Travel** opens a screen for trips abroad. **Follow my trips** has the phone note each country it arrives in, even with the app closed, and welcome the person with a notification. The countries show on a card, and **Share my trips** sends that card as a picture. **Get travel data** buys a 5 GB eSIM from the bank and installs it on the phone.
 
-**Files:** [`screens/travel.kn`](%GITHUB%/blob/main/examples/bank/screens/travel.kn), `on visit` and `visited` in [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn), the `/esims` answer in [`bank.mocks.json`](%GITHUB%/blob/main/examples/bank/bank.mocks.json)
+**Files:** [`screens/travel.kn`](%GITHUB%/blob/main/examples/bank/app/screens/travel.kn), `on visit` and `visited` in [`app.kn`](%GITHUB%/blob/main/examples/bank/app/app.kn), the `/esims` answer in [`mocks/bank.json`](%GITHUB%/blob/main/examples/bank/mocks/bank.json)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-travel.webp" alt="Travel: Your trips with a dark card reading Ridge trips, 2 countries, Ghana · Portugal; Share my trips; Stop following my trips; Travel data with This phone can't take an eSIM; and Mobile data settings." width="390" height="848" loading="lazy"><figcaption>After arriving in Lisbon. The simulator can't take an eSIM, and says so.</figcaption></figure>
@@ -76,11 +76,11 @@ The bank's server sells the eSIM and answers with its activation code. In dev an
 `willInstallESim(outcome:)` says how installs turn out: `.handedOff` for Apple's setup, `.unsupported` for a phone without an eSIM, which hides the button.
 
 ```sh
-kente test examples/bank/screens/travel.kn
+kente test examples/bank/app/screens/travel.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/travel.kn
     ✓ a trip abroad is noted and shared as a picture (0 ms)
     ✓ without location all the time, trips aren't followed (0 ms)
@@ -129,5 +129,5 @@ kente drive wait "Finish installing"
 ## Full source
 
 ::: details screens/travel.kn
-<<< @/snippets/examples/full/bank/screens/travel.kn
+<<< @/snippets/examples/full/bank/app/screens/travel.kn
 :::

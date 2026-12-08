@@ -7,22 +7,22 @@ description: How Ridge Bank's 97 tests are organised and what they can do. Tappi
 
 Ridge Bank has 97 tests. Each screen file ends with the tests for its screens, and `model.kn` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
 
-**Files:** the `test` blocks at the end of [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn) and of each file in [`screens/`](%GITHUB%/tree/main/examples/bank/screens), and the saved screens in [`screens/snapshots/`](%GITHUB%/tree/main/examples/bank/screens/snapshots)
+**Files:** the `test` blocks at the end of [`model.kn`](%GITHUB%/blob/main/examples/bank/app/model.kn) and of each file in [`screens/`](%GITHUB%/tree/main/examples/bank/app/screens), and the saved screens in [`screens/snapshots/`](%GITHUB%/tree/main/examples/bank/app/screens/snapshots)
 
 ## Run them
 
 ```sh
-kente test examples/bank/bank.kn
+kente test examples/bank
 ```
 
 That runs every test, grouped by file, and ends with `✓ 97 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
 
 ```sh
-kente test examples/bank/bank.kn --filter "Face ID"
+kente test examples/bank --filter "Face ID"
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/signin.kn
     ✓ Face ID unlocks the app after it locks (4 ms)
     ✓ a failed Face ID falls back to the PIN (1 ms)
@@ -89,7 +89,7 @@ When the app hands something to the phone (a call, a link, the clipboard, a perm
 
 <<< @/snippets/examples/bank-tests/handed-off.kn
 
-**Chat with us** shares a message, so it shows as `shared text:` and the message. Other tests check `"copied 1020 4471 0063"`, `"asked for camera"`, `"scanned ..."`, `"bought ridge.premium.monthly"`, `"shared a picture: ..."`, `"installed an eSIM"` and more. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
+**Chat with us** opens WhatsApp with a message already typed, `Link.open("https://wa.me/233500000000?text={...urlEncoded()}")`, so it shows as `opened https://wa.me/...` with the message percent-encoded. Other tests check `"copied 1020 4471 0063"`, `"asked for camera"`, `"scanned ..."`, `"bought ridge.premium.monthly"`, `"shared a picture: ..."`, `"installed an eSIM"` and more. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
 
 ## What a screen reader hears
 

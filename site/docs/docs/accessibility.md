@@ -54,7 +54,7 @@ This app uses each of them:
 ["Home, heading", "Send, button", "Home, tab, selected"]
 ```
 
-The test above compares the whole list. Ridge Bank's [home screen](%GITHUB%/blob/main/examples/bank/screens/home.kn) checks that a few items are there with `contains`, and prints the list with `join` when one is missing.
+The test above compares the whole list. Ridge Bank's [home screen](%GITHUB%/blob/main/examples/bank/app/screens/home.kn) checks that a few items are there with `contains`, and prints the list with `join` when one is missing.
 
 From the terminal, `kente drive spoken` prints the same, one item per line. See [Driving an app](/docs/drive).
 

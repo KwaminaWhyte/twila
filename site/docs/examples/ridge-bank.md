@@ -24,47 +24,49 @@ All screenshots in this guide come from the iOS simulator, with the app running 
 From the repository root, with `kente` built ([Install and run](/docs/quick-start)):
 
 ```sh
-kente check examples/bank/bank.kn
-kente dev --web examples/bank/bank.kn
+kente check examples/bank
+kente dev --web examples/bank
 ```
 
 ```text
 ✓ checked 20 files: no errors
 ```
 
-You give the commands `bank.kn`; it pulls in the rest. The 20 files are the bank's 18 and the 2 of the [ghphone package](/examples/ghphone). In the preview, enter the demo PIN **1234** and tap **Sign in**.
+You give the commands the project folder; they run its entry, `app/app.kn`, which pulls in the rest. The 20 files are the bank's 18 and the 2 of the [ghphone package](/examples/ghphone). In the preview, enter the demo PIN **1234** and tap **Sign in**.
 
 Run every test:
 
 ```sh
-kente test examples/bank/bank.kn
+kente test examples/bank
 ```
 
-The output lists 97 tests, grouped by file, and ends with `✓ 97 passed`. To run one screen's tests, name its file: `kente test examples/bank/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
+The output lists 97 tests, grouped by file, and ends with `✓ 97 passed`. To run one screen's tests, name its file: `kente test examples/bank/app/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
 
 To run it on a phone, install the Android or iOS dev host first ([Android](/docs/android), [iOS](/docs/ios)). Everything in it, the chart included, runs in the dev hosts: it has no Swift or Kotlin of its own. The home screen widget and the Live Activity need a `kente build`; see [Widgets and Live Activities](/examples/ridge-bank/widgets).
 
 ## The files
 
+The Kente code is in `app/`. The settings, locks, mocks, translations and pictures sit beside that folder, at the top of the project.
+
 | File | What it holds | Guide |
 | --- | --- | --- |
-| `bank.kn` | The app: theme, shared state, the handlers for links, push, purchases, visits, crashes and the background, and drawing the balance widget | This page, [Push and background](/examples/ridge-bank/push-background), [Travel](/examples/ridge-bank/travel), [Widgets](/examples/ridge-bank/widgets) |
-| `model.kn` | Types (accounts, payments, cards, branches) and helpers that format and price them | Throughout |
-| `sample.kn` | The made-up accounts, recipients, cards, rates and branches it starts with | This page |
-| `components.kn` | Rows and the card face the screens share | [Cards](/examples/ridge-bank/cards), [Payments](/examples/ridge-bank/payments-activity) |
-| `screens/signin.kn` | Sign-in | [Sign-in and security](/examples/ridge-bank/sign-in) |
-| `screens/main.kn` | The four tabs | [Home](/examples/ridge-bank/home) |
-| `screens/home.kn`, `accounts.kn` | Home, with the spending chart, and the accounts screen with QR codes | [Home](/examples/ridge-bank/home), [Charts](/examples/ridge-bank/charts) |
-| `screens/send.kn` | Recipients, amount, review and receipt | [Sending money](/examples/ridge-bank/send-money) |
-| `screens/cards.kn` | Cards and one card | [Cards](/examples/ridge-bank/cards) |
-| `screens/payments.kn`, `activity.kn` | Payments, airtime, saved recipients, activity | [Payments and activity](/examples/ridge-bank/payments-activity) |
-| `screens/branches.kn` | The branches map | [Branches](/examples/ridge-bank/branches) |
-| `screens/premium.kn`, `profile.kn` | Ridge Premium and the Profile tab | [Premium](/examples/ridge-bank/premium) |
-| `screens/forex.kn` | Exchange rates | [Push and background](/examples/ridge-bank/push-background) |
-| `screens/travel.kn` | Trips, a shareable trips card and travel data | [Travel](/examples/ridge-bank/travel) |
-| `widgets.kn` | The Balance widget and the Transfer Live Activity | [Widgets and Live Activities](/examples/ridge-bank/widgets) |
+| `app/app.kn` | The app: theme, shared state, the handlers for links, push, purchases, visits, crashes and the background, and drawing the balance widget | This page, [Push and background](/examples/ridge-bank/push-background), [Travel](/examples/ridge-bank/travel), [Widgets](/examples/ridge-bank/widgets) |
+| `app/model.kn` | Types (accounts, payments, cards, branches) and helpers that format and price them | Throughout |
+| `app/sample.kn` | The made-up accounts, recipients, cards, rates and branches it starts with | This page |
+| `app/components.kn` | Rows and the card face the screens share | [Cards](/examples/ridge-bank/cards), [Payments](/examples/ridge-bank/payments-activity) |
+| `app/screens/signin.kn` | Sign-in | [Sign-in and security](/examples/ridge-bank/sign-in) |
+| `app/screens/main.kn` | The four tabs | [Home](/examples/ridge-bank/home) |
+| `app/screens/home.kn`, `accounts.kn` | Home, with the spending chart, and the accounts screen with QR codes | [Home](/examples/ridge-bank/home), [Charts](/examples/ridge-bank/charts) |
+| `app/screens/send.kn` | Recipients, amount, review and receipt | [Sending money](/examples/ridge-bank/send-money) |
+| `app/screens/cards.kn` | Cards and one card | [Cards](/examples/ridge-bank/cards) |
+| `app/screens/payments.kn`, `activity.kn` | Payments, airtime, saved recipients, activity | [Payments and activity](/examples/ridge-bank/payments-activity) |
+| `app/screens/branches.kn` | The branches map | [Branches](/examples/ridge-bank/branches) |
+| `app/screens/premium.kn`, `profile.kn` | Ridge Premium and the Profile tab | [Premium](/examples/ridge-bank/premium) |
+| `app/screens/forex.kn` | Exchange rates | [Push and background](/examples/ridge-bank/push-background) |
+| `app/screens/travel.kn` | Trips, a shareable trips card and travel data | [Travel](/examples/ridge-bank/travel) |
+| `app/widgets.kn` | The Balance widget and the Transfer Live Activity | [Widgets and Live Activities](/examples/ridge-bank/widgets) |
 | `kente.toml`, `kente.lock`, `stored.lock` | App settings, the pinned package, the saved record layout | Throughout |
-| `bank.mocks.json` | Answers to every request, for dev and tests | Throughout |
+| `mocks/bank.json` | Answers to every request, for dev and tests | Throughout |
 | `locales/fr.json`, `ar.json` | French and Arabic | [Localization](/examples/ridge-bank/localization) |
 | `assets/success.json` | The tick animation on a fresh receipt | [Sending money](/examples/ridge-bank/send-money) |
 
@@ -72,11 +74,11 @@ Each screen file ends with the tests for its screens.
 
 ## How the files connect
 
-Each file brings in what it uses, by path, and only names marked `pub` can be used from outside a file. `bank.kn` starts like this:
+Each file brings in what it uses, by path, and only names marked `pub` can be used from outside a file. `app.kn` starts like this:
 
 <<< @/snippets/examples/bank/uses.kn
 
-`use device` and `use time` are standard library modules. `"./model"` is the file `model.kn` beside this one, and `{ ... }` lists the names it takes. Screens use `"../model"`, since they're one folder down. See [Modules](/docs/modules).
+`use device` and `use time` are standard library modules. `"./model"` is the file `app/model.kn` beside this one, and `{ ... }` lists the names it takes. Screens use `"../model"`, since they're one folder down. See [Modules](/docs/modules).
 
 ## The theme
 
@@ -115,7 +117,7 @@ Every request goes through one `http.client`, so the base URL and timeout are se
 
 `[env]` gives every environment's value and `[env.staging]` overrides it for staging. `kente dev`, `run` and `test` use the `dev` environment and `kente build` uses `production`, so both get `https://api.example.com`; `kente build ... --env staging` gets the staging server. See [Environments and secrets](/docs/environments) and [A client for one server](/docs/http-json#a-client-for-one-server).
 
-Requests then look like `api.get("/rates")` or `api.post("/transfers", json: payment)`, and `bank.mocks.json` answers them during dev and tests.
+Requests then look like `api.get("/rates")` or `api.post("/transfers", json: payment)`, and `mocks/bank.json` answers them during dev and tests.
 
 ## Crash reports and analytics
 
@@ -135,28 +137,28 @@ The `[app]` section names the app, its ID and version, the `ridge://` link schem
 
 <ExampleCards group="Under the hood" />
 
-## Full source of bank.kn
+## Full source of app.kn
 
 The other files are at the end of each area's guide.
 
-<<< @/snippets/examples/full/bank/bank.kn
+<<< @/snippets/examples/full/bank/app/app.kn
 
 ::: details sample.kn: the made-up data
-<<< @/snippets/examples/full/bank/sample.kn
+<<< @/snippets/examples/full/bank/app/sample.kn
 :::
 
 ::: details model.kn: types and helpers
-<<< @/snippets/examples/full/bank/model.kn
+<<< @/snippets/examples/full/bank/app/model.kn
 :::
 
 ::: details components.kn: shared rows and the card face
-<<< @/snippets/examples/full/bank/components.kn
+<<< @/snippets/examples/full/bank/app/components.kn
 :::
 
 ::: details kente.toml
 <<< @/snippets/examples/full/bank/kente.toml
 :::
 
-::: details bank.mocks.json
-<<< @/snippets/examples/full/bank/bank.mocks.json
+::: details mocks/bank.json
+<<< @/snippets/examples/full/bank/mocks/bank.json
 :::

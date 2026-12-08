@@ -7,7 +7,7 @@ description: Ridge Bank's four tabs, and the Home tab with a live feed of money 
 
 After sign-in, Ridge Bank shows four tabs: Home, Payments, Cards and Profile. Home shows the total balance, which updates the moment money comes in, four shortcuts, a spending chart and the latest activity. The accounts screen shows each account's number, its balance and a QR code to be paid into. It says so when the phone is offline, or when transfers are waiting to send.
 
-**Files:** [`screens/main.kn`](%GITHUB%/blob/main/examples/bank/screens/main.kn), [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/screens/home.kn), [`screens/accounts.kn`](%GITHUB%/blob/main/examples/bank/screens/accounts.kn)
+**Files:** [`screens/main.kn`](%GITHUB%/blob/main/examples/bank/app/screens/main.kn), [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/app/screens/home.kn), [`screens/accounts.kn`](%GITHUB%/blob/main/examples/bank/app/screens/accounts.kn)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-home.webp" alt="Home: Welcome back, Efua; a dark balance card with GHS 15,740.55, Hide, 2 accounts and Live; Send, Airtime, Accounts and Forex; Spending with Week and Month; seven bars for the week's spending, Thursday tallest; and the tab bar." width="390" height="848" loading="lazy"><figcaption>Home. "Live" means the feed is connected.</figcaption></figure>
@@ -45,7 +45,7 @@ The mock file plays one credit, 45 seconds after Home opens, so you can watch it
 
 <<< @/snippets/examples/bank-home/live-label.kn
 
-`liveLabel()` reads the stream's status: `live?.status` is `none` until the stream exists. `credited` passes the credit to the app's own `credited` (in `bank.kn`, which adds it to the first account and the activity, once per reference) and shows a `toast`.
+`liveLabel()` reads the stream's status: `live?.status` is `none` until the stream exists. `credited` passes the credit to the app's own `credited` (in `app.kn`, which adds it to the first account and the activity, once per reference) and shows a `toast`.
 
 ## The balance card
 
@@ -96,11 +96,11 @@ On a tablet or a phone turned on its side, `device.window().wide` is true and th
 Every account's button shows **Copy**, so the copy test taps the Savings one by its `says:`, what a screen reader calls it. `resize(width:, height:)` makes the window wide. Run them:
 
 ```sh
-kente test examples/bank/screens/home.kn
+kente test examples/bank/app/screens/home.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/home.kn
     ✓ the savings goals banner shows once its flag is on (2 ms)
     ✓ balances hide on Home (1 ms)
@@ -138,18 +138,18 @@ examples/bank/bank.kn
 
 1. **Watch a credit arrive.** Sign in in the preview and wait 45 seconds on Home: "Kwame Asante sent you GHS 50.00" shows and the balance goes up.
 2. **Turn the flag on.** With the preview running, `kente drive flags savingsGoals=on` shows the savings banner. See [Driving an app](/docs/drive).
-3. **Keep the bar under details.** Add `stacks: true` to `Tabs` and run `kente test examples/bank/screens/main.kn`: "a receipt covers the tab bar, as every screen past the tabs does" fails, because each tab now keeps its own stack with the bar under it. See [A stack per tab](/docs/tabs-icons#a-stack-per-tab).
+3. **Keep the bar under details.** Add `stacks: true` to `Tabs` and run `kente test examples/bank/app/screens/main.kn`: "a receipt covers the tab bar, as every screen past the tabs does" fails, because each tab now keeps its own stack with the bar under it. See [A stack per tab](/docs/tabs-icons#a-stack-per-tab).
 
 ## Full source
 
 ::: details screens/main.kn
-<<< @/snippets/examples/full/bank/screens/main.kn
+<<< @/snippets/examples/full/bank/app/screens/main.kn
 :::
 
 ::: details screens/home.kn
-<<< @/snippets/examples/full/bank/screens/home.kn
+<<< @/snippets/examples/full/bank/app/screens/home.kn
 :::
 
 ::: details screens/accounts.kn
-<<< @/snippets/examples/full/bank/screens/accounts.kn
+<<< @/snippets/examples/full/bank/app/screens/accounts.kn
 :::

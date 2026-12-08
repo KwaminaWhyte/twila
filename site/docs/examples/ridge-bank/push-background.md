@@ -7,7 +7,7 @@ description: Payment alerts by push, the token sent to the server, links that op
 
 When money comes in, the bank's server sends a payment alert by push. If the app is open, the money shows at once. Tapping the alert opens its receipt, fetched from the server if the app hadn't seen it, and after sign-in if the app was locked. Separately, the phone now and then gives the app a moment in the background, which it uses to fetch the day's exchange rates.
 
-**Files:** [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn), [`screens/main.kn`](%GITHUB%/blob/main/examples/bank/screens/main.kn), [`screens/forex.kn`](%GITHUB%/blob/main/examples/bank/screens/forex.kn), [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
+**Files:** [`app.kn`](%GITHUB%/blob/main/examples/bank/app/app.kn), [`screens/main.kn`](%GITHUB%/blob/main/examples/bank/app/screens/main.kn), [`screens/forex.kn`](%GITHUB%/blob/main/examples/bank/app/screens/forex.kn), [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
 
 ## Send the push token to the server
 
@@ -72,11 +72,11 @@ See [Links](/docs/links) and [Match text with a pattern](/docs/match#match-text-
 `backgroundRefresh()` runs the app's `on backgroundRefresh`. After it, Forex shows rates within a second while offline.
 
 ```sh
-kente test examples/bank/screens/forex.kn
+kente test examples/bank/app/screens/forex.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/forex.kn
     ✓ rates convert at the selling rate (0 ms)
     ✓ rates seen before show at once, offline too (3 ms)
@@ -85,7 +85,7 @@ examples/bank/bank.kn
 ✓ 4 passed
 ```
 
-The two push tests are in `screens/signin.kn`; run them with `kente test examples/bank/screens/signin.kn`.
+The two push tests are in `screens/signin.kn`; run them with `kente test examples/bank/app/screens/signin.kn`.
 
 ## Kente features it uses
 
@@ -108,7 +108,7 @@ The two push tests are in `screens/signin.kn`; run them with `kente test example
 ## Full source
 
 ::: details screens/forex.kn
-<<< @/snippets/examples/full/bank/screens/forex.kn
+<<< @/snippets/examples/full/bank/app/screens/forex.kn
 :::
 
-`bank.kn` is on the [overview](/examples/ridge-bank#full-source-of-bank-kn).
+`app.kn` is on the [overview](/examples/ridge-bank#full-source-of-app-kn).

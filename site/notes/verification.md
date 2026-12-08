@@ -579,3 +579,16 @@ Checked against a release build of `9646ccf` (`cdd2877` to `252b718`: ADR-047 an
 - `npm run check` passes, internal anchors in the build resolve, and the changed files have no em or en dashes.
 
 Found along the way: `Duration.format()` is English in every language ("2 days" with `locale: "fr"`). On Android and the web, `newspaper` and `newspaper.fill`, `play.rectangle` and its `.fill`, and `video` and `video.fill` draw the same glyph. The commits for dark assets and the dl-news gaps say ADR-046; the records are ADR-047 and ADR-048.
+
+## Ridge Bank in app/, Duration.format in the phone's language, WhatsApp chat (8 December)
+
+Checked against a release build of `0155d61` (the examples' move to the `app/` layout, on top of `89b52cd`).
+
+- 277 Ridge Bank rows in `snippets/README.md` matched the moved files by script (dedented for the first table, byte-for-byte for the guides) and were re-pinned to `0155d61` with their new paths; `bank-resize-test.kn`, `bank-premium-test.kn`, `bank-home/test-wide.kn`, `bank-premium/tests.kn` and `bank-charts/test-qr.kn` got their current line ranges. `bank-call-test.kn`, `bank-tests/handed-off.kn`, `bank-travel/screen.kn` and the full `profile.kn` and `travel.kn` were copied again (the WhatsApp test, and a comment that now says `app.kn`). The full Ridge files moved to `examples/full/bank/app/` and `examples/full/bank/mocks/bank.json`.
+- 16 rows still don't match today's files and stay at their old revisions and paths: `bank-app-bindings.kn`, `bank-pin-test.kn`, `bank-pick-payee.kn`, `bank-open-link.kn`, `bank-link-signin.kn`, `bank-uses.kn`, `bank-txn-menu.kn`, `bank-help-links.kn`, `bank-forex-load.kn`, `bank-api-client.kn`, `bank-forex-retry.kn`, `bank-check-alerts.kn`, `bank-signin-fr-test.kn`, `bank-live-test.kn`, `bank-seed-payees.kn` and `bank-find-nearest.kn`. They drifted before this change.
+- `kente check examples/` (26 files), `kente fmt --check examples/`, `kente test examples/` (113 passed), `kente check examples/bank` (20 files), `kente test examples/bank` (97 passed), `kente test examples/bank/app/screens/cards.kn` and `--filter "Face ID"`: the test output now heads with `examples/bank/app/app.kn`.
+- In a scratch copy of `examples`: `kente i18n extract bank --locale fr` (the Localization guide's new output), the E0602 and E0603 outputs (now at `app/model.kn`), `kente add ghphone --path ../packages/ghphone` then `kente check app/app.kn` (20 files), and `kente drive launch` with no file in the project folder.
+- `Duration.format()` in a scratch app under `locale:`: "2 days", "1 h 5 min", "45 s", "1 day 2 h" in English; "2 jours", "1 jour 2 h" in French; "siku 2", "saa 1 dakika 5" in Swahili; "2 Tage", "1 Std. 5 Min." in German; English for `ja`.
+- Not run: phone tests and the dev host stamp (the unit test files rule is from `hosts/build_stamp.rs`). The MCP page's iOS simulator record still names `bank.kn`, the file it ran then.
+- `npm run check` passes and the changed files have no em or en dashes.
+

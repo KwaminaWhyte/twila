@@ -7,7 +7,7 @@ description: How Ridge Bank depends on the ghphone package. The dependency in ke
 
 Ridge Bank checks and cleans up Ghana phone numbers with a small package, [ghphone](/examples/ghphone), kept in the repository at `examples/packages/ghphone`. This page is the app's side: how it's added, pinned, imported and tested. The package's own code is on [its page](/examples/ghphone).
 
-**Files:** [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml), [`kente.lock`](%GITHUB%/blob/main/examples/bank/kente.lock), [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn)
+**Files:** [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml), [`kente.lock`](%GITHUB%/blob/main/examples/bank/kente.lock), [`model.kn`](%GITHUB%/blob/main/examples/bank/app/model.kn)
 
 ## The dependency
 
@@ -34,11 +34,11 @@ A name in quotes with no `./` is a package. The braces list what `model.kn` uses
 <<< @/snippets/examples/ghphone/bank-test.kn
 
 ```sh
-kente test examples/bank/model.kn
+kente test examples/bank/app/model.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   model.kn
     ✓ a payment changes with `with` and keeps the rest (0 ms)
     ✓ optional calls, none checks, maps and hashes (0 ms)
@@ -50,12 +50,12 @@ examples/bank/bank.kn
 
 ## What the checker says without it
 
-In a copy of the bank folder with the `[dependencies]` lines and `kente.lock` removed, `kente check bank.kn` stops at the import and suggests the fix:
+In a copy of the bank folder with the `[dependencies]` lines and `kente.lock` removed, `kente check app/app.kn` stops at the import and suggests the fix:
 
 ```text
 error[E0602]: there's no file called `ghphone.kn`
 
-   ┌─ model.kn:8:5
+   ┌─ app/model.kn:8:5
    │
  8 │ use "ghphone" { digitsOnly, isMobile, networkOf }
    │     ^^^^^^^^^ Kente looked for `ghphone.kn` in this file's folder

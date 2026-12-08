@@ -3,7 +3,7 @@ test "help calls the bank, chats and links to the fees" {
   bank.tap("Call us")
   bank.tap("Chat with us")
   bank.tap("Fees and charges")
-  let want = ["called 0302000000", "shared text: Hello, I need help with my account.", "opened https://ridge.example/fees"]
+  let want = ["called 0302000000", "opened https://wa.me/233500000000?text=Hello%2C%20I%20need%20help%20with%20my%20account.", "opened https://ridge.example/fees"]
   if bank.handedOff() != want {
     fail("handed off: {bank.handedOff().join(" | ")}")
   }

@@ -7,7 +7,7 @@ description: The Cards tab and one card's screen. A paging row of cards, toggles
 
 The Cards tab shows each prepaid card as a card face you can swipe through, with a row for each below. Tapping a row opens that card: freeze it, turn online payments on or off, change its daily limit, or show its number. The card face flies from the tab into the card's screen.
 
-**Files:** [`screens/cards.kn`](%GITHUB%/blob/main/examples/bank/screens/cards.kn), `CardFace` in [`components.kn`](%GITHUB%/blob/main/examples/bank/components.kn)
+**Files:** [`screens/cards.kn`](%GITHUB%/blob/main/examples/bank/app/screens/cards.kn), `CardFace` in [`components.kn`](%GITHUB%/blob/main/examples/bank/app/components.kn)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-cards.webp" alt="The Cards tab: a dark card face for Visa prepaid 9967 marked Active, the edge of a second card, a hint, and a row for each card with its balance." width="390" height="848" loading="lazy"><figcaption>The Cards tab.</figcaption></figure>
@@ -26,7 +26,7 @@ The Cards tab shows each prepaid card as a card face you can swipe through, with
 
 <<< @/snippets/examples/bank-cards/card-face.kn
 
-A component that only shows a card. The colors and radius are theme tokens from `bank.kn` (`.ink`, `.onInk`, `.card`, `.gutter`), so changing the theme restyles every card. `Badge(...)` is a small label; its text comes from an `if` expression.
+A component that only shows a card. The colors and radius are theme tokens from `app.kn` (`.ink`, `.onInk`, `.card`, `.gutter`), so changing the theme restyles every card. `Badge(...)` is a small label; its text comes from an `if` expression.
 
 ## One card's screen
 
@@ -69,11 +69,11 @@ And in `screens/main.kn`, the frozen banner on Home links back here:
 <<< @/snippets/examples/bank-cards/test-frozen.kn
 
 ```sh
-kente test examples/bank/screens/cards.kn
+kente test examples/bank/app/screens/cards.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/cards.kn
     ✓ a card's daily limit goes up in steps (2 ms)
     ✓ a card freezes in one tap (2 ms)
@@ -112,5 +112,5 @@ examples/bank/bank.kn
 ## Full source
 
 ::: details screens/cards.kn
-<<< @/snippets/examples/full/bank/screens/cards.kn
+<<< @/snippets/examples/full/bank/app/screens/cards.kn
 :::

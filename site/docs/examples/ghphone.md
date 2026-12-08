@@ -71,7 +71,7 @@ From the app's folder, `kente add` with `--path` adds a package from a folder. H
 ```text
 error[E0602]: there's no file called `ghphone.kn`
 
-   ┌─ model.kn:8:5
+   ┌─ app/model.kn:8:5
    │
  8 │ use "ghphone" { digitsOnly, isMobile, networkOf }
    │     ^^^^^^^^^ Kente looked for `ghphone.kn` in this file's folder
@@ -100,7 +100,7 @@ And `kente.lock` pins the exact version. Commit it, and don't edit it by hand:
 
 <<< @/snippets/examples/full/bank/kente.lock{toml}
 
-After that, `kente check bank.kn` prints `✓ checked 20 files: no errors`: the bank's 18 files and the package's 2.
+After that, `kente check examples/bank` prints `✓ checked 20 files: no errors`: the bank's 18 files and the package's 2.
 
 ## How the app uses it
 
@@ -119,11 +119,11 @@ Ridge Bank wraps `digitsOnly` in a helper of its own, so its screens don't depen
 `fail(...)` stops the test with a message. Run it with the rest of `model.kn`'s tests:
 
 ```sh
-kente test examples/bank/model.kn
+kente test examples/bank/app/model.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   model.kn
     ✓ a payment changes with `with` and keeps the rest (0 ms)
     ✓ optional calls, none checks, maps and hashes (0 ms)
@@ -133,7 +133,7 @@ examples/bank/bank.kn
 ✓ 5 passed
 ```
 
-Running a file of an app runs it as part of the whole app, so the output is grouped under `bank.kn`.
+Running a file of an app runs it as part of the whole app, so the output is grouped under `app.kn`.
 
 ## Kente features it uses
 
@@ -148,13 +148,13 @@ Running a file of an app runs it as part of the whole app, so the output is grou
 
 ## Things to try
 
-1. **Add a helper.** Add `pub fn isMtn(text: String) -> Bool` to `lib.kn` that returns `networkOf(text) == "mtn"`. Import it in the bank's `model.kn` and use it in a test.
+1. **Add a helper.** Add `pub fn isMtn(text: String) -> Bool` to `lib.kn` that returns `networkOf(text) == "mtn"`. Import it in the bank's `app/model.kn` and use it in a test.
 2. **Reach past the front door.** Add `mtn` to the bank's `use "ghphone" { ... }` line. `mtn` is `pub` in `prefixes.kn`, but an app only sees what `lib.kn` declares:
 
    ```text
    error[E0603]: `ghphone.kn` has nothing called `mtn`
 
-      ┌─ model.kn:8:50
+      ┌─ app/model.kn:8:50
       │
     8 │ use "ghphone" { digitsOnly, isMobile, networkOf, mtn }
       │                                                  ^^^ not declared in that file

@@ -109,7 +109,7 @@ Each receipt goes to the bank's server with `queue: true`, so it's sent later if
 
 <<< @/snippets/bank-premium-receipt.kn
 
-`bank.mocks.json` prices Premium for tests and the web preview:
+`mocks/bank.json` prices Premium for tests and the web preview:
 
 <<< @/snippets/bank-premium-mocks.json
 

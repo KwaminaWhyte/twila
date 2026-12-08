@@ -7,7 +7,7 @@ description: A map of branches with pins, the nearest branch from the phone's lo
 
 Profile's **Branches and agents** opens a map of Accra with a pin for each branch. Tap a pin for its address and hours. **Find the nearest branch** asks for the phone's location once, then keeps "nearest" up to date as the person walks. **Remind me near ...** watches that branch, and walking up to it later gives a notification, even with the app closed.
 
-**Files:** [`screens/branches.kn`](%GITHUB%/blob/main/examples/bank/screens/branches.kn), `on region` in [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn), `sampleBranches` in [`sample.kn`](%GITHUB%/blob/main/examples/bank/sample.kn), `[permissions]` in [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
+**Files:** [`screens/branches.kn`](%GITHUB%/blob/main/examples/bank/app/screens/branches.kn), `on region` in [`app.kn`](%GITHUB%/blob/main/examples/bank/app/app.kn), `sampleBranches` in [`sample.kn`](%GITHUB%/blob/main/examples/bank/app/sample.kn), `[permissions]` in [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-branches.webp" alt="Branches and agents, Accra: a street map with pins at Osu, Airport City, Makola and East Legon, Nearest: Osu branch, 31 m away, and buttons to show it or be reminded near it." width="390" height="848" loading="lazy"><figcaption>The map on the iOS simulator, drawn by Apple Maps.</figcaption></figure>
@@ -56,7 +56,7 @@ The camera and location messages the phone shows come from `kente.toml`:
 
 Watching a place while the app is closed needs "location all the time", so the app asks for `.locationAlways` here, right after the person taps the button and can see why. Then `Location.watch(Region(name, center:, radius: 150))` asks the phone to watch a 150 m circle around the branch, and the app asks to show notifications. **Stop reminders** calls `Location.stopWatching(name)`.
 
-The phone tells the app when the person crosses into or out of a watched region, in `bank.kn`:
+The phone tells the app when the person crosses into or out of a watched region, in `app.kn`:
 
 <<< @/snippets/examples/bank-branches/on-region.kn
 
@@ -73,11 +73,11 @@ The phone tells the app when the person crosses into or out of a watched region,
 Moving 206 m from the Osu branch to inside its 150 m circle is a crossing, so the reminder's toast shows. `handedOff()` lists each ask and each watch, in order.
 
 ```sh
-kente test examples/bank/screens/branches.kn
+kente test examples/bank/app/screens/branches.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/branches.kn
     ✓ branches show on the map, and a pin shows its hours (0 ms)
     ✓ a screen reader hears each pin (0 ms)
@@ -102,12 +102,12 @@ examples/bank/bank.kn
 
 ## Things to try
 
-1. **Say goodbye too.** In `bank.kn`'s `on region`, add an `else` to the `if crossing.entered` that shows a toast when the person leaves.
+1. **Say goodbye too.** In `app.kn`'s `on region`, add an `else` to the `if crossing.entered` that shows a toast when the person leaves.
 2. **Add a branch** to `sampleBranches` with a real place's latitude and longitude. It shows on the map with no other change.
 3. **Show the distance on every pin.** Use `distance(b)` in the pin's subtitle once `here` is known.
 
 ## Full source
 
 ::: details screens/branches.kn
-<<< @/snippets/examples/full/bank/screens/branches.kn
+<<< @/snippets/examples/full/bank/app/screens/branches.kn
 :::

@@ -8,7 +8,7 @@ prev: { text: "Ridge Bank: overview", link: /examples/ridge-bank }
 
 The first screen Ridge Bank shows. A person signs in with their phone number and a 4-digit PIN, or with an Apple or Google account. After that, Face ID or a fingerprint can unlock the app until they sign out.
 
-**Files:** [`screens/signin.kn`](%GITHUB%/blob/main/examples/bank/screens/signin.kn), parts of [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn), [`screens/profile.kn`](%GITHUB%/blob/main/examples/bank/screens/profile.kn) and [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
+**Files:** [`screens/signin.kn`](%GITHUB%/blob/main/examples/bank/app/screens/signin.kn), parts of [`app.kn`](%GITHUB%/blob/main/examples/bank/app/app.kn), [`screens/profile.kn`](%GITHUB%/blob/main/examples/bank/app/screens/profile.kn) and [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-signin.webp" alt="Ridge Bank's sign-in screen with a phone number, a PIN field, a greyed Sign in button and Continue with Apple and Google buttons." width="390" height="848" loading="lazy"><figcaption>Sign-in on the iOS simulator. Sign in stays grey until the PIN has 4 digits.</figcaption></figure>
@@ -21,7 +21,7 @@ The PIN is compared on the phone with `"1234"`, and the "session" is a hash made
 ## Try it
 
 ```sh
-kente dev --web examples/bank/bank.kn
+kente dev --web examples/bank
 ```
 
 Type `1234` in the PIN field and press Return or tap **Sign in**. Try `12` to see the short-PIN error, and `9999` for a wrong PIN.
@@ -55,7 +55,7 @@ A short PIN gets one message, a wrong one another, and the PIN field is cleared.
 
 ## Keeping the session in the Keychain
 
-The session lives on the app, in `bank.kn`:
+The session lives on the app, in `app.kn`:
 
 <<< @/snippets/examples/bank-signin/secure-state.kn
 
@@ -114,11 +114,11 @@ On Profile, two buttons end the session in different ways:
 `willSignIn("google", email: ...)` makes the next sign-in succeed as that person; `outcome:` can be `.cancel`, `.reject` or `.unavailable`. `handedOff()` lists what the app handed to the phone, here `"sign in with google"`. Run this screen's tests:
 
 ```sh
-kente test examples/bank/screens/signin.kn
+kente test examples/bank/app/screens/signin.kn
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/signin.kn
     ✓ the right PIN opens Home (11 ms)
     ✓ return on the PIN signs in (5 ms)
@@ -164,9 +164,9 @@ The snapshot test is explained in [Tests and snapshots](/examples/ridge-bank/tes
 ## Full source
 
 ::: details screens/signin.kn
-<<< @/snippets/examples/full/bank/screens/signin.kn
+<<< @/snippets/examples/full/bank/app/screens/signin.kn
 :::
 
 ::: details screens/profile.kn
-<<< @/snippets/examples/full/bank/screens/profile.kn
+<<< @/snippets/examples/full/bank/app/screens/profile.kn
 :::

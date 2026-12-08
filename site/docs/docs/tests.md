@@ -22,7 +22,7 @@ kente test examples/notes.kn
 kente test examples/ --filter "note"
 ```
 
-Without a platform flag, tests run on the headless host: no window, no phone. `--filter` picks tests whose name contains the text. For an app split into files, `kente test bank.kn` runs every test of the app and `kente test screens/send.kn` only that file's.
+Without a platform flag, tests run on the headless host: no window, no phone. `--filter` picks tests whose name contains the text. For an app split into files, `kente test app/app.kn` runs every test of the app and `kente test app/screens/send.kn` only that file's.
 
 On a phone, with its dev host installed:
 

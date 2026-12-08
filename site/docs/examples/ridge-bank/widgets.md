@@ -7,7 +7,7 @@ description: Ridge Bank's Balance widget on the home screen, drawn again wheneve
 
 Ridge Bank shows two things outside the app. The **Balance** widget puts the total on the home screen, small or medium, and hides it when the person hides balances in the app. The **Transfer** Live Activity shows a transfer on the lock screen and in the Dynamic Island while it goes, so the person can leave the app.
 
-**Files:** [`widgets.kn`](%GITHUB%/blob/main/examples/bank/widgets.kn), `drawBalance` in [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn), and calls from [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/screens/home.kn), [`screens/signin.kn`](%GITHUB%/blob/main/examples/bank/screens/signin.kn) and [`screens/send.kn`](%GITHUB%/blob/main/examples/bank/screens/send.kn)
+**Files:** [`widgets.kn`](%GITHUB%/blob/main/examples/bank/app/widgets.kn), `drawBalance` in [`app.kn`](%GITHUB%/blob/main/examples/bank/app/app.kn), and calls from [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/app/screens/home.kn), [`screens/signin.kn`](%GITHUB%/blob/main/examples/bank/app/screens/signin.kn) and [`screens/send.kn`](%GITHUB%/blob/main/examples/bank/app/screens/send.kn)
 
 <!-- TODO: Add screenshots of the Balance widget (small and medium) on an iPhone home screen and the Transfer Live Activity on the lock screen, from a kente build ios with a paid team. -->
 
@@ -61,8 +61,8 @@ A transfer that fails, may have failed, or waits offline ends it with `await l.e
 ## Building it
 
 ```sh
-kente build ios examples/bank/bank.kn --simulator
-kente build android examples/bank/bank.kn
+kente build ios examples/bank --simulator
+kente build android examples/bank
 ```
 
 The iOS build adds a widget extension (`dev.kente.examples.bank.widgets`) with `KenteWidget_Balance` and the Live Activity, the App Group `group.dev.kente.examples.bank` and `NSSupportsLiveActivities`. The Android build adds `KenteWidget_Balance` with its receiver. `Transfer` gets no home screen widget on either. For an iPhone, sign with a paid team: the App Group needs one. See [What kente build adds](/docs/widgets#what-kente-build-adds).
@@ -78,17 +78,17 @@ Money comes in on the live feed, and the widget reads the new total at both size
 Right after **Send**, `liveActivities()` reads the lock screen: `Transfer: Sending to Ama Mensah, GHS 50.00`. Once the receipt shows, none is left, and the widget has the balance after the transfer and its fee.
 
 ```sh
-kente test examples/bank/bank.kn --filter "widget"
+kente test examples/bank --filter "widget"
 ```
 
 ```text
-examples/bank/bank.kn
+examples/bank/app/app.kn
   screens/home.kn
     ✓ the balance widget shows the total, and hides with it (1 ms)
 ✓ 1 passed
 ```
 
-`kente test examples/bank/bank.kn --filter "lock screen"` runs the transfer's.
+`kente test examples/bank --filter "lock screen"` runs the transfer's.
 
 ## Drive it
 
@@ -122,10 +122,10 @@ After **Send GHS 50.00** on Review, `kente drive liveActivities` prints `Transfe
 ## Things to try
 
 1. **Forget to hide it.** In `drawBalance`, pass `cedis(accounts.sum(.balance))` whatever `hideBalance` says. The balance widget test fails after **Hide**, because the widget still shows the total.
-2. **Drop the default.** Remove `= "GHS ••••••"` from `total` in `widgets.kn`. `kente check examples/bank/bank.kn` reports E0237: the widget's `total` needs a default, since the gallery has nothing to show.
+2. **Drop the default.** Remove `= "GHS ••••••"` from `total` in `widgets.kn`. `kente check examples/bank` reports E0237: the widget's `total` needs a default, since the gallery has nothing to show.
 
 ## Full source
 
 ::: details widgets.kn
-<<< @/snippets/examples/full/bank/widgets.kn
+<<< @/snippets/examples/full/bank/app/widgets.kn
 :::

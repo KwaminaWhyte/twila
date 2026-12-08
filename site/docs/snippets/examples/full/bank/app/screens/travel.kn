@@ -1,7 +1,7 @@
 use "../model" { api }
 
 // Travelling with Ridge (ADR-044): the countries the person's trips took
-// them to, noted by the phone as they arrive (`on visit` in bank.kn), a
+// them to, noted by the phone as they arrive (`on visit` in app.kn), a
 // card of them to share as a picture, and travel data as an eSIM.
 pub screen Travel {
   state installing = false
