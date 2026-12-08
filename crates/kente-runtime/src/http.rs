@@ -931,6 +931,7 @@ impl Runtime {
                             screen,
                             refresh: None,
                             then: None,
+                            crash: None,
                         },
                     );
                     self.complete(again, result(&reply));
@@ -1030,6 +1031,7 @@ impl Runtime {
                             screen,
                             refresh: None,
                             then: Some(key),
+                            crash: None,
                         },
                     );
                 }

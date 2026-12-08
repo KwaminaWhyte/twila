@@ -11,6 +11,7 @@ use "./forex" { Forex }
 use "./main" { Main }
 use "./payments" { Airtime }
 use "./send" { Recipients }
+use flags
 
 pub component HomeTab {
   state period = "Week"
@@ -71,6 +72,12 @@ pub component HomeTab {
       if app.cards.any { it.frozen } {
         Banner("A card is frozen: payments with it are declined.", kind: .warning) {
           Button("Manage cards") { app.tab = 2 }
+        }
+      }
+      // Turned on from the bank's server, for some customers first.
+      if flags.enabled("savingsGoals") {
+        Banner("New: save toward a goal, a little each week.") {
+          Button("Start a goal") { go Accounts() as .fullScreen }
         }
       }
       Row(padding: 16) {
@@ -134,6 +141,16 @@ pub component HomeTab {
       "{cedis(values.sum { it })} this month"
     }
   }
+}
+
+test "the savings goals banner shows once its flag is on" {
+  let bank = launch(HomeTab())
+  bank.waitFor(text: "Recent activity")
+  if bank.sees("save toward a goal") {
+    fail("the flag is off until the app turns it on")
+  }
+  bank.flags(["savingsGoals": true])
+  bank.waitFor(text: "New: save toward a goal, a little each week.")
 }
 
 test "balances hide on Home" {

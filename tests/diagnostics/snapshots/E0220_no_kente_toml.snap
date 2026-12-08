@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0220]: kente.toml has no `greeting` in `[env]`
+
+   ┌─ E0220_no_kente_toml.kn:5:14
+   │
+ 5 │     Text(env.greeting)
+   │              ^^^^^^^^ no environment gives this a value
+   │
+   = add a kente.toml beside the app with `[env]` and a line `greeting = "..."`
+   = more: kente explain E0220

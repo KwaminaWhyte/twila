@@ -48,11 +48,37 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut seen = std::collections::HashSet::new();
     for roots in programs(&files) {
         let checked = kente_types::check_files(&roots);
-        let clean = checked
-            .user_files()
-            .all(|(id, _)| checked.diagnostics(id).is_empty());
+        let clean = checked.env.errors.is_empty()
+            && checked
+                .user_files()
+                .all(|(id, _)| checked.diagnostics(id).is_empty());
         if clean {
             write_lock(&checked, &roots);
+        }
+        // kente.toml's `[env]` tables (ADR-028), once per folder.
+        if let Some((_, entry)) = checked.user_files().next()
+            && !checked.env.errors.is_empty()
+        {
+            let toml = entry
+                .path
+                .parent()
+                .unwrap_or(Path::new(""))
+                .join("kente.toml");
+            if seen.insert(normalize(&toml)) {
+                bad_files += 1;
+                for e in &checked.env.errors {
+                    errors += 1;
+                    if json {
+                        items.push(format!(
+                            "{{\"severity\":\"error\",\"file\":{},\"message\":{}}}",
+                            crate::build::quote(&toml.to_string_lossy()),
+                            crate::build::quote(e)
+                        ));
+                    } else {
+                        human.push_str(&format!("error: {}: {e}\n\n", toml.display()));
+                    }
+                }
+            }
         }
         for (id, file) in checked.user_files() {
             if !seen.insert(normalize(&file.path)) {

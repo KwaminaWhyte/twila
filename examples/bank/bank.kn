@@ -11,7 +11,7 @@
 //   screens/       one file per tab, plus the send-money flow and the lists,
 //                  each with the tests for its screens
 
-use "./model" { Payee }
+use "./model" { Payee, api }
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
 use "./screens/cards" { CardDetail }
 use "./screens/main" { Main }
@@ -86,6 +86,20 @@ app Bank {
     } else {
       waiting = link.path
     }
+  }
+
+  // A crash in the app goes to the bank's server, with the last lines
+  // the app logged; one it couldn't send comes again at the next launch.
+  on crash(report) {
+    await api.post("/crashes", json: ["screen": report.screen, "message": report.message, "report": report.text]) catch e {
+      return
+    }
+  }
+
+  // What `track(...)` notes. A real app sends it to its analytics; here
+  // it goes to the log, so a crash report shows what led up to it.
+  on track(event) {
+    log("tracked {event.name}")
   }
 
   fn follow(path: String) {

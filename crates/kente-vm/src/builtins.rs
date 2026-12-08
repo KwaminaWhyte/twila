@@ -705,6 +705,11 @@ impl Vm {
                 },
                 v => v,
             },
+            // `log(...)`, `track(...)` and flags where no runtime keeps them (a
+            // `background` worker).
+            ("global", "log" | "track") => Value::Unit,
+            ("flags", "enabled") => Value::Bool(false),
+            ("flags", "set") => Value::Unit,
             ("global", "plural") => {
                 let n = arg(a, 0).as_int().unwrap_or(0);
                 Value::Str(
@@ -723,6 +728,21 @@ impl Vm {
                         ("rightToLeft", Value::Bool(l.rtl)),
                     ],
                 )
+            }
+            // `env.apiBase` (ADR-028): the build's value, unsealed.
+            ("env", key) => {
+                let Some(e) = self.module.program.env.iter().find(|e| e.name == key) else {
+                    return Err(Crash::new(format!(
+                        "`env.{key}` has no value in this build: build it with `kente` from the folder whose kente.toml gives it"
+                    )));
+                };
+                let text = crate::mir::unseal(e.nonce, &e.sealed);
+                match e.kind {
+                    1 => Value::Int(text.parse().unwrap_or(0)),
+                    2 => Value::Float(text.parse().unwrap_or(0.0)),
+                    3 => Value::Bool(text == "true"),
+                    _ => Value::str(&text),
+                }
             }
             ("device", "info") => Object::value(
                 "DeviceInfo",

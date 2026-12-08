@@ -1,0 +1,8 @@
+[app]
+name = "Ridge"
+
+[env]
+apiBase = "https://api.example.com"
+
+[env.staging]
+apiBase = "https://staging.example.com"

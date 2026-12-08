@@ -207,8 +207,10 @@ screen, use a `Sheet`.",
         body: "\
 `on ...` handles lifecycle events. Which ones exist depends on where it is:
 
-    app, screen: appear, disappear, resume, background
-    component:   appear, disappear, tap
+    app:         appear, disappear, resume, background, open(link), crash(report)
+    screen:      appear, disappear, resume, background
+    component:   appear, disappear, tap, doubleTap, longPress, swipe(dir),
+                 drag(d), dragEnd(d), pinch(p)
     game:        appear, disappear, resume, background, tick(dt)
 
 `tick` passes the seconds since the last tick, so it needs a name:
@@ -735,6 +737,39 @@ Right:
     }
 
 Commit `stored.lock` with the app, so the check knows what phones have.",
+    },
+    Entry {
+        code: "E0220",
+        title: "kente.toml has no such key in `[env]`",
+        body: "\
+`env.name` reads a value from the `[env]` tables in the kente.toml beside
+the app. Each environment (dev, staging, production) can give its own
+value; `kente dev`, `run` and `test` use dev, and `kente build` uses
+production unless `--env staging` says. Kente checks every `env.name`
+against the keys there, with the type the value has.
+
+Wrong:
+
+    use env
+
+    let api = http.client(base: env.apiBse)
+
+Right:
+
+    use env
+
+    let api = http.client(base: env.apiBase)
+
+with, in kente.toml:
+
+    [env]
+    apiBase = \"https://api.example.com\"
+
+    [env.staging]
+    apiBase = \"https://staging.example.com\"
+
+A secret (an API key) goes under `[secrets]`, naming the environment
+variable the build reads it from: `mapsKey = \"RIDGE_MAPS_KEY\"`.",
     },
     Entry {
         code: "E0301",

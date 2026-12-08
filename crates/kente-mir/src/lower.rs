@@ -1229,6 +1229,15 @@ impl<'c> Lower<'c> {
                     None => Expr::Trap(format!("the app has no `{name}`")),
                 }
             }
+            // `env.apiBase`: the value for the environment built for.
+            hir::Expr::Name {
+                res: Res::Module("env"),
+                ..
+            } => Expr::Call {
+                callee: Callee::Builtin("env".into(), name.into()),
+                args: Vec::new(),
+                extra: Vec::new(),
+            },
             hir::Expr::Name {
                 res: Res::Module(md),
                 ..

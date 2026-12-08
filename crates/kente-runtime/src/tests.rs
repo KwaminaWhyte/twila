@@ -2570,6 +2570,201 @@ app Call {
     );
 }
 
+const CRASHY: &str = r#"
+use http
+
+app Demo {
+  state sent: Int = 0
+  state last: String = ""
+  state lines: Int = 0
+
+  on crash(report) {
+    last = "{report.screen}: {report.message}"
+    lines = report.logs.count
+    await http.post("https://crash.example/report", json: ["text": report.text]) catch e {
+      return
+    }
+    sent = sent + 1
+  }
+
+  view {
+    Column {
+      Text("sent {sent} last {last} lines {lines}")
+      Button("Boom") {
+        log("about to pay")
+        fail("card declined")
+      }
+    }
+  }
+}
+"#;
+
+fn crashy(storage: MemoryStorage, mocks: &str) -> Headless {
+    crashy_with(CRASHY, storage, mocks)
+}
+
+fn crashy_with(src: &str, storage: MemoryStorage, mocks: &str) -> Headless {
+    let c = kente_types::check_single(src);
+    let errors: Vec<String> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(m, Box::new(storage), Mock::parse_list(mocks).unwrap());
+    h.rt.release = true;
+    h.launch();
+    h
+}
+
+/// `on crash(report)` gets each crash with the app's last `log(...)`
+/// lines, and a report it has sent is gone (ADR-029).
+#[test]
+fn on_crash_gets_the_report_and_its_logs() {
+    let mut h = crashy(
+        MemoryStorage::default(),
+        r#"[{"method": "POST", "url": "https://crash.example/report", "status": 200, "body": {}}]"#,
+    );
+    h.tap("Boom").unwrap();
+    h.rt.advance(1.0);
+    h.tap("Something went wrong").unwrap();
+    assert!(
+        h.sees("sent 1 last Demo: fail: card declined lines 1"),
+        "{}",
+        h.dump()
+    );
+    assert_eq!(h.rt.crashes_waiting(), 0);
+    let r = h.rt.crash_reports.join("\n");
+    assert!(r.contains("log "), "{r}");
+    assert!(r.contains("about to pay"), "{r}");
+    assert!(
+        h.rt.logs()[0].ends_with(" about to pay"),
+        "{:?}",
+        h.rt.logs()
+    );
+}
+
+/// A report the app couldn't send waits in storage, and the next launch
+/// hands it to `on crash` again.
+#[test]
+fn a_report_not_sent_comes_again_at_the_next_launch() {
+    let report = crate::crash::Pending {
+        id: 41,
+        tries: 1,
+        at: 1_765_000_000.0,
+        screen: "Pay".into(),
+        message: "fail: from last time".into(),
+        trace: vec!["Pay.charge (main.kn:20)".into()],
+        logs: Vec::new(),
+    };
+    let mut storage = MemoryStorage::default();
+    storage
+        .0
+        .insert(crate::crash::KEY.into(), crate::crash::encode(&[report]));
+    let mut h = crashy(
+        storage,
+        r#"[{"method": "POST", "url": "https://crash.example/report", "status": 200, "body": {}}]"#,
+    );
+    h.rt.advance(1.0);
+    h.sync();
+    assert!(
+        h.sees("sent 1 last Pay: fail: from last time"),
+        "{}",
+        h.dump()
+    );
+    assert_eq!(h.rt.crashes_waiting(), 0);
+}
+
+/// While `on crash` waits on the network the report stays; a crash in the
+/// handler is logged, not shown, and not handed to it again.
+#[test]
+fn a_report_waits_while_on_crash_sends_it() {
+    let mut h = crashy(
+        MemoryStorage::default(),
+        r#"[{"method": "POST", "url": "https://crash.example/report", "status": 200, "body": {}, "delay": 5}]"#,
+    );
+    h.tap("Boom").unwrap();
+    h.rt.advance(1.0);
+    h.tap("Something went wrong").unwrap();
+    assert_eq!(h.rt.crashes_waiting(), 1);
+    assert!(h.sees("sent 0"), "{}", h.dump());
+    h.rt.advance(10.0);
+    h.sync();
+    assert!(h.sees("sent 1"), "{}", h.dump());
+    assert_eq!(h.rt.crashes_waiting(), 0);
+}
+
+/// A crash in `on crash` is logged and stays out of sight; the report gets
+/// three tries in all, one per launch.
+#[test]
+fn a_crash_in_on_crash_is_not_reported_to_it() {
+    let src = CRASHY.replace(
+        "last = \"{report.screen}: {report.message}\"",
+        "fail(\"again\")",
+    );
+    let mut h = crashy_with(&src, MemoryStorage::default(), "[]");
+    h.tap("Boom").unwrap();
+    h.tap("Something went wrong").unwrap();
+    assert!(h.sees("sent 0"), "{}", h.dump());
+    assert_eq!(h.rt.crashes_waiting(), 1);
+    assert!(
+        h.rt.log.iter().any(|l| l.contains("crash in `on crash`")),
+        "{:?}",
+        h.rt.log
+    );
+    h.tap("Boom").unwrap();
+    h.tap("Something went wrong").unwrap();
+    assert_eq!(h.rt.crashes_waiting(), 2);
+}
+
+/// `track(...)` reaches the app's `on track(event)`, and flags set by the
+/// app are kept for the next launch (ADR-030).
+#[test]
+fn track_reaches_on_track_and_flags_are_kept() {
+    let src = r#"
+use flags
+
+app Demo {
+  state heard = ""
+
+  on track(event) {
+    heard = "{event.name} {event.props["network"] ?? "-"}"
+  }
+
+  view {
+    Column {
+      Text("heard {heard}")
+      Text(if flags.enabled("newHome") { "new home" } else { "old home" })
+      Button("Send") { track("sent money", props: ["network": "mtn"]) }
+      Button("Turn on") { flags.set(["newHome": true]) }
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errors: Vec<String> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(m.clone(), Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    assert!(h.sees("old home"), "{}", h.dump());
+    h.tap("Send").unwrap();
+    assert!(h.sees("heard sent money mtn"), "{}", h.dump());
+    assert_eq!(h.rt.tracked(), ["sent money"]);
+    h.tap("Turn on").unwrap();
+    assert!(h.sees("new home"), "{}", h.dump());
+    let mut kept = MemoryStorage::default();
+    kept.0.insert("kente.flags".into(), "newHome=1\n".into());
+    let mut again = Headless::new(m, Box::new(kept), Vec::new());
+    again.launch();
+    assert!(again.sees("new home"), "{}", again.dump());
+}
+
 // ------------------------------------------------- stored entities (ADR-027)
 
 const PAYEES: &str = r#"

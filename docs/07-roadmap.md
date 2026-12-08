@@ -261,11 +261,11 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C6: Packages, release and operations (3 weeks)
 
 - [ ] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin
-- [ ] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text)
+- [x] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text) (`[env]`, `[env.staging]`, `[secrets]` in kente.toml, `env.apiBase`, `--env`, E0220, ADR-028)
 - [ ] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules
-- [ ] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar
-- [ ] Analytics and feature-flag hooks
-- [ ] App icon, splash screen and adaptive icon generated from one image in `kente.toml`
+- [x] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar (`on crash(report)`, `log(...)`, ADR-029)
+- [x] Analytics and feature-flag hooks (`track(...)` and `on track(event)`, `flags.enabled`/`flags.set`, `app.tracked()`, `app.flags([...])`, ADR-030)
+- [x] App icon, splash screen and adaptive icon generated from one image in `kente.toml` (`icon`, `background`, optional `logo`)
 
 **Demo:** ship a fix to an installed release build over the air; a crash in it shows up with its `.kn` line.
 

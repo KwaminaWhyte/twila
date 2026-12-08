@@ -10,17 +10,32 @@ use kente_vm::bytecode::Module;
 pub struct Build {
     pub module: Module,
     /// Every file the program is made of, to watch for changes: its `.kn`
-    /// files, entry first, then its translations.
+    /// files, entry first, then its translations and kente.toml.
     pub files: Vec<PathBuf>,
+    /// `env.<name>` for the environment built for (a phone's dev bundle
+    /// carries them: [`kente_types::env::BUNDLE_PATH`]).
+    pub env: Vec<kente_types::env::EnvValue>,
 }
 
-/// Check and compile; on errors, give them rendered as `kente check` would.
+/// Check and compile for `dev`; on errors, give them rendered as `kente
+/// check` would.
 pub fn build(path: &Path, color: bool) -> Result<Build, String> {
     build_all(&[path.to_path_buf()], color)
 }
 
 /// [`build`] for a program with several entry files.
 pub fn build_all(roots: &[PathBuf], color: bool) -> Result<Build, String> {
+    build_env(roots, color, "dev", false)
+}
+
+/// Check and compile for environment `env` (ADR-028). A `release` build
+/// refuses to go without a secret; a dev build runs with "" and says so.
+pub fn build_env(
+    roots: &[PathBuf],
+    color: bool,
+    env: &str,
+    release: bool,
+) -> Result<Build, String> {
     let checked = kente_types::check_files(roots);
     let mut errors = String::new();
     let mut files = Vec::new();
@@ -41,8 +56,77 @@ pub fn build_all(roots: &[PathBuf], color: bool) -> Result<Build, String> {
     }
     // Translations are part of the program: watched, and sent to phones.
     files.extend(checked.translations.iter().map(|t| t.path.clone()));
-    let module = kente_vm::bytecode::compile(kente_mir::lower(&checked));
-    Ok(Build { module, files })
+    let dir = roots
+        .first()
+        .and_then(|e| e.parent())
+        .unwrap_or(Path::new(""))
+        .to_path_buf();
+    let toml = dir.join("kente.toml");
+    if toml.exists() {
+        files.push(toml.clone());
+    }
+    let spec = &checked.env;
+    if !spec.errors.is_empty() {
+        return Err(format!(
+            "error: kente.toml's environments aren't right\n{}\n",
+            spec.errors
+                .iter()
+                .map(|e| format!("  {}: {e}", toml.display()))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
+    let (env, missing) = kente_types::env::resolve(spec, env, &|var| secret(&dir, env, var))
+        .map_err(|e| format!("error: {e}\n"))?;
+    if !missing.is_empty() {
+        let list = missing.join(", ");
+        if release {
+            return Err(format!(
+                "error: a release build needs every secret, and {list} has no value: set the variable, or add a line `NAME=value` to `.env` beside kente.toml (keep that file out of git)\n"
+            ));
+        }
+        eprintln!("warning: no value for the secret {list}: `env` gives \"\" for it");
+    }
+    let mut program = kente_mir::lower(&checked);
+    program.set_env(&env);
+    let module = kente_vm::bytecode::compile(program);
+    Ok(Build { module, files, env })
+}
+
+/// A secret's value: the environment variable `var`, else its line in
+/// `.env.<env>` or `.env` beside kente.toml (`NAME=value`, `#` comments).
+pub fn secret(dir: &Path, env: &str, var: &str) -> Option<String> {
+    if let Ok(v) = std::env::var(var) {
+        return Some(v);
+    }
+    for file in [format!(".env.{env}"), ".env".to_string()] {
+        let Ok(text) = std::fs::read_to_string(dir.join(file)) else {
+            continue;
+        };
+        if let Some(v) = dotenv(&text, var) {
+            return Some(v);
+        }
+    }
+    None
+}
+
+/// `var`'s value in a `.env` file's text.
+fn dotenv(text: &str, var: &str) -> Option<String> {
+    text.lines().find_map(|l| {
+        let l = l.trim();
+        let l = l.strip_prefix("export ").unwrap_or(l);
+        let (k, v) = l.split_once('=')?;
+        if l.starts_with('#') || k.trim() != var {
+            return None;
+        }
+        let v = v.trim();
+        let unquoted = v
+            .strip_prefix('"')
+            .and_then(|v| v.strip_suffix('"'))
+            .or_else(|| v.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')))
+            .unwrap_or(v);
+        Some(unquoted.to_string())
+    })
 }
 
 /// Canned HTTP responses for headless runs, from a JSON file (see
@@ -119,6 +203,63 @@ pub fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    /// A build picks its environment's values and seals them: the secret
+    /// is in the program, but not as plain text in its bytes.
+    #[test]
+    fn builds_in_an_environment() {
+        let dir = std::env::temp_dir().join(format!("kente-env-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("app.kn"),
+            "use env\n\napp Demo {\n  view {\n    Text(\"{env.apiBase} {env.mapsKey} {env.tries}\")\n  }\n}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("kente.toml"),
+            "[env]\napiBase = \"https://api.example\"\ntries = 2\n[env.staging]\napiBase = \"https://staging.example\"\n[secrets]\nmapsKey = \"KENTE_TEST_MAPS_KEY_UNSET\"\n",
+        )
+        .unwrap();
+        let roots = [dir.join("app.kn")];
+        let e = super::build_env(&roots, false, "staging", true)
+            .err()
+            .unwrap();
+        assert!(e.contains("needs every secret"), "{e}");
+        std::fs::write(
+            dir.join(".env"),
+            "KENTE_TEST_MAPS_KEY_UNSET=sk-live-1234567890\n",
+        )
+        .unwrap();
+        let b = super::build_env(&roots, false, "staging", true).unwrap();
+        let env = &b.module.program.env;
+        let get = |k: &str| {
+            let e = env.iter().find(|e| e.name == k).unwrap();
+            kente_vm::mir::unseal(e.nonce, &e.sealed)
+        };
+        assert_eq!(get("apiBase"), "https://staging.example");
+        assert_eq!(get("mapsKey"), "sk-live-1234567890");
+        assert_eq!(get("tries"), "2");
+        let bytes = b.module.to_bytes();
+        for plain in ["sk-live-1234567890", "https://staging.example"] {
+            assert!(
+                !bytes.windows(plain.len()).any(|w| w == plain.as_bytes()),
+                "`{plain}` is in the bundle as plain text"
+            );
+        }
+        assert!(b.files.contains(&dir.join("kente.toml")));
+        let e = super::build_env(&roots, false, "qa", true).err().unwrap();
+        assert!(e.contains("there's no environment `qa`"), "{e}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reads_a_dotenv_file() {
+        let text = "# keys\nexport RIDGE_KEY=\"k-1\"\nOTHER = two words\nQ='x'\n";
+        assert_eq!(super::dotenv(text, "RIDGE_KEY").as_deref(), Some("k-1"));
+        assert_eq!(super::dotenv(text, "OTHER").as_deref(), Some("two words"));
+        assert_eq!(super::dotenv(text, "Q").as_deref(), Some("x"));
+        assert_eq!(super::dotenv(text, "keys"), None);
+    }
+
     #[test]
     fn finds_the_built_ins_a_program_calls() {
         let src = "app A {\n  view {\n    Button(\"Rate\") { Store.askForReview() }\n  }\n}\n";

@@ -351,6 +351,16 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "tracked" => Ok(Value::list(
+                h.rt.tracked().iter().map(|s| Value::str(s)).collect(),
+            )),
+            "flags" => {
+                let values = crate::hooks::flag_pairs(args.get(1).unwrap_or(&Value::Unit));
+                h.rt.set_flags(&values);
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
             "rightToLeft" => {
                 h.sync();
@@ -530,6 +540,21 @@ fn on_device(
                 k => k,
             };
             match act(d, &["biometrics", outcome, kind]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "tracked" => match d.drive(&["tracked"]) {
+            Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
+            Err(e) => Err(fail(d, e)),
+        },
+        "flags" => {
+            let mut cmd = vec!["flags".to_string()];
+            for (k, v) in crate::hooks::flag_pairs(args.get(1).unwrap_or(&Value::Unit)) {
+                cmd.push(format!("{k}={}", if v { "on" } else { "off" }));
+            }
+            let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
+            match act(d, &cmd) {
                 Ok(_) => Ok(Value::Unit),
                 Err(e) => Err(fail(d, e)),
             }

@@ -68,6 +68,76 @@ pub struct Program {
     /// so `kente i18n extract` can name what reaches a view built.
     #[serde(skip)]
     pub templates: Vec<String>,
+    /// `env.<name>` for the environment the program was built for
+    /// (ADR-028), each value sealed so the bundle doesn't carry it as
+    /// plain text ([`seal`]). The build fills it in; lowering leaves it
+    /// empty.
+    #[serde(default)]
+    pub env: Vec<EnvEntry>,
+}
+
+/// One `env.<name>` value: its kind (see `kente_types::env::EnvKind::tag`)
+/// and its text, sealed.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct EnvEntry {
+    pub name: String,
+    pub kind: u8,
+    /// Where the value's keystream starts: different for every value and
+    /// every build.
+    pub nonce: u64,
+    pub sealed: Vec<u8>,
+}
+
+/// Seal `text` with `nonce`: XOR with a splitmix64 keystream. This keeps a
+/// value out of the bundle as plain text, so `strings` or a secret scanner
+/// run over an APK or IPA doesn't find it. It is not encryption: anyone
+/// who reads this code and the bundle can open it (ADR-028).
+pub fn seal(nonce: u64, text: &str) -> Vec<u8> {
+    keystream(nonce, text.as_bytes())
+}
+
+impl Program {
+    /// Build in the values of one environment (ADR-028), each sealed with
+    /// its own nonce, new on every build.
+    pub fn set_env(&mut self, values: &[kente_types::env::EnvValue]) {
+        let clock = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos() as u64);
+        let mut n = clock ^ (u64::from(std::process::id()) << 32);
+        self.env = values
+            .iter()
+            .map(|v| {
+                n = n
+                    .wrapping_mul(0x5851_F42D_4C95_7F2D)
+                    .wrapping_add(0x1405_7B7E_F767_814F);
+                EnvEntry {
+                    name: v.name.clone(),
+                    kind: v.kind.tag(),
+                    nonce: n,
+                    sealed: seal(n, &v.text),
+                }
+            })
+            .collect();
+    }
+}
+
+/// What [`seal`] sealed.
+pub fn unseal(nonce: u64, sealed: &[u8]) -> String {
+    String::from_utf8_lossy(&keystream(nonce, sealed)).into_owned()
+}
+
+fn keystream(nonce: u64, bytes: &[u8]) -> Vec<u8> {
+    let mut z = nonce ^ 0x6B65_6E74_6521_2026;
+    let mut out = Vec::with_capacity(bytes.len());
+    for chunk in bytes.chunks(8) {
+        z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut k = z;
+        k = (k ^ (k >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        k = (k ^ (k >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        k ^= k >> 31;
+        out.extend(chunk.iter().zip(k.to_le_bytes()).map(|(b, k)| b ^ k));
+    }
+    out
 }
 
 /// A native function or component (ADR-017).

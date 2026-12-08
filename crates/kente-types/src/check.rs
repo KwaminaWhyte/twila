@@ -140,6 +140,9 @@ pub(crate) struct Checker<'p> {
     unchangeable: HashSet<(FileId, u32)>,
     /// The error type of the last call a `catch` applied to.
     caught: Option<Ty>,
+    /// The keys of kente.toml's `[env]` tables and their types (`env.x`);
+    /// `None` when there's no kente.toml beside the entry file.
+    pub env: Option<std::collections::BTreeMap<String, crate::env::EnvKind>>,
 }
 
 fn article(word: &str) -> &'static str {
@@ -199,6 +202,7 @@ impl<'p> Checker<'p> {
             pending: Pending::default(),
             unchangeable: HashSet::new(),
             caught: None,
+            env: None,
         }
     }
 
@@ -516,6 +520,16 @@ impl<'p> Checker<'p> {
             }
             Ty::TypeValue(d) => self.static_member(d, name),
             Ty::Module(d) => {
+                if self.is_env(d) {
+                    let kind = *self.env.as_ref()?.get(name)?;
+                    let ty = match kind {
+                        crate::env::EnvKind::Text => self.string(),
+                        crate::env::EnvKind::Int => self.int(),
+                        crate::env::EnvKind::Float => self.float(),
+                        crate::env::EnvKind::Bool => self.named(self.std.bool_),
+                    };
+                    return Some(Member::Field { ty, mutable: false });
+                }
                 let ItemKind::Extern(e) = &self.item(d).kind else {
                     return None;
                 };
@@ -1173,6 +1187,8 @@ impl<'p> Checker<'p> {
                         // the gesture did.
                         let std = match event.text.as_str() {
                             "open" => "Link",
+                            "crash" => "CrashReport",
+                            "track" => "Tracked",
                             "drag" | "dragEnd" => "Drag",
                             "pinch" => "Pinch",
                             "swipe" => "Direction",
@@ -2116,9 +2132,62 @@ impl<'p> Checker<'p> {
         }
     }
 
+    /// `d` is `extern module env` (kente.toml's `[env]`).
+    fn is_env(&self, d: Def) -> bool {
+        d.file == self.std.file && self.def_name(d) == "env"
+    }
+
+    /// E0220: `env.<name>` that kente.toml's `[env]` tables don't give.
+    fn unknown_env(&mut self, name: &Name) {
+        let keys: Vec<String> = self
+            .env
+            .as_ref()
+            .map(|e| e.keys().cloned().collect())
+            .unwrap_or_default();
+        let mut d = Diagnostic::error(
+            "E0220",
+            format!("kente.toml has no `{}` in `[env]`", name.text),
+            name.span,
+        );
+        if let Some(s) = closest(&name.text, keys.iter().map(String::as_str)) {
+            d = d
+                .with_label(format!("did you mean `{s}`?"))
+                .with_fix(replace(
+                    format!("use `env.{s}`"),
+                    name.span,
+                    s,
+                    Confidence::Medium,
+                ));
+        } else {
+            d = d.with_label("no environment gives this a value");
+            if !keys.is_empty() && keys.len() <= 8 {
+                let list: Vec<String> = keys.iter().map(|n| format!("`{n}`")).collect();
+                d = d.with_note(format!("`[env]` has {}", list.join(", ")));
+            }
+        }
+        let help = if self.env.is_none() {
+            format!(
+                "add a kente.toml beside the app with `[env]` and a line `{} = \"...\"`",
+                name.text
+            )
+        } else {
+            format!(
+                "add `{} = \"...\"` under `[env]` in kente.toml, or under `[env.dev]`, `[env.staging]` and `[env.production]`",
+                name.text
+            )
+        };
+        self.report(d.with_note(help));
+    }
+
     fn unknown_member(&mut self, t: &Ty, name: &Name) {
         let t = self.t.shallow(t);
         if t.is_error() {
+            return;
+        }
+        if let Ty::Module(m) = &t
+            && self.is_env(*m)
+        {
+            self.unknown_env(name);
             return;
         }
         if let Ty::Var(_) = t {

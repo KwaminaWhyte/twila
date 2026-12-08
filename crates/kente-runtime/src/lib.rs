@@ -8,8 +8,10 @@
 //! ([`Runtime::take_ops`]). Async work (`http`, `time.sleep`) runs on a
 //! virtual clock, so headless runs and tests are repeatable.
 
+mod crash;
 mod game;
 pub mod headless;
+mod hooks;
 mod http;
 mod mock;
 mod native;
@@ -201,6 +203,8 @@ struct Task {
     /// An `http.client`'s `refresh` (the client, by address): the calls
     /// waiting on it go again when it's done.
     then: Option<usize>,
+    /// The app's `on crash`, handling this report (see `crash.rs`).
+    crash: Option<u64>,
 }
 
 enum Timer {
@@ -367,6 +371,20 @@ pub struct Runtime {
     pub release: bool,
     /// Crash reports not yet taken by the host, newest last.
     pub crash_reports: Vec<String>,
+    /// The last lines the app wrote with `log(...)`, oldest first.
+    logs: std::collections::VecDeque<String>,
+    /// Reports made this launch, to tell them apart.
+    next_report: u64,
+    /// The app's `on crash` is running: a crash in it isn't reported to it.
+    delivering: bool,
+    /// Reports an `on crash` is sending now (or gave up on this launch).
+    sending: HashSet<u64>,
+    /// Reports may wait for `on crash`: look at the end of the event.
+    deliver: bool,
+    /// `track(...)` names since launch, oldest first (`app.tracked()`).
+    tracked: Vec<String>,
+    /// `flags.set(...)`'s flags, read from storage when first asked.
+    flags: Option<BTreeMap<String, bool>>,
     /// A crash view is showing, so a tap on it tries again.
     crash_shown: bool,
     // Games
@@ -474,6 +492,13 @@ impl Runtime {
             mem_files: BTreeMap::new(),
             release: false,
             crash_reports: Vec::new(),
+            logs: std::collections::VecDeque::new(),
+            next_report: 0,
+            delivering: false,
+            sending: HashSet::new(),
+            deliver: true,
+            tracked: Vec::new(),
+            flags: None,
             crash_shown: false,
             games: HashMap::new(),
             ticking: None,
@@ -485,33 +510,6 @@ impl Runtime {
             native_warned: HashSet::new(),
             stand_in: Some(standin::StandIn::default()),
             image_sizes: HashMap::new(),
-        }
-    }
-
-    /// Keep a report of `c` for the host to store: when, which screen,
-    /// the message, and where in the `.kn` source each frame was.
-    fn report(&mut self, c: &Crash) {
-        let when = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0.0, |d| d.as_secs_f64());
-        let (y, mo, d, h, mi, s, _) = kente_vm::value::date_parts(when);
-        let screen = self
-            .screen()
-            .and_then(|i| self.ui_name(i))
-            .unwrap_or("app")
-            .to_string();
-        let mut r = format!(
-            "{y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02} crash on {screen}: {}",
-            c.message
-        );
-        for t in &c.trace {
-            r.push_str("\n  in ");
-            r.push_str(t);
-        }
-        self.crash_reports.push(r);
-        // A release app keeps the last few; the host stores them.
-        if self.crash_reports.len() > 20 {
-            self.crash_reports.remove(0);
         }
     }
 
@@ -793,6 +791,7 @@ impl Runtime {
                             screen,
                             refresh: None,
                             then: None,
+                            crash: None,
                         },
                     );
                 }
@@ -833,6 +832,7 @@ impl Runtime {
                                 screen,
                                 refresh: None,
                                 then: None,
+                                crash: None,
                             },
                         );
                     }
@@ -860,6 +860,9 @@ impl Runtime {
             }
         }
         self.run_queued();
+        if std::mem::take(&mut self.deliver) {
+            self.deliver_crashes();
+        }
         let mut saved = false;
         for (inst, k) in std::mem::take(&mut self.unsaved) {
             if let Some((key, secure)) = self.stored_key(inst, k)
@@ -1548,9 +1551,18 @@ impl Runtime {
         }
         let vm = self.vm.clone();
         let refresh = task.refresh;
+        self.delivering = task.crash.is_some();
         let before = self.acting.replace(task.screen);
         let resumed = vm.resume(task.fiber, result, self);
         self.acting = before;
+        self.delivering = false;
+        // The app's `on crash` sending a report: done, or crashed quietly.
+        if let Some(report) = task.crash
+            && !matches!(resumed, Ok(Outcome::Waiting(..)))
+        {
+            self.delivered(report, resumed.as_ref().err());
+            return;
+        }
         match resumed {
             Ok(Outcome::Done(v)) => {
                 if let Some(list) = refresh {
@@ -1568,6 +1580,7 @@ impl Runtime {
                         screen: task.screen,
                         refresh: task.refresh,
                         then: task.then,
+                        crash: task.crash,
                     },
                 );
             }
@@ -1588,6 +1601,10 @@ impl Runtime {
         if let Some(task) = self.tasks.remove(&id)
             && self.instances.contains_key(&task.screen)
         {
+            if let Some(report) = task.crash {
+                self.delivered(report, Some(&c));
+                return;
+            }
             if let Some(list) = task.refresh {
                 self.refreshed(list);
             }
@@ -3602,6 +3619,20 @@ impl Host for Runtime {
                 self.toast = Some((message, self.now + (2.0 + words * 0.25).min(6.0)));
                 self.full = true;
                 self.dirty = true;
+                Some(Ok(Value::Unit))
+            }
+            ("global", "track") => {
+                self.track(&text(0), args.get(1).cloned().unwrap_or(Value::Missing));
+                Some(Ok(Value::Unit))
+            }
+            ("flags", "enabled") => Some(Ok(Value::Bool(self.flag(&text(0))))),
+            ("flags", "set") => {
+                let values = hooks::flag_pairs(args.first().unwrap_or(&Value::Unit));
+                self.set_flags(&values);
+                Some(Ok(Value::Unit))
+            }
+            ("global", "log") => {
+                self.log_line(&text(0));
                 Some(Ok(Value::Unit))
             }
             ("global", "animate") => {

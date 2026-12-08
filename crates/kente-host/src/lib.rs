@@ -32,7 +32,16 @@ pub fn compile(source: &str) -> Result<Module, String> {
     if !errors.is_empty() {
         return Err(errors);
     }
-    Ok(kente_vm::bytecode::compile(kente_mir::lower(&checked)))
+    let mut program = kente_mir::lower(&checked);
+    // `env.<name>`: the values `kente dev` resolved (ADR-028).
+    if let Some(files) = kente_types::bundle::decode(source)
+        && let Some((_, text)) = files
+            .iter()
+            .find(|(p, _)| p == std::path::Path::new(kente_types::env::BUNDLE_PATH))
+    {
+        program.set_env(&kente_types::env::decode(text));
+    }
+    Ok(kente_vm::bytecode::compile(program))
 }
 
 pub struct App {
@@ -447,6 +456,20 @@ impl App {
                     Err(e) => Drive::Failed(e),
                 };
             }
+            // A test's `app.tracked()`: what the app gave `track(...)`.
+            ["tracked"] => Ok(self.rt.tracked().iter().map(|s| format!("{s}\n")).collect()),
+            // A test's `app.flags([...])`: `name=on` or `name=off` each.
+            ["flags", values @ ..] => {
+                let values: Vec<(String, bool)> = values
+                    .iter()
+                    .filter_map(|v| {
+                        let (k, on) = v.rsplit_once('=')?;
+                        Some((k.to_string(), on == "on"))
+                    })
+                    .collect();
+                self.rt.set_flags(&values);
+                Ok(format!("flags {}\n", values.len()))
+            }
             // A test's `app.biometrics(...)`: Face ID or the fingerprint
             // reader answer as told, without asking the person.
             ["biometrics", outcome, kind] => {
@@ -539,6 +562,37 @@ mod tests {
         let c = tree.nodes[&cell].frame.unwrap();
         assert_eq!(c[2], 360.0);
         assert!(c[3] >= 44.0 && c[3] < 80.0, "{c:?}");
+    }
+
+    /// A phone's dev build reads `env.<name>` from the bundle `kente dev`
+    /// sends (ADR-028).
+    #[test]
+    fn a_dev_bundle_carries_the_env() {
+        use kente_types::env::{EnvKind, EnvValue};
+        let env = kente_types::env::encode(&[EnvValue {
+            name: "apiBase".into(),
+            kind: EnvKind::Text,
+            text: "https://dev.example".into(),
+            secret: false,
+        }]);
+        let bundle = kente_types::bundle::encode(&[
+            (
+                "app/main.kn".into(),
+                "use env\n\napp Demo {\n  view {\n    Text(env.apiBase)\n  }\n}\n".into(),
+            ),
+            ("app/kente.toml".into(), "[env]\napiBase = \"x\"\n".into()),
+            (
+                std::path::Path::new("app").join(kente_types::env::BUNDLE_PATH),
+                env,
+            ),
+        ]);
+        let mut app = App::new(crate::compile(&bundle).unwrap(), 360.0, 640.0);
+        app.launch();
+        app.flush(&mut kente_layout::Approx);
+        let Drive::Done(tree) = app.drive(&["tree".to_string()]) else {
+            panic!("tree failed")
+        };
+        assert!(tree.contains("https://dev.example"), "{tree}");
     }
 
     use super::*;

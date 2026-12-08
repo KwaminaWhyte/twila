@@ -13,10 +13,10 @@ use std::process::{Command, ExitCode};
 use std::time::Instant;
 
 use crate::android::{SQLITE_FLAGS, kente_home, rel, valid_id, write};
-use crate::build::build;
+use crate::build::build_env;
 
 const USAGE: &str = "\
-Usage: kente build ios <app.kn> [--team TEAMID] [--simulator | --store | --upload] [--id com.example.app] [--out dir]
+Usage: kente build ios <app.kn> [--team TEAMID] [--simulator | --store | --upload] [--env staging] [--id com.example.app] [--out dir]
 
   Builds a release .ipa for iPhone, signed for development by your Apple
   Developer team (`--team`, or KENTE_TEAM), and reports its size. Xcode
@@ -29,12 +29,16 @@ Usage: kente build ios <app.kn> [--team TEAMID] [--simulator | --store | --uploa
   KENTE_ASC_ISSUER_ID (the .p8 file from ~/.appstoreconnect/private_keys,
   or KENTE_ASC_KEY_PATH).
 
-  `kente.toml` beside the app sets its name, id, version and icon:
+  `--env` picks the environment from kente.toml's `[env]` tables
+  (default: production); secrets come from environment variables or .env.
+
+  `kente.toml` beside the app sets its name, id, version, icon and splash:
     [app]
     name = \"Todos\"
     id = \"com.example.todos\"
     version = \"1.0.0\"
-    icon = \"icon.png\"    # square PNG, 1024 x 1024";
+    icon = \"icon.png\"    # square PNG, 1024 x 1024
+    background = \"#0E5A43\"   # the launch screen's colour, the icon in its middle";
 
 fn fail(msg: &str) -> ExitCode {
     eprintln!("error: {msg}");
@@ -48,6 +52,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut upload = false;
     let mut id = None;
     let mut out = None;
+    let mut env = "production".to_string();
     let mut team = std::env::var("KENTE_TEAM").ok().filter(|t| !t.is_empty());
     let mut i = 0;
     while i < args.len() {
@@ -62,13 +67,14 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 store = true;
                 upload = true;
             }
-            "--id" | "--out" | "--team" => {
+            "--id" | "--out" | "--team" | "--env" => {
                 let Some(v) = args.get(i + 1) else {
                     return fail(&format!("`{}` needs a value\n\n{USAGE}", args[i]));
                 };
                 match args[i] {
                     "--id" => id = Some(v.to_string()),
                     "--team" => team = Some(v.to_string()),
+                    "--env" => env = v.to_string(),
                     _ => out = Some(PathBuf::from(v)),
                 }
                 i += 1;
@@ -113,6 +119,11 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         }
         None => None,
     };
+    if let Some(logo) = &config.logo
+        && let Err(e) = crate::config::check_logo(logo)
+    {
+        return fail(&e);
+    }
     if !simulator && team.is_none() {
         return fail(
             "an iPhone build is signed by your Apple Developer team: pass `--team TEAMID` (Xcode > Settings > Accounts shows it) or set KENTE_TEAM; `--simulator` needs no team",
@@ -128,7 +139,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         ));
     }
     let start = Instant::now();
-    let b = match build(&file, color) {
+    let b = match build_env(std::slice::from_ref(&file), color, &env, true) {
         Ok(b) => b,
         Err(e) => {
             eprint!("{e}");
@@ -188,6 +199,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         tablets: config.tablets,
         permissions: config.permissions.clone(),
         icon,
+        mark: config.mark(),
+        background: config.background().to_string(),
         store,
         upload,
         assets: crate::build::assets_dir(&file),
@@ -201,7 +214,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     } else {
         "iPhone"
     };
-    println!("Building {} for {place} in {}", p.name, rel(&p.dir));
+    println!("Building {} ({env}) for {place} in {}", p.name, rel(&p.dir));
     let steps = || -> Result<(), String> {
         p.write(&b.module)?;
         p.compile_rust(simulator)?;
@@ -242,6 +255,10 @@ struct Project {
     domains: Vec<String>,
     /// A checked 1024 x 1024 PNG.
     icon: Option<PathBuf>,
+    /// What the launch screen shows in its middle (the logo or icon).
+    mark: Option<crate::config::Mark>,
+    /// The launch screen's colour, `#RRGGBB`.
+    background: String,
     /// Signed for the App Store, not for development.
     store: bool,
     /// Sent to App Store Connect after export.
@@ -516,7 +533,7 @@ opt-level = "s"
     <key>ITSAppUsesNonExemptEncryption</key><false/>
 {usage}    <key>NSFaceIDUsageDescription</key><string>To unlock the app with Face ID.</string>
     <key>LSRequiresIPhoneOS</key><true/>
-    <key>UILaunchScreen</key><dict/>
+    <key>UILaunchScreen</key>{launch}
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
     <key>UIApplicationSceneManifest</key>
     <dict>
@@ -542,6 +559,13 @@ opt-level = "s"
                         plist_escape(s)
                     ),
                     None => String::new(),
+                },
+                // kente.toml's icon (or logo) on its `background`, from
+                // the asset catalog; else a plain screen.
+                launch = if self.mark.is_some() {
+                    "\n    <dict>\n        <key>UIColorName</key><string>LaunchBackground</string>\n        <key>UIImageName</key><string>LaunchLogo</string>\n        <key>UIImageRespectsSafeAreaInsets</key><false/>\n    </dict>"
+                } else {
+                    "<dict/>"
                 },
                 name = plist_escape(&self.name),
                 version = plist_escape(&self.version),
@@ -594,8 +618,41 @@ opt-level = "s"
             "{\"images\":[{\"filename\":\"icon.png\",\"idiom\":\"universal\",\"platform\":\"ios\",\"size\":\"1024x1024\"}],\"info\":{\"author\":\"kente\",\"version\":1}}\n",
         )?;
         std::fs::copy(icon, set.join("icon.png"))
-            .map(|_| ())
-            .map_err(|e| format!("can't copy the icon `{}`: {e}", icon.display()))
+            .map_err(|e| format!("can't copy the icon `{}`: {e}", icon.display()))?;
+        self.write_launch(&assets)
+    }
+
+    /// The launch screen's parts in the asset catalog: `LaunchBackground`
+    /// (the colour) and `LaunchLogo` (the icon at 120 points, or the logo
+    /// at 160, at each scale), which Info.plist's `UILaunchScreen` names.
+    fn write_launch(&self, assets: &Path) -> Result<(), String> {
+        let Some(mark) = &self.mark else {
+            return Ok(());
+        };
+        let (r, g, b) = crate::config::rgb(&self.background);
+        write(
+            &assets.join("LaunchBackground.colorset/Contents.json"),
+            &format!(
+                "{{\"colors\":[{{\"idiom\":\"universal\",\"color\":{{\"color-space\":\"srgb\",\"components\":{{\"red\":\"{r:.3}\",\"green\":\"{g:.3}\",\"blue\":\"{b:.3}\",\"alpha\":\"1.000\"}}}}}}],\"info\":{{\"author\":\"kente\",\"version\":1}}}}\n"
+            ),
+        )?;
+        let set = assets.join("LaunchLogo.imageset");
+        let points = if mark.logo { 160 } else { 120 };
+        let mut images = Vec::new();
+        for scale in 1..=3u32 {
+            let file = format!("logo@{scale}x.png");
+            crate::config::resize(&mark.path, &set.join(&file), points * scale)?;
+            images.push(format!(
+                "{{\"idiom\":\"universal\",\"filename\":\"{file}\",\"scale\":\"{scale}x\"}}"
+            ));
+        }
+        write(
+            &set.join("Contents.json"),
+            &format!(
+                "{{\"images\":[{}],\"info\":{{\"author\":\"kente\",\"version\":1}}}}\n",
+                images.join(",")
+            ),
+        )
     }
 
     /// The Xcode project: the host's Swift files where they are, the app's
@@ -843,10 +900,12 @@ opt-level = "s"
         .args(["build", "CODE_SIGNING_ALLOWED=NO"]);
         run_tool(&mut cmd, "xcodebuild")?;
         let app = self.simulator_app();
-        let booted = Command::new("xcrun")
-            .args(["simctl", "list", "devices", "booted"])
-            .output()
-            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("Booted"));
+        // KENTE_NO_INSTALL: build only, as `hosts/ios/devhost/build.sh` does.
+        let booted = std::env::var_os("KENTE_NO_INSTALL").is_none()
+            && Command::new("xcrun")
+                .args(["simctl", "list", "devices", "booted"])
+                .output()
+                .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("Booted"));
         if booted {
             let mut cmd = Command::new("xcrun");
             cmd.args(["simctl", "install", "booted"]).arg(&app);
@@ -959,10 +1018,14 @@ opt-level = "s"
                 rel(&app.join("App")),
                 mb(size(&app.join("App")))
             );
-            println!(
-                "\nInstalled on the booted simulator, if one is running: {}",
-                rel(&app)
-            );
+            if std::env::var_os("KENTE_NO_INSTALL").is_some() {
+                println!("\nBuilt (KENTE_NO_INSTALL: not installed): {}", rel(&app));
+            } else {
+                println!(
+                    "\nInstalled on the booted simulator, if one is running: {}",
+                    rel(&app)
+                );
+            }
             return;
         }
         // Xcode names the .ipa after the app's display name.

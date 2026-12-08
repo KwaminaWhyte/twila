@@ -153,6 +153,7 @@ pub screen Review(payment: Payment) {
     let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)], headers: ["Idempotency-Key": "{key}"], queue: true) catch e {
       // No answer, or the server broke mid-way: it may have gone through,
       // so don't invite a second send. A 4xx says no: nothing moved.
+      log("transfer failed: status {e.status}")
       if e.status == 0 || e.status >= 500 {
         status = .unknown
       } else {
@@ -168,6 +169,8 @@ pub screen Review(payment: Payment) {
     let sent = res.json<Sent>() catch {
       Sent(reference: "pending")
     }
+    log("transfer sent: {sent.reference}")
+    track("sent money", props: ["network": "{payment.to.network}"])
     let txn = Txn(title: "Mobile money", party: payment.to.name, amount: payment.amount, fee: payment.fee, date: Date.now(), kind: .transfer, reference: sent.reference)
     for i in 0..<app.accounts.count {
       if app.accounts[i].name == payment.from {
@@ -227,6 +230,9 @@ test "sending to a new number shows the wallet's name first" {
   bank.tap("Review")
   bank.tap("Send GHS 200.00")
   bank.waitFor(text: "is on its way to Akua Sarpong")
+  if bank.tracked() != ["sent money"] {
+    fail("analytics heard {bank.tracked()}")
+  }
   bank.tap("Done")
   bank.waitFor(text: "Akua Sarpong")
   // Saved for next time.
