@@ -557,6 +557,7 @@ Usage: kente drive [--port N] <command>
   dismiss                         Close the modal or sheet showing
   open <url>                      Open the app with a link (its `on open(link)`)
   refresh                         Pull the list showing down (its `refresh:`)
+  scrollToEnd                     Scroll the list showing to its end (its `more:`)
   swipe <row> <action>            Swipe a list row and tap one of its actions
   swipe <text> <left|right|up|down>  Swipe what shows this text (its `on swipe`)
   longPress <text>                Press and hold (its `on longPress`)

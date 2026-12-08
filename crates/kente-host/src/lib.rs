@@ -299,6 +299,7 @@ impl App {
                         | "sees"
                         | "swipe"
                         | "refresh"
+                        | "scrollToEnd"
                         | "submit"
                         | "back"
                         | "dismiss"
@@ -522,6 +523,25 @@ impl App {
                         .rt
                         .pull_refresh(list)
                         .map(|()| "refreshed\n".to_string()),
+                    Err(e) => Err(e),
+                },
+                // The list's end (ADR-041): the phone scrolls its real list
+                // to the last row first, as a finger would; drawing it there
+                // runs `more`. Already at the end, `more` runs now.
+                ["scrollToEnd"] => match screen.more_list() {
+                    Ok(list) => {
+                        let count = match self.mirror.nodes.get(&list).and_then(|n| n.props.get("count")) {
+                            Some(kente_ui_proto::Prop::Num(n)) => *n as usize,
+                            _ => 0,
+                        };
+                        let drawn = self.rt.bound_rows(list).iter().any(|(_, i)| i + 1 == count);
+                        if count > 0 && !drawn {
+                            return Drive::ScrollTo(list, count - 1);
+                        }
+                        self.rt
+                            .load_more(list)
+                            .map(|()| "scrolled to the end\n".to_string())
+                    }
                     Err(e) => Err(e),
                 },
                 // A swipe gesture (`on swipe(dir)`), when something shows `row`

@@ -936,6 +936,7 @@ impl Session {
             }
             ["back"] => self.h.back().map(|()| "went back\n".into()),
             ["refresh"] => self.h.refresh().map(|()| "refreshed\n".into()),
+            ["scrollToEnd"] => self.h.scroll_to_end().map(|()| "scrolled to the end\n".into()),
             ["swipe", q, dir @ ("left" | "right" | "up" | "down")]
                 if self.h.screen().gesture_target(q, "swipe").is_ok() =>
             {

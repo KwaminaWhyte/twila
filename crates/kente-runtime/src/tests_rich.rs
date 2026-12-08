@@ -120,6 +120,92 @@ fn rich_text_follows_its_article() {
     assert!(runs[1].italic && runs[1].text == "this");
 }
 
+const PAGED: &str = r#"
+use time
+
+app Feed {
+  state items = (1..20).map { "Story {it}" }
+  state loads = 0
+  view {
+    Column {
+      Text("Loads: {loads}")
+      List(items, refresh: { items = (1..20).map { "Story {it}" } }, more: {
+        loads += 1
+        await time.sleep(1.0)
+        let next = items.count + 1
+        for n in next..next + 19 {
+          items.append("Story {n}")
+        }
+      }, sections: { s in if s.count > 8 { "Later" } else { "First" } }) { s in
+        Text(s)
+      }
+    }
+  }
+}
+"#;
+
+#[test]
+fn a_list_loads_more_once_at_a_time() {
+    let mut h = inline(PAGED);
+    assert!(!h.sees("Story 21"));
+    let list = h.screen().more_list().unwrap();
+    assert_eq!(
+        h.tree.nodes[&list].props.get("loadsMore"),
+        Some(&Prop::Bool(true))
+    );
+    h.scroll_to_end().unwrap();
+    assert_eq!(
+        h.tree.nodes[&list].props.get("loadingMore"),
+        Some(&Prop::Bool(true))
+    );
+    assert!(h.spoken().iter().any(|s| s == "Loading more"), "{:?}", h.spoken());
+    // Again while it runs: nothing more starts.
+    h.scroll_to_end().unwrap();
+    h.rt.load_more(list).unwrap();
+    assert!(h.sees("Loads: 1"), "{}", h.dump());
+    h.pass(1.0);
+    assert!(h.sees("Story 21") && h.sees("Story 40"), "{}", h.dump());
+    assert_eq!(
+        h.tree.nodes[&list].props.get("loadingMore"),
+        Some(&Prop::Bool(false))
+    );
+    // Done, it may run again.
+    h.scroll_to_end().unwrap();
+    assert!(h.sees("Loads: 2"), "{}", h.dump());
+    h.pass(1.0);
+    assert!(h.sees("Story 60"), "{}", h.dump());
+    // Without `more:`, a clear error.
+    let mut plain = inline("app A {\n  view {\n    List([1, 2]) { n in\n      Text(\"{n}\")\n    }\n  }\n}\n");
+    assert!(plain.scroll_to_end().unwrap_err().contains("more:"));
+}
+
+/// A native list (rows bound as they show) loads more the same way.
+#[test]
+fn a_native_list_loads_more() {
+    let c = kente_types::check_single(PAGED);
+    let mut rt = crate::Runtime::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(crate::MemoryStorage::default()),
+    );
+    rt.virtual_lists = true;
+    rt.launch(None);
+    let ops = rt.take_ops();
+    let list = ops
+        .iter()
+        .find_map(|o| match o {
+            kente_ui_proto::Op::Create { id, kind } if kind == "List" => Some(*id),
+            _ => None,
+        })
+        .unwrap();
+    assert!(rt.bind_row(list, 19, None).is_some());
+    rt.load_more(list).unwrap();
+    assert!(rt.loading_more(list));
+    rt.advance(1.0);
+    assert!(!rt.loading_more(list));
+    let ops = rt.take_ops();
+    assert!(ops.iter().any(|o| matches!(o, kente_ui_proto::Op::Set { id, name, value: Prop::Num(n) } if *id == list && name == "count" && *n == 40.0)), "{ops:?}");
+}
+
 #[test]
 fn rich_text_lays_out_and_scrolls() {
     let mut h = article("");

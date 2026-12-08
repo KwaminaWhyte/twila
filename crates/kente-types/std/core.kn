@@ -1390,6 +1390,8 @@ interface TestApp {
   fn submit(field: String)
   // Pull the list showing down (its `refresh`).
   fn refresh()
+  // Scroll the list showing to its end: its `more` loads the next page.
+  fn scrollToEnd()
   // Swipe the list row showing `row` and tap its button `action`; with no
   // action, swipe what shows `row` the way `to` says (its `on swipe`).
   fn swipe(row: String, action: String = "", to: Direction = .left)
