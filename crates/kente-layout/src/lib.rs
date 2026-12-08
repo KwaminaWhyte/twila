@@ -136,6 +136,9 @@ struct Node {
     field: Option<taffy::NodeId>,
     /// The frame last given to the host.
     sent: Option<[f32; 4]>,
+    /// A `Screen` on a tab's page, under a bar that floats over it
+    /// (`set_tab_cover`): its content ends above the bar.
+    under_bar: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Default)]
@@ -161,6 +164,8 @@ pub struct Layout {
     detached: Vec<(NodeId, NodeId)>,
     /// Room kept under a tab's content for the tab bar (`set_tab_bar`).
     tab_bar: f32,
+    /// How much of a tab's page a floating bar covers (`set_tab_cover`).
+    tab_cover: f32,
     /// The phone's text size setting: 1 as designed, more for larger text.
     text_scale: f32,
 }
@@ -192,6 +197,7 @@ impl Layout {
             measured: 0,
             detached: Vec::new(),
             tab_bar: TAB_BAR,
+            tab_cover: 0.0,
             text_scale: 1.0,
         }
     }
@@ -265,10 +271,80 @@ impl Layout {
         }
     }
 
+    /// How much of the bottom of a tab's page the bar covers, when it
+    /// floats over the page (iOS 26). The page still runs under the bar,
+    /// so scrolled content passes behind it, but each screen on it keeps
+    /// this much room at the end of its content: a map or a list that
+    /// fills the screen, or the last row scrolled to, stays clear of it.
+    pub fn set_tab_cover(&mut self, cover: f32) {
+        let cover = cover.max(0.0);
+        if self.tab_cover == cover {
+            return;
+        }
+        self.tab_cover = cover;
+        let screens: Vec<NodeId> = self
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.under_bar)
+            .map(|(id, _)| *id)
+            .collect();
+        for id in screens {
+            self.restyle(id);
+        }
+        self.mark_under_bar();
+    }
+
+    /// Which screens are on a tab's page: inside a tab, or pushed in one
+    /// (`Tabs(stacks: true)`), with no other screen between.
+    fn mark_under_bar(&mut self) {
+        if self.tab_cover == 0.0 && !self.nodes.values().any(|n| n.under_bar) {
+            return;
+        }
+        let by_t: HashMap<taffy::NodeId, NodeId> =
+            self.nodes.iter().map(|(id, n)| (n.t, *id)).collect();
+        let screens: Vec<NodeId> = self
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.kind == "Screen")
+            .map(|(id, _)| *id)
+            .collect();
+        for id in screens {
+            let mut under = false;
+            let mut at = self.nodes[&id].t;
+            while let Some(up) = self.taffy.parent(at) {
+                at = up;
+                let Some(n) = by_t.get(&up).and_then(|i| self.nodes.get(i)) else {
+                    continue;
+                };
+                if n.tab || (n.props.contains_key("depth") && n.props.contains_key("tab")) {
+                    under = true;
+                    break;
+                }
+                if n.kind == "Screen" || n.props.contains_key("depth") {
+                    break;
+                }
+            }
+            if let Some(n) = self.nodes.get_mut(&id)
+                && n.under_bar != under
+            {
+                n.under_bar = under;
+                self.restyle(id);
+            }
+        }
+    }
+
     /// Follow the host's tree. Ops the host would reject are skipped.
     pub fn apply(&mut self, ops: &[Op]) {
         for op in ops {
             self.apply_one(op);
+        }
+        let moved = |o: &Op| match o {
+            Op::Insert { .. } => true,
+            Op::Set { name, .. } | Op::Unset { name, .. } => name == "tab" || name == "depth",
+            _ => false,
+        };
+        if ops.iter().any(moved) {
+            self.mark_under_bar();
         }
     }
 
@@ -314,6 +390,7 @@ impl Layout {
                         label,
                         field,
                         sent: None,
+                        under_bar: false,
                     },
                 );
             }
@@ -456,6 +533,10 @@ impl Layout {
         }
         if n.tab {
             st = tab_style(st, self.tab_bar);
+        }
+        if n.kind == "Screen" && n.under_bar && self.tab_cover > 0.0 {
+            let pad = num(&n.props, "padding").unwrap_or(0.0);
+            st.padding.bottom = length(pad + self.tab_cover);
         }
         // A screen of the navigation stack fills the root, on top of the
         // ones under it (the runtime keeps them mounted; hosts show the top).

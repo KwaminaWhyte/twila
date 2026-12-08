@@ -84,6 +84,8 @@ thread_local! {
     /// Room the tab bar takes under a tab's content (`kente_tab_bar`), for
     /// every app started from now on.
     static TAB_ROOM: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
+    /// How much of a tab's page the floating bar covers (`kente_tab_cover`).
+    static TAB_COVER: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
 }
 
 static MEASURE: OnceLock<MeasureFn> = OnceLock::new();
@@ -320,6 +322,7 @@ fn prepare(app: &mut App) {
     if let Some(room) = TAB_ROOM.get() {
         app.layout.set_tab_bar(room);
     }
+    app.layout.set_tab_cover(TAB_COVER.get());
     app.layout.set_text_scale(f32::from_bits(
         TEXT_SCALE.load(std::sync::atomic::Ordering::Relaxed),
     ));
@@ -748,6 +751,14 @@ pub extern "C" fn kente_tab_bar(room: f32) -> KenteBytes {
     frame(|app| app.layout.set_tab_bar(room))
 }
 
+/// How much of the bottom of a tab's page the floating bar covers (iOS 26):
+/// screens there end their content above it. Kept for apps started later.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_tab_cover(cover: f32) -> KenteBytes {
+    TAB_COVER.set(cover);
+    frame(|app| app.layout.set_tab_cover(cover))
+}
+
 /// Seconds until a tick is needed: -1 when nothing waits, 0 for every frame.
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_wake_in() -> f64 {
@@ -821,6 +832,7 @@ pub extern "C" fn kente_drive(command: *const c_char) -> KenteBytes {
             kente_host::Drive::Toggle(id) => format!("toggle\n{id}"),
             kente_host::Drive::Relaunch => "relaunch".into(),
             kente_host::Drive::SelectTab(id, i) => format!("tab\n{id}\n{i}"),
+            kente_host::Drive::ScrollTo(list, i) => format!("scroll\n{list}\n{i}"),
         };
         DRIVE.set(reply);
     })

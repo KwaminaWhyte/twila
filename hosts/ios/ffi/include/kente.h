@@ -99,6 +99,8 @@ KenteBytes kente_resize(float width, float height);
 /// The phone's text size setting: 1 as designed. Before or after start.
 KenteBytes kente_set_text_scale(float scale);
 KenteBytes kente_tab_bar(float room);
+/// How much of a tab's page the floating bar covers.
+KenteBytes kente_tab_cover(float cover);
 double kente_wake_in(void);
 bool kente_busy(void);
 

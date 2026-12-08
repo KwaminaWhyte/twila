@@ -115,6 +115,8 @@ final class UIKitRenderer {
     private(set) var nodes: [Int: Node] = [:]
     private var changedLists: [Int] = []
     private var scrolls: Set<Int> = []
+    /// How much of a tab's page the floating bar covers, as last told.
+    private var tabCover: Float = 0
     /// The navigation stack: the root `App`'s children, bottom first. The
     /// runtime keeps them all mounted; the top one shows. `stack` is the
     /// children as last shown; `leaving` a top removed in this batch, still
@@ -373,9 +375,22 @@ final class UIKitRenderer {
             scroll.isPagingEnabled = n.props["paging"] as? Bool == true
             return
         }
-        let h = max(content.contentHeight, scroll.bounds.height)
+        // A screen on a tab's page runs under the floating bar: its content
+        // scrolls on until the last of it clears the bar.
+        let under = n.kind == "Screen" ? barOverlap(scroll) : 0
+        let h = max(content.contentHeight + under, scroll.bounds.height)
         content.frame = CGRect(x: 0, y: 0, width: scroll.bounds.width, height: h)
         scroll.contentSize = content.frame.size
+    }
+
+    /// How far a floating tab bar reaches over the bottom of `v`.
+    private func barOverlap(_ v: UIView) -> CGFloat {
+        for n in nodes.values where n.kind == "Tabs" {
+            guard let tc = n.tabs, !tc.tabBar.isHidden, v.isDescendant(of: tc.view) else { continue }
+            let bar = tc.tabBar.convert(tc.tabBar.bounds, to: nil)
+            return max(0, v.convert(v.bounds, to: nil).maxY - bar.minY)
+        }
+        return 0
     }
 
     // ----------------------------------------------------------------- views
@@ -598,6 +613,9 @@ final class UIKitRenderer {
             let scroll = UIScrollView()
             scroll.alwaysBounceVertical = true
             scroll.keyboardDismissMode = .interactive
+            // The layout keeps room for a bar over the screen (a floating
+            // tab bar); the scroll view adds none of its own.
+            scroll.contentInsetAdjustmentBehavior = .never
             let content = KenteBox()
             scroll.addSubview(content)
             frame.addSubview(scroll)
@@ -1466,9 +1484,16 @@ final class UIKitRenderer {
             f.size.height = max(f.height, bottom - f.minY)
         }
         if tc.view.frame != f { tc.view.frame = f }
-        // Tab content runs under the floating bar (`kente_tab_bar`); the
-        // bar is in each page's safe area, so scroll views inset their
-        // content past it as in any app.
+        // Tab content runs under the floating bar (`kente_tab_bar`), and
+        // each screen on a page keeps room at the end of its content for
+        // the part the bar covers (`kente_tab_cover`): a map that fills the
+        // screen, or the last row, stays clear of it.
+        let bar = tc.tabBar
+        let cover = bar.isHidden ? 0 : Float(max(0, tc.view.bounds.maxY - bar.frame.minY))
+        if abs(cover - tabCover) > 0.5 {
+            tabCover = cover
+            send { KenteNative.tabCover(cover) }
+        }
     }
 
 
