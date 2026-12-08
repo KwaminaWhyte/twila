@@ -66,6 +66,10 @@ pub struct App {
     /// Dev builds: the language a test's `launch(..., locale:)` asked for.
     #[cfg(feature = "dev")]
     relaunch_locale: Option<String>,
+    /// Dev builds: the list and row count a `scrollToEnd` scrolled to, so
+    /// the host's second run of it loads more instead of scrolling again.
+    #[cfg(feature = "dev")]
+    scrolled_to_end: Option<(u32, usize)>,
     /// The phone's language, as the host last said.
     phone_locale: String,
 }
@@ -126,6 +130,8 @@ impl App {
             drive_log: Vec::new(),
             #[cfg(feature = "dev")]
             relaunch_at: None,
+            #[cfg(feature = "dev")]
+            scrolled_to_end: None,
             #[cfg(feature = "dev")]
             relaunch_locale: None,
             phone_locale: "en".into(),
@@ -558,8 +564,9 @@ impl App {
                     Err(e) => Err(e),
                 },
                 // The list's end (ADR-041): the phone scrolls its real list
-                // to the last row first, as a finger would; drawing it there
-                // runs `more`. Already at the end, `more` runs now.
+                // to the last row first, as a finger would, then runs this
+                // again and `more` runs. A bound row isn't proof it shows:
+                // lists bind rows just below the screen too.
                 ["scrollToEnd"] => match screen.more_list() {
                     Ok(list) => {
                         let count = match self
@@ -571,8 +578,15 @@ impl App {
                             Some(kente_ui_proto::Prop::Num(n)) => *n as usize,
                             _ => 0,
                         };
-                        let drawn = self.rt.bound_rows(list).iter().any(|(_, i)| i + 1 == count);
-                        if count > 0 && !drawn {
+                        // A person waits for the spinner before scrolling on;
+                        // `kente test` asks again until it's gone.
+                        if self.rt.loading_more(list) {
+                            return Drive::Failed(
+                                "the list is still loading its next page; try again".into(),
+                            );
+                        }
+                        if count > 0 && self.scrolled_to_end.take() != Some((list, count)) {
+                            self.scrolled_to_end = Some((list, count));
                             return Drive::ScrollTo(list, count - 1);
                         }
                         self.rt
@@ -907,7 +921,12 @@ mod tests {
                     Ok("flipped".into())
                 }
                 Drive::SelectTab(..) => Ok("tab".into()),
-                // Every row is bound here, so there's nothing to scroll to.
+                // Every row is bound here: a phone would scroll, then run the
+                // command again; only `scrollToEnd` asks when rows are bound.
+                Drive::ScrollTo(..) if args == ["scrollToEnd"] => {
+                    self.settle();
+                    return self.drive(args);
+                }
                 Drive::ScrollTo(..) => Err("the row isn't drawn".into()),
                 Drive::Relaunch => {
                     self.rows.clear();
