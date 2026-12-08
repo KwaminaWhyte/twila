@@ -307,6 +307,15 @@ impl Session {
                     Err(e) => reply(&mut stream, "400 Bad Request", "text/plain", &e),
                 }
             }
+            // The browser's language (`"fr-FR"`), at start and when it
+            // changes: the app shows itself in it (ADR-022).
+            ("POST", "/locale") => {
+                if let Some(Value::Str(code)) = kente_vm::json::parse(&body) {
+                    self.h.rt.set_locale(&code);
+                    self.h.sync();
+                }
+                reply(&mut stream, "200 OK", "text/plain", "ok")
+            }
             // The preview's window changed: `{"width": 760, "height": 390}`.
             ("POST", "/resize") => {
                 let v = kente_vm::json::parse(&body);
@@ -693,6 +702,21 @@ impl Session {
                 self.wait(text, s)
             }
             ["state"] => Ok(kente_runtime::headless::state(&mut self.h.rt)),
+            // Show the app in another language, as if the phone's changed.
+            ["locale"] => Ok(format!(
+                "{}{}\n",
+                self.h.rt.locale().code,
+                if self.h.layout.rtl() {
+                    " (right to left)"
+                } else {
+                    ""
+                }
+            )),
+            ["locale", code] => {
+                self.h.rt.set_locale(code);
+                self.h.sync();
+                Ok(format!("now in {}\n", self.h.rt.locale().code))
+            }
             ["logs"] => {
                 let lines = &self.h.rt.log[self.log_seen.min(self.h.rt.log.len())..];
                 let out: String = lines.iter().map(|l| format!("{l}\n")).collect();

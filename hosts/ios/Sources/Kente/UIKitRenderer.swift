@@ -124,6 +124,12 @@ final class UIKitRenderer {
     private var leaving: UIView?
     private var leavingStyle: (present: String, move: String)?
     private var swiped = false
+    /// The app is in a right-to-left language (its `App` says `rtl`): the
+    /// layout mirrors the frames; UIKit mirrors its own bars, chevrons and
+    /// the natural side of text.
+    private(set) var rtl = false
+    /// The trailing side: screens come in from it and go back to it.
+    private var lead: CGFloat { rtl ? -1 : 1 }
     /// Run one native call and apply what it returns; set by the controller.
     var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
 
@@ -645,6 +651,19 @@ final class UIKitRenderer {
             node = Node(id, kind, box, box)
         }
         nodes[id] = node
+        // A new tree starts left to right, until its `App` says otherwise.
+        if kind == "App" { direction(false) }
+    }
+
+    /// Views made from now on, and the window's, run this way.
+    private func direction(_ rtl: Bool) {
+        self.rtl = rtl
+        let attr: UISemanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        UIView.appearance().semanticContentAttribute = attr
+        UINavigationBar.appearance().semanticContentAttribute = attr
+        UITabBar.appearance().semanticContentAttribute = attr
+        host.semanticContentAttribute = attr
+        controller?.view.semanticContentAttribute = attr
     }
 
     /// What VoiceOver says for it: `says:`, `hint:`, `role:`. A container
@@ -736,6 +755,10 @@ final class UIKitRenderer {
         if ["says", "hint", "role", "gestures", "style", "error"].contains(name) { accessibility(n) }
         switch name {
         case "says", "hint", "role": return
+        case "rtl" where n.kind == "App":
+            direction(value as? Bool ?? false)
+            n.view.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+            return
         case "background", "radius", "border":
             box(n)
             return
@@ -1785,7 +1808,7 @@ final class UIKitRenderer {
             switch s.move {
             case "fade": top.view.alpha = 0
             case "slideUp": top.view.transform = CGAffineTransform(translationX: 0, y: h)
-            default: top.view.transform = CGAffineTransform(translationX: w, y: 0)
+            default: top.view.transform = CGAffineTransform(translationX: lead * w, y: 0)
             }
             shadow(top.view, s.move == "slide")
             scrim?.alpha = 0
@@ -1793,7 +1816,7 @@ final class UIKitRenderer {
                 top.view.alpha = 1
                 top.view.transform = self.rest(top)
                 self.scrim?.alpha = 1
-                if s.move == "slide" { below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0) }
+                if s.move == "slide" { below.view.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
             } completion: { _ in
                 below.view.transform = .identity
                 below.view.isHidden = self.stack.last != below.id && !(keepBelow && self.stack.last == top.id)
@@ -1821,13 +1844,13 @@ final class UIKitRenderer {
                 swiped = false
                 return
             }
-            if s.move == "slide" { top.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0) }
+            if s.move == "slide" { top.view.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
             shadow(gone, s.move == "slide")
             UIView.animate(withDuration: s.move == "fade" ? 0.2 : 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
                 switch s.move {
                 case "fade": gone.alpha = 0
                 case "slideUp": gone.transform = CGAffineTransform(translationX: 0, y: h)
-                default: gone.transform = CGAffineTransform(translationX: w, y: 0)
+                default: gone.transform = CGAffineTransform(translationX: lead * w, y: 0)
                 }
                 top.view.transform = self.rest(top)
                 if wasOver && !topOver { self.scrim?.alpha = 0 }
@@ -2015,27 +2038,31 @@ final class UIKitRenderer {
               style(top).present == "push",
               let below = nodes[stack[stack.count - 2]], let slot = nodes[rootId]?.slot
         else { return }
+        // Back is a swipe from the leading edge: the right one in a
+        // right-to-left language.
+        guard g.edges.contains(.right) == rtl else { return }
         let w = max(slot.bounds.width, 1)
-        let x = max(0, min(w, g.translation(in: slot).x))
+        let x = max(0, min(w, lead * g.translation(in: slot).x))
+        let fling = lead * g.velocity(in: slot).x > 500
         switch g.state {
         case .began, .changed:
             below.view.isHidden = false
             shadow(top.view, true)
-            top.view.transform = CGAffineTransform(translationX: x, y: 0)
-            below.view.transform = CGAffineTransform(translationX: -w * 0.3 * (1 - x / w), y: 0)
-        case .ended where (x > w / 2 || g.velocity(in: slot).x > 500) && guarded(top):
+            top.view.transform = CGAffineTransform(translationX: lead * x, y: 0)
+            below.view.transform = CGAffineTransform(translationX: -lead * w * 0.3 * (1 - x / w), y: 0)
+        case .ended where (x > w / 2 || fling) && guarded(top):
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
                 top.view.transform = .identity
-                below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+                below.view.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0)
             } completion: { _ in
                 below.view.transform = .identity
                 below.view.isHidden = self.stack.last != below.id
                 self.shadow(top.view, false)
             }
             goBack()
-        case .ended where x > w / 2 || g.velocity(in: slot).x > 500:
+        case .ended where x > w / 2 || fling:
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
-                top.view.transform = CGAffineTransform(translationX: w, y: 0)
+                top.view.transform = CGAffineTransform(translationX: lead * w, y: 0)
                 below.view.transform = .identity
             } completion: { _ in
                 self.swiped = true
@@ -2044,7 +2071,7 @@ final class UIKitRenderer {
         default:
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
                 top.view.transform = .identity
-                below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+                below.view.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0)
             } completion: { _ in
                 below.view.transform = .identity
                 below.view.isHidden = self.stack.last != below.id
@@ -2192,7 +2219,7 @@ final class LabelButton: UIControl {
         super.init(frame: .zero)
         label.font = kfont(16)
         label.textColor = Palette.ink
-        label.textAlignment = centered ? .center : .left
+        label.textAlignment = centered ? .center : .natural
         addSubview(label)
     }
 

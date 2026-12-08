@@ -40,6 +40,8 @@ thread_local! {
     static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     /// The answer to the last `drive` call.
     static DRIVE: RefCell<String> = const { RefCell::new(String::new()) };
+    /// The phone's language ("fr-FR"), kept for apps started later.
+    static LOCALE: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
 /// Measures with Android's `StaticLayout`, through `TextMeasurer.measure`.
@@ -152,6 +154,11 @@ static ASSETS: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::ne
 /// What every new app gets from the host before launch.
 fn prepare(env: &mut JNIEnv, app: &mut App) {
     app.rt.native = bridge::native(env);
+    LOCALE.with_borrow(|l| {
+        if !l.is_empty() {
+            app.set_locale(l);
+        }
+    });
     if let Some(dir) = ASSETS.get() {
         app.rt.assets = Some(std::rc::Rc::new(kente_runtime::canvas::Folder(dir.clone())));
     }
@@ -244,6 +251,23 @@ pub extern "system" fn Java_dev_kente_KenteNative_setDark<'l>(
         return std::ptr::null_mut();
     }
     frame(&mut env, |app| app.rt.set_dark(dark))
+}
+
+/// `setLocale(code)`: the phone's language ("fr-FR"). Before `start`, the
+/// one to start in; after, the app shows itself in it and sends its whole
+/// tree again (ADR-022).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setLocale<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    code: JString<'l>,
+) -> jobject {
+    let code = string(&mut env, &code);
+    LOCALE.set(code.clone());
+    if APP.with_borrow(|a| a.is_none()) {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| app.set_locale(&code))
 }
 
 /// `remount()`: the whole tree again (the theme changed in a reload).

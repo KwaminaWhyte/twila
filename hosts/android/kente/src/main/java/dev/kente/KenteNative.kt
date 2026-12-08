@@ -26,6 +26,9 @@ object KenteNative {
     external fun crashReports(): String?
     /** Before `start`: the mode to start in. After: switch, and get the whole tree again. */
     external fun setDark(dark: Boolean): ByteBuffer?
+    /** The phone's language ("fr-FR"). Before `start`: the one to start in.
+     *  After: the app shows itself in it, and sends its whole tree again. */
+    external fun setLocale(code: String): ByteBuffer?
     /** The theme's colors for the current mode, "name #hex" per line. */
     external fun palette(): String
     /** The whole tree again, for a host that dropped its views. */

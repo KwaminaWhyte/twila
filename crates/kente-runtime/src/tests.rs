@@ -1790,3 +1790,136 @@ app Bank {
         ]
     );
 }
+
+/// An app with `locales/fr.json` (ADR-022), as a phone's dev build gets
+/// it: a bundle of its files.
+fn translated(app: &str, fr: &str) -> kente_types::Checked {
+    let bundle = kente_types::bundle::encode(&[
+        (PathBuf::from("app.kn"), app.to_string()),
+        (PathBuf::from("locales/fr.json"), fr.to_string()),
+    ]);
+    kente_types::check_bundle(&bundle)
+}
+
+const SHOP: &str = r#"
+use device
+
+component Tile(label: String) {
+  view {
+    Text(label)
+  }
+}
+
+app Shop {
+  state count = 1
+  state note = "Nothing yet"
+  view {
+    Screen(title: "Basket") {
+      Text("Hello {device.locale().language}")
+      Text(plural(count, one: "{count} item", other: "{count} items"))
+      Text(note)
+      Text(total())
+      Tile(label: "Fresh bread")
+      Text(1234.5.format())
+      Button(if count > 1 { "Empty" } else { "Add" }) { count += 1 }
+      Button("Note") { note = "Saved for later" }
+    }
+  }
+
+  fn total() -> String {
+    "{count} in total"
+  }
+}
+"#;
+
+const SHOP_FR: &str = r#"{
+  "Basket": "Panier",
+  "Hello {device.locale().language}": "Bonjour ({device.locale().language})",
+  "{count} items": {"one": "{count} article", "other": "{count} articles"},
+  "Nothing yet": "Rien pour l'instant",
+  "Saved for later": "Mis de côté",
+  "{count} in total": "{count} au total",
+  "Fresh bread": "Pain frais",
+  "Add": "Ajouter",
+  "Empty": "Vider"
+}"#;
+
+#[test]
+fn an_app_shows_itself_in_the_phones_language() {
+    let c = translated(SHOP, SHOP_FR);
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.set_locale("fr-CA");
+    h.launch();
+    for text in [
+        "Panier",
+        "Bonjour (fr)",
+        "1 article",
+        "Rien pour l'instant",
+        "1 au total",
+        "Pain frais",
+        "1\u{202f}234,5",
+        "Ajouter",
+    ] {
+        assert!(h.sees(text), "{text}: {}", h.dump());
+    }
+    h.tap("Ajouter").unwrap();
+    h.tap("Note").unwrap();
+    for text in ["2 articles", "Vider", "Mis de côté", "2 au total"] {
+        assert!(h.sees(text), "{text}: {}", h.dump());
+    }
+    // The phone goes back to English: the whole screen follows.
+    h.rt.set_locale("en-GB");
+    h.sync();
+    for text in [
+        "Basket",
+        "Hello en",
+        "2 items",
+        "Saved for later",
+        "1,234.5",
+    ] {
+        assert!(h.sees(text), "{text}: {}", h.dump());
+    }
+}
+
+#[test]
+fn extract_finds_what_views_show() {
+    let c = translated(SHOP, "{}");
+    let strings = kente_mir::i18n::strings(&kente_mir::lower_with(&c, true));
+    let keys: Vec<&str> = strings.iter().map(|e| e.key.as_str()).collect();
+    for k in [
+        "Basket",
+        "Hello {device.locale().language}",
+        "{count} items",
+        "Nothing yet",
+        "Saved for later",
+        "{count} in total",
+        "Fresh bread",
+        "Add",
+        "Empty",
+        "Note",
+    ] {
+        assert!(keys.contains(&k), "{k}: {keys:?}");
+    }
+    assert!(strings.iter().any(|e| e.key == "{count} items" && e.plural));
+    // Text only code reads isn't listed.
+    let c = translated(
+        "app A {\n  view {\n    Text(\"x\".uppercase())\n  }\n}\n",
+        "{}",
+    );
+    let strings = kente_mir::i18n::strings(&kente_mir::lower_with(&c, true));
+    assert!(strings.is_empty(), "{strings:?}");
+}
+
+#[test]
+fn arabic_lays_out_from_the_right() {
+    let c = translated(SHOP, "{}");
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.set_locale("ar");
+    h.launch();
+    assert!(h.layout.rtl());
+    h.rt.set_locale("fr");
+    h.sync();
+    assert!(!h.layout.rtl());
+}

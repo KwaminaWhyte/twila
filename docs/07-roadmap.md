@@ -225,7 +225,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [ ] Views: ~~remote `Image` with caching and placeholder~~, ~~`Video`~~, ~~`WebView`~~, `Map` (native maps), ~~`Badge`~~, ~~`Toast`/snackbar~~, ~~`Skeleton` loading~~, ~~`Stepper`~~, ~~time picker~~, ~~sectioned `List` with sticky headers~~, ~~lazy `Grid`~~ (`List(columns:)`), ~~`Link`~~ (struck: done)
 - [x] Forms (`TextField(error:, mask:, autofill:, submit:)`): validation with messages, focus order (next / done on the keyboard), submit on return, input masks (phone, money, card), one-time-code field with SMS autofill, autofill hints (password, email, name)
 - [x] Accessibility (`says:`, `hint:`, `role:`, `app.spoken()`, W0701, W0702): every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `kente check` warns on unlabelled icons and low contrast
-- [ ] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
+- [x] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
 - [ ] Tests: `app.snapshot()` view snapshots; accessibility tree assertions
 
 **Demo:** the bank app in English and French with right-to-left Arabic, with VoiceOver and TalkBack reading every control, a sign-up form with masks, validation, focus order and OTP autofill.

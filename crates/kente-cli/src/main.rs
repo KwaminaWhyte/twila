@@ -7,6 +7,7 @@ mod check;
 mod config;
 mod doctor;
 mod fmt;
+mod i18n;
 mod ios;
 mod mockserver;
 mod probe;
@@ -31,6 +32,7 @@ Usage: kente <command>
 Commands:
   check [paths] [--json]  Check .kn files for errors (default: the current folder)
   fmt [paths] [--check]   Format .kn files (`--check` only reports)
+  i18n extract [paths] [--locale fr]  Write the strings views show into locales/*.json (adds fr.json)
   run --headless <app.kn> [--mocks m.json]  Run the app without a screen and print what it shows
   dev --web <app.kn> [--port 7700]          Preview in the browser; edits show on save, state kept
   dev --android <app.kn>                    Run on a phone or emulator (dev host app); edits show on save
@@ -62,6 +64,7 @@ fn main() -> ExitCode {
         ["doctor", rest @ ..] => doctor(rest),
         ["check", rest @ ..] => check::run(rest, color()),
         ["fmt", rest @ ..] => fmt::run(rest),
+        ["i18n", rest @ ..] => i18n::run(rest),
         ["run", rest @ ..] => run::run(rest, color()),
         ["build", "android", rest @ ..] => android::run(rest, color()),
         ["build", "ios", rest @ ..] => ios::run(rest, color()),

@@ -81,9 +81,9 @@
   /* `Screen(bar:)`, and its `leading:`/`trailing:` buttons. */
   .screen-head { position: relative; }
   .screen-head .bar-items { position: absolute; top: 44px; gap: 4px; }
-  .screen-head .bar-items[data-edge="leading"] { left: 12px; }
-  .screen-head .bar-items[data-edge="trailing"] { right: 12px; }
-  [data-depth]:not([data-depth="1"]) .bar-items[data-edge="leading"] { left: 72px; }
+  .screen-head .bar-items[data-edge="leading"] { inset-inline-start: 12px; }
+  .screen-head .bar-items[data-edge="trailing"] { inset-inline-end: 12px; }
+  [data-depth]:not([data-depth="1"]) .bar-items[data-edge="leading"] { inset-inline-start: 72px; }
   [data-bar="large"] > .screen-head h1 { font-size: 34px; padding-top: 8px; }
   [data-bar="hidden"] > .screen-head { display: none; }
   [data-bar="transparent"] > .screen-head { position: absolute; inset: 0 0 auto; z-index: 1;
@@ -1042,8 +1042,15 @@ function apply(op) {
   const n = nodes.get(op.id);
   switch (op.op) {
     case "create": make(op.id, op.kind); break;
-    case "set": if (n) set(n, op.name, op.value); break;
-    case "unset": if (n) { delete n.props[op.name]; set(n, op.name, ""); } break;
+    case "set":
+      if (n) set(n, op.name, op.value);
+      // A right-to-left language: the whole app mirrors.
+      if (n && n.kind === "App" && op.name === "rtl") root.dir = op.value ? "rtl" : "ltr";
+      break;
+    case "unset":
+      if (n) { delete n.props[op.name]; set(n, op.name, ""); }
+      if (n && n.kind === "App" && op.name === "rtl") root.dir = "ltr";
+      break;
     case "insert": {
       const p = nodes.get(op.parent), c = nodes.get(op.child);
       // `Screen(leading:, trailing:)` rows go in the screen's bar.
@@ -1089,6 +1096,7 @@ function apply(op) {
     case "root": {
       const c = nodes.get(op.id);
       root.replaceChildren(c ? c.el : "");
+      root.dir = c && c.props.rtl ? "rtl" : "ltr";
       break;
     }
     // `animate { }`: what this update changes eases there.
@@ -1123,6 +1131,10 @@ new ResizeObserver(() => {
   const size = { width: Math.round(r.width), height: Math.round(r.height) };
   if (JSON.stringify(size) !== sent) { sent = JSON.stringify(size); send("/resize", size); }
 }).observe(phone);
+
+// The app shows itself in the browser's language.
+send("/locale", navigator.language || "en");
+addEventListener("languagechange", () => send("/locale", navigator.language || "en"));
 
 const error = document.getElementById("error");
 const status = document.getElementById("status");

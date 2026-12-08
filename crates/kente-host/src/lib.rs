@@ -52,6 +52,11 @@ pub struct App {
     /// once the host has cleared its views (see [`App::relaunch`]).
     #[cfg(feature = "dev")]
     relaunch_at: Option<Option<kente_vm::Value>>,
+    /// Dev builds: the language a test's `launch(..., locale:)` asked for.
+    #[cfg(feature = "dev")]
+    relaunch_locale: Option<String>,
+    /// The phone's language, as the host last said.
+    phone_locale: String,
 }
 
 /// What a `kente drive` command does on the device.
@@ -104,7 +109,18 @@ impl App {
             drive_log: Vec::new(),
             #[cfg(feature = "dev")]
             relaunch_at: None,
+            #[cfg(feature = "dev")]
+            relaunch_locale: None,
+            phone_locale: "en".into(),
         }
+    }
+
+    /// The phone's language ("fr-FR"): before launch, the one to start in;
+    /// after, the person changed it, and the app shows itself in the new
+    /// one (ADR-022).
+    pub fn set_locale(&mut self, code: &str) {
+        self.phone_locale = code.to_string();
+        self.rt.set_locale(code);
     }
 
     /// The window changed size: layout fills it, and views that ask
@@ -265,8 +281,10 @@ impl App {
             ["tree"] => Ok(screen.dump(&|_| String::new())),
             ["launch", at @ ..] => {
                 return match kente_runtime::testing::launch_target(self.rt.program(), at) {
-                    Ok(at) => {
-                        self.relaunch_at = Some(at);
+                    Ok(target) => {
+                        let (locale, _) = kente_runtime::testing::launch_locale(at);
+                        self.relaunch_locale = locale.map(str::to_string);
+                        self.relaunch_at = Some(target);
                         Drive::Relaunch
                     }
                     Err(e) => Drive::Failed(e),
@@ -366,6 +384,20 @@ impl App {
             }
             ["describe", n] => Ok(n.parse().map(|id| screen.describe(id)).unwrap_or_default()),
             ["state"] => Ok(kente_runtime::headless::state(&mut self.rt)),
+            // Show the app in another language, as if the phone's changed.
+            ["locale"] => Ok(format!(
+                "{}{}\n",
+                self.rt.locale().code,
+                if self.layout.rtl() {
+                    " (right to left)"
+                } else {
+                    ""
+                }
+            )),
+            ["locale", code] => {
+                self.set_locale(code);
+                Ok(format!("now in {}\n", self.rt.locale().code))
+            }
             ["logs"] => {
                 let lines = std::mem::take(&mut self.drive_log);
                 Ok(lines.iter().map(|l| format!("{l}\n")).collect())
@@ -392,7 +424,11 @@ impl App {
             Box::new(MemoryStorage::default()),
         );
         let old = std::mem::replace(&mut self.rt, placeholder);
-        self.rt = old.restart(Box::new(MemoryStorage::default()), at);
+        let locale = self
+            .relaunch_locale
+            .take()
+            .unwrap_or_else(|| self.phone_locale.clone());
+        self.rt = old.restart(Box::new(MemoryStorage::default()), at, &locale);
         self.mirror = Default::default();
         let (w, h) = self.layout.size();
         self.layout = Layout::new(w, h);

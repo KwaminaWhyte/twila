@@ -58,6 +58,8 @@ thread_local! {
     static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
     static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     static DRIVE: RefCell<String> = const { RefCell::new(String::new()) };
+    /// The phone's language ("fr-FR"), kept for apps started later.
+    static LOCALE: RefCell<String> = const { RefCell::new(String::new()) };
     /// Room the tab bar takes under a tab's content (`kente_tab_bar`), for
     /// every app started from now on.
     static TAB_ROOM: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
@@ -263,6 +265,11 @@ fn prepare(app: &mut App) {
     }
     app.rt
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
+    LOCALE.with_borrow(|l| {
+        if !l.is_empty() {
+            app.set_locale(l);
+        }
+    });
     // Before launch: the first screen's requests are redirected too.
     app.rt.rewrites = REWRITES.with_borrow(|r| r.clone());
     if let Some(f) = NATIVE.get() {
@@ -331,6 +338,19 @@ pub extern "C" fn kente_set_dark(dark: bool) -> KenteBytes {
         return NONE;
     }
     frame(|app| app.rt.set_dark(dark))
+}
+
+/// The phone's language ("fr-FR", from `Locale.preferredLanguages`):
+/// before start, the one to start in; after, the app shows itself in it
+/// (ADR-022).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_locale(code: *const c_char) -> KenteBytes {
+    let code = text(code);
+    LOCALE.set(code.clone());
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.set_locale(&code))
 }
 
 /// "name #hex" per line, for the current mode.

@@ -525,6 +525,7 @@ Usage: kente drive <command>
   drag <text> <dx> <dy>           Drag by dx, dy points and let go (`on drag`, `on dragEnd`)
   pinch <text> <scale>            Pinch to this scale (its `on pinch`)
   state                           The showing screen's state
+  locale [code]                   The app's language, or show it in another (fr, ar-EG)
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

@@ -268,7 +268,7 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `Skeleton(lines: 3)` stands where text will be while it loads: grey lines that pulse (still, when the phone asks for less motion), the last one shorter. Screen readers say "Loading".
 
-`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50".
+`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50". It writes it as the app's language does ("1 175,50" in French), as do `money.format()` and `date.format()` (see Languages below).
 
 `toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
 
@@ -473,6 +473,32 @@ Light or dark follows the device and switches while the app runs, keeping its st
 
 Token kinds: `color` (one value, or light / dark), `text` (size, then optionally `regular`, `medium`, `semibold` or `bold`, then optionally `italic`), `radius`, `space`.
 
+### Languages
+
+Text written in a view is already translatable (ADR-022). The words of the built-in views (`Text`, a `Button`'s label, a `Screen`'s title, a field's placeholder and `error:`, `says:` and `hint:`, ...) are looked up in the app's translation for the phone's language, keyed by the text as written, holes and all:
+
+```kn
+Text("Welcome back, {app.customer}")      // key: Welcome back, {app.customer}
+Text(plural(count, one: "{count} account", other: "{count} accounts"))
+```
+
+```json
+// locales/fr.json, beside the app's file
+{
+  "Welcome back, {app.customer}": "Bon retour, {app.customer}",
+  "{count} accounts": {"one": "{count} compte", "other": "{count} comptes"}
+}
+```
+
+- A translation may move the holes; it names them as the key does. Text with no translation (or an empty one) shows as written.
+- Text that reaches a view from elsewhere (a `state`, a component's argument, a function) is looked up as it is when shown; with holes, by the template it fits (`"{total} this week"`).
+- `plural(n, one:, other:, zero:)` picks the form for `n`; a translation gives the forms its language has (CLDR: `zero one two few many other`). `zero:` is for none.
+- `kente i18n extract app.kn --locale fr` writes every string the views show into `locales/fr.json`, keeping what's translated and adding new ones empty. Run it again after changing the app.
+- `x.format()`, `money.format()` and `date.format()` follow the language: "1 295,50 GHS" and "4 déc. 2026" in French. `"{x}"` stays the same everywhere, for code to read.
+- In Arabic, Hebrew, Persian and Urdu the screen lays out from the right: rows run the other way, `leading` is on the right, and back is a swipe from the right edge.
+- `device.locale()` gives `code` ("fr-FR"), `language` ("fr") and `rightToLeft`. The app follows the phone's language, and changes with it.
+- Tests start in a language with `launch(Main(), locale: "fr")`; `app.rightToLeft()` says the screen runs from the right. `kente drive locale ar` switches a running app.
+
 ### Reactivity: the rules you never have to think about
 
 - Reading a `state` inside a `view` subscribes **that exact spot**. Changing it updates only that spot: no whole-screen re-render, no virtual DOM diff. The compiler works out these updates ahead of time.
@@ -549,7 +575,7 @@ Classes and inheritance · null · exceptions · implicit conversions · operato
 
 - [ ] Final name and file extension (`.kn` availability, trademark search)
 - [ ] Int overflow: trap everywhere (leaning yes) vs wrap in release
-- [ ] Localization syntax: `t"Hello {name}"` with extraction tool?
+- [x] Localization syntax: none; text in views is keyed by how it's written, with `kente i18n extract` (ADR-022)
 - [ ] Exact rules for bindings into nested collections
 - [ ] `Money` literal syntax: `GHS(12.50)` vs `12.50 GHS`
 - [ ] Minimum OS: Android API 24 + iOS 16 (proposed)

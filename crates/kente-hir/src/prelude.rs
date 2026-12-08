@@ -69,7 +69,7 @@ builtins! {
     "Sprite" Type Everywhere, "Shape" Type Everywhere, "Particles" Type Everywhere,
     "Timer" Type Everywhere, "Sound" Type Everywhere, "Background" View Everywhere,
     "random" Function Everywhere, "animate" Function Everywhere, "gradient" Function Everywhere,
-    "toast" Function Everywhere,
+    "toast" Function Everywhere, "plural" Function Everywhere,
     "input" Value Games,
     // docs/02 §14 native modules the phone answers (ADR-017)
     "Haptics" Type Everywhere, "Share" Type Everywhere, "Camera" Type Everywhere,
@@ -123,7 +123,7 @@ pub static STD: &[StdModule] = &[
     },
     StdModule {
         name: "device",
-        types: types!["DeviceInfo"],
+        types: types!["DeviceInfo", "Locale"],
     },
 ];
 

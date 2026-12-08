@@ -44,6 +44,17 @@ pub struct Checked {
     /// The type each field and case field of a user `type`, `entity` or
     /// `enum` declares (for decoding JSON into it).
     pub type_tys: HashMap<(FileId, kente_hir::hir::TypeId), Ty>,
+    /// The app's translations (ADR-022): each `locales/<code>.json` beside
+    /// its entry file, by code.
+    pub translations: Vec<Translation>,
+}
+
+/// One `locales/<code>.json`: `fr`, `fr-CA`, `ar`.
+#[derive(Clone, Debug)]
+pub struct Translation {
+    pub locale: String,
+    pub path: PathBuf,
+    pub text: String,
 }
 
 /// How a call's arguments map to its callee's parameters.
@@ -167,7 +178,31 @@ pub fn check_parsed(
         expr_tys,
         call_args,
         type_tys,
+        translations: translations(roots, read, list),
     }
+}
+
+/// The `locales/*.json` files beside the entry (the first root), by code.
+fn translations(
+    roots: &[PathBuf],
+    read: &dyn Fn(&Path) -> Option<String>,
+    list: &dyn Fn(&Path) -> Vec<PathBuf>,
+) -> Vec<Translation> {
+    let Some(entry) = roots.first() else {
+        return Vec::new();
+    };
+    let dir = entry.parent().unwrap_or(Path::new("")).join("locales");
+    let mut out: Vec<Translation> = list(&dir)
+        .into_iter()
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .filter_map(|path| {
+            let locale = path.file_stem()?.to_str()?.to_string();
+            let text = read(&path)?;
+            Some(Translation { locale, path, text })
+        })
+        .collect();
+    out.sort_by(|a, b| a.locale.cmp(&b.locale));
+    out
 }
 
 /// E0132: a theme's `text` token names a font that isn't in the app's
@@ -298,7 +333,15 @@ pub fn check_bundle(text: &str) -> Checked {
     };
     let entry = files[0].0.clone();
     let files: HashMap<PathBuf, String> = files.into_iter().collect();
-    check_with(&[entry], &move |p| files.get(p).cloned(), &|_| Vec::new())
+    // Only the translations are found by listing a folder.
+    let paths: Vec<PathBuf> = files.keys().cloned().collect();
+    check_with(&[entry], &move |p| files.get(p).cloned(), &move |dir| {
+        paths
+            .iter()
+            .filter(|p| p.parent() == Some(dir))
+            .cloned()
+            .collect()
+    })
 }
 
 /// One file on its own, for tests and tools.
