@@ -899,6 +899,13 @@ pub extern "C" fn kente_busy() -> bool {
     APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.busy()))
 }
 
+/// What this library was built from (`hosts/build_stamp.rs`): the dev host
+/// tells `kente dev`, which says when it doesn't match. A static string.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_build() -> *const c_char {
+    concat!(env!("KENTE_BUILD"), "\0").as_ptr().cast()
+}
+
 /// A build error or crash to show (dev builds), or null.
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_error() -> *mut c_char {

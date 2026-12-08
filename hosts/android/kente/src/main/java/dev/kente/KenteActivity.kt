@@ -92,7 +92,7 @@ abstract class KenteActivity : Activity() {
             KenteBridge.assetsDir = it
         }
         KenteBridge.activity = this
-        KenteBridge.send = { call -> call(call()) }
+        KenteBridge.send = { c -> run(c) }
         KenteStreams.watch(this)
         // Purchases that completed while the app was away (ADR-036).
         Purchases.start(this)
@@ -378,7 +378,15 @@ abstract class KenteActivity : Activity() {
         super.onDestroy()
     }
 
+    /** Ops to apply, after any being applied now. */
     protected fun call(ops: ByteBuffer?) {
+        val o = ViewRenderer.owned(ops)
+        run { o }
+    }
+
+    /** A runtime call and its ops, after any being applied now. */
+    private fun run(c: () -> ByteBuffer?) = renderer.inTurn {
+        val ops = c()
         renderer.apply(ops)
         afterCall(ops)
     }
@@ -400,9 +408,11 @@ abstract class KenteActivity : Activity() {
         override fun doFrame(now: Long) {
             val dt = (now - lastTick).coerceAtLeast(0) / 1e9
             lastTick = now
-            renderer.apply(KenteNative.tick(dt))
-            logCrashes()
-            wake(0.0)
+            renderer.inTurn {
+                renderer.apply(KenteNative.tick(dt))
+                logCrashes()
+                wake(0.0)
+            }
         }
     }
 

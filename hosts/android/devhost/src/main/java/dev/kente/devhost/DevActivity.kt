@@ -3,6 +3,7 @@ package dev.kente.devhost
 import android.os.Bundle
 import android.util.Log
 import dev.kente.KenteActivity
+import dev.kente.KenteNative
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.CountDownLatch
@@ -19,6 +20,9 @@ class DevActivity : KenteActivity() {
     private val server = "http://127.0.0.1:7700"
     @Volatile private var version: String? = null
     @Volatile private var running = true
+
+    /** What this host was built from: `kente dev` says when it does not match its own sources. */
+    private val build by lazy { KenteNative.build() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,7 +68,7 @@ class DevActivity : KenteActivity() {
     override fun source(): String {
         var got: List<String?>? = null
         val t = Thread {
-            got = listOf(get("/version"), get("/source"), get("/mocks"), get("/rewrites"), get("/maps"))
+            got = listOf(get("/version"), get("/source?host=android&build=${build}"), get("/mocks"), get("/rewrites"), get("/maps"))
             syncAssets()
         }
         t.start()
@@ -119,7 +123,7 @@ class DevActivity : KenteActivity() {
         while (running) {
             // The version says which code this runs: a session ignores
             // a phone still running another one's.
-            val cmd = get("/drive-next?host=android&v=${version ?: "0"}", 35_000)
+            val cmd = get("/drive-next?host=android&v=${version ?: "0"}&build=${build}", 35_000)
             if (cmd == null) {
                 Thread.sleep(500)
                 continue

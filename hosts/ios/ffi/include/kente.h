@@ -112,6 +112,8 @@ KenteBytes kente_tab_bar(float room);
 KenteBytes kente_tab_cover(float cover);
 double kente_wake_in(void);
 bool kente_busy(void);
+/* What the library was built from: a static string, not to be freed. */
+const char *kente_build(void);
 
 char *kente_error(void);
 char *kente_logs(void);

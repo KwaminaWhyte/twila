@@ -720,6 +720,17 @@ pub extern "system" fn Java_dev_kente_KenteNative_wakeIn<'l>(
     APP.with_borrow(|a| a.as_ref().and_then(|a| a.rt.wake_in()).unwrap_or(-1.0))
 }
 
+/// What this library was built from (`hosts/build_stamp.rs`): the dev host
+/// tells `kente dev`, which says when it doesn't match.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_build<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    env.new_string(env!("KENTE_BUILD"))
+        .map_or(std::ptr::null_mut(), |s| s.into_raw())
+}
+
 /// Whether async work or timers are pending, so Kotlin keeps ticking.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_busy<'l>(

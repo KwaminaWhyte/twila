@@ -179,6 +179,8 @@ The Android dev host applies redirects before launching the first screen, includ
 
 While Android or iOS dev mode is running, `kente drive` commands operate on the selected native app. Browser dev mode uses its preview session. Run driver commands from another terminal in the same directory. On a real iPhone, the dev host reaches the Mac over Wi-Fi; localhost API destinations are rewritten to the Mac's network address. The simulator shares the Mac's network. See the [Notes walkthrough](../examples/README.md#offline-first-notes) and [iOS host guide](../hosts/ios/README.md).
 
+Dev hosts report a stamp of the sources they were built from, and `kente` compares it with its own. A host built from an older checkout or another branch gets a warning in `kente dev` that names the command to rebuild it (`hosts/ios/devhost/build.sh`, `hosts/android/devhost/build.sh`); `kente drive` and `kente test` refuse to drive it. `kente test --ios` and `--android` wait up to 3 minutes for the dev host to connect, with progress every 10 s, so a cold simulator or emulator isn't a failure.
+
 ### App metadata and release options
 
 Both native builders read `[app]` in the project's `kente.toml` (beside `app/`, or beside a lone app file). Supported app keys are `name`, `id`, `version` and `icon`; `[android] compose = true` enables Compose for custom native views. Permission and package tables remain future work. `--id` overrides the configured application or bundle ID. The [app configuration guide](../site/docs/docs/app-configuration.md) describes defaults and icon requirements.

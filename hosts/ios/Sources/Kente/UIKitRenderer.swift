@@ -205,7 +205,7 @@ final class UIKitRenderer {
         mutating func str() -> String {
             let n = Int(u32())
             defer { at += n }
-            return String(decoding: UnsafeBufferPointer(rebasing: b[at..<(at + n)]), as: UTF8.self)
+            return String(decoding: b[at..<(at + n)], as: UTF8.self)
         }
     }
 

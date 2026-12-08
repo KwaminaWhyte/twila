@@ -223,6 +223,8 @@ fn on_device(
     let server = std::thread::spawn(move || {
         match crate::run::open(path, ms, ms_json, Vec::new(), target, 7700) {
             Ok((mut s, listener, port)) => {
+                // A stale host is this run's error, said once below.
+                s.warn_stale = false;
                 let _ = tx.send(Ok(port));
                 s.serve(listener, false);
             }
@@ -234,24 +236,71 @@ fn on_device(
     let port = rx
         .recv()
         .map_err(|_| "error: the dev session didn't start\n".to_string())??;
-    // The phone fetches the code, builds it and connects.
+    let results =
+        ready(port, target).map(|()| run_tests_on(Rc::new(module), &mut Phone { port }, only));
+    let _ = request(port, &["stop"]);
+    let _ = server.join();
+    results.map_err(|e| format!("error: {}\n", e.trim_end()))
+}
+
+/// Wait for the session's dev host to connect and show the first screen.
+fn ready(port: u16, target: Target) -> Result<(), String> {
+    wait_for_host(port, target)?;
+    // Connected: the first screen may still be coming.
     let start = Instant::now();
     loop {
         match request(port, &["tree"]) {
-            Ok((true, _)) => break,
-            Ok((false, e)) if start.elapsed() > Duration::from_secs(90) => {
-                let _ = request(port, &["stop"]);
-                let _ = server.join();
-                return Err(format!("error: {}\n", e.trim_end()));
-            }
-            Err(e) => return Err(format!("error: {e}\n")),
-            _ => std::thread::sleep(Duration::from_millis(500)),
+            Ok((true, _)) => return Ok(()),
+            Ok((false, e)) if start.elapsed() > Duration::from_secs(30) => return Err(e),
+            Err(e) => return Err(e),
+            _ => std::thread::sleep(Duration::from_millis(250)),
         }
     }
-    let results = run_tests_on(Rc::new(module), &mut Phone { port }, only);
-    let _ = request(port, &["stop"]);
-    let _ = server.join();
-    Ok(results)
+}
+
+/// How long `kente test` waits for the dev host to start and connect: a
+/// cold emulator or simulator can take a while.
+const HOST_WAIT: Duration = Duration::from_secs(180);
+
+/// Wait until the session's dev host connects, saying so while it takes
+/// a while. A host built from other sources than this `kente` is an error.
+fn wait_for_host(port: u16, target: Target) -> Result<(), String> {
+    let start = Instant::now();
+    let mut said = 0;
+    loop {
+        let state = crate::session::get(port, "/host")?;
+        match state.split_once('\n') {
+            Some(("stale", msg)) => return Err(msg.to_string()),
+            _ if state == "connected" => {
+                if said > 0 {
+                    eprintln!("  connected after {} s", start.elapsed().as_secs());
+                }
+                return Ok(());
+            }
+            _ => {}
+        }
+        let waited = start.elapsed().as_secs();
+        if waited >= HOST_WAIT.as_secs() {
+            let fix = match target {
+                Target::Android => {
+                    "is the emulator or phone awake, with the Kente dev host installed (`adb shell am start -n dev.kente.devhost/.DevActivity` opens it)?"
+                }
+                _ => {
+                    "is the simulator booted, with the Kente dev host installed (`xcrun simctl launch booted dev.kente.devhost` opens it)?"
+                }
+            };
+            return Err(format!(
+                "the dev host didn't connect within {} s: {fix}",
+                HOST_WAIT.as_secs()
+            ));
+        }
+        // Every 10 s after the first 5: the phone is starting, not stuck.
+        if waited >= 5 && waited / 10 >= said {
+            eprintln!("  waiting for the dev host to start and connect ({waited} s)");
+            said = waited / 10 + 1;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
 }
 
 /// Compare a passing test's `app.snapshot(name)`s with the files saved
