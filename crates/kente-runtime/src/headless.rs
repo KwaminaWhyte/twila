@@ -1129,8 +1129,9 @@ impl Screen<'_> {
             if n.kind == "Sheet" && n.props.get("isPresented") != Some(&Prop::Bool(true)) {
                 return true;
             }
-            // A `menu:` shows only when pressed and held.
-            if n.kind == "ContextMenu" {
+            // A `menu:` shows only when pressed and held; a view drawn to
+            // share as a picture (`Share.image`) never shows.
+            if n.kind == "ContextMenu" || n.kind == "Snapshot" {
                 return true;
             }
             if self.tree.under_top(a) {

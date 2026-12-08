@@ -633,6 +633,10 @@ impl Vm {
             // worker has none, so it watches nothing.
             ("location", "watch" | "stopWatching") => Value::Unit,
             ("location", "watching") => Value::list(Vec::new()),
+            // Visits and pictures of views are the runtime's too (ADR-044).
+            ("location", "watchVisits" | "stopWatchingVisits") => Value::Unit,
+            ("location", "watchingVisits") => Value::Bool(false),
+            ("share", "image") => Value::Bool(false),
             ("pin", "init") => Object::value(
                 "Pin",
                 vec![

@@ -3659,3 +3659,299 @@ fn the_phone_watches_what_the_runtime_keeps() {
         r#"0 background.done {"ok":true,"what":"region"}"#
     );
 }
+
+const SHARER: &str = r#"
+app Sharer {
+  state said = "nothing yet"
+  view {
+    Column {
+      Text("said {said}")
+      Button("Share") {
+        let ok = await Share.image(text: "my trip") {
+          Column(gap: 4) {
+            Text("Lisbon")
+            Text("12 days away")
+          }
+        }
+        said = if ok { "shared" } else { "not shared" }
+      }
+    }
+  }
+}
+"#;
+
+/// A phone that draws pictures later, noting each call.
+struct Painter(std::rc::Rc<std::cell::RefCell<Vec<String>>>);
+
+impl crate::Native for Painter {
+    fn call(&mut self, id: u64, module: &str, name: &str, args: &str) -> crate::NativeAnswer {
+        self.0
+            .borrow_mut()
+            .push(format!("{id} {module}.{name} {args}"));
+        match (module, name) {
+            ("share", "view") => crate::NativeAnswer::Later,
+            _ => crate::NativeAnswer::Missing,
+        }
+    }
+}
+
+/// `Share.image { ... }` (ADR-044): the view is drawn off the screen, as
+/// wide as its content; once it's mounted the phone hears `share.view`
+/// with its node, and its answer ends the call and takes the node away.
+#[test]
+fn share_image_draws_the_view_off_the_screen_for_the_phone() {
+    let c = kente_types::check_single(SHARER);
+    let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(m, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Painter(calls.clone())));
+    h.launch();
+    h.tap("Share").unwrap();
+    h.pass(0.0);
+    let (id, node) = {
+        let c = calls.borrow();
+        let last = c.last().expect("the phone heard");
+        assert!(last.contains(r#"share.view {"node":"#), "{last}");
+        assert!(last.ends_with(r#","text":"my trip"}"#), "{last}");
+        let id: u64 = last.split(' ').next().unwrap().parse().unwrap();
+        let node: u32 = last
+            .split("\"node\":")
+            .nth(1)
+            .and_then(|s| s.split(',').next())
+            .unwrap()
+            .parse()
+            .unwrap();
+        (id, node)
+    };
+    assert_eq!(h.tree.nodes[&node].kind, "Snapshot");
+    h.layout.compute(&mut kente_layout::Approx);
+    let f = h.layout.frame(node).expect("laid out");
+    assert_eq!((f.x, f.y), (-100_000.0, -100_000.0));
+    assert!(f.width > 0.0 && f.width < 200.0, "{f}");
+    assert!(f.height > 20.0, "{f}");
+    // Nobody sees it, and the phone is asked once.
+    assert!(!h.sees("Lisbon"), "{}", h.dump());
+    h.pass(0.1);
+    assert_eq!(
+        calls
+            .borrow()
+            .iter()
+            .filter(|c| c.contains("share.view"))
+            .count(),
+        1
+    );
+    h.rt.native_reply(id, "true");
+    h.pass(0.1);
+    assert!(h.sees("said shared"), "{}", h.dump());
+    assert!(!h.tree.nodes.contains_key(&node), "{}", h.dump());
+}
+
+/// Tests stand in for the phone: the picture is shared at once, and
+/// `handedOff()` says what it shows.
+#[test]
+fn share_image_in_a_test_notes_what_the_picture_says() {
+    let mut h = inline(SHARER);
+    h.tap("Share").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("said shared"), "{}", h.dump());
+    assert_eq!(
+        h.rt.handed_off(),
+        ["shared a picture: Lisbon, 12 days away"]
+    );
+    assert!(!h.dump().contains("Snapshot"), "{}", h.dump());
+}
+
+const TRAVELLER: &str = r#"
+app Traveller {
+  state said = "nowhere yet"
+  state arrivals = 0
+  on visit(place) {
+    arrivals += 1
+    said = "{place.city ?? "no city"}, {place.country} ({place.countryCode})"
+  }
+  view {
+    Column {
+      Text("{said}, {arrivals} arrivals")
+      Text(if Location.watchingVisits() { "following" } else { "not following" })
+      Button("Allow") { await Permissions.ask(.locationAlways) }
+      Button("Follow") { Location.watchVisits() }
+      Button("Stop") { Location.stopWatchingVisits() }
+    }
+  }
+}
+"#;
+
+/// The stand-in's phone arrives somewhere: `on visit` runs once visits
+/// are watched and `.locationAlways` is allowed, and only for a place
+/// other than the last.
+#[test]
+fn arriving_somewhere_new_runs_on_visit() {
+    let mut h = inline(TRAVELLER);
+    h.rt.visit("Lisbon", "Portugal", "PT");
+    h.pass(0.1);
+    assert!(h.sees("nowhere yet, 0 arrivals"), "{}", h.dump());
+    h.tap("Follow").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("following"), "{}", h.dump());
+    // Not allowed yet: the phone follows nothing.
+    h.rt.visit("Lisbon", "Portugal", "PT");
+    h.pass(0.1);
+    assert!(h.sees("0 arrivals"), "{}", h.dump());
+    h.tap("Allow").unwrap();
+    h.rt.visit("Lisbon", "Portugal", "pt");
+    h.pass(0.1);
+    assert!(h.sees("Lisbon, Portugal (PT), 1 arrivals"), "{}", h.dump());
+    // Still in Lisbon: not news.
+    h.rt.visit("Lisbon", "Portugal", "PT");
+    h.pass(0.1);
+    assert!(h.sees("1 arrivals"), "{}", h.dump());
+    h.rt.visit("", "Portugal", "PT");
+    h.pass(0.1);
+    assert!(h.sees("no city, Portugal (PT), 2 arrivals"), "{}", h.dump());
+    h.tap("Stop").unwrap();
+    h.rt.visit("Porto", "Portugal", "PT");
+    h.pass(0.1);
+    assert!(h.sees("2 arrivals"), "{}", h.dump());
+    assert_eq!(
+        h.rt.handed_off(),
+        [
+            "watching visits",
+            "asked for location",
+            "asked for locationAlways",
+            "stopped watching visits"
+        ]
+    );
+}
+
+/// On a phone: the switch goes to the phone at launch and when it
+/// changes; a visit the phone reports runs `on visit` (woken, closed or
+/// not), and the phone hears when it's done. The last place is kept for
+/// the next launch.
+#[test]
+fn the_phone_follows_visits_while_the_app_watches_them() {
+    let c = kente_types::check_single(TRAVELLER);
+    let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(m.clone(), Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Phone(calls.clone())));
+    h.launch();
+    assert!(
+        calls
+            .borrow()
+            .contains(&r#"0 location.visits {"on":false}"#.to_string()),
+        "{:?}",
+        calls.borrow()
+    );
+    h.tap("Follow").unwrap();
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        r#"0 location.visits {"on":true}"#
+    );
+    let accra = r#"{"city":"Accra","country":"Ghana","countryCode":"GH","latitude":5.6,"longitude":-0.19,"at":1765188000}"#;
+    h.rt.device_event("visit", accra).unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Accra, Ghana (GH), 1 arrivals"), "{}", h.dump());
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        r#"0 background.done {"ok":true,"what":"visit"}"#
+    );
+    assert!(h.rt.device_event("visit", r#"{"city":"Accra"}"#).is_err());
+
+    // Woken in the background the next day, still in Accra: not news.
+    let kept = h.rt.storage_snapshot();
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(m, Box::new(kept), Vec::new());
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Phone(calls.clone())));
+    h.rt.launch_in_background();
+    h.rt.device_event("visit", accra).unwrap();
+    assert!(
+        h.rt.log
+            .iter()
+            .any(|l| l == "visit Accra, Ghana: still there"),
+        "{:?}",
+        h.rt.log
+    );
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        r#"0 background.done {"ok":true,"what":"visit"}"#
+    );
+}
+
+const ROAMER: &str = r#"
+app Roamer {
+  state said = "nothing yet"
+  view {
+    Column {
+      Text("said {said}")
+      Text(if ESim.available() { "can take an eSIM" } else { "no eSIM" })
+      Button("Install") {
+        said = match await ESim.install("LPA:1$smdp.example.com$ABC-123") {
+          .installed => "installed"
+          .handedOff => "finish in settings"
+          .cancelled => "cancelled"
+          .failed => "failed"
+          .unsupported => "unsupported"
+        }
+      }
+      Button("Settings") { ESim.openSettings() }
+    }
+  }
+}
+"#;
+
+/// A phone that answers eSIM installs with a cancel.
+struct Roaming;
+
+impl crate::Native for Roaming {
+    fn call(&mut self, _: u64, module: &str, name: &str, args: &str) -> crate::NativeAnswer {
+        match (module, name) {
+            ("esim", "install") => {
+                assert_eq!(args, r#"{"code":"LPA:1$smdp.example.com$ABC-123"}"#);
+                crate::NativeAnswer::Now("\"cancelled\"".into())
+            }
+            ("esim", "available") => crate::NativeAnswer::Now("true".into()),
+            _ => crate::NativeAnswer::Missing,
+        }
+    }
+}
+
+/// eSIMs (ADR-044): a test says how installs turn out; the phone's own
+/// answer is a case of `ESimInstall`.
+#[test]
+fn esim_installs_turn_out_as_a_test_says() {
+    let mut h = inline(ROAMER);
+    assert!(h.sees("can take an eSIM"), "{}", h.dump());
+    h.tap("Install").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("said installed"), "{}", h.dump());
+    h.rt.will_install_esim(".handedOff").unwrap();
+    h.tap("Install").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("said finish in settings"), "{}", h.dump());
+    assert!(h.rt.will_install_esim("maybe").is_err());
+    h.rt.will_install_esim("unsupported").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("no eSIM"), "{}", h.dump());
+    h.tap("Settings").unwrap();
+    assert_eq!(
+        h.rt.handed_off(),
+        [
+            "installed an eSIM",
+            "opened the eSIM setup",
+            "opened mobile data settings"
+        ]
+    );
+
+    let c = kente_types::check_single(ROAMER);
+    let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(m, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Roaming));
+    h.launch();
+    h.tap("Install").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("said cancelled"), "{}", h.dump());
+}

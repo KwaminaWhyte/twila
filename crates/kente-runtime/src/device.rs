@@ -83,6 +83,8 @@ impl Runtime {
                 Ok(())
             }
             "region" => self.region_event(args),
+            // The phone arrived in another city or country (ADR-044).
+            "visit" => self.visit_event(args),
             // A purchase that completed outside `Store.buy` (ADR-036).
             "purchase" => self.purchase_event(args),
             _ => self.push_event(name, args),
@@ -101,6 +103,19 @@ impl Runtime {
     /// (`app.willPick`): these files, or `[]` for cancelling.
     pub fn will_pick(&mut self, files: Vec<String>) {
         self.stand_in.get_or_insert_with(Default::default).picks = Some(files);
+    }
+
+    /// How eSIM installs turn out from now on (`app.willInstallESim`,
+    /// ADR-044). Views that ask `ESim.available()` draw again.
+    pub fn will_install_esim(&mut self, outcome: &str) -> Result<(), String> {
+        self.stand_in
+            .get_or_insert_with(Default::default)
+            .will_install_esim(outcome)?;
+        crate::invalidate(&mut self.instances);
+        self.full = true;
+        self.dirty = true;
+        self.end_event();
+        Ok(())
     }
 
     /// The code the scanner reads from now on (`app.willScan`); none

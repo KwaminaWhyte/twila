@@ -2,6 +2,8 @@
 <!-- What the camera may write: photos and videos in the app's files
      (camera.takePhoto, camera.recordVideo). -->
 <paths>
+    <!-- Share.file and Share.image (ADR-044): copies made to share. -->
+    <cache-path name="shared" path="shared/" />
     <files-path name="photos" path="photos/" />
     <files-path name="videos" path="videos/" />
 </paths>

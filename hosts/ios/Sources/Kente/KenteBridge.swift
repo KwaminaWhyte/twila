@@ -186,6 +186,7 @@ private enum BuiltIns {
 
     static func register() {
         DeviceServices.register()
+        ESims.register()
         Purchases.register()
         Pickers.register()
         AuthServices.register()
@@ -218,6 +219,39 @@ private enum BuiltIns {
             sheet.popoverPresentationController?.sourceView = from.view
             sheet.completionWithItemsHandler = { _, completed, _, _ in reply(completed) }
             top(from).present(sheet, animated: true)
+            return .later
+        }
+        // A file the app has (a photo, a PDF), with words (ADR-044).
+        KenteBridge.register("share", "file") { args, reply in
+            let url = URL(fileURLWithPath: args["path"] as? String ?? "")
+            guard FileManager.default.fileExists(atPath: url.path) else { return .now(false) }
+            let text = args["text"] as? String ?? ""
+            var items: [Any] = [url]
+            if !text.isEmpty { items.append(text) }
+            return shareSheet(items, reply)
+        }
+        // `Share.image { ... }` (ADR-044): the runtime has laid the view out
+        // off the screen as node `node`; it's drawn here into a picture at
+        // the screen's scale, once this batch of ops is in.
+        KenteBridge.register("share", "view") { args, reply in
+            let node = args["node"] as? Int ?? 0
+            let text = args["text"] as? String ?? ""
+            DispatchQueue.main.async {
+                // A moment for pictures inside to finish loading.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    let renderer = (KenteBridge.controller as? KenteViewController)?.renderer
+                    guard let view = renderer?.view(of: node), view.bounds.width > 0, view.bounds.height > 0 else {
+                        return reply(false)
+                    }
+                    view.layoutIfNeeded()
+                    let image = UIGraphicsImageRenderer(bounds: view.bounds).image { ctx in
+                        view.layer.render(in: ctx.cgContext)
+                    }
+                    var items: [Any] = [image]
+                    if !text.isEmpty { items.append(text) }
+                    if case .now(let v) = shareSheet(items, reply) { reply(v) }
+                }
+            }
             return .later
         }
         KenteBridge.register("camera", "takePhoto") { _, reply in
@@ -308,6 +342,17 @@ private enum BuiltIns {
         p.volume = Float(volume)
         p.play()
         players.append(p)
+    }
+
+    /// The share sheet with `items`: the reply says whether the person
+    /// shared them.
+    static func shareSheet(_ items: [Any], _ reply: @escaping (Any?) -> Void) -> KenteBridge.Answer {
+        guard let from = KenteBridge.controller else { return .now(false) }
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = from.view
+        sheet.completionWithItemsHandler = { _, completed, _, _ in reply(completed) }
+        top(from).present(sheet, animated: true)
+        return .later
     }
 
     static func top(_ c: UIViewController) -> UIViewController {

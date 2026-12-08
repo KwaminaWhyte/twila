@@ -37,6 +37,8 @@ pub const MODULES: &[&str] = &[
     "files",
     "scanner",
     "audio",
+    "share",
+    "esim",
 ];
 
 /// The permissions, as `Permission`'s cases.
@@ -48,6 +50,15 @@ pub const PERMISSIONS: &[&str] = &[
     "location",
     "locationAlways",
     "contacts",
+];
+
+/// `ESimInstall`'s cases: how a test's eSIM installs turn out (ADR-044).
+pub const ESIM_OUTCOMES: &[&str] = &[
+    "installed",
+    "handedOff",
+    "cancelled",
+    "failed",
+    "unsupported",
 ];
 
 /// `PermissionStatus`'s cases.
@@ -97,6 +108,14 @@ pub enum HandOff {
     /// The phone watches a region (`Location.watch`), or stopped.
     Watching(String),
     StoppedWatching(String),
+    /// A file shared (`Share.image`): its name.
+    Shared(String),
+    /// A view drawn and shared (`Share.image`): what it says.
+    SharedView(String),
+    /// An eSIM install, and how it turned out (ADR-044).
+    ESim(String),
+    /// The phone's mobile data settings.
+    MobileSettings,
 }
 
 /// How a test says a sign-in turns out (`SignInOutcome`'s cases).
@@ -156,6 +175,17 @@ impl fmt::Display for HandOff {
             HandOff::SignIn(p) => write!(f, "sign in with {p}"),
             HandOff::Watching(id) => write!(f, "watching {id}"),
             HandOff::StoppedWatching(id) => write!(f, "stopped watching {id}"),
+            HandOff::Shared(name) => write!(f, "shared {name}"),
+            HandOff::SharedView(words) if words.is_empty() => write!(f, "shared a picture"),
+            HandOff::SharedView(words) => write!(f, "shared a picture: {words}"),
+            HandOff::ESim(how) => match how.as_str() {
+                "installed" => write!(f, "installed an eSIM"),
+                "handedOff" => write!(f, "opened the eSIM setup"),
+                "cancelled" => write!(f, "cancelled the eSIM install"),
+                "failed" => write!(f, "couldn't install the eSIM"),
+                _ => write!(f, "can't install an eSIM here"),
+            },
+            HandOff::MobileSettings => write!(f, "opened mobile data settings"),
         }
     }
 }
@@ -208,6 +238,9 @@ pub struct StandIn {
     pub browser: bool,
     /// How sign-ins turn out, by provider.
     sign_ins: HashMap<String, SignInAnswer>,
+    /// How eSIM installs turn out (`app.willInstallESim`); none:
+    /// installed.
+    esim: Option<String>,
 }
 
 /// Sample files the camera and pickers give in tests.
@@ -277,6 +310,18 @@ impl StandIn {
                 name: or(name, "Ama Mensah"),
             },
         );
+        Ok(())
+    }
+
+    /// A test says how eSIM installs turn out: one of [`ESIM_OUTCOMES`].
+    pub fn will_install_esim(&mut self, outcome: &str) -> Result<(), String> {
+        let outcome = outcome.trim_start_matches('.');
+        if !ESIM_OUTCOMES.contains(&outcome) {
+            return Err(format!(
+                "an eSIM install turns out `.installed`, `.handedOff`, `.cancelled`, `.failed` or `.unsupported`, not `{outcome}`"
+            ));
+        }
+        self.esim = Some(outcome.into());
         Ok(())
     }
 
@@ -368,6 +413,22 @@ impl StandIn {
                 return self
                     .store
                     .answer(module, name, parsed.as_ref(), &mut self.handed_off);
+            }
+            ("share", "file") => {
+                let path = arg("path");
+                let name = path.rsplit('/').next().unwrap_or(&path).to_string();
+                self.handed_off.push(HandOff::Shared(name));
+                "true".into()
+            }
+            ("esim", "available") => (self.esim.as_deref() != Some("unsupported")).to_string(),
+            ("esim", "install") => {
+                let how = self.esim.clone().unwrap_or_else(|| "installed".into());
+                self.handed_off.push(HandOff::ESim(how.clone()));
+                json(&how)
+            }
+            ("esim", "openSettings") => {
+                self.handed_off.push(HandOff::MobileSettings);
+                "null".into()
             }
             ("location", "current") => {
                 let allowed = self.ask("location");

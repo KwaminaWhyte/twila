@@ -26,6 +26,9 @@ import java.nio.ByteBuffer
 abstract class KenteActivity : Activity() {
     protected lateinit var root: FrameLayout
     protected lateinit var renderer: ViewRenderer
+
+    /** The view showing node [id] (`Share.image` draws it). */
+    internal fun viewOf(id: Int): android.view.View? = if (::renderer.isInitialized) renderer.viewOf(id) else null
     private var started = false
     private var lastTick = 0L
     private val errorView by lazy {
@@ -170,6 +173,7 @@ abstract class KenteActivity : Activity() {
         // regions watched once "always" is allowed (ADR-037).
         Locating.retry(this)
         KenteRegions.apply(applicationContext)
+        KenteVisits.apply(applicationContext)
         if (started) KenteBridge.send { KenteNative.lifecycle("resume") }
         KenteUpdates.check()
     }

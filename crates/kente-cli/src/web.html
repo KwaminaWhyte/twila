@@ -34,6 +34,8 @@
   .k-Badge { padding: 3px 8px; text-align: center; }
   .col > .k-Badge { align-self: flex-start; }
   .stack > .k-Badge { justify-self: start; align-self: start; }
+  /* `Share.image { ... }` (ADR-044): the view drawn for a picture; the preview only notes the share. */
+  .k-Snapshot { display: none; }
   .k-Toast { position: absolute; left: 16px; right: 16px; bottom: 100px; z-index: 6; padding: 12px 16px;
              border-radius: 14px; background: var(--ink, #111); color: var(--phone, #fff); opacity: .94;
              text-align: center; font-size: 15px; pointer-events: none; animation: toast-in .2s ease-out; }
