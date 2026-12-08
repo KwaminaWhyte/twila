@@ -126,7 +126,7 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - It's decoded at the size it shows, so a big photo in a small frame stays light.
 - While it loads, its frame pulses softly. When the phone asks for less motion, it stays still.
 - If it can't load, a picture glyph shows instead. When it does load, it fades in.
-- Its frame shows the theme's `surface` color only while the picture loads, or when it can't load. Once the picture is in, only the picture shows, so a logo's see-through parts show what's behind it. A `background:` you give it stays. This is on iOS and Android; the web preview keeps the surface color behind a loaded picture.
+- Its frame shows the theme's `surface` color only while the picture loads, or when it can't load. Once the picture is in, only the picture shows, so a logo's see-through parts show what's behind it. A `background:` you give it stays. This is the same on iOS, Android and the web preview.
 - `description:` is what a screen reader says, and what a test finds it by: `profile.waitFor(text: "Ama's photo")`. Leave it out for decoration.
 - `fit:` takes the same `Fit` as a game's canvas. `.cover` (the default) fills the frame and crops. `.contain` shows the whole picture. `.fill` stretches it to the frame.
 - Size it with `width:` and `height:`. `radius:` rounds the corners; half the size makes a circle.
@@ -151,7 +151,7 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 
 <<< @/snippets/standalone/webview.kn
 
-- It takes the space left in the screen, like a `List`, unless you give it a `height:` or an `aspectRatio:`. Then it keeps that size on iOS and Android, and views after it get the rest. A video embed above a story that scrolls:
+- It takes the space left in the screen, like a `List`, unless you give it a `height:` or an `aspectRatio:`. Then it keeps that size on iOS, Android and the web preview, and views after it get the rest. A video embed above a story that scrolls:
 
 ```kn
 Screen(title: "Video") {

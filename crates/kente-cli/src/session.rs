@@ -1776,3 +1776,31 @@ mod drive_tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+#[cfg(test)]
+mod web_page_tests {
+    const PAGE: &str = include_str!("web.html");
+
+    fn rule(selector: &str) -> &'static str {
+        let at = PAGE
+            .find(&format!("  {selector} {{"))
+            .unwrap_or_else(|| panic!("no CSS rule {selector}"));
+        let body = &PAGE[at..];
+        &body[..body.find('}').unwrap()]
+    }
+
+    #[test]
+    fn an_image_drops_its_surface_once_loaded() {
+        // As on iOS and Android: the surface only while loading or failed.
+        assert!(!rule(".k-Image").contains("background"));
+        assert!(rule(".k-Image.loading, .k-Image.failed").contains("var(--surface)"));
+    }
+
+    #[test]
+    fn a_sized_web_view_keeps_its_size() {
+        assert!(rule(".k-WebView").contains("flex: 1"));
+        assert!(rule(".k-WebView.sized").contains("flex: none"));
+        assert!(PAGE.contains("case \"height\": s.height = px(v); sized(n);"));
+        assert!(PAGE.contains("String(v) : \"\"; sized(n);"));
+    }
+}

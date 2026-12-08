@@ -90,9 +90,13 @@
   .k-QRCode { width: 200px; aspect-ratio: 1 / 1; align-self: center; }
   .k-QRCode > svg { display: block; width: 100%; height: 100%; }
   .k-WebView { flex: 1; border: 0; width: 100%; min-height: 200px; background: var(--background); }
+  /* Given a height or aspectRatio, it keeps that size, as on the phones. */
+  .k-WebView.sized { flex: none; min-height: 0; }
   .k-SectionHeader { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 16px; background: var(--background);
                      font-size: 13px; font-weight: 600; color: var(--muted); }
-  .k-Image { background: var(--surface); border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
+  /* The surface shows until the picture comes (or if it can't), then only the picture, as on the phones. */
+  .k-Image.loading, .k-Image.failed { background: var(--surface); }
+  .k-Image { border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
   .k-Image > img { width: 100%; height: 100%; object-fit: cover; display: block; animation: fadein .2s; }
   .k-Image.loading > img, .k-Image.failed > img { visibility: hidden; position: absolute; }
   .k-Image.loading { animation: pulse .8s ease-in-out infinite alternate; }
@@ -1050,6 +1054,12 @@ function listen(n, names) {
   }
 }
 
+// A WebView fills the space it's given, unless it has a height or an
+// aspectRatio: then it keeps that size, as kente-layout does on the phones.
+function sized(n) {
+  if (n.kind === "WebView") n.el.classList.toggle("sized", typeof n.props.height === "number" || typeof n.props.aspectRatio === "number");
+}
+
 function set(n, name, v) {
   n.props[name] = v;
   // Drawn here from all their props, once per update (ADR-042).
@@ -1066,13 +1076,13 @@ function set(n, name, v) {
     case "gap": if (n.kind === "List") break; s.gap = px(v); return;
     case "padding": s.padding = px(v); return;
     case "width": s.width = px(v); return;
-    case "height": s.height = px(v); return;
+    case "height": s.height = px(v); sized(n); return;
     case "grow": s.flexGrow = v; s.minWidth = "0"; return;
     case "minWidth": s.minWidth = px(v); return;
     case "maxWidth": s.maxWidth = px(v); return;
     case "minHeight": s.minHeight = px(v); return;
     case "maxHeight": s.maxHeight = px(v); return;
-    case "aspectRatio": s.aspectRatio = typeof v === "number" ? String(v) : ""; return;
+    case "aspectRatio": s.aspectRatio = typeof v === "number" ? String(v) : ""; sized(n); return;
     case "wrap": s.flexWrap = v === true ? "wrap" : ""; return;
     case "place": placed(n); return;
     // The browser's own view transitions carry it between screens.
