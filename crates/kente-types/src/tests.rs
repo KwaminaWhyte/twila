@@ -18,9 +18,9 @@ fn std_has_only_the_expected_name_error() {
 fn examples_type_check() {
     for entry in std::fs::read_dir(examples()).unwrap() {
         let mut path = entry.unwrap().path();
-        // An app in its own folder: `bank/bank.kn`.
+        // A project folder: its code in `app/` (`bank/app/app.kn`, ADR-046).
         if path.is_dir() {
-            path = path.join(path.file_name().unwrap()).with_extension("kn");
+            path = path.join("app/app.kn");
         }
         if !path.is_file() || path.extension().is_none_or(|e| e != "kn") {
             continue;

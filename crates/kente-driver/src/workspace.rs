@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 /// The programs among `files`: each file no other one imports starts one,
-/// with the files it imports. An app split into files (`bank.kn` and its
-/// `screens/`) is checked as one program, so its screens see its `app` and
+/// with the files it imports. An app split into files (`app/app.kn` and its
+/// `app/screens/`) is checked as one program, so its screens see its `app` and
 /// `theme`, and two apps in one folder don't see each other's. `read`
 /// gives a file's text.
 pub fn programs(files: &[PathBuf], read: &dyn Fn(&Path) -> Option<String>) -> Vec<Vec<PathBuf>> {

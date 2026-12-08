@@ -12,12 +12,28 @@ fn module(p: &Program) -> Rc<Module> {
     Rc::new(Module::from_bytes(p.module).expect("the embedded module reads back"))
 }
 
+/// The mocks `kente test` gives the program: `<app>.mocks.json` beside
+/// its entry, then the project's `mocks/*.json` by name (ADR-046).
 fn mocks(p: &Program) -> Vec<Mock> {
-    let f = std::path::Path::new(p.path).with_extension("mocks.json");
-    match std::fs::read_to_string(f) {
-        Ok(text) => Mock::parse_list(&text).unwrap(),
-        Err(_) => Vec::new(),
+    let entry = std::path::Path::new(p.path);
+    let mut files = vec![entry.with_extension("mocks.json")];
+    let mut dir = entry.parent().unwrap().to_path_buf();
+    if dir.ends_with("app") && !dir.join("kente.toml").is_file() {
+        dir.pop();
     }
+    if let Ok(entries) = std::fs::read_dir(dir.join("mocks")) {
+        let mut more: Vec<_> = entries
+            .map(|e| e.unwrap().path())
+            .filter(|f| f.extension().is_some_and(|x| x == "json"))
+            .collect();
+        more.sort();
+        files.extend(more);
+    }
+    files
+        .iter()
+        .filter_map(|f| std::fs::read_to_string(f).ok())
+        .flat_map(|text| Mock::parse_list(&text).unwrap())
+        .collect()
 }
 
 #[test]

@@ -14,25 +14,29 @@ fn main() {
     for dir in ["examples", "bench", "crates/kente-native-tests/cases"] {
         let dir = root.join(dir);
         println!("cargo::rerun-if-changed={}", dir.display());
-        // `name.kn`, or an app in its own folder (`bank/bank.kn`, beside
-        // its kente.toml and native code).
+        // `name.kn`, or a project folder with its code in `app/`
+        // (`bank/app/app.kn`, ADR-046) or beside its kente.toml
+        // (`name/name.kn`). A project's program is named after its folder.
         let mut files: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().path())
             .filter_map(|p| {
                 if p.is_dir() {
-                    let app = p.join(p.file_name()?).with_extension("kn");
-                    app.is_file().then_some(app)
+                    let name = p.file_name()?.to_str()?.to_string();
+                    [p.join("app/app.kn"), p.join(&name).with_extension("kn")]
+                        .into_iter()
+                        .find(|f| f.is_file())
+                        .map(|f| (name, f))
                 } else {
-                    p.extension().is_some_and(|x| x == "kn").then_some(p)
+                    let name = p.file_stem()?.to_str()?.to_string();
+                    p.extension().is_some_and(|x| x == "kn").then_some((name, p))
                 }
             })
             .collect();
         files.sort();
-        for p in files {
+        for (stem, p) in files {
             println!("cargo::rerun-if-changed={}", p.display());
-            let stem = p.file_stem().unwrap().to_str().unwrap().to_string();
-            // With the files it imports (`bank/screens/...`).
+            // With the files it imports (`bank/app/screens/...`).
             let checked = kente_types::check_files(std::slice::from_ref(&p));
             let mut program = kente_mir::lower(&checked);
             // `env.<name>` as `kente test` has it: dev, without secrets.

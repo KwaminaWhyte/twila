@@ -68,10 +68,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_folder_runs_the_app_named_after_it() {
+    fn a_project_folder_runs_its_app() {
         let bank = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/bank");
         let file = entry(Some(&bank), "dev").unwrap();
-        assert_eq!(file.file_name().unwrap(), "bank.kn");
+        assert!(file.ends_with("bank/app/app.kn"), "{}", file.display());
         // A folder of several apps names them, rather than guess.
         let examples = bank.parent().unwrap();
         let e = entry(Some(examples), "dev").unwrap_err();
