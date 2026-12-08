@@ -19,6 +19,9 @@ pub struct TestResult {
     /// Why it failed.
     pub failure: Option<String>,
     pub ms: u128,
+    /// `app.snapshot(name)`: the name and the screen as text, in order. The
+    /// runner compares them with the ones saved beside the test file.
+    pub snapshots: Vec<(String, String)>,
 }
 
 /// Run every test in the program, each with fresh apps and storage.
@@ -117,6 +120,7 @@ fn run(
                 None => None,
             },
             launched: 0,
+            snapshots: Vec::new(),
         };
         let failure = match vm.start_fn(t.func, Vec::new(), &mut host) {
             Ok(Outcome::Done(Value::Err(e))) => Some(format!("it failed: {}", Value::Err(e))),
@@ -131,6 +135,7 @@ fn run(
             file: t.file.clone(),
             failure,
             ms: start.elapsed().as_millis(),
+            snapshots: std::mem::take(&mut host.snapshots),
         });
     }
     out
@@ -153,6 +158,8 @@ struct TestHost<'d> {
     device: Option<&'d mut (dyn Device + 'd)>,
     /// Apps launched on the phone: only the last one is still there.
     launched: usize,
+    /// `app.snapshot(name)` so far in this test.
+    snapshots: Vec<(String, String)>,
 }
 
 fn app_index(recv: &Value) -> i64 {
@@ -181,6 +188,26 @@ impl TestHost<'_> {
             "" => "left".to_string(),
             d => d.to_string(),
         };
+        // The screen as text, to compare with the saved one after the test.
+        if name == "snapshot" {
+            let shot = text(1);
+            if shot.is_empty() || shot.contains(['/', '\\']) || shot.starts_with('.') {
+                return Err(Crash::new(format!(
+                    "a snapshot needs a plain name, like \"home\", not \"{shot}\""
+                )));
+            }
+            if self.snapshots.iter().any(|s| s.0 == shot) {
+                return Err(Crash::new(format!(
+                    "this test takes the snapshot \"{shot}\" twice: give each its own name"
+                )));
+            }
+            let screen = match self.device.as_deref_mut() {
+                Some(d) => d.drive(&["tree"]).map_err(Crash::new)?,
+                None => self.app(&args[0])?.screen().dump(&|_| String::new()),
+            };
+            self.snapshots.push((shot, without_ids(&screen)));
+            return Ok(Value::Unit);
+        }
         if let Some(d) = self.device.as_deref_mut() {
             if app_index(&args[0]) != self.launched as i64 - 1 {
                 return Err(Crash::new(
@@ -501,5 +528,39 @@ impl Host for TestHost<'_> {
             ("TestApp", _) => Some(self.test_app(name, args)),
             _ => None,
         }
+    }
+}
+
+/// A screen dump without node ids (`Text #12`): they shift whenever a view
+/// is added elsewhere, which isn't a change a snapshot should report.
+fn without_ids(dump: &str) -> String {
+    let mut out = String::with_capacity(dump.len());
+    for line in dump.lines() {
+        // "    Text #12 value=..." : the id follows the kind, the first word.
+        let indent = line.len() - line.trim_start().len();
+        let kind_end = line[indent..].find(' ').map_or(line.len(), |i| indent + i);
+        let rest = &line[kind_end..];
+        let digits = rest
+            .strip_prefix(" #")
+            .map_or(0, |r| r.chars().take_while(char::is_ascii_digit).count());
+        if digits > 0 {
+            out.push_str(&line[..kind_end]);
+            out.push_str(&rest[2 + digits..]);
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    out
+}
+
+#[cfg(test)]
+mod snapshot_tests {
+    #[test]
+    fn snapshots_leave_node_ids_out() {
+        assert_eq!(
+            super::without_ids("Text #12 value=\"Room #4\"\n  Button #3\n"),
+            "Text value=\"Room #4\"\n  Button\n"
+        );
     }
 }

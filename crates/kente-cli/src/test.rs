@@ -21,6 +21,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut mock_file = None;
     let mut only = None;
     let mut target = None;
+    let update = args.contains(&"--update");
     let mut i = 0;
     while i < args.len() {
         match args[i] {
@@ -42,6 +43,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 })
             }
             "--android" => target = Some(Target::Android),
+            "--update" => {}
             "--simulator" if args.contains(&"--ios") => {}
             a if a.starts_with('-') => {
                 eprintln!("error: `kente test` doesn't take `{a}`");
@@ -141,7 +143,15 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         };
         let dir = file.parent().unwrap_or(Path::new(""));
         let mut last = None;
-        for r in results {
+        let platform = match target {
+            None => "",
+            Some(Target::Android) => ".android",
+            Some(_) => ".ios",
+        };
+        for mut r in results {
+            if r.failure.is_none() {
+                r.failure = snapshots(&r, platform, update);
+            }
             // With tests in several files, say which file each group is in.
             let pad = if several { "    " } else { "  " };
             if several && last.as_ref() != Some(&r.file) {
@@ -246,4 +256,63 @@ fn on_device(
     let _ = request(port, &["stop"]);
     let _ = server.join();
     Ok(results)
+}
+
+/// Compare a passing test's `app.snapshot(name)`s with the files saved
+/// beside its file, in `snapshots/<file>/<test> - <name>.txt` (`.ios.txt`,
+/// `.android.txt` on a phone, whose lists show only the rows on screen).
+/// A missing file, or `--update`, saves it. The first difference fails the
+/// test.
+fn snapshots(r: &TestResult, platform: &str, update: bool) -> Option<String> {
+    let file = Path::new(&r.file);
+    let stem = file.file_stem()?.to_string_lossy().into_owned();
+    let folder = file.parent()?.join("snapshots").join(stem);
+    let test: String = r
+        .name
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == ' ' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    for (name, screen) in &r.snapshots {
+        let path = folder.join(format!("{test} - {name}{platform}.txt"));
+        match std::fs::read_to_string(&path) {
+            Ok(saved) if !update => {
+                if saved != *screen {
+                    return Some(format!(
+                        "the screen isn't the snapshot \"{name}\" ({}):\n{}\n      (if this change is meant: `kente test --update`)",
+                        path.display(),
+                        first_difference(&saved, screen)
+                    ));
+                }
+            }
+            _ => {
+                if let Err(e) =
+                    std::fs::create_dir_all(&folder).and_then(|()| std::fs::write(&path, screen))
+                {
+                    return Some(format!("couldn't save the snapshot \"{name}\": {e}"));
+                }
+                println!("    saved snapshot {}", path.display());
+            }
+        }
+    }
+    None
+}
+
+/// The first line that differs, as it was and as it is.
+fn first_difference(saved: &str, now: &str) -> String {
+    let (a, b): (Vec<&str>, Vec<&str>) = (saved.lines().collect(), now.lines().collect());
+    let at = (0..a.len().max(b.len()))
+        .find(|i| a.get(*i) != b.get(*i))
+        .unwrap_or(0);
+    format!(
+        "      line {}:\n      - {}\n      + {}",
+        at + 1,
+        a.get(at).map_or("(nothing)", |l| l.trim()),
+        b.get(at).map_or("(nothing)", |l| l.trim())
+    )
 }

@@ -37,7 +37,7 @@ Commands:
   dev --ios <app.kn> [--simulator]          Run on a connected iPhone (over Wi-Fi) or the iOS simulator; edits show on save
   build android <app.kn> [--aab]          Release build: APK per ABI (or AAB) with a size report
   build ios <app.kn> [--team ID]          Release build: signed .ipa (or --simulator, --store, --upload) with a size report
-  test [paths] [--mocks m.json] [--filter text]  Run `test` blocks on the headless host
+  test [paths] [--mocks m.json] [--filter text] [--update]  Run `test` blocks on the headless host (`--update` saves snapshots again)
   test --ios [--simulator] | --android <paths>  Run them on an iPhone, the simulator or an Android phone
   drive <command>         Drive a running app like a user: `kente drive help`
   crashes [--clear]       Crash reports from the connected phone's apps (`--clear` forgets them)

@@ -1,0 +1,9 @@
+App
+  SignIn depth=1
+    Screen title="Welcome back"
+      Column gap=16 padding=20
+        Text style=.muted value="Sign in with the PIN you chose when you opened your account."
+        TextField autofill=.phone keyboard=.phone mask="### ### ####" placeholder="Phone number" text="024 480 1122"
+        TextField error="Your PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
+        Button enabled=false label="Sign in" style=.primary
+        Text fontSize=13 style=.caption value="Forgot your PIN? Visit any branch with your Ghana card, or call 0302 000 000."

@@ -365,6 +365,8 @@ An app turns with the phone unless `orientation = "portrait"` (or `"landscape"`)
 
 A test reads the screen as a screen reader would with `bank.spoken()`: a `List<String>`, one item per swipe, like `["Home, heading", "Send, button", "Home, tab, selected"]`. `kente check` warns (W0701) when a component tapped as a whole has no words inside, and (W0702) when the theme's text colors are under 4.5:1 against what they sit on. Warnings don't stop a run or a build.
 
+**Snapshots.** `bank.snapshot("short PIN")` saves the screen as text (each view, its arguments, no ids) in `snapshots/<file>/<test> - <name>.txt` beside the test file on the first run, and fails the test on later runs if the screen differs, showing the first line that changed. `kente test --update` saves them again after a change you meant. On a phone the file ends `.ios.txt` or `.android.txt`. Commit the files with the tests.
+
 ```kente
 component Card() {
   state y = 0.0

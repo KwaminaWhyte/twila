@@ -780,6 +780,10 @@ interface TestApp {
   // What a screen reader says on the screen showing, one item per swipe:
   // `["Welcome back, heading", "Sign in, button"]`.
   fn spoken() -> List<String>
+  // Compare the screen with the one saved as `name`, beside the test file
+  // in `snapshots/`. The first run saves it; `kente test --update` saves it
+  // again after a change you meant.
+  fn snapshot(name: String)
   fn waitFor(text: String, timeout: Float = 5)
 }
 

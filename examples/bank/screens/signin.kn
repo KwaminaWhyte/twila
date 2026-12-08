@@ -72,3 +72,11 @@ test "a card link waits for sign-in, then opens the card" {
   bank.tap("Sign in")
   bank.waitFor(text: "Freeze card")
 }
+
+test "the sign-in screen and its PIN error look as saved" {
+  let bank = launch(SignIn())
+  bank.snapshot("empty")
+  bank.enter("12", into: "PIN")
+  bank.submit("PIN")
+  bank.snapshot("short PIN")
+}
