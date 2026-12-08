@@ -1456,6 +1456,32 @@ function connect() {
     if (msg.note) status.textContent = msg.note;
     if (msg.locate) locate();
     if (msg.ask) answer(msg.ask);
+    // Sign-in (ADR-033): the provider's page in a popup, which comes back
+    // to the dev server's /auth. Closed without coming back: cancelled.
+    if (msg.signIn && /^https:/.test(msg.signIn)) {
+      const watch = (w) => {
+        const t = setInterval(() => {
+          if (!w.closed) return;
+          clearInterval(t);
+          fetch("/auth-cancel", { method: "POST" }).catch(() => {});
+        }, 500);
+      };
+      const w = window.open(msg.signIn, "kente-sign-in", "popup,width=480,height=680");
+      if (w) watch(w);
+      else {
+        // Blocked: a link the person clicks opens it.
+        const a = document.createElement("a");
+        a.href = "#";
+        a.textContent = "Open the sign-in page";
+        a.onclick = (e) => {
+          e.preventDefault();
+          const w = window.open(msg.signIn, "kente-sign-in", "popup,width=480,height=680");
+          if (w) { watch(w); status.textContent = ""; }
+        };
+        status.textContent = "";
+        status.appendChild(a);
+      }
+    }
     if ("error" in msg) {
       error.textContent = msg.error || "";
       error.style.display = msg.error ? "block" : "none";

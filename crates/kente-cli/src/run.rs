@@ -539,6 +539,7 @@ Usage: kente drive <command>
                                   app open (its `on push`), or tapped (its link opens)
   backgroundRefresh               Run the app's `on backgroundRefresh` to the end
   biometrics <pass|reject|unavailable> [face|fingerprint]  On a phone: how Face ID or the fingerprint reader answers
+  willSignIn <provider> [pass|cancel|reject|unavailable] [email] [name]  How sign-ins with a provider turn out, without a browser
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

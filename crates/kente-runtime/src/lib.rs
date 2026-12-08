@@ -8,6 +8,7 @@
 //! ([`Runtime::take_ops`]). Async work (`http`, `time.sleep`) runs on a
 //! virtual clock, so headless runs and tests are repeatable.
 
+pub mod auth;
 mod crash;
 mod device;
 mod game;
@@ -412,6 +413,8 @@ pub struct Runtime {
     /// (ADR-025). A phone's host sets it to `None`; `kente test` on a
     /// phone puts it back for each `launch(...)`.
     pub stand_in: Option<standin::StandIn>,
+    /// Sign-ins under way, and where they may go (ADR-033).
+    pub auth: auth::AuthState,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
     /// The phone is asked for location updates: something mounted has
     /// `on location` (ADR-032).
@@ -530,6 +533,7 @@ impl Runtime {
             native_waits: HashMap::new(),
             native_warned: HashSet::new(),
             stand_in: Some(standin::StandIn::default()),
+            auth: auth::AuthState::default(),
             image_sizes: HashMap::new(),
             watching_location: false,
             last_location: None,
@@ -633,6 +637,8 @@ impl Runtime {
         let mut stand_in = standin::StandIn::default();
         stand_in.samples = samples;
         new.stand_in = Some(stand_in);
+        // A sign-in the test didn't answer is cancelled, not opened.
+        new.auth.browser = false;
         new.launch(at);
         new
     }
@@ -1141,6 +1147,7 @@ impl Runtime {
         // last place again.
         new.watching_location = self.watching_location;
         new.last_location = self.last_location;
+        new.auth = self.auth.carried();
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -1594,7 +1601,11 @@ impl Runtime {
             .tasks
             .keys()
             .filter(|id| !self.waits_on_screen(**id))
-            .any(|id| !self.timers.contains_key(id) && !self.native_waits.contains_key(id))
+            .any(|id| {
+                !self.timers.contains_key(id)
+                    && !self.native_waits.contains_key(id)
+                    && !self.auth.waits_on_person(*id)
+            })
             || self.background_calls_out()
         {
             return Some(0.0);
@@ -3671,6 +3682,7 @@ impl Host for Runtime {
             return Some(self.native_call(vm, &def, args));
         }
         match (module, name) {
+            ("auth", name) => Some(self.auth_call(name, args)),
             // `Link.parse(text)`: its parts, as `on open(link)` gives them.
             ("link", "parse") => Some(Ok(link(&text(0)))),
             ("http", "client") => Some(Ok(self.http_client(args))),

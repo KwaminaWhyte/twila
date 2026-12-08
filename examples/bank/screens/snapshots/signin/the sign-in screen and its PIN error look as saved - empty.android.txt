@@ -6,4 +6,6 @@ App
         TextField autofill=.phone keyboard=.phone mask="### ### ####" placeholder="Phone number" text="024 480 1122"
         TextField keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text=""
         Button enabled=false label="Sign in" style=.primary
+        Button label="Continue with Apple"
+        Button label="Continue with Google"
         Text fontSize=13 style=.caption value="Forgot your PIN? Visit any branch with your Ghana card, or call 0302 000 000."

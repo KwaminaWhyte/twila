@@ -387,6 +387,14 @@ impl App {
                     self.rt.will_scan(code);
                     Ok(said)
                 }
+                // A test's `app.willSignIn(...)`: sign-ins with the provider
+                // turn out as told, without a browser (ADR-033).
+                ["willSignIn", provider, rest @ ..] => {
+                    let at = |i: usize| rest.get(i).copied().unwrap_or("");
+                    self.rt
+                        .will_sign_in(provider, at(0), at(1), at(2))
+                        .map(|_| format!("willSignIn {provider}\n"))
+                }
                 // What a screen reader says, a line per stop.
                 ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
                 // Requests get no answer, as with no connection, until `off`.
@@ -905,6 +913,41 @@ mod tests {
                 .app
                 .drive(&["biometrics", "maybe", "face"].map(String::from)),
             Drive::Failed(_)
+        ));
+    }
+
+    #[test]
+    fn sign_in_is_driven_on_a_phone() {
+        let bundle = kente_types::bundle::encode(&[
+            (
+                std::path::PathBuf::from("app.kn"),
+                "app A {\n  state who = \"nobody\"\n\n  view {\n    Text(who)\n    Button(\"Google\") {\n      let c = await Auth.signIn(\"google\") catch {\n        return\n      }\n      who = c?.email ?? \"cancelled\"\n    }\n  }\n}\n".to_string(),
+            ),
+            (
+                std::path::PathBuf::from("kente.toml"),
+                "[auth.google]\nclient = \"1-a.apps.googleusercontent.com\"\n".to_string(),
+            ),
+        ]);
+        let mut app = App::new(crate::compile(&bundle).unwrap(), 360.0, 640.0);
+        app.launch();
+        app.flush(&mut kente_layout::Approx);
+        let drive = |app: &mut App, line: &str| {
+            app.drive(&line.split(' ').map(String::from).collect::<Vec<_>>())
+        };
+        assert_eq!(
+            drive(&mut app, "willSignIn google pass kofi@example.com"),
+            Drive::Done("willSignIn google\n".into())
+        );
+        assert!(matches!(
+            drive(&mut app, "willSignIn google maybe"),
+            Drive::Failed(_)
+        ));
+        assert!(matches!(drive(&mut app, "tap Google"), Drive::Done(_)));
+        app.rt.advance(0.1);
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(
+            drive(&mut app, "sees kofi@example.com"),
+            Drive::Done(_)
         ));
     }
 

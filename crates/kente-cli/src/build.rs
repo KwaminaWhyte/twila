@@ -83,6 +83,18 @@ pub fn build_env(
                 .join("\n")
         ));
     }
+    if !checked.auth.errors.is_empty() {
+        return Err(format!(
+            "error: kente.toml's sign-in providers aren't right\n{}\n",
+            checked
+                .auth
+                .errors
+                .iter()
+                .map(|e| format!("  {}: {e}", toml.display()))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
     let (env, missing) = kente_types::env::resolve(spec, env, &|var| secret(&dir, env, var))
         .map_err(|e| format!("error: {e}\n"))?;
     if !missing.is_empty() {

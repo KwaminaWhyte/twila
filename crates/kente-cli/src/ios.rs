@@ -201,6 +201,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         build_number: build_number(),
         scheme: config.scheme.clone(),
         domains: config.domains.clone(),
+        auth_schemes: crate::android::auth_schemes(&b.module.program, |p| &p.redirect_ios),
+        apple_sign_in: b.module.program.auth.iter().any(|p| p.name == "apple"),
         orientation: config.orientation.clone(),
         tablets: config.tablets,
         permissions: config.permissions.clone(),
@@ -265,6 +267,11 @@ struct Project {
     permissions: Vec<(String, String)>,
     /// kente.toml `domains`: universal links (an associated domain each).
     domains: Vec<String>,
+    /// Where sign-in comes back to (`[auth.<name>]`, ADR-033), registered
+    /// as the app's URL schemes too.
+    auth_schemes: Vec<String>,
+    /// `[auth.apple]`: the Sign in with Apple capability.
+    apple_sign_in: bool,
     /// A checked 1024 x 1024 PNG.
     icon: Option<PathBuf>,
     /// What the launch screen shows in its middle (the logo or icon).
@@ -304,7 +311,12 @@ fn refresh_keys(minutes: Option<u32>) -> String {
 
 /// The app's entitlements: universal links for kente.toml `domains`, and
 /// APNs for an app that takes push (production for the App Store).
-fn entitlements(domains: &[String], push: bool, store: bool) -> Option<String> {
+fn entitlements(
+    domains: &[String],
+    push: bool,
+    store: bool,
+    apple_sign_in: bool,
+) -> Option<String> {
     let mut keys = String::new();
     if !domains.is_empty() {
         let list: String = domains
@@ -320,6 +332,9 @@ fn entitlements(domains: &[String], push: bool, store: bool) -> Option<String> {
             "    <key>aps-environment</key><string>{}</string>\n",
             if store { "production" } else { "development" }
         );
+    }
+    if apple_sign_in {
+        keys += "    <key>com.apple.developer.applesignin</key><array><string>Default</string></array>\n";
     }
     (!keys.is_empty()).then(|| {
         format!(
@@ -627,12 +642,25 @@ opt-level = "s"
                     _ =>
                         "<string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string>",
                 },
-                urls = match &self.scheme {
-                    Some(s) => format!(
-                        "\n    <key>CFBundleURLTypes</key>\n    <array><dict>\n        <key>CFBundleURLName</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>\n        <key>CFBundleURLSchemes</key><array><string>{}</string></array>\n    </dict></array>",
-                        plist_escape(s)
-                    ),
-                    None => String::new(),
+                urls = {
+                    // The link scheme, then sign-in's (ADR-033).
+                    let mut schemes: Vec<&String> = self.scheme.iter().collect();
+                    schemes.extend(
+                        self.auth_schemes
+                            .iter()
+                            .filter(|s| self.scheme.as_ref() != Some(*s)),
+                    );
+                    if schemes.is_empty() {
+                        String::new()
+                    } else {
+                        let list: String = schemes
+                            .iter()
+                            .map(|s| format!("<string>{}</string>", plist_escape(s)))
+                            .collect();
+                        format!(
+                            "\n    <key>CFBundleURLTypes</key>\n    <array><dict>\n        <key>CFBundleURLName</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>\n        <key>CFBundleURLSchemes</key><array>{list}</array>\n    </dict></array>"
+                        )
+                    }
                 },
                 // kente.toml's icon (or logo) on its `background`, from
                 // the asset catalog; else a plain screen.
@@ -831,17 +859,18 @@ opt-level = "s"
         };
         // Universal links: an associated domain per kente.toml `domains`
         // (the site also serves apple-app-site-association for the app);
-        // push: APNs.
-        let entitlements = match entitlements(&self.domains, self.push, self.store) {
-            None => {
-                let _ = std::fs::remove_file(self.dir.join("App/App.entitlements"));
-                ""
-            }
-            Some(text) => {
-                write(&self.dir.join("App/App.entitlements"), &text)?;
-                "\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n"
-            }
-        };
+        // push: APNs; Sign in with Apple: its capability (ADR-033).
+        let entitlements =
+            match entitlements(&self.domains, self.push, self.store, self.apple_sign_in) {
+                None => {
+                    let _ = std::fs::remove_file(self.dir.join("App/App.entitlements"));
+                    ""
+                }
+                Some(text) => {
+                    write(&self.dir.join("App/App.entitlements"), &text)?;
+                    "\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n"
+                }
+            };
         let settings = |release: bool| {
             format!(
                 "\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\
@@ -1168,11 +1197,15 @@ mod tests {
                 "For payment alerts".to_string(),
             ),
         ];
-        let ent = entitlements(&[], true, true).unwrap();
+        let ent = entitlements(&[], true, true, false).unwrap();
         assert!(ent.contains("<key>aps-environment</key><string>production</string>"));
-        let ent = entitlements(&["ridge.example".into()], true, false).unwrap();
+        let ent = entitlements(&["ridge.example".into()], true, false, false).unwrap();
         assert!(ent.contains("applinks:ridge.example") && ent.contains("development"));
-        assert_eq!(entitlements(&[], false, true), None);
+        assert_eq!(entitlements(&[], false, true, false), None);
+        let ent = entitlements(&[], false, true, true).unwrap();
+        assert!(
+            ent.contains("com.apple.developer.applesignin") && !ent.contains("aps-environment")
+        );
         assert!(refresh_keys(Some(30)).contains("<integer>30</integer>"));
         assert_eq!(refresh_keys(None), "");
         let plist = usage_strings(&p);

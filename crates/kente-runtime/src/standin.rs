@@ -11,6 +11,9 @@
 //! until then), the camera and pickers give small sample files (or what
 //! `app.willPick(...)` says), and the scanner reads `app.willScan(...)`'s
 //! code.
+//!
+//! A test also says how a sign-in turns out (`app.willSignIn(...)`,
+//! ADR-033).
 
 use std::collections::HashMap;
 use std::fmt;
@@ -78,6 +81,19 @@ pub enum HandOff {
     Audio(String),
     /// The microphone started recording, or stopped.
     Recording(bool),
+    /// A sign-in page opened (`Auth.signIn`).
+    SignIn(String),
+}
+
+/// How a test says a sign-in turns out (`SignInOutcome`'s cases).
+pub const SIGN_IN_OUTCOMES: &[&str] = &["pass", "cancel", "reject", "unavailable"];
+
+/// A test's `willSignIn(...)`: the outcome, and who signs in on `pass`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SignInAnswer {
+    pub outcome: String,
+    pub email: String,
+    pub name: String,
 }
 
 impl HandOff {
@@ -117,6 +133,7 @@ impl fmt::Display for HandOff {
             HandOff::Audio(what) => write!(f, "{what}"),
             HandOff::Recording(true) => write!(f, "recording audio"),
             HandOff::Recording(false) => write!(f, "recorded audio"),
+            HandOff::SignIn(p) => write!(f, "sign in with {p}"),
         }
     }
 }
@@ -165,6 +182,8 @@ pub struct StandIn {
     /// The browser answers the camera, pickers and the scanner (the web
     /// preview): they aren't the stand-in's.
     pub browser: bool,
+    /// How sign-ins turn out, by provider.
+    sign_ins: HashMap<String, SignInAnswer>,
 }
 
 /// Sample files the camera and pickers give in tests.
@@ -199,6 +218,41 @@ impl StandIn {
             ));
         }
         self.permissions.insert(kind.into(), status.into());
+        Ok(())
+    }
+
+    /// What a sign-in with `provider` gives, if a test said.
+    pub fn sign_in(&self, provider: &str) -> Option<&SignInAnswer> {
+        self.sign_ins.get(provider)
+    }
+
+    /// A test says how sign-ins with `provider` turn out: `outcome` is
+    /// `pass` (the default), `cancel`, `reject` or `unavailable`.
+    pub fn will_sign_in(
+        &mut self,
+        provider: &str,
+        outcome: &str,
+        email: &str,
+        name: &str,
+    ) -> Result<(), String> {
+        let outcome = match outcome.trim_start_matches('.') {
+            "" => "pass",
+            o if SIGN_IN_OUTCOMES.contains(&o) => o,
+            o => {
+                return Err(format!(
+                    "a sign-in turns out `.pass`, `.cancel`, `.reject` or `.unavailable`, not `{o}`"
+                ));
+            }
+        };
+        let or = |s: &str, d: &str| if s.is_empty() { d } else { s }.to_string();
+        self.sign_ins.insert(
+            provider.to_string(),
+            SignInAnswer {
+                outcome: outcome.into(),
+                email: or(email, "ama@example.com"),
+                name: or(name, "Ama Mensah"),
+            },
+        );
         Ok(())
     }
 

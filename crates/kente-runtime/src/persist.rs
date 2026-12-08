@@ -173,6 +173,17 @@ fn enc(p: &Program, v: &Value, out: &mut String) {
             fields(p, &case.fields, vals, out);
             out.push(']');
         }
+        // A sign-in kept in (secure) stored state (ADR-033).
+        Value::Object(o) if o.borrow().kind == "Credential" => {
+            let o = o.borrow();
+            tagged("obj", out);
+            quote(o.kind, out);
+            out.push(',');
+            let names: Vec<String> = o.fields.iter().map(|f| f.0.to_string()).collect();
+            let vals: Vec<Value> = o.fields.iter().map(|f| f.1.clone()).collect();
+            fields(p, &names, &vals, out);
+            out.push(']');
+        }
         _ => out.push_str("null"),
     }
 }
@@ -261,6 +272,19 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
                         vals.push(v);
                     }
                     Value::Case(kente_vm::mir::TypeId(t as u32), k as u32, Rc::new(vals))
+                }
+                "obj" if at(1)?.as_str()? == "Credential" => {
+                    let Value::Map(kv) = at(2)? else { return None };
+                    let mut vals = Vec::new();
+                    for f in crate::auth::CREDENTIAL {
+                        let v = kv
+                            .iter()
+                            .find(|(k, _)| k.as_str() == Some(f))
+                            .map(|(_, v)| dec(p, v))
+                            .unwrap_or(Some(Value::None))?;
+                        vals.push((f, v));
+                    }
+                    kente_vm::Object::value("Credential", vals)
                 }
                 _ => return None,
             }

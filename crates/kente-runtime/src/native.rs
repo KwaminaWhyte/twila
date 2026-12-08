@@ -135,6 +135,10 @@ impl Runtime {
 
     /// Native code answers call `id` (an `async` function) with `reply`.
     pub fn native_reply(&mut self, id: u64, reply: &str) {
+        if self.auth_native_reply(id, reply) {
+            self.end_event();
+            return;
+        }
         let Some(ret) = self.native_waits.remove(&id) else {
             return;
         };

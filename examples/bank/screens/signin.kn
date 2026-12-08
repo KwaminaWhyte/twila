@@ -14,6 +14,13 @@ pub screen SignIn {
         // Return on the PIN signs in.
         TextField("PIN", text: $pin, keyboard: .number, secure: true, error: if error.isEmpty { none } else { error }, mask: "####", submit: { signIn() })
         Button("Sign in", style: .primary, enabled: pin.count == 4) { signIn() }
+        // Or with an account the person already has (kente.toml's [auth]).
+        if Auth.available("apple") {
+          Button("Continue with Apple") { await continueWith("apple") }
+        }
+        if Auth.available("google") {
+          Button("Continue with Google") { await continueWith("google") }
+        }
         // Signed in before on this phone: Face ID (or a fingerprint) will do.
         if app.session != none {
           if let kind = Biometrics.kind() {
@@ -44,6 +51,22 @@ pub screen SignIn {
     // What the bank's server would give back for the right PIN.
     app.session = crypto.sha256("{phone}:{pin}").hex
     enter()
+  }
+
+  fn continueWith(provider: String) async {
+    let who = await Auth.signIn(provider) catch e {
+      log("sign-in with {provider} failed: {e.message}")
+      error = "We couldn't sign you in. Try again, or use your PIN."
+      return
+    }
+    // `none`: the person closed the page, so nothing changes.
+    if let w = who {
+      // The bank's server would check `w.idToken` and give back its own
+      // session for the account it belongs to.
+      app.linked = w
+      app.session = crypto.sha256(w.user).hex
+      enter()
+    }
   }
 
   fn unlockLabel(kind: Biometry) -> String {
@@ -151,9 +174,57 @@ test "Face ID isn't offered without a session or without Face ID" {
   }
 }
 
+test "Continue with Google signs in without the PIN" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", email: "efua@example.com")
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "Welcome back, Efua")
+  if bank.handedOff() != ["sign in with google"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  bank.tap("Profile")
+  bank.waitFor(text: "Signed in as efua@example.com")
+  bank.tap("Sign out")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+}
+
+test "Continue with Apple signs in too" {
+  let bank = launch(SignIn())
+  bank.willSignIn("apple")
+  bank.tap("Continue with Apple")
+  bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "closing the Google page leaves sign-in as it was" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", outcome: .cancel)
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+  if bank.sees("couldn't sign you in") {
+    fail("closing the page isn't an error")
+  }
+}
+
+test "a refused sign-in points to the PIN" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", outcome: .reject)
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "We couldn't sign you in. Try again, or use your PIN.")
+}
+
+test "Apple isn't offered where the phone can't do it" {
+  let bank = launch(SignIn())
+  bank.willSignIn("apple", outcome: .unavailable)
+  if bank.sees("Continue with Apple") {
+    fail("Sign in with Apple is iPhone only")
+  }
+  bank.waitFor(text: "Continue with Google")
+}
+
 test "in French, sign-in is in French" {
   let bank = launch(SignIn(), locale: "fr")
   bank.waitFor(text: "Connectez-vous avec le code PIN")
+  bank.waitFor(text: "Continuer avec Google")
   bank.enter("1234", into: "Code PIN")
   bank.tap("Se connecter")
   bank.waitFor(text: "Bon retour, Efua")

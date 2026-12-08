@@ -502,6 +502,47 @@ impl Runtime {
         Ok(Value::Pending(id))
     }
 
+    /// A request the runtime makes for itself (sign-in's discovery and
+    /// tokens): no task waits on its id, and its answer goes to
+    /// [`Runtime::auth_answered`]. Mocks and offline answer it as any.
+    pub(crate) fn own_call(
+        &mut self,
+        method: &str,
+        url: &str,
+        headers: Vec<(String, String)>,
+        body: Option<Vec<u8>>,
+        retries: u32,
+    ) -> u64 {
+        self.next_pending += 1;
+        let id = self.next_pending;
+        self.calls.insert(
+            id,
+            Call {
+                method: method.to_string(),
+                url: url.to_string(),
+                headers,
+                client: None,
+                body,
+                to: None,
+                timeout: 15.0,
+                retries,
+                backoff: BACKOFF,
+                refreshed: false,
+                progress: None,
+                heard: 0.0,
+                unauthorized: None,
+                background: true,
+                queue: false,
+                replay: false,
+                cache_key: None,
+                stale_body: None,
+                revalidate: None,
+            },
+        );
+        self.try_call(id);
+        id
+    }
+
     /// Seconds since 1970, as `date.now()` gives them: a test's
     /// `app.wait(...)` counts.
     pub(crate) fn wall(&self) -> f64 {
@@ -899,6 +940,10 @@ impl Runtime {
             return;
         }
         let call = self.calls.remove(&id).expect("found above");
+        // Sign-in's own requests go back to it (ADR-033).
+        if self.auth_answered(id, &reply) {
+            return;
+        }
         if (200..400).contains(&reply.status)
             && let Some(f) = call.progress.clone()
             && call.heard < 1.0

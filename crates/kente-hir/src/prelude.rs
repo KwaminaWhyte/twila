@@ -80,6 +80,7 @@ builtins! {
     "Permissions" Type Everywhere, "Clipboard" Type Everywhere, "Phone" Type Everywhere,
     "Store" Type Everywhere, "Photos" Type Everywhere, "Media" Type Everywhere,
     "Scanner" Type Everywhere, "CodeKind" Type Everywhere, "Audio" Type Everywhere,
+    "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }

@@ -54,16 +54,23 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             return ExitCode::FAILURE;
         }
         let checked = kente_types::check_files(&roots);
-        let clean = checked.env.errors.is_empty()
+        // kente.toml's `[env]` (ADR-028) and `[auth]` (ADR-033) tables.
+        let toml_errors: Vec<&String> = checked
+            .env
+            .errors
+            .iter()
+            .chain(&checked.auth.errors)
+            .collect();
+        let clean = toml_errors.is_empty()
             && checked
                 .user_files()
                 .all(|(id, _)| checked.diagnostics(id).is_empty());
         if clean {
             write_lock(&checked, &roots);
         }
-        // kente.toml's `[env]` tables (ADR-028), once per folder.
+        // kente.toml's mistakes, once per folder.
         if let Some((_, entry)) = checked.user_files().next()
-            && !checked.env.errors.is_empty()
+            && !toml_errors.is_empty()
         {
             let toml = entry
                 .path
@@ -72,7 +79,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 .join("kente.toml");
             if seen.insert(normalize(&toml)) {
                 bad_files += 1;
-                for e in &checked.env.errors {
+                for e in &toml_errors {
                     errors += 1;
                     if json {
                         items.push(format!(

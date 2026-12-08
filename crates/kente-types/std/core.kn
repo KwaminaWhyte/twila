@@ -1183,6 +1183,55 @@ extern module biometrics {
   fn check(reason: String) async -> Bool
 }
 
+// Who signed in, and the tokens their provider gave (ADR-033). Keep it in
+// `secure stored state` to stay signed in between launches.
+interface Credential {
+  // The `[auth.<name>]` it came from: "google", "apple", "ridge".
+  provider: String
+  // The provider's id for the person: the same each time they sign in.
+  user: String
+  email: String?
+  name: String?
+  // Send this to your server, which checks it with the provider: an
+  // OpenID Connect id token (a JWT), from Apple too.
+  idToken: String?
+  // What calls the provider's own APIs. Empty from Apple, which gives
+  // the app no access token.
+  accessToken: String
+  // Gets a new access token without asking the person (`Auth.refresh`).
+  refreshToken: String?
+  // When the access token stops working.
+  expires: Date?
+  // Sign in with Apple's one-time code, for your server to exchange.
+  code: String?
+}
+
+// Sign-in failed: the provider said no, the network was down, or kente.toml
+// doesn't set the provider up for this phone.
+interface AuthError {
+  message: String
+}
+
+interface Auth {
+}
+
+// Sign-in through the phone's browser (OAuth with PKCE, OpenID Connect),
+// and Sign in with Apple on an iPhone. Providers are kente.toml's
+// `[auth.<name>]` tables: `[auth.google]`, `[auth.apple]`, or any OpenID
+// Connect provider with its `issuer` and `client`.
+extern module auth {
+  // Ask the person to sign in with `provider`: the provider's page in a
+  // browser sheet (Apple's own sheet on an iPhone). `none` when they
+  // closed it.
+  fn signIn(provider: String) async -> Credential? ! AuthError
+  // New tokens for `credential` with its refresh token, without asking
+  // the person. Fails when the provider says no: sign them in again.
+  fn refresh(credential: Credential) async -> Credential ! AuthError
+  // `provider` can sign the person in on this phone. Sign in with Apple
+  // is iPhone only (ADR-033).
+  fn available(provider: String) -> Bool
+}
+
 interface Touch {
   position: Point
 }
@@ -1244,7 +1293,7 @@ interface TestApp {
   // `"opened settings"`, `"copied 1020 4471 0063"`, `"opened https://..."`,
   // `"called 0302000000"`, `"texted 1515: BAL"`, `"asked for a review"`,
   // `"took a photo"`, `"picked 2 images"`, `"scanned ridge://pay?to=..."`,
-  // `"playing intro.m4a"`, `"recorded audio"`.
+  // `"playing intro.m4a"`, `"recorded audio"`, `"sign in with google"`.
   // Tests stand in for the phone, so nothing is really called or opened.
   fn handedOff() -> List<String>
   // Put the phone at `to`, as a simulator's location does: `Location.current()`
@@ -1272,6 +1321,11 @@ interface TestApp {
   // asking anyone: `.pass`, `.reject`, or `.unavailable` (nothing set up,
   // as when a test doesn't say). Views that ask `Biometrics` draw again.
   fn biometrics(outcome: BiometricOutcome, kind: Biometry = .face)
+  // The next sign-ins with `provider` turn out as told, without a browser:
+  // `.pass` signs in as `email`, `.cancel` closes the page, `.reject` is an
+  // error, `.unavailable` is a phone without it. A sign-in a test doesn't
+  // answer is cancelled. Views that ask `Auth.available` draw again.
+  fn willSignIn(provider: String, outcome: SignInOutcome = .pass, email: String = "ama@example.com", name: String = "Ama Mensah")
   // The names the app gave `track(...)` since launch, oldest first.
   fn tracked() -> List<String>
   // Set feature flags as the app's `flags.set(...)` would.
@@ -1290,6 +1344,16 @@ interface TestApp {
 enum BiometricOutcome {
   pass
   // Not the person's face or finger, or they cancelled.
+  reject
+  unavailable
+}
+
+// How a test's sign-in turns out (`app.willSignIn("google", outcome: .cancel)`).
+enum SignInOutcome {
+  pass
+  // The person closed the provider's page.
+  cancel
+  // The provider said no, or no answer came: an `AuthError`.
   reject
   unavailable
 }
