@@ -677,6 +677,7 @@ impl<'a> Lowerer<'a> {
         let target = if let Some(s) = child(node, STRING) {
             let (path, path_span) = self.index.string_value(&s).unwrap_or((String::new(), span));
             UseTarget::File {
+                file: self.index.resolve_file(self.file, &path),
                 path,
                 path_span,
                 names: child(node, IMPORT_LIST)
