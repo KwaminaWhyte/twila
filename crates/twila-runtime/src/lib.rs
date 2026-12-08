@@ -174,6 +174,10 @@ pub struct Mock {
     /// the server sends once connected, in order. Each is sent once, so a
     /// stream that connects again carries on where it was.
     pub messages: Vec<MockMessage>,
+    /// Answers only requests whose JSON body has these top-level fields
+    /// with these values (each value as JSON text): `"request":
+    /// {"email": "taken@example.com"}` gives one account its own answer.
+    pub request: Vec<(String, String)>,
 }
 
 /// A message a mocked socket or event stream sends.

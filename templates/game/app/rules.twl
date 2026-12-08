@@ -1,0 +1,64 @@
+// The game's numbers and rules, kept out of the tick loop so tests can
+// check them directly and you can tune them in one place.
+
+/// The canvas, in game units: every phone scales it to fit.
+pub let width = 360.0
+pub let height = 640.0
+
+/// Where the paddle rides, and how big it is.
+pub let paddleY = 590.0
+pub let paddleWidth = 88.0
+pub let paddleHeight = 14.0
+pub let orbRadius = 12.0
+
+/// Lives at the start; a missed green orb or a caught red one costs one.
+pub let startLives = 3
+
+/// How fast orbs fall, in units a second: quicker the longer you last.
+pub fn fallSpeed(elapsed: Float) -> Float {
+  (170.0 + elapsed * 6.0).clamp(170.0..520.0)
+}
+
+/// Seconds between new orbs: shorter the longer you last.
+pub fn spawnEvery(elapsed: Float) -> Float {
+  (0.9 - elapsed * 0.01).clamp(0.35..0.9)
+}
+
+/// The chance a new orb is red, from 0 to 1.
+pub fn redChance(elapsed: Float) -> Float {
+  (0.15 + elapsed * 0.004).clamp(0.15..0.4)
+}
+
+/// Whether an orb at (x, y) touches the paddle centred at `paddleX`.
+pub fn caught(x: Float, y: Float, paddleX: Float) -> Bool {
+  let top = paddleY - paddleHeight / 2 - orbRadius
+  let bottom = paddleY + paddleHeight / 2 + orbRadius
+  let half = paddleWidth / 2 + orbRadius
+  y >= top && y <= bottom && x >= paddleX - half && x <= paddleX + half
+}
+
+/// Keep the paddle on the canvas.
+pub fn keepIn(x: Float) -> Float {
+  x.clamp((paddleWidth / 2)..(width - paddleWidth / 2))
+}
+
+test "an orb on the paddle is caught; one beside it isn't" {
+  expect(caught(x: 180, y: paddleY, paddleX: 180))
+  expect(caught(x: 230, y: paddleY - 10, paddleX: 180))
+  expect(!caught(x: 300, y: paddleY, paddleX: 180))
+  expect(!caught(x: 180, y: 400, paddleX: 180))
+}
+
+test "the game gets harder, up to a limit" {
+  expect(fallSpeed(elapsed: 0) == 170.0)
+  expect(fallSpeed(elapsed: 30) > fallSpeed(elapsed: 10))
+  expect(fallSpeed(elapsed: 1000) == 520.0)
+  expect(spawnEvery(elapsed: 1000) == 0.35)
+  expect(redChance(elapsed: 1000) == 0.4)
+}
+
+test "the paddle stays on the canvas" {
+  expect(keepIn(x: -50) == 44.0)
+  expect(keepIn(x: 900) == 316.0)
+  expect(keepIn(x: 200) == 200.0)
+}

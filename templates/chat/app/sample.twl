@@ -1,0 +1,23 @@
+// The conversations and history the app starts with. A real app loads
+// these from its server.
+
+use time
+
+use "./model" { ChatMessage, Conversation }
+
+pub let sampleConversations = [
+  Conversation(id: "c-sam", name: "Sam Rivera", unread: 1),
+  Conversation(id: "c-club", name: "Book club"),
+  Conversation(id: "c-priya", name: "Priya Shah"),
+]
+
+pub fn sampleMessages() -> List<ChatMessage> {
+  let now = Date.now()
+  [
+    ChatMessage(conversation: "c-priya", from: "Priya Shah", text: "Thanks for the lift yesterday!", at: now - time.days(2)),
+    ChatMessage(conversation: "c-priya", from: "You", text: "Any time.", mine: true, at: now - time.days(2)),
+    ChatMessage(conversation: "c-club", from: "Lee", text: "Next book: anyone read The Left Hand of Darkness?", at: now - time.hours(5)),
+    ChatMessage(conversation: "c-club", from: "You", text: "Not yet. I'm in.", mine: true, at: now - time.hours(4)),
+    ChatMessage(conversation: "c-sam", from: "Sam Rivera", text: "Did you see the match last night?", at: now - time.minutes(20)),
+  ]
+}

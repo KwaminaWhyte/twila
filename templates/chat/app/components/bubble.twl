@@ -1,0 +1,29 @@
+use "../model" { ChatMessage }
+
+// One message: yours on the right, theirs on the left (with who said it,
+// unless `showName` is false: a chat with one person). Yours say how
+// they're getting on; one that didn't go has a retry.
+pub component Bubble(message: ChatMessage, showName: Bool = true) {
+  view {
+    Column(gap: 4, padding: 6, align: if message.mine { .end } else { .start }) {
+      Column(gap: 2, padding: 12, background: if message.mine { .mine } else { .theirs }, radius: .bubble, maxWidth: 280) {
+        if !message.mine && showName {
+          Text(message.from, style: .caption, color: .primary)
+        }
+        Text(message.text, color: if message.mine { .onMine } else { .text })
+      }
+      if message.mine {
+        match message.delivery {
+          .sending => Text("Sending…", style: .caption)
+          .sent => Text("Sent", style: .caption)
+          .failed => Row(gap: 8) {
+            Text("Not sent", style: .caption, color: .danger)
+            Button("Retry", style: .plain) { await app.retry(message.id) }
+          }
+        }
+      } else {
+        Text(message.at.format(.time), style: .caption)
+      }
+    }
+  }
+}

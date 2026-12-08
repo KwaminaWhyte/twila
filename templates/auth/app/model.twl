@@ -1,0 +1,38 @@
+// Who is signed in, as the server says.
+pub type User {
+  id: String
+  email: String
+  name: String
+  // When they joined, as the server writes it: "March 2026".
+  since: String = ""
+}
+
+// What signing in or up gives: the token the server wants on each call,
+// and who it's for. Kept in the keychain (`secure stored state`).
+pub type Session {
+  token: String
+  user: User
+}
+
+// What the screens send.
+pub type SignInForm {
+  email: String
+  password: String
+}
+
+pub type SignUpForm {
+  name: String
+  email: String
+  password: String
+}
+
+pub type GoogleForm {
+  idToken: String
+}
+
+// Where a form stands: typing, waiting for the server, or what went wrong.
+pub enum FormState {
+  idle
+  working
+  failed(message: String)
+}

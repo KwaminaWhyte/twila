@@ -1,0 +1,90 @@
+use "../api" { problem, signInWithGoogle }
+use "../model" { FormState }
+use "./root" { Root }
+use "./sign-in" { SignIn }
+use "./sign-up" { SignUp }
+
+// Signed out: the ways in.
+pub component Welcome {
+  state google: FormState = .idle
+
+  view {
+    Screen(title: "", bar: .hidden) {
+      Column(gap: 16, padding: .gutter, justify: .center, grow: 1) {
+        Icon("person.crop.circle", size: 56, color: .primary)
+        Text("Welcome to {{Name}}", style: .title)
+        Text("Sign in to pick up where you left off, on any phone.", style: .muted)
+        if let n = app.notice {
+          Banner(n, kind: .info)
+        }
+        Button("Create an account", style: .primary) { go SignUp() }
+        Button("Sign in") { go SignIn() }
+        if Auth.available("google") {
+          match google {
+            .working => Spinner(label: "Signing in with Google…")
+            _ => Button("Continue with Google") { await withGoogle() }
+          }
+        }
+        if let message = failure() {
+          Text(message, color: .danger)
+        }
+      }
+    }
+  }
+
+  fn failure() -> String? {
+    match google {
+      .failed(message) => message
+      _ => none
+    }
+  }
+
+  // Google's page in the phone's sign-in browser, then our server trades
+  // its id token for a session.
+  fn withGoogle() async {
+    google = .working
+    let who = await Auth.signIn("google") catch e {
+      google = .failed(message: "Google couldn't sign you in. Try again, or use your email.")
+      return
+    }
+    // `none`: the person closed Google's page.
+    if let cred = who {
+      let s = await signInWithGoogle(cred.idToken ?? "") catch e {
+        google = .failed(message: problem(e, refused: "That Google account can't sign in here."))
+        return
+      }
+      app.signedIn(s)
+    }
+    google = .idle
+  }
+}
+
+test "Continue with Google signs in" {
+  let auth = launch(Root())
+  auth.willSignIn("google", email: "robin@example.com", name: "Robin Park")
+  auth.tap("Continue with Google")
+  auth.waitFor(text: "Robin Park")
+  expect(auth.handedOff() == ["sign in with google"])
+}
+
+test "closing Google's page changes nothing" {
+  let auth = launch(Root())
+  auth.willSignIn("google", outcome: .cancel)
+  auth.tap("Continue with Google")
+  auth.waitFor(text: "Continue with Google")
+  expect(!auth.sees("couldn't sign you in"))
+}
+
+test "Google saying no is explained" {
+  let auth = launch(Root())
+  auth.willSignIn("google", outcome: .reject)
+  auth.tap("Continue with Google")
+  auth.waitFor(text: "Google couldn't sign you in. Try again, or use your email.")
+}
+
+test "with no Google on the phone, there's no Google button" {
+  let auth = launch(Root())
+  auth.willSignIn("google", outcome: .unavailable)
+  auth.waitFor(text: "Sign in")
+  expect(!auth.sees("Continue with Google"))
+}

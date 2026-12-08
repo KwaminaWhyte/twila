@@ -15,8 +15,10 @@ Every `twila` command, grouped by what you're doing. `twila help` prints the sam
 | Command | Does |
 | --- | --- |
 | `twila new <name>` | Makes a folder with a two-screen app in `app/` (`app/app.twl`, `app/model.twl`, `app/screens/` and `app/components/`), its tests, and beside `app/` a twila.toml, a README, an `AGENTS.md` for AI agents, a `CLAUDE.md` that imports it, a `.mcp.json` that registers `twila mcp`, and a `.gitignore` |
+| `twila new <name> --template <t>` | The same, from a starter template: `app` (the default), `tabs`, `game`, `offline-first`, `auth` or `chat` |
+| `twila new --list` | Lists the templates, one line each |
 
-The new app checks and its tests pass. See [What twila new makes](/docs/quick-start#what-twila-new-makes) and [Using Twila with an agent](/docs/agents#_1-start-the-app-with-twila-new).
+The new app checks and its tests pass, with no server: `mocks/` answers its requests. See [Starter templates](/docs/templates), [What twila new makes](/docs/quick-start#what-twila-new-makes) and [What twila new makes](/docs/quick-start#what-twila-new-makes) and [Using Twila with an agent](/docs/agents#_1-start-the-app-with-twila-new).
 
 ## Check and format
 

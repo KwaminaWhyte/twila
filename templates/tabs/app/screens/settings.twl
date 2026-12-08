@@ -1,0 +1,82 @@
+use "./main" { Main }
+
+// Settings, each kept on the phone (`stored state` in app.twl).
+pub component SettingsTab {
+  state confirmClear = false
+
+  view {
+    Screen(title: "Settings", bar: .large) {
+      Column(gap: 16, padding: .gutter) {
+        Text("Reading", style: .headline)
+        Toggle("Show summaries", on: $app.showSummaries)
+        Picker("Sort guides", selection: $app.sortBy, options: ["Newest", "A to Z"], style: .segmented)
+        Text("Reminders", style: .headline)
+        Toggle("A new guide each week", on: $app.reminders)
+        Text("Your saved guides", style: .headline)
+        Text(plural(app.saved.count, zero: "None saved", one: "1 guide saved", other: "{app.saved.count} guides saved"), style: .muted)
+        if confirmClear {
+          Banner("Clear every saved guide? This can't be undone.", kind: .warning) {
+            Button("Clear", style: .destructive) {
+              app.saved = []
+              confirmClear = false
+            }
+            Button("Keep them") { confirmClear = false }
+          }
+        } else if !app.saved.isEmpty {
+          Button("Clear saved guides", style: .destructive) { confirmClear = true }
+        }
+        Divider()
+        Link("Help and feedback", to: "https://example.com/help")
+        Text("Version 0.1.0", style: .caption)
+      }
+    }
+  }
+
+  // Ask the phone before a weekly reminder is on; after a no, Settings.
+  on change(app.reminders) {
+    if app.reminders && !await Notifications.ask() {
+      app.reminders = false
+      toast("Notifications are off for this app. Turn them on in Settings.")
+    }
+  }
+}
+
+test "turning summaries off hides them on Discover" {
+  let reader = launch(Main())
+  reader.waitFor(text: "Five easy moves")
+  reader.tap("Settings")
+  reader.tap("Show summaries")
+  reader.tap("Discover")
+  expect(!reader.sees("Five easy moves"))
+}
+
+test "sorting A to Z changes the order on Discover" {
+  let reader = launch(Main())
+  reader.waitFor(text: "Make your phone last all day")
+  expect(reader.spoken()[2].startsWith("Make your phone"))
+  reader.tap("Settings")
+  reader.enter("A to Z", into: "Sort guides")
+  reader.tap("Discover")
+  expect(reader.spoken()[2].startsWith("Cook a week"))
+}
+
+test "clearing saved guides asks first" {
+  let reader = launch(Main())
+  reader.tap("Plan a budget you will keep")
+  reader.tap("Save")
+  reader.goBack()
+  reader.tap("Settings")
+  reader.waitFor(text: "1 guide saved")
+  reader.tap("Clear saved guides")
+  reader.tap("Keep them")
+  reader.waitFor(text: "1 guide saved")
+  reader.tap("Clear saved guides")
+  reader.tap("Clear")
+  reader.waitFor(text: "None saved")
+}
+
+test "weekly reminders ask for notifications" {
+  let reader = launch(SettingsTab())
+  reader.tap("A new guide each week")
+  expect(reader.handedOff() == ["asked for notifications"])
+}

@@ -1,0 +1,27 @@
+// Calls to the server. Screens and the sync loop call these, never `http`
+// directly. In `twila dev` and `twila test` the answers come from mocks/.
+
+use env
+use http
+
+use "./model" { Todo, TodoJson }
+
+let api = http.client(base: env.apiBase, timeout: 10)
+
+/// Every to-do the server has.
+pub fn fetchTodos() async -> List<TodoJson> ! HttpError {
+  let res = try await api.get("/todos", retries: 2)
+  try res.json<List<TodoJson>>()
+}
+
+/// Send one to-do's latest state. A PUT of the whole to-do is safe to
+/// send twice, so a retry after a lost answer does no harm. An answer
+/// outside 2xx fails with its status (0: no answer).
+pub fn pushTodo(t: Todo) async ! HttpError {
+  try await api.put("/todos/{t.id}", json: TodoJson(id: t.id, title: t.title, done: t.done))
+}
+
+/// Tell the server a to-do is gone.
+pub fn pushDelete(t: Todo) async ! HttpError {
+  try await api.delete("/todos/{t.id}")
+}

@@ -1,0 +1,149 @@
+// An offline-first app: every change is saved on the phone at once and
+// sent to the server when it can be. With no connection it keeps
+// working; when the connection is back, what's waiting goes up by itself.
+//
+//   model.twl                 `Todo`, a record kept on the phone
+//   api.twl                   the server's calls (mocks/ answers them in dev and tests)
+//   screens/todos.twl         the list: add, tick, delete, pull to refresh
+//   components/todo-row.twl   one to-do, with its "waiting to sync" mark
+//   components/sync-bar.twl   offline, waiting and problem banners
+
+use device
+use time
+
+use "./api" { fetchTodos, pushDelete, pushTodo }
+use "./model" { Todo }
+use "./screens/todos" { Todos }
+
+theme {
+  color primary = #0F766E / #5EEAD4
+  color background = #F5F7F6 / #0E1513
+  color surface = #FFFFFF / #17201E
+  color line = #E3E8E6 / #26302E
+  color text = #111816 / #EEF3F1
+  color muted = #5F6B67 / #9AA8A3
+  color warning = #B45309 / #FBBF24
+  text title = 28 bold
+  text headline = 17 semibold
+  text caption = 13
+  space gutter = 16
+}
+
+app {{Type}} {
+  // What went wrong at the last try, shown until a sync goes through.
+  state problem: String? = none
+  state syncing = false
+  // The server's list has been read once: the first launch starts with it.
+  stored state pulled = false
+  derived waiting = Todo.count { !it.synced }
+  start Todos()
+
+  // Keep sending what's waiting, for as long as the app is open: every
+  // couple of seconds while all is well, less often after a failure.
+  on appear {
+    if !pulled {
+      await pull()
+    }
+    while true {
+      if waiting > 0 && device.online() {
+        await sync()
+      }
+      await time.sleep(if problem == none { 2.0 } else { 10.0 })
+    }
+  }
+
+  // Back from the background: try at once.
+  on resume {
+    await sync()
+  }
+
+  /// Send each waiting change, oldest first. Stops at the first that
+  /// can't go (offline, or the server is down), to try again later.
+  fn sync() async {
+    if syncing {
+      return
+    }
+    syncing = true
+    let queue = Todo.filter { !it.synced }.sorted(by: { it.changed })
+    for t in queue {
+      if !await send(t) {
+        break
+      }
+    }
+    syncing = false
+  }
+
+  /// Send one change; false when it should be tried again later.
+  fn send(t: Todo) async -> Bool {
+    // A change made while this one is out goes in the next round.
+    let at = t.changed
+    var refused = 0
+    if t.deleted {
+      await pushDelete(t) catch e {
+        if !turnedDown(e.status) {
+          problem = explain(e.status)
+          return false
+        }
+        refused = e.status
+      }
+    } else {
+      await pushTodo(t) catch e {
+        if !turnedDown(e.status) {
+          problem = explain(e.status)
+          return false
+        }
+        refused = e.status
+      }
+    }
+    problem = none
+    // A delete the server finds nothing for is done already.
+    if refused != 0 && !(t.deleted && refused == 404) {
+      // The server turned it down: retrying won't help, so say so and
+      // move on. Its record stays on the phone as it is.
+      toast("The server didn't take “{t.title}” ({refused}).")
+    }
+    if t.changed == at {
+      if t.deleted {
+        Todo.remove(t)
+      } else {
+        t.synced = true
+      }
+    }
+    true
+  }
+
+  /// Read the server's list. A to-do changed here and not sent yet keeps
+  /// this phone's version; the rest take the server's.
+  fn pull() async {
+    let remote = await fetchTodos() catch e {
+      problem = explain(e.status)
+      return
+    }
+    for r in remote {
+      if let local = Todo.get(r.id) {
+        if local.synced {
+          local.title = r.title
+          local.done = r.done
+        }
+      } else {
+        Todo.insert(Todo(id: r.id, title: r.title, done: r.done, synced: true))
+      }
+    }
+    pulled = true
+    problem = none
+  }
+
+  /// A 4xx: the server answered and won't take it, so trying again won't
+  /// help. (408 and 429 mean "later", like no answer or a 5xx.)
+  fn turnedDown(status: Int) -> Bool {
+    status >= 400 && status < 500 && status != 408 && status != 429
+  }
+
+  fn explain(status: Int) -> String {
+    if status == 0 {
+      "Can't reach the server. Your changes are safe on this phone."
+    } else {
+      "The server had a problem ({status}). Trying again soon."
+    }
+  }
+}

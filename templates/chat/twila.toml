@@ -1,0 +1,15 @@
+[app]
+name = "{{Name}}"
+id = "com.example.{{id}}"
+version = "0.1.0"
+# icon = "assets/icon.png"    # square PNG, 1024 x 1024
+
+# [ios]
+# team = "ABCDE12345"         # your Apple Developer team, for iPhone builds
+
+# `env.apiBase` and `env.liveUrl` in app/api.twl. `twila dev`, `run` and
+# `test` use the dev values and answer from mocks/; `twila build` uses
+# production.
+[env]
+apiBase = "https://api.example.com"
+liveUrl = "wss://chat.example.com/live"

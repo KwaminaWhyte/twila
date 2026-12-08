@@ -1,0 +1,47 @@
+use "./discover" { DiscoverTab }
+use "./saved" { SavedTab }
+use "./settings" { SettingsTab }
+
+// The tab bar. A screen opened from a tab (a guide) covers the bar, and
+// back brings the tab back as it was.
+pub screen Main {
+  view {
+    Tabs(selection: $app.tab) {
+      Tab("Discover", icon: "magnifyingglass") {
+        DiscoverTab()
+      }
+      Tab("Saved", icon: "bookmark", badge: savedBadge()) {
+        SavedTab()
+      }
+      Tab("Settings", icon: "gearshape") {
+        SettingsTab()
+      }
+    }
+  }
+
+  // How many guides are saved, on the Saved tab; nothing when none are.
+  fn savedBadge() -> String? {
+    if app.saved.isEmpty { none } else { "{app.saved.count}" }
+  }
+}
+
+test "each tab shows its own page" {
+  let reader = launch(Main())
+  reader.waitFor(text: "A ten minute morning stretch")
+  reader.tap("Saved")
+  reader.waitFor(text: "Nothing saved yet")
+  reader.tap("Settings")
+  reader.waitFor(text: "Show summaries")
+  reader.tap("Discover")
+  reader.waitFor(text: "A ten minute morning stretch")
+}
+
+test "a guide saved on Discover shows on the Saved tab, with a count" {
+  let reader = launch(Main())
+  reader.tap("Make your phone last all day")
+  reader.tap("Save")
+  reader.goBack()
+  reader.tap("Saved")
+  reader.waitFor(text: "Make your phone last all day")
+  expect(reader.spoken().contains("Saved, tab, selected, 1"))
+}

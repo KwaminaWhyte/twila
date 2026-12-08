@@ -317,7 +317,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] Build the website and docs site: landing page, tour, guides, reference pages and error index ([setup](../site/README.md))
 - [x] Fill the remaining reference content, set the public domain (`https://twila.dev`) and the licence (MIT OR Apache-2.0, `LICENSE-MIT`, `LICENSE-APACHE`). What's left needs a phone: a low-end game performance run and widget screenshots, listed in [site/notes/todos.md](../site/notes/todos.md)
 - [ ] Publish the docs at twila.dev (the domain isn't registered yet)
-- [ ] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat`
+- [x] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat` (`twila new NAME --template T`, `--list`; in `templates/`, built into the binary; a test runs check, fmt and test on each)
 - [ ] Capability track C1–C6 done (no thin alpha)
 - [ ] Install script (`curl … | sh`) and Homebrew formula
 - [ ] 3 showcase apps on the Play Store (one offline-first app for patchy, expensive networks, one game, one mobile-money style checkout flow)

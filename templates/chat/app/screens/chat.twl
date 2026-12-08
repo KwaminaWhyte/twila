@@ -1,0 +1,98 @@
+use json
+
+use "../components/bubble" { Bubble }
+use "../model" { Incoming }
+use "./chats" { Chats }
+
+// One conversation. The thread rests at the newest message; a new one
+// scrolls into view while you're at the end.
+pub screen ChatScreen(conversationId: String) {
+  state draft = ""
+
+  derived conversation = app.conversations.find { it.id == conversationId }
+  derived thread = app.messages.filter { it.conversation == conversationId }
+
+  on appear {
+    app.showing = conversationId
+    app.markRead(conversationId)
+  }
+
+  on disappear {
+    app.showing = none
+    app.stopSending(conversationId)
+  }
+
+  view {
+    Screen(title: conversation?.name ?? "Chat", subtitle: if app.live?.status == .open { none } else { "Connecting…" }) {
+      if thread.isEmpty {
+        Text("Say hello.", style: .muted, padding: 32)
+      } else {
+        List(thread, anchor: .bottom) { m in
+          Bubble(message: m, showName: m.from != conversation?.name)
+        }
+      }
+      Row(gap: 8, padding: 8, background: .surface) {
+        TextField("Message", text: $draft, grow: 1, submit: { await send() })
+        Button("Send", style: .primary, enabled: !draft.trim().isEmpty) { await send() }
+      }
+    }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    if text.isEmpty {
+      return
+    }
+    draft = ""
+    await app.send(conversationId, text: text)
+  }
+}
+
+test "a sent message shows as sending, then sent" {
+  let chat = launch(Chats())
+  chat.tap("Book club")
+  chat.enter("See you Thursday", into: "Message")
+  chat.tap("Send")
+  chat.waitFor(text: "See you Thursday")
+  chat.waitFor(text: "Sending…")
+  chat.waitFor(text: "Sent")
+}
+
+test "a message that can't go says so, and retry sends it" {
+  let chat = launch(Chats())
+  chat.tap("Priya Shah")
+  chat.goOffline()
+  chat.enter("On my way", into: "Message")
+  chat.submit("Message")
+  chat.waitFor(text: "Not sent")
+  chat.goOnline()
+  chat.tap("Retry")
+  chat.waitFor(text: "Sent")
+  expect(!chat.sees("Not sent"))
+}
+
+test "a reply arrives live in the open conversation, not as unread" {
+  let chat = launch(Chats())
+  chat.tap("Sam Rivera")
+  chat.wait(1)
+  chat.receive(json.encode(Incoming(conversation: "c-sam", from: "Sam Rivera", text: "What a finish!")), from: "wss://chat.example.com/live")
+  chat.waitFor(text: "What a finish!")
+  chat.goBack()
+  expect(!chat.spoken().any { it.contains("unread") })
+}
+
+test "opening a conversation marks it read" {
+  let chat = launch(Chats())
+  chat.tap("Sam Rivera")
+  chat.waitFor(text: "Did you see the match last night?")
+  chat.goBack()
+  expect(!chat.spoken().any { it.contains("1 unread") })
+}
+
+test "an empty draft can't be sent" {
+  let chat = launch(Chats())
+  chat.tap("Book club")
+  chat.enter("   ", into: "Message")
+  chat.submit("Message")
+  expect(!chat.sees("Sending…"))
+}

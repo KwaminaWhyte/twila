@@ -1,0 +1,27 @@
+use "./account" { Account }
+use "./welcome" { Welcome }
+
+// The first screen. It never navigates: it shows the account while
+// someone is signed in and the welcome while no one is, so signing in or
+// out (anywhere) changes it, and back never returns to a signed-out page.
+pub screen Root {
+  view {
+    if app.restoring {
+      Screen(title: "", bar: .hidden) {
+        Column(align: .center, justify: .center, grow: 1) {
+          Spinner(label: "Signing you in…")
+        }
+      }
+    } else if let s = app.session {
+      Account(session: s)
+    } else {
+      Welcome()
+    }
+  }
+}
+
+test "with no session kept, the app opens on the welcome" {
+  let auth = launch(Root())
+  auth.waitFor(text: "Create an account")
+  auth.waitFor(text: "Sign in")
+}

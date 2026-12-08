@@ -2,7 +2,7 @@
 title: "Basics"
 description: "Values, text, numbers, collections and loops."
 lastUpdated: 1796601600000
-prev: {"text":"Tutorial: a market list","link":"/docs/tutorial"}
+prev: {"text":"Starter templates","link":"/docs/templates"}
 next: {"text":"Types","link":"/docs/types"}
 ---
 

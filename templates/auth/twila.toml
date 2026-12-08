@@ -1,0 +1,20 @@
+[app]
+name = "{{Name}}"
+id = "com.example.{{id}}"
+version = "0.1.0"
+scheme = "{{id}}"
+# icon = "assets/icon.png"    # square PNG, 1024 x 1024
+
+# [ios]
+# team = "ABCDE12345"         # your Apple Developer team, for iPhone builds
+
+# `env.apiBase` in app/api.twl. `twila dev`, `run` and `test` use the dev
+# value and answer from mocks/; `twila build` uses production.
+[env]
+apiBase = "https://api.example.com"
+
+# "Continue with Google". Put your own client id from Google Cloud's
+# console here: an iOS client's works on both phones. Tests answer with
+# `willSignIn("google", ...)`, so this placeholder is enough for them.
+[auth.google]
+client = "000000000000-example.apps.googleusercontent.com"

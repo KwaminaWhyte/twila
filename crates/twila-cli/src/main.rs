@@ -38,7 +38,8 @@ const USAGE: &str = "\
 Usage: twila <command>
 
 Commands:
-  new <name>              A new app in its own folder, with tests and an AGENTS.md for AI agents
+  new <name> [--template T]  A new app in its own folder, with tests and an AGENTS.md for AI agents
+                          (templates: app, tabs, game, offline-first, auth, chat; `twila new --list`)
   check [paths] [--json]  Check .twl files for errors (default: the current folder)
   fix [paths] [--all] [--json]  Apply the fixes `check` suggests (`--all`: medium confidence ones too)
   fmt [paths] [--check]   Format .twl files (`--check` only reports)

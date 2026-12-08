@@ -119,9 +119,41 @@ impl Mock {
                     .and_then(Value::as_int)
                     .map(|n| n.clamp(0, u32::MAX as i64) as u32),
                 messages: Vec::new(),
+                request: match get("request") {
+                    Some(Value::Map(kv)) => kv
+                        .iter()
+                        .filter_map(|(k, v)| Some((k.as_str()?.to_string(), json(v))))
+                        .collect(),
+                    Some(_) => {
+                        return Err(
+                            "`request` is the fields a request's JSON body must have: {\"email\": \"a@example.com\"}".into(),
+                        );
+                    }
+                    None => Vec::new(),
+                },
             });
         }
         Ok(out)
+    }
+
+    /// Whether a request with this body is one this mock answers: always,
+    /// unless it has `request` fields, which the body's JSON object must
+    /// have with the same values.
+    pub fn matches_body(&self, body: Option<&[u8]>) -> bool {
+        if self.request.is_empty() {
+            return true;
+        }
+        let Some(Value::Map(kv)) = body
+            .and_then(|b| std::str::from_utf8(b).ok())
+            .and_then(twila_vm::json::parse)
+        else {
+            return false;
+        };
+        self.request.iter().all(|(k, want)| {
+            kv.iter()
+                .find(|e| e.0.as_str() == Some(k))
+                .is_some_and(|e| json(&e.1) == *want)
+        })
     }
 }
 
@@ -190,6 +222,16 @@ mod tests {
         assert_eq!(m[0].times, Some(1));
         assert_eq!(m[0].headers, vec![("retry-after".into(), "2".into())]);
         assert_eq!((m[1].status, m[1].times), (0, None));
+        // `request` picks out one body: other requests go to the next mock.
+        let m = Mock::parse_list(
+            r#"[{"method": "POST", "url": "u", "status": 401, "request": {"email": "a@x.io", "n": 2}}]"#,
+        )
+        .unwrap();
+        assert!(m[0].matches_body(Some(br#"{"n": 2, "email": "a@x.io", "pin": "1"}"#)));
+        assert!(!m[0].matches_body(Some(br#"{"email": "b@x.io", "n": 2}"#)));
+        assert!(!m[0].matches_body(Some(br#"{"email": "a@x.io"}"#)));
+        assert!(!m[0].matches_body(None));
+        assert!(Mock::parse_list(r#"[{"url": "u", "request": 1}]"#).is_err());
         let m = Mock::parse_list(
             r#"[{"events": "https://a.io/live", "messages": [{"event": "balance", "body": {"n": 1}}, {"body": "hi", "delay": 2}]},
                 {"socket": "wss://a.io/chat"}]"#,

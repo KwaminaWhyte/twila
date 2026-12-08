@@ -1,0 +1,22 @@
+use "../model" { Guide }
+use "../screens/guide" { GuideScreen }
+
+// One guide in a list: tapping it opens it.
+pub component GuideRow(guide: Guide) {
+  view {
+    Row(gap: 12, padding: 14) {
+      Column(gap: 4, grow: 1) {
+        Text(guide.title, style: .headline)
+        if app.showSummaries {
+          Text(guide.summary, style: .muted, lines: 2)
+        }
+        Text("{guide.topic} · {guide.minutes} min", style: .caption)
+      }
+      if app.isSaved(guide.id) {
+        Icon("bookmark", color: .primary)
+      }
+    }
+  }
+
+  on tap { go GuideScreen(guideId: guide.id) }
+}

@@ -1,0 +1,21 @@
+// The server: a live socket for what others send, and a POST for what
+// you send. In `twila dev` and `twila test`, mocks/chat.json plays it.
+
+use env
+use http
+
+use "./model" { ChatMessage, Outgoing }
+
+let api = http.client(base: env.apiBase, timeout: 10)
+
+/// Open the live connection. It reconnects by itself when the network
+/// drops, and at once when the phone is back online.
+pub fn connect(receive: fn(Message)) -> Socket {
+  http.socket(env.liveUrl, receive: receive)
+}
+
+/// Send one of your messages. The `Idempotency-Key` makes a retry safe:
+/// the server keeps one copy however many times it arrives.
+pub fn post(m: ChatMessage) async ! HttpError {
+  try await api.post("/conversations/{m.conversation}/messages", json: Outgoing(id: m.id, text: m.text), headers: ["Idempotency-Key": "{m.id}"], retries: 2)
+}

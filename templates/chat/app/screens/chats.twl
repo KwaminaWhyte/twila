@@ -1,0 +1,83 @@
+use json
+
+use "../model" { Conversation, Incoming }
+use "./chat" { ChatScreen }
+
+// Every conversation, the latest first, with what was said last and how
+// many messages you haven't read.
+pub screen Chats {
+  derived sorted = app.conversations.sorted(by: { c in app.last(c.id)?.at ?? Date.now() }).reversed()
+
+  view {
+    Screen(title: "Chats", subtitle: connection(), bar: .large) {
+      List(sorted) { c in
+        ConversationRow(conversation: c)
+      }
+    }
+  }
+
+  fn connection() -> String? {
+    let status = app.live?.status ?? .connecting
+    match status {
+      .open => none
+      .connecting => "Connecting…"
+      .closed => "Offline: messages arrive when you're back"
+    }
+  }
+}
+
+component ConversationRow(conversation: Conversation) {
+  derived last = app.last(conversation.id)
+
+  view {
+    Row(gap: 12, padding: 14) {
+      Icon("person.crop.circle", size: 40, color: .muted)
+      Column(gap: 2, grow: 1) {
+        Row {
+          Text(conversation.name, style: .headline, grow: 1)
+          if let m = last {
+            Text(m.at.format(.relative), style: .caption)
+          }
+        }
+        Text(preview(), style: .muted, lines: 1)
+      }
+      if conversation.unread > 0 {
+        Badge("{conversation.unread}", says: "{conversation.unread} unread")
+      }
+    }
+  }
+
+  on tap { go ChatScreen(conversationId: conversation.id) }
+
+  fn preview() -> String {
+    if let m = last {
+      if m.mine { "You: {m.text}" } else { m.text }
+    } else {
+      "No messages yet"
+    }
+  }
+}
+
+test "conversations show the last message and unread counts" {
+  let chat = launch(Chats())
+  chat.waitFor(text: "Did you see the match last night?")
+  chat.waitFor(text: "You: Not yet. I'm in.")
+  expect(chat.spoken().any { it.contains("1 unread") })
+}
+
+test "a message from the server shows on the list and counts as unread" {
+  let chat = launch(Chats())
+  chat.wait(1)
+  let msg = Incoming(conversation: "c-priya", from: "Priya Shah", text: "Coffee tomorrow?")
+  chat.receive(json.encode(msg), from: "wss://chat.example.com/live")
+  chat.waitFor(text: "Coffee tomorrow?")
+  expect(chat.spoken()[1].startsWith("Priya Shah"))
+  expect(chat.spoken()[1].contains("1 unread"))
+}
+
+test "the live connection brings replies in as they come" {
+  let chat = launch(Chats())
+  chat.wait(5)
+  chat.waitFor(text: "That last goal though!")
+  expect(chat.spoken().any { it.startsWith("Sam Rivera") && it.contains("2 unread") })
+}

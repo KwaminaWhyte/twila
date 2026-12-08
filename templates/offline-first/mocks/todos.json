@@ -1,0 +1,42 @@
+[
+  {
+    "method": "GET",
+    "url": "https://api.example.com/todos",
+    "status": 200,
+    "body": [
+      { "id": "t-1", "title": "Water the plants", "done": false },
+      { "id": "t-2", "title": "Book a dentist appointment", "done": false },
+      { "id": "t-3", "title": "Pay the electricity bill", "done": true }
+    ],
+    "delay": 0.4
+  },
+  {
+    "method": "PUT",
+    "url": "https://api.example.com/todos/",
+    "request": { "title": "Test a server error" },
+    "status": 503,
+    "times": 3,
+    "delay": 0.4
+  },
+  {
+    "method": "PUT",
+    "url": "https://api.example.com/todos/",
+    "request": { "title": "Test a refusal" },
+    "status": 422,
+    "body": { "error": "That title isn't allowed" },
+    "delay": 0.4
+  },
+  {
+    "method": "PUT",
+    "url": "https://api.example.com/todos/",
+    "status": 200,
+    "body": { "ok": true },
+    "delay": 0.4
+  },
+  {
+    "method": "DELETE",
+    "url": "https://api.example.com/todos/",
+    "status": 204,
+    "delay": 0.4
+  }
+]

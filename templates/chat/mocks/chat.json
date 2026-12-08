@@ -1,0 +1,22 @@
+[
+  {
+    "socket": "wss://chat.example.com/live",
+    "messages": [
+      {
+        "body": { "conversation": "c-sam", "from": "Sam Rivera", "text": "That last goal though!" },
+        "delay": 4
+      },
+      {
+        "body": { "conversation": "c-club", "from": "Lee", "text": "Thursday at 7, same place as last time." },
+        "delay": 6
+      }
+    ]
+  },
+  {
+    "method": "POST",
+    "url": "https://api.example.com/conversations/",
+    "status": 201,
+    "body": { "ok": true },
+    "delay": 0.6
+  }
+]

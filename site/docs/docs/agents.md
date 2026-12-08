@@ -17,14 +17,14 @@ twila new market-list
 ```
 
 ```text
-Created market-list/ with 11 files.
+Created market-list/ from the `app` template, with 11 files.
 
   cd market-list
   twila check       # no errors
   twila test        # its tests pass
   twila dev --web   # see it in the browser
 
-README.md says how it's laid out; AGENTS.md is for AI agents.
+README.md says what it does and how to change it; AGENTS.md is for AI agents.
 ```
 
 You get a two-screen app that checks and passes its tests, with its code in `app/`, plus the files an agent reads first beside it:

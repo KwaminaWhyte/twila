@@ -157,6 +157,52 @@ fn new_writes_an_app_that_checks_with_agents_md() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Every starter template, written out by `twila new`, checks, is
+/// formatted and passes its own tests, with no server.
+#[test]
+fn every_template_checks_formats_and_passes_its_tests() {
+    let dir = scratch("templates");
+    let (ok, list) = twila_in(&dir, &["new", "--list"]);
+    assert!(ok, "{list}");
+    let names: Vec<&str> = list
+        .lines()
+        .filter_map(|l| l.strip_prefix("  ")?.split_whitespace().next())
+        .collect();
+    assert_eq!(
+        names,
+        ["app", "tabs", "game", "offline-first", "auth", "chat"],
+        "{list}"
+    );
+    for t in names {
+        let name = format!("my-{t}");
+        let (ok, out) = twila_in(&dir, &["new", &name, "--template", t]);
+        assert!(ok, "{t}: {out}");
+        let app = dir.join(&name);
+        for f in [
+            "README.md",
+            "AGENTS.md",
+            "CLAUDE.md",
+            ".mcp.json",
+            ".gitignore",
+            "twila.toml",
+        ] {
+            let text = std::fs::read_to_string(app.join(f)).unwrap();
+            assert!(!text.contains("{{"), "{t}: a hole left in {f}:\n{text}");
+        }
+        assert!(!app.join("ABOUT.md").exists() && !app.join("WHERE.md").exists());
+        for args in [&["check"][..], &["fmt", "--check", "."], &["test"]] {
+            let (ok, out) = twila_in(&app, args);
+            assert!(ok, "{t}: twila {}\n{out}", args.join(" "));
+        }
+    }
+    let (ok, out) = twila_in(&dir, &["new", "x", "--template", "nope"]);
+    assert!(
+        !ok && out.contains("there's no template called `nope`"),
+        "{out}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn docs_llm_writes_llms_txt_and_the_full_reference() {
     let dir = scratch("docs");

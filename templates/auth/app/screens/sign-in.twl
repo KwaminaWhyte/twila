@@ -1,0 +1,110 @@
+use "../api" { problem, signIn }
+use "../model" { FormState }
+use "./root" { Root }
+use "./sign-up" { SignUp }
+
+// Email and password. Signed in, it goes back to Root, which shows the
+// account now.
+pub screen SignIn {
+  state email = ""
+  state password = ""
+  // Field errors show once the person has tried to sign in.
+  state tried = false
+  state status: FormState = .idle
+
+  derived emailError: String? = if !tried || looksLikeEmail(email) { none } else { "Enter an email like name@example.com." }
+  derived passwordError: String? = if !tried || !password.isEmpty { none } else { "Enter your password." }
+
+  view {
+    Screen(title: "Sign in") {
+      Column(gap: 16, padding: .gutter) {
+        TextField("Email", text: $email, keyboard: .email, autofill: .email, error: emailError)
+        TextField("Password", text: $password, secure: true, autofill: .password, error: passwordError, submit: { await submit() })
+        match status {
+          .working => Spinner(label: "Signing in…")
+          _ => Button("Sign in", style: .primary) { await submit() }
+        }
+        if let message = failure() {
+          Banner(message, kind: .error)
+        }
+        Button("New here? Create an account", style: .plain) { replace SignUp() }
+      }
+    }
+  }
+
+  fn failure() -> String? {
+    match status {
+      .failed(message) => message
+      _ => none
+    }
+  }
+
+  fn submit() async {
+    tried = true
+    if emailError != none || passwordError != none {
+      return
+    }
+    status = .working
+    let s = await signIn(email.trim().lowercase(), password: password) catch e {
+      status = .failed(message: problem(e, refused: "That email and password don't match. Check them and try again."))
+      return
+    }
+    status = .idle
+    app.signedIn(s)
+    back
+  }
+}
+
+pub fn looksLikeEmail(text: String) -> Bool {
+  let t = text.trim()
+  t.contains("@") && t.contains(".") && !t.contains(" ") && t.count >= 5
+}
+
+test "signing in shows the account" {
+  let auth = launch(Root())
+  auth.tap("Sign in")
+  auth.enter("alex@example.com", into: "Email")
+  auth.enter("password123", into: "Password")
+  auth.tap("Sign in")
+  auth.waitFor(text: "Signing in…")
+  auth.waitFor(text: "Alex Morgan")
+  auth.waitFor(text: "alex@example.com")
+}
+
+test "a wrong password says so and keeps what was typed" {
+  let auth = launch(Root())
+  auth.tap("Sign in")
+  auth.enter("alex@example.com", into: "Email")
+  auth.enter("not-my-password", into: "Password")
+  auth.submit("Password")
+  auth.waitFor(text: "That email and password don't match. Check them and try again.")
+  expect(auth.sees("alex@example.com"))
+}
+
+test "empty fields are pointed out before anything is sent" {
+  let auth = launch(Root())
+  auth.tap("Sign in")
+  auth.enter("alex", into: "Email")
+  auth.tap("Sign in")
+  auth.waitFor(text: "Enter an email like name@example.com.")
+  auth.waitFor(text: "Enter your password.")
+}
+
+test "offline, signing in says there's no connection" {
+  let auth = launch(Root())
+  auth.tap("Sign in")
+  auth.goOffline()
+  auth.enter("alex@example.com", into: "Email")
+  auth.enter("password123", into: "Password")
+  auth.tap("Sign in")
+  auth.waitFor(text: "No connection. Check you're online and try again.")
+  auth.goOnline()
+  auth.tap("Sign in")
+  auth.waitFor(text: "Alex Morgan")
+}
+
+test "emails are checked for their shape" {
+  expect(looksLikeEmail("sam@example.com"))
+  expect(!looksLikeEmail("sam"))
+  expect(!looksLikeEmail("sam @example.com"))
+}

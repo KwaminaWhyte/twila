@@ -1,0 +1,43 @@
+use "../components/guide-row" { GuideRow }
+use "./main" { Main }
+
+// The guides you saved.
+pub component SavedTab {
+  derived saved = app.guides.filter { app.saved.contains(it.id) }
+
+  view {
+    Screen(title: "Saved", bar: .large) {
+      if saved.isEmpty {
+        Column(gap: 8, padding: 32, align: .center) {
+          Icon("bookmark", size: 40, color: .muted)
+          Text("Nothing saved yet", style: .headline)
+          Text("Tap Save on any guide to keep it here, even offline.", style: .muted)
+          Button("Find a guide") { app.tab = 0 }
+        }
+      } else {
+        List(saved, swipeActions: { g in
+          Button("Remove", style: .destructive) { app.toggleSaved(g.id) }
+        }) { g in
+          GuideRow(guide: g)
+        }
+      }
+    }
+  }
+}
+
+test "an empty Saved tab sends you to Discover" {
+  let reader = launch(Main())
+  reader.tap("Saved")
+  reader.tap("Find a guide")
+  reader.waitFor(text: "A ten minute morning stretch")
+}
+
+test "a saved guide can be removed with a swipe" {
+  let reader = launch(Main())
+  reader.tap("Cook a week of lunches in an hour")
+  reader.tap("Save")
+  reader.goBack()
+  reader.tap("Saved")
+  reader.swipe("Cook a week of lunches in an hour", action: "Remove")
+  reader.waitFor(text: "Nothing saved yet")
+}

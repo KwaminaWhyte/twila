@@ -1,0 +1,28 @@
+// The app: its theme, the best score, and the first screen.
+//   rules.twl              the game's numbers and rules, as plain functions
+//   screens/menu.twl       the title screen: best score, Play
+//   screens/play.twl       the game itself: a `game` drawn on the GPU
+//   screens/game-over.twl  the score, a new best, Play again
+
+use "./screens/menu" { Menu }
+
+theme {
+  color primary = #5B3DF5 / #9D86FF
+  color sky = #0F1226
+  color good = #4ADE80
+  color bad = #F87171
+  color background = #F6F5FF / #0F1226
+  color surface = #FFFFFF / #1A1E3A
+  color text = #15172B / #F3F2FF
+  color muted = #6B6E86 / #A5A8C4
+  text display = 44 bold
+  text title = 28 bold
+  text score = 24 bold
+}
+
+app {{Type}} {
+  // Kept on the phone, so the best score survives restarts.
+  stored state best = 0
+  stored state played = 0
+  start Menu()
+}
