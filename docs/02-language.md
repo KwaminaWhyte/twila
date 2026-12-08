@@ -263,7 +263,7 @@ use "./models" { User, Order } // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -415,6 +415,41 @@ test "help calls the bank" {
 ```
 
 The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL` and `asked for a review`. `kente drive permission camera denied` and `kente drive handedOff` do the same.
+
+**Where the phone is.** `await Location.current()` asks for `.location` the first time and gives a `Location`, or `none` when the person says no or the phone can't tell within `timeout:` seconds (15). `precise: false` is quicker and kinder to the battery, within a few hundred metres. A reading has `accuracy`, how far off it may be in metres, and any two places have `a.distance(to: b)` in metres. A screen (or the app) with `on location(here)` hears where the phone is and again each time it moves 10 m or so, while it shows; it never asks by itself, so it starts once `Location.current()` or `Permissions.ask(.location)` has been allowed. Ask where the person can see why:
+
+```kente
+screen Branches {
+  state here: Location? = none
+  derived nearest: Branch? = if let p = here { branches.sorted { it.location.distance(to: p) }.first } else { none }
+
+  on location(at) { here = at }
+
+  view {
+    Screen(title: "Branches") {
+      if let b = nearest {
+        Text("Nearest: {b.name}")
+      } else {
+        Button("Find the nearest branch") { here = await Location.current(precise: false) }
+      }
+    }
+  }
+}
+```
+
+**Photos, files and the camera.** `await Photos.pick(.images, limit: 3)` shows the phone's photo picker (`.videos`, `.any`) and `await files.pick(types: [.pdf, .image])` its document picker (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`); each gives a list of paths, empty when the person cancels. `await Camera.takePhoto()` and `await Camera.recordVideo()` give one path or `none`. The files are copied into the app's folder and keep their names, so the paths work with `Image`, `Video`, `files.read` and `http.upload`. The pickers show only what the person picks and need no permission; the camera needs a `camera` reason, filming a `microphone` one too.
+
+```kente
+if let p = (await Photos.pick(.images)).first {
+  await api.upload("/receipts", files: ["photo": p])
+}
+```
+
+**Scanning codes.** `await Scanner.scan(kinds: [.qr])` shows the camera full screen until it reads a code (`.qr`, `.ean13`, `.ean8`, `.upcE`, `.code128`, `.code39`, `.pdf417`, `.aztec`, `.dataMatrix`) and gives its text, or `none` if the person closes it. `Link.parse(text)` splits a link into `path` and `query`, as `on open(link)` does: `ridge://pay?to=0244123456` has path `"pay"` and `query["to"]`.
+
+**Longer sound.** `Sound.play` is for short effects (§13). `Audio.play("https://.../episode.m4a")` plays a file, an asset or a web address with the phone's player, one at a time, with `Audio.pause()`, `resume()`, `stop()`, `seek(to: 30)`, `position()` and `duration()` in seconds. `await Audio.record()` starts recording from the microphone (asking the first time; true when it started) and `await Audio.stopRecording()` gives the recording's path (AAC in an `.m4a`).
+
+Tests stand in for these too, so a test never waits on a camera or a GPS fix. The phone is nowhere until `app.setLocation(Location(latitude: 5.556, longitude: -0.182))` puts it somewhere; calling it again moves it, and `on location` hears each move. The camera and pickers give small sample files (`photo-1.png`, `document-2.pdf`) unless `app.willPick(["/tmp/invoice.jpg"])` says what the person picks (`[]` cancels). The scanner reads what `app.willScan("ridge://pay?to=0244123456")` says, and is closed without it. `handedOff()` adds `took a photo`, `recorded a video`, `closed the camera`, `picked 2 images`, `picked 1 file`, `closed the picker`, `scanned ridge://pay?...`, `closed the scanner`, `playing x.m4a`, `paused audio`, `stopped audio`, `recording audio` and `recorded audio`. `kente drive location 5.556 -0.182`, `kente drive pick a.jpg b.jpg` and `kente drive scan CODE` do the same. On a simulator, `xcrun simctl location booted set 5.556,-0.182` moves the phone; on an emulator, `adb emu geo fix -0.182 5.556`. The web preview follows the computer's location, opens a file chooser for the camera and pickers, and asks for the code a scan reads.
 
 **Room on screen.** `device.window()` (with `use device`) is the app's window: `width` and `height` in points, `wide` when it's 600 or more across (a tablet, or a phone on its side) and `landscape` when it's wider than tall. A view that reads it shows again when the phone turns, so a two-pane layout is one `if`:
 
@@ -647,8 +682,8 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check` (§12, ADR-025).
-- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard and hand-offs are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025).
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto` / `recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan`, `Audio.play` / `pause` / `resume` / `stop` / `seek` / `position` / `duration` / `record` / `stopRecording`, `Location.current` (and `on location`), `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check` (§12, ADR-025, ADR-026).
+- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard, hand-offs, location, the camera, pickers, scanner and audio are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025, ADR-026).
 
 ---
 
