@@ -360,6 +360,7 @@ abstract class KenteActivity : Activity() {
         BuiltIns.result(requestCode, resultCode == RESULT_OK)
         Pickers.result(this, requestCode, resultCode == RESULT_OK, data)
         Media.result(requestCode, resultCode == RESULT_OK, data)
+        KentePay.result(requestCode, resultCode, data)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

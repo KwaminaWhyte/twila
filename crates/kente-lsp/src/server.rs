@@ -414,6 +414,7 @@ impl Server {
                             .errors
                             .iter()
                             .chain(&c.auth.errors)
+                            .chain(&c.pay.errors)
                             .map(|e| {
                                 obj([
                                     ("range", range_json("", Span::at(0))),

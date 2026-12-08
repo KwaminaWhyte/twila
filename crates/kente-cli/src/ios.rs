@@ -168,6 +168,9 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             "`{id}` isn't a bundle id: use dotted lowercase words, like `com.example.todos`"
         ));
     }
+    if let Err(e) = crate::build::pay_ready(&b.module, "ios") {
+        return fail(&e);
+    }
     let dir = out.unwrap_or(PathBuf::from("build/ios").join(&stem));
     let home = match kente_home().canonicalize() {
         Ok(h) if h.join("hosts/ios/Sources/Kente").exists() => h,
@@ -203,6 +206,9 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         domains: config.domains.clone(),
         auth_schemes: crate::android::auth_schemes(&b.module.program, |p| &p.redirect_ios),
         apple_sign_in: b.module.program.auth.iter().any(|p| p.name == "apple"),
+        apple_pay: crate::build::pays(&b.module)
+            .then(|| b.module.program.pay.as_ref().map(|c| c.merchant.clone()))
+            .flatten(),
         orientation: config.orientation.clone(),
         tablets: config.tablets,
         permissions: config.permissions.clone(),
@@ -275,6 +281,9 @@ struct Project {
     auth_schemes: Vec<String>,
     /// `[auth.apple]`: the Sign in with Apple capability.
     apple_sign_in: bool,
+    /// The app calls `Pay` (ADR-043): Apple Pay's capability with this
+    /// merchant id, and PassKit's code. None leaves both out.
+    apple_pay: Option<String>,
     /// A checked 1024 x 1024 PNG.
     icon: Option<PathBuf>,
     /// What the launch screen shows in its middle (the logo or icon).
@@ -340,6 +349,7 @@ fn entitlements(
     push: bool,
     store: bool,
     apple_sign_in: bool,
+    apple_pay: Option<&str>,
 ) -> Option<String> {
     let mut keys = String::new();
     if !domains.is_empty() {
@@ -359,6 +369,13 @@ fn entitlements(
     }
     if apple_sign_in {
         keys += "    <key>com.apple.developer.applesignin</key><array><string>Default</string></array>\n";
+    }
+    // Apple Pay with the app's merchant id (ADR-043).
+    if let Some(m) = apple_pay {
+        keys += &format!(
+            "    <key>com.apple.developer.in-app-payments</key><array><string>{}</string></array>\n",
+            plist_escape(m)
+        );
     }
     (!keys.is_empty()).then(|| {
         format!(
@@ -925,17 +942,22 @@ opt-level = "s"
         // Universal links: an associated domain per kente.toml `domains`
         // (the site also serves apple-app-site-association for the app);
         // push: APNs; Sign in with Apple: its capability (ADR-033).
-        let entitlements =
-            match entitlements(&self.domains, self.push, self.store, self.apple_sign_in) {
-                None => {
-                    let _ = std::fs::remove_file(self.dir.join("App/App.entitlements"));
-                    ""
-                }
-                Some(text) => {
-                    write(&self.dir.join("App/App.entitlements"), &text)?;
-                    "\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n"
-                }
-            };
+        let entitlements = match entitlements(
+            &self.domains,
+            self.push,
+            self.store,
+            self.apple_sign_in,
+            self.apple_pay.as_deref(),
+        ) {
+            None => {
+                let _ = std::fs::remove_file(self.dir.join("App/App.entitlements"));
+                ""
+            }
+            Some(text) => {
+                write(&self.dir.join("App/App.entitlements"), &text)?;
+                "\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n"
+            }
+        };
         let settings = |release: bool| {
             format!(
                 "\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\
@@ -957,6 +979,7 @@ opt-level = "s"
                 left_out = left_out(&self.permissions, self.lottie)
                     .into_iter()
                     .chain(pickers_left_out(self.picks_contacts, self.adds_events))
+                    .chain(self.apple_pay.is_none().then_some("KENTE_NO_PAY"))
                     .collect::<Vec<_>>()
                     .join(" "),
                 team = pbx(self.team.as_deref().unwrap_or("")),
@@ -1266,12 +1289,16 @@ mod tests {
                 "For payment alerts".to_string(),
             ),
         ];
-        let ent = entitlements(&[], true, true, false).unwrap();
+        let ent = entitlements(&[], true, true, false, None).unwrap();
         assert!(ent.contains("<key>aps-environment</key><string>production</string>"));
-        let ent = entitlements(&["ridge.example".into()], true, false, false).unwrap();
+        let ent = entitlements(&["ridge.example".into()], true, false, false, None).unwrap();
         assert!(ent.contains("applinks:ridge.example") && ent.contains("development"));
-        assert_eq!(entitlements(&[], false, true, false), None);
-        let ent = entitlements(&[], false, true, true).unwrap();
+        assert_eq!(entitlements(&[], false, true, false, None), None);
+        let ent = entitlements(&[], false, false, false, Some("merchant.com.example")).unwrap();
+        assert!(ent.contains(
+            "<key>com.apple.developer.in-app-payments</key><array><string>merchant.com.example</string></array>"
+        ));
+        let ent = entitlements(&[], false, true, true, None).unwrap();
         assert!(
             ent.contains("com.apple.developer.applesignin") && !ent.contains("aps-environment")
         );

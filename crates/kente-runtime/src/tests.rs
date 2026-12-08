@@ -121,6 +121,7 @@ fn checkout_shows_a_failure_and_retries() {
         ..Default::default()
     });
     h.tap("Try again").unwrap();
+    h.tap("Pay GHS 295.00 with MoMo").unwrap();
     assert!(h.wait_for("Receipt r-9", 5.0), "{}", h.dump());
 }
 
@@ -184,26 +185,20 @@ fn hot_reload_keeps_state() {
 #[test]
 fn examples_ui_tests_pass() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
-    let pay = crate::Mock {
-        method: "POST".into(),
-        url: "https://api.example.com/pay".into(),
-        status: 200,
-        body: r#"{"id": "r-123", "total": "GHS 295.00"}"#.into(),
-        delay: 1.5,
-        ..Default::default()
-    };
+    // checkout.kn's server: mobile money, the checkout page, the wallet.
+    let mocks =
+        crate::Mock::parse_list(&std::fs::read_to_string(dir.join("checkout.mocks.json")).unwrap())
+            .unwrap();
     let mut ran = 0;
     for name in ["counter", "todos", "checkout"] {
         let c = kente_types::check_files(&[dir.join(format!("{name}.kn"))]);
         let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
-        for r in
-            crate::testing::run_tests(std::rc::Rc::new(module), std::slice::from_ref(&pay), None)
-        {
+        for r in crate::testing::run_tests(std::rc::Rc::new(module), &mocks, None) {
             assert!(r.failure.is_none(), "{name}: {}: {:?}", r.name, r.failure);
             ran += 1;
         }
     }
-    assert_eq!(ran, 3);
+    assert_eq!(ran, 8);
 }
 
 /// A screen reached later keeps its nodes over a reload, so the host keeps

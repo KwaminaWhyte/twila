@@ -73,6 +73,7 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
             .errors
             .iter()
             .chain(&checked.auth.errors)
+            .chain(&checked.pay.errors)
             .collect();
         let clean = toml_errors.is_empty()
             && checked

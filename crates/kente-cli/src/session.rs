@@ -80,7 +80,9 @@ pub struct Session {
 
 /// The camera, pickers and scanner in the web preview: the browser
 /// answers them with a file input and a prompt. Sign-in pages open in a
-/// popup, which comes back to the dev server's `/auth`.
+/// popup, which comes back to the dev server's `/auth`. A checkout page
+/// opens in a tab and the person says where it came back to; a payment
+/// sheet is played by the page (ADR-043).
 #[derive(Default)]
 pub struct Asks {
     /// Browsers showing the preview: none, and nothing answers.
@@ -118,9 +120,17 @@ impl kente_runtime::Native for Browser {
             asks.sign_ins.push((id, url));
             return Answer::Later;
         }
+        // Checkout pages and payment sheets (ADR-043): the browser shows
+        // the page in a tab and asks where it came back to, and plays the
+        // wallet's sheet.
         let ours = matches!(
             (module, name),
-            ("camera", _) | ("photos", "pick") | ("files", "pick") | ("scanner", "scan")
+            ("camera", _)
+                | ("photos", "pick")
+                | ("files", "pick")
+                | ("scanner", "scan")
+                | ("browser", "checkout")
+                | ("pay", "request")
         );
         if !ours || !asks.files || asks.browsers == 0 {
             return Answer::Missing;
@@ -976,6 +986,25 @@ impl Session {
                 self.h.rt.will_sign_in(provider, at(0), at(1), at(2))?;
                 self.h.pass(0.0);
                 Ok(format!("willSignIn {provider}\n"))
+            }
+            // How payment sheets and checkout pages turn out, without a
+            // wallet or a browser: `willPay pass tok_1`, `willCheckout
+            // shop://payment/success` (ADR-043).
+            ["willPay", outcome, rest @ ..] => {
+                self.h
+                    .rt
+                    .will_pay(outcome, rest.first().copied().unwrap_or(""))?;
+                self.h.pass(0.0);
+                Ok(format!("willPay {outcome}\n"))
+            }
+            ["willCheckout", rest @ ..] => {
+                let to = rest.first().map(|s| s.to_string());
+                let said = format!(
+                    "checkout comes back to {}\n",
+                    to.as_deref().unwrap_or("nothing")
+                );
+                self.h.rt.will_checkout(to)?;
+                Ok(said)
             }
             // A push message as the phone gives it, with the app open or
             // tapped by the person; a background refresh run to the end

@@ -419,6 +419,23 @@ impl App {
                         .will_sign_in(provider, at(0), at(1), at(2))
                         .map(|_| format!("willSignIn {provider}\n"))
                 }
+                // A test's `app.willPay(...)` and `app.willCheckout(...)`:
+                // payment sheets and checkout pages turn out as told,
+                // without a wallet or a browser (ADR-043).
+                ["willPay", outcome, rest @ ..] => {
+                    let token = rest.first().copied().unwrap_or("");
+                    self.rt
+                        .will_pay(outcome, token)
+                        .map(|()| format!("willPay {outcome}\n"))
+                }
+                ["willCheckout", rest @ ..] => {
+                    let to = rest.first().map(|s| s.to_string());
+                    let said = format!(
+                        "checkout comes back to {}\n",
+                        to.as_deref().unwrap_or("nothing")
+                    );
+                    self.rt.will_checkout(to).map(|()| said)
+                }
                 // What a screen reader says, a line per stop.
                 ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
                 // Requests get no answer, as with no connection, until `off`.
@@ -893,7 +910,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(ran, 8);
+        assert_eq!(ran, 18);
 
         // A failure says what the phone showed.
         let src = "app A {\n  view { Button(\"Go\") { } }\n}\n\ntest \"waits\" {\n  let a = launch(A())\n  a.tap(\"Go\")\n  a.waitFor(text: \"Gone\", timeout: 0.2)\n}\n";
@@ -971,6 +988,44 @@ mod tests {
         app.flush(&mut kente_layout::Approx);
         assert!(matches!(
             drive(&mut app, "sees kofi@example.com"),
+            Drive::Done(_)
+        ));
+    }
+
+    #[test]
+    fn pay_and_checkout_are_driven_on_a_phone() {
+        let bundle = kente_types::bundle::encode(&[(
+            std::path::PathBuf::from("app.kn"),
+            "use money\n\napp A {\n  state said = \"nothing\"\n\n  view {\n    Text(said)\n    Button(\"Wallet\") {\n      let p = await Pay.request(GHS(5), label: \"Data\") catch e {\n        said = e.message\n        return\n      }\n      said = p?.token ?? \"closed\"\n    }\n    Button(\"Card\") {\n      let l = await Browser.checkout(\"https://pay.example.com/c\", returnsTo: \"a://pay\")\n      said = l?.path ?? \"closed page\"\n    }\n  }\n}\n".to_string(),
+        )]);
+        let mut app = App::new(crate::compile(&bundle).unwrap(), 360.0, 640.0);
+        app.launch();
+        app.flush(&mut kente_layout::Approx);
+        let drive = |app: &mut App, line: &str| {
+            app.drive(&line.split(' ').map(String::from).collect::<Vec<_>>())
+        };
+        assert_eq!(
+            drive(&mut app, "willPay pass tok_9"),
+            Drive::Done("willPay pass\n".into())
+        );
+        assert!(matches!(drive(&mut app, "willPay maybe"), Drive::Failed(_)));
+        assert!(matches!(
+            drive(&mut app, "willCheckout https://x"),
+            Drive::Failed(_)
+        ));
+        assert!(matches!(drive(&mut app, "tap Wallet"), Drive::Done(_)));
+        app.rt.advance(0.1);
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(drive(&mut app, "sees tok_9"), Drive::Done(_)));
+        assert!(matches!(
+            drive(&mut app, "willCheckout a://pay/success"),
+            Drive::Done(_)
+        ));
+        assert!(matches!(drive(&mut app, "tap Card"), Drive::Done(_)));
+        app.rt.advance(0.1);
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(
+            drive(&mut app, "sees pay/success"),
             Drive::Done(_)
         ));
     }

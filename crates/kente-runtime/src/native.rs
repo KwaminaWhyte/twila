@@ -139,7 +139,7 @@ impl Runtime {
 
     /// Native code answers call `id` (an `async` function) with `reply`.
     pub fn native_reply(&mut self, id: u64, reply: &str) {
-        if self.auth_native_reply(id, reply) {
+        if self.auth_native_reply(id, reply) || self.pay_native_reply(id, reply) {
             self.end_event();
             return;
         }

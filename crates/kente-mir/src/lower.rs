@@ -34,6 +34,7 @@ pub fn lower_with(c: &Checked, words: bool) -> Program {
     l.define();
     l.std_natives();
     l.out.auth = c.auth.providers.iter().map(Into::into).collect();
+    l.out.pay = c.pay.config.as_ref().map(Into::into);
     l.out.translations = c
         .translations
         .iter()

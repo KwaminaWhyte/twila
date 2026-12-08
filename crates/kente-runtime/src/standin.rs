@@ -13,7 +13,8 @@
 //! code.
 //!
 //! A test also says how a sign-in turns out (`app.willSignIn(...)`,
-//! ADR-033).
+//! ADR-033), and how a payment sheet or a checkout page does
+//! (`app.willPay(...)`, `app.willCheckout(...)`, ADR-043).
 
 use std::collections::HashMap;
 use std::fmt;
@@ -97,6 +98,15 @@ pub enum HandOff {
     /// The phone watches a region (`Location.watch`), or stopped.
     Watching(String),
     StoppedWatching(String),
+    /// A page in the in-app browser (`Browser.open`, ADR-043).
+    Browsed(String),
+    /// A hosted checkout page opened (`Browser.checkout`).
+    Checkout(String),
+    /// Apple Pay or Google Pay took a payment: the amount, and what for.
+    Paid(String, String),
+    /// A payment sheet that didn't pay: the amount, what for, and how it
+    /// turned out (`cancel`, `decline`, `unavailable`).
+    NotPaid(String, String, String),
 }
 
 /// How a test says a sign-in turns out (`SignInOutcome`'s cases).
@@ -114,7 +124,7 @@ impl HandOff {
     /// The address a browser opens for it (the web preview), if any.
     pub fn url(&self) -> Option<String> {
         match self {
-            HandOff::Opened(u) => Some(u.clone()),
+            HandOff::Opened(u) | HandOff::Browsed(u) => Some(u.clone()),
             HandOff::Called(n) => Some(format!("tel:{}", dial(n))),
             HandOff::Texted { to, body } if body.is_empty() => Some(format!("sms:{}", dial(to))),
             HandOff::Texted { to, body } => Some(format!("sms:{}?body={}", dial(to), escape(body))),
@@ -156,6 +166,12 @@ impl fmt::Display for HandOff {
             HandOff::SignIn(p) => write!(f, "sign in with {p}"),
             HandOff::Watching(id) => write!(f, "watching {id}"),
             HandOff::StoppedWatching(id) => write!(f, "stopped watching {id}"),
+            HandOff::Browsed(u) => write!(f, "browsed {u}"),
+            HandOff::Checkout(u) => write!(f, "checkout {u}"),
+            HandOff::Paid(amount, label) => write!(f, "paid {amount} for {label}"),
+            HandOff::NotPaid(amount, label, how) => {
+                write!(f, "tried to pay {amount} for {label}: {how}")
+            }
         }
     }
 }
@@ -208,6 +224,12 @@ pub struct StandIn {
     pub browser: bool,
     /// How sign-ins turn out, by provider.
     sign_ins: HashMap<String, SignInAnswer>,
+    /// How payment sheets turn out (`app.willPay`): the outcome and the
+    /// token. None: a test didn't say (ADR-043).
+    pub pay: Option<(String, String)>,
+    /// Where checkout pages come back to (`app.willCheckout`): none
+    /// inside closes them. None: a test didn't say.
+    pub checkout: Option<Option<String>>,
 }
 
 /// Sample files the camera and pickers give in tests.

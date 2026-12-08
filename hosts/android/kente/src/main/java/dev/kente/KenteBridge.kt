@@ -174,6 +174,7 @@ internal object BuiltIns {
         KenteWake.register()
         KenteRegions.register()
         KenteAuth.register()
+        KentePay.register()
         KenteBridge.register("sound", "play") { args, _ ->
             play(args.optString("file"), args.optDouble("volume", 1.0).toFloat())
             KenteBridge.Answer.Now(null)

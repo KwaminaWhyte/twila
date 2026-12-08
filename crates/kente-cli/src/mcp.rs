@@ -444,6 +444,38 @@ const DRIVES: &[Drive] = &[
         read_only: false,
     },
     Drive {
+        name: "drive_will_pay",
+        verb: "willPay",
+        description: "How Apple Pay and Google Pay sheets (`Pay.request`) turn out from now on, without a wallet.",
+        params: &[
+            (
+                "result",
+                Kind::Choice(&["pass", "cancel", "decline", "unavailable"]),
+                true,
+                "pass gives a payment with the token.",
+            ),
+            (
+                "token",
+                Kind::Text,
+                false,
+                "The token a payment gives. Default tok_test.",
+            ),
+        ],
+        read_only: false,
+    },
+    Drive {
+        name: "drive_will_checkout",
+        verb: "willCheckout",
+        description: "Where hosted checkout pages (`Browser.checkout`) come back to from now on, without a browser. No address: the person closes them.",
+        params: &[(
+            "url",
+            Kind::Text,
+            false,
+            "The address in the app's scheme, like shop://payment/success?ref=r-1.",
+        )],
+        read_only: false,
+    },
+    Drive {
         name: "drive_logs",
         verb: "logs",
         description: "Requests, crashes, prints and reloads since the last call.",

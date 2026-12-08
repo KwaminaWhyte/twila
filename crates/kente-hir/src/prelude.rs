@@ -86,6 +86,9 @@ builtins! {
     "Store" Type Everywhere, "Photos" Type Everywhere, "Media" Type Everywhere,
     "Scanner" Type Everywhere, "CodeKind" Type Everywhere, "Audio" Type Everywhere,
     "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
+    // ADR-043 hosted checkout and wallets
+    "Browser" Type Everywhere, "Pay" Type Everywhere, "WalletPayment" Type Everywhere,
+    "PayError" Type Everywhere, "PayOutcome" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }

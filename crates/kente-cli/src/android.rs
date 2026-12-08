@@ -134,6 +134,22 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             );
         }
     };
+    if let Err(e) = crate::build::pay_ready(&b.module, "android") {
+        return fail(&e);
+    }
+    let google_pay = crate::build::pays(&b.module);
+    if google_pay
+        && aab
+        && b.module
+            .program
+            .pay
+            .as_ref()
+            .is_some_and(|c| c.google != "production")
+    {
+        eprintln!(
+            "warning: Google Pay runs in its test environment, where no card is charged: set `google = \"production\"` in kente.toml's `[pay]` for Google Play"
+        );
+    }
     let natives = match crate::bindings::native_files(&file, &b.module.program, "android", "kt") {
         Ok(f) => f,
         Err(e) => return fail(&e),
@@ -173,6 +189,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             .then(|| config.refresh_minutes.unwrap_or(30)),
         regions: crate::build::app_handles(&b.module, "region"),
         background_location: config.background_location,
+        google_pay,
     };
     println!(
         "Building {} ({env}) for Android in {}",
@@ -262,6 +279,9 @@ struct Project {
     /// kente.toml `[background] location = true`: location updates go on
     /// with the app behind, in a foreground service (ADR-037).
     background_location: bool,
+    /// The app calls `Pay` (ADR-043): Play services' wallet goes in, with
+    /// the manifest's switch for Google Pay.
+    google_pay: bool,
 }
 
 /// FCM's config for an app that takes push, or a warning that it gets no
@@ -308,6 +328,9 @@ impl Project {
         }
         if self.background_location {
             out += "\n        <!-- `[background] location`: `on location` goes on with the app behind (ADR-037). -->\n        <meta-data android:name=\"dev.kente.background_location\" android:value=\"true\" />\n        <service android:name=\"dev.kente.KenteLocationService\" android:foregroundServiceType=\"location\" android:exported=\"false\" />";
+        }
+        if self.google_pay {
+            out += "\n        <!-- `Pay`: Google Pay (ADR-043). -->\n        <meta-data android:name=\"com.google.android.gms.wallet.api.enabled\" android:value=\"true\" />";
         }
         if self.push.is_some() {
             out += "\n        <!-- `on push` and `on pushToken`: Firebase Cloud Messaging. -->\n        <service android:name=\"dev.kente.KentePushService\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"com.google.firebase.MESSAGING_EVENT\" />\n            </intent-filter>\n        </service>\n        <!-- What Firebase shows while the app is closed uses Kente's bell, as the app's own notifications do. -->\n        <meta-data android:name=\"com.google.firebase.messaging.default_notification_icon\" android:resource=\"@drawable/kente_notification\" />";
@@ -489,6 +512,10 @@ const SCANNER_DEPS: &str = "
 /// `Lottie`: Airbnb's player (ADR-031).
 const LOTTIE_DEPS: &str = "
     implementation(\"com.airbnb.android:lottie:6.7.1\")";
+
+/// `Pay`: Google Pay, through Play services' wallet library (ADR-043).
+const PAY_DEPS: &str = "
+    implementation(\"com.google.android.gms:play-services-wallet:20.0.0\")";
 
 /// Push: Firebase Cloud Messaging, Android's push service (ADR-034).
 const PUSH_DEPS: &str = "
@@ -820,7 +847,7 @@ kotlin {{
 }}
 
 dependencies {{
-    implementation(project(":kente")){compose_deps}{review_deps}{billing_deps}{lottie_deps}{scanner_deps}{push_deps}
+    implementation(project(":kente")){compose_deps}{review_deps}{billing_deps}{lottie_deps}{scanner_deps}{push_deps}{pay_deps}
 }}
 "#,
                 compose_plugin = if self.compose {
@@ -844,6 +871,7 @@ dependencies {{
                     ""
                 },
                 push_deps = if self.push.is_some() { PUSH_DEPS } else { "" },
+                pay_deps = if self.google_pay { PAY_DEPS } else { "" },
                 id = self.id,
                 code = version_code(),
                 version = self.version,

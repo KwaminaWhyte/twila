@@ -18,6 +18,7 @@ mod http;
 mod mock;
 mod native;
 pub mod net;
+pub mod pay;
 mod persist;
 pub mod pool;
 mod purchases;
@@ -417,6 +418,8 @@ pub struct Runtime {
     pub stand_in: Option<standin::StandIn>,
     /// Sign-ins under way, and where they may go (ADR-033).
     pub auth: auth::AuthState,
+    /// Browser and payment sheets out on the phone (ADR-043).
+    pay: pay::PayState,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
     /// The phone is asked for location updates: something mounted has
     /// `on location` (ADR-032).
@@ -539,6 +542,7 @@ impl Runtime {
             native_warned: HashSet::new(),
             stand_in: Some(standin::StandIn::default()),
             auth: auth::AuthState::default(),
+            pay: pay::PayState::default(),
             image_sizes: HashMap::new(),
             watching_location: false,
             last_location: None,
@@ -1618,6 +1622,7 @@ impl Runtime {
                 !self.timers.contains_key(id)
                     && !self.native_waits.contains_key(id)
                     && !self.auth.waits_on_person(*id)
+                    && !self.pay.waits_on_person(*id)
             })
             || self.background_calls_out()
         {
@@ -3702,6 +3707,8 @@ impl Host for Runtime {
         }
         match (module, name) {
             ("auth", name) => Some(self.auth_call(name, args)),
+            ("browser", name) => Some(self.browser_call(name, args)),
+            ("pay", name) => Some(self.pay_call(name, args)),
             // `Link.parse(text)`: its parts, as `on open(link)` gives them.
             ("link", "parse") => Some(Ok(link(&text(0)))),
             ("http", "client") => Some(Ok(self.http_client(args))),
