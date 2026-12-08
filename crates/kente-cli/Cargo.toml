@@ -14,6 +14,7 @@ path = "src/main.rs"
 kente-syntax.workspace = true
 kente-types.workspace = true
 kente-driver = { path = "../kente-driver" }
+kente-lsp = { path = "../kente-lsp" }
 kente-diagnostics.workspace = true
 kente-mir.workspace = true
 kente-vm = { path = "../kente-vm" }

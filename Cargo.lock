@@ -788,6 +788,7 @@ dependencies = [
  "kente-diagnostics",
  "kente-driver",
  "kente-host",
+ "kente-lsp",
  "kente-mir",
  "kente-runtime",
  "kente-std",
@@ -868,6 +869,13 @@ dependencies = [
 [[package]]
 name = "kente-lsp"
 version = "0.0.0"
+dependencies = [
+ "kente-diagnostics",
+ "kente-driver",
+ "kente-hir",
+ "kente-syntax",
+ "kente-types",
+]
 
 [[package]]
 name = "kente-mcp"

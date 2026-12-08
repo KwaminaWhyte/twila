@@ -6,5 +6,12 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[dependencies]
+kente-diagnostics.workspace = true
+kente-syntax.workspace = true
+kente-hir.workspace = true
+kente-types.workspace = true
+kente-driver = { path = "../kente-driver" }
+
 [lints]
 workspace = true
