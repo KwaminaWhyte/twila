@@ -1519,7 +1519,7 @@ interface LiveActivity {
 extern module liveactivity {
   // Start one with a `widget` (its `lockScreen` and Dynamic Island sizes).
   // `none` when the phone doesn't allow it: Live Activities turned off,
-  // or an iPhone before iOS 16.1.
+  // or an iPhone before iOS 16.2.
   fn start(widget: View) async -> LiveActivity?
   // The ones showing, oldest first.
   fn all() -> List<LiveActivity>

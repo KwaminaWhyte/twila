@@ -1102,14 +1102,18 @@ dependencies {{
         let sdk = sdk().ok_or("can't find the Android SDK: set ANDROID_HOME")?;
         let ndk = ndk(&sdk).ok_or("can't find an Android NDK: install one with Android Studio's SDK Manager, or set ANDROID_NDK_HOME")?;
         let mut cmd = Command::new("cargo");
-        cmd.arg("ndk");
+        // cargo-ndk reads the Cargo.toml where it runs, whatever
+        // `--manifest-path` says: run it in the app's crate, with the
+        // output folder made absolute first.
+        let jni = std::path::absolute(self.dir.join("app/src/main/jniLibs"))
+            .map_err(|e| format!("can't find the build folder: {e}"))?;
+        cmd.current_dir(self.rust()).arg("ndk");
         for abi in ABIS {
             cmd.args(["-t", abi]);
         }
         cmd.args(["-P", "24", "-o"])
-            .arg(self.dir.join("app/src/main/jniLibs"))
-            .args(["build", "--release", "--manifest-path"])
-            .arg(self.rust().join("Cargo.toml"))
+            .arg(&jni)
+            .args(["build", "--release"])
             // One cache for every app's runtime build.
             .env("CARGO_TARGET_DIR", self.home.join("target/kente-release"))
             .env("ANDROID_NDK_HOME", ndk)
@@ -1311,5 +1315,37 @@ mod auth_tests {
             super::auth_schemes(&program, |p| &p.redirect_android),
             ["com.googleusercontent.apps.1-a", "ridge"]
         );
+    }
+}
+
+#[cfg(test)]
+mod keep_rules {
+    /// Rust finds these Kotlin classes by name, so a release build's R8 must
+    /// keep them: renamed, every call through one fails (and the Java
+    /// exception it leaves fails the text measuring after it).
+    #[test]
+    fn r8_keeps_every_class_rust_calls_by_name() {
+        let home = super::kente_home();
+        let rules =
+            std::fs::read_to_string(home.join("hosts/android/kente/consumer-rules.pro")).unwrap();
+        let src = home.join("hosts/android/jni/src");
+        let mut named = Vec::new();
+        for f in std::fs::read_dir(&src).unwrap() {
+            let text = std::fs::read_to_string(f.unwrap().path()).unwrap();
+            for part in text.split("\"dev/kente/").skip(1) {
+                let class: String = part
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                    .collect();
+                named.push(class);
+            }
+        }
+        assert!(named.len() >= 4, "{named:?}");
+        for class in named {
+            assert!(
+                rules.contains(&format!("-keep class dev.kente.{class} {{")),
+                "consumer-rules.pro doesn't keep dev.kente.{class}"
+            );
+        }
     }
 }

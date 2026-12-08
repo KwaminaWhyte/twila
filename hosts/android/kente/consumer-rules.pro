@@ -3,6 +3,7 @@
 -keep class dev.kente.TextMeasurer { *; }
 -keep class dev.kente.KenteHttp { *; }
 -keep class dev.kente.KenteStreams { *; }
+-keep class dev.kente.KenteBridge { *; }
 # Store.askForReview: only apps that ask for a review carry Play's library.
 -dontwarn com.google.android.play.core.review.**
 -dontwarn com.google.android.gms.tasks.**
@@ -15,3 +16,6 @@
 -dontwarn com.google.zxing.**
 # Pay.request: only apps that pay carry Play services' wallet (ADR-043).
 -dontwarn com.google.android.gms.wallet.**
+-dontwarn com.google.android.gms.common.api.**
+# Push: only apps that take push notifications carry Firebase Messaging.
+-dontwarn com.google.firebase.**

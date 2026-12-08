@@ -21,7 +21,14 @@ static STREAMS: OnceLock<GlobalRef> = OnceLock::new();
 pub fn worker(env: &mut JNIEnv) -> Option<Worker> {
     if JAVA.get().is_none() {
         let vm = env.get_java_vm().ok()?;
-        let class = env.find_class("dev/kente/KenteHttp").ok()?;
+        let class = match env.find_class("dev/kente/KenteHttp") {
+            Ok(c) => c,
+            Err(_) => {
+                // Pending, it would fail every JNI call after it.
+                let _ = env.exception_clear();
+                return None;
+            }
+        };
         let class = env.new_global_ref(class).ok()?;
         let _ = JAVA.set((vm, class));
     }

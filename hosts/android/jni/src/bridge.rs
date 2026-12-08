@@ -14,7 +14,15 @@ static JAVA: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
 pub fn native(env: &mut JNIEnv) -> Option<Box<dyn Native>> {
     if JAVA.get().is_none() {
         let vm = env.get_java_vm().ok()?;
-        let class = env.find_class("dev/kente/KenteBridge").ok()?;
+        // A failed lookup leaves a Java exception pending, which would fail
+        // every JNI call after it (text measuring too): clear it.
+        let class = match env.find_class("dev/kente/KenteBridge") {
+            Ok(c) => c,
+            Err(_) => {
+                let _ = env.exception_clear();
+                return None;
+            }
+        };
         let class = env.new_global_ref(class).ok()?;
         let _ = JAVA.set((vm, class));
     }
