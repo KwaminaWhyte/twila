@@ -115,7 +115,8 @@ final class KenteChart: UIView {
         guard let g = UIGraphicsGetCurrentContext(), !values.isEmpty else { return }
         let k = grow.value
         let p = plot
-        let dim = selection >= 0 && style == "bar"
+        // A pick past the end (the values changed) is no pick.
+        let dim = values.indices.contains(selection) && style == "bar"
         if style == "bar" {
             for i in values.indices {
                 var r = mark(i)

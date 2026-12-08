@@ -590,6 +590,8 @@ Usage: kente drive [--port N] <command>
   willSignIn <provider> [pass|cancel|reject|unavailable] [email] [name]  How sign-ins with a provider turn out, without a browser
   willPay <pass|cancel|decline|unavailable> [token]  How Apple Pay and Google Pay sheets turn out, without a wallet
   willCheckout [url]              Where checkout pages come back to (none: the person closes them)
+  willInstallESim <installed|handedOff|cancelled|failed|unsupported>  How the next eSIM install turns out
+  visit <city> <country> [code]   The phone arrived somewhere: the app's `on visit(place)` runs
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

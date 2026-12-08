@@ -449,7 +449,7 @@ function drawChart(n) {
   const label = i => labels[i] ?? String(i + 1);
   const spoken = x => String(Math.round(x * 100) / 100);
   el.classList.toggle("picks", p.selects === true);
-  el.classList.toggle("dim", picked >= 0 && style === "bar");
+  el.classList.toggle("dim", picked >= 0 && picked < count && style === "bar");
   const lo = Math.min(...values), hi = Math.max(...values);
   const what = style === "bar" ? (count === 1 ? "bar" : "bars") : (count === 1 ? "point" : "points");
   el.setAttribute("role", "group");

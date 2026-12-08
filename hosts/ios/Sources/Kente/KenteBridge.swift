@@ -1,5 +1,6 @@
 import AVFoundation
 import KenteFFI
+import LinkPresentation
 import LocalAuthentication
 import Security
 import SwiftUI
@@ -248,7 +249,7 @@ private enum BuiltIns {
                     let image = UIGraphicsImageRenderer(bounds: view.bounds).image { ctx in
                         view.layer.render(in: ctx.cgContext)
                     }
-                    var items: [Any] = [image]
+                    var items: [Any] = [SharedPicture(image, title: text)]
                     if !text.isEmpty { items.append(text) }
                     if case .now(let v) = shareSheet(items, reply) { reply(v) }
                 }
@@ -432,5 +433,33 @@ private final class CameraDelegate: NSObject, UIImagePickerControllerDelegate, U
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
         picker.dismiss(animated: true)
         done(nil)
+    }
+}
+
+/// A picture for the share sheet whose header shows the picture itself,
+/// titled with the words shared with it: without this, iOS heads the sheet
+/// with a plain text icon when words come along.
+final class SharedPicture: NSObject, UIActivityItemSource {
+    let image: UIImage
+    let title: String
+
+    init(_ image: UIImage, title: String) {
+        self.image = image
+        self.title = title
+    }
+
+    func activityViewControllerPlaceholderItem(_: UIActivityViewController) -> Any { image }
+
+    func activityViewController(_: UIActivityViewController, itemForActivityType _: UIActivity.ActivityType?) -> Any? {
+        image
+    }
+
+    func activityViewControllerLinkMetadata(_: UIActivityViewController) -> LPLinkMetadata? {
+        let m = LPLinkMetadata()
+        m.title = title.isEmpty ? "Picture" : title
+        let provider = NSItemProvider(object: image)
+        m.imageProvider = provider
+        m.iconProvider = provider
+        return m
     }
 }

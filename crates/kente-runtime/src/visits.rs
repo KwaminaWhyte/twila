@@ -211,9 +211,15 @@ impl Runtime {
     /// Nothing happens unless the app watches visits and `.locationAlways`
     /// is allowed, as on a phone.
     pub fn visit(&mut self, city: &str, country: &str, country_code: &str) {
-        let s = self.stand_in.get_or_insert_with(Default::default);
-        let allowed = s.status("locationAlways") == "granted";
-        let (latitude, longitude, accuracy) = s.location.unwrap_or((0.0, 0.0, 0.0));
+        // In tests the stand-in answers for the phone. On a phone (`kente
+        // drive visit`) there is none: the phone itself said yes or no when
+        // the app asked, so a stand-in made here would answer wrongly from
+        // then on.
+        let (allowed, here) = match &self.stand_in {
+            Some(s) => (s.status("locationAlways") == "granted", s.location),
+            None => (true, None),
+        };
+        let (latitude, longitude, accuracy) = here.unwrap_or((0.0, 0.0, 0.0));
         if !allowed {
             self.log.push(
                 "visit: `.locationAlways` isn't allowed, so the phone follows nothing".into(),

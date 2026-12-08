@@ -129,7 +129,8 @@ internal class KenteChart(context: Context) : View(context) {
         if (values.isEmpty()) return
         val k = grow.value
         if (style == "bar") {
-            val dim = selection >= 0
+            // A pick past the end (the values changed) is no pick.
+            val dim = selection in values.indices
             for (i in values.indices) {
                 val r = mark(i)
                 r.top = r.bottom - r.height() * k

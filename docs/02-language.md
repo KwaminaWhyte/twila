@@ -453,7 +453,7 @@ Progress(0.62, style: .ring, label: "3.1 GB left")
 QRCode("LPA:1$smdp.example.com$ABC123")
 ```
 
-`Progress(0.62)` is a thin bar; `style: .ring` makes it a ring that fills clockwise from the top with `label:` in the middle (the percent without one), 120 points square unless given a `width:`. A screen reader says the label, then the percent: "3.1 GB left, 62%".
+`Progress(0.62)` is a thin bar; `style: .ring` makes it a ring that fills clockwise from the top with `label:` in the middle (the percent without one), 120 points square unless given a `width:`. A screen reader says the label, then the percent: "3.1 GB left, progress, 62%".
 
 `QRCode("LPA:1$smdp.example.com$ABC123")` draws a QR code of the text with the quiet zone scanners need: 200 points square unless given a `width:`, black on white unless given `color:` and `background:`. The runtime encodes it (medium error correction, the smallest size that fits), so every phone draws the same modules. A screen reader says "QR code" (or its `says:`); a test sees the text it encodes: `app.sees("LPA:1$smdp.example.com$ABC123")`.
 
@@ -697,7 +697,7 @@ app Bank {
 }
 ```
 
-In tests `app.visit("Lisbon", country: "Portugal", countryCode: "PT")` says the phone arrived there (once `.locationAlways` is allowed and the app watches visits); `handedOff()` has `watching visits`; `kente drive visit Lisbon Portugal PT` does the same on a phone.
+In tests `app.visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` says the phone arrived there (once `.locationAlways` is allowed and the app watches visits); `handedOff()` has `watching visits`; `kente drive visit Lisbon Portugal PT` does the same on a phone.
 
 **Location in the background.** `[background] location = true` in kente.toml keeps `on location` hearing the phone with the app behind (iOS's background mode, an Android foreground service). In tests, `setLocation` across a watched region's edge runs `on region` once `.locationAlways` is allowed; `handedOff()` has `watching osu` and `stopped watching osu`; `kente drive region enter|leave osu` says the phone crossed one.
 

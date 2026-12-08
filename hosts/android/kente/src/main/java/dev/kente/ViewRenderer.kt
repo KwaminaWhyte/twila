@@ -1472,11 +1472,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "label" -> t.text = value as? String ?: ""
                     "enabled" -> { t.isEnabled = value != false; t.alpha = if (value == false) 0.45f else 1f }
                     "style" -> when ((value as? Tok)?.name) {
+                        // Layout gives a plain button no side padding (its
+                        // label alone), so the view adds none either.
+                        "plain" -> t.setPadding(0, dp(10f), 0, dp(10f))
+                        else -> t.setPadding(dp(16f), dp(10f), dp(16f), dp(10f))
+                    }.let { when ((value as? Tok)?.name) {
                         "primary" -> { t.background = rounded(PRIMARY); t.setTextColor(ON_PRIMARY) }
                         "destructive" -> { t.background = rounded(DANGER); t.setTextColor(ON_PRIMARY) }
                         "plain" -> { t.background = null; t.setTextColor(PRIMARY) }
                         else -> { t.background = rounded(SURFACE, LINE); t.setTextColor(INK) }
-                    }.also {
+                    } }.also {
                         // `color:` wins over the style's text color.
                         color(n.props["color"])?.let { c -> t.setTextColor(c) }
                     }
