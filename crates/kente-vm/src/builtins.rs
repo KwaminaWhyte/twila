@@ -637,6 +637,10 @@ impl Vm {
             ("location", "watchVisits" | "stopWatchingVisits") => Value::Unit,
             ("location", "watchingVisits") => Value::Bool(false),
             ("share", "image") => Value::Bool(false),
+            // Widgets and Live Activities are drawn by the runtime
+            // (ADR-045); a `background` worker draws none.
+            ("widgets", "update" | "clear") => Value::Unit,
+            ("liveactivity", "all") => Value::list(Vec::new()),
             ("pin", "init") => Object::value(
                 "Pin",
                 vec![

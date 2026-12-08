@@ -466,6 +466,26 @@ impl TestHost<'_> {
                 Ok(Value::Unit)
             }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
+            // Widgets and Live Activities (ADR-045): what the app last drew.
+            "widget" => {
+                h.pass(0.0);
+                crashed(h)?;
+                let size = match case(2) {
+                    s if s.is_empty() => "small".to_string(),
+                    s => s,
+                };
+                Ok(Value::str(&h.rt.widget_words(&text(1), &size)))
+            }
+            "liveActivities" => {
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::list(
+                    h.rt.live_activities()
+                        .iter()
+                        .map(|s| Value::str(s))
+                        .collect(),
+                ))
+            }
             "rightToLeft" => {
                 h.sync();
                 Ok(Value::Bool(h.layout.rtl()))
@@ -801,6 +821,20 @@ fn on_device(
         }
         "rightToLeft" => match d.drive(&["locale"]) {
             Ok(text) => Ok(Value::Bool(text.contains("right to left"))),
+            Err(e) => Err(fail(d, e)),
+        },
+        "widget" => {
+            let size = match text(2).trim_start_matches('.') {
+                "" => "small".to_string(),
+                s => s.to_string(),
+            };
+            match d.drive(&["widget", &text(1), &size]) {
+                Ok(words) => Ok(Value::str(words.trim_end_matches('\n'))),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "liveActivities" => match d.drive(&["liveActivities"]) {
+            Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
             Err(e) => Err(fail(d, e)),
         },
         "spoken" => match d.drive(&["spoken"]) {

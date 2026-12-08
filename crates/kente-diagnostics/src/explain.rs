@@ -897,6 +897,72 @@ kente.toml, the private half in `.env`. Keep the private half safe: apps
 built with a key only take updates signed with it.",
     },
     Entry {
+        code: "E0236",
+        title: "a widget can't show this view",
+        body: "\
+A `widget` shows on the home screen and in Live Activities, where the
+app isn't running. The app draws it when it calls `Widgets.update`, and
+the phone keeps what it drew, so a widget shows only views the phone can
+draw by itself: `Column`, `Row`, `Stack`, `Spacer`, `Divider`, `Text`,
+`Image`, `Icon`, `Progress` (a bar or a ring), `Badge` and `Link`. That
+goes for components the widget shows too.
+
+Wrong:
+
+    widget Balance(amount: String = \"GHS 0.00\") {
+      view {
+        Widget {
+          Text(amount)
+          Button(\"Send\") { go Send() }
+        }
+      }
+    }
+
+Right: a tap opens a link, which the app's `on open(link)` follows.
+
+    widget Balance(amount: String = \"GHS 0.00\") {
+      view {
+        Widget(link: \"ridge://send\") {
+          Text(amount)
+          Text(\"Send\")
+        }
+      }
+    }
+
+A widget doesn't scroll: show the first few items with `for`.",
+    },
+    Entry {
+        code: "E0237",
+        title: "a widget's parameter needs a default",
+        body: "\
+The phone shows a widget before the app has drawn it: in the widget
+gallery, and after a fresh install until the app calls `Widgets.update`.
+It shows it with its defaults then, so every parameter needs one, like a
+sample. `kente build` draws the widget with them.
+
+Wrong:
+
+    widget DataLeft(plan: Plan) { ... }
+
+Right:
+
+    widget DataLeft(plan: Plan = Plan(name: \"Ghana 5 GB\", left: 0.6)) { ... }",
+    },
+    Entry {
+        code: "E0238",
+        title: "this takes a widget",
+        body: "\
+`Widgets.update` and `LiveActivity.start` draw a `widget` for the phone
+to show outside the app. Pass a call of one, with the values to show:
+
+    Widgets.update(DataLeft(plan: plan))
+    let a = await LiveActivity.start(Install(step: 1))
+
+A `component` only shows inside the app; declare it `widget` to show it
+on the home screen too. A widget is still a component: a screen can show
+it, which is how `kente dev` previews it at its size.",
+    },
+    Entry {
         code: "E0301",
         title: "this takes time, so it needs `await`",
         body: "\

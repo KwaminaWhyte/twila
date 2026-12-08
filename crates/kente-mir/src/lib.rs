@@ -472,6 +472,10 @@ pub enum UiKind {
 pub struct UiDef {
     pub name: String,
     pub kind: UiKind,
+    /// `widget DataLeft(...)`: a component the phone also shows on the
+    /// home screen and in Live Activities (ADR-045).
+    #[serde(default)]
+    pub widget: bool,
     pub params: Vec<Param>,
     /// In declaration order, so a member's index is the HIR's.
     pub members: Vec<UiMember>,

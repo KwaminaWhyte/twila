@@ -346,6 +346,15 @@ impl App {
                     .iter()
                     .map(|s| format!("{s}\n"))
                     .collect()),
+                // A widget's words as the app last drew it, and the Live
+                // Activities showing, a line each (ADR-045).
+                ["widget", name, size] => Ok(format!("{}\n", self.rt.widget_words(name, size))),
+                ["liveActivities"] => Ok(self
+                    .rt
+                    .live_activities()
+                    .iter()
+                    .map(|s| format!("{s}\n"))
+                    .collect()),
                 ["permission", kind, status] => self
                     .rt
                     .set_permission(kind, status)

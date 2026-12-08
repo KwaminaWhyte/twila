@@ -965,6 +965,11 @@ extern module views {
   fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
   // `shows: .time` picks the time of day, `.dateAndTime` both.
   fn DatePicker(label: String, date: Binding<Date>, shows: DateParts = .date) -> View
+  // The root of a `widget`'s view (ADR-045): its name and description in
+  // the phone's widget gallery, the `sizes` it comes in, and the `link`
+  // a tap opens (through the app's `on open(link)`). `background:` fills
+  // the whole widget.
+  fn Widget(title: String = "", description: String = "", sizes: List<WidgetSize> = [.small, .medium], link: String? = none, content: fn() -> View) -> View
   fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, expands: Bool = false, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View
   // `stacks: true`: each tab keeps its own navigation stack, under the bar.
   fn Tabs(selection: Binding<Int>? = none, stacks: Bool = false, content: fn() -> View) -> View
@@ -1468,6 +1473,58 @@ extern module auth {
   fn available(provider: String) -> Bool
 }
 
+// Where a `widget` shows, and how big (ADR-045). On the home screen:
+// `small` (a square of four app icons), `medium` (two squares wide) and
+// `large` (four squares). In a Live Activity: `lockScreen` (the banner on
+// the lock screen, and Android's notification), and the Dynamic Island's
+// `expanded`, `compactLeading`, `compactTrailing` and `minimal`.
+enum WidgetSize {
+  small
+  medium
+  large
+  lockScreen
+  expanded
+  compactLeading
+  compactTrailing
+  minimal
+}
+
+interface Widgets {
+}
+
+// Home screen widgets (ADR-045). A `widget` is drawn by the app when it
+// calls `update`, for each of its sizes, and the phone keeps the picture:
+// it shows with the app closed.
+extern module widgets {
+  // Show this widget on the home screen: `Widgets.update(DataLeft(plan: p))`.
+  // `at:` shows it from then on instead (a timeline: tomorrow's "2 days
+  // left"); without it, it shows now and replaces what was planned.
+  fn update(widget: View, at: Date? = none)
+  // Every widget goes back to its defaults, as after a fresh install
+  // (signing out).
+  fn clear()
+}
+
+// A Live Activity on the lock screen and in the Dynamic Island (iOS), or
+// an ongoing notification (Android): an order on its way, an eSIM
+// installing (ADR-045).
+interface LiveActivity {
+  id: String
+  // Show it with new values: `a.update(Install(step: 2))`.
+  fn update(widget: View) async
+  // It goes; with `widget`, it shows that a last time first.
+  fn end(widget: View? = none) async
+}
+
+extern module liveactivity {
+  // Start one with a `widget` (its `lockScreen` and Dynamic Island sizes).
+  // `none` when the phone doesn't allow it: Live Activities turned off,
+  // or an iPhone before iOS 16.1.
+  fn start(widget: View) async -> LiveActivity?
+  // The ones showing, oldest first.
+  fn all() -> List<LiveActivity>
+}
+
 interface Browser {
 }
 
@@ -1675,6 +1732,13 @@ interface TestApp {
   // `on visit(place)` runs, once it watches visits and `.locationAlways`
   // is allowed. `city: ""` is a place with no city.
   fn visit(city: String, country: String, countryCode: String = "")
+  // What the widget `name` shows at `size`, as the app last updated it:
+  // its words in order, `"Balance, GHS 1,250.00, Updated 09:30"`. Empty
+  // when the app hasn't updated it.
+  fn widget(name: String, size: WidgetSize = .small) -> String
+  // The Live Activities showing, oldest first, as their lock screen
+  // banners read: `"Install: Installing your eSIM, 2 of 3"`.
+  fn liveActivities() -> List<String>
 }
 
 // How a test's biometric check turns out (`app.biometrics(.pass)`).

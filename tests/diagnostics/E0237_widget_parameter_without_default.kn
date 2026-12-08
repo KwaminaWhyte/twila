@@ -1,0 +1,7 @@
+widget Balance(amount: String) {
+  view {
+    Widget(title: "Balance") {
+      Text(amount)
+    }
+  }
+}

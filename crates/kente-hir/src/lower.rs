@@ -133,6 +133,7 @@ pub(crate) fn is_item_node(kind: SyntaxKind) -> bool {
             | SCREEN_DECL
             | COMPONENT_DECL
             | GAME_DECL
+            | WIDGET_DECL
     )
 }
 
@@ -658,7 +659,7 @@ impl<'a> Lowerer<'a> {
                     .unwrap_or_default();
                 ItemKind::Test(body, title)
             }
-            APP_DECL | SCREEN_DECL | COMPONENT_DECL | GAME_DECL => {
+            APP_DECL | SCREEN_DECL | COMPONENT_DECL | GAME_DECL | WIDGET_DECL => {
                 let id = ItemId(self.m.items.len() as u32);
                 ItemKind::Ui(self.lower_ui(node, id))
             }
@@ -1079,9 +1080,10 @@ impl<'a> Lowerer<'a> {
         let kind = match node.kind() {
             APP_DECL => UiKind::App,
             SCREEN_DECL => UiKind::Screen,
-            COMPONENT_DECL => UiKind::Component,
+            COMPONENT_DECL | WIDGET_DECL => UiKind::Component,
             _ => UiKind::Game,
         };
+        let widget = node.kind() == WIDGET_DECL;
         let members: Vec<SyntaxNode> = child(node, MEMBER_BLOCK)
             .map(|b| b.children().collect())
             .unwrap_or_default();
@@ -1286,6 +1288,7 @@ impl<'a> Lowerer<'a> {
             .map(|t| self.lower_type(&t));
         Ui {
             kind,
+            widget,
             params,
             returns,
             members: out,

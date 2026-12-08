@@ -162,6 +162,9 @@ fn item(p: &mut Parser) {
         INTERFACE_KW => interface_decl(p),
         EXTERN_KW => extern_decl(p),
         APP_KW | SCREEN_KW | COMPONENT_KW | GAME_KW => ui_decl(p),
+        // `widget DataLeft(plan: Plan) { view { ... } }`: a home screen
+        // widget (ADR-045). A contextual word, so `widget` stays a name.
+        IDENT if p.at_word("widget") && p.nth_at(1, IDENT) => ui_decl(p),
         THEME_KW => theme_decl(p),
         TEST_KW => test_decl(p),
         _ => {
@@ -589,7 +592,8 @@ fn ui_decl(p: &mut Parser) -> SyntaxKind {
         APP_KW => APP_DECL,
         SCREEN_KW => SCREEN_DECL,
         COMPONENT_KW => COMPONENT_DECL,
-        _ => GAME_DECL,
+        GAME_KW => GAME_DECL,
+        _ => WIDGET_DECL,
     };
     let keyword = p.nth_text(0);
     p.bump();

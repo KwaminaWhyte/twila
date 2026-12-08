@@ -992,6 +992,23 @@ impl Session {
                 .iter()
                 .map(|s| format!("{s}\n"))
                 .collect()),
+            // A widget's words as the app last drew it (`small` unless
+            // asked), and the Live Activities showing (ADR-045).
+            ["widget", name, rest @ ..] => {
+                self.h.pass(0.0);
+                let size = rest.first().map_or("small", |s| s.trim_start_matches('.'));
+                Ok(format!("{}\n", self.h.rt.widget_words(name, size)))
+            }
+            ["liveActivities"] => {
+                self.h.pass(0.0);
+                Ok(self
+                    .h
+                    .rt
+                    .live_activities()
+                    .iter()
+                    .map(|s| format!("{s}\n"))
+                    .collect())
+            }
             // How sign-ins with a provider turn out, without a browser:
             // `willSignIn google pass ama@example.com` (ADR-033).
             ["willSignIn", provider, rest @ ..] => {
