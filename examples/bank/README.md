@@ -25,9 +25,11 @@ kente dev --web examples/bank/bank.kn
 
 Enter the demo PIN `1234` and choose Sign in. The PIN is a local string comparison, not an authentication service. The failure text mentions a lockout, but the example does not implement a lockout timer.
 
+Accounts copy their numbers (`Clipboard.copy` and a toast). Profile calls the bank (`Phone.call`) and, when payment alerts are on but the phone blocks notifications, offers to turn them on (`Permissions.ask`, then `Permissions.openSettings` after a no; `on resume` checks again). The first transfer that goes through asks for a store rating once (`Store.askForReview`). Tests read what was handed to the phone with `bank.handedOff()`.
+
 Home, Payments, Cards and Profile are explicit `Tab` items. Home and Profile share app settings; Cards demonstrates bindings into indexed app state. Activity has search, segmented filtering and refresh. Saved recipients have row actions. Send money walks through lookup, review and success, declined or uncertain mock responses.
 
-Every screen file has its own UI tests, sixteen in all. They cover sign-in, each tab, request outcomes, filtering/refresh, row actions, a card flag, balance visibility, airtime, forex and accounts. Run them headlessly or use `kente test --android examples/bank/bank.kn` / `kente test --ios examples/bank/bank.kn` after installing the current native dev host.
+Every screen file has its own UI tests. They cover sign-in, each tab, request outcomes, filtering/refresh, row actions, a card flag, balance visibility, airtime, forex, accounts, permissions and hand-offs. Run them headlessly or use `kente test --android examples/bank/bank.kn` / `kente test --ios examples/bank/bank.kn` after installing the current native dev host.
 
 ## Run the native chart
 
