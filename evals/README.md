@@ -12,6 +12,7 @@ scripts/eval.sh --untouched                               # grade the starting p
 scripts/eval.sh --framework rn --model claude-haiku-5-5   # React Native (Expo); needs node and npx
 scripts/eval.sh --framework flutter --model ...           # Flutter; needs flutter
 scripts/eval.sh --summarize evals/results/raw/<run>       # rewrite a run's report
+scripts/eval.sh --regrade --label <run> --tasks 34        # grade a run's kept apps again, after a grader fix
 ```
 
 Other options: `--effort`, `--timeout` (seconds per task, 1200), `--budget` (dollars per task, 3), `--twila` (default `target/release/twila`), `--keep` (keep each temp project), `--label`. It needs Python 3 (standard library only) and the `claude` CLI, signed in.
@@ -21,7 +22,7 @@ A run writes `results/<date>-<model>.md` (the table) and `results/raw/<date>-<mo
 ## What happens for each task
 
 1. **A fresh project**, in a temp folder outside this repo: `twila new`, then the task's `starter/twila/` files on top (an app to change, a broken file, canned server answers in `mocks/`).
-2. **The agent** is `claude -p` in that folder, with the model you pick. It gets the task's `prompt.md`, a short note that it's working alone (`frameworks/twila/suffix.md`), and the project's `AGENTS.md`, which sends it to `twila docs --llm`. Nothing else: no user or machine settings (`--safe-mode`), file tools only inside the project (`--restricted`), and the shell only for `twila` (`Bash(twila:*)`). It can't read this repo, the examples or the website.
+2. **The agent** is `claude -p` in that folder, with the model you pick. It gets the task's `prompt.md`, a short note that it's working alone (`frameworks/twila/suffix.md`), and the project's `AGENTS.md`, which sends it to `twila docs --llm`. Nothing else: no user or machine settings (`--safe-mode`), file tools only inside the project (`--restricted`), and the shell only for `twila` (`Bash(twila:*)`). It can't read this repo, the examples or the website. Its system prompt says so up front (one command per call, read files with Read), as a user's own settings would: without that note the agent spent its turns on refused `cat` and `&&` commands and gave up.
 3. **Every `twila` call is logged.** `twila` on the agent's PATH is `harness/wrap.py`, which runs the real one and, whenever the sources changed since the last call, checks them quietly too. So the runner knows whether the code the agent first tried to build compiled, whatever command it ran.
 4. **Grading**, after the agent stops:
    - `twila check` on what it left.

@@ -41,16 +41,19 @@ FRAMEWORKS = {
         "tools": ["twila"],
         "allowed": "Bash(twila:*)",
         "check": ["twila", "check"],
+        "shell": "`twila`",
     },
     "rn": {
         "tools": ["npx", "npm"],
         "allowed": "Bash(npx:*) Bash(npm:*)",
         "check": ["npx", "tsc", "--noEmit"],
+        "shell": "`npx` and `npm`",
     },
     "flutter": {
         "tools": ["flutter", "dart"],
         "allowed": "Bash(flutter:*) Bash(dart:*)",
         "check": ["flutter", "analyze", "--no-pub"],
+        "shell": "`flutter` and `dart`",
     },
 }
 
@@ -147,7 +150,12 @@ def agent_prompt(fw, task):
 def run_agent(fw, task, proj, env, args, record):
     with open(os.path.join(proj, "AGENTS.md")) as fh:
         agents = fh.read()
+    # How this session is set up, as a user's own permission settings would
+    # make it: without it the agent loses turns to refused shell commands.
     system = (
+        "In this session the shell runs only " + FRAMEWORKS[fw]["shell"] + " commands: one command per call, "
+        "with no `;`, `&&`, pipes or redirects. Look at files with the Read, Glob and Grep tools; "
+        "they work inside the project folder. A command's long output is saved to a file you can Read.\n\n"
         "Contents of AGENTS.md in the project folder (project instructions, checked into the codebase):\n\n" + agents
     )
     cmd = [
@@ -375,7 +383,26 @@ def eval_task(fw, tid, args, out_dir):
             "EVAL_INITIAL_HASH": wrap.source_hash(proj),
             "EVAL_CHECK": json.dumps([env["EVAL_REAL_" + FRAMEWORKS[fw]["check"][0].upper()]] + FRAMEWORKS[fw]["check"][1:]),
         })
-        if args.reference:
+        before = None
+        if args.regrade:
+            # The agent's app as kept from its run, graded again (after a
+            # grader fix); what the agent did stays as recorded.
+            with open(os.path.join(out_dir, tid + ".json")) as fh:
+                before = json.load(fh)
+            kept = os.path.join(out_dir, tid)
+            for sub in os.listdir(kept):
+                dst = os.path.join(proj, sub)
+                if os.path.isdir(dst):
+                    shutil.rmtree(dst)
+                src = os.path.join(kept, sub)
+                if os.path.isdir(src):
+                    copy_tree(src, dst)
+                else:
+                    shutil.copy2(src, dst)
+            for key in ("model", "agent", "wall_s"):
+                if key in before:
+                    record[key] = before[key]
+        elif args.reference:
             copy_tree(os.path.join(task["dir"], "reference", fw), proj)
             record["wall_s"] = 0
         elif args.untouched:
@@ -384,8 +411,9 @@ def eval_task(fw, tid, args, out_dir):
             run_agent(fw, task, proj, env, args, record)
         # Keep what the agent made, for triage.
         keep = os.path.join(out_dir, tid)
-        shutil.rmtree(keep, ignore_errors=True)
-        for sub in (["app", "locales", "mocks", "twila.toml"] if fw == "twila" else ["src", "app", "lib", "test"]):
+        if not before:
+            shutil.rmtree(keep, ignore_errors=True)
+        for sub in ([] if before else (["app", "locales", "mocks", "twila.toml"] if fw == "twila" else ["src", "app", "lib", "test"])):
             s = os.path.join(proj, sub)
             if os.path.isdir(s):
                 copy_tree(s, os.path.join(keep, sub))
@@ -396,8 +424,14 @@ def eval_task(fw, tid, args, out_dir):
             grade_twila(task, proj, env, record)
         else:
             grade_other(fw, task, proj, env, record)
-        record.update(first_try(env["EVAL_LOG"], record["compiles"]))
-        if os.path.exists(env["EVAL_LOG"]):
+        if before:
+            for key in ("first_try", "observed", "attempts", "failed_before_pass", "first_codes", "first_errors", "calls"):
+                if key in before:
+                    record[key] = before[key]
+            record["regraded"] = True
+        else:
+            record.update(first_try(env["EVAL_LOG"], record["compiles"]))
+        if not before and os.path.exists(env["EVAL_LOG"]):
             with open(env["EVAL_LOG"]) as fh:
                 calls = [json.loads(line) for line in fh]
             record["calls"] = [" ".join([c["tool"]] + c["args"])[:120] for c in calls]
@@ -496,6 +530,7 @@ def main():
     p.add_argument("--out", default=os.path.join(EVALS, "results"))
     p.add_argument("--keep", action="store_true", help="keep each temp project")
     p.add_argument("--summarize", default=None, help="only rewrite the report from a raw folder")
+    p.add_argument("--regrade", action="store_true", help="grade the apps kept from the run named by --label again, without the agent")
     args = p.parse_args()
 
     if args.summarize:
@@ -514,11 +549,15 @@ def main():
         built = os.path.join(ROOT, "target", "release", "twila")
         args.twila = built if os.path.exists(built) else (shutil.which("twila") or "twila")
     args.twila = os.path.abspath(args.twila) if os.sep in args.twila else args.twila
+    if args.regrade and not args.label:
+        sys.exit("--regrade needs --label, the run to grade again")
     who = "reference" if args.reference else ("untouched" if args.untouched else args.model)
     label = args.label or f"{datetime.date.today().isoformat()}-{who}" + ("" if args.framework == "twila" else f"-{args.framework}")
     out_dir = os.path.join(args.out, "raw", label)
     os.makedirs(out_dir, exist_ok=True)
     ids = pick_tasks(args.tasks)
+    if args.regrade:
+        ids = [t for t in ids if os.path.isdir(os.path.join(out_dir, t))]
     print(f"{len(ids)} tasks, {args.framework}, {who}, {args.jobs} at a time -> {out_dir}", flush=True)
     records = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as ex:

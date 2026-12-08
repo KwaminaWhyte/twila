@@ -1,4 +1,4 @@
-A quick quiz, `Quiz`, with three questions, one at a time:
+A quick quiz: a `Quiz` screen with three questions, one at a time:
 
 1. "What is the capital of Ghana?": Kumasi, Accra, Tamale (Accra)
 2. "How many days are in a week?": 5, 7, 10 (7)

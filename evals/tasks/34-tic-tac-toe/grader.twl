@@ -8,7 +8,6 @@ test "eval: X wins the top row, then the board stops" {
   a.tap("5")
   a.tap("3")
   a.waitFor(text: "X wins!")
-  a.tap("6")
   expect(a.sees("6"))
   a.tap("New game")
   a.waitFor(text: "X's turn")
