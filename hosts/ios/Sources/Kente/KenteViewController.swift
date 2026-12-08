@@ -345,10 +345,17 @@ open class KenteViewController: UIViewController {
     private var isTicking = false
 
     private func ticking() {
-        guard !isTicking else { return }
-        isTicking = true
-        lastTick = CACurrentMediaTime()
-        schedule(0)
+        if !isTicking {
+            isTicking = true
+            lastTick = CACurrentMediaTime()
+            schedule(0)
+            return
+        }
+        // What just ran may be due sooner than the wake already set (a
+        // request while a long sleep waits): wake for that instead. The
+        // runtime's clock stopped at the last tick; time since counts.
+        let wait = KenteNative.wakeIn()
+        if wait >= 0 { schedule(max(0, wait - (CACurrentMediaTime() - lastTick))) }
     }
 
     /// The next tick: every frame while a request or background work is
