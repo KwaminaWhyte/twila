@@ -1,7 +1,7 @@
 ---
 title: "Dev mode and hot reload"
 description: "Edit and see the change on save, in the browser or on a phone."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Tests","link":"/docs/tests"}
 next: {"text":"Driving an app","link":"/docs/drive"}
 ---
@@ -33,7 +33,7 @@ A save rebuilds the program and loads it into the running app. State that still 
 
 Hot reload doesn't restart the app, so it doesn't test `stored state`. To check that saved data loads, or that a changed stored type still reads old data, restart the app.
 
-The browser preview draws HTML stand-ins for native controls. It's quick for logic and layout; check the look and feel on Android and iOS, and check a release build before shipping.
+The browser preview draws HTML stand-ins for native controls, in your [theme's](/docs/theming) colors, sent again when you change the theme. An [`extern component`](/docs/native-modules#show-a-native-view) shows as a dashed placeholder with its name and "native view, shown on a phone". The preview follows the computer's location, opens a file chooser for the camera and the pickers, and asks for the text a scan reads; see [Location, photos, scanning and audio](/docs/location-media#in-the-web-preview). It's quick for logic and layout; check the look and feel on Android and iOS, and check a release build before shipping.
 
 ## Turn the phone
 
@@ -58,7 +58,7 @@ Stop a session with Ctrl-C, or `kente drive stop` from the same folder.
 
 ## Native code and assets
 
-The phone dev hosts include the game canvas and the built-in [device APIs](/docs/device-apis). They can't compile your own Swift or Kotlin during a reload, so [native module](/docs/native-modules) calls get mocks or empty values until you build a release app.
+The phone dev hosts include the game canvas, the built-in [device APIs](/docs/device-apis), the scanner and the Lottie player. They can't compile your own Swift or Kotlin during a reload, so [native module](/docs/native-modules) calls get mocks or empty values until you build a release app.
 
 For games and sounds, the dev server sends the files at the top of the `assets/` folder beside the app. It skips hidden files, subfolders and names with spaces, so keep development assets flat with simple names. The hosts compare cached files by size, so a replacement of exactly the same size may not update; clear the host's asset cache when that matters. Release builds copy the whole folder.
 

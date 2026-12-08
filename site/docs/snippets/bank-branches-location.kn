@@ -1,0 +1,5 @@
+// While this shows, "nearest" follows the person as they walk. It never
+// asks by itself: only "Find the nearest branch" does.
+on location(at) {
+  here = at
+}

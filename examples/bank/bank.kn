@@ -12,11 +12,14 @@
 //                  each with the tests for its screens
 //   assets/        success.json, the Lottie tick on a fresh receipt
 
-use "./model" { Payee, api, premiumId }
+use device
+
+use "./model" { Credit, Payee, Txn, api, premiumId }
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
 use "./screens/cards" { CardDetail }
 use "./screens/main" { Main }
 use "./screens/premium" { sendReceipt }
+use "./screens/send" { Receipt }
 use "./screens/signin" { SignIn }
 
 theme {
@@ -59,6 +62,9 @@ app Bank {
   // The session token from signing in with the PIN, kept in the Keychain
   // (Android: the Keystore). While it's there, Face ID can unlock the app.
   secure stored state session: String? = none
+  // Who signed in with Google or Apple instead of the PIN: the bank's
+  // server checks its id token. In the Keychain too.
+  secure stored state linked: Credential? = none
   // A link that came before sign-in: followed once the PIN is in.
   state waiting: String? = none
   // Saved recipients are `Payee` records (model.kn); the first launch
@@ -95,13 +101,50 @@ app Bank {
     alertsAllowed = await Permissions.status(.notifications) == .granted
   }
 
-  // `ridge://card/9967` opens that card.
+  // `ridge://card/9967` opens that card, `ridge://receipt/TX-900002` a
+  // receipt (a payment alert's link, when it's tapped).
   on open(link) {
     if signedIn {
-      follow(link.path)
+      await follow(link.path)
     } else {
       waiting = link.path
     }
+  }
+
+  // The phone's push token (APNs on iPhone, FCM on Android): the bank's
+  // server sends payment alerts to it. It can change, and this runs again.
+  on pushToken(token) {
+    await api.post("/devices", json: ["token": token, "os": device.info().os]) catch e {
+      return
+    }
+  }
+
+  // A payment alert while the app is open: the money shows at once. The
+  // phone shows the alert as well; tapping it opens the receipt.
+  on push(message) {
+    if message.data["kind"] == "credit" {
+      let amount = Float.parse(message.data["amount"] ?? "") catch { return }
+      credited(Credit(from: message.data["from"] ?? "", amount: amount, reference: message.data["reference"] ?? ""))
+    }
+  }
+
+  // Now and then, once the app has left the screen, the phone gives it a
+  // moment (kente.toml `[background]`): it fetches today's exchange rates,
+  // so Forex shows them at once, offline too.
+  on backgroundRefresh {
+    await api.get("/rates", retries: 3, cache: 300) catch e {
+      return
+    }
+  }
+
+  // Money that came in, from the live feed or a payment alert: the
+  // balance goes up and it shows at the top of the activity.
+  fn credited(c: Credit) {
+    if accounts.isEmpty || txns.any { it.reference == c.reference } {
+      return
+    }
+    accounts[0].balance += c.amount
+    txns.insert(Txn(title: "Received", party: c.from, amount: c.amount, date: Date.now(), kind: .received, reference: c.reference), at: 0)
   }
 
   // A crash in the app goes to the bank's server, with the last lines
@@ -118,12 +161,25 @@ app Bank {
     log("tracked {event.name}")
   }
 
-  fn follow(path: String) {
+  fn follow(path: String) async {
     match path {
       "card/{last4}" => {
         if let card = cards.find { it.last4 == last4 } {
           tab = 2
           go CardDetail(cardId: card.id)
+        }
+      }
+      // One the app hasn't seen (it was closed when the money came) comes
+      // from the bank's server.
+      "receipt/{reference}" => {
+        var txn = txns.find { it.reference == reference }
+        if txn == none {
+          let res = await api.get("/transactions/{reference}") catch e { return }
+          txn = res.json<Txn>() catch { return }
+        }
+        if let t = txn {
+          tab = 0
+          go Receipt(txn: t, fresh: false)
         }
       }
       _ => {}

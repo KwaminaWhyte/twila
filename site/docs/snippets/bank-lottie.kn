@@ -1,0 +1,7 @@
+if fresh {
+  // assets/success.json: a tick drawn in a green disc, made for
+  // this example (same licence as Kente).
+  Lottie("success.json", width: 96, height: 96, says: "Payment sent")
+} else {
+  Icon("checkmark.circle", size: 52, color: .success)
+}

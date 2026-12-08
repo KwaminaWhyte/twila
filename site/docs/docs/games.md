@@ -2,7 +2,7 @@
 title: "Games"
 description: "A canvas, a tick loop, sprites and sound. In development."
 lastUpdated: 1796601600000
-prev: {"text":"Building for iOS","link":"/docs/ios"}
+prev: {"text":"Over-the-air updates","link":"/docs/updates"}
 next: {"text":"Native modules","link":"/docs/native-modules"}
 ---
 

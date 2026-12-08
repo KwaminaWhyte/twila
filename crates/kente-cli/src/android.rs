@@ -138,7 +138,13 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         Ok(f) => f,
         Err(e) => return fail(&e),
     };
+    // Over-the-air updates (ADR-035): what the app needs to take them.
+    let updates = match crate::ota::host_call(&file, &b.module, &config, "kente_android", &env) {
+        Ok(u) => u,
+        Err(e) => return fail(&e),
+    };
     let p = Project {
+        updates,
         dir: dir.clone(),
         home,
         name: config.name.clone().unwrap_or_else(|| app.clone()),
@@ -154,6 +160,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         compose: config.compose,
         scheme: config.scheme.clone(),
         domains: config.domains.clone(),
+        auth_schemes: auth_schemes(&b.module.program, |p| &p.redirect_android),
         orientation: config.orientation.clone(),
         permissions: config.permissions.clone(),
         review: crate::build::calls(&b.module, "store", "askForReview"),
@@ -161,6 +168,9 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         scanner: crate::build::calls(&b.module, "scanner", "scan"),
         lottie: crate::build::makes_view(&b.module, "Lottie"),
         map_style: config.map_style().to_string(),
+        push: push_config(&b.module, &config),
+        refresh: crate::build::app_handles(&b.module, "backgroundRefresh")
+            .then(|| config.refresh_minutes.unwrap_or(30)),
     };
     println!(
         "Building {} ({env}) for Android in {}",
@@ -193,6 +203,8 @@ pub(crate) fn valid_id(id: &str) -> bool {
 }
 
 struct Project {
+    /// The line that sets up over-the-air updates, or "" (ADR-035).
+    updates: String,
     dir: PathBuf,
     home: PathBuf,
     app: String,
@@ -220,6 +232,9 @@ struct Project {
     orientation: Option<String>,
     /// kente.toml `domains`: verified app links.
     domains: Vec<String>,
+    /// Where sign-in comes back to (`[auth.<name>]`, ADR-033): each scheme
+    /// opens the app, so the Custom Tab's redirect reaches it.
+    auth_schemes: Vec<String>,
     /// kente.toml `[permissions]`: what the app asks for, and why.
     permissions: Vec<(String, String)>,
     /// The app asks for a review: Play's review library goes in.
@@ -232,9 +247,58 @@ struct Project {
     lottie: bool,
     /// kente.toml `[maps] style`, or OpenFreeMap's: what a `Map` draws.
     map_style: String,
+    /// The app takes push (`on push`, `on pushToken`) and has FCM's
+    /// google-services.json (kente.toml `[push] android`): Firebase Cloud
+    /// Messaging goes in (ADR-034).
+    push: Option<PathBuf>,
+    /// The app has `on backgroundRefresh`: the least minutes between
+    /// refreshes (kente.toml `[background] refresh`).
+    refresh: Option<u32>,
+}
+
+/// FCM's config for an app that takes push, or a warning that it gets no
+/// token without one (the build goes on, without FCM).
+fn push_config(
+    m: &kente_vm::bytecode::Module,
+    config: &crate::config::AppConfig,
+) -> Option<PathBuf> {
+    if !crate::build::uses_push(m) {
+        return None;
+    }
+    match &config.push_android {
+        Some(f) if f.is_file() => Some(f.clone()),
+        Some(f) => {
+            eprintln!(
+                "warning: `{}` isn't there: the app builds without Firebase Cloud Messaging, so it gets no push token on Android",
+                f.display()
+            );
+            None
+        }
+        None => {
+            eprintln!(
+                "warning: the app takes push, but Android's comes through Firebase Cloud Messaging: add the app's google-services.json from the Firebase console and `[push] android = \"google-services.json\"` to kente.toml. It builds without FCM for now, and gets no push token."
+            );
+            None
+        }
+    }
 }
 
 impl Project {
+    /// Manifest entries for push and background refresh (ADR-034): FCM's
+    /// service, and the least minutes between refreshes.
+    fn wake_manifest(&self) -> String {
+        let mut out = String::new();
+        if let Some(m) = self.refresh {
+            out += &format!(
+                "\n        <!-- `on backgroundRefresh`: kente.toml `[background] refresh`. -->\n        <meta-data android:name=\"dev.kente.refresh_minutes\" android:value=\"{m}\" />"
+            );
+        }
+        if self.push.is_some() {
+            out += "\n        <!-- `on push` and `on pushToken`: Firebase Cloud Messaging. -->\n        <service android:name=\"dev.kente.KentePushService\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"com.google.firebase.MESSAGING_EVENT\" />\n            </intent-filter>\n        </service>";
+        }
+        out
+    }
+
     /// Intent filters for kente.toml `scheme` and `domains`: links that
     /// open the app (`domains` are verified app links: the site serves
     /// assetlinks.json for the app).
@@ -259,6 +323,17 @@ impl Project {
                 ),
             );
         }
+        for s in &self.auth_schemes {
+            if self.scheme.as_ref() != Some(s) {
+                out += &filter(
+                    false,
+                    format!(
+                        "                <data android:scheme=\"{}\" />\n",
+                        xml_escape(s)
+                    ),
+                );
+            }
+        }
         if !self.domains.is_empty() {
             let mut data = "                <data android:scheme=\"https\" />\n".to_string();
             for d in &self.domains {
@@ -271,6 +346,23 @@ impl Project {
         }
         out
     }
+}
+
+/// The schemes sign-in comes back to on a platform (ADR-033), once each.
+pub fn auth_schemes(
+    program: &kente_vm::mir::Program,
+    redirect: impl Fn(&kente_vm::mir::AuthProvider) -> &String,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for p in &program.auth {
+        if let Some((s, _)) = redirect(p).split_once(':')
+            && !s.is_empty()
+            && !out.iter().any(|o| o == s)
+        {
+            out.push(s.to_ascii_lowercase());
+        }
+    }
+    out
 }
 
 /// The launcher icon's size at each screen density.
@@ -381,6 +473,15 @@ const SCANNER_DEPS: &str = "
 /// `Lottie`: Airbnb's player (ADR-031).
 const LOTTIE_DEPS: &str = "
     implementation(\"com.airbnb.android:lottie:6.7.1\")";
+
+/// Push: Firebase Cloud Messaging, Android's push service (ADR-034).
+const PUSH_DEPS: &str = "
+    implementation(\"com.google.firebase:firebase-messaging:25.1.0\")";
+
+/// Reads the app's google-services.json into the resources Firebase
+/// starts from, and checks it's for this app's id.
+const GOOGLE_SERVICES_PLUGIN: &str =
+    "    id(\"com.google.gms.google-services\") version \"4.4.4\" apply false\n";
 
 fn version_code() -> u64 {
     std::time::SystemTime::now()
@@ -590,18 +691,21 @@ opt-level = "s"
         write(&rust.join("Cargo.toml"), &toml)?;
         write(
             &rust.join("lib.rs"),
-            "//! Generated by `kente build android`: the program, built in.\n\
-             #![allow(unsafe_code)]\n\n\
-             #[allow(unused, unreachable_code, clippy::all)]\n\
-             mod program {\n    include!(\"program.rs\");\n}\n\n\
-             static MODULE: &[u8] = include_bytes!(\"program.bin\");\n\n\
-             /// Android calls this when it loads the library: hand the program to the runtime.\n\
-             // SAFETY: the name is the one the JVM looks up; nothing else exports it.\n\
-             #[unsafe(no_mangle)]\n\
-             pub extern \"system\" fn JNI_OnLoad(_vm: *mut std::ffi::c_void, _: *mut std::ffi::c_void) -> i32 {\n\
-             \x20   kente_android::embed(MODULE, &program::NATIVES);\n\
-             \x20   0x0001_0006 // JNI_VERSION_1_6\n\
-             }\n",
+            &format!(
+                "//! Generated by `kente build android`: the program, built in.\n\
+                 #![allow(unsafe_code)]\n\n\
+                 #[allow(unused, unreachable_code, clippy::all)]\n\
+                 mod program {{\n    include!(\"program.rs\");\n}}\n\n\
+                 static MODULE: &[u8] = include_bytes!(\"program.bin\");\n\n\
+                 /// Android calls this when it loads the library: hand the program to the runtime.\n\
+                 // SAFETY: the name is the one the JVM looks up; nothing else exports it.\n\
+                 #[unsafe(no_mangle)]\n\
+                 pub extern \"system\" fn JNI_OnLoad(_vm: *mut std::ffi::c_void, _: *mut std::ffi::c_void) -> i32 {{\n\
+                 \x20   kente_android::embed(MODULE, &program::NATIVES);\n\
+                 {}\x20   0x0001_0006 // JNI_VERSION_1_6\n\
+                 }}\n",
+                self.updates
+            ),
         )?;
         write(
             &rust.join("program.rs"),
@@ -659,7 +763,7 @@ project(":kente").projectDir = file({lib:?})
                 r#"// Generated by `kente build android`.
 plugins {{
     id("com.android.application")
-    id("org.jetbrains.kotlin.android"){compose_plugin}
+    id("org.jetbrains.kotlin.android"){compose_plugin}{push_plugin}
 }}
 
 android {{
@@ -700,7 +804,7 @@ kotlin {{
 }}
 
 dependencies {{
-    implementation(project(":kente")){compose_deps}{review_deps}{billing_deps}{lottie_deps}{scanner_deps}
+    implementation(project(":kente")){compose_deps}{review_deps}{billing_deps}{lottie_deps}{scanner_deps}{push_deps}
 }}
 "#,
                 compose_plugin = if self.compose {
@@ -718,12 +822,29 @@ dependencies {{
                 billing_deps = if self.billing { BILLING_DEPS } else { "" },
                 scanner_deps = if self.scanner { SCANNER_DEPS } else { "" },
                 lottie_deps = if self.lottie { LOTTIE_DEPS } else { "" },
+                push_plugin = if self.push.is_some() {
+                    "\n    id(\"com.google.gms.google-services\")"
+                } else {
+                    ""
+                },
+                push_deps = if self.push.is_some() { PUSH_DEPS } else { "" },
                 id = self.id,
                 code = version_code(),
                 version = self.version,
             ),
         )?;
         self.write_icon(d)?;
+        // FCM's config, which the google-services plugin reads.
+        let services = d.join("app/google-services.json");
+        match &self.push {
+            Some(f) => {
+                std::fs::copy(f, &services)
+                    .map_err(|e| format!("can't copy `{}`: {e}", f.display()))?;
+            }
+            None => {
+                let _ = std::fs::remove_file(&services);
+            }
+        }
         // The game's images and sounds; the host copies them out on first
         // launch (`KenteActivity.assetsDir`).
         let to = d.join("app/src/main/assets/kente-assets");
@@ -744,7 +865,7 @@ dependencies {{
         android:enableOnBackInvokedCallback="true"
         android:theme="{theme}">
         <!-- What a `Map` draws with (kente.toml `[maps] style`). -->
-        <meta-data android:name="dev.kente.maps.style" android:value="{map_style}" />
+        <meta-data android:name="dev.kente.maps.style" android:value="{map_style}" />{wake}
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -766,7 +887,14 @@ dependencies {{
                     "@android:style/Theme.Material.Light.NoActionBar"
                 },
                 name = xml_escape(&self.name),
-                permissions = uses_permissions(&self.permissions),
+                permissions = uses_permissions(&self.permissions)
+                    + if self.refresh.is_some() {
+                        // Background refreshes go on after the phone restarts.
+                        "\n    <uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />"
+                    } else {
+                        ""
+                    },
+                wake = self.wake_manifest(),
                 map_style = xml_escape(&self.map_style),
                 links = self.link_filters(),
                 // Kept one way; Android 16 and later still turn tablets, as
@@ -841,22 +969,27 @@ dependencies {{
     /// The root build file: the host's, with the Compose compiler plugin
     /// (at the host's Kotlin version) when the app asks for Compose.
     fn root_gradle(&self, host: &str) -> Result<String, String> {
-        if !self.compose {
+        let mut plugins = String::new();
+        if self.compose {
+            let kotlin = host
+                .lines()
+                .find(|l| l.contains("org.jetbrains.kotlin.android"))
+                .and_then(|l| l.split('"').nth(3))
+                .ok_or("can't find the Kotlin version in the host's build.gradle.kts")?;
+            plugins += &format!(
+                "    id(\"org.jetbrains.kotlin.plugin.compose\") version \"{kotlin}\" apply false\n"
+            );
+        }
+        if self.push.is_some() {
+            plugins += GOOGLE_SERVICES_PLUGIN;
+        }
+        if plugins.is_empty() {
             return Ok(host.to_string());
         }
-        let kotlin = host
-            .lines()
-            .find(|l| l.contains("org.jetbrains.kotlin.android"))
-            .and_then(|l| l.split('"').nth(3))
-            .ok_or("can't find the Kotlin version in the host's build.gradle.kts")?;
         let end = host
             .rfind('}')
             .ok_or("the host's build.gradle.kts has no plugins block")?;
-        Ok(format!(
-            "{}    id(\"org.jetbrains.kotlin.plugin.compose\") version \"{kotlin}\" apply false\n{}",
-            &host[..end],
-            &host[end..]
-        ))
+        Ok(format!("{}{plugins}{}", &host[..end], &host[end..]))
     }
 
     fn compile_rust(&self) -> Result<(), String> {
@@ -1036,5 +1169,24 @@ mod permission_tests {
         assert!(m.contains("READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\""));
         assert!(!m.contains("NOTIFICATIONS"));
         assert_eq!(uses_permissions(&[]), "");
+    }
+}
+
+#[cfg(test)]
+mod auth_tests {
+    #[test]
+    fn each_redirect_scheme_is_registered_once() {
+        let spec = kente_types::auth::parse(
+            "[app]\nscheme = \"ridge\"\n[auth.google]\nclient = \"1-a.apps.googleusercontent.com\"\n[auth.apple]\n[auth.okta]\nissuer = \"https://o.example\"\nclient = \"x\"\n[auth.other]\nissuer = \"https://p.example\"\nclient = \"y\"\n",
+        );
+        assert!(spec.errors.is_empty(), "{:?}", spec.errors);
+        let program = kente_vm::mir::Program {
+            auth: spec.providers.iter().map(Into::into).collect(),
+            ..Default::default()
+        };
+        assert_eq!(
+            super::auth_schemes(&program, |p| &p.redirect_android),
+            ["com.googleusercontent.apps.1-a", "ridge"]
+        );
     }
 }

@@ -3,7 +3,7 @@ title: "Modules"
 description: "Split an app into files and import the standard library."
 lastUpdated: 1796601600000
 prev: {"text":"Entities","link":"/docs/entities"}
-next: {"text":"Views and layout","link":"/docs/views"}
+next: {"text":"Packages","link":"/docs/packages"}
 ---
 
 # Modules
@@ -52,6 +52,10 @@ Declarations can be used above the line that declares them; locals can't. A `let
 
 ## Packages
 
-Packages and `kente add` are **coming later**. Today [`kente.toml`](/docs/app-configuration) holds app settings, not dependencies. To call platform code Kente doesn't wrap, write a [native module](/docs/native-modules).
+Code from someone else comes as a package. `kente add charts` adds it to kente.toml and kente.lock, and you import it in quotes, naming what you use:
 
-**Next:** start building screens with [Views and layout](/docs/views).
+<<< @/snippets/bank-ghphone-use.kn
+
+`"ghphone"` reads that package's `lib.kn`, and `"ghphone/prefixes"` would read its `prefixes.kn`. `use ghphone`, without quotes, is E0231: bare names are the standard library's. See [Packages](/docs/packages).
+
+**Next:** add code from git or a folder with [Packages](/docs/packages).

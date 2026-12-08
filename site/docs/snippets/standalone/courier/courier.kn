@@ -1,0 +1,121 @@
+use http
+
+type Item {
+  id: String
+  status: String
+}
+
+let api = http.client(base: "https://api.example.com", timeout: 10)
+
+app Courier {
+  state news = "No news yet"
+  state alerts = false
+  start Home()
+
+  // The phone's push token: the server sends messages to it. This runs
+  // at launch, and again whenever the token changes.
+  on pushToken(token) {
+    await api.post("/devices", json: ["token": token]) catch e {
+      return
+    }
+    alerts = true
+  }
+
+  // A message that comes while the app is open. One with a title shows
+  // as a banner as well.
+  on push(message) {
+    news = message.body
+  }
+
+  // Tapping a message opens its `data["link"]` here, as any link does.
+  on open(link) {
+    match link.path {
+      "parcel/{id}" => go Parcel(id: id)
+      _ => {}
+    }
+  }
+
+  // Now and then, once the app has left the screen: fetch the parcels,
+  // so they show at once next time, offline too.
+  on backgroundRefresh {
+    await api.get("/parcels", cache: 3600) catch e {
+      return
+    }
+  }
+}
+
+screen Home {
+  view {
+    Screen(title: "Courier") {
+      Text(app.news, padding: 16)
+      if app.alerts {
+        Text("Alerts are on", style: .caption, padding: 16)
+      }
+      Button("My parcels") { go Parcels() }
+    }
+  }
+}
+
+screen Parcels {
+  state items: List<Item> = []
+  state note = ""
+
+  on appear {
+    let res = await api.get("/parcels", cache: 3600) catch {
+      note = "Can't load your parcels"
+      return
+    }
+    items = res.json<List<Item>>() catch {
+      []
+    }
+  }
+
+  view {
+    Screen(title: "My parcels") {
+      Text(note, padding: 16)
+      for p in items {
+        Text("{p.id}: {p.status}", padding: 8)
+      }
+    }
+  }
+}
+
+screen Parcel(id: String) {
+  view {
+    Screen(title: "Parcel") {
+      Text("Parcel {id}", padding: 16)
+    }
+  }
+}
+
+test "the token goes to the server, and alerts turn on" {
+  let courier = launch(Courier())
+  courier.waitFor(text: "Alerts are on")
+}
+
+test "a message while the app is open shows at once" {
+  let courier = launch(Courier())
+  courier.push("On its way", body: "Your parcel left Kumasi")
+  courier.waitFor(text: "Your parcel left Kumasi")
+}
+
+test "tapping a message opens its parcel" {
+  let courier = launch(Courier())
+  courier.push("Delivered", body: "At your door", data: ["link": "courier://parcel/P-31"], tap: true)
+  courier.waitFor(text: "Parcel P-31")
+}
+
+test "a background refresh has the parcels ready, offline too" {
+  let courier = launch(Courier())
+  courier.backgroundRefresh()
+  courier.goOffline()
+  courier.tap("My parcels")
+  courier.waitFor(text: "P-31: on its way", timeout: 1)
+}
+
+test "without a refresh, offline has nothing to show" {
+  let courier = launch(Courier())
+  courier.goOffline()
+  courier.tap("My parcels")
+  courier.waitFor(text: "Can't load your parcels")
+}

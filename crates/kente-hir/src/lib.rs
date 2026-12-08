@@ -55,6 +55,30 @@ pub struct Program {
     pub files: Vec<File>,
 }
 
+/// The packages a program can import (ADR-035): `use "charts" { BarChart }`
+/// reads `lib.kn` in the folder of the package `charts`, and
+/// `use "charts/bars" { Bars }` reads its `bars.kn`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Packages {
+    /// Each installed package's folder, by name.
+    pub dirs: std::collections::BTreeMap<String, PathBuf>,
+    /// Packages kente.toml asks for that aren't installed, with what to
+    /// do about it (E0232).
+    pub missing: std::collections::BTreeMap<String, String>,
+}
+
+impl Packages {
+    /// The package an import names, if it names one: `charts` for
+    /// `"charts"` and `"charts/bars"`, never for `"./charts"`.
+    pub fn named<'a>(&self, import: &'a str) -> Option<&'a str> {
+        if import.starts_with('.') || import.starts_with('/') {
+            return None;
+        }
+        let name = import.split('/').next()?;
+        (self.dirs.contains_key(name) || self.missing.contains_key(name)).then_some(name)
+    }
+}
+
 impl Program {
     /// Load `roots` and every file they import. `read` returns a file's text,
     /// or `None` if it can't be read.
@@ -72,13 +96,25 @@ impl Program {
         Program::load_parsed(roots, read, list, &|_, text| kente_syntax::parse(text))
     }
 
-    /// Like [`Program::load_with`], with `parse` giving each file's tree, so
-    /// an incremental driver can reuse trees of files that didn't change.
+    /// Like [`Program::load_packages`], with no packages.
     pub fn load_parsed(
         roots: &[PathBuf],
         read: &dyn Fn(&Path) -> Option<String>,
         list: &dyn Fn(&Path) -> Vec<PathBuf>,
         parse: &dyn Fn(&Path, &str) -> Parse,
+    ) -> Program {
+        Program::load_packages(roots, read, list, parse, &Packages::default())
+    }
+
+    /// Like [`Program::load_with`], with `parse` giving each file's tree, so
+    /// an incremental driver can reuse trees of files that didn't change,
+    /// and `packages` the packages imports can name.
+    pub fn load_packages(
+        roots: &[PathBuf],
+        read: &dyn Fn(&Path) -> Option<String>,
+        list: &dyn Fn(&Path) -> Vec<PathBuf>,
+        parse: &dyn Fn(&Path, &str) -> Parse,
+        packages: &Packages,
     ) -> Program {
         let mut listings: HashMap<PathBuf, Vec<String>> = HashMap::new();
         let mut paths: Vec<PathBuf> = Vec::new();
@@ -104,7 +140,14 @@ impl Program {
             };
             let parse = parse(&path, &text);
             for import in file_imports(&parse.syntax()) {
-                queue.push_back(import_path(&path, &import));
+                queue.push_back(import_path(&path, &import, packages));
+            }
+            // `use charts` for a package is E0231; its fix lists what the
+            // package offers, so load it.
+            for name in module_imports(&parse.syntax()) {
+                if packages.dirs.contains_key(&name) {
+                    queue.push_back(import_path(&path, &name, packages));
+                }
             }
             paths.push(path);
             texts.push(text);
@@ -123,6 +166,7 @@ impl Program {
             paths,
             by_path,
             listings,
+            packages: packages.clone(),
         };
 
         let mut files = Vec::new();
@@ -171,7 +215,17 @@ pub fn local_imports(path: &Path, text: &str) -> Vec<PathBuf> {
     let parse = kente_syntax::parse(text);
     file_imports(&parse.syntax())
         .iter()
-        .map(|i| import_path(path, i))
+        .map(|i| import_path(path, i, &Packages::default()))
+        .collect()
+}
+
+/// The first name of every `use name` (not `use "./file"`).
+fn module_imports(root: &SyntaxNode) -> Vec<String> {
+    root.children()
+        .filter(|c| c.kind() == USE_DECL)
+        .filter(|u| u.children().all(|c| c.kind() != STRING))
+        .filter_map(|u| u.children().find(|c| c.kind() == NAME_REF))
+        .map(|n| n.text().to_string().trim().to_string())
         .collect()
 }
 
@@ -191,7 +245,16 @@ fn string_text(s: &SyntaxNode) -> String {
         .collect()
 }
 
-fn import_path(from: &Path, import: &str) -> PathBuf {
+/// The file an import reads: `"./models"` beside `from`, `"charts"` the
+/// package's `lib.kn`, `"charts/bars"` its `bars.kn`.
+fn import_path(from: &Path, import: &str, packages: &Packages) -> PathBuf {
+    if let Some(name) = packages.named(import)
+        && let Some(dir) = packages.dirs.get(name)
+    {
+        let rest = import[name.len()..].trim_start_matches('/');
+        let file = if rest.is_empty() { "lib" } else { rest };
+        return normalize(&dir.join(format!("{file}.kn")));
+    }
     let dir = from.parent().unwrap_or(Path::new(""));
     normalize(&dir.join(format!("{import}.kn")))
 }
@@ -362,6 +425,8 @@ pub(crate) struct Index {
     pub by_path: HashMap<PathBuf, FileId>,
     /// `./name` for each `.kn` file in folders where an import was missing.
     pub listings: HashMap<PathBuf, Vec<String>>,
+    /// The packages imports can name (ADR-035).
+    pub packages: Packages,
 }
 
 impl Index {
@@ -370,7 +435,7 @@ impl Index {
     }
 
     fn resolve_file(&self, from: FileId, import: &str) -> Option<FileId> {
-        let path = import_path(&self.paths[from.index()], import);
+        let path = import_path(&self.paths[from.index()], import, &self.packages);
         self.by_path.get(&path).copied()
     }
 

@@ -1,0 +1,5 @@
+pub component Sparkline(points: List<Float>) {
+  view {
+    Text("{points.count} points")
+  }
+}

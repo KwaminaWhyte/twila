@@ -62,7 +62,8 @@ impl Runtime {
 
     /// Something the phone tells the app by itself (ADR-032):
     /// `"location"` with `{"latitude":..., "longitude":..., "accuracy":...}`,
-    /// where it is now; each `on location` showing hears it.
+    /// where it is now; each `on location` showing hears it. Push and
+    /// refresh events go to `push_event` (ADR-034).
     pub fn device_event(&mut self, name: &str, args: &str) -> Result<(), String> {
         match name {
             "location" => {
@@ -82,7 +83,7 @@ impl Runtime {
             }
             // A purchase that completed outside `Store.buy` (ADR-036).
             "purchase" => self.purchase_event(args),
-            _ => Err(format!("the app doesn't know the phone's `{name}` event")),
+            _ => self.push_event(name, args),
         }
     }
 

@@ -14,6 +14,7 @@ kente-runtime = { path = "../kente-runtime" }
 kente-layout = { path = "../kente-layout" }
 kente-std = { path = "../kente-std" }
 kente-ui-proto = { path = "../kente-ui-proto" }
+ed25519-dalek.workspace = true
 
 [features]
 # Dev builds compile Kente source on the device (the dev host). Release

@@ -85,6 +85,7 @@ builtins! {
     "Calendar" Type Everywhere,
     "Store" Type Everywhere, "Photos" Type Everywhere, "Media" Type Everywhere,
     "Scanner" Type Everywhere, "CodeKind" Type Everywhere, "Audio" Type Everywhere,
+    "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }
@@ -174,6 +175,9 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("crash", 1),
             ("track", 1),
             ("purchase", 1),
+            ("push", 1),
+            ("pushToken", 1),
+            ("backgroundRefresh", 0),
         ],
         Screen => &[
             ("appear", 0),

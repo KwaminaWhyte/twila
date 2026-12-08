@@ -1,0 +1,5 @@
+// The tip on a bill. An app imports it with `use "tally/tips" { tip }`.
+
+pub fn tip(total: Float, percent: Int) -> Float {
+  total * percent.toFloat() / 100
+}

@@ -1,0 +1,8 @@
+test "a card flies from the Cards tab into its own screen" {
+  let bank = launch(CardsTab())
+  bank.tap("Visa prepaid •••• 9967")
+  bank.waitFor(text: "Freeze card")
+  // The card on the tab and the card on its screen share a name: the phone
+  // grows one into the other as the screen comes in.
+  bank.snapshot("card detail")
+}

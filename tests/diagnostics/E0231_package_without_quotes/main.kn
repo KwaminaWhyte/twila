@@ -1,0 +1,7 @@
+use charts
+
+app Demo {
+  view {
+    Sparkline(points: [1.0, 3.0, 2.0])
+  }
+}

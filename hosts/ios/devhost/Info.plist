@@ -29,6 +29,9 @@
     <key>NSCalendarsWriteOnlyAccessUsageDescription</key><string>The app you're building asks to add an event to your calendar.</string>
     <key>NSFaceIDUsageDescription</key><string>To try Face ID in the app you're building.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Kente Dev loads your app from `kente dev` on your Mac.</string>
+    <!-- `on backgroundRefresh` (ADR-034): the app's refresh task. -->
+    <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>dev.kente.devhost.refresh</string></array>
+    <key>UIBackgroundModes</key><array><string>fetch</string></array>
     <key>NSAppTransportSecurity</key>
     <dict>
         <!-- Dev builds talk to `kente dev` and local test servers over http. -->

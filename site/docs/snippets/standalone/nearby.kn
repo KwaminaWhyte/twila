@@ -1,0 +1,55 @@
+let shop = Location(latitude: 5.5560, longitude: -0.1820)
+
+// How far the shop is, kept up to date while the screen shows.
+app Nearby {
+  state here: Location? = none
+  state asked = false
+
+  // Never asks by itself: it hears where the phone is once the person
+  // has allowed it with "Where am I?".
+  on location(at) {
+    here = at
+  }
+
+  view {
+    Screen(title: "The shop") {
+      Column(gap: 12, padding: 16) {
+        if let p = here {
+          Text("The shop is {away(p)}", style: .headline)
+          Text("Give or take {p.accuracy.round()} m", style: .caption)
+        } else if asked {
+          Text("We couldn't tell where you are.")
+        } else {
+          Button("Where am I?", style: .primary) {
+            here = await Location.current(precise: false)
+            asked = true
+          }
+        }
+      }
+    }
+  }
+
+  fn away(p: Location) -> String {
+    let metres = shop.distance(to: p)
+    if metres < 1000.0 { "{metres.round()} m away" } else { "{(metres / 1000.0).format(1)} km away" }
+  }
+}
+
+test "the distance follows the phone" {
+  let nearby = launch(Nearby())
+  nearby.setLocation(Location(latitude: 5.5571, longitude: -0.1835))
+  nearby.tap("Where am I?")
+  nearby.waitFor(text: "The shop is 206 m away")
+  if nearby.handedOff() != ["asked for location"] {
+    fail("{nearby.handedOff()}")
+  }
+  nearby.setLocation(Location(latitude: 5.6050, longitude: -0.1710))
+  nearby.waitFor(text: "The shop is 5.6 km away")
+}
+
+test "with location off, it says so" {
+  let nearby = launch(Nearby())
+  nearby.setPermission(.location, to: .denied)
+  nearby.tap("Where am I?")
+  nearby.waitFor(text: "We couldn't tell where you are.")
+}

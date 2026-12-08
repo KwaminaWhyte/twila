@@ -72,16 +72,24 @@ pub struct Session {
     uploaded: usize,
     /// `env.<name>` for dev, sent with the source.
     env: Vec<kente_types::env::EnvValue>,
+    /// The sign-in the popup is open for (ADR-033).
+    signing_in: Option<u64>,
 }
 
 /// The camera, pickers and scanner in the web preview: the browser
-/// answers them with a file input and a prompt.
+/// answers them with a file input and a prompt. Sign-in pages open in a
+/// popup, which comes back to the dev server's `/auth`.
 #[derive(Default)]
 pub struct Asks {
     /// Browsers showing the preview: none, and nothing answers.
     pub browsers: usize,
     /// Calls to send to the browser: id, `module.name`, arguments.
     pub out: Vec<(u64, String, String)>,
+    /// The browser answers the camera, pickers and scanner (the web
+    /// preview, not a driven session).
+    pub files: bool,
+    /// Sign-in pages to open: the runtime's call id and the address.
+    pub sign_ins: Vec<(u64, String)>,
 }
 
 struct Browser(Rc<RefCell<Asks>>);
@@ -96,11 +104,23 @@ impl kente_runtime::Native for Browser {
     ) -> kente_runtime::NativeAnswer {
         use kente_runtime::NativeAnswer as Answer;
         let mut asks = self.0.borrow_mut();
+        if (module, name) == ("auth", "browse") {
+            let url = match kente_vm::json::parse(args) {
+                Some(Value::Map(kv)) => kv
+                    .iter()
+                    .find(|e| e.0.as_str() == Some("url"))
+                    .and_then(|e| e.1.as_str().map(String::from))
+                    .unwrap_or_default(),
+                _ => String::new(),
+            };
+            asks.sign_ins.push((id, url));
+            return Answer::Later;
+        }
         let ours = matches!(
             (module, name),
             ("camera", _) | ("photos", "pick") | ("files", "pick") | ("scanner", "scan")
         );
-        if !ours || asks.browsers == 0 {
+        if !ours || !asks.files || asks.browsers == 0 {
             return Answer::Missing;
         }
         asks.out
@@ -131,6 +151,8 @@ impl Session {
         let b = build(&path, false)?;
         let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), mocks);
         h.rt.assets = Some(crate::run::assets_for(&path));
+        let asks = Rc::new(RefCell::new(Asks::default()));
+        h.rt.native = Some(Box::new(Browser(asks.clone())));
         crate::run::connect(&mut h, rewrites.clone());
         h.launch();
         h.take_applied();
@@ -163,8 +185,9 @@ impl Session {
             drive_cmd: None,
             drive_client: None,
             drive_poll: None,
-            asks: Rc::new(RefCell::new(Asks::default())),
+            asks,
             uploaded: 0,
+            signing_in: None,
         })
     }
 
@@ -212,8 +235,12 @@ impl Session {
             return std::fs::read_to_string(&self.path);
         }
         let mut files = Vec::with_capacity(self.files.len() + 1);
+        // A package's files travel under `.packages/<name>/` (ADR-035).
+        let packages = kente_types::packages_of(&self.path);
+        let dir = self.path.parent().unwrap_or(std::path::Path::new(""));
         for (p, _) in &self.files {
-            files.push((p.clone(), std::fs::read_to_string(p)?));
+            let at = kente_types::bundle::place(dir, &packages, p);
+            files.push((at, std::fs::read_to_string(p)?));
         }
         if !self.env.is_empty() {
             let dir = self.path.parent().unwrap_or(std::path::Path::new(""));
@@ -264,6 +291,14 @@ impl Session {
             self.palette_sent = palette;
         }
         self.push_hand_offs();
+        // A sign-in page to open: the preview opens it in a popup.
+        let asked = std::mem::take(&mut self.asks.borrow_mut().sign_ins);
+        for (id, url) in asked {
+            if let Some(old) = self.signing_in.replace(id) {
+                self.h.rt.native_reply(old, "null");
+            }
+            self.broadcast(&format!("{{\"signIn\":{}}}", quote(&url)));
+        }
     }
 
     /// What the app handed to the phone since last time, for the browser
@@ -302,13 +337,18 @@ impl Session {
     /// the driver waits.
     pub fn serve(&mut self, listener: TcpListener, tick: bool) {
         let _ = listener.set_nonblocking(true);
+        // Sign-in in the preview comes back here (register it with the
+        // provider for dev).
+        if let Ok(a) = listener.local_addr() {
+            self.h.rt.auth.web_redirect = Some(format!("http://localhost:{}/auth", a.port()));
+        }
         // The web preview: the browser answers the camera, pickers and
         // scanner, while one shows the app.
         if tick {
             if let Some(s) = self.h.rt.stand_in.as_mut() {
                 s.browser = true;
             }
-            self.h.rt.native = Some(Box::new(Browser(self.asks.clone())));
+            self.asks.borrow_mut().files = true;
         }
         let mut last = Instant::now();
         let mut last_watch = Instant::now();
@@ -378,6 +418,26 @@ impl Session {
                     .replace("{{name}}", &name)
                     .replace("{{mapStyle}}", &self.map_style().replace('"', ""));
                 reply(&mut stream, "200 OK", "text/html; charset=utf-8", &page);
+            }
+            // The provider sent the popup back: the address goes to the
+            // runtime, which checks it and asks for the tokens.
+            ("GET", p) if p == "/auth" || p.starts_with("/auth?") => {
+                let back = match &self.h.rt.auth.web_redirect {
+                    Some(r) => format!("{r}{}", &p["/auth".len()..]),
+                    None => p.to_string(),
+                };
+                if let Some(id) = self.signing_in.take() {
+                    self.h.rt.native_reply(id, &quote(&back));
+                }
+                let page = "<!doctype html><meta charset=utf-8><title>Signed in</title><p style=\"font:16px system-ui;margin:2em\">Back to the app. You can close this window.</p><script>window.close()</script>";
+                reply(&mut stream, "200 OK", "text/html; charset=utf-8", page);
+            }
+            // The popup closed without coming back: the person cancelled.
+            ("POST", "/auth-cancel") => {
+                if let Some(id) = self.signing_in.take() {
+                    self.h.rt.native_reply(id, "null");
+                }
+                reply(&mut stream, "200 OK", "text/plain", "");
             }
             ("GET", "/events") => {
                 let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: keep-alive\r\n\r\n";
@@ -900,6 +960,42 @@ impl Session {
                 .iter()
                 .map(|s| format!("{s}\n"))
                 .collect()),
+            // How sign-ins with a provider turn out, without a browser:
+            // `willSignIn google pass ama@example.com` (ADR-033).
+            ["willSignIn", provider, rest @ ..] => {
+                let at = |i: usize| rest.get(i).copied().unwrap_or("");
+                self.h.rt.will_sign_in(provider, at(0), at(1), at(2))?;
+                self.h.pass(0.0);
+                Ok(format!("willSignIn {provider}\n"))
+            }
+            // A push message as the phone gives it, with the app open or
+            // tapped by the person; a background refresh run to the end
+            // (ADR-034).
+            ["push", how @ ("open" | "tap"), json] => {
+                let m = kente_runtime::Push::parse(json)?;
+                self.h.rt.push(&m, *how == "tap")?;
+                self.h.pass(0.0);
+                Ok(format!("pushed \"{}\"\n", m.title))
+            }
+            ["backgroundRefresh"] => {
+                self.h.rt.background_refresh();
+                let mut waited = 0.0;
+                while self.h.rt.refreshing() && waited < kente_runtime::testing::REFRESH_TIME {
+                    self.h.pass(0.05);
+                    waited += 0.05;
+                }
+                self.h.pass(0.0);
+                if self.h.rt.refreshing() {
+                    return Err("`on backgroundRefresh` didn't finish within 30 s".into());
+                }
+                Ok("refreshed\n".into())
+            }
+            ["refreshing"] => Ok(if self.h.rt.refreshing() {
+                "yes\n"
+            } else {
+                "no\n"
+            }
+            .into()),
             // What the app gave `track(...)`, and flags as if its server
             // had set them (ADR-030): `name=on` or `name=off` each.
             ["tracked"] => Ok(self
@@ -1294,6 +1390,80 @@ mod drive_tests {
         assert_eq!(drive(&mut s, "flags beta=on").unwrap(), "flags 1\n");
         assert!(s.h.dump().contains("Beta on"), "{}", s.h.dump());
         assert!(drive(&mut s, "flags beta=yes").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sign_in_opens_a_popup_or_answers_as_driven() {
+        let dir = std::env::temp_dir().join(format!("kente-drive-auth-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = dir.join("app.kn");
+        std::fs::write(
+            dir.join("kente.toml"),
+            "[auth.google]\nclient = \"1-a.apps.googleusercontent.com\"\n",
+        )
+        .unwrap();
+        std::fs::write(
+            &app,
+            "app A {\n  state who = \"nobody\"\n\n  view {\n    Text(who)\n    Button(\"Google\") {\n      let c = await Auth.signIn(\"google\") catch {\n        return\n      }\n      who = c?.email ?? \"cancelled\"\n    }\n  }\n}\n",
+        )
+        .unwrap();
+        let mut s = Session::start(app, Vec::new(), "[]".into(), Vec::new()).unwrap();
+        s.h.rt.auth.web_redirect = Some("http://localhost:7700/auth".into());
+        // The preview: the page opens in a popup, which is closed.
+        drive(&mut s, "tap Google").unwrap();
+        let asked = s.asks.borrow().sign_ins.clone();
+        assert_eq!(asked.len(), 1);
+        assert!(
+            asked[0].1.starts_with("https://accounts.google.com/"),
+            "{asked:?}"
+        );
+        s.push_ops();
+        let id = s.signing_in.take().unwrap();
+        s.h.rt.native_reply(id, "null");
+        s.h.pass(0.1);
+        assert!(s.h.dump().contains("cancelled"), "{}", s.h.dump());
+        // Driven: no popup.
+        assert_eq!(
+            drive(&mut s, "willSignIn google pass kofi@example.com").unwrap(),
+            "willSignIn google\n"
+        );
+        drive(&mut s, "tap Google").unwrap();
+        s.h.pass(0.1);
+        assert!(s.h.dump().contains("kofi@example.com"), "{}", s.h.dump());
+        assert!(drive(&mut s, "willSignIn google maybe").is_err());
+        assert!(drive(&mut s, "willSignIn okta").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn drive_pushes_and_refreshes() {
+        let dir = std::env::temp_dir().join(format!("kente-drive-push-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = dir.join("app.kn");
+        std::fs::write(
+            &app,
+            "use time\n\napp Alerts {\n  state said = \"nothing\"\n  state runs = 0\n\n  on push(m) { said = m.title }\n  on open(link) { said = \"opened {link.path}\" }\n  on backgroundRefresh {\n    await time.sleep(2)\n    runs += 1\n  }\n\n  view {\n    Screen(title: \"Home\") {\n      Text(\"said {said}, {runs} runs\")\n    }\n  }\n}\n",
+        )
+        .unwrap();
+        let mut s = Session::start(app, Vec::new(), "[]".into(), Vec::new()).unwrap();
+        let push = |how: &str, json: &str| vec!["push".to_string(), how.into(), json.into()];
+        s.drive(&push("open", r#"{"title":"Money in"}"#)).unwrap();
+        assert!(s.h.dump().contains("said Money in"), "{}", s.h.dump());
+        s.drive(&push(
+            "tap",
+            r#"{"title":"Money in","data":{"link":"demo://receipt/7"}}"#,
+        ))
+        .unwrap();
+        assert!(
+            s.h.dump().contains("said opened receipt/7"),
+            "{}",
+            s.h.dump()
+        );
+        assert!(s.drive(&push("open", "[]")).is_err());
+        assert_eq!(drive(&mut s, "backgroundRefresh").unwrap(), "refreshed\n");
+        assert!(s.h.dump().contains("1 runs"), "{}", s.h.dump());
+        assert_eq!(drive(&mut s, "refreshing").unwrap(), "no\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

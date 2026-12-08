@@ -8,6 +8,7 @@
 //! ([`Runtime::take_ops`]). Async work (`http`, `time.sleep`) runs on a
 //! virtual clock, so headless runs and tests are repeatable.
 
+pub mod auth;
 mod crash;
 mod device;
 mod game;
@@ -20,6 +21,7 @@ pub mod net;
 mod persist;
 pub mod pool;
 mod purchases;
+mod push;
 mod render;
 pub mod standin;
 mod stored;
@@ -44,6 +46,7 @@ pub use game::{GameState, Touch};
 pub use kente_canvas as canvas;
 pub use native::{Answer as NativeAnswer, Native};
 pub use net::{HttpReply, HttpRequest, Net, NetEvent, StreamEvent, StreamRequest};
+pub use push::{Push, TEST_TOKEN};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
 
@@ -411,6 +414,8 @@ pub struct Runtime {
     /// (ADR-025). A phone's host sets it to `None`; `kente test` on a
     /// phone puts it back for each `launch(...)`.
     pub stand_in: Option<standin::StandIn>,
+    /// Sign-ins under way, and where they may go (ADR-033).
+    pub auth: auth::AuthState,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
     /// The phone is asked for location updates: something mounted has
     /// `on location` (ADR-032).
@@ -420,6 +425,12 @@ pub struct Runtime {
     /// What has heard `last_location` already (a newly shown screen with
     /// `on location` hears it at once).
     location_heard: HashSet<InstanceId>,
+    /// The app's `on backgroundRefresh` is running (ADR-034): the tasks
+    /// it waits on, and whether it has crashed.
+    refresh_run: Option<(HashSet<u64>, bool)>,
+    /// Started in the background with no screen (`launch_in_background`):
+    /// nothing is drawn.
+    quiet: bool,
 }
 
 impl Runtime {
@@ -523,10 +534,13 @@ impl Runtime {
             native_waits: HashMap::new(),
             native_warned: HashSet::new(),
             stand_in: Some(standin::StandIn::default()),
+            auth: auth::AuthState::default(),
             image_sizes: HashMap::new(),
             watching_location: false,
             last_location: None,
             location_heard: HashSet::new(),
+            refresh_run: None,
+            quiet: false,
         }
     }
 
@@ -624,6 +638,8 @@ impl Runtime {
         let mut stand_in = standin::StandIn::default();
         stand_in.samples = samples;
         new.stand_in = Some(stand_in);
+        // A sign-in the test didn't answer is cancelled, not opened.
+        new.auth.browser = false;
         new.launch(at);
         new
     }
@@ -716,6 +732,7 @@ impl Runtime {
             // on, and what `back` comes back to.
             self.screens.push(app);
         }
+        self.ask_phone();
         self.end_event();
     }
 
@@ -925,7 +942,7 @@ impl Runtime {
         if saved || std::mem::take(&mut self.records_unsaved) {
             self.storage.commit();
         }
-        if self.dirty {
+        if self.dirty && !self.quiet {
             self.dirty = false;
             let showing = (self.screen(), self.crash.is_some());
             if self.full || self.mounted.is_none() || self.shown != Some(showing) {
@@ -1131,6 +1148,7 @@ impl Runtime {
         // last place again.
         new.watching_location = self.watching_location;
         new.last_location = self.last_location;
+        new.auth = self.auth.carried();
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -1584,7 +1602,11 @@ impl Runtime {
             .tasks
             .keys()
             .filter(|id| !self.waits_on_screen(**id))
-            .any(|id| !self.timers.contains_key(id) && !self.native_waits.contains_key(id))
+            .any(|id| {
+                !self.timers.contains_key(id)
+                    && !self.native_waits.contains_key(id)
+                    && !self.auth.waits_on_person(*id)
+            })
             || self.background_calls_out()
         {
             return Some(0.0);
@@ -1614,6 +1636,7 @@ impl Runtime {
         let resumed = vm.resume(task.fiber, result, self);
         self.acting = before;
         self.delivering = false;
+        self.refresh_step(id, &resumed);
         // The app's `on crash` sending a report: done, or crashed quietly.
         if let Some(report) = task.crash
             && !matches!(resumed, Ok(Outcome::Waiting(..)))
@@ -1656,6 +1679,7 @@ impl Runtime {
 
     /// A task's background work crashed: the task crashes with it.
     fn fail_task(&mut self, id: u64, c: Crash) {
+        self.refresh_step(id, &Err(c.clone()));
         if let Some(task) = self.tasks.remove(&id)
             && self.instances.contains_key(&task.screen)
         {
@@ -3060,6 +3084,36 @@ impl Runtime {
         Some(id)
     }
 
+    /// The row of native list `list` that shows `text` (exactly, else as
+    /// part of a label), bound or not: a driven tap scrolls to it, as a
+    /// person would before tapping.
+    pub fn find_row(&mut self, list: NodeId, text: &str) -> Option<usize> {
+        let items = self.handler(list, "items")?;
+        let vm = self.vm.clone();
+        let count = match vm.deref(items, self) {
+            Ok(Value::List(l)) => l.len(),
+            _ => return None,
+        };
+        fn shows(n: &RNode, text: &str, exact: bool) -> bool {
+            n.props.values().any(|p| match p {
+                Prop::Str(s) => {
+                    if exact {
+                        s == text
+                    } else {
+                        s.contains(text)
+                    }
+                }
+                _ => false,
+            }) || n.children.iter().any(|c| shows(c, text, exact))
+        }
+        let rows: Vec<RNode> = (0..count)
+            .filter_map(|i| self.render_row(list, i))
+            .collect();
+        [true, false]
+            .into_iter()
+            .find_map(|exact| rows.iter().position(|r| shows(r, text, exact)))
+    }
+
     fn render_row(&mut self, list: NodeId, index: usize) -> Option<RNode> {
         let items = self.handler(list, "items")?;
         let row = self.handler(list, "row")?;
@@ -3629,6 +3683,7 @@ impl Host for Runtime {
             return Some(self.native_call(vm, &def, args));
         }
         match (module, name) {
+            ("auth", name) => Some(self.auth_call(name, args)),
             // `Link.parse(text)`: its parts, as `on open(link)` gives them.
             ("link", "parse") => Some(Ok(link(&text(0)))),
             ("http", "client") => Some(Ok(self.http_client(args))),

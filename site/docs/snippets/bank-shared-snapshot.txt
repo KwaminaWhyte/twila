@@ -1,0 +1,6 @@
+App
+  CardsTab depth=1 (under the screen showing)
+  CardDetail depth=2
+    Screen title="Card"
+      Column gap=14 padding=16
+        CardFace shared="card 9967"

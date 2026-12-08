@@ -5,10 +5,12 @@
 //! body. Type errors are E02xx (types), E03xx (errors and `async`) and E04xx
 //! (views).
 
+pub mod auth;
 pub mod bundle;
 mod check;
 pub mod env;
 mod lint;
+pub mod packages;
 pub mod stored;
 mod ty;
 
@@ -23,7 +25,7 @@ use kente_hir::Program;
 use kente_hir::hir::{ExprId, FileId};
 
 pub use check::theme_number;
-pub use kente_hir::local_imports;
+pub use kente_hir::{Packages, local_imports};
 pub use ty::{Def, FnTy, Ty};
 
 /// The built-ins, as the checker sees them.
@@ -52,6 +54,8 @@ pub struct Checked {
     /// kente.toml's `[env]` and `[secrets]` tables (ADR-028); empty when
     /// there's no kente.toml beside the entry file.
     pub env: env::EnvSpec,
+    /// kente.toml's `[auth.<name>]` sign-in providers (ADR-033).
+    pub auth: auth::AuthSpec,
 }
 
 /// One `locales/<code>.json`: `fr`, `fr-CA`, `ar`.
@@ -145,10 +149,41 @@ pub fn check_parsed(
     list: &dyn Fn(&Path) -> Vec<PathBuf>,
     parse: &dyn Fn(&Path, &str) -> kente_syntax::Parse,
 ) -> Checked {
+    check_inner(roots, read, list, parse, None)
+}
+
+/// The packages the program at `roots` sees (ADR-035), from the kente.toml
+/// and kente.lock beside its entry.
+pub fn packages_with(roots: &[PathBuf], read: &dyn Fn(&Path) -> Option<String>) -> Packages {
+    let Some(entry) = roots.first() else {
+        return Packages::default();
+    };
+    let dir = entry.parent().unwrap_or(Path::new(""));
+    let toml = read(&dir.join("kente.toml"));
+    let lock = read(&dir.join(packages::LOCK));
+    if toml.is_none() && lock.is_none() {
+        return Packages::default();
+    }
+    packages::resolve_dirs(dir, toml.as_deref(), lock.as_deref())
+}
+
+/// [`packages_with`], reading from disk.
+pub fn packages_of(entry: &Path) -> Packages {
+    packages_with(&[entry.to_path_buf()], &|p| std::fs::read_to_string(p).ok())
+}
+
+fn check_inner(
+    roots: &[PathBuf],
+    read: &dyn Fn(&Path) -> Option<String>,
+    list: &dyn Fn(&Path) -> Vec<PathBuf>,
+    parse: &dyn Fn(&Path, &str) -> kente_syntax::Parse,
+    packages: Option<Packages>,
+) -> Checked {
     let std_path = PathBuf::from(STD_PATH);
     let mut all = roots.to_vec();
     all.push(std_path.clone());
-    let program = Program::load_parsed(
+    let packages = packages.unwrap_or_else(|| packages_with(roots, read));
+    let program = Program::load_packages(
         &all,
         &|p| {
             if p == std_path {
@@ -159,6 +194,7 @@ pub fn check_parsed(
         },
         list,
         parse,
+        &packages,
     );
     let std = program
         .files
@@ -170,8 +206,10 @@ pub fn check_parsed(
         .first()
         .and_then(|e| read(&e.parent().unwrap_or(Path::new("")).join("kente.toml")));
     let env = toml.as_deref().map(env::parse).unwrap_or_default();
+    let auth = toml.as_deref().map(auth::parse).unwrap_or_default();
     let mut c = check::Checker::new(&program, std);
     c.env = toml.is_some().then(|| env.keys());
+    c.auth = auth.names().iter().map(|n| n.to_string()).collect();
     c.run();
     let type_tys = c.field_types();
     let mut errors = std::mem::take(&mut c.diags);
@@ -190,6 +228,7 @@ pub fn check_parsed(
         type_tys,
         translations: translations(roots, read, list),
         env,
+        auth,
     };
     // E0217: changes to stored entities that kept records can't follow.
     if let Some(lock) = roots.first().and_then(|e| read(&stored::lock_path(e))) {
@@ -350,16 +389,23 @@ pub fn check_bundle(text: &str) -> Checked {
         return check_single(text);
     };
     let entry = files[0].0.clone();
+    let packages = bundle::packages(&files);
     let files: HashMap<PathBuf, String> = files.into_iter().collect();
     // Only the translations are found by listing a folder.
     let paths: Vec<PathBuf> = files.keys().cloned().collect();
-    check_with(&[entry], &move |p| files.get(p).cloned(), &move |dir| {
-        paths
-            .iter()
-            .filter(|p| p.parent() == Some(dir))
-            .cloned()
-            .collect()
-    })
+    check_inner(
+        &[entry],
+        &move |p| files.get(p).cloned(),
+        &move |dir| {
+            paths
+                .iter()
+                .filter(|p| p.parent() == Some(dir))
+                .cloned()
+                .collect()
+        },
+        &|_, text| kente_syntax::parse(text),
+        Some(packages),
+    )
 }
 
 /// One file on its own, for tests and tools.

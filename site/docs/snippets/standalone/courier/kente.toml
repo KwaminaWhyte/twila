@@ -1,0 +1,13 @@
+[app]
+name = "Courier"
+scheme = "courier"
+
+# Android's push comes through Firebase Cloud Messaging: put the app's
+# google-services.json from the Firebase console beside this file.
+[push]
+android = "google-services.json"
+
+# `on backgroundRefresh` runs at most every 60 minutes, when the phone
+# chooses.
+[background]
+refresh = 60

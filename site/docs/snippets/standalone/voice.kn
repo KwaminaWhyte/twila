@@ -1,0 +1,47 @@
+// Record a voice note, then play it back.
+app Voice {
+  state recording = false
+  state note: String? = none
+
+  view {
+    Screen(title: "Voice note") {
+      Column(gap: 12, padding: 16) {
+        if recording {
+          Button("Stop", style: .primary) {
+            note = await Audio.stopRecording()
+            recording = false
+          }
+        } else {
+          Button("Record") {
+            recording = await Audio.record()
+          }
+        }
+        if let n = note {
+          Text("Recorded")
+          Row(gap: 10) {
+            Button("Play") { Audio.play(n) }
+            Button("Pause") { Audio.pause() }
+            Button("Resume") { Audio.resume() }
+            Button("From the start") { Audio.seek(to: 0) }
+            Button("Stop playing") { Audio.stop() }
+          }
+        }
+      }
+    }
+  }
+}
+
+test "a note is recorded, then played" {
+  let voice = launch(Voice())
+  voice.tap("Record")
+  voice.waitFor(text: "Stop")
+  voice.tap("Stop")
+  voice.waitFor(text: "Recorded")
+  voice.tap("Play")
+  voice.tap("Pause")
+  voice.tap("Stop playing")
+  let said = voice.handedOff()
+  if !said.contains("recording audio") || !said.contains("recorded audio") || !said.contains("paused audio") || !said.contains("stopped audio") {
+    fail("{said}")
+  }
+}

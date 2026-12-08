@@ -143,6 +143,8 @@ pub(crate) struct Checker<'p> {
     /// The keys of kente.toml's `[env]` tables and their types (`env.x`);
     /// `None` when there's no kente.toml beside the entry file.
     pub env: Option<std::collections::BTreeMap<String, crate::env::EnvKind>>,
+    /// The sign-in providers kente.toml's `[auth.<name>]` tables name.
+    pub auth: Vec<String>,
 }
 
 fn article(word: &str) -> &'static str {
@@ -203,6 +205,7 @@ impl<'p> Checker<'p> {
             unchangeable: HashSet::new(),
             caught: None,
             env: None,
+            auth: Vec::new(),
         }
     }
 
@@ -1203,6 +1206,7 @@ impl<'p> Checker<'p> {
                             "track" => "Tracked",
                             // A purchase that completed outside `Store.buy`.
                             "purchase" => "Transaction",
+                            "push" => "PushMessage",
                             "location" => "Location",
                             "drag" | "dragEnd" => "Drag",
                             "pinch" => "Pinch",
@@ -1211,6 +1215,8 @@ impl<'p> Checker<'p> {
                         };
                         let ty = match self.std.types.get(std) {
                             Some(t) => self.named(*t),
+                            // `on pushToken(token)`: the phone's push token.
+                            None if event.text == "pushToken" => self.string(),
                             None => self.float(),
                         };
                         self.locals.insert((file, *p), ty);
@@ -2150,6 +2156,74 @@ impl<'p> Checker<'p> {
     /// `d` is `extern module env` (kente.toml's `[env]`).
     fn is_env(&self, d: Def) -> bool {
         d.file == self.std.file && self.def_name(d) == "env"
+    }
+
+    /// `Auth.signIn(...)` and the rest, or a test's `willSignIn(...)`: the
+    /// first argument names a sign-in provider (ADR-033).
+    fn names_provider(&self, base: &Ty, method: &str) -> bool {
+        match self.t.shallow(base) {
+            Ty::TypeValue(d) => d.file == self.std.file && self.def_name(d) == "Auth",
+            Ty::Named(d, _) => {
+                method == "willSignIn" && d.file == self.std.file && self.def_name(d) == "TestApp"
+            }
+            _ => false,
+        }
+    }
+
+    /// E0221: a provider, written as text, that kente.toml has no
+    /// `[auth.<name>]` for.
+    fn auth_provider(&mut self, args: &[Arg]) {
+        let Some(arg) = args
+            .iter()
+            .find(|a| a.name.as_ref().is_none_or(|n| n.text == "provider"))
+        else {
+            return;
+        };
+        let m = self.m(self.ctx.file);
+        let Expr::Str(parts) = m.expr(arg.value) else {
+            return;
+        };
+        let mut written = String::new();
+        for p in parts {
+            match p {
+                StrPart::Text(t) => written.push_str(t),
+                StrPart::Expr(_) => return,
+            }
+        }
+        if self.auth.contains(&written) {
+            return;
+        }
+        let span = self.span(arg.value);
+        let mut d = Diagnostic::error(
+            "E0221",
+            format!("kente.toml has no sign-in provider `{written}`"),
+            span,
+        );
+        let names = self.auth.clone();
+        if let Some(s) = closest(&written, names.iter().map(String::as_str)) {
+            d = d
+                .with_label(format!("did you mean `{s}`?"))
+                .with_fix(replace(
+                    format!("use \"{s}\""),
+                    span,
+                    format!("\"{s}\""),
+                    Confidence::Medium,
+                ));
+        } else {
+            d = d.with_label("no `[auth.<name>]` table gives this");
+            if !names.is_empty() {
+                let list: Vec<String> = names.iter().map(|n| format!("`{n}`")).collect();
+                d = d.with_note(format!("kente.toml has {}", list.join(", ")));
+            }
+        }
+        let help = match written.as_str() {
+            "google" => "add `[auth.google]` to kente.toml with `client = \"<id>.apps.googleusercontent.com\"`".to_string(),
+            "apple" => "add `[auth.apple]` to kente.toml (on an iPhone it needs nothing more)".to_string(),
+            _ => format!(
+                "add `[auth.{written}]` to kente.toml with its `issuer` and `client`"
+            ),
+        };
+        self.report(d.with_note(help));
     }
 
     /// E0220: `env.<name>` that kente.toml's `[env]` tables don't give.
@@ -4072,6 +4146,9 @@ impl<'p> Checker<'p> {
             } => {
                 let bt = self.infer_base(*base);
                 self.expr_tys.insert((file, callee), Ty::Error);
+                if self.names_provider(&bt, &name.text) {
+                    self.auth_provider(args);
+                }
                 // `x?.m()`: `m` of what's inside, and the call gives `none`
                 // when `x` is.
                 let inner = match (self.t.shallow(&self.deref(&bt)), *optional) {

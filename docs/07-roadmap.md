@@ -238,8 +238,8 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
 - [x] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read (`post(..., queue: true)`, `http.queued()`, `device.online()`)
 - [x] Response caching with stale-while-revalidate (`get(..., cache: 300)`, `res.cached`)
-- [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
-- [ ] Background work: background fetch and tasks that run after the app leaves the screen
+- [x] Auth: ~~OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google~~ (`Auth.signIn("google")`, `[auth.<name>]` in kente.toml, `app.willSignIn(...)` in tests, ADR-033), ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
+- [x] Background work: background fetch and tasks that run after the app leaves the screen (`on backgroundRefresh`, `[background] refresh`, `app.backgroundRefresh()`; ADR-034)
 - [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), ~~clock control~~ (`app.wait(30)`, `kente drive pass 30`)
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
@@ -252,7 +252,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
   - [ ] Geofencing (P1), and location in the background
 - [x] Photo library and file pickers (images, video, documents); camera video capture (`Photos.pick`, `files.pick`, `Camera.recordVideo`, `app.willPick`)
 - [x] QR and barcode scanning (MoMo and ticket flows) (`Scanner.scan`, `Link.parse`, `app.willScan`)
-- [ ] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links)
+- [x] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links) (`on pushToken`, `on push(message)`, `data.link` through `on open`, `[push] android`, `app.push(...)`; ADR-034)
 - [x] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt (`Clipboard`, `Link.open`, `Phone.call/text`, `Store.askForReview`, `app.handedOff()`)
 - [x] Audio and video playback outside games; recording audio (`Video`, `Audio.play/pause/resume/stop/seek/position/duration`, `Audio.record/stopRecording`)
 - [x] In-app purchases and subscriptions (P1) (`Store.products/buy/entitlements/restore`, `on purchase(t)`, `app.willBuy`, `app.completePurchase`, ADR-036)
@@ -262,9 +262,9 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ### C6: Packages, release and operations (3 weeks)
 
-- [ ] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin
+- [x] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin (`kente add`/`remove`/`install`, `[dependencies]` from git, a folder or a git-hosted index, `kente.lock`, `use "charts" { X }`, E0231-E0233, ADR-035)
 - [x] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text) (`[env]`, `[env.staging]`, `[secrets]` in kente.toml, `env.apiBase`, `--env`, E0220, ADR-028)
-- [ ] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules
+- [x] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules (`kente publish-update`, `kente updates promote/rollout/rollback`, channels and staged rollouts on any static host, ed25519, rollback after two starts that don't reach the first screen, E0234-E0235, ADR-035)
 - [x] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar (`on crash(report)`, `log(...)`, ADR-029)
 - [x] Analytics and feature-flag hooks (`track(...)` and `on track(event)`, `flags.enabled`/`flags.set`, `app.tracked()`, `app.flags([...])`, ADR-030)
 - [x] App icon, splash screen and adaptive icon generated from one image in `kente.toml` (`icon`, `background`, optional `logo`)

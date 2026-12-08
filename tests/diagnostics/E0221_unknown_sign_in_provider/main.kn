@@ -1,0 +1,13 @@
+app Demo {
+  state email = ""
+
+  view {
+    Text(email)
+    Button("Continue with Google") {
+      let who = await Auth.signIn("gogle") catch {
+        return
+      }
+      email = who?.email ?? ""
+    }
+  }
+}

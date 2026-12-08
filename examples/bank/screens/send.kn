@@ -243,7 +243,7 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
             Icon("checkmark.circle", size: 52, color: .success)
           }
           Text(cedis(txn.amount), style: .amount)
-          Text(if fresh { "is on its way to {txn.party}" } else { "{txn.title} to {txn.party}" }, style: .muted)
+          Text(if fresh { "is on its way to {txn.party}" } else if txn.kind == .received { "Received from {txn.party}" } else { "{txn.title} to {txn.party}" }, style: .muted)
         }
         Column(gap: 8, padding: 14, background: .surface, radius: 14) {
           Line(label: "Reference", value: txn.reference)
@@ -271,7 +271,7 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
           Banner(error, kind: .warning)
         }
         Button("Share receipt") {
-          await Share.text(text: "Sent {cedis(txn.amount)} to {txn.party}. Reference {txn.reference}.")
+          await Share.text(text: if txn.kind == .received { "Received {cedis(txn.amount)} from {txn.party}. Reference {txn.reference}." } else { "Sent {cedis(txn.amount)} to {txn.party}. Reference {txn.reference}." })
         }
         // Bills come monthly: the calendar's own editor, filled in with
         // the next one, a month on (ADR-036).

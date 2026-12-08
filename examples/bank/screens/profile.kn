@@ -31,6 +31,9 @@ pub component ProfileTab {
         ServiceRow(icon: "phone", title: "Call us", detail: "0302 000 000, any time, day or night") { Phone.call("0302000000") }
         ServiceRow(icon: "message", title: "Chat with us", detail: "WhatsApp 050 000 0000, every day 7am to 10pm") { await Share.text(text: "Hello, I need help with my account.") }
         Link("Fees and charges", to: "https://ridge.example/fees")
+        if let who = app.linked {
+          Text("Signed in as {who.email ?? who.user}", style: .caption)
+        }
         // Lock keeps the session, so Face ID can open the app again;
         // signing out forgets it.
         Button("Lock") {
@@ -40,6 +43,7 @@ pub component ProfileTab {
         Button("Sign out", style: .destructive) {
           app.signedIn = false
           app.session = none
+          app.linked = none
           replace SignIn()
         }
       }

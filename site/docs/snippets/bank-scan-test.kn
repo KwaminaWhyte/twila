@@ -1,0 +1,9 @@
+test "a merchant's QR code fills in the shop and confirms the name" {
+  let bank = launch(Recipients())
+  bank.willScan("ridge://pay?to=0244987654&network=mtn&name=Kofi%27s%20Chop%20Bar")
+  bank.tap("Scan a merchant's QR code")
+  bank.waitFor(text: "Send to Akua Sarpong")
+  if !bank.handedOff().contains("scanned ridge://pay?to=0244987654&network=mtn&name=Kofi%27s%20Chop%20Bar") {
+    fail("the scanner didn't open: {bank.handedOff()}")
+  }
+}

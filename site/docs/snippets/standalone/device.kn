@@ -37,6 +37,8 @@ test "a cancelled photo is handled" {
   let receipt = launch(Receipt())
   receipt.tap("Pay")
   receipt.waitFor(text: "Paid")
+  // The person closes the camera without taking one.
+  receipt.willPick([])
   receipt.tap("Photo")
   receipt.waitFor(text: "No photo")
 }

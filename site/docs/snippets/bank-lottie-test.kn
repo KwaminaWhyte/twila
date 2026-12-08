@@ -1,0 +1,4 @@
+// The tick plays once, as a Lottie; a screen reader hears what it means.
+if !bank.spoken().contains("Payment sent") {
+  fail("the success animation should say what happened: {bank.spoken().join(" | ")}")
+}

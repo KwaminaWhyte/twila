@@ -1,0 +1,65 @@
+use files
+
+// A claim with its evidence: photos, a document and a short video.
+app Claim {
+  state photos: List<String> = []
+  state documents: List<String> = []
+  state video: String? = none
+
+  view {
+    Screen(title: "New claim") {
+      Column(gap: 12, padding: 16) {
+        Button("Add photos") {
+          photos = await Photos.pick(.images, limit: 3)
+        }
+        Button("Add the invoice") {
+          documents = await files.pick(types: [.pdf, .image])
+        }
+        Button("Film the damage") {
+          video = await Camera.recordVideo()
+        }
+        for p in photos {
+          Image(p, description: "A photo of the damage", height: 120, radius: 12)
+        }
+        for d in documents {
+          Text("Attached {d.split("/").last ?? d}")
+        }
+        if let v = video {
+          Video(v)
+        }
+      }
+    }
+  }
+}
+
+test "the person picks what to attach" {
+  let claim = launch(Claim())
+  claim.willPick(["/tmp/front.jpg", "/tmp/side.jpg"])
+  claim.tap("Add photos")
+  claim.willPick(["/tmp/invoice.pdf"])
+  claim.tap("Add the invoice")
+  claim.waitFor(text: "Attached invoice.pdf")
+  if claim.handedOff() != ["picked 2 images", "picked 1 file"] {
+    fail("{claim.handedOff()}")
+  }
+}
+
+test "cancelling the picker keeps the claim as it was" {
+  let claim = launch(Claim())
+  claim.willPick([])
+  claim.tap("Add the invoice")
+  if claim.sees("Attached") {
+    fail("nothing was picked")
+  }
+  if claim.handedOff() != ["closed the picker"] {
+    fail("{claim.handedOff()}")
+  }
+}
+
+test "filming asks for the camera" {
+  let claim = launch(Claim())
+  claim.tap("Film the damage")
+  if claim.handedOff() != ["asked for camera", "asked for microphone", "recorded a video"] {
+    fail("{claim.handedOff()}")
+  }
+}

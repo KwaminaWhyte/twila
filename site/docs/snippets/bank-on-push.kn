@@ -1,0 +1,8 @@
+// A payment alert while the app is open: the money shows at once. The
+// phone shows the alert as well; tapping it opens the receipt.
+on push(message) {
+  if message.data["kind"] == "credit" {
+    let amount = Float.parse(message.data["amount"] ?? "") catch { return }
+    credited(Credit(from: message.data["from"] ?? "", amount: amount, reference: message.data["reference"] ?? ""))
+  }
+}

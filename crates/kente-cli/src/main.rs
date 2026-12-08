@@ -10,6 +10,8 @@ mod fmt;
 mod i18n;
 mod ios;
 mod mockserver;
+mod ota;
+mod pkg;
 mod probe;
 mod render;
 mod run;
@@ -43,6 +45,11 @@ Commands:
   test --ios [--simulator] | --android <paths>  Run them on an iPhone, the simulator or an Android phone
   drive <command>         Drive a running app like a user: `kente drive help`
   crashes [--clear]       Crash reports from the connected phone's apps (`--clear` forgets them)
+  add <name>[@range] [--git URL [--tag T]] [--path DIR]  Add a package to kente.toml and kente.lock
+  remove <name>     Remove a package
+  install           Fetch every package kente.toml asks for; write kente.lock
+  publish-update <app.kn> [--channel C] [--rollout PCT]  Sign the program and assets as an over-the-air update (`--new-key` makes the key)
+  updates list | promote <v> --to <channel> | rollout <pct> | rollback  <app.kn>  Edit what each update channel runs
   mock-server <mocks.json> [--port 7701]   A real HTTP server answering from mocks
   (run and dev take `--api https://api.example.com=http://localhost:7701` to send requests elsewhere)
   doctor [--json]   Check the tools needed to build for Android and iOS
@@ -76,6 +83,11 @@ fn main() -> ExitCode {
         ["test", rest @ ..] => test::run(rest, color()),
         ["drive", rest @ ..] => run::drive(rest, color()),
         ["mock-server", rest @ ..] => mockserver::run(rest),
+        ["add", rest @ ..] => pkg::add(rest),
+        ["remove", rest @ ..] => pkg::remove(rest),
+        ["install", rest @ ..] => pkg::install(rest),
+        ["publish-update", rest @ ..] => ota::run(rest, color()),
+        ["updates", rest @ ..] => ota::updates_cmd(rest),
         ["crashes", rest @ ..] => crashes(rest),
         ["explain", code] => explain(code),
         ["explain"] => usage_error("`kente explain` needs an error code", "kente explain E0702"),

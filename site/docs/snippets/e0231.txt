@@ -1,0 +1,14 @@
+error[E0231]: `tally` is a package: import it in quotes, naming what you use
+
+   ┌─ split.kn:2:5
+   │
+ 2 │ use tally
+   │     ^^^^^ `use name` is for the standard library
+   │
+help: use `"tally" { share }`
+   │
+ 2 │ use "tally" { share }
+   │
+   = more: kente explain E0231
+
+✗ 1 error in 1 file (checked 3 files)

@@ -74,6 +74,42 @@ pub struct Program {
     /// empty.
     #[serde(default)]
     pub env: Vec<EnvEntry>,
+    /// kente.toml's sign-in providers (ADR-033): what `Auth.signIn` uses.
+    #[serde(default)]
+    pub auth: Vec<AuthProvider>,
+}
+
+/// A sign-in provider from kente.toml's `[auth.<name>]`, resolved for each
+/// platform (see `kente_types::auth::Provider`).
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AuthProvider {
+    pub name: String,
+    pub issuer: String,
+    pub authorize: String,
+    pub token: String,
+    pub scopes: String,
+    pub ios: String,
+    pub android: String,
+    pub web: String,
+    pub redirect_ios: String,
+    pub redirect_android: String,
+}
+
+impl From<&kente_types::auth::Provider> for AuthProvider {
+    fn from(p: &kente_types::auth::Provider) -> AuthProvider {
+        AuthProvider {
+            name: p.name.clone(),
+            issuer: p.issuer.clone(),
+            authorize: p.authorize.clone(),
+            token: p.token.clone(),
+            scopes: p.scopes.clone(),
+            ios: p.ios.clone(),
+            android: p.android.clone(),
+            web: p.web.clone(),
+            redirect_ios: p.redirect_ios.clone(),
+            redirect_android: p.redirect_android.clone(),
+        }
+    }
 }
 
 /// One `env.<name>` value: its kind (see `kente_types::env::EnvKind::tag`)

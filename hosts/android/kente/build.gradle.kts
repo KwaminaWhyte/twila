@@ -50,4 +50,8 @@ dependencies {
     // CameraX besides). Only apps that scan carry it: `kente build` adds it
     // to theirs (ADR-032).
     compileOnly("com.journeyapps:zxing-android-embedded:4.3.0")
+    // Push (ADR-034): Android's push service is Firebase Cloud Messaging,
+    // which has no other client. Only apps with `on push` or `on
+    // pushToken` and a google-services.json carry it: `kente build` adds it.
+    compileOnly("com.google.firebase:firebase-messaging:25.1.0")
 }

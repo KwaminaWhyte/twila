@@ -92,14 +92,20 @@ KenteBytes kente_open(const char *url);
 /// The app came to the front ("resume") or went behind ("background").
 KenteBytes kente_lifecycle(const char *event);
 /// Something the phone tells the app by itself: "location" with
-/// {"latitude":..., "longitude":..., "accuracy":...}, "purchase" with a
-/// transaction. Waits if the app hasn't started.
+/// {"latitude":..., "longitude":..., "accuracy":...} (ADR-032); "pushToken"
+/// with {"token": ...}, "push" with a message, "backgroundRefresh" (ADR-034);
+/// "purchase" with a transaction (ADR-036). Waits if the app hasn't started.
 KenteBytes kente_device_event(const char *name, const char *args);
+/// The phone woke the app for a background refresh: run it, starting the
+/// built-in program with no screen if nothing runs. False with no program.
+bool kente_start_background(void);
 KenteBytes kente_tick(double seconds);
 KenteBytes kente_resize(float width, float height);
 /// The phone's text size setting: 1 as designed. Before or after start.
 KenteBytes kente_set_text_scale(float scale);
 KenteBytes kente_tab_bar(float room);
+/// How much of a tab's page the floating bar covers.
+KenteBytes kente_tab_cover(float cover);
 double kente_wake_in(void);
 bool kente_busy(void);
 
@@ -129,5 +135,15 @@ void kente_set_tilt(double x, double y);
 void kente_note(const char *line);
 
 void kente_free_string(char *s);
+
+// Over-the-air updates (ADR-035). After kente_set_files_dir and before
+// start: pick the program; returns the update's assets folder or NULL.
+char *kente_updates_launch(void);
+// `<url>/<channel>/manifest.json`, or NULL when the app takes no updates.
+char *kente_updates_url(void);
+// Given the manifest's text: the bundle's address to download, or NULL.
+char *kente_updates_wants(const char *manifest);
+// Check the downloaded bundle and keep it for the next launch.
+bool kente_updates_stage(const char *manifest, const uint8_t *bytes, size_t len);
 
 #endif

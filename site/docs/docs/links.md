@@ -1,7 +1,7 @@
 ---
 title: "Links"
 description: "Open the app from a link and route it with a text pattern."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Search, refresh and input","link":"/docs/platform-interactions"}
 next: {"text":"Theming and dark mode","link":"/docs/theming"}
 ---
@@ -41,7 +41,7 @@ On Android the app runs as a single task, so a link that arrives while it runs r
 | `https://ridge.example/card/9967/` | `card/9967` | empty |
 | `ridge://pay?to=Ama%20Mensah&amount=20` | `pay` | `to` is `Ama Mensah`, `amount` is `20` |
 
-The path leaves out the scheme, the domain, slashes at either end, and anything after `?` or `#`. `%20` and `+` become spaces.
+The path leaves out the scheme, the domain, slashes at either end, and anything after `?` or `#`. `%20` and `+` become spaces. `Link.parse(text)` splits any link the same way, such as one read from a QR code; see [Scan a code](/docs/location-media#scan-a-code).
 
 ## Route with a text pattern
 
@@ -69,6 +69,8 @@ A test opens the app with a link using `open`, as tapping the link elsewhere wou
 <<< @/snippets/bank-link-test.kn
 
 `kente drive open "ridge://card/9967"` does the same in a drive session. Both fail with a message if the app has no `on open(link)`.
+
+A tapped push notification opens its `data["link"]` through the same `on open(link)`; see [Push and background refresh](/docs/push#a-tap-opens-a-link).
 
 These check what the app does with a link. They don't check the phone's side: whether tapping a link in another app reaches yours depends on the built app's claims and, for domains, on your website's association files.
 

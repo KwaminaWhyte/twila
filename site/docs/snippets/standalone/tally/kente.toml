@@ -1,0 +1,4 @@
+# A package: split a bill and work out the tip.
+[package]
+name = "tally"
+version = "1.0.0"

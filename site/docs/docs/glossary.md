@@ -1,7 +1,7 @@
 ---
 title: "Glossary"
 description: "The words these docs use, each defined once."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"The kente CLI","link":"/docs/cli"}
 next: {"text":"Error index","link":"/docs/error-index"}
 ---
@@ -14,9 +14,17 @@ The words these docs use, each defined once, in alphabetical order.
 
 The root of a program, declared with `app`. Every program has one. It either has its own `view` or starts a screen with `start`, and its state is shared with every screen as `app.name`. See [Navigation](/docs/navigation).
 
+### Background refresh
+
+A moment the phone gives the app after it has left the screen, when the app's `on backgroundRefresh` runs. The phone decides when; `[background] refresh` in kente.toml sets the least minutes between two. See [Push and background refresh](/docs/push#background-refresh).
+
 ### Binding
 
 A connection that lets a control or component change a value it doesn't own, written `$name`, as in `TextField("Name", text: $name)`. See [Bindings](/docs/bindings).
+
+### Channel
+
+A named stream of [over-the-air updates](/docs/updates), such as `production` or `staging`, with its own signed `manifest.json`. A build follows the channel of the environment it was built for, or `[updates] channel`.
 
 ### Component
 
@@ -62,6 +70,10 @@ Running an app with no window and no phone, for tests, `kente run --headless` an
 
 Loading your saved code into the running app without restarting it, keeping state that still fits. See [Dev mode](/docs/dev-mode).
 
+### kente.lock
+
+The file `kente add`, `remove` and `install` write beside kente.toml: every package's exact version, its source and, for git, its commit. Commit it, so every build uses the same code. See [Packages](/docs/packages#kente-lock).
+
 ### Mock
 
 A canned answer for an HTTP request or a native call, kept in a `.mocks.json` file beside the app. See [Tests](/docs/tests#mock-requests-and-native-calls).
@@ -78,21 +90,45 @@ Your own Swift and Kotlin, declared in Kente with `extern module` or `extern com
 
 A value that may be missing, written `T?`. The missing value is `none`. See [Optionals](/docs/optionals).
 
+### Over-the-air update
+
+A new version of the app's Kente program and assets, signed by `kente publish-update` and fetched by apps already installed, without a store review. It can't change native code. See [Over-the-air updates](/docs/updates).
+
+### Package
+
+A folder of Kente code with its own kente.toml (`[package] name, version`), and Swift and Kotlin if it needs them, added with `kente add` and imported in quotes: `use "charts" { Sparkline }`. See [Packages](/docs/packages).
+
+### Push token
+
+The address the phone's push service (APNs on iOS, FCM on Android) gives the app. The app's `on pushToken(token)` sends it to the server, which sends messages to it. See [Push and background refresh](/docs/push#the-push-token).
+
+### Rollout
+
+The share of phones, 0 to 100 %, that take a channel's update. Widening it reaches more phones; nobody who has the update loses it. See [Over-the-air updates](/docs/updates#channels-rollouts-and-rollbacks).
+
 ### Screen
 
 A page the person navigates to, declared with `screen`, with typed parameters, its own state and functions. Not to be confused with the `Screen(title: ...)` view, which draws a page's title bar. See [Navigation](/docs/navigation#two-kinds-of-screen).
+
+### Shared view
+
+A view given a name with `shared:`. When a screen goes on, a view on the screen leaving flies into the view with the same name on the screen arriving. See [Fly a view between screens](/docs/animation#fly-a-view-between-screens).
+
+### Stand-in
+
+What answers for the phone in tests, `kente drive` and headless runs: permissions, hand-offs, location, the camera, the pickers, the scanner, audio, push messages and background refreshes. Nothing is asked, opened or recorded for real, and `handedOff()` lists what the app asked for. See [Location, photos, scanning and audio](/docs/location-media#test-it).
 
 ### State
 
 Data an app, screen or component owns and shows, declared with `state`. Changing it updates the views that read it. See [State](/docs/state).
 
-### Stored state
-
-State saved on the device and restored at launch, declared with `stored state`. See [State](/docs/state).
-
 ### Stored entity
 
 An `entity` whose records are kept in SQLite on the device, declared with `stored entity`. Its name is its table: `Payee.all`, `Payee.insert(p)`. See [Local database](/docs/local-database).
+
+### Stored state
+
+State saved on the device and restored at launch, declared with `stored state`. See [State](/docs/state).
 
 ### Task
 

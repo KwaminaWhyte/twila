@@ -36,6 +36,10 @@ pub fn build_env(
     env: &str,
     release: bool,
 ) -> Result<Build, String> {
+    // Packages kente.lock pins that this computer hasn't fetched (ADR-035).
+    if let Some(entry) = roots.first() {
+        crate::pkg::ensure(entry).map_err(|e| format!("{e}\n"))?;
+    }
     let checked = kente_types::check_files(roots);
     let mut errors = String::new();
     let mut files = Vec::new();
@@ -65,11 +69,26 @@ pub fn build_env(
     if toml.exists() {
         files.push(toml.clone());
     }
+    if dir.join(kente_types::packages::LOCK).exists() {
+        files.push(dir.join(kente_types::packages::LOCK));
+    }
     let spec = &checked.env;
     if !spec.errors.is_empty() {
         return Err(format!(
             "error: kente.toml's environments aren't right\n{}\n",
             spec.errors
+                .iter()
+                .map(|e| format!("  {}: {e}", toml.display()))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
+    if !checked.auth.errors.is_empty() {
+        return Err(format!(
+            "error: kente.toml's sign-in providers aren't right\n{}\n",
+            checked
+                .auth
+                .errors
                 .iter()
                 .map(|e| format!("  {}: {e}", toml.display()))
                 .collect::<Vec<_>>()
@@ -186,6 +205,19 @@ pub fn sells(m: &kente_vm::bytecode::Module) -> bool {
     ["products", "buy", "entitlements", "restore"]
         .iter()
         .any(|f| calls(m, "store", f))
+}
+
+/// Whether the program's `app` handles `event` (`on push`): a release
+/// build adds what the phone needs for it only then (ADR-034).
+pub fn app_handles(m: &kente_vm::bytecode::Module, event: &str) -> bool {
+    m.program
+        .app
+        .is_some_and(|a| m.program.ui(a).handler(event).is_some())
+}
+
+/// The app takes push notifications: `on push` or `on pushToken`.
+pub fn uses_push(m: &kente_vm::bytecode::Module) -> bool {
+    app_handles(m, "push") || app_handles(m, "pushToken")
 }
 
 /// Whether the program draws the built-in view `kind` anywhere (`Lottie`):

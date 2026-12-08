@@ -3,7 +3,7 @@ title: "Permissions and hand-offs"
 description: "Ask for the camera, notifications and more; copy, open links, call, text and ask for a rating."
 lastUpdated: 1796688000000
 prev: {"text":"Device APIs","link":"/docs/device-apis"}
-next: {"text":"Built-in views","link":"/docs/built-in-views"}
+next: {"text":"Location, photos, scanning and audio","link":"/docs/location-media"}
 ---
 
 # Permissions and hand-offs
@@ -20,7 +20,7 @@ A `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.locat
 | `await Permissions.ask(.camera)` | The phone's prompt the first time, the answer given after that; `true` when it's allowed |
 | `Permissions.openSettings()` | Opens the app's page in the phone's Settings |
 
-`PermissionStatus` is `.granted`, `.denied`, `.notAsked` (the app hasn't asked yet) or `.restricted` (the person can't allow it, as with parental controls). `Notifications.ask()` is the same as `Permissions.ask(.notifications)`. Location asks for while the app is in use.
+`PermissionStatus` is `.granted`, `.denied`, `.notAsked` (the app hasn't asked yet) or `.restricted` (the person can't allow it, as with parental controls). `Notifications.ask()` is the same as `Permissions.ask(.notifications)`. Location asks for while the app is in use. `Location.current()`, the camera, the scanner and `Audio.record()` ask by themselves the first time; see [Location, photos, scanning and audio](/docs/location-media).
 
 After a no, only Settings can change the answer, so the usual pattern is: ask, and if the answer is no, offer Settings. Ridge Bank's Profile tab warns when payment alerts are on but the phone blocks notifications:
 
@@ -102,6 +102,8 @@ Ridge Bank's Profile tab calls the bank and opens its fees page:
 
 <<< @/snippets/bank-call-test.kn
 
+The camera, the pickers, the scanner, location and audio add their own lines, such as `took a photo` and `scanned ridge://pay?...`; see [Location, photos, scanning and audio](/docs/location-media#test-it).
+
 A test sees that a prompt showed, not the prompt itself. Check the real prompts, Settings and the store sheet on both phones before you ship.
 
 ## Drive it
@@ -113,4 +115,4 @@ kente drive handedOff
 
 `permission <kind> <status>` sets a permission in a [driven app](/docs/drive), as `setPermission` does, and `handedOff` prints one hand-off per line.
 
-**Next:** look up every view and argument in [Built-in views](/docs/built-in-views).
+**Next:** where the phone is, the pickers, scanning and audio in [Location, photos, scanning and audio](/docs/location-media).

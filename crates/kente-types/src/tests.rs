@@ -227,3 +227,45 @@ fn a_bundle_carries_its_translations() {
     assert_eq!(codes, ["ar", "fr"]);
     assert_eq!(c.translations[1].text, "{\"Hi\": \"Salut\"}");
 }
+
+/// A package's files travel in a dev bundle under `.packages/<name>/`,
+/// wherever they are on the computer (ADR-035), and the phone finds them.
+#[test]
+fn a_bundle_carries_packages() {
+    use std::path::PathBuf;
+    let mut packages = crate::Packages::default();
+    packages.dirs.insert(
+        "charts".into(),
+        PathBuf::from("/cache/packages/charts/4f2a9c1e0d3b"),
+    );
+    let dir = PathBuf::from("app");
+    let lib = PathBuf::from("/cache/packages/charts/4f2a9c1e0d3b/lib.kn");
+    let placed = crate::bundle::place(&dir, &packages, &lib);
+    assert_eq!(placed, PathBuf::from("app/.packages/charts/lib.kn"));
+    let bundle = crate::bundle::encode(&[
+        (
+            PathBuf::from("app/main.kn"),
+            "use \"charts\" { label }\n\napp A {\n  view {\n    Text(label())\n  }\n}\n".into(),
+        ),
+        (
+            placed,
+            "use \"./words\" { word }\n\npub fn label() -> String {\n  word()\n}\n".into(),
+        ),
+        (
+            PathBuf::from("app/.packages/charts/words.kn"),
+            "pub fn word() -> String {\n  \"bars\"\n}\n".into(),
+        ),
+    ]);
+    let c = crate::check_bundle(&bundle);
+    let errors: Vec<String> = c
+        .user_files()
+        .flat_map(|(id, _)| {
+            c.diagnostics(id)
+                .into_iter()
+                .map(|d| d.message.clone())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(errors, Vec::<String>::new());
+    assert_eq!(c.user_files().count(), 3);
+}

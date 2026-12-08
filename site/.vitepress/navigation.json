@@ -20,7 +20,8 @@
       { "slug": "async", "title": "Async and threads", "description": "Wait without blocking, and move heavy work off the UI thread.", "coming": false },
       { "slug": "interfaces", "title": "Interfaces and generics", "description": "One function for every type that has what it needs.", "coming": false },
       { "slug": "entities", "title": "Entities", "description": "Shared, changing objects, and when to use them.", "coming": false },
-      { "slug": "modules", "title": "Modules", "description": "Split an app into files and import the standard library.", "coming": false }
+      { "slug": "modules", "title": "Modules", "description": "Split an app into files and import the standard library.", "coming": false },
+      { "slug": "packages", "title": "Packages", "description": "Add Kente code from git, a folder or a registry with kente add, import it in quotes, and pin it in kente.lock.", "coming": false }
     ]
   },
   {
@@ -36,7 +37,7 @@
       { "slug": "platform-interactions", "title": "Search, refresh and input", "description": "Search fields, pull to refresh, swipe actions, context menus, paging and keyboards.", "coming": false },
       { "slug": "links", "title": "Links", "description": "Open the app from a link and route it with a text pattern.", "coming": false },
       { "slug": "theming", "title": "Theming and dark mode", "description": "Colors, text styles and spacing in one theme; your own fonts, gradients, material, markdown text and text size.", "coming": false },
-      { "slug": "animation", "title": "Animation", "description": "Animate a change, choose how views come and go, move views and respond to gestures.", "coming": false },
+      { "slug": "animation", "title": "Animation", "description": "Animate a change, choose how views come and go, fly a view between screens, play Lottie, move views and respond to gestures.", "coming": false },
       { "slug": "accessibility", "title": "Accessibility", "description": "What a screen reader says for each view, says:, hint: and role:, checking it in a test, and the check warnings.", "coming": false },
       { "slug": "localization", "title": "Localization", "description": "Translations keyed by the text as written, plurals, numbers and money per language, and right-to-left screens.", "coming": false }
     ]
@@ -68,7 +69,8 @@
       { "slug": "environments", "title": "Environments and secrets", "description": "Dev, staging and production values in kente.toml, read as env.name and checked when you build; build-time secrets.", "coming": false },
       { "slug": "analytics-flags", "title": "Analytics and flags", "description": "track() events sent by the app's on track(event), and feature flags with flags.enabled and flags.set.", "coming": false },
       { "slug": "android", "title": "Building for Android", "description": "Set up the tools, run on a phone and build an APK or AAB.", "coming": false },
-      { "slug": "ios", "title": "Building for iOS", "description": "Set up Xcode, run on an iPhone and export for the App Store.", "coming": false }
+      { "slug": "ios", "title": "Building for iOS", "description": "Set up Xcode, run on an iPhone and export for the App Store.", "coming": false },
+      { "slug": "updates", "title": "Over-the-air updates", "description": "Ship a new program to installed apps: signed files on any static host, with channels, staged rollouts and rollback.", "coming": false }
     ]
   },
   {
@@ -76,8 +78,10 @@
     "items": [
       { "slug": "games", "title": "Games", "description": "A canvas, a tick loop, sprites and sound. In development.", "coming": false },
       { "slug": "native-modules", "title": "Native modules", "description": "Call your own Swift and Kotlin, and show native views.", "coming": false },
-      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications.", "coming": false },
-      { "slug": "permissions", "title": "Permissions and hand-offs", "description": "Ask for the camera, notifications and more; copy, open links, call, text and ask for a rating.", "coming": false }
+      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications; where to find location, pickers, scanning and audio.", "coming": false },
+      { "slug": "permissions", "title": "Permissions and hand-offs", "description": "Ask for the camera, notifications and more; copy, open links, call, text and ask for a rating.", "coming": false },
+      { "slug": "location-media", "title": "Location, photos, scanning and audio", "description": "Where the phone is, photo and document pickers, filming, QR and barcode scanning, and longer sound with recording.", "coming": false },
+      { "slug": "push", "title": "Push and background refresh", "description": "Push tokens and messages, a tap that opens a screen through on open, and on backgroundRefresh.", "coming": false }
     ]
   },
   {

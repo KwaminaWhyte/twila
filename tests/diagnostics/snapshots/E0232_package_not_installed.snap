@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0232]: the package `charts` isn't installed
+
+   ┌─ main.kn:1:5
+   │
+ 1 │ use "charts" { Sparkline }
+   │     ^^^^^^^^ there's no kente.lock: run `kente install`
+   │
+   = `kente install` fetches every package kente.toml asks for and writes kente.lock; `kente add charts` adds one
+   = more: kente explain E0232

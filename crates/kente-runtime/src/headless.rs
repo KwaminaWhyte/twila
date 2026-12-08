@@ -1107,7 +1107,7 @@ impl Screen<'_> {
 
     /// Inside a `Sheet` that isn't showing, a tab that isn't, or a screen
     /// under the top of the navigation stack.
-    fn hidden(&self, id: NodeId) -> bool {
+    pub fn hidden(&self, id: NodeId) -> bool {
         let mut at = Some(id);
         while let Some(a) = at {
             let Some(n) = self.tree.nodes.get(&a) else {
