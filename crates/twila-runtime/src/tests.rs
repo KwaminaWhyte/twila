@@ -35,6 +35,31 @@ fn counter_counts() {
 }
 
 #[test]
+fn a_switch_tapped_twice_is_off_again() {
+    let src = r#"
+app Demo {
+  state sound = false
+  view {
+    Toggle("Sound", on: $sound)
+    Text(if sound { "Sound is on" } else { "Sound is off" })
+  }
+}
+"#;
+    let c = twila_types::check_single(src);
+    let mut h = Headless::new(
+        twila_vm::bytecode::compile(twila_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Sound").unwrap();
+    assert!(h.sees("Sound is on"), "{}", h.dump());
+    h.tap("Sound").unwrap();
+    assert!(h.sees("Sound is off"), "{}", h.dump());
+    assert!(h.spoken().contains(&"Sound, switch, off".to_string()));
+}
+
+#[test]
 fn counter_updates_only_what_changed() {
     let mut h = app("counter.twl", MemoryStorage::default(), Vec::new());
     let id = h.find("Tap me", "tap").unwrap();
