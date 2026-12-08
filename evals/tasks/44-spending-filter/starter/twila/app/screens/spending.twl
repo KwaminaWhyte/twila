@@ -1,0 +1,14 @@
+use "../spend" { Expense, thisMonth }
+
+pub screen Spending {
+  view {
+    Screen(title: "Spending") {
+      List(thisMonth) { e in
+        Row(padding: 12) {
+          Text(e.title, grow: 1)
+          Text(e.amount.format(decimals: 2))
+        }
+      }
+    }
+  }
+}

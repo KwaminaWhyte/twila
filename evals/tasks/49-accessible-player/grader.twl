@@ -1,0 +1,18 @@
+test "eval: a screen reader can use the player" {
+  let a = launch(Player())
+  let heard = a.spoken()
+  for said in ["Now playing, heading", "Album cover for Highlife Classics, image", "Previous track, button", "Play, button", "Next track, button"] {
+    if !heard.contains(said) {
+      fail("doesn't say \"{said}\": it says {heard.join(" | ")}")
+    }
+  }
+  expect(!heard.any { it.contains("146") || it.contains("wave") })
+}
+
+test "eval: play becomes pause, and the buttons still work" {
+  let a = launch(Player())
+  a.tap("Play")
+  expect(a.spoken().contains("Pause, button"))
+  a.tap("Next track")
+  a.waitFor(text: "Highlife Classics, track 2")
+}

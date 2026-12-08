@@ -1,0 +1,18 @@
+test "eval: each city shows its weather" {
+  let a = launch(Weather())
+  a.waitFor(text: "Weather in Accra")
+  a.waitFor(text: "31°")
+  a.waitFor(text: "Sunny")
+  a.tap("Kumasi")
+  a.waitFor(text: "Weather in Kumasi")
+  a.waitFor(text: "27°")
+  a.waitFor(text: "Cloudy")
+}
+
+test "eval: a failure names the city" {
+  let a = launch(Weather())
+  a.waitFor(text: "Sunny")
+  a.tap("Tamale")
+  a.waitFor(text: "Couldn't get the weather for Tamale", timeout: 10)
+  expect(!a.sees("Sunny"))
+}

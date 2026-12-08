@@ -1,0 +1,28 @@
+pub screen Player {
+  state playing = false
+  state track = 1
+
+  view {
+    Screen(title: "Music") {
+      Column(gap: 16, padding: 24, align: .center) {
+        Text("Now playing", style: .muted)
+        Image("https://picsum.photos/id/145/400", width: 240, height: 240, radius: 12)
+        Text("Highlife Classics, track {track}")
+        Image("https://picsum.photos/id/146/400/40", height: 40)
+        Row(gap: 32) {
+          IconButton(icon: "backward.fill") { track = (track - 1).max(1) }
+          IconButton(icon: if playing { "pause.fill" } else { "play.fill" }) { playing = !playing }
+          IconButton(icon: "forward.fill") { track += 1 }
+        }
+      }
+    }
+  }
+}
+
+component IconButton(icon: String, action: fn()) {
+  on tap { action() }
+
+  view {
+    Icon(icon, size: 32)
+  }
+}

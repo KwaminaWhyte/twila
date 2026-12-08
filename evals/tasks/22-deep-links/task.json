@@ -1,0 +1,8 @@
+{
+  "title": "Open the app from a link",
+  "category": "navigation",
+  "needs": ["Cart"],
+  "source": [
+    {"pattern": "scheme\\s*=\\s*\"shop\"", "why": "the app registers the shop:// scheme"}
+  ]
+}

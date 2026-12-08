@@ -1,0 +1,63 @@
+type Question {
+  text: String
+  answers: List<String>
+  right: String
+}
+
+pub screen Quiz {
+  state index = 0
+  state picked: String? = none
+  state score = 0
+  state done = false
+
+  view {
+    Screen(title: "Quiz") {
+      Column(gap: 12, padding: 16) {
+        if done {
+          Text("You got {score} of 3", style: .title)
+          Button("Play again", style: .primary) { restart() }
+        } else {
+          Text(questions()[index].text, style: .headline)
+          for answer in questions()[index].answers {
+            Button(answer, enabled: picked == none) { pick(answer) }
+          }
+          if let p = picked {
+            Text(if p == questions()[index].right { "Correct!" } else { "Not quite: the answer is {questions()[index].right}" })
+            Button(if index == 2 { "See score" } else { "Next question" }, style: .primary) { next() }
+          }
+        }
+      }
+    }
+  }
+
+  fn questions() -> List<Question> {
+    [
+      Question(text: "What is the capital of Ghana?", answers: ["Kumasi", "Accra", "Tamale"], right: "Accra"),
+      Question(text: "How many days are in a week?", answers: ["5", "7", "10"], right: "7"),
+      Question(text: "Which is a primary colour?", answers: ["Green", "Red", "Purple"], right: "Red"),
+    ]
+  }
+
+  fn pick(answer: String) {
+    picked = answer
+    if answer == questions()[index].right {
+      score += 1
+    }
+  }
+
+  fn next() {
+    picked = none
+    if index == 2 {
+      done = true
+    } else {
+      index += 1
+    }
+  }
+
+  fn restart() {
+    index = 0
+    score = 0
+    picked = none
+    done = false
+  }
+}

@@ -1,0 +1,19 @@
+test "eval: sorted, and a call goes to the right number" {
+  let a = launch(Contacts())
+  a.waitFor(text: "Ama Mensah")
+  let names = a.spoken().filter { it.contains("Boateng") || it.contains("Mensah") || it.contains("Owusu") }
+  expect(names.count >= 3)
+  expect(names[0].startsWith("Ama Mensah"))
+  expect(names[2].startsWith("Kofi Boateng"))
+  a.tap("Kofi Boateng")
+  a.waitFor(text: "0201234567")
+  a.tap("Call")
+  expect(a.handedOff().contains("called 0201234567"))
+}
+
+test "eval: a text goes to the right number" {
+  let a = launch(Contacts())
+  a.tap("Efua Owusu")
+  a.tap("Send a text")
+  expect(a.handedOff().any { it.startsWith("texted 0551234567") })
+}

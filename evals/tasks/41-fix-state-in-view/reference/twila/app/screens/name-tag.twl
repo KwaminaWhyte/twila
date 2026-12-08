@@ -1,0 +1,14 @@
+pub screen NameTag {
+  state name = ""
+
+  derived greeting = if name.trim().isEmpty { "Hello, stranger" } else { "Hello, {name.trim()}" }
+
+  view {
+    Screen(title: "Name tag") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your name", text: $name)
+        Text(greeting, style: .title)
+      }
+    }
+  }
+}

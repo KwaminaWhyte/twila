@@ -1,0 +1,13 @@
+pub screen Inbox {
+  state count = 0
+
+  view {
+    Screen(title: "Inbox") {
+      Column(gap: 12, padding: 16) {
+        Text(plural(count, one: "You have {count} new message", other: "You have {count} new messages", zero: "No new messages"), style: .headline)
+        Button("New message") { count += 1 }
+        Button("Clear") { count = 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "title": "Weather for a picked city, with an error",
+  "category": "list from API",
+  "needs": ["Weather"]
+}

@@ -1,0 +1,18 @@
+test "eval: following and unfollowing" {
+  let a = launch(Profile())
+  a.waitFor(text: "Ama Mensah")
+  a.waitFor(text: "Product designer in Accra")
+  a.waitFor(text: "120 followers")
+  a.tap("Follow")
+  a.waitFor(text: "121 followers")
+  a.waitFor(text: "Following")
+  a.tap("Following")
+  a.waitFor(text: "120 followers")
+}
+
+test "eval: the photo and the name read well" {
+  let a = launch(Profile())
+  let heard = a.spoken()
+  expect(heard.contains("Photo of Ama Mensah, image"))
+  expect(heard.contains("Ama Mensah, heading"))
+}

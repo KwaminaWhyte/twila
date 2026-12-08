@@ -1,0 +1,8 @@
+{
+  "title": "Create a PIN, kept securely",
+  "category": "form",
+  "needs": ["CreatePin"],
+  "source": [
+    {"pattern": "secure\\s+stored\\s+state", "why": "the PIN is kept in the phone's secure storage"}
+  ]
+}

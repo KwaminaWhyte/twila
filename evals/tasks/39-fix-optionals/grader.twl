@@ -1,0 +1,6 @@
+test "eval: nicknames or names" {
+  let a = launch(Greeting())
+  a.waitFor(text: "Hi, AMA")
+  a.waitFor(text: "Hi, Kofi Boateng")
+  a.waitFor(text: "First: Ama Mensah")
+}

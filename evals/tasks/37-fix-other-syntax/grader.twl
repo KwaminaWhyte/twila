@@ -1,0 +1,9 @@
+test "eval: it counts and resets" {
+  let a = launch(Counter())
+  a.waitFor(text: "Not tapped yet")
+  a.tap("Tap")
+  a.tap("Tap")
+  a.waitFor(text: "Tapped 2 times")
+  a.tap("Reset")
+  a.waitFor(text: "Not tapped yet")
+}

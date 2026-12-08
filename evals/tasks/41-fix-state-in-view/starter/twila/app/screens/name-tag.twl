@@ -1,0 +1,18 @@
+pub screen NameTag {
+  state name = ""
+  state greeting = ""
+
+  view {
+    Screen(title: "Name tag") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your name", text: name)
+        if name.isEmpty {
+          greeting = "Hello, stranger"
+        } else {
+          greeting = "Hello, {name}"
+        }
+        Text(greeting, style: .title)
+      }
+    }
+  }
+}

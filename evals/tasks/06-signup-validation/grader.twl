@@ -1,0 +1,28 @@
+test "eval: an empty form shows every problem" {
+  let a = launch(SignUp())
+  expect(!a.sees("Enter your name"))
+  a.tap("Create account")
+  a.waitFor(text: "Enter your name")
+  a.waitFor(text: "Enter a valid email")
+  a.waitFor(text: "Use at least 8 characters")
+}
+
+test "eval: only the wrong field complains" {
+  let a = launch(SignUp())
+  a.enter("Ama", into: "Name")
+  a.enter("ama@example", into: "Email")
+  a.enter("longenough", into: "Password")
+  a.tap("Create account")
+  a.waitFor(text: "Enter a valid email")
+  expect(!a.sees("Enter your name"))
+  expect(!a.sees("Use at least 8 characters"))
+}
+
+test "eval: a good form says welcome" {
+  let a = launch(SignUp())
+  a.enter("Ama", into: "Name")
+  a.enter("ama@example.com", into: "Email")
+  a.enter("longenough", into: "Password")
+  a.tap("Create account")
+  a.waitFor(text: "Welcome, Ama!")
+}

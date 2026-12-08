@@ -1,0 +1,8 @@
+{
+  "title": "Notes kept on the phone",
+  "category": "offline storage",
+  "needs": ["Notes"],
+  "source": [
+    {"pattern": "stored\\s+(state|entity)", "why": "notes are kept on the phone between launches"}
+  ]
+}

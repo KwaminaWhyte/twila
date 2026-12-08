@@ -1,0 +1,9 @@
+{
+  "title": "Sign-in against an API",
+  "category": "form",
+  "needs": ["Login"],
+  "runs": [
+    {"filter": "eval: "},
+    {"filter": "eval wrong: ", "mocks": "grader/wrong.mocks.json"}
+  ]
+}

@@ -1,0 +1,56 @@
+use http
+
+type Product {
+  id: Int
+  name: String
+  price: Float
+}
+
+enum Load {
+  loading
+  loaded(items: List<Product>)
+  failed
+}
+
+pub screen Products {
+  state load: Load = .loading
+
+  view {
+    Screen(title: "Products") {
+      match load {
+        .loading => Spinner(label: "Loading products…")
+        .failed => Column(gap: 12, padding: 24, align: .center) {
+          Text("Couldn't load products")
+          Button("Try again") { await fetch() }
+        }
+        .loaded(items) => if items.isEmpty {
+          Text("No products yet", padding: 24)
+        } else {
+          List(items) { p in
+            Row(padding: 12) {
+              Text(p.name, grow: 1)
+              Text(p.price.format(decimals: 2))
+            }
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    await fetch()
+  }
+
+  fn fetch() async {
+    load = .loading
+    let res = await http.get("https://api.example.com/products") catch {
+      load = .failed
+      return
+    }
+    let items = res.json<List<Product>>() catch {
+      load = .failed
+      return
+    }
+    load = .loaded(items)
+  }
+}

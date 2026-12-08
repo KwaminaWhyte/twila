@@ -1,0 +1,19 @@
+pub screen ProductDetail {
+  state quantity = 1
+  state added: Int? = none
+
+  view {
+    Screen(title: "Kente scarf") {
+      Column(gap: 12, padding: 16) {
+        Text("Kente scarf", style: .title)
+        Text("Price: 120.00")
+        Stepper("Quantity: {quantity}", value: $quantity, range: 1..10)
+        Text("Total: {(120.0 * quantity.toFloat()).format(decimals: 2)}", style: .headline)
+        Button("Add to cart", style: .primary) { added = quantity }
+        if let n = added {
+          Text("Added {n} to cart")
+        }
+      }
+    }
+  }
+}

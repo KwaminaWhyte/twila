@@ -1,0 +1,11 @@
+{
+  "No new messages": "Aucun nouveau message",
+  "You have {count} new messages": {
+    "zero": "Aucun nouveau message",
+    "one": "Vous avez {count} nouveau message",
+    "other": "Vous avez {count} nouveaux messages"
+  },
+  "New message": "Nouveau message",
+  "Clear": "Effacer",
+  "Inbox": "Messages"
+}

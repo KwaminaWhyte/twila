@@ -1,0 +1,9 @@
+pub screen ChooseCountry returns String {
+  view {
+    Screen(title: "Country", presentation: .sheet) {
+      List(["Ghana", "Nigeria", "Kenya", "South Africa"]) { c in
+        Button(c, style: .plain) { back with c }
+      }
+    }
+  }
+}

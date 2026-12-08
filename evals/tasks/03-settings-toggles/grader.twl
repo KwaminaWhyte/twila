@@ -1,0 +1,17 @@
+test "eval: switches change the summary" {
+  let a = launch(Settings())
+  a.waitFor(text: "Notifications on, dark mode off")
+  a.tap("Dark mode")
+  a.waitFor(text: "Notifications on, dark mode on")
+  a.tap("Notifications")
+  a.waitFor(text: "Notifications off, dark mode on")
+}
+
+test "eval: reset puts them back" {
+  let a = launch(Settings())
+  a.tap("Dark mode")
+  a.tap("Notifications")
+  a.tap("Reset")
+  a.waitFor(text: "Notifications on, dark mode off")
+  expect(a.spoken().contains("Dark mode, switch, off"))
+}

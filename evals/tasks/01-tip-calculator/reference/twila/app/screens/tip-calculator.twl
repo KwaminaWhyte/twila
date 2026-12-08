@@ -1,0 +1,28 @@
+pub screen TipCalculator {
+  state bill = ""
+  state percent = 15
+
+  view {
+    Screen(title: "Tip") {
+      Column(gap: 12, padding: 16) {
+        TextField("Bill amount", text: $bill, keyboard: .decimal)
+        Row(gap: 8) {
+          for p in [10, 15, 20] {
+            Button("{p}%", style: if p == percent { .primary } else { .standard }) { percent = p }
+          }
+        }
+        if let amount = amount() {
+          Text("Tip: {(amount * percent.toFloat() / 100).format(decimals: 2)}")
+          Text("Total: {(amount + amount * percent.toFloat() / 100).format(decimals: 2)}", style: .headline)
+        } else {
+          Text("Enter the bill amount", style: .muted)
+        }
+      }
+    }
+  }
+
+  fn amount() -> Float? {
+    let v = Float.parse(bill.trim()) catch { return none }
+    v
+  }
+}

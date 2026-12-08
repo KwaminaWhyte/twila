@@ -1,0 +1,6 @@
+{
+  "title": "Add filters, a total and sorting to a spending list",
+  "category": "add a feature",
+  "frameworks": ["twila"],
+  "needs": ["Spending"]
+}

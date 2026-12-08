@@ -1,0 +1,6 @@
+{
+  "title": "Fix code that treats optionals as always there",
+  "category": "fix from compiler error",
+  "frameworks": ["twila"],
+  "needs": ["Greeting"]
+}

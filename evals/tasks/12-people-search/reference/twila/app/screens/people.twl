@@ -1,0 +1,35 @@
+use http
+
+type Person {
+  id: Int
+  name: String
+  team: String
+}
+
+pub screen People {
+  state people: List<Person> = []
+  state query = ""
+
+  derived shown = people.filter { it.name.lowercase().contains(query.trim().lowercase()) }
+
+  view {
+    Screen(title: "People") {
+      TextField("Search people", text: $query, padding: 16)
+      if shown.isEmpty && !people.isEmpty {
+        Text("No one matches", padding: 24)
+      } else {
+        List(shown) { p in
+          Column(gap: 2, padding: 12) {
+            Text(p.name)
+            Text(p.team, style: .muted)
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    let res = await http.get("https://api.example.com/people") catch { return }
+    people = res.json<List<Person>>() catch { return }
+  }
+}

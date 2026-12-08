@@ -1,0 +1,35 @@
+use http
+
+type Rate {
+  code: String
+  rate: Float
+}
+
+type RatesReply {
+  updated: String
+  rates: List<Rate>
+}
+
+pub screen Rates {
+  state reply: RatesReply? = none
+
+  view {
+    Screen(title: "Rates") {
+      if let r = reply {
+        Text("Updated {r.updated}", style: .muted, padding: 16)
+      }
+      List(reply?.rates ?? [], refresh: { await load() }) { r in
+        Text("{r.code} {r.rate.format(decimals: 2)}", padding: 12)
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/rates") catch { return }
+    reply = res.json<RatesReply>() catch { return }
+  }
+}

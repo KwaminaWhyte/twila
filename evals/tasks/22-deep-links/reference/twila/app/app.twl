@@ -1,0 +1,17 @@
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/product-page" { ProductPage }
+use "./screens/cart" { Cart }
+
+app Deeplinks {
+  state items: List<Item> = []
+  start Home()
+
+  on open(link) {
+    match link.path {
+      "product/{id}" => go ProductPage(id: id)
+      "cart" => go Cart()
+      _ => {}
+    }
+  }
+}

@@ -1,0 +1,14 @@
+test "eval: far right likes, far left skips, short does nothing" {
+  let a = launch(SwipeDeck())
+  a.waitFor(text: "Kente scarf")
+  a.drag("Kente scarf", by: (150, 0))
+  a.waitFor(text: "Liked Kente scarf")
+  a.waitFor(text: "Shea butter")
+  a.drag("Shea butter", by: (40, 0))
+  expect(!a.sees("Liked Shea butter"))
+  expect(!a.sees("Skipped Shea butter"))
+  a.drag("Shea butter", by: (-150, 0))
+  a.waitFor(text: "Skipped Shea butter")
+  a.drag("Cocoa powder", by: (200, 0))
+  a.waitFor(text: "That's all for today")
+}

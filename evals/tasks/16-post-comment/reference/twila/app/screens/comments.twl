@@ -1,0 +1,42 @@
+use http
+
+type Comment {
+  author: String
+  text: String
+}
+
+type NewComment {
+  text: String
+}
+
+pub screen Comments {
+  state comments: List<Comment> = []
+  state draft = ""
+
+  view {
+    Screen(title: "Comments") {
+      List(comments) { c in
+        Column(gap: 2, padding: 12) {
+          Text(c.author, style: .headline)
+          Text(c.text)
+        }
+      }
+      Row(gap: 8, padding: 16) {
+        TextField("Add a comment", text: $draft, grow: 1)
+        Button("Post", enabled: !draft.trim().isEmpty) { await post() }
+      }
+    }
+  }
+
+  on appear {
+    let res = await http.get("https://api.example.com/posts/7/comments") catch { return }
+    comments = res.json<List<Comment>>() catch { return }
+  }
+
+  fn post() async {
+    let res = await http.post("https://api.example.com/posts/7/comments", json: NewComment(text: draft.trim())) catch { return }
+    let saved = res.json<Comment>() catch { return }
+    comments.append(saved)
+    draft = ""
+  }
+}

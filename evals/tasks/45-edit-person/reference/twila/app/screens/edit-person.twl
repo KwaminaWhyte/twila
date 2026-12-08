@@ -1,0 +1,21 @@
+use "../people" { Person }
+
+pub screen EditPerson(person: Person) {
+  state name = person.name
+  state phone = person.phone
+
+  view {
+    Screen(title: "Edit") {
+      Column(gap: 12, padding: 16) {
+        TextField("Name", text: $name)
+        TextField("Phone", text: $phone, keyboard: .phone)
+        Button("Save", style: .primary, enabled: !name.trim().isEmpty) { save() }
+      }
+    }
+  }
+
+  fn save() {
+    app.people = app.people.map { if it.id == person.id { it.with(name: name.trim(), phone: phone.trim()) } else { it } }
+    back
+  }
+}

@@ -1,0 +1,9 @@
+test "eval: pull to refresh shows the newer rates" {
+  let a = launch(Rates())
+  a.waitFor(text: "Updated 09:00")
+  a.waitFor(text: "USD 11.40")
+  a.waitFor(text: "EUR 12.90")
+  a.refresh()
+  a.waitFor(text: "Updated 09:30")
+  a.waitFor(text: "USD 11.45")
+}

@@ -1,0 +1,10 @@
+test "eval: back to shop pops the whole flow" {
+  let a = launch(Basket())
+  a.tap("Checkout")
+  a.waitFor(text: "Pay GHS 50")
+  a.tap("Pay now")
+  a.waitFor(text: "Order placed")
+  a.tap("Back to shop")
+  a.waitFor(text: "Your basket")
+  expect(!a.sees("Order placed"))
+}

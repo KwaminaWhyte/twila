@@ -1,0 +1,5 @@
+{
+  "title": "Exchange rates with pull to refresh",
+  "category": "list from API",
+  "needs": ["Rates"]
+}

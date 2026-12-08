@@ -1,0 +1,14 @@
+pub screen PersonDetail(personId: Id) {
+  view {
+    Screen(title: "Contact") {
+      for p in app.people {
+        if p.id == personId {
+          Column(gap: 8, padding: 16) {
+            Text(p.name, style: .title)
+            Text(p.phone)
+          }
+        }
+      }
+    }
+  }
+}

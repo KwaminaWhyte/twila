@@ -1,0 +1,20 @@
+test "eval: adding counts, newest first" {
+  let a = launch(Notes())
+  a.waitFor(text: "No notes yet")
+  a.enter("Buy milk", into: "New note")
+  a.tap("Save")
+  a.waitFor(text: "1 note")
+  a.enter("Call Kofi", into: "New note")
+  a.tap("Save")
+  a.waitFor(text: "2 notes")
+  let rows = a.spoken().filter { it == "Buy milk" || it == "Call Kofi" }
+  expect(rows == ["Call Kofi", "Buy milk"])
+}
+
+test "eval: swiping deletes" {
+  let a = launch(Notes())
+  a.enter("Buy milk", into: "New note")
+  a.tap("Save")
+  a.swipe("Buy milk", action: "Delete")
+  a.waitFor(text: "No notes yet")
+}

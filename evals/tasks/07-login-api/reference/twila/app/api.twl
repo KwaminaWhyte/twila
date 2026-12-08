@@ -1,0 +1,16 @@
+use http
+
+pub type Credentials {
+  email: String
+  password: String
+}
+
+pub type Session {
+  name: String
+  token: String
+}
+
+pub fn signIn(email: String, password: String) async -> Session ! HttpError {
+  let res = try await http.post("https://api.example.com/login", json: Credentials(email: email, password: password))
+  try res.json<Session>()
+}

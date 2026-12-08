@@ -1,0 +1,42 @@
+pub screen AddressForm {
+  state name = ""
+  state phone = ""
+  state city = "Accra"
+  state tried = false
+  state saved: String? = none
+
+  view {
+    Screen(title: "Delivery address") {
+      Column(gap: 12, padding: 16) {
+        TextField("Full name", text: $name, error: if tried && badName() { "Enter your full name" } else { none })
+        TextField("Phone", text: $phone, keyboard: .phone, error: if tried && badPhone() { "Enter a 10-digit phone number" } else { none })
+        Picker("City", selection: $city, options: ["Accra", "Kumasi", "Tamale", "Cape Coast"])
+        Button("Save address", style: .primary) { save() }
+        if let s = saved {
+          Text(s, style: .headline)
+        }
+      }
+    }
+  }
+
+  fn badName() -> Bool {
+    name.trim().isEmpty
+  }
+
+  fn badPhone() -> Bool {
+    let p = phone.trim()
+    if p.count != 10 {
+      return true
+    }
+    let n = Int.parse(p) catch { return true }
+    n < 0
+  }
+
+  fn save() {
+    tried = true
+    saved = none
+    if !badName() && !badPhone() {
+      saved = "Deliver to {name.trim()}, {city}, {phone.trim()}"
+    }
+  }
+}

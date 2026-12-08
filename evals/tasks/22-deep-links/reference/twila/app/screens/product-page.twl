@@ -1,0 +1,7 @@
+pub screen ProductPage(id: String) {
+  view {
+    Screen(title: "Product") {
+      Text("Product {id}", style: .title, padding: 16)
+    }
+  }
+}

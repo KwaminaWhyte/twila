@@ -1,0 +1,8 @@
+use "./model" { Item }
+use "./screens/game-menu" { GameMenu }
+
+app Catchgame {
+  state items: List<Item> = []
+  stored state best = 0
+  start GameMenu()
+}

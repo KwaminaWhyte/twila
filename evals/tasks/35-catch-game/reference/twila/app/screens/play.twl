@@ -1,0 +1,40 @@
+use "./game-over" { GameOver }
+
+pub game Play {
+  canvas(width: 360, height: 640, fit: .contain)
+
+  state basket = Shape.rect(width: 80, height: 20, at: (180, 600), color: .primary)
+  state fruit: List<Shape> = []
+  state spawn = Timer(every: 0.8)
+  state time = 0.0
+  state score = 0
+  state missed = 0
+
+  on tick(dt) {
+    time += dt
+    if let t = input.touches.first {
+      basket.x = t.position.x.clamp(40..320)
+    }
+    if spawn.fire(dt) {
+      fruit.append(Shape.circle(radius: 14, at: (random(20..340), -20), color: .danger))
+    }
+    for f in fruit {
+      f.y += (200 + time * 5) * dt
+    }
+    let caught = fruit.filter { (it.x - basket.x).abs() < 50 && (it.y - basket.y).abs() < 20 }
+    score += caught.count
+    fruit.removeWhere { (it.x - basket.x).abs() < 50 && (it.y - basket.y).abs() < 20 }
+    let gone = fruit.count { it.y > 660 }
+    missed += gone
+    fruit.removeWhere { it.y > 660 }
+    if missed >= 3 {
+      replace GameOver(score: score)
+    }
+  }
+
+  view {
+    draw fruit
+    draw basket
+    Text("Score: {score}", at: (16, 16))
+  }
+}

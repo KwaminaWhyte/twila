@@ -1,0 +1,24 @@
+use "./home" { Home }
+
+pub screen Onboarding {
+  state page = 0
+
+  view {
+    Screen(title: "Welcome") {
+      Column(gap: 16, padding: 24, align: .center) {
+        Text(titles()[page], style: .title)
+        Text("{page + 1} of 3", style: .muted)
+        if page < 2 {
+          Button("Next", style: .primary) { page += 1 }
+          Button("Skip", style: .plain) { replace Home() }
+        } else {
+          Button("Get started", style: .primary) { replace Home() }
+        }
+      }
+    }
+  }
+
+  fn titles() -> List<String> {
+    ["Track your spending", "Set a budget", "Save for goals"]
+  }
+}

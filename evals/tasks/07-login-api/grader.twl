@@ -1,0 +1,25 @@
+test "eval: the button waits for both fields" {
+  let a = launch(Login())
+  expect(a.spoken().contains("Sign in, button, dimmed"))
+  a.enter("ama@example.com", into: "Email")
+  a.enter("secret123", into: "Password")
+  expect(a.spoken().contains("Sign in, button"))
+}
+
+test "eval: signing in opens the account" {
+  let a = launch(Login())
+  a.enter("ama@example.com", into: "Email")
+  a.enter("secret123", into: "Password")
+  a.tap("Sign in")
+  a.waitFor(text: "Signing in…")
+  a.waitFor(text: "Hi, Ama")
+}
+
+test "eval wrong: a 401 says the details are wrong" {
+  let a = launch(Login())
+  a.enter("ama@example.com", into: "Email")
+  a.enter("nope", into: "Password")
+  a.tap("Sign in")
+  a.waitFor(text: "Email or password is wrong")
+  expect(!a.sees("Hi, Ama"))
+}

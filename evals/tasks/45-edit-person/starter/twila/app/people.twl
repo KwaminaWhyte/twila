@@ -1,0 +1,5 @@
+pub type Person {
+  id: Id = Id.new()
+  name: String
+  phone: String
+}

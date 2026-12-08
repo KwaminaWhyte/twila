@@ -1,0 +1,9 @@
+{
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "needs": ["Products"],
+  "runs": [
+    {"filter": "eval: "},
+    {"filter": "eval flaky: ", "mocks": "grader/flaky.mocks.json"}
+  ]
+}

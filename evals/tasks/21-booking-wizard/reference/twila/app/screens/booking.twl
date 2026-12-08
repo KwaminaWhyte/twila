@@ -1,0 +1,43 @@
+pub screen Booking {
+  state step = 1
+  state name = ""
+  state day: String? = none
+  state booked = false
+
+  view {
+    Screen(title: "Book") {
+      Column(gap: 12, padding: 16) {
+        if booked {
+          Text("Booked!", style: .title)
+        } else {
+          Text("Step {step} of 3", style: .muted)
+          if step == 1 {
+            TextField("Your name", text: $name)
+          } else if step == 2 {
+            Row(gap: 8) {
+              for d in ["Mon", "Tue", "Wed"] {
+                Button(d, style: if day == d { .primary } else { .standard }) { day = d }
+              }
+            }
+          } else {
+            Text("{name.trim()} on {day ?? ""}", style: .headline)
+          }
+          Row(gap: 8) {
+            if step > 1 {
+              Button("Back") { step -= 1 }
+            }
+            if step < 3 {
+              Button("Next", style: .primary, enabled: answered()) { step += 1 }
+            } else {
+              Button("Confirm", style: .primary) { booked = true }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fn answered() -> Bool {
+    if step == 1 { !name.trim().isEmpty } else { day != none }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "title": "Tic-tac-toe",
+  "category": "game",
+  "needs": ["TicTacToe"]
+}

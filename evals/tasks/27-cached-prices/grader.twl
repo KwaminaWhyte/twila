@@ -1,0 +1,11 @@
+test "eval: prices load, and stay when the phone goes offline" {
+  let a = launch(Prices())
+  a.waitFor(text: "Rice 5kg: 95.00")
+  expect(!a.sees("Offline: showing saved prices"))
+  a.goOffline()
+  a.waitFor(text: "Offline: showing saved prices", timeout: 10)
+  a.waitFor(text: "Tomatoes 1kg: 18.00")
+  a.goOnline()
+  a.wait(5)
+  expect(!a.sees("Offline: showing saved prices"))
+}

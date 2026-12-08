@@ -1,0 +1,5 @@
+{
+  "title": "Profile with a follow button",
+  "category": "new screen",
+  "needs": ["Profile"]
+}

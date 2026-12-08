@@ -1,0 +1,10 @@
+test "eval: the quote loads" {
+  let a = launch(DailyQuote())
+  a.waitFor(text: "Small steps every day.")
+  a.waitFor(text: "by Efua")
+}
+
+test "eval down: a failure says so" {
+  let a = launch(DailyQuote())
+  a.waitFor(text: "No quote today", timeout: 30)
+}

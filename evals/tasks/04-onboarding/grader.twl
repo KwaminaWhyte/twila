@@ -1,0 +1,19 @@
+test "eval: next walks through the pages" {
+  let a = launch(Onboarding())
+  a.waitFor(text: "Track your spending")
+  a.waitFor(text: "1 of 3")
+  a.tap("Next")
+  a.waitFor(text: "Set a budget")
+  a.waitFor(text: "2 of 3")
+  a.tap("Next")
+  a.waitFor(text: "Save for goals")
+  expect(!a.sees("Skip"))
+  a.tap("Get started")
+  a.waitFor(text: "You're all set")
+}
+
+test "eval: skip goes home" {
+  let a = launch(Onboarding())
+  a.tap("Skip")
+  a.waitFor(text: "You're all set")
+}

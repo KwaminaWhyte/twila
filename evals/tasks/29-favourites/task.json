@@ -1,0 +1,8 @@
+{
+  "title": "Favourites, kept, on their own screen",
+  "category": "offline storage",
+  "needs": ["Catalog"],
+  "source": [
+    {"pattern": "stored\\s+(state|entity)", "why": "favourites are kept on the phone"}
+  ]
+}

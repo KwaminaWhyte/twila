@@ -1,0 +1,25 @@
+use "./play" { Play }
+
+pub screen GameOver(score: Int) {
+  state isBest = false
+
+  on appear {
+    isBest = score > app.best
+    if isBest {
+      app.best = score
+    }
+  }
+
+  view {
+    Screen(title: "Game over") {
+      Column(gap: 16, align: .center, padding: 32) {
+        Text("Score: {score}", style: .title)
+        if isBest {
+          Text("New best!", color: .success)
+        }
+        Button("Play again", style: .primary) { replace Play }
+        Button("Menu") { back }
+      }
+    }
+  }
+}

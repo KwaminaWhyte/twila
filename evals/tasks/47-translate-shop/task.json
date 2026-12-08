@@ -1,0 +1,6 @@
+{
+  "title": "Translate a screen into French and Spanish",
+  "category": "localization",
+  "frameworks": ["twila"],
+  "needs": ["Shop"]
+}

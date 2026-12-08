@@ -1,0 +1,14 @@
+test "eval: a product link opens that product" {
+  let a = launch(Cart())
+  a.waitFor(text: "Your cart is empty")
+  a.open("shop://product/42")
+  a.waitFor(text: "Product 42")
+  a.open("shop://product/7")
+  a.waitFor(text: "Product 7")
+}
+
+test "eval: an unknown link does nothing" {
+  let a = launch(Cart())
+  a.open("shop://nowhere")
+  a.waitFor(text: "Your cart is empty")
+}

@@ -1,0 +1,25 @@
+test "eval: X wins the top row, then the board stops" {
+  let a = launch(TicTacToe())
+  a.waitFor(text: "X's turn")
+  a.tap("1")
+  a.waitFor(text: "O's turn")
+  a.tap("4")
+  a.tap("2")
+  a.tap("5")
+  a.tap("3")
+  a.waitFor(text: "X wins!")
+  a.tap("6")
+  expect(a.sees("6"))
+  a.tap("New game")
+  a.waitFor(text: "X's turn")
+  expect(a.sees("1"))
+}
+
+test "eval: a full board with no line is a draw" {
+  let a = launch(TicTacToe())
+  for n in ["1", "2", "3", "5", "4", "6", "8", "7", "9"] {
+    a.tap(n)
+  }
+  a.waitFor(text: "It's a draw")
+  expect(!a.sees("X wins!"))
+}

@@ -1,0 +1,24 @@
+test "eval: a round with one wrong answer" {
+  let a = launch(Quiz())
+  a.waitFor(text: "What is the capital of Ghana?")
+  a.tap("Accra")
+  a.waitFor(text: "Correct!")
+  a.tap("Next question")
+  a.waitFor(text: "How many days are in a week?")
+  a.tap("5")
+  a.waitFor(text: "Not quite: the answer is 7")
+  a.tap("Next question")
+  a.tap("Red")
+  a.waitFor(text: "Correct!")
+  a.tap("See score")
+  a.waitFor(text: "You got 2 of 3")
+  a.tap("Play again")
+  a.waitFor(text: "What is the capital of Ghana?")
+}
+
+test "eval: answers lock after a tap" {
+  let a = launch(Quiz())
+  a.tap("Kumasi")
+  a.waitFor(text: "Not quite: the answer is Accra")
+  expect(a.spoken().contains("Accra, button, dimmed"))
+}

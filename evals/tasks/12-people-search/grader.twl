@@ -1,0 +1,18 @@
+test "eval: everyone shows, with their team" {
+  let a = launch(People())
+  a.waitFor(text: "Kofi Boateng")
+  a.waitFor(text: "Efua Owusu")
+  a.waitFor(text: "Sales")
+}
+
+test "eval: search ignores case" {
+  let a = launch(People())
+  a.waitFor(text: "Kofi Boateng")
+  a.enter("KWA", into: "Search people")
+  a.waitFor(text: "Kwame Asante")
+  expect(!a.sees("Kofi Boateng"))
+  a.enter("zzz", into: "Search people")
+  a.waitFor(text: "No one matches")
+  a.enter("", into: "Search people")
+  a.waitFor(text: "Ama Mensah")
+}

@@ -1,0 +1,17 @@
+test "eval: the total follows the quantity" {
+  let a = launch(ProductDetail())
+  a.waitFor(text: "Kente scarf")
+  a.waitFor(text: "Price: 120.00")
+  a.waitFor(text: "Quantity: 1")
+  a.waitFor(text: "Total: 120.00")
+  a.enter("3", into: "Quantity")
+  a.waitFor(text: "Quantity: 3")
+  a.waitFor(text: "Total: 360.00")
+}
+
+test "eval: adding to the cart says how many" {
+  let a = launch(ProductDetail())
+  a.enter("2", into: "Quantity")
+  a.tap("Add to cart")
+  a.waitFor(text: "Added 2 to cart")
+}

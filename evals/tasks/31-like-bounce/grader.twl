@@ -1,0 +1,10 @@
+test "eval: like and unlike" {
+  let a = launch(PhotoPost())
+  a.waitFor(text: "12 likes")
+  expect(a.spoken().contains("A dog in a blanket, image"))
+  a.tap("Like")
+  a.waitFor(text: "13 likes")
+  a.tap("Unlike")
+  a.waitFor(text: "12 likes")
+  expect(a.spoken().any { it.startsWith("Like, button") })
+}

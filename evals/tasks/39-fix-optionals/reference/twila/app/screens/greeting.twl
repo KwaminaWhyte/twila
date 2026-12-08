@@ -1,0 +1,22 @@
+type Person {
+  name: String
+  nickname: String?
+}
+
+pub screen Greeting {
+  state people = [
+    Person(name: "Ama Mensah", nickname: "Ama"),
+    Person(name: "Kofi Boateng", nickname: none),
+  ]
+
+  view {
+    Screen(title: "Hello") {
+      Column(gap: 8, padding: 16) {
+        for p in people {
+          Text("Hi, {p.nickname?.uppercase() ?? p.name}")
+        }
+        Text("First: {people.first?.name ?? ""}")
+      }
+    }
+  }
+}

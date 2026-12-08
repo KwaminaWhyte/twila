@@ -1,0 +1,18 @@
+test "eval: errors are read with their field" {
+  let a = launch(ContactUs())
+  expect(a.spoken().contains("Send, button, Sends your message to our support team"))
+  a.enter("ama", into: "Your email")
+  a.tap("Send")
+  a.waitFor(text: "Enter a valid email")
+  expect(a.spoken().contains("Your email, text field, ama, Enter a valid email"))
+  a.waitFor(text: "Write a message")
+}
+
+test "eval: a good message is sent" {
+  let a = launch(ContactUs())
+  a.enter("ama@example.com", into: "Your email")
+  a.enter("Hello there", into: "Message")
+  a.tap("Send")
+  a.waitFor(text: "Message sent")
+  expect(!a.sees("Enter a valid email"))
+}

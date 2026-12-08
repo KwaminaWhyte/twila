@@ -1,0 +1,5 @@
+{
+  "title": "Product page with a quantity stepper",
+  "category": "new screen",
+  "needs": ["ProductDetail"]
+}

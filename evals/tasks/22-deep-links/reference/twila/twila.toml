@@ -1,0 +1,5 @@
+[app]
+name = "Deeplinks"
+id = "com.example.deeplinks"
+version = "0.1.0"
+scheme = "shop"

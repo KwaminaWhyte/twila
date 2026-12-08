@@ -1,0 +1,13 @@
+pub screen Counter {
+  state count = 0;
+
+  view {
+    Screen(title: "Counter") {
+      Column(gap: 12, padding: 16) {
+        Text(count > 0 ? "Tapped {count} times" : "Not tapped yet")
+        Button("Tap", onClick: { count++ })
+        Button("Reset") { count = 0; print("reset") }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Add loading, error and empty states to a news list",
+  "category": "add a feature",
+  "frameworks": ["twila"],
+  "needs": ["Headlines"],
+  "runs": [
+    {"filter": "eval: "},
+    {"filter": "eval flaky: ", "mocks": "grader/flaky.mocks.json"},
+    {"filter": "eval empty: ", "mocks": "grader/empty.mocks.json"}
+  ]
+}

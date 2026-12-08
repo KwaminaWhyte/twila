@@ -1,0 +1,30 @@
+pub screen CreatePin {
+  state first = ""
+  state second = ""
+  state message: String? = none
+
+  view {
+    Screen(title: "Create a PIN") {
+      Column(gap: 12, padding: 16) {
+        TextField("New PIN", text: $first, keyboard: .number, secure: true)
+        TextField("Confirm PIN", text: $second, keyboard: .number, secure: true)
+        Button("Set PIN", style: .primary) { save() }
+        if let m = message {
+          Text(m)
+        }
+      }
+    }
+  }
+
+  fn save() {
+    let n = Int.parse(first) catch { -1 }
+    if first.count != 4 || n < 0 {
+      message = "PIN must be 4 digits"
+    } else if first != second {
+      message = "PINs don't match"
+    } else {
+      app.pin = first
+      message = "PIN set"
+    }
+  }
+}

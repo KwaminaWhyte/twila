@@ -1,0 +1,9 @@
+{
+  "title": "Feedback form that posts to an API",
+  "category": "form",
+  "needs": ["Feedback"],
+  "runs": [
+    {"filter": "eval: "},
+    {"filter": "eval down: ", "mocks": "grader/down.mocks.json"}
+  ]
+}

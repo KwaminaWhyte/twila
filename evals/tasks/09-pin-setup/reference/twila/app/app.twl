@@ -1,0 +1,8 @@
+use "./model" { Item }
+use "./screens/home" { Home }
+
+app Pinsetup {
+  state items: List<Item> = []
+  secure stored state pin: String? = none
+  start Home()
+}

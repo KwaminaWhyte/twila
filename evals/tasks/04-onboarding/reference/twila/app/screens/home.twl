@@ -1,0 +1,7 @@
+pub screen Home {
+  view {
+    Screen(title: "Home") {
+      Text("You're all set", style: .title, padding: 24)
+    }
+  }
+}

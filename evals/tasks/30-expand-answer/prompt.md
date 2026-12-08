@@ -1,0 +1,1 @@
+Make a `Faq` screen with one question, "How do refunds work?", and a "Show answer" button. Tapping it reveals "Refunds reach your account within 3 days." with a smooth animation, and the button becomes "Hide answer", which hides it again (animated too).

@@ -1,0 +1,17 @@
+pub screen Profile {
+  state following = false
+
+  view {
+    Screen(title: "Profile") {
+      Column(gap: 8, padding: 24, align: .center) {
+        Image("https://picsum.photos/id/64/200", description: "Photo of Ama Mensah", width: 96, height: 96, radius: 48)
+        Text("Ama Mensah", style: .title)
+        Text("Product designer in Accra", style: .muted)
+        Text("{if following { 121 } else { 120 }} followers")
+        Button(if following { "Following" } else { "Follow" }, style: if following { .standard } else { .primary }) {
+          following = !following
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Prices that still show offline",
+  "category": "offline storage",
+  "needs": ["Prices"],
+  "source": [
+    {"pattern": "cache:|stored\\s+(state|entity)", "why": "the last prices are kept on the phone"}
+  ]
+}

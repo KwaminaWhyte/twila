@@ -1,0 +1,5 @@
+[
+  { "url": "https://api.example.com/weather?city=Accra", "body": { "city": "Accra", "temp": 31, "summary": "Sunny" } },
+  { "url": "https://api.example.com/weather?city=Kumasi", "body": { "city": "Kumasi", "temp": 27, "summary": "Cloudy" } },
+  { "url": "https://api.example.com/weather?city=Tamale", "status": 404, "body": { "error": "no station" } }
+]

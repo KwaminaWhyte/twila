@@ -1,0 +1,12 @@
+use "./payment" { Payment }
+
+pub screen Basket {
+  view {
+    Screen(title: "Basket") {
+      Column(gap: 12, padding: 16) {
+        Text("Your basket", style: .title)
+        Button("Checkout", style: .primary) { go Payment() }
+      }
+    }
+  }
+}

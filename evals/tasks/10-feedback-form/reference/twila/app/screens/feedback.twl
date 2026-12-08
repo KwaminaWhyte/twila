@@ -1,0 +1,51 @@
+use http
+
+type FeedbackBody {
+  rating: Int
+  comment: String
+}
+
+pub screen Feedback {
+  state rating: Int? = none
+  state comment = ""
+  state sent = false
+  state failed = false
+
+  view {
+    Screen(title: "Feedback") {
+      if sent {
+        Text("Thanks for your feedback!", style: .title, padding: 24)
+      } else {
+        Column(gap: 12, padding: 16) {
+          Row(gap: 8) {
+            for n in 1..5 {
+              Button("{n}", style: if rating == n { .primary } else { .standard }) { rating = n }
+            }
+          }
+          if let r = rating {
+            Text("Your rating: {r}")
+          }
+          TextArea("Tell us more", text: $comment)
+          if failed {
+            Text("Couldn't send. Try again.", color: .danger)
+          }
+          Button("Send", style: .primary, enabled: rating != none) { await send() }
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    let r = rating ?? 0
+    failed = false
+    let res = await http.post("https://api.example.com/feedback", json: FeedbackBody(rating: r, comment: comment)) catch {
+      failed = true
+      return
+    }
+    if res.status >= 300 {
+      failed = true
+      return
+    }
+    sent = true
+  }
+}

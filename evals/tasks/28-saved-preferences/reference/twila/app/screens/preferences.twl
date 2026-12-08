@@ -1,0 +1,15 @@
+pub screen Preferences {
+  stored state units = "Metric"
+  stored state sound = true
+
+  view {
+    Screen(title: "Preferences") {
+      Column(gap: 12, padding: 16) {
+        Picker("Units", selection: $units, options: ["Metric", "Imperial"], style: .segmented)
+        Toggle("Sound", on: $sound)
+        Text(if units == "Metric" { "Distances in km" } else { "Distances in miles" })
+        Text(if sound { "Sound is on" } else { "Sound is off" })
+      }
+    }
+  }
+}

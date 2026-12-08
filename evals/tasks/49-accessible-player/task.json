@@ -1,0 +1,6 @@
+{
+  "title": "Make a music player work with a screen reader",
+  "category": "accessibility",
+  "frameworks": ["twila"],
+  "needs": ["Player"]
+}

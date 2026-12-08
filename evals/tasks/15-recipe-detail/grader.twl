@@ -1,0 +1,11 @@
+test "eval: a row opens its recipe" {
+  let a = launch(Recipes())
+  a.waitFor(text: "Jollof rice")
+  a.waitFor(text: "30 min")
+  a.tap("Red red")
+  a.waitFor(text: "Loading recipe…")
+  a.waitFor(text: "Ingredients")
+  a.waitFor(text: "2 cups beans")
+  a.waitFor(text: "Steps")
+  a.waitFor(text: "2. Cook in palm oil")
+}

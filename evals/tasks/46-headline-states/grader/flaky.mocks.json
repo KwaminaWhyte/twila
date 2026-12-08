@@ -1,0 +1,4 @@
+[
+  { "url": "https://api.example.com/headlines", "status": 503, "times": 3, "body": {} },
+  { "url": "https://api.example.com/headlines", "body": [ { "id": 3, "title": "Library reopens after repairs" } ] }
+]

@@ -1,0 +1,8 @@
+{
+  "title": "An answer that expands with an animation",
+  "category": "animation",
+  "needs": ["Faq"],
+  "source": [
+    {"pattern": "animate\\s*\\(", "why": "the answer opens and closes with an animation"}
+  ]
+}

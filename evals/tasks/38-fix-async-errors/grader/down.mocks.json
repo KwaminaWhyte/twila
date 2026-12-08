@@ -1,0 +1,3 @@
+[
+  { "url": "https://api.example.com/quote", "status": 500, "body": {} }
+]

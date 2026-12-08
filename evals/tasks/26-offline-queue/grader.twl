@@ -1,0 +1,14 @@
+test "eval: offline reports wait, then go" {
+  let a = launch(Reports())
+  a.waitFor(text: "All sent")
+  a.goOffline()
+  a.enter("Pump 3 is broken", into: "What happened?")
+  a.tap("Send")
+  a.waitFor(text: "1 waiting to send", timeout: 10)
+  a.enter("Gate left open", into: "What happened?")
+  a.tap("Send")
+  a.waitFor(text: "2 waiting to send", timeout: 10)
+  a.goOnline()
+  a.wait(30)
+  a.waitFor(text: "All sent", timeout: 30)
+}

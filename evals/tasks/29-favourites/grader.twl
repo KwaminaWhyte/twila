@@ -1,0 +1,19 @@
+test "eval: favourites show on their own screen" {
+  let a = launch(Catalog())
+  a.waitFor(text: "Favourites (0)")
+  a.tap("Kente scarf")
+  a.tap("Shea butter")
+  a.waitFor(text: "Favourites (2)")
+  a.tap("Shea butter")
+  a.waitFor(text: "Favourites (1)")
+  a.tap("Favourites (1)")
+  a.waitFor(text: "Kente scarf")
+  expect(!a.sees("Shea butter"))
+  expect(!a.sees("Cocoa powder"))
+}
+
+test "eval: none yet" {
+  let a = launch(Catalog())
+  a.tap("Favourites (0)")
+  a.waitFor(text: "No favourites yet")
+}

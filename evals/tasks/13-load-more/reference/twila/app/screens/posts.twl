@@ -1,0 +1,46 @@
+use http
+
+type Post {
+  id: Int
+  title: String
+}
+
+type Page {
+  posts: List<Post>
+  hasMore: Bool
+}
+
+pub screen Posts {
+  state posts: List<Post> = []
+  state page = 0
+  state more = true
+
+  view {
+    Screen(title: "Blog") {
+      Scroll {
+        Column(gap: 8, padding: 16) {
+          for p in posts {
+            Text(p.title, style: .headline)
+          }
+          if more {
+            Button("Load more") { await next() }
+          } else {
+            Text("That's everything", style: .muted)
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    await next()
+  }
+
+  fn next() async {
+    let res = await http.get("https://api.example.com/posts", query: ["page": "{page + 1}"]) catch { return }
+    let p = res.json<Page>() catch { return }
+    posts += p.posts
+    page += 1
+    more = p.hasMore
+  }
+}

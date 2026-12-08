@@ -1,0 +1,7 @@
+pub screen Account(name: String) {
+  view {
+    Screen(title: "Account") {
+      Text("Hi, {name}", style: .title, padding: 24)
+    }
+  }
+}

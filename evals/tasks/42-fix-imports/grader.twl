@@ -1,0 +1,6 @@
+test "eval: version and about" {
+  let a = launch(Menu())
+  a.waitFor(text: "Version 1.2.0")
+  a.tap("About")
+  a.waitFor(text: "Made with care in Accra")
+}

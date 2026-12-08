@@ -1,0 +1,13 @@
+{
+  "title": "Checkout flow that returns to the start",
+  "category": "navigation",
+  "needs": [
+    "Basket"
+  ],
+  "source": [
+    {
+      "pattern": "back\\s+to\\s+Basket",
+      "why": "Back to shop pops to the Basket (`back to`), not a new Basket on top"
+    }
+  ]
+}

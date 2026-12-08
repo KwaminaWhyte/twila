@@ -1,0 +1,5 @@
+{
+  "title": "Settings with switches",
+  "category": "new screen",
+  "needs": ["Settings"]
+}
