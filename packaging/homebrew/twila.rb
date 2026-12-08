@@ -36,7 +36,7 @@ class Twila < Formula
   def install
     bin.install "bin/twila"
     # `twila` finds its host sources and dev hosts in ../share/twila.
-    (share/"twila").install Dir["share/twila/*"]
+    pkgshare.install Dir["share/twila/*"]
   end
 
   test do
