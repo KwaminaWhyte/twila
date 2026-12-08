@@ -280,9 +280,9 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 **Demo:** ship a fix to an installed release build over the air; a crash in it shows up with its `.twl` line.
 
 **Exit criteria for the track**
-- [ ] Each C-phase demo runs on both phones and passes its driver tests on iOS, Android and headless
-- [ ] Rebuild three real apps end to end in Twila without `extern` for anything a mainstream app needs: Ridge Bank (fintech), a chat app, a delivery tracker (maps, location, push)
-- [ ] Every feature in [plans/capabilities.html](plans/capabilities.html) marked P0 is done
+- [ ] Each C-phase demo runs on both phones and passes its driver tests on iOS, Android and headless (headless passes for all six, in [examples/bank](../examples/bank), [examples/chat](../examples/chat) and [examples/delivery](../examples/delivery); the phone runs are listed in the [P0 audit](audits/p0-2026-12.html#devices))
+- [x] Rebuild three real apps end to end in Twila without `extern` for anything a mainstream app needs: Ridge Bank (fintech), a chat app, a delivery tracker (maps, location, push) ([examples/bank](../examples/bank), [examples/chat](../examples/chat) (Natter), [examples/delivery](../examples/delivery) (Dispatch); no `extern` in any of them)
+- [x] Every feature in [plans/capabilities.html](plans/capabilities.html) marked P0 is done ([P0 audit](audits/p0-2026-12.html): 40 of 40, with evidence)
 
 ## Phase 7: Tooling and AI (weeks 30–34)
 
