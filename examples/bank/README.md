@@ -25,7 +25,7 @@ kente dev --web examples/bank/bank.kn
 
 Enter the demo PIN `1234` and choose Sign in. The PIN is a local string comparison, not an authentication service. The failure text mentions a lockout, but the example does not implement a lockout timer.
 
-Home, Payments, Cards and Profile are explicit `Tab` items. Home and Profile share app settings; Cards demonstrates bindings into indexed app state. Activity has search, segmented filtering and refresh. Saved recipients have row actions. Send money walks through lookup, review and success, declined or uncertain mock responses.
+Home, Payments, Cards and Profile are explicit `Tab` items. Home and Profile share app settings; Cards demonstrates bindings into indexed app state. Activity has search, segmented filtering and refresh. Saved recipients are a `stored entity` (`Payee` in `model.kn`), kept in SQLite on the phone: they search by name, swipe to send or delete, and someone new you send to is saved for next time. `stored.lock` records their fields as phones keep them. Send money walks through lookup, review and success, declined or uncertain mock responses.
 
 Every screen file has its own UI tests, sixteen in all. They cover sign-in, each tab, request outcomes, filtering/refresh, row actions, a card flag, balance visibility, airtime, forex, accounts and the branches map. Run them headlessly or use `kente test --android examples/bank/bank.kn` / `kente test --ios examples/bank/bank.kn` after installing the current native dev host.
 

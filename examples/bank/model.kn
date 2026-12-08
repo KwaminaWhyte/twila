@@ -36,11 +36,13 @@ pub type Txn {
   reference: String
 }
 
-pub type Payee {
+// A saved recipient, kept on the phone: `Payee.all`, `Payee.insert(p)`.
+// Looking one up by name runs in SQLite, since `name` is indexed.
+pub stored entity Payee {
   id: Id = Id.new()
-  name: String
-  phone: String
-  network: Network
+  indexed var name: String
+  var phone: String
+  var network: Network
 }
 
 pub type Card {

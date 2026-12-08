@@ -41,7 +41,7 @@ pub screen Recipients {
 
   fn matches() -> List<Payee> {
     let q = query.lowercase()
-    app.payees.filter { it.name.lowercase().contains(q) || digits(it.phone).contains(digits(query)) }
+    Payee.filter { it.name.lowercase().contains(q) || digits(it.phone).contains(digits(query)) }
   }
 
   fn chosen() -> Network {
@@ -164,6 +164,10 @@ pub screen Review(payment: Payment) {
       }
     }
     app.txns.insert(txn, at: 0)
+    // Someone new is saved for next time.
+    if !Payee.contains(payment.to) {
+      Payee.insert(payment.to)
+    }
     Haptics.notify(kind: .success)
     replace Receipt(txn: txn, fresh: true)
   }
@@ -209,6 +213,11 @@ test "sending to a new number shows the wallet's name first" {
   bank.waitFor(text: "is on its way to Akua Sarpong")
   bank.tap("Done")
   bank.waitFor(text: "Akua Sarpong")
+  // Saved for next time.
+  bank.tap("Send")
+  bank.waitFor(text: "Saved")
+  bank.tap("Akua Sarpong")
+  bank.waitFor(text: "Send to Akua Sarpong")
 }
 
 test "a number with no wallet stops before any money moves" {

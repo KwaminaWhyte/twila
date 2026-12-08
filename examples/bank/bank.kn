@@ -11,6 +11,7 @@
 //   screens/       one file per tab, plus the send-money flow and the lists,
 //                  each with the tests for its screens
 
+use "./model" { Payee }
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
 use "./screens/cards" { CardDetail }
 use "./screens/main" { Main }
@@ -41,7 +42,6 @@ theme {
 app Bank {
   state accounts = sampleAccounts
   state txns = sampleTxns
-  state payees = samplePayees
   state cards = sampleCards
   stored state hideBalance = false
   stored state alerts = true
@@ -54,7 +54,19 @@ app Bank {
   secure stored state session: String? = none
   // A link that came before sign-in: followed once the PIN is in.
   state waiting: String? = none
+  // Saved recipients are `Payee` records (model.kn); the first launch
+  // saves a few to start with.
+  stored state seeded = false
   start SignIn()
+
+  on appear {
+    if !seeded {
+      for p in samplePayees() {
+        Payee.insert(p)
+      }
+      seeded = true
+    }
+  }
 
   // `ridge://card/9967` opens that card.
   on open(link) {
