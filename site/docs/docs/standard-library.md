@@ -46,7 +46,7 @@ Built-in types need no import, and every type the built-ins give can be named in
 | `count` | `Int`, the number of characters |
 | `isEmpty` | `Bool` |
 | `trim()`, `lowercase()`, `uppercase()` | `String` |
-| `contains(text)`, `startsWith(text)` | `Bool` |
+| `contains(text)`, `startsWith(text)`, `endsWith(text)` | `Bool` |
 | `split(separator)` | `List<String>` |
 | `replacing(text, with:)` | `String` |
 | `urlEncoded()` | `String`, escaped for a web address: `"a&b c".urlEncoded()` is `"a%26b%20c"`. Letters, digits and `-._~` stay as they are |
@@ -70,6 +70,8 @@ Built-in types need no import, and every type the built-ins give can be named in
 | `map { transform }` | A new list |
 | `filter { keep }` | A new list of the items that pass |
 | `sorted { key }` | A new list, sorted by the key |
+| `reversed()` | A new list, last item first |
+| `take(n)` | A new list of the first `n` items, or all of them when there are fewer: `news.take(5)` |
 | `sum(.field)` | The total of a field: `cart.sum(.price)` |
 | `append(item)`, `insert(item, at:)` | Adds in place |
 | `remove(at:)` | Removes in place and gives the item |
@@ -295,6 +297,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `track(event: String, props: Map<String, String> = [:])` | Hands an event to the app's `on track(event)`. See [Analytics and flags](/docs/analytics-flags) |
 | `launch(screen, locale: String? = none)` | Starts an app in a test and gives a `TestApp`; only inside `test`. `locale: "fr"` starts it in that language, else English |
 | `fail("reason")` | Stops the program: for bugs and impossible states |
+| `expect(condition)` | Fails the test unless the condition holds, saying what each side of a comparison was; only inside `test`. See [Tests](/docs/tests#what-a-test-can-do) |
 
 ## TestApp
 

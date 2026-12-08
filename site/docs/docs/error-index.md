@@ -14,7 +14,9 @@ Every diagnostic Kente reports has a stable code. Find it here, or run `kente ex
 kente explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`; E0107's `on change` cases at `c4ec475`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`; E0107's `on change` cases at `c4ec475`; E0134 and the other frameworks' words below with ADR-049.
+
+A word from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript gets Kente's word, under the code the mistake already has: `VStack` (E0101) says `Column`, `print` and `null` (E0102) say `log` and `none`, `onClick:` and `spacing:` (E0202) say the `{ }` block and `gap:`, `items.length` and `push` (E0203) say `count` and `append`. When a rename is all it takes, `help:` has the fix.
 
 ## Names and syntax
 
@@ -43,6 +45,7 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0131 | A text pattern's `{ }` needs a name | [Page](/docs/e0131) |
 | E0132 | A theme text token names a font the app doesn't have | [Page](/docs/e0132) |
 | E0133 | `secure` state must also be `stored` | [Secure storage](/docs/secure-storage#mistakes-the-checker-catches) |
+| E0134 | Syntax from another language: `func`, `const`, `a ? b : c`, `x++`, `switch`, `guard`, `value!`, `for (i, x) in`, a `#hex` color in code | `kente explain E0134` |
 
 ## Types
 
