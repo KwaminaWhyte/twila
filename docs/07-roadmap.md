@@ -247,9 +247,9 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C5: Device, media and platform services (4 weeks)
 
 - [x] One permissions model: status, ask, open settings; `kente.toml` writes the usage strings and manifest entries (`Permissions.status/ask/openSettings`, `[permissions]`, `app.setPermission`, `on resume` wired on both phones)
-- [ ] Location (one-off and updates), geofencing (P1)
+- [x] Location (one-off and updates), geofencing (P1)
   - [x] One-off and updates: `Location.current()`, `on location(here)`, `accuracy`, `distance(to:)`, `app.setLocation` in tests
-  - [ ] Geofencing (P1), and location in the background
+  - [x] Geofencing (P1), and location in the background (`Location.watch(Region(...))`, `stopWatching`, `watching()`, `on region(crossing)` with the app closed too, `Permissions.ask(.locationAlways)`, `[background] location = true`, `setLocation` across a boundary in tests, `kente drive region`; ADR-037)
 - [x] Photo library and file pickers (images, video, documents); camera video capture (`Photos.pick`, `files.pick`, `Camera.recordVideo`, `app.willPick`)
 - [x] QR and barcode scanning (MoMo and ticket flows) (`Scanner.scan`, `Link.parse`, `app.willScan`)
 - [x] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links) (`on pushToken`, `on push(message)`, `data.link` through `on open`, `[push] android`, `app.push(...)`; ADR-034)

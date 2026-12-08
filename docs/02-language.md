@@ -357,7 +357,7 @@ use "./models" { User, Order }   // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)` and `on backgroundRefresh` when the phone wakes it (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)`, `on backgroundRefresh` and `on region(crossing)` when the phone wakes it (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -553,7 +553,7 @@ app Bank {
 
 Tests stand in for the phone: a launched app gets the token `"kente-test-push-token"`, `bank.push("You received GHS 50.00", body:, data: ["link": "ridge://receipt/TX-9"])` delivers a message to `on push` (`tap: true` taps it instead, opening its link), and `bank.backgroundRefresh()` runs `on backgroundRefresh` to the end. `kente drive push open|tap '{"title": ...}'` and `kente drive backgroundRefresh` do the same on a running app.
 
-**Permissions.** One model for everything the person must allow: `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location` or `.contacts`. `await Permissions.status(.camera)` is a `PermissionStatus` (`.granted`, `.denied`, `.notAsked`, `.restricted`) without asking. `await Permissions.ask(.camera)` shows the phone's prompt the first time and gives the answer after that: true when it's allowed. After a no, only Settings can change it: `Permissions.openSettings()` opens the app's page there, and the app's `on resume` runs when the person comes back. `Notifications.ask()` is `Permissions.ask(.notifications)`. Location asks for while the app is in use.
+**Permissions.** One model for everything the person must allow: `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location`, `.locationAlways` or `.contacts`. `await Permissions.status(.camera)` is a `PermissionStatus` (`.granted`, `.denied`, `.notAsked`, `.restricted`) without asking. `await Permissions.ask(.camera)` shows the phone's prompt the first time and gives the answer after that: true when it's allowed. After a no, only Settings can change it: `Permissions.openSettings()` opens the app's page there, and the app's `on resume` runs when the person comes back. `Notifications.ask()` is `Permissions.ask(.notifications)`. `.location` asks for while the app is in use; `.locationAlways` for with the app behind or closed too, which watching regions needs: it asks for `.location` first, then for "always" in a prompt of its own (on Android 11 and later, the app's location page in Settings).
 
 ```kente
 if await Permissions.ask(.camera) {
@@ -607,6 +607,37 @@ screen Branches {
   }
 }
 ```
+
+**Watching places** (ADR-037). `Location.watch(Region("osu", center: osu, radius: 150))` asks the phone to watch a circle (`radius` in metres, 150 if not given; below 100 the phone may notice late). Each time the phone goes into or out of it, the app's `on region(crossing)` runs, with the app open, behind or closed: `crossing.id`, `crossing.entered` (false for leaving) and `crossing.region`. Closed, the app starts with no screen to run it, as for a background refresh, and the phone is told when the handler ends. Watching a region the phone is already in counts as going in. The phone keeps watching after the app closes and after a restart, until `Location.stopWatching("osu")`; watching another region with the same id moves it, and `Location.watching()` lists them. A phone watches 20 at most (iOS's limit, kept on Android too): a 21st is an error that says so. Crossings need `.locationAlways`, with its reason in kente.toml's `[permissions]`; ask where the person sees why:
+
+```kente
+fn remindNear(b: Branch) async {
+  if await Permissions.ask(.locationAlways) {
+    Location.watch(Region(b.name, center: b.location, radius: 150))
+  }
+}
+
+app Bank {
+  on region(crossing) {
+    if crossing.entered {
+      Notifications.schedule(title: "You're near {crossing.id}", body: "Skip the queue: start here.", after: time.seconds(1))
+    }
+  }
+}
+```
+
+**Location in the background.** `on location` hears the phone while the app shows. With `[background] location = true` in kente.toml it goes on hearing it with the app behind (iOS's location background mode and blue pill; on Android a foreground service with its notification), and each fix gives the app a few seconds to act on it. A closed app hears nothing: watch regions for that.
+
+```toml
+[permissions]
+location = "To show the branches nearest you"
+locationAlways = "To remind you when you're near a branch you picked"
+
+[background]
+location = true
+```
+
+Tests stand in for the phone: moving it with `bank.setLocation(...)` into or out of a watched region runs `on region`, once `.locationAlways` is allowed (asking for it in a test allows it). `handedOff()` has `watching osu` and `stopped watching osu`. `kente drive location LAT LNG` crosses regions the same way, and `kente drive region enter|leave osu` says the phone crossed one, as it does with the app closed.
 
 **Photos, files and the camera.** `await Photos.pick(.images, limit: 3)` shows the phone's photo picker (`.videos`, `.any`) and `await files.pick(types: [.pdf, .image])` its document picker (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`); each gives a list of paths, empty when the person cancels. `await Camera.takePhoto()` and `await Camera.recordVideo()` give one path or `none`. The files are copied into the app's folder and keep their names, so the paths work with `Image`, `Video`, `files.read` and `http.upload`. The pickers show only what the person picks and need no permission; the camera needs a `camera` reason, filming a `microphone` one too.
 
