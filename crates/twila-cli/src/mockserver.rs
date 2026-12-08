@@ -119,6 +119,7 @@ fn answer(s: TcpStream, file: &Path, used: &Mutex<Vec<u32>>) {
             let p = &m.url[origin(&m.url).len()..];
             m.method == method
                 && path.starts_with(if p.is_empty() { "/" } else { p })
+                && m.matches_body(Some(&body))
                 && m.times.is_none_or(|n| used[i] < n)
         });
         if let Some(i) = i {

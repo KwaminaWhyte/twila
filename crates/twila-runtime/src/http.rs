@@ -838,9 +838,11 @@ impl Runtime {
             );
             return;
         }
+        let body = call.body.clone();
         let found = self.mocks.iter().enumerate().position(|(i, m)| {
             m.method == method
                 && url.starts_with(&m.url)
+                && m.matches_body(body.as_deref())
                 && m.times
                     .is_none_or(|n| self.mock_used.get(i).copied().unwrap_or(0) < n)
         });
