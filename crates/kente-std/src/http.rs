@@ -1,100 +1,129 @@
-//! `http`: requests on worker threads, with a timeout, retries for requests
-//! that are safe to repeat, and "you're offline" when nothing answers.
+//! `http`: requests on worker threads.
 //!
-//! [`Worker`] is the runtime's [`Net`]. The transport is a function, so each
-//! host brings its own: Android's goes through `HttpURLConnection` (the
+//! [`Worker`] is the runtime's [`Net`]. Each request is one try; the
+//! runtime does timeouts' follow-ups, retries and refresh on its clock.
+//! The transport is a function, so each host brings its own: iOS's goes
+//! through `URLSession`, Android's through `HttpURLConnection` (the
 //! platform's TLS); [`plain`] is a small HTTP/1.1 client over `std::net`
 //! for `http://` URLs (local test servers, the desktop preview).
+//!
+//! A transport gets a wire id with each request: it reports how far an
+//! upload or download has got with [`progress`] and stops early when
+//! [`cancelled`] says so (the request's screen went away).
 
+use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, OnceLock};
 
-use kente_runtime::{HttpReply, HttpRequest, Net};
+use kente_runtime::net::{OFFLINE, TIMED_OUT};
+use kente_runtime::{HttpReply, HttpRequest, Net, NetEvent};
 
-/// Moves one request over the wire, once.
-pub type Transport = Arc<dyn Fn(&HttpRequest, Duration) -> HttpReply + Send + Sync>;
+/// Moves one request over the wire, once. The `u64` is its wire id, for
+/// [`progress`] and [`cancelled`].
+pub type Transport = Arc<dyn Fn(u64, &HttpRequest) -> HttpReply + Send + Sync>;
 
-#[derive(Clone, Debug)]
-pub struct Policy {
-    /// For the whole request: connect, send, wait, read.
-    pub timeout: Duration,
-    /// Extra tries for GET, PUT and DELETE when there's no response or the
-    /// server is unavailable (502-504). POST is never repeated.
-    pub retries: u32,
-    /// Before the first retry; doubles after each.
-    pub backoff: Duration,
+/// A request in flight, by wire id.
+struct Live {
+    /// The runtime's id for it.
+    id: u64,
+    stop: Arc<AtomicBool>,
+    tx: Sender<(u64, NetEvent)>,
 }
 
-impl Default for Policy {
-    fn default() -> Policy {
-        Policy {
-            timeout: Duration::from_secs(15),
-            retries: 2,
-            backoff: Duration::from_millis(400),
-        }
+fn live() -> &'static Mutex<HashMap<u64, Live>> {
+    static LIVE: OnceLock<Mutex<HashMap<u64, Live>>> = OnceLock::new();
+    LIVE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Request `wire` has moved `fraction` (0 to 1) of its upload or download.
+pub fn progress(wire: u64, fraction: f64) {
+    if let Ok(l) = live().lock()
+        && let Some(r) = l.get(&wire)
+    {
+        let _ = r.tx.send((r.id, NetEvent::Progress(fraction)));
     }
+}
+
+/// Request `wire` isn't wanted any more: stop it. (Unknown ids aren't.)
+pub fn cancelled(wire: u64) -> bool {
+    live()
+        .lock()
+        .ok()
+        .and_then(|l| l.get(&wire).map(|r| r.stop.load(Ordering::Relaxed)))
+        .unwrap_or(false)
 }
 
 pub struct Worker {
     transport: Transport,
-    policy: Policy,
-    tx: Sender<(u64, HttpReply)>,
-    rx: Receiver<(u64, HttpReply)>,
+    tx: Sender<(u64, NetEvent)>,
+    rx: Receiver<(u64, NetEvent)>,
+    /// Requests out, by the runtime's id.
+    out: HashMap<u64, Arc<AtomicBool>>,
 }
 
 impl Worker {
-    pub fn new(transport: Transport, policy: Policy) -> Worker {
+    pub fn new(transport: Transport) -> Worker {
         let (tx, rx) = channel();
         Worker {
             transport,
-            policy,
             tx,
             rx,
+            out: HashMap::new(),
         }
     }
 }
 
 impl Net for Worker {
     fn send(&mut self, id: u64, req: HttpRequest) {
+        static WIRE: AtomicU64 = AtomicU64::new(1);
+        let wire = WIRE.fetch_add(1, Ordering::Relaxed);
+        let stop = Arc::new(AtomicBool::new(false));
+        self.out.insert(id, stop.clone());
+        if let Ok(mut l) = live().lock() {
+            l.insert(
+                wire,
+                Live {
+                    id,
+                    stop: stop.clone(),
+                    tx: self.tx.clone(),
+                },
+            );
+        }
         let transport = self.transport.clone();
-        let policy = self.policy.clone();
         let tx = self.tx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send((id, fetch(&*transport, &policy, &req)));
+            let r = transport(wire, &req);
+            if let Ok(mut l) = live().lock() {
+                l.remove(&wire);
+            }
+            if !stop.load(Ordering::Relaxed) {
+                let _ = tx.send((id, NetEvent::Done(r)));
+            }
         });
     }
 
-    fn poll(&mut self) -> Vec<(u64, HttpReply)> {
-        self.rx.try_iter().collect()
-    }
-}
-
-/// One request with retries.
-pub fn fetch(
-    transport: &(dyn Fn(&HttpRequest, Duration) -> HttpReply + Send + Sync),
-    policy: &Policy,
-    req: &HttpRequest,
-) -> HttpReply {
-    let repeatable = matches!(req.method.as_str(), "GET" | "PUT" | "DELETE");
-    let mut wait = policy.backoff;
-    let mut tries = 0;
-    loop {
-        let r = transport(req, policy.timeout);
-        let unavailable = r.status == 0 || (502..=504).contains(&r.status);
-        if !(repeatable && unavailable) || tries >= policy.retries {
-            return r;
+    fn poll(&mut self) -> Vec<(u64, NetEvent)> {
+        let events: Vec<(u64, NetEvent)> = self.rx.try_iter().collect();
+        for (id, e) in &events {
+            if matches!(e, NetEvent::Done(_)) {
+                self.out.remove(id);
+            }
         }
-        tries += 1;
-        std::thread::sleep(wait);
-        wait *= 2;
+        events
+    }
+
+    fn cancel(&mut self, id: u64) {
+        if let Some(stop) = self.out.remove(&id) {
+            stop.store(true, Ordering::Relaxed);
+        }
     }
 }
 
 /// HTTP/1.1 over a plain TCP connection: `http://` only.
-pub fn plain(req: &HttpRequest, timeout: Duration) -> HttpReply {
+pub fn plain(wire: u64, req: &HttpRequest) -> HttpReply {
     let Some(rest) = req.url.strip_prefix("http://") else {
         return HttpReply::failed(format!(
             "can't reach {}: only http:// works here; use a mock or a local server",
@@ -110,33 +139,48 @@ pub fn plain(req: &HttpRequest, timeout: Duration) -> HttpReply {
     } else {
         format!("{authority}:80")
     };
-    let offline = || HttpReply::failed("You're offline, or the server can't be reached.");
+    let offline = || HttpReply::failed(OFFLINE);
+    let timed_out = || HttpReply::failed(TIMED_OUT);
     let Some(sock) = addr.to_socket_addrs().ok().and_then(|mut a| a.next()) else {
         return offline();
     };
+    let timeout = req.timeout.max(std::time::Duration::from_millis(1));
     let Ok(mut stream) = TcpStream::connect_timeout(&sock, timeout) else {
         return offline();
     };
     let _ = stream.set_read_timeout(Some(timeout));
     let _ = stream.set_write_timeout(Some(timeout));
-    let body = req.body.clone().unwrap_or_default();
+    let body = req.body.as_deref().unwrap_or_default();
     let mut head = format!(
-        "{} {path} HTTP/1.1\r\nHost: {authority}\r\nConnection: close\r\nAccept: application/json\r\nContent-Length: {}\r\n",
+        "{} {path} HTTP/1.1\r\nHost: {authority}\r\nConnection: close\r\nContent-Length: {}\r\n",
         req.method,
         body.len()
     );
-    if req.body.is_some() {
-        head.push_str("Content-Type: application/json\r\n");
+    for (k, v) in &req.headers {
+        if !k.eq_ignore_ascii_case("content-length") && !k.eq_ignore_ascii_case("host") {
+            head.push_str(&format!("{k}: {v}\r\n"));
+        }
     }
     head.push_str("\r\n");
-    if stream
-        .write_all(head.as_bytes())
-        .and_then(|_| stream.write_all(body.as_bytes()))
-        .is_err()
-    {
+    if stream.write_all(head.as_bytes()).is_err() {
         return offline();
     }
-    let timed_out = || HttpReply::failed("The request timed out.");
+    // The body in pieces, so an upload can say how far it's got.
+    let watched = body.len() > 64 * 1024;
+    for (i, chunk) in body.chunks(64 * 1024).enumerate() {
+        if cancelled(wire) {
+            return HttpReply::failed("cancelled");
+        }
+        if stream.write_all(chunk).is_err() {
+            return offline();
+        }
+        if watched {
+            progress(
+                wire,
+                ((i + 1) * 64 * 1024).min(body.len()) as f64 / body.len() as f64,
+            );
+        }
+    }
     let mut r = BufReader::new(stream);
     let mut status_line = String::new();
     if r.read_line(&mut status_line).is_err() || status_line.is_empty() {
@@ -148,6 +192,7 @@ pub fn plain(req: &HttpRequest, timeout: Duration) -> HttpReply {
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
     let mut length = None;
+    let mut headers = Vec::new();
     loop {
         let mut line = String::new();
         if r.read_line(&mut line).is_err() {
@@ -157,25 +202,67 @@ pub fn plain(req: &HttpRequest, timeout: Duration) -> HttpReply {
         if line.is_empty() {
             break;
         }
-        if let Some((k, v)) = line.split_once(':')
-            && k.eq_ignore_ascii_case("content-length")
-        {
-            length = v.trim().parse::<usize>().ok();
+        if let Some((k, v)) = line.split_once(':') {
+            let (k, v) = (k.trim().to_lowercase(), v.trim().to_string());
+            if k == "content-length" {
+                length = v.parse::<usize>().ok();
+            }
+            headers.push((k, v));
         }
     }
-    let mut bytes = Vec::new();
-    let read = match length {
-        Some(n) => {
-            bytes.resize(n, 0);
-            r.read_exact(&mut bytes)
+    // A download that worked goes to its file, as it comes.
+    let mut file = match &req.to {
+        Some(to) if (200..300).contains(&status) => {
+            if let Some(dir) = to.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            match std::fs::File::create(to.with_extension("kente-part")) {
+                Ok(f) => Some(f),
+                Err(e) => return HttpReply::failed(format!("couldn't save the download: {e}")),
+            }
         }
-        None => r.read_to_end(&mut bytes).map(|_| ()),
+        _ => None,
     };
-    if read.is_err() {
-        return timed_out();
+    let mut bytes = Vec::new();
+    let mut got = 0usize;
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        if cancelled(wire) {
+            return HttpReply::failed("cancelled");
+        }
+        let want = match length {
+            Some(n) => buf.len().min(n - got),
+            None => buf.len(),
+        };
+        if want == 0 {
+            break;
+        }
+        let n = match r.read(&mut buf[..want]) {
+            Ok(0) if length.is_none() => break,
+            Ok(0) | Err(_) => return timed_out(),
+            Ok(n) => n,
+        };
+        got += n;
+        match &mut file {
+            Some(f) => {
+                if let Err(e) = f.write_all(&buf[..n]) {
+                    return HttpReply::failed(format!("couldn't save the download: {e}"));
+                }
+                if let Some(total) = length {
+                    progress(wire, got as f64 / total.max(1) as f64);
+                }
+            }
+            None => bytes.extend_from_slice(&buf[..n]),
+        }
+    }
+    if let (Some(_), Some(to)) = (file, &req.to)
+        && let Err(e) = std::fs::rename(to.with_extension("kente-part"), to)
+    {
+        return HttpReply::failed(format!("couldn't save the download: {e}"));
     }
     HttpReply {
         status,
+        headers,
         body: String::from_utf8_lossy(&bytes).into_owned(),
     }
 }

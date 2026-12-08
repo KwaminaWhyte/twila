@@ -97,6 +97,7 @@ fn checkout_pays_with_a_mocked_request() {
         status: 200,
         body: r#"{"id": "r-123", "total": {"amount": 295, "currency": "GHS"}}"#.into(),
         delay: 1.0,
+        ..Default::default()
     };
     let mut h = app("checkout.kn", MemoryStorage::default(), vec![mock]);
     assert!(h.sees("Kente stole"), "{}", h.dump());
@@ -117,6 +118,7 @@ fn checkout_shows_a_failure_and_retries() {
         status: 200,
         body: r#"{"id": "r-9", "total": "GHS 295.00"}"#.into(),
         delay: 0.5,
+        ..Default::default()
     });
     h.tap("Try again").unwrap();
     assert!(h.wait_for("Receipt r-9", 5.0), "{}", h.dump());
@@ -188,6 +190,7 @@ fn examples_ui_tests_pass() {
         status: 200,
         body: r#"{"id": "r-123", "total": "GHS 295.00"}"#.into(),
         delay: 1.5,
+        ..Default::default()
     };
     let mut ran = 0;
     for name in ["counter", "todos", "checkout"] {

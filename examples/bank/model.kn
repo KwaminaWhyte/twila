@@ -2,6 +2,7 @@
 // that format and price them.
 
 use crypto
+use http
 use money
 
 pub enum Network {
@@ -84,7 +85,9 @@ pub enum SendStatus {
   unknown
 }
 
-pub let api = "https://api.example.com"
+// The bank's server. Each request waits up to 10 s for an answer; reads
+// get two more tries when there's none.
+pub let api = http.client(base: "https://api.example.com", timeout: 10)
 
 // "July 2026": what Activity groups payments under.
 pub fn monthOf(d: Date) -> String {

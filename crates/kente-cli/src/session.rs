@@ -693,6 +693,11 @@ impl Session {
                 self.wait(text, s)
             }
             ["state"] => Ok(kente_runtime::headless::state(&mut self.h.rt)),
+            // Requests get no answer, as with no connection, until `off`.
+            ["offline", on @ ("on" | "off")] => {
+                self.h.rt.set_offline(*on == "on");
+                Ok(format!("offline {on}\n"))
+            }
             ["logs"] => {
                 let lines = &self.h.rt.log[self.log_seen.min(self.h.rt.log.len())..];
                 let out: String = lines.iter().map(|l| format!("{l}\n")).collect();

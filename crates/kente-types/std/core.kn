@@ -173,6 +173,9 @@ interface ParseError {
 
 // ------------------------------------------------------------ standard library modules
 
+// A request that failed. `status` is the server's (404, 500, ...), or 0
+// when no answer came at all: offline, timed out, or the server can't be
+// reached.
 interface HttpError {
   message: String
   status: Int
@@ -180,6 +183,8 @@ interface HttpError {
 
 interface Response {
   status: Int
+  // Header names are lowercase: `res.headers["etag"]`.
+  headers: Map<String, String>
   fn json<T>() -> T ! HttpError
   fn text() -> String
 }
@@ -188,11 +193,48 @@ interface Request {
   url: String
 }
 
+// Requests. Each call takes the same options:
+// - `query:` is added to the address, escaped: `query: ["q": "rice & beans"]`
+// - `headers:` go with the request (`Accept: application/json` unless said)
+// - `timeout:` in seconds for each try (15 unless said)
+// - `retries:` how many more tries when no answer comes or the server is
+//   busy or down (408, 429, 500, 502-504), waiting 0.5 s, then 1 s, 2 s...
+//   GET, PUT and DELETE try twice more unless said; POST and PATCH only
+//   when the call gives `retries:`, as they may not be safe to repeat.
+// A request in flight when its screen goes away is cancelled.
 extern module http {
-  fn get(url: String) async -> Response ! HttpError
-  fn post<B>(url: String, json: B) async -> Response ! HttpError
-  fn put<B>(url: String, json: B) async -> Response ! HttpError
-  fn delete(url: String) async -> Response ! HttpError
+  fn get(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
+  fn post<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0) async -> Response ! HttpError
+  fn put<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
+  fn patch<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0) async -> Response ! HttpError
+  fn delete(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
+  // A multipart form: `files` maps each field to a file's path (in the
+  // app's folder, or one the camera gave), `fields` are plain text.
+  // `progress` hears how much has gone, 0 to 1.
+  fn upload(url: String, files: Map<String, String>, fields: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int = 0, progress: (fn(Float))? = none) async -> Response ! HttpError
+  // Saves the response's body to `to`, a path in the app's folder.
+  // `progress` hears how much has come, 0 to 1.
+  fn download(url: String, to: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int = 2, progress: (fn(Float))? = none) async -> Response ! HttpError
+  // A client for one server: addresses start at `base`, and `headers`,
+  // `timeout` and `retries` are each call's unless it says otherwise.
+  // On a 401, `refresh` runs once (a request waiting on it waits for the
+  // one already running), its headers replace those of the same name, and
+  // the request goes again. If it fails, the request fails with the 401.
+  fn client(base: String, headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, refresh: (fn() async -> Map<String, String> ! HttpError)? = none) -> HttpClient
+}
+
+// `http.client(base:)`: the same calls as `http`, with paths after `base`
+// (`api.get("/rates")`); a full address is used as it is.
+interface HttpClient {
+  base: String
+  headers: Map<String, String>
+  fn get(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
+  fn post<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0) async -> Response ! HttpError
+  fn put<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
+  fn patch<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0) async -> Response ! HttpError
+  fn delete(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
+  fn upload(path: String, files: Map<String, String>, fields: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int = 0, progress: (fn(Float))? = none) async -> Response ! HttpError
+  fn download(path: String, to: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int? = none, progress: (fn(Float))? = none) async -> Response ! HttpError
 }
 
 interface Json {
@@ -781,6 +823,10 @@ interface TestApp {
   // `["Welcome back, heading", "Sign in, button"]`.
   fn spoken() -> List<String>
   fn waitFor(text: String, timeout: Float = 5)
+  // From now on the app's requests get no answer, as with no connection:
+  // each fails with status 0 ("You're offline"). `goOnline()` ends it.
+  fn goOffline()
+  fn goOnline()
 }
 
 extern module global {
