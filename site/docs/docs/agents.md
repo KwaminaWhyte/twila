@@ -1,7 +1,7 @@
 ---
 title: "Using Kente with an agent"
 description: "kente new with an AGENTS.md, kente docs --llm, check and fix, driving the app, and the MCP server."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"Error index","link":"/docs/error-index"}
 next: {"text":"The MCP server","link":"/docs/mcp"}
 ---
@@ -17,12 +17,14 @@ kente new market-list
 ```
 
 ```text
-Created market-list/ with 8 files.
+Created market-list/ with 11 files.
 
   cd market-list
   kente check            # no errors
   kente test             # its tests pass
   kente dev --web app.kn # see it in the browser
+
+README.md says how it's laid out; AGENTS.md is for AI agents.
 ```
 
 You get a two-screen app that checks and passes its tests, plus the files an agent reads first:
@@ -33,12 +35,31 @@ You get a two-screen app that checks and passes its tests, plus the files an age
 | `model.kn` | The `Item` type |
 | `screens/home.kn` | The list and adding to it, with a test |
 | `screens/detail.kn` | One item: mark it done or delete it, with a test |
-| `kente.toml` | The app's name, ID and version |
-| `AGENTS.md` | The rules and commands for an agent, and where things are |
+| `components/item-row.kn` | One row of the list; tapping it opens the item |
+| `kente.toml` | The app's name, ID and version, with `icon` and `[ios] team` commented out |
+| `README.md` | How to run, test and build it, and how it's laid out |
+| `AGENTS.md` | The rules and commands for an agent, where things are, and the layout to keep to |
 | `CLAUDE.md` | One line, `@AGENTS.md`, so Claude Code reads the same file |
+| `.mcp.json` | Registers `kente mcp`, so an agent that speaks MCP finds the tools |
 | `.gitignore` | `.kente/`, `target/` and `.env` files |
 
-`AGENTS.md` starts with the rules that matter most:
+[Install and run](/docs/quick-start#what-kente-new-makes) shows it as a tree.
+
+Kente is new, so models weren't trained on it. `AGENTS.md` says so first, and sends the agent to the reference before it writes anything:
+
+```md
+## Learn Kente first
+
+Kente is new, so it isn't in your training data. Before writing any Kente:
+
+- Read the whole reference: `kente docs --llm` prints it (the language, every view and its
+  arguments, the standard library, the CLI and every error). It matches the installed `kente`.
+- Or, with the Kente MCP server (`.mcp.json` here registers `kente mcp`), search it with the
+  `docs_search` tool, and use `check`, `test`, `run`, `explain`, `fix` and the `drive_*` tools.
+- Copy the patterns in this app before inventing new ones.
+```
+
+Then the rules that matter most:
 
 ```md
 ## Rules
@@ -52,7 +73,7 @@ You get a two-screen app that checks and passes its tests, plus the files an age
   Don't invent views, arguments or keywords.
 ```
 
-Then it lists the commands and says which file holds which screen and where state lives. Keep it current as the app grows. `CLAUDE.md` imports it rather than being a symlink, since symlinks break on Windows, in zips and in some git setups.
+Then it lists the commands, says which file holds which screen and where state lives, and names the layout every Kente app keeps to: `app.kn` at the root, `screens/`, `components/`, `model.kn`, `api.kn`, `assets/`, `mocks/` and `locales/`. Keep it current as the app grows. `CLAUDE.md` imports it rather than being a symlink, since symlinks break on Windows, in zips and in some git setups.
 
 ## 2. Give it the reference
 
@@ -98,36 +119,36 @@ Row(gap: "12", padding: 12) {
 `kente fix` removes the quotes, a sure fix, and leaves the guess:
 
 ```text
-fixed screens/home.kn:33: remove the quotes to use the number 12 (E0201)
+fixed components/item-row.kn:7: remove the quotes to use the number 12 (E0201)
 error[E0101]: there's no view called `Txt`
 
-    ┌─ screens/home.kn:34:7
-    │
- 34 │       Txt(item.title, strike: item.done)
-    │       ^^^ did you mean `Text`?
-    │
+   ┌─ components/item-row.kn:8:7
+   │
+ 8 │       Txt(item.title, strike: item.done)
+   │       ^^^ did you mean `Text`?
+   │
 help: use `Text`
-    │
- 34 │       Text(item.title, strike: item.done)
-    │
-    = more: kente explain E0101
+   │
+ 8 │       Text(item.title, strike: item.done)
+   │
+   = more: kente explain E0101
 
-✗ 1 error in 1 file (checked 4 files)
+✗ 1 error in 1 file (checked 5 files)
 ```
 
 `kente fix --all` takes the guess:
 
 ```text
-fixed screens/home.kn:34: use `Text` (E0101)
+fixed components/item-row.kn:8: use `Text` (E0101)
   -       Txt(item.title, strike: item.done)
   +       Text(item.title, strike: item.done)
-✓ checked 4 files: no errors
+✓ checked 5 files: no errors
 ```
 
 `--json` gives the fixes applied and the new check:
 
 ```json
-{"command":"fix","applied":[{"file":"screens/home.kn","line":34,"code":"E0101","title":"use `Text`","confidence":"medium"}],"check":{"command":"check","files":4,"ok":true,"diagnostics":[]}}
+{"command":"fix","applied":[{"file":"components/item-row.kn","line":8,"code":"E0101","title":"use `Text`","confidence":"medium"}],"check":{"command":"check","files":5,"ok":true,"diagnostics":[]}}
 ```
 
 `kente fix` exits with 1 while errors remain, like `check`. `kente explain` gives the long explanation for the code actually reported; it's better than guessing at a rule.
@@ -173,7 +194,7 @@ Home
 
 ## 5. Or connect it over MCP
 
-An agent that speaks MCP can do all of the above as tool calls. For Claude Code:
+An agent that speaks MCP can do all of the above as tool calls. In a folder `kente new` made, `.mcp.json` already registers the server, so Claude Code and other clients that read that file find it. Anywhere else, for Claude Code:
 
 ```sh
 claude mcp add kente -- kente mcp

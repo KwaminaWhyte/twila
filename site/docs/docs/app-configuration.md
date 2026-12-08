@@ -1,14 +1,14 @@
 ---
 title: "App configuration"
 description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, sign-in providers, card payments, packages, push, background refresh and updates in kente.toml."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
 next: {"text":"Environments and secrets","link":"/docs/environments"}
 ---
 
 # App configuration
 
-A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, and how it turns. It also holds each environment's values, the names of build-time secrets, the sign-in providers, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
+A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, how it turns, and the Apple team that signs it. It also holds each environment's values, the names of build-time secrets, the sign-in providers, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
 
 <<< @/snippets/kente.toml
 
@@ -68,6 +68,23 @@ One image makes the home screen icon, Android's adaptive icon and the splash scr
 <<< @/snippets/bank-env.toml
 
 `[env]` gives every environment's values and `[env.staging]` overrides them for one. `[secrets]` names the environment variable each secret is read from when building, never the value. See [Environments and secrets](/docs/environments).
+
+## Signing team for iOS
+
+An iPhone build is signed by your Apple Developer team. Put its ID under `[ios]` so you don't pass `--team` on every build:
+
+```toml
+[ios]
+team = "ABCDE12345"
+```
+
+`kente new` writes this commented out. The ID is 10 characters, uppercase letters or digits, in quotes; Xcode > Settings > Accounts shows it. `--team` or the `KENTE_TEAM` environment variable win over it. `team` is the only key in `[ios]`. A bad ID stops `kente build ios`, naming the line:
+
+```text
+error: kente.toml: line 2: `team` is a 10-character Apple team ID in quotes, like `team = "ABCDE12345"` (Xcode > Settings > Accounts shows it)
+```
+
+Without a team from any of the three, an iPhone build stops and says where to put one. `--simulator` needs no team. See [Building for iOS](/docs/ios#build-a-release).
 
 ## Jetpack Compose
 

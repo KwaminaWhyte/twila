@@ -1,7 +1,7 @@
 ---
 title: "The MCP server"
 description: "kente mcp: 48 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"Using Kente with an agent","link":"/docs/agents"}
 next: {"text":"Editor support","link":"/docs/editor"}
 ---
@@ -12,7 +12,17 @@ next: {"text":"Editor support","link":"/docs/editor"}
 
 ## Add it
 
-For Claude Code, in the app's folder:
+A folder `kente new` made already has it. Its `.mcp.json` registers the server for clients that read that file, such as Claude Code:
+
+```json
+{
+  "mcpServers": {
+    "kente": { "command": "kente", "args": ["mcp"] }
+  }
+}
+```
+
+For any other app with Claude Code, in the app's folder:
 
 ```sh
 claude mcp add kente -- kente mcp
@@ -121,7 +131,7 @@ A call that fails, such as a build error, a missing argument or no app running, 
 `bench` with `{"file": "app.kn"}` gives JSON:
 
 ```json
-{"file":"app.kn","lines":99,"check_ms":7.1,"check_budget_ms":300,"build_ms":3.0,"headless_first_screen_ms":1.9,"views":7,"device_benchmarks":"not available yet: `kente bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/."}
+{"file":"app.kn","lines":103,"check_ms":4.3,"check_budget_ms":300,"build_ms":3.0,"headless_first_screen_ms":1.9,"views":7,"device_benchmarks":"not available yet: `kente bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/."}
 ```
 
 ## Sessions

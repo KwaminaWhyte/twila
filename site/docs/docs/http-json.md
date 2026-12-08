@@ -1,7 +1,7 @@
 ---
 title: "HTTP and JSON"
 description: "Typed requests, clients, retries, uploads, downloads and decoding."
-lastUpdated: 1796601600000
+lastUpdated: 1796774400000
 prev: {"text":"Localization","link":"/docs/localization"}
 next: {"text":"Realtime and offline","link":"/docs/realtime"}
 ---
@@ -107,7 +107,7 @@ A request still out when its screen goes away is stopped on the phone, not just 
 
 ## Work without a real server
 
-A `.mocks.json` file beside the app answers requests in dev mode and tests; Notes has one. The rates program above has this one:
+A `.mocks.json` file beside the app answers requests in dev mode and tests, and so does every `.json` file in a `mocks/` folder beside it. Notes has one. The rates program above has this one:
 
 <<< @/snippets/standalone/rates/rates.mocks.json
 

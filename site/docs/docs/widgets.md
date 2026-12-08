@@ -1,7 +1,7 @@
 ---
 title: "Widgets and Live Activities"
 description: "Home screen widgets and Live Activities from a widget component: Widgets.update with planned entries, LiveActivity.start, update and end, what kente build adds on iOS and Android, and app.widget and app.liveActivities in tests."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"Push and background refresh","link":"/docs/push"}
 next: {"text":"In-app purchases, contacts and calendar","link":"/docs/purchases"}
 ---
@@ -244,7 +244,7 @@ tapped Button #320 "Send GHS 50.00"
 Transfer: Sending to Ama Mensah, GHS 50.00
 ```
 
-Once the receipt shows, `liveActivities` prints nothing and `widget Balance` reads `Ridge, Total balance, GHS 15,690.05`. `kente drive help` doesn't list `widget` and `liveActivities` yet, but both work. Over [MCP](/docs/mcp), the tools are `drive_widget` and `drive_live_activities`.
+Once the receipt shows, `liveActivities` prints nothing and `widget Balance` reads `Ridge, Total balance, GHS 15,690.05`. Over [MCP](/docs/mcp), the tools are `drive_widget` and `drive_live_activities`.
 
 ## Not yet
 

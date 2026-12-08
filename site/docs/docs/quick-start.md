@@ -1,7 +1,7 @@
 ---
 title: "Install and run"
 description: "Build the CLI, run an app in the browser, check it and test it."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"What is Kente?","link":"/docs/introduction"}
 next: {"text":"Tutorial: a market list","link":"/docs/tutorial"}
 ---
@@ -74,18 +74,20 @@ kente new market-list
 ```
 
 ```text
-Created market-list/ with 8 files.
+Created market-list/ with 11 files.
 
   cd market-list
   kente check            # no errors
   kente test             # its tests pass
   kente dev --web app.kn # see it in the browser
+
+README.md says how it's laid out; AGENTS.md is for AI agents.
 ```
 
-You get a two-screen shopping list split into `app.kn`, `model.kn` and a `screens/` folder, with a test for each screen and a `kente.toml`. Run the three commands it prints:
+You get a two-screen shopping list split into `app.kn`, `model.kn`, a `screens/` folder and a `components/` folder, with a test for each screen and a `kente.toml`. Run the three commands it prints:
 
 ```text
-✓ checked 4 files: no errors
+✓ checked 5 files: no errors
 ```
 
 ```text
@@ -97,7 +99,40 @@ app.kn
 ✓ 2 passed
 ```
 
-The folder also has an `AGENTS.md` and a `CLAUDE.md` for AI agents; see [Using Kente with an agent](/docs/agents). For errors as you type, see [Editor support](/docs/editor).
+## What kente new makes
+
+```text
+market-list/
+  README.md               how to run it, and how it's laid out
+  AGENTS.md               rules and commands for AI agents
+  CLAUDE.md               one line, @AGENTS.md, for Claude Code
+  .mcp.json               registers `kente mcp` for agents that speak MCP
+  .gitignore              .kente/, target/ and .env files
+  kente.toml              name, id and version, with icon and [ios] team commented out
+  app.kn                  the app: shared state and the first screen
+  model.kn                the Item type
+  screens/
+    home.kn               the list, and adding to it, with a test
+    detail.kn             one item: done, or deleted, with a test
+  components/
+    item-row.kn           one row of the list
+```
+
+As the app grows, keep to the layout its README and `AGENTS.md` name, so every Kente app reads the same:
+
+| Path | What goes there |
+| --- | --- |
+| `app.kn` | The app: state every screen shares (`app.items`), app events, `start` |
+| `screens/` | One screen per file, with its tests at the bottom |
+| `components/` | Views more than one screen uses |
+| `model.kn` | The types (a `model/` folder once it grows) |
+| `api.kn` | Calls to your server, when the app has one |
+| `assets/` | The icon, pictures, fonts and sounds |
+| `mocks/` | Canned server answers for `kente dev` and `kente test`: every `.json` file in it is read |
+| `locales/` | Translations, one JSON file per language |
+| `kente.toml` | Name, id, version, icon, signing team, permissions |
+
+Make a folder only when you need it. For agents, see [Using Kente with an agent](/docs/agents). For errors as you type, see [Editor support](/docs/editor).
 
 ## Run on a phone
 

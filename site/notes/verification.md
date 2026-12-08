@@ -555,3 +555,13 @@ Documented ADR-045 at `1bf44b6`: new pages `/docs/widgets` (sidebar after Push a
 Not checked: nothing shown on a phone's home screen or lock screen. Screenshots needed: `/docs/widgets` and `/examples/ridge-bank/widgets` (Balance small and medium, Transfer on the lock screen and Dynamic Island), from a `kente build` with a paid team.
 
 Found along the way: `kente drive help` doesn't list `widget` or `liveActivities`. `core.kn` says Live Activities need iOS 16.1; the iOS host checks for 16.2 (the pages say 16.2). `Widget`'s comment in `core.kn` mentions `background:`, which isn't in its signature.
+
+## kente new layout, mocks/, [ios] team (8 December)
+
+Checked against a release build of `89b92f1` (`03019a8` and `89b92f1`).
+
+- `kente new todos` and `kente new market-list` in a scratch folder wrote 11 files; the Quick start, Agents and MCP pages quote that output and its `AGENTS.md`. In `market-list`, `kente check` printed `✓ checked 5 files: no errors` and `kente test` passed 2. The `kente fix` outputs on the Agents page came from a copy with the two mistakes put in `components/item-row.kn`. The `drive` tree and state, and the MCP `bench` result (`lines` 103), came from the new folder; `tools/list` still has 48 tools.
+- `[ios] team = "abc"` and `[ios] signer = "x"` stop `kente build ios` with the errors the App configuration page shows; `kente check` doesn't read `[ios]`.
+- `kente drive help` now lists `willInstallESim`, `visit`, `widget` and `liveActivities`. The Driving an app table was missing `biometrics`, which help lists; it has a row now.
+- Not run here: the locked iPhone wait (text from `run.rs`), `mocks/` merging (from `build.rs` and its test), and an Android release build from outside the repo.
+- `npm run check` passes, the new anchors resolve in the build, and the changed files have no em or en dashes.

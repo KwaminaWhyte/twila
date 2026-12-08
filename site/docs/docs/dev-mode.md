@@ -1,7 +1,7 @@
 ---
 title: "Dev mode and hot reload"
 description: "Edit and see the change on save, in the browser or on a phone."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"Tests","link":"/docs/tests"}
 next: {"text":"Driving an app","link":"/docs/drive"}
 ---
@@ -25,7 +25,7 @@ Pick one target per session:
 | `--android` | A phone or emulator over USB, with `adb reverse` | The [Android dev host](/docs/android#install-the-dev-host) |
 | `--ios` | A connected iPhone over Wi-Fi, or the simulator | The [iOS dev host](/docs/ios#run-in-the-simulator) |
 
-`--ios` prefers a connected iPhone; `--simulator` picks the simulator. An iPhone and the Mac must be on the same network.
+`--ios` prefers a connected iPhone; `--simulator` picks the simulator. An iPhone and the Mac must be on the same network. A locked iPhone can't open the app, so `kente dev` prints "Unlock the iPhone: the app starts as soon as it's unlocked." and waits up to 2 minutes for it.
 
 ## What a reload keeps
 
@@ -48,7 +48,7 @@ python3 bench/syncserver.py
 kente dev --android examples/notes.kn --api https://api.example.com=http://localhost:8788
 ```
 
-Start the server in its own terminal. The redirect is in place before the first screen loads, so even the first request goes to it, and it applies before mocks are matched. On Android, `localhost` reaches your computer through `adb reverse`; on an iPhone, Kente rewrites `localhost` to the Mac's network address; the simulator shares the Mac's network. Without `--api`, a `.mocks.json` beside the app answers requests.
+Start the server in its own terminal. The redirect is in place before the first screen loads, so even the first request goes to it, and it applies before mocks are matched. On Android, `localhost` reaches your computer through `adb reverse`; on an iPhone, Kente rewrites `localhost` to the Mac's network address; the simulator shares the Mac's network. Without `--api`, the app's `.mocks.json` and the files in a `mocks/` folder beside it answer requests; see [Mock requests](/docs/tests#mock-requests-and-native-calls).
 
 ## Drive the running app
 

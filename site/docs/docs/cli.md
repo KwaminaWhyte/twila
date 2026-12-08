@@ -1,7 +1,7 @@
 ---
 title: "The kente CLI"
 description: "Every command and option."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"Standard library","link":"/docs/standard-library"}
 next: {"text":"Glossary","link":"/docs/glossary"}
 ---
@@ -14,9 +14,9 @@ Every `kente` command, grouped by what you're doing. `kente help` prints the sam
 
 | Command | Does |
 | --- | --- |
-| `kente new <name>` | Makes a folder with a two-screen app, its tests, a kente.toml, an `AGENTS.md` for AI agents and a `CLAUDE.md` that imports it |
+| `kente new <name>` | Makes a folder with a two-screen app split into `app.kn`, `model.kn`, `screens/` and `components/`, its tests, a kente.toml, a README, an `AGENTS.md` for AI agents, a `CLAUDE.md` that imports it, a `.mcp.json` that registers `kente mcp`, and a `.gitignore` |
 
-The new app checks and its tests pass. See [Using Kente with an agent](/docs/agents#_1-start-the-app-with-kente-new).
+The new app checks and its tests pass. See [What kente new makes](/docs/quick-start#what-kente-new-makes) and [Using Kente with an agent](/docs/agents#_1-start-the-app-with-kente-new).
 
 ## Check and format
 
@@ -43,7 +43,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente run --headless app.kn [--mocks m.json]` | Runs without a screen and prints what it shows |
 | `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `pass`, `receive`, `locale`, `permission`, `handedOff`, `tracked`, `flags`, `location`, `pick`, `scan`, `willSignIn`, `products`, `willBuy`, `completePurchase`, `willPickContact`, `willPay`, `willCheckout`, `willInstallESim`, `visit`, `push`, `backgroundRefresh`, `widget` and `liveActivities`, and `scrollToEnd` for a list's `more:`; see [Driving an app](/docs/drive#commands) |
 
-`run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, a `.mocks.json` beside the app is used when there is one. See [Dev mode](/docs/dev-mode).
+`run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, they answer from the `.mocks.json` named for the app beside it (`app.mocks.json` for `app.kn`), then from every `.json` file in a `mocks/` folder beside it, by name. See [Dev mode](/docs/dev-mode).
 
 ## Test
 
@@ -54,7 +54,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente test --ios [--simulator] <paths>` | Runs them on an iPhone or the simulator |
 | `kente test --update [paths]` | Runs them and saves their snapshots again |
 
-`--filter text` runs only tests whose name contains the text. `--mocks file.json` picks a mock file. `--update` saves every [snapshot](/docs/tests#snapshots) the tests take again, after a change you meant. See [Tests](/docs/tests).
+`--filter text` runs only tests whose name contains the text. `--mocks file.json` picks one mock file in place of `app.mocks.json` and `mocks/`. `--update` saves every [snapshot](/docs/tests#snapshots) the tests take again, after a change you meant. See [Tests](/docs/tests).
 
 ## Build
 
@@ -63,7 +63,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente build android app.kn` | An APK per ABI, with a size report |
 | `kente build android app.kn --aab` | An Android App Bundle |
 | `kente build ios app.kn --simulator` | Builds and installs on the booted simulator |
-| `kente build ios app.kn --team ID` | A development-signed `.ipa` |
+| `kente build ios app.kn --team ID` | A development-signed `.ipa`; `team` under `[ios]` in kente.toml saves `--team` |
 | `kente build ios app.kn --team ID --store` | An App Store export |
 | `kente build ios app.kn --team ID --upload` | Exports and uploads to App Store Connect |
 

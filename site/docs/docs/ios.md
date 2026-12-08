@@ -1,7 +1,7 @@
 ---
 title: "Building for iOS"
 description: "Set up Xcode, run on an iPhone and export for the App Store."
-lastUpdated: 1796601600000
+lastUpdated: 1796774400000
 prev: {"text":"Building for Android","link":"/docs/android"}
 next: {"text":"Over-the-air updates","link":"/docs/updates"}
 ---
@@ -19,7 +19,7 @@ rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 kente doctor
 ```
 
-The simulator needs no signing. An iPhone build needs your Apple Developer team, passed with `--team` or the `KENTE_TEAM` environment variable, and an Apple Development certificate. `kente doctor` checks for it; see [E0708](/docs/e0708) if it's missing, revoked or expired.
+The simulator needs no signing. An iPhone build needs your Apple Developer team and an Apple Development certificate. Put the team's ID under `[ios]` in [kente.toml](/docs/app-configuration#signing-team-for-ios) (`team = "ABCDE12345"`), or pass it with `--team` or the `KENTE_TEAM` environment variable, which win over kente.toml. `kente doctor` checks for it; see [E0708](/docs/e0708) if it's missing, revoked or expired.
 
 ## Run in the simulator
 
@@ -43,7 +43,13 @@ KENTE_TEAM=ABCDE12345 hosts/ios/devhost/build.sh --device
 kente dev --ios examples/todos.kn
 ```
 
-The first time, trust the developer profile in Settings > General > VPN & Device Management, and let the dev host use the local network. The iPhone reaches the dev server over Wi-Fi, so it must share a network with the Mac. `kente test --ios examples/` runs [tests](/docs/tests) on it.
+The first time, trust the developer profile in Settings > General > VPN & Device Management, and let the dev host use the local network. iOS won't open an app on a locked iPhone, so when it's locked `kente dev` prints this and waits up to 2 minutes:
+
+```text
+Unlock the iPhone: the app starts as soon as it's unlocked.
+```
+
+If it stays locked, unlock it and run `kente dev` again. The iPhone reaches the dev server over Wi-Fi, so it must share a network with the Mac. `kente test --ios examples/` runs [tests](/docs/tests) on it.
 
 ## Build a release
 
@@ -52,13 +58,15 @@ kente build ios app.kn --simulator
 kente build ios app.kn --team ABCDE12345
 ```
 
-The builder makes an Xcode project for your program. `--simulator` builds and installs on the booted simulator. With `--team` it archives the app and exports a development-signed `.ipa`, with a size report. It reads [kente.toml](/docs/app-configuration); `--id` overrides the bundle ID and `--out` picks the output folder.
+With `team` under `[ios]` in kente.toml, the second line is `kente build ios app.kn`.
+
+The builder makes an Xcode project for your program. `--simulator` builds and installs on the booted simulator. With a team it archives the app and exports a development-signed `.ipa`, with a size report. It reads [kente.toml](/docs/app-configuration); `--id` overrides the bundle ID and `--out` picks the output folder.
 
 ## Widgets and Live Activities
 
-An app with a [`widget`](/docs/widgets) gets a WidgetKit extension in the same build: a second target, `<app id>.widgets`, embedded in the app, with each widget drawn from its defaults for the widget gallery. Both targets get the App Group `group.<app id>`, which carries the app's drawings to the extension. An app that calls `LiveActivity.start` also gets `NSSupportsLiveActivities` in its Info.plist. An app without widgets gets none of these.
+An app with a [`widget`](/docs/widgets) gets a WidgetKit extension in the same build: a second target, `<app id>.widgets`, embedded in the app, with each widget drawn from its defaults for the widget gallery. Both targets get the App Group `group.<app id>`, which carries the app's drawings to the extension. An app that calls `LiveActivity.start` also gets `NSSupportsLiveActivities` in its Info.plist. Live Activities need iOS 16.2 or later. An app without widgets gets none of these.
 
-An App Group needs a paid Apple Developer Program team: the free personal team can't make one, so build an app with widgets for an iPhone with a paid team's `--team`. The simulator needs no signing. With automatic signing, Xcode makes the extension's provisioning profile alongside the app's. The dev host has no extension, so in `kente dev` a widget shows only as a preview on a screen. See [What kente build adds](/docs/widgets#what-kente-build-adds).
+An App Group needs a paid Apple Developer Program team: the free personal team can't make one, so sign an app with widgets for an iPhone with a paid team. The simulator needs no signing. With automatic signing, Xcode makes the extension's provisioning profile alongside the app's. The dev host has no extension, so in `kente dev` a widget shows only as a preview on a screen. See [What kente build adds](/docs/widgets#what-kente-build-adds).
 
 ## Export for the App Store
 

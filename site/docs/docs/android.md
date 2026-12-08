@@ -1,7 +1,7 @@
 ---
 title: "Building for Android"
 description: "Set up the tools, run on a phone and build an APK or AAB."
-lastUpdated: 1796601600000
+lastUpdated: 1796774400000
 prev: {"text":"Analytics and flags","link":"/docs/analytics-flags"}
 next: {"text":"Building for iOS","link":"/docs/ios"}
 ---
@@ -51,6 +51,8 @@ kente build android app.kn --aab
 ```
 
 The first builds an APK per ABI, which you can install directly. `--aab` builds an Android App Bundle, the format Google Play takes. Both print where the files are and a size report. They read [kente.toml](/docs/app-configuration); `--id` overrides the application ID and `--out` picks the output folder.
+
+Run it from any folder: the Rust part builds in the generated project, not where you started it. The release build shrinks the app with R8, and keeps the Kotlin classes Rust calls by name, so device APIs and native modules work in release apps as in the dev host.
 
 The build is signed with a debug key so you can install it. Sign it with your own release key before publishing.
 

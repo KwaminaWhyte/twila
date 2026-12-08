@@ -1,7 +1,7 @@
 ---
 title: "Glossary"
 description: "The words these docs use, each defined once."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"The kente CLI","link":"/docs/cli"}
 next: {"text":"Error index","link":"/docs/error-index"}
 ---
@@ -12,7 +12,7 @@ The words these docs use, each defined once, in alphabetical order.
 
 ### AGENTS.md
 
-A file of rules and commands for AI agents at the top of an app's folder: check after every edit, test, format, and where things are. `kente new` writes one, with a `CLAUDE.md` that imports it. See [Using Kente with an agent](/docs/agents).
+A file of rules and commands for AI agents at the top of an app's folder: read the reference first, check after every edit, test, format, where things are, and the layout to keep to. `kente new` writes one, with a `CLAUDE.md` that imports it and a `.mcp.json` that registers `kente mcp`. See [Using Kente with an agent](/docs/agents).
 
 ### App
 
@@ -104,7 +104,7 @@ A widget on the lock screen and in the Dynamic Island while something is under w
 
 ### Mock
 
-A canned answer for an HTTP request or a native call, kept in a `.mocks.json` file beside the app. See [Tests](/docs/tests#mock-requests-and-native-calls).
+A canned answer for an HTTP request or a native call, kept in a `.mocks.json` file beside the app or in a `mocks/` folder beside it. See [Tests](/docs/tests#mock-requests-and-native-calls).
 
 ### Module
 

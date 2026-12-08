@@ -1,7 +1,7 @@
 ---
 title: "Tests"
 description: "Tests that tap and type, headless or on a phone."
-lastUpdated: 1796688000000
+lastUpdated: 1796774400000
 prev: {"text":"Time and money","link":"/docs/time-money"}
 next: {"text":"Dev mode and hot reload","link":"/docs/dev-mode"}
 ---
@@ -189,7 +189,7 @@ On a phone (`kente test --ios` or `--android`) the files end `.ios.txt` and `.an
 
 ## Mock requests and native calls
 
-A `.mocks.json` file beside the app answers its HTTP requests in tests and dev mode, so a test doesn't need a server. The Notes example's mock:
+A `.mocks.json` file beside the app answers its HTTP requests in tests and dev mode, so a test doesn't need a server. It has the app's name: `notes.mocks.json` for `notes.kn`, `app.mocks.json` for `app.kn`. The Notes example's mock:
 
 ```json
 [
@@ -205,7 +205,9 @@ A `.mocks.json` file beside the app answers its HTTP requests in tests and dev m
 
 Each entry can also give `headers` for its answer, `times` to answer only that many requests, and `"offline": true` to give no answer at all. An entry with `"socket"` or `"events"` for the address scripts a socket or an event stream: its `messages` are sent once it's connected, each after its `delay`; see [Mock a socket or an event stream](/docs/realtime#mock-a-socket-or-an-event-stream). A 503 for `"times": 1` followed by a 200 tests a retry; a `delay` over the call's `timeout` tests a timeout. Retries, backoff and timeouts run on the same clock as on a phone, so a test sees what the phone would. See [HTTP and JSON](/docs/http-json#work-without-a-real-server).
 
-`--mocks other.json` picks a different file. The same list can answer [native calls](/docs/native-modules#mock-native-calls): `{"native": "Wallet.balance", "result": 120}`. A matching mock wins over a real implementation, so a test can choose the reply. Without one, a native call gets its type's empty value and a warning, so add mocks when a zero or `none` would hide a missing integration.
+A big app can split its mocks by area into a `mocks/` folder beside it, such as `mocks/articles.json` and `mocks/profile.json`. `kente test` and `kente dev` read the `.mocks.json` beside the app first, then every `.json` file in `mocks/`, sorted by name, as one list. Other files in the folder are skipped.
+
+`--mocks other.json` picks one file in place of all of these. The same list can answer [native calls](/docs/native-modules#mock-native-calls): `{"native": "Wallet.balance", "result": 120}`. A matching mock wins over a real implementation, so a test can choose the reply. Without one, a native call gets its type's empty value and a warning, so add mocks when a zero or `none` would hide a missing integration.
 
 ## Offline
 
