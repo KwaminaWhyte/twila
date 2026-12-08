@@ -27,6 +27,7 @@ pub screen Recipients {
           Spinner(label: "Finding the wallet's name…")
         } else {
           Button("Continue", style: .primary, enabled: digits(phone).count == 10) { await lookUp() }
+          Button("Scan a merchant's QR code") { await scan() }
         }
         Text("Saved", style: .headline)
       }
@@ -46,6 +47,28 @@ pub screen Recipients {
 
   fn chosen() -> Network {
     if network == "Telecel" { .telecel } else if network == "AirtelTigo" { .airteltigo } else { .mtn }
+  }
+
+  // A shop's QR code: `ridge://pay?to=0244123456&network=mtn&name=...`.
+  // The name in the code is the shop's; the network still confirms it.
+  fn scan() async {
+    error = ""
+    let code = await Scanner.scan(kinds: [.qr])
+    if let text = code {
+      let link = Link.parse(text)
+      let to = link.query["to"] ?? ""
+      if link.path != "pay" || digits(to).count != 10 {
+        error = "That QR code isn't a mobile money merchant's. Ask the shop for theirs, or type the number."
+        return
+      }
+      phone = to
+      network = match link.query["network"] ?? "" {
+        "telecel" => "Telecel"
+        "airteltigo" => "AirtelTigo"
+        _ => "MTN"
+      }
+      await lookUp()
+    }
   }
 
   // The name on the wallet comes from the network, so a mistyped number
@@ -175,6 +198,10 @@ pub screen Review(payment: Payment) {
 }
 
 pub screen Receipt(txn: Txn, fresh: Bool) {
+  state photo: String? = txn.photo
+  state saving = false
+  state error = ""
+
   view {
     Screen(title: if fresh { "Sent" } else { "Receipt" }) {
       Column(gap: 14, padding: .gutter) {
@@ -190,12 +217,55 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
           Line(label: "Total", value: cedis(txn.amount + txn.fee))
           Line(label: "Status", value: "Successful")
         }
+        if let p = photo {
+          Image(p, description: "Photo of the receipt", fit: .cover, height: 180, radius: 14)
+        }
+        if saving {
+          Spinner(label: "Saving the photo…")
+        } else {
+          Row(gap: 10) {
+            Button(if photo == none { "Photograph the receipt" } else { "Take another" }) {
+              if let p = await Camera.takePhoto() { await attach(p) }
+            }
+            Button("Choose a photo") {
+              if let p = (await Photos.pick(.images)).first { await attach(p) }
+            }
+          }
+        }
+        if !error.isEmpty {
+          Banner(error, kind: .warning)
+        }
         Button("Share receipt") {
           await Share.text(text: "Sent {cedis(txn.amount)} to {txn.party}. Reference {txn.reference}.")
         }
         if fresh {
           Button("Done", style: .primary) { back to Main }
         }
+      }
+    }
+  }
+
+  // Kept with the payment on the phone, and sent to the bank with its
+  // reference.
+  fn attach(path: String) async {
+    error = ""
+    saving = true
+    await api.upload("/receipts", files: ["photo": path], fields: ["reference": txn.reference]) catch {
+      saving = false
+      error = "We couldn't save the photo to your account. It's kept on this phone; try again later."
+      keep(path)
+      return
+    }
+    saving = false
+    keep(path)
+    toast("Receipt photo saved")
+  }
+
+  fn keep(path: String) {
+    photo = path
+    for i in 0..<app.txns.count {
+      if app.txns[i].id == txn.id {
+        app.txns[i].photo = path
       }
     }
   }
@@ -278,4 +348,74 @@ test "leaving a half-typed payment asks first" {
   bank.goBack()
   bank.tap("Discard")
   bank.waitFor(text: "Saved")
+}
+
+test "a merchant's QR code fills in the shop and confirms the name" {
+  let bank = launch(Recipients())
+  bank.willScan("ridge://pay?to=0244987654&network=mtn&name=Kofi%27s%20Chop%20Bar")
+  bank.tap("Scan a merchant's QR code")
+  bank.waitFor(text: "Send to Akua Sarpong")
+  if !bank.handedOff().contains("scanned ridge://pay?to=0244987654&network=mtn&name=Kofi%27s%20Chop%20Bar") {
+    fail("the scanner didn't open: {bank.handedOff()}")
+  }
+}
+
+test "a QR code that isn't a merchant's says so" {
+  let bank = launch(Recipients())
+  bank.willScan("https://example.com/menu")
+  bank.tap("Scan a merchant's QR code")
+  bank.waitFor(text: "isn't a mobile money merchant's")
+}
+
+test "closing the scanner changes nothing" {
+  let bank = launch(Recipients())
+  bank.tap("Scan a merchant's QR code")
+  bank.waitFor(text: "Saved")
+  if bank.handedOff() != ["asked for camera", "closed the scanner"] {
+    fail("{bank.handedOff()}")
+  }
+}
+
+test "a receipt photo is kept with the payment" {
+  let bank = launch(Recipients())
+  bank.tap("Ama Mensah")
+  bank.enter("20", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 20.00")
+  bank.waitFor(text: "is on its way to Ama Mensah")
+  bank.tap("Photograph the receipt")
+  bank.waitFor(text: "Receipt photo saved")
+  bank.waitFor(text: "Take another")
+  let said = bank.handedOff()
+  if !said.contains("took a photo") {
+    fail("{said}")
+  }
+}
+
+test "a receipt photo that can't be sent stays on the phone" {
+  let bank = launch(Recipients())
+  bank.tap("Ama Mensah")
+  bank.enter("20", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 20.00")
+  bank.waitFor(text: "is on its way to Ama Mensah")
+  bank.willPick(["/gone/invoice.jpg"])
+  bank.tap("Choose a photo")
+  bank.waitFor(text: "It's kept on this phone")
+  bank.waitFor(text: "Take another")
+  if !bank.handedOff().contains("picked 1 image") {
+    fail("{bank.handedOff()}")
+  }
+}
+
+test "cancelling the photo picker keeps the receipt as it was" {
+  let bank = launch(Recipients())
+  bank.tap("Ama Mensah")
+  bank.enter("20", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 20.00")
+  bank.waitFor(text: "is on its way to Ama Mensah")
+  bank.willPick([])
+  bank.tap("Choose a photo")
+  bank.waitFor(text: "Photograph the receipt")
 }
