@@ -70,7 +70,7 @@ When the fields change, the records already kept move over on the next launch, t
 - A new field takes its default.
 - A renamed field says what it `was`, and keeps its values: `var mobile: String was phone`.
 
-`kente check` writes `stored.lock` beside the app, with the fields as phones keep them. Commit it. Ridge Bank's:
+`kente check` writes `stored.lock` in the [project folder](/docs/glossary#project-folder), beside kente.toml, with the fields as phones keep them. Commit it. Ridge Bank's:
 
 <<< @/snippets/bank-stored-lock.txt
 

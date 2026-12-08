@@ -54,11 +54,11 @@ If it stays locked, unlock it and run `kente dev` again. The iPhone reaches the 
 ## Build a release
 
 ```sh
-kente build ios app.kn --simulator
-kente build ios app.kn --team ABCDE12345
+kente build ios --simulator
+kente build ios --team ABCDE12345
 ```
 
-With `team` under `[ios]` in kente.toml, the second line is `kente build ios app.kn`.
+Run them in the project folder: they find the app in `app/`. For a lone app file, name it: `kente build ios examples/counter.kn --simulator`. With `team` under `[ios]` in kente.toml, the second line is `kente build ios`.
 
 The builder makes an Xcode project for your program. `--simulator` builds and installs on the booted simulator. With a team it archives the app and exports a development-signed `.ipa`, with a size report. It reads [kente.toml](/docs/app-configuration); `--id` overrides the bundle ID and `--out` picks the output folder.
 
@@ -71,8 +71,8 @@ An App Group needs a paid Apple Developer Program team: the free personal team c
 ## Export for the App Store
 
 ```sh
-kente build ios app.kn --team ABCDE12345 --store
-kente build ios app.kn --team ABCDE12345 --upload
+kente build ios --team ABCDE12345 --store
+kente build ios --team ABCDE12345 --upload
 ```
 
 `--store` exports for the App Store, and `--upload` also sends the build to App Store Connect for TestFlight. Neither works with `--simulator`. You need:

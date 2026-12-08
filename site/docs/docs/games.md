@@ -53,7 +53,7 @@ kente dev --android examples/dodge.kn
 kente dev --ios examples/dodge.kn --simulator
 ```
 
-A real phone gives real tilt. The browser preview doesn't run games. Images and sounds go in `assets/` beside the app; [dev mode](/docs/dev-mode#native-code-and-assets) explains which files it sends while you work.
+A real phone gives real tilt. The browser preview doesn't run games. Images and sounds go in `assets/` in the [project folder](/docs/glossary#project-folder); [dev mode](/docs/dev-mode#native-code-and-assets) explains which files it sends while you work.
 
 Release builds include the game renderer when the program has a `game`, and copy `assets/`: `kente build android examples/dodge.kn`, or `kente build ios examples/dodge.kn --team ABCDE12345` with your own team ID.
 

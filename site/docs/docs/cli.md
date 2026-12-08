@@ -14,7 +14,7 @@ Every `kente` command, grouped by what you're doing. `kente help` prints the sam
 
 | Command | Does |
 | --- | --- |
-| `kente new <name>` | Makes a folder with a two-screen app split into `app.kn`, `model.kn`, `screens/` and `components/`, its tests, a kente.toml, a README, an `AGENTS.md` for AI agents, a `CLAUDE.md` that imports it, a `.mcp.json` that registers `kente mcp`, and a `.gitignore` |
+| `kente new <name>` | Makes a folder with a two-screen app in `app/` (`app/app.kn`, `app/model.kn`, `app/screens/` and `app/components/`), its tests, and beside `app/` a kente.toml, a README, an `AGENTS.md` for AI agents, a `CLAUDE.md` that imports it, a `.mcp.json` that registers `kente mcp`, and a `.gitignore` |
 
 The new app checks and its tests pass. See [What kente new makes](/docs/quick-start#what-kente-new-makes) and [Using Kente with an agent](/docs/agents#_1-start-the-app-with-kente-new).
 
@@ -29,7 +29,7 @@ The new app checks and its tests pass. See [What kente new makes](/docs/quick-st
 | `kente fmt [paths]` | Formats files in place |
 | `kente fmt --check [paths]` | Only reports files that need formatting |
 | `kente explain E0204` | Explains an error code at length; see the [error index](/docs/error-index) |
-| `kente i18n extract [paths] --locale fr` | Writes every string the views show into `locales/fr.json` beside the app, keeping translations and adding new strings empty; see [Localization](/docs/localization#write-the-files-with-kente-i18n-extract) |
+| `kente i18n extract [paths] --locale fr` | Writes every string the views show into `locales/fr.json` in the project folder, keeping translations and adding new strings empty; see [Localization](/docs/localization#write-the-files-with-kente-i18n-extract) |
 
 Given a folder, `check` checks each app in it with the files it imports. Given one file in a folder with a `kente.toml`, it checks that whole app.
 
@@ -37,13 +37,15 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 
 | Command | Does |
 | --- | --- |
-| `kente dev --web app.kn [--port 7700]` | Browser preview with hot reload |
-| `kente dev --android app.kn` | Phone or emulator with hot reload |
-| `kente dev --ios app.kn [--simulator]` | iPhone over Wi-Fi, or the simulator, with hot reload |
-| `kente run --headless app.kn [--mocks m.json]` | Runs without a screen and prints what it shows |
+| `kente dev --web [app] [--port 7700]` | Browser preview with hot reload |
+| `kente dev --android [app]` | Phone or emulator with hot reload |
+| `kente dev --ios [app] [--simulator]` | iPhone over Wi-Fi, or the simulator, with hot reload |
+| `kente run --headless [app] [--mocks m.json]` | Runs without a screen and prints what it shows |
 | `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `pass`, `receive`, `locale`, `permission`, `handedOff`, `tracked`, `flags`, `location`, `pick`, `scan`, `willSignIn`, `products`, `willBuy`, `completePurchase`, `willPickContact`, `willPay`, `willCheckout`, `willInstallESim`, `visit`, `push`, `backgroundRefresh`, `widget` and `liveActivities`, and `scrollToEnd` for a list's `more:`; see [Driving an app](/docs/drive#commands) |
 
-`run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, they answer from the `.mocks.json` named for the app beside it (`app.mocks.json` for `app.kn`), then from every `.json` file in a `mocks/` folder beside it, by name. See [Dev mode](/docs/dev-mode).
+`[app]` is the app's entry file, or a folder. Leave it out in a project folder. In a folder, a command takes `app/app.kn`, then `<folder>.kn`, then `app.kn`, so `kente dev --web` in a folder `kente new` made runs `app/app.kn`, and `kente dev --web examples/counter.kn` runs a lone file. The same goes for `kente drive launch`, the builds and `publish-update`. `updates` takes an entry file, or none.
+
+`run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, they answer from the `.mocks.json` named for the app beside its entry file (`app.mocks.json` for `app.kn`), then from every `.json` file in the project folder's `mocks/`, by name. See [Dev mode](/docs/dev-mode).
 
 ## Test
 
@@ -60,12 +62,12 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 
 | Command | Does |
 | --- | --- |
-| `kente build android app.kn` | An APK per ABI, with a size report |
-| `kente build android app.kn --aab` | An Android App Bundle |
-| `kente build ios app.kn --simulator` | Builds and installs on the booted simulator |
-| `kente build ios app.kn --team ID` | A development-signed `.ipa`; `team` under `[ios]` in kente.toml saves `--team` |
-| `kente build ios app.kn --team ID --store` | An App Store export |
-| `kente build ios app.kn --team ID --upload` | Exports and uploads to App Store Connect |
+| `kente build android [app]` | An APK per ABI, with a size report |
+| `kente build android [app] --aab` | An Android App Bundle |
+| `kente build ios [app] --simulator` | Builds and installs on the booted simulator |
+| `kente build ios [app] --team ID` | A development-signed `.ipa`; `team` under `[ios]` in kente.toml saves `--team` |
+| `kente build ios [app] --team ID --store` | An App Store export |
+| `kente build ios [app] --team ID --upload` | Exports and uploads to App Store Connect |
 
 All builds take `--id` to override the app ID, `--out` to pick the output folder and `--env staging` to build another environment than `production`, and read [kente.toml](/docs/app-configuration). A release build stops when a [secret](/docs/environments#secrets) has no value. They make the icon and splash screen from one image, generate [native module](/docs/native-modules) bindings, compile your `native/` code, copy `assets/` and include the game renderer when the program has a `game`. They write the reasons in `[permissions]` into Info.plist and the Android manifest, compile each [package's](/docs/packages) native code, register [sign-in](/docs/sign-in#name-the-providers-in-kente-toml) redirect schemes and the Sign in with Apple capability, add push and background refresh for an app that [uses them](/docs/push#kente-toml), add Google Play Billing, the contact picker and the event editor only for an app that [calls them](/docs/purchases#what-the-builds-add), and, with `[updates]`, carry what the app needs to take [over-the-air updates](/docs/updates). See [Android](/docs/android) and [iOS](/docs/ios).
 
@@ -79,18 +81,18 @@ All builds take `--id` to override the app ID, `--out` to pick the output folder
 | `kente remove <name>` | Takes a package out of kente.toml and kente.lock |
 | `kente install` | Fetches every package kente.toml asks for and writes kente.lock |
 
-Run them in the app's folder, or below it: they find the nearest kente.toml. See [Packages](/docs/packages).
+Run them in the app's [project folder](/docs/glossary#project-folder), or below it, `app/` included: they find the nearest kente.toml. See [Packages](/docs/packages).
 
 ## Over-the-air updates
 
 | Command | Does |
 | --- | --- |
-| `kente publish-update --new-key app.kn` | Makes a signing key: the public half into kente.toml, the private half into `.env` |
-| `kente publish-update app.kn` | Signs the program and assets as the next update and points a channel at it |
-| `kente updates list app.kn` | Every update, and what each channel runs |
-| `kente updates promote <version> --to <channel> app.kn` | Points a channel at an update |
-| `kente updates rollout <pct> app.kn` | Changes how many phones take the channel's update |
-| `kente updates rollback app.kn [--to VERSION]` | Goes back to the update before, or to one; `--to 0` is the program built into the app |
+| `kente publish-update --new-key [app]` | Makes a signing key: the public half into kente.toml, the private half into `.env` |
+| `kente publish-update [app]` | Signs the program and assets as the next update and points a channel at it |
+| `kente updates list [app.kn]` | Every update, and what each channel runs |
+| `kente updates promote <version> --to <channel> [app.kn]` | Points a channel at an update |
+| `kente updates rollout <pct> [app.kn]` | Changes how many phones take the channel's update |
+| `kente updates rollback [app.kn] [--to VERSION]` | Goes back to the update before, or to one; `--to 0` is the program built into the app |
 
 `publish-update` takes `--channel`, `--rollout`, `--min-host`, `--env` and `--out`; `promote` takes `--rollout`, and `rollout` and `rollback` take `--channel` (`production` unless you say). All take `--out`, `build/updates/<app>` by default. Upload the folder after each. See [Over-the-air updates](/docs/updates).
 

@@ -11,11 +11,13 @@ next: {"text":"Driving an app","link":"/docs/drive"}
 `kente dev` runs your app and reloads it every time you save, keeping its state, so you can change a label or a handler without tapping your way back to where you were.
 
 ```sh
-kente dev --web app.kn
-kente dev --android app.kn
-kente dev --ios app.kn
-kente dev --ios app.kn --simulator
+kente dev --web
+kente dev --android
+kente dev --ios
+kente dev --ios --simulator
 ```
+
+In a [project folder](/docs/glossary#project-folder), leave the file out: the command finds `app/app.kn`. Name a file for a lone app, such as `examples/counter.kn`.
 
 Pick one target per session:
 
@@ -48,7 +50,7 @@ python3 bench/syncserver.py
 kente dev --android examples/notes.kn --api https://api.example.com=http://localhost:8788
 ```
 
-Start the server in its own terminal. The redirect is in place before the first screen loads, so even the first request goes to it, and it applies before mocks are matched. On Android, `localhost` reaches your computer through `adb reverse`; on an iPhone, Kente rewrites `localhost` to the Mac's network address; the simulator shares the Mac's network. Without `--api`, the app's `.mocks.json` and the files in a `mocks/` folder beside it answer requests; see [Mock requests](/docs/tests#mock-requests-and-native-calls).
+Start the server in its own terminal. The redirect is in place before the first screen loads, so even the first request goes to it, and it applies before mocks are matched. On Android, `localhost` reaches your computer through `adb reverse`; on an iPhone, Kente rewrites `localhost` to the Mac's network address; the simulator shares the Mac's network. Without `--api`, the app's `.mocks.json` and the files in the project folder's `mocks/` answer requests; see [Mock requests](/docs/tests#mock-requests-and-native-calls).
 
 ## Drive the running app
 
@@ -60,6 +62,6 @@ Stop a session with Ctrl-C, or `kente drive stop` from the same folder.
 
 The phone dev hosts include the game canvas, the built-in [device APIs](/docs/device-apis), the scanner and the Lottie player. They can't compile your own Swift or Kotlin during a reload, so [native module](/docs/native-modules) calls get mocks or empty values until you build a release app.
 
-For games and sounds, the dev server sends the files at the top of the `assets/` folder beside the app. It skips hidden files, subfolders and names with spaces, so keep development assets flat with simple names. The hosts compare cached files by size, so a replacement of exactly the same size may not update; clear the host's asset cache when that matters. Release builds copy the whole folder.
+For games and sounds, the dev server sends the files at the top of the `assets/` folder in the [project folder](/docs/glossary#project-folder). It skips hidden files, subfolders and names with spaces, so keep development assets flat with simple names. The hosts compare cached files by size, so a replacement of exactly the same size may not update; clear the host's asset cache when that matters. Release builds copy the whole folder.
 
 **Next:** use a running app from the terminal with [Driving an app](/docs/drive).

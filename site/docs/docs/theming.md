@@ -37,11 +37,11 @@ A token you don't set falls back to the platform's default. Start with the few y
 
 ## Your own fonts
 
-A `text` token can use a font file that ships with your app. Put the file in an `assets` folder beside your `.kn` files, then name it after the size, without the `.ttf` or `.otf`:
+A `text` token can use a font file that ships with your app. Put the file in the `assets` folder of your app's [project folder](/docs/glossary#project-folder), then name it after the size, without the `.ttf` or `.otf`:
 
 <<< @/snippets/standalone/fonts/fonts.kn
 
-This app's folder looks like this:
+This app is a lone file, so its project folder is the file's folder:
 
 ```text
 wallet/
@@ -54,6 +54,7 @@ wallet/
 - `text brand = 30 Fraunces` draws in `assets/Fraunces.ttf`, or `assets/Fraunces.otf` if that's what you have. The name matches the file name exactly, capitals included.
 - A weight and `italic` still work: `text quote = 18 italic Fraunces`. A font file holds one face, so when you ask for `bold` or `italic` and the file isn't, the phone makes it bold or slanted for you.
 - For a real bold face, add its own file and name that, like `FrauncesBold` above. It usually looks better than a made-up bold.
+- In a project `kente new` made, `assets/` sits beside `app/`, not in it.
 - Fonts work on iOS, Android and the web preview. Layout measures text in your font, so rows fit it.
 
 Misspell a font or a weight and `kente check` tells you, with a fix: see [E0132](/docs/e0132). Only use font files you have the right to ship with your app.

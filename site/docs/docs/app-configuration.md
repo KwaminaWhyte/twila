@@ -8,7 +8,9 @@ next: {"text":"Environments and secrets","link":"/docs/environments"}
 
 # App configuration
 
-A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, how it turns, and the Apple team that signs it. It also holds each environment's values, the names of build-time secrets, the sign-in providers, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
+A `kente.toml` file in the app's [project folder](/docs/glossary#project-folder) sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, how it turns, and the Apple team that signs it. It also holds each environment's values, the names of build-time secrets, the sign-in providers, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
+
+In a project `kente new` made, kente.toml sits beside the `app/` folder, not in it. For a lone app file, such as `examples/counter.kn`, it sits beside that file.
 
 <<< @/snippets/kente.toml
 
@@ -206,7 +208,7 @@ url = "https://updates.example.com/split"
 | Key | Sets |
 | --- | --- |
 | `url` | Where the update files live, `https://...` |
-| `key` | The public signing key; `kente publish-update --new-key app.kn` writes it |
+| `key` | The public signing key; `kente publish-update --new-key` writes it |
 | `signingKey` | The variable, or `.env` line, with the private key; `KENTE_UPDATE_KEY` unless you say |
 | `channel` | The channel builds follow; the environment built unless you say |
 
@@ -214,7 +216,7 @@ See [Over-the-air updates](/docs/updates).
 
 ## Native code and assets
 
-| Folder beside the app | Holds |
+| Folder in the project folder | Holds |
 | --- | --- |
 | `native/ios/*.swift` | Swift for [native modules](/docs/native-modules) |
 | `native/android/*.kt` | Kotlin for native modules, in package `kente.app` |

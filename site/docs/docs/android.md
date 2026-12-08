@@ -46,9 +46,11 @@ Kente opens the dev host and connects it with `adb reverse`. Saves reload the ap
 ## Build a release
 
 ```sh
-kente build android app.kn
-kente build android app.kn --aab
+kente build android
+kente build android --aab
 ```
+
+Run them in the project folder: they find the app in `app/`. For a lone app file, name it: `kente build android examples/counter.kn`.
 
 The first builds an APK per ABI, which you can install directly. `--aab` builds an Android App Bundle, the format Google Play takes. Both print where the files are and a size report. They read [kente.toml](/docs/app-configuration); `--id` overrides the application ID and `--out` picks the output folder.
 

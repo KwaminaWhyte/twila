@@ -20,22 +20,22 @@ kente new market-list
 Created market-list/ with 11 files.
 
   cd market-list
-  kente check            # no errors
-  kente test             # its tests pass
-  kente dev --web app.kn # see it in the browser
+  kente check       # no errors
+  kente test        # its tests pass
+  kente dev --web   # see it in the browser
 
 README.md says how it's laid out; AGENTS.md is for AI agents.
 ```
 
-You get a two-screen app that checks and passes its tests, plus the files an agent reads first:
+You get a two-screen app that checks and passes its tests, with its code in `app/`, plus the files an agent reads first beside it:
 
 | File | Is |
 | --- | --- |
-| `app.kn` | The app: the state every screen shares, and the first screen |
-| `model.kn` | The `Item` type |
-| `screens/home.kn` | The list and adding to it, with a test |
-| `screens/detail.kn` | One item: mark it done or delete it, with a test |
-| `components/item-row.kn` | One row of the list; tapping it opens the item |
+| `app/app.kn` | The app: the state every screen shares, and the first screen |
+| `app/model.kn` | The `Item` type |
+| `app/screens/home.kn` | The list and adding to it, with a test |
+| `app/screens/detail.kn` | One item: mark it done or delete it, with a test |
+| `app/components/item-row.kn` | One row of the list; tapping it opens the item |
 | `kente.toml` | The app's name, ID and version, with `icon` and `[ios] team` commented out |
 | `README.md` | How to run, test and build it, and how it's laid out |
 | `AGENTS.md` | The rules and commands for an agent, where things are, and the layout to keep to |
@@ -43,7 +43,7 @@ You get a two-screen app that checks and passes its tests, plus the files an age
 | `.mcp.json` | Registers `kente mcp`, so an agent that speaks MCP finds the tools |
 | `.gitignore` | `.kente/`, `target/` and `.env` files |
 
-[Install and run](/docs/quick-start#what-kente-new-makes) shows it as a tree.
+[Install and run](/docs/quick-start#what-kente-new-makes) shows it as a tree. Every command the agent runs in `market-list/` finds the app in `app/`, so it never names a file: `kente run --headless`, `kente drive launch`, `kente dev --web`.
 
 Kente is new, so models weren't trained on it. `AGENTS.md` says so first, and sends the agent to the reference before it writes anything:
 
@@ -73,7 +73,7 @@ Then the rules that matter most:
   Don't invent views, arguments or keywords.
 ```
 
-Then it lists the commands, says which file holds which screen and where state lives, and names the layout every Kente app keeps to: `app.kn` at the root, `screens/`, `components/`, `model.kn`, `api.kn`, `assets/`, `mocks/` and `locales/`. Keep it current as the app grows. `CLAUDE.md` imports it rather than being a symlink, since symlinks break on Windows, in zips and in some git setups.
+Then it lists the commands, says which file holds which screen and where state lives, and names the layout every Kente app keeps to: all Kente code in `app/` (`app/app.kn`, `app/screens/`, `app/components/`, `app/model.kn`, `app/api.kn`), and beside `app/`, never in it, kente.toml, the docs, `assets/`, `mocks/` and `locales/`. Keep it current as the app grows. `CLAUDE.md` imports it rather than being a symlink, since symlinks break on Windows, in zips and in some git setups.
 
 ## 2. Give it the reference
 
@@ -119,10 +119,10 @@ Row(gap: "12", padding: 12) {
 `kente fix` removes the quotes, a sure fix, and leaves the guess:
 
 ```text
-fixed components/item-row.kn:7: remove the quotes to use the number 12 (E0201)
+fixed app/components/item-row.kn:7: remove the quotes to use the number 12 (E0201)
 error[E0101]: there's no view called `Txt`
 
-   ┌─ components/item-row.kn:8:7
+   ┌─ app/components/item-row.kn:8:7
    │
  8 │       Txt(item.title, strike: item.done)
    │       ^^^ did you mean `Text`?
@@ -139,7 +139,7 @@ help: use `Text`
 `kente fix --all` takes the guess:
 
 ```text
-fixed components/item-row.kn:8: use `Text` (E0101)
+fixed app/components/item-row.kn:8: use `Text` (E0101)
   -       Txt(item.title, strike: item.done)
   +       Text(item.title, strike: item.done)
 ✓ checked 5 files: no errors
@@ -148,17 +148,17 @@ fixed components/item-row.kn:8: use `Text` (E0101)
 `--json` gives the fixes applied and the new check:
 
 ```json
-{"command":"fix","applied":[{"file":"components/item-row.kn","line":8,"code":"E0101","title":"use `Text`","confidence":"medium"}],"check":{"command":"check","files":5,"ok":true,"diagnostics":[]}}
+{"command":"fix","applied":[{"file":"app/components/item-row.kn","line":8,"code":"E0101","title":"use `Text`","confidence":"medium"}],"check":{"command":"check","files":5,"ok":true,"diagnostics":[]}}
 ```
 
 `kente fix` exits with 1 while errors remain, like `check`. `kente explain` gives the long explanation for the code actually reported; it's better than guessing at a rule.
 
 ## 4. Use the running app
 
-Start the app headless, then drive it as a person would:
+Start the app headless, then drive it as a person would. In the project folder, `kente drive launch` finds `app/app.kn`:
 
 ```sh
-kente drive launch app.kn
+kente drive launch
 kente drive type "New item" "Plantain"
 kente drive tap "Add"
 kente drive wait "1 to do"

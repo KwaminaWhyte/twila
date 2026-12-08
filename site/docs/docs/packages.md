@@ -121,6 +121,8 @@ Ridge Bank uses a package of Ghana phone-number helpers from a folder beside it:
 
 When no version fits, nothing is written: kente.toml and kente.lock stay as they were.
 
+Both files are in the app's [project folder](/docs/glossary#project-folder): beside `app/` in a project `kente new` made. Run these commands there or in any folder below it, `app/` included: they use the nearest kente.toml.
+
 Git checkouts are kept in `~/.kente/packages/<name>/<commit>`; set `KENTE_CACHE` to keep them elsewhere. `kente check`, `run`, `dev`, `test` and the builds fetch what kente.lock pins and the cache doesn't have yet. In `kente dev` on a phone, the package files travel with your own.
 
 ## Ridge Bank's phone numbers

@@ -24,10 +24,11 @@ Each call is one JSON round trip, so keep native calls for platform work, not pe
 
 ## Write the Swift and Kotlin
 
-Put the implementations beside the app:
+Put the implementations in the app's [project folder](/docs/glossary#project-folder), beside kente.toml. In a project `kente new` made, that's beside `app/`:
 
 ```text
-app.kn
+app/
+  app.kn
 kente.toml
 native/
   ios/

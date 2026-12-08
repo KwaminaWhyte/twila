@@ -18,7 +18,7 @@ On Android and iOS, the phone answers each call. Headless runs, tests and the we
 
 <<< @/snippets/sound-api.kn
 
-Put sound files in `assets/` beside the app. For a voice note, a podcast or recording, use [`Audio`](/docs/location-media#longer-sound-and-recording). iOS plays them with AVAudioPlayer in an ambient session, which mixes with other audio and follows the silent switch. Android uses SoundPool, which loads each effect once and plays it when ready. This is for short effects, not music.
+Put sound files in `assets/` in the app's [project folder](/docs/glossary#project-folder). For a voice note, a podcast or recording, use [`Audio`](/docs/location-media#longer-sound-and-recording). iOS plays them with AVAudioPlayer in an ambient session, which mixes with other audio and follows the silent switch. Android uses SoundPool, which loads each effect once and plays it when ready. This is for short effects, not music.
 
 A missing or unreadable file plays nothing, with no error. If it's silent, check the file is in the built app and try it on the phone.
 
