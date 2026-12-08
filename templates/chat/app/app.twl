@@ -1,0 +1,99 @@
+// A chat app: conversations, a live connection for what others send, and
+// your messages with their sending state (sending, sent, not sent with a
+// retry).
+//
+//   model.twl                 `ChatMessage`, `Conversation`, `Delivery`
+//   api.twl                   the live socket and sending (mocks/chat.json plays the server)
+//   sample.twl                the conversations it starts with
+//   screens/chats.twl         every conversation, newest first, with unread counts
+//   screens/chat.twl          one conversation: the thread and the field to write in
+//   components/bubble.twl     one message, with its sending state
+
+use http
+
+use "./api" { connect, post }
+use "./model" { ChatMessage, Conversation, Delivery, Incoming }
+use "./sample" { sampleConversations, sampleMessages }
+use "./screens/chats" { Chats }
+
+theme {
+  color primary = #2563EB / #7AA2FF
+  color mine = #2563EB / #2F4FA8
+  color onMine = #FFFFFF
+  color theirs = #FFFFFF / #1F2430
+  color background = #F2F4F8 / #0E1117
+  color surface = #FFFFFF / #181C25
+  color line = #E2E6EE / #2A303C
+  color text = #11141A / #EEF1F6
+  color muted = #5E6573 / #A1A8B6
+  text title = 28 bold
+  text headline = 17 semibold
+  text caption = 12
+  radius bubble = 18
+}
+
+app {{Type}} {
+  state conversations: List<Conversation> = sampleConversations
+  state messages: List<ChatMessage> = sampleMessages()
+  // The conversation on screen, if any: messages there aren't unread.
+  state showing: String? = none
+  // The live connection. The app's stays open while the app runs.
+  state live: Socket? = none
+  start Chats()
+
+  on appear {
+    live = connect(receive: { m in
+      let msg = m.json<Incoming>() catch { return }
+      received(msg)
+    })
+  }
+
+  fn received(m: Incoming) {
+    messages.append(ChatMessage(conversation: m.conversation, from: m.from, text: m.text))
+    if showing != m.conversation {
+      conversations = conversations.map { if it.id == m.conversation { it.with(unread: it.unread + 1) } else { it } }
+    }
+  }
+
+  fn markRead(id: String) {
+    conversations = conversations.map { if it.id == id { it.with(unread: 0) } else { it } }
+  }
+
+  /// Show it at once as sending, then post it.
+  fn send(conversation: String, text: String) async {
+    let m = ChatMessage(conversation: conversation, from: "You", text: text, mine: true, delivery: .sending)
+    messages.append(m)
+    await deliver(m)
+  }
+
+  /// Try a message that didn't go again, with the same id.
+  fn retry(id: Id) async {
+    if let m = messages.find { it.id == id } {
+      mark(id, as: .sending)
+      await deliver(m)
+    }
+  }
+
+  fn deliver(m: ChatMessage) async {
+    await post(m) catch e {
+      mark(m.id, as: .failed)
+      return
+    }
+    mark(m.id, as: .sent)
+  }
+
+  fn mark(id: Id, as_: Delivery) {
+    messages = messages.map { if it.id == id { it.with(delivery: as_) } else { it } }
+  }
+
+  /// Leaving a conversation stops its requests: what was still sending
+  /// is marked not sent, so it can be retried.
+  fn stopSending(conversation: String) {
+    messages = messages.map { if it.conversation == conversation && it.delivery == .sending { it.with(delivery: .failed) } else { it } }
+  }
+
+  /// The newest message in a conversation.
+  fn last(conversation: String) -> ChatMessage? {
+    messages.filter { it.conversation == conversation }.sorted(by: .at).reversed().first
+  }
+}

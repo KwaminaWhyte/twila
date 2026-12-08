@@ -1,0 +1,96 @@
+use "../rules" { caught, fallSpeed, height, keepIn, orbRadius, paddleHeight, paddleWidth, paddleY, redChance, spawnEvery, startLives, width }
+use "./game-over" { GameOver }
+
+// Catch the green orbs, dodge the red ones. Drag a finger (or tilt the
+// phone) to move the paddle. Three lives; it gets faster as you go.
+pub game Play {
+  canvas(width: 360, height: 640, fit: .contain)
+
+  state sky = Shape.rect(width: width, height: height, at: (width / 2, height / 2), color: .sky)
+  state paddle = Shape.rect(width: paddleWidth, height: paddleHeight, at: (width / 2, paddleY), color: .primary)
+  state greens: List<Shape> = []
+  state reds: List<Shape> = []
+  state sparks = Particles(at: (0, 0), color: .good)
+  state spawn = Timer(every: 0.9)
+  state elapsed = 0.0
+  state score = 0
+  state lives = startLives
+
+  on tick(dt) {
+    elapsed += dt
+    steer(dt)
+    if spawn.fire(dt) {
+      drop()
+      spawn = Timer(every: spawnEvery(elapsed))
+    }
+    let speed = fallSpeed(elapsed)
+    for o in greens {
+      o.y += speed * dt
+    }
+    for o in reds {
+      o.y += speed * dt
+    }
+    land()
+    if lives <= 0 {
+      replace GameOver(score: score)
+    }
+  }
+
+  view {
+    draw sky
+    draw greens
+    draw reds
+    draw paddle
+    draw sparks
+    Text("{score}", at: (20, 20), style: .score)
+    Text(hearts(), at: (270, 24), color: .bad)
+  }
+
+  // A finger on the canvas moves the paddle under it; tilt nudges it.
+  fn steer(dt: Float) {
+    if let t = input.touches.first {
+      paddle.x = keepIn(t.position.x)
+    } else {
+      paddle.x = keepIn(paddle.x + input.tilt.x * 520 * dt)
+    }
+  }
+
+  fn drop() {
+    let at = (random(30.0..330.0), -orbRadius)
+    if random(0.0..1.0) < redChance(elapsed) {
+      reds.append(Shape.circle(radius: orbRadius, at: at, color: .bad))
+    } else {
+      greens.append(Shape.circle(radius: orbRadius, at: at, color: .good))
+    }
+  }
+
+  // Orbs that reach the paddle, and green ones that fall past it.
+  fn land() {
+    for o in greens {
+      if caught(o.x, y: o.y, paddleX: paddle.x) {
+        score += 1
+        sparks.x = o.x
+        sparks.y = o.y
+        sparks.burst(count: 16)
+        o.y = height * 2
+      } else if o.y > height + orbRadius && o.y < height * 2 {
+        lives -= 1
+        Haptics.impact(.light)
+        o.y = height * 2
+      }
+    }
+    for o in reds {
+      if caught(o.x, y: o.y, paddleX: paddle.x) {
+        lives -= 1
+        Haptics.notify(.error)
+        o.y = height * 2
+      }
+    }
+    greens.removeWhere { it.y >= height * 2 }
+    reds.removeWhere { it.y > height + orbRadius }
+  }
+
+  fn hearts() -> String {
+    (0..<lives).map { "♥" }.join(" ")
+  }
+}

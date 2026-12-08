@@ -1,0 +1,54 @@
+// The app: its theme, the state every tab shares, and the first screen.
+//   model.twl                  the `Guide` type
+//   sample.twl                 the guides it starts with
+//   screens/main.twl           the tab bar: Discover, Saved, Settings
+//   screens/discover.twl       every guide, with search
+//   screens/saved.twl          the guides you saved
+//   screens/settings.twl       settings kept on the phone
+//   screens/guide.twl          one guide, pushed over the tabs
+//   components/guide-row.twl   one guide in a list
+
+use "./model" { Guide }
+use "./sample" { sampleGuides }
+use "./screens/main" { Main }
+
+theme {
+  color primary = #3446C9 / #8C9BFF
+  color background = #F7F7FA / #101114
+  color surface = #FFFFFF / #1B1C21
+  color line = #E6E6EC / #2B2D34
+  color text = #16171C / #F2F2F5
+  color muted = #6A6C76 / #A0A3AD
+  text title = 28 bold
+  text headline = 17 semibold
+  text caption = 13
+  radius card = 14
+  space gutter = 16
+}
+
+app {{Type}} {
+  // Every guide. A real app loads these from its server (app/api.twl).
+  state guides: List<Guide> = sampleGuides
+  // The tab showing: 0 is Discover.
+  state tab = 0
+  // Kept on the phone between launches.
+  stored state saved: List<Id> = []
+  stored state showSummaries = true
+  stored state sortBy = "Newest"
+  stored state reminders = false
+  start Main()
+
+  fn isSaved(id: Id) -> Bool {
+    saved.contains(id)
+  }
+
+  fn toggleSaved(id: Id) {
+    if saved.contains(id) {
+      saved.removeWhere { it == id }
+      toast("Removed from Saved")
+    } else {
+      saved.append(id)
+      toast("Saved")
+    }
+  }
+}

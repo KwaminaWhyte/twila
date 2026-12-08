@@ -1,0 +1,20 @@
+use "../model" { Todo }
+
+// One to-do: tap to tick it. A clock shows until the server has it.
+pub component TodoRow(todo: Todo) {
+  view {
+    Row(gap: 12, padding: 14) {
+      Icon("checkmark.circle", size: 22, color: if todo.done { .primary } else { .line })
+      Text(todo.title, strike: todo.done, grow: 1)
+      if !todo.synced {
+        Icon("clock", size: 16, color: .muted, says: "Waiting to sync")
+      }
+    }
+  }
+
+  on tap {
+    todo.done = !todo.done
+    todo.changed = Date.now()
+    todo.synced = false
+  }
+}

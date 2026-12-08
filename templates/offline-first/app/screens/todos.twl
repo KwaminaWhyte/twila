@@ -1,0 +1,142 @@
+use device
+
+use "../components/sync-bar" { SyncBar }
+use "../components/todo-row" { TodoRow }
+use "../model" { Todo }
+
+// The list. Every change is saved on the phone at once; the app sends it
+// when it can (app.twl's `sync`).
+pub screen Todos {
+  state draft = ""
+
+  derived shown = Todo.filter { !it.deleted }.sorted(by: { it.title.lowercase() }).sorted(by: { it.done })
+  derived left = shown.count { !it.done }
+
+  view {
+    Screen(title: "{{Name}}", subtitle: status()) {
+      SyncBar()
+      Row(gap: 8, padding: 16) {
+        TextField("New to-do", text: $draft, grow: 1, submit: { add() })
+        Button("Add", style: .primary, enabled: !draft.trim().isEmpty) { add() }
+      }
+      if shown.isEmpty {
+        Column(gap: 8, padding: 32, align: .center) {
+          Text("Nothing to do", style: .headline)
+          Text("Add one above. It saves even with no connection.", style: .muted)
+        }
+      } else {
+        List(shown, refresh: { await app.pull() }, swipeActions: { t in
+          Button("Delete", style: .destructive) { remove(t) }
+        }) { t in
+          TodoRow(todo: t)
+        }
+      }
+    }
+  }
+
+  fn status() -> String {
+    if !device.online() {
+      "Offline"
+    } else if app.waiting > 0 {
+      plural(app.waiting, one: "1 change waiting", other: "{app.waiting} changes waiting")
+    } else {
+      plural(left, zero: "All done · synced", one: "1 left · synced", other: "{left} left · synced")
+    }
+  }
+
+  fn add() {
+    let title = draft.trim()
+    if title.isEmpty {
+      return
+    }
+    Todo.insert(Todo(title: title))
+    draft = ""
+  }
+
+  // Gone from the list at once; the server hears when it can.
+  fn remove(t: Todo) {
+    if t.synced || t.deleted {
+      t.deleted = true
+      t.changed = Date.now()
+      t.synced = false
+    } else {
+      // Never reached the server: nothing to tell it.
+      Todo.remove(t)
+    }
+  }
+}
+
+test "the first launch reads the server's list" {
+  let todos = launch(Todos())
+  todos.waitFor(text: "Water the plants")
+  todos.waitFor(text: "2 left · synced")
+}
+
+test "a to-do added online syncs straight away" {
+  let todos = launch(Todos())
+  todos.waitFor(text: "Water the plants")
+  todos.enter("Buy stamps", into: "New to-do")
+  todos.tap("Add")
+  todos.waitFor(text: "1 change waiting")
+  todos.wait(3)
+  todos.waitFor(text: "3 left · synced")
+}
+
+test "offline, changes are kept and say so; back online, they sync" {
+  let todos = launch(Todos())
+  todos.waitFor(text: "Water the plants")
+  todos.goOffline()
+  todos.enter("Fix the bike light", into: "New to-do")
+  todos.tap("Add")
+  todos.tap("Water the plants")
+  todos.waitFor(text: "Offline")
+  todos.waitFor(text: "You're offline. 2 changes will sync when you're back.")
+  expect(todos.spoken().any { it.contains("Waiting to sync") })
+  todos.wait(30)
+  todos.waitFor(text: "2 changes will sync")
+  todos.goOnline()
+  todos.wait(12)
+  todos.waitFor(text: "2 left · synced")
+  expect(!todos.spoken().any { it.contains("Waiting to sync") })
+}
+
+test "a delete made offline hides the to-do now and syncs later" {
+  let todos = launch(Todos())
+  todos.waitFor(text: "Book a dentist appointment")
+  todos.goOffline()
+  todos.swipe("Book a dentist appointment", action: "Delete")
+  expect(!todos.sees("Book a dentist appointment"))
+  todos.waitFor(text: "1 change will sync")
+  todos.goOnline()
+  todos.wait(12)
+  todos.waitFor(text: "1 left · synced")
+}
+
+test "a server error keeps the change and tries again" {
+  let todos = launch(Todos())
+  todos.waitFor(text: "Water the plants")
+  todos.enter("Test a server error", into: "New to-do")
+  todos.tap("Add")
+  todos.waitFor(text: "The server had a problem (503). Trying again soon.")
+  todos.waitFor(text: "1 change waiting")
+  todos.wait(15)
+  todos.waitFor(text: "3 left · synced")
+}
+
+test "a change the server turns down isn't retried forever" {
+  let todos = launch(Todos())
+  todos.waitFor(text: "Water the plants")
+  todos.enter("Test a refusal", into: "New to-do")
+  todos.tap("Add")
+  todos.waitFor(text: "The server didn't take “Test a refusal” (422).")
+  todos.waitFor(text: "3 left · synced")
+}
+
+test "with no connection at the first launch, the app still works" {
+  let todos = launch(Todos())
+  todos.goOffline()
+  todos.enter("Call the landlord", into: "New to-do")
+  todos.submit("New to-do")
+  todos.waitFor(text: "Call the landlord")
+  todos.waitFor(text: "Offline")
+}

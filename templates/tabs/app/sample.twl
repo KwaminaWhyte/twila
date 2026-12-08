@@ -1,0 +1,51 @@
+// The guides the app starts with. `added` orders them: higher is newer.
+
+use "./model" { Guide }
+
+pub let sampleGuides = [
+  Guide(
+    id: Id("g-1"),
+    title: "A ten minute morning stretch",
+    topic: "Health",
+    summary: "Five easy moves to wake up stiff shoulders and a tired back.",
+    body: "Stand tall and breathe in. Roll your shoulders back five times, then forward five times. Reach up, then fold forward slowly and let your arms hang. Finish with a gentle twist each way, holding each move for a few slow breaths.",
+    minutes: 10,
+    added: 5,
+  ),
+  Guide(
+    id: Id("g-2"),
+    title: "Make your phone last all day",
+    topic: "Tech",
+    summary: "Small settings that save the most battery.",
+    body: "Turn the screen brightness down a step and let it adjust by itself. Close the apps that use location all the time. Turn on low power mode at 30 percent, not 10, and charge before it runs flat.",
+    minutes: 4,
+    added: 4,
+  ),
+  Guide(
+    id: Id("g-3"),
+    title: "Cook a week of lunches in an hour",
+    topic: "Food",
+    summary: "One pot of grains, one tray of vegetables, three sauces.",
+    body: "Cook a big pot of rice or another grain. Roast a tray of whatever vegetables are cheapest this week. Make three simple sauces, and mix and match them into five boxes so no two days taste the same.",
+    minutes: 8,
+    added: 3,
+  ),
+  Guide(
+    id: Id("g-4"),
+    title: "Learn any word list faster",
+    topic: "Learning",
+    summary: "Spaced repetition, explained in one page.",
+    body: "Review a new word after one day, then three days, then a week. Each time you get it right, wait longer before the next review. Each time you miss it, start its count again. Ten minutes a day beats an hour on Sunday.",
+    minutes: 5,
+    added: 2,
+  ),
+  Guide(
+    id: Id("g-5"),
+    title: "Plan a budget you will keep",
+    topic: "Money",
+    summary: "Three buckets, one rule, no spreadsheets.",
+    body: "Split what comes in into needs, wants and savings. Move the savings first, on the day you are paid. Spend the wants freely, and when they run out, wait for the next pay day.",
+    minutes: 6,
+    added: 1,
+  ),
+]

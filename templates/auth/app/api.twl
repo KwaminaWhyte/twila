@@ -1,0 +1,49 @@
+// Calls to the server. Screens call these, never `http` directly. In
+// `twila dev` and `twila test` the answers come from mocks/auth.json.
+
+use env
+use http
+
+use "./model" { GoogleForm, Session, SignInForm, SignUpForm, User }
+
+let api = http.client(base: env.apiBase, timeout: 15)
+
+pub fn signIn(email: String, password: String) async -> Session ! HttpError {
+  let res = try await api.post("/auth/sign-in", json: SignInForm(email: email, password: password))
+  try res.json<Session>()
+}
+
+pub fn signUp(name: String, email: String, password: String) async -> Session ! HttpError {
+  let res = try await api.post("/auth/sign-up", json: SignUpForm(name: name, email: email, password: password))
+  try res.json<Session>()
+}
+
+/// Trade Google's id token for one of our sessions: the server checks
+/// the token with Google.
+pub fn signInWithGoogle(idToken: String) async -> Session ! HttpError {
+  let res = try await api.post("/auth/google", json: GoogleForm(idToken: idToken))
+  try res.json<Session>()
+}
+
+/// Who the session is for, now. A 401 means the session has ended.
+pub fn me(s: Session) async -> User ! HttpError {
+  let res = try await api.get("/users/{s.user.id}", headers: ["Authorization": "Bearer {s.token}"])
+  try res.json<User>()
+}
+
+pub fn signOut(s: Session) async ! HttpError {
+  try await api.post("/auth/sign-out", json: ["token": s.token], headers: ["Authorization": "Bearer {s.token}"])
+}
+
+/// What to tell the person when a call fails, in their words.
+pub fn problem(e: HttpError, refused: String) -> String {
+  if e.status == 0 {
+    "No connection. Check you're online and try again."
+  } else if e.status == 401 || e.status == 409 || e.status == 422 {
+    refused
+  } else if e.status == 429 {
+    "Too many tries. Wait a minute, then try again."
+  } else {
+    "Something went wrong on our side ({e.status}). Try again in a moment."
+  }
+}

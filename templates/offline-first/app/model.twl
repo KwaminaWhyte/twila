@@ -1,0 +1,21 @@
+// A to-do, kept on the phone in SQLite (a `stored entity`), so the app
+// works the same with or without a connection.
+//
+// `synced` is false while the server hasn't seen the latest change: that
+// is the queue of what's waiting. A deleted to-do stays as a tombstone
+// (`deleted`) until the server has heard it's gone.
+pub stored entity Todo {
+  id: Id = Id.new()
+  var title: String
+  var done: Bool = false
+  var changed: Date = Date.now()
+  indexed var synced: Bool = false
+  indexed var deleted: Bool = false
+}
+
+// What the server sends and takes for one to-do.
+pub type TodoJson {
+  id: Id
+  title: String
+  done: Bool
+}

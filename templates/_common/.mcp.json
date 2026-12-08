@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "twila": { "command": "twila", "args": ["mcp"] }
+  }
+}

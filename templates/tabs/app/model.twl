@@ -1,0 +1,10 @@
+// A short guide: what one row shows, and what its screen reads.
+pub type Guide {
+  id: Id
+  title: String
+  topic: String
+  summary: String
+  body: String
+  minutes: Int
+  added: Int
+}

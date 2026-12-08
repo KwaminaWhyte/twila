@@ -150,7 +150,7 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 
 | Command | Does |
 |---|---|
-| `twila new <name> [--template app\|game\|tabs]` | New project in the standard layout, with tests, a `README.md`, an `AGENTS.md` (and a `CLAUDE.md` importing it) and a `.mcp.json`; templates and CI config come later |
+| `twila new <name> [--template T]` | New project in the standard layout, with tests, a `README.md`, an `AGENTS.md` (and a `CLAUDE.md` importing it) and a `.mcp.json`, from a starter template: `app` (default), `tabs`, `game`, `offline-first`, `auth`, `chat` (`--list` lists them); CI config comes later |
 | `twila doctor` | Checks JDK, Android SDK/NDK, Xcode, Rust targets, signing; offers to fix each |
 | `twila dev --android\|--ios\|--web <app.twl>` | Dev hosts + hot reload; `--ios --simulator` selects the iOS simulator |
 | `twila check` | Type-check only (fast; what agents run in a loop) |

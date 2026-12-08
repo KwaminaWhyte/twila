@@ -1,0 +1,37 @@
+use "../model" { Item }
+use "../components/item-row" { ItemRow }
+
+pub screen Home {
+  state draft = ""
+
+  derived left = app.items.count { !it.done }
+
+  view {
+    Screen(title: "{{Name}}", subtitle: "{left} to do") {
+      Row(gap: 8, padding: 16) {
+        TextField("New item", text: $draft, grow: 1)
+        Button("Add", enabled: !draft.trim().isEmpty) { add() }
+      }
+      if app.items.isEmpty {
+        Text("Nothing yet. Add your first item above.", padding: 32)
+      } else {
+        List(app.items) { item in
+          ItemRow(item: item)
+        }
+      }
+    }
+  }
+
+  fn add() {
+    app.items.append(Item(title: draft.trim()))
+    draft = ""
+  }
+}
+
+test "adding an item shows it, and counts it" {
+  let list = launch(Home())
+  list.enter("Buy bread", into: "New item")
+  list.tap("Add")
+  list.waitFor(text: "Buy bread")
+  list.waitFor(text: "1 to do")
+}

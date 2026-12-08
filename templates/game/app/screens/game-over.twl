@@ -1,0 +1,69 @@
+use "./menu" { Menu }
+use "./play" { Play }
+
+// The end of a game: the score, a new best, and the way back in.
+pub screen GameOver(score: Int) {
+  // Not `derived`: it would flip back to false once app.best updates.
+  state isBest = false
+
+  on appear {
+    app.played += 1
+    isBest = score > app.best
+    if isBest {
+      app.best = score
+      Haptics.notify(.success)
+    }
+  }
+
+  view {
+    Screen(title: "", bar: .hidden) {
+      Column(gap: 16, align: .center, justify: .center, padding: 32, grow: 1) {
+        Text("Game over", style: .title)
+        Text("{score}", style: .display)
+        if isBest {
+          Text("New best!", color: .success, transition: .scale)
+        } else {
+          Text("Best: {app.best}", style: .muted)
+        }
+        Button("Play again", style: .primary) { replace Play() }
+        Button("Menu") { back }
+      }
+    }
+  }
+}
+
+test "with no one playing, the orbs win and the game ends" {
+  let player = launch(Menu())
+  player.tap("Play")
+  player.wait(60)
+  player.waitFor(text: "Game over")
+  player.waitFor(text: "Play again")
+}
+
+test "a first score is a new best" {
+  let player = launch(GameOver(score: 7))
+  player.waitFor(text: "New best!")
+}
+
+test "after a game, Menu goes back to the title with the best score" {
+  let player = launch(Menu())
+  player.tap("Play")
+  player.wait(60)
+  player.tap("Menu")
+  player.waitFor(text: "Catch the green. Dodge the red.")
+}
+
+test "a lower score isn't a best" {
+  let player = launch(GameOver(score: 0))
+  player.waitFor(text: "Best: 0")
+  expect(!player.sees("New best!"))
+}
+
+test "play again starts a new game" {
+  let player = launch(Menu())
+  player.tap("Play")
+  player.wait(60)
+  player.tap("Play again")
+  player.wait(0.5)
+  expect(!player.sees("Game over"))
+}

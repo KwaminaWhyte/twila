@@ -85,7 +85,7 @@ An agent can then: write code → `check` → `fix` → `run` → `drive_tree` �
 
 ## 6. Project conventions for agents
 
-`twila new <name>` creates an app (two screens, a shared component, shared state, tests) laid out the way every Twila app is (`app.twl` at the root; `screens/`, `components/`, `model.twl`, `api.twl`, `assets/`, `mocks/`, `locales/` as they're needed). With it come a `README.md` for people, a `.mcp.json` that registers `twila mcp` so agents get its tools, and an `AGENTS.md` with a `CLAUDE.md` that imports it (`@AGENTS.md`, which works where symlinks don't):
+`twila new <name>` creates an app (two screens, a shared component, shared state, tests; `--template tabs`, `game`, `offline-first`, `auth` or `chat` starts from a bigger one) laid out the way every Twila app is (`app.twl` at the root; `screens/`, `components/`, `model.twl`, `api.twl`, `assets/`, `mocks/`, `locales/` as they're needed). With it come a `README.md` for people, a `.mcp.json` that registers `twila mcp` so agents get its tools, and an `AGENTS.md` with a `CLAUDE.md` that imports it (`@AGENTS.md`, which works where symlinks don't):
 - that Twila isn't in a model's training data, so read `twila docs --llm` (or search it with the MCP `docs_search` tool) before writing any
 - how to run, check and test
 - the project's screens and where state lives, and the standard layout to keep to

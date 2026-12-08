@@ -1,0 +1,110 @@
+use "../api" { problem, signUp }
+use "../model" { FormState }
+use "./root" { Root }
+use "./sign-in" { SignIn, looksLikeEmail }
+
+// A new account: name, email and a password of 8 or more characters.
+pub screen SignUp {
+  state name = ""
+  state email = ""
+  state password = ""
+  state tried = false
+  state status: FormState = .idle
+
+  derived nameError: String? = if !tried || !name.trim().isEmpty { none } else { "Enter your name." }
+  derived emailError: String? = if !tried || looksLikeEmail(email) { none } else { "Enter an email like name@example.com." }
+  derived passwordError: String? = if !tried || password.count >= 8 { none } else { "Use at least 8 characters." }
+
+  view {
+    Screen(title: "Create an account", confirmLeave: if name.isEmpty && email.isEmpty { none } else { "Leave without creating your account?" }) {
+      Column(gap: 16, padding: .gutter) {
+        TextField("Name", text: $name, autofill: .name, error: nameError)
+        TextField("Email", text: $email, keyboard: .email, autofill: .email, error: emailError)
+        TextField("Password", text: $password, secure: true, autofill: .newPassword, error: passwordError, submit: { await submit() })
+        Text("At least 8 characters.", style: .caption)
+        match status {
+          .working => Spinner(label: "Creating your account…")
+          _ => Button("Create account", style: .primary) { await submit() }
+        }
+        if let message = failure() {
+          Banner(message, kind: .error) {
+            if isTaken() {
+              Button("Sign in instead") { replace SignIn() }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fn failure() -> String? {
+    match status {
+      .failed(message) => message
+      _ => none
+    }
+  }
+
+  fn isTaken() -> Bool {
+    failure()?.contains("already") ?? false
+  }
+
+  fn submit() async {
+    tried = true
+    if nameError != none || emailError != none || passwordError != none {
+      return
+    }
+    status = .working
+    let s = await signUp(name.trim(), email: email.trim().lowercase(), password: password) catch e {
+      status = .failed(message: problem(e, refused: "There's already an account with that email."))
+      return
+    }
+    status = .idle
+    app.signedIn(s)
+    back
+  }
+}
+
+test "creating an account signs you in" {
+  let auth = launch(Root())
+  auth.tap("Create an account")
+  auth.enter("Jordan Lee", into: "Name")
+  auth.enter("jordan@example.com", into: "Email")
+  auth.enter("a-long-password", into: "Password")
+  auth.tap("Create account")
+  auth.waitFor(text: "Creating your account…")
+  auth.waitFor(text: "Jordan Lee")
+}
+
+test "a short password and a missing name are pointed out" {
+  let auth = launch(Root())
+  auth.tap("Create an account")
+  auth.enter("jordan@example.com", into: "Email")
+  auth.enter("short", into: "Password")
+  auth.tap("Create account")
+  auth.waitFor(text: "Enter your name.")
+  auth.waitFor(text: "Use at least 8 characters.")
+}
+
+test "an email that has an account offers to sign in" {
+  let auth = launch(Root())
+  auth.tap("Create an account")
+  auth.enter("Alex", into: "Name")
+  auth.enter("alex@example.com", into: "Email")
+  auth.enter("password123", into: "Password")
+  auth.tap("Create account")
+  auth.waitFor(text: "There's already an account with that email.")
+  auth.tap("Sign in instead")
+  auth.waitFor(text: "Password")
+}
+
+test "leaving a half-filled form asks first" {
+  let auth = launch(Root())
+  auth.tap("Create an account")
+  auth.enter("Jordan", into: "Name")
+  auth.goBack()
+  auth.tap("Keep editing")
+  auth.waitFor(text: "Create account")
+  auth.goBack()
+  auth.tap("Discard")
+  auth.waitFor(text: "Welcome to")
+}

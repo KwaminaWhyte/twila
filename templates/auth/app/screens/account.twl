@@ -1,0 +1,76 @@
+use "../api" { me }
+use "../model" { Session }
+use "./root" { Root }
+
+// Signed in: who it is, and the way out. Replace this with your app's
+// real first screen (or a `Tabs`), and keep Sign out somewhere.
+pub component Account(session: Session) {
+  state confirming = false
+  state checking = false
+
+  // Who the session is for, fresh from the server. A 401 means it ended.
+  on appear {
+    checking = true
+    let user = await me(session) catch e {
+      checking = false
+      if e.status == 401 {
+        app.ended()
+      }
+      return
+    }
+    checking = false
+    app.session = session.with(user: user)
+  }
+
+  view {
+    Screen(title: "Account", bar: .large) {
+      Column(gap: 16, padding: .gutter) {
+        Column(gap: 6, padding: .gutter, background: .surface, radius: .card) {
+          Icon("person.circle", size: 44, color: .primary)
+          Text(session.user.name, style: .headline)
+          Text(session.user.email, style: .muted)
+          if !session.user.since.isEmpty {
+            Text("Member since {session.user.since}", style: .caption)
+          }
+        }
+        if checking {
+          Spinner(label: "Checking your account…")
+        }
+        if confirming {
+          Banner("Sign out of {{Name}} on this phone?", kind: .warning) {
+            Button("Sign out", style: .destructive) { await app.signOutNow() }
+            Button("Stay signed in") { confirming = false }
+          }
+        } else {
+          Button("Sign out") { confirming = true }
+        }
+      }
+    }
+  }
+}
+
+test "signing out asks first, then goes back to the welcome" {
+  let auth = launch(Root())
+  auth.tap("Sign in")
+  auth.enter("alex@example.com", into: "Email")
+  auth.enter("password123", into: "Password")
+  auth.tap("Sign in")
+  auth.waitFor(text: "Member since March 2026")
+  auth.tap("Sign out")
+  auth.tap("Stay signed in")
+  auth.waitFor(text: "Alex Morgan")
+  auth.tap("Sign out")
+  auth.waitFor(text: "Sign out of")
+  auth.tap("Sign out")
+  auth.waitFor(text: "Create an account")
+}
+
+test "a session the server ended signs out, and says why" {
+  let auth = launch(Root())
+  auth.tap("Sign in")
+  auth.enter("expired@example.com", into: "Email")
+  auth.enter("password123", into: "Password")
+  auth.tap("Sign in")
+  auth.waitFor(text: "You've been signed out. Sign in again to carry on.")
+  auth.waitFor(text: "Create an account")
+}

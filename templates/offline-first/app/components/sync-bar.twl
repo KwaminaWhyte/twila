@@ -1,0 +1,17 @@
+use device
+
+// Where the data stands, at the top of the list: offline, a problem, or
+// changes waiting. Nothing when all is synced.
+pub component SyncBar {
+  view {
+    if !device.online() {
+      Banner(plural(app.waiting, zero: "You're offline. Changes save on this phone and sync when you're back.", one: "You're offline. 1 change will sync when you're back.", other: "You're offline. {app.waiting} changes will sync when you're back."), kind: .warning)
+    } else if let p = app.problem {
+      Banner(p, kind: .warning) {
+        Button("Try again") { await app.sync() }
+      }
+    } else if app.waiting > 0 {
+      Banner(plural(app.waiting, one: "Syncing 1 change…", other: "Syncing {app.waiting} changes…"), kind: .info)
+    }
+  }
+}

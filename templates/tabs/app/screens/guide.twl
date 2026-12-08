@@ -1,0 +1,37 @@
+use "./main" { Main }
+
+// One guide, pushed over the tabs. Save keeps it on the Saved tab.
+pub screen GuideScreen(guideId: Id) {
+  derived guide = app.guides.find { it.id == guideId }
+  derived saved = app.isSaved(guideId)
+
+  view {
+    Screen(title: guide?.topic ?? "Guide", trailing: {
+      Button(if saved { "Saved" } else { "Save" }, style: .plain) { app.toggleSaved(guideId) }
+    }) {
+      if let g = guide {
+        Scroll {
+          Column(gap: 12, padding: .gutter) {
+            Text(g.title, style: .title)
+            Text("{g.topic} · {g.minutes} min read", style: .muted)
+            Text(g.body)
+          }
+        }
+      } else {
+        Text("This guide isn't here any more.", style: .muted, padding: 32)
+      }
+    }
+  }
+}
+
+test "saving a guide, then tapping again, takes it off" {
+  let reader = launch(Main())
+  reader.tap("A ten minute morning stretch")
+  reader.tap("Save")
+  reader.waitFor(text: "Saved")
+  reader.tap("Saved")
+  reader.waitFor(text: "Save")
+  reader.goBack()
+  reader.tap("Saved")
+  reader.waitFor(text: "Nothing saved yet")
+}

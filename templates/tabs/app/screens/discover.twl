@@ -1,0 +1,60 @@
+use "../components/guide-row" { GuideRow }
+use "../model" { Guide }
+
+// Every guide, newest first or A to Z (Settings), with the screen's own
+// search field.
+pub component DiscoverTab {
+  state query = ""
+
+  derived shown = sorted(app.guides.filter { matches(it) })
+
+  view {
+    Screen(title: "Discover", bar: .large, search: $query) {
+      if shown.isEmpty {
+        Column(gap: 8, padding: 32, align: .center) {
+          Text("No guides match “{query}”", style: .headline)
+          Text("Try a shorter word, or a topic like Food or Money.", style: .muted)
+          Button("Clear search") { query = "" }
+        }
+      } else {
+        List(shown) { g in
+          GuideRow(guide: g)
+        }
+      }
+    }
+  }
+
+  fn matches(g: Guide) -> Bool {
+    let q = query.trim().lowercase()
+    q.isEmpty || g.title.lowercase().contains(q) || g.topic.lowercase().contains(q)
+  }
+
+  fn sorted(list: List<Guide>) -> List<Guide> {
+    if app.sortBy == "A to Z" {
+      list.sorted(by: .title)
+    } else {
+      list.sorted(by: .added).reversed()
+    }
+  }
+}
+
+test "search finds guides by title or topic" {
+  let reader = launch(DiscoverTab())
+  reader.enter("money", into: "Search")
+  reader.waitFor(text: "Plan a budget you will keep")
+  expect(!reader.sees("A ten minute morning stretch"))
+}
+
+test "a search with no results says so and clears" {
+  let reader = launch(DiscoverTab())
+  reader.enter("zebra", into: "Search")
+  reader.waitFor(text: "No guides match “zebra”")
+  reader.tap("Clear search")
+  reader.waitFor(text: "A ten minute morning stretch")
+}
+
+test "a guide opens on its own screen" {
+  let reader = launch(DiscoverTab())
+  reader.tap("Learn any word list faster")
+  reader.waitFor(text: "Review a new word after one day")
+}

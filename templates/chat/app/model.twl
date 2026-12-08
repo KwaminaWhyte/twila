@@ -1,0 +1,35 @@
+// Where one of your messages is on its way to the server.
+pub enum Delivery {
+  sending
+  sent
+  failed
+}
+
+pub type ChatMessage {
+  id: Id = Id.new()
+  conversation: String
+  from: String
+  text: String
+  mine: Bool = false
+  at: Date = Date.now()
+  delivery: Delivery = .sent
+}
+
+pub type Conversation {
+  id: String
+  name: String
+  unread: Int = 0
+}
+
+// A message the server pushes down the live socket.
+pub type Incoming {
+  conversation: String
+  from: String
+  text: String
+}
+
+// What sending a message posts. `id` lets the server spot a repeat.
+pub type Outgoing {
+  id: Id
+  text: String
+}

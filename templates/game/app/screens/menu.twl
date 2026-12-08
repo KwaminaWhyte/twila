@@ -1,0 +1,28 @@
+use "./play" { Play }
+
+// The title screen: a native screen, not the canvas.
+pub screen Menu {
+  view {
+    Screen(title: "", bar: .hidden) {
+      Column(gap: 20, align: .center, justify: .center, padding: 32, grow: 1) {
+        Text("{{Name}}", style: .display)
+        Text("Catch the green. Dodge the red.", style: .muted)
+        Column(gap: 4, align: .center, padding: 16, background: .surface, radius: 16) {
+          Text("Best", style: .muted)
+          Text("{app.best}", style: .title)
+        }
+        Button("Play", style: .primary) { go Play() }
+        Text("Drag a finger to move, or tilt the phone.", style: .caption)
+      }
+    }
+  }
+}
+
+test "the menu shows the best score and starts a game" {
+  let player = launch(Menu())
+  player.waitFor(text: "Best")
+  player.waitFor(text: "0")
+  player.tap("Play")
+  player.wait(0.5)
+  expect(!player.sees("Catch the green. Dodge the red."))
+}

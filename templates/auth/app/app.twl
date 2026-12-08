@@ -1,0 +1,84 @@
+// An app with accounts: sign up, sign in (with a password or Google),
+// sign out, and a session kept in the keychain so the next launch starts
+// signed in.
+//
+//   model.twl            `User`, `Session`, the forms, `FormState`
+//   api.twl              the server's calls (mocks/auth.json answers them in dev and tests)
+//   screens/root.twl     the first screen: the account when signed in, the welcome when not
+//   screens/welcome.twl  the welcome: sign in, create an account, Google
+//   screens/sign-in.twl  email and password
+//   screens/sign-up.twl  name, email and a new password
+//   screens/account.twl  who's signed in, and sign out
+
+use "./api" { me, signOut }
+use "./model" { Session }
+use "./screens/root" { Root }
+
+theme {
+  color primary = #1D4ED8 / #93B4FF
+  color background = #F7F8FA / #0F1115
+  color surface = #FFFFFF / #191C22
+  color line = #E3E6EB / #2A2E36
+  color text = #121418 / #F1F3F6
+  color muted = #5D6470 / #A3AAB6
+  text title = 28 bold
+  text headline = 17 semibold
+  text caption = 13
+  space gutter = 20
+  radius card = 14
+}
+
+app {{Type}} {
+  // Kept in the Keychain on iOS and encrypted with the Keystore on
+  // Android; `none` when signed out. Tests and the web preview keep it in
+  // memory, so every launch there starts signed out.
+  secure stored state session: Session? = none
+  // Checking a kept session with the server, at launch.
+  state restoring = true
+  // Said on the welcome screen after the server ended the session.
+  state notice: String? = none
+  start Root()
+
+  on appear {
+    await restore()
+  }
+
+  /// A session kept from last time is checked with the server, which may
+  /// have ended it. With no connection it's kept as it is: the app opens
+  /// signed in, and the next call that needs the server tries again.
+  fn restore() async {
+    if let s = session {
+      let user = await me(s) catch e {
+        if e.status == 401 {
+          ended()
+        }
+        restoring = false
+        return
+      }
+      session = s.with(user: user)
+    }
+    restoring = false
+  }
+
+  fn signedIn(s: Session) {
+    session = s
+    notice = none
+    restoring = false
+  }
+
+  /// The server ended the session (it expired, or a password changed).
+  fn ended() {
+    session = none
+    notice = "You've been signed out. Sign in again to carry on."
+  }
+
+  /// Signed out on this phone at once; the server hears if it can.
+  fn signOutNow() async {
+    if let s = session {
+      session = none
+      await signOut(s) catch e {
+        return
+      }
+    }
+  }
+}
