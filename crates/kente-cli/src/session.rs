@@ -336,6 +336,14 @@ impl Session {
                 }
                 reply(&mut stream, "200 OK", "text/plain", "ok")
             }
+            // The browser's connection came or went (`navigator.onLine`).
+            ("POST", "/online") => {
+                if let Some(Value::Bool(on)) = kente_vm::json::parse(&body) {
+                    self.h.rt.set_connected(on);
+                    self.h.sync();
+                }
+                reply(&mut stream, "200 OK", "text/plain", "ok")
+            }
             // The preview's window changed: `{"width": 760, "height": 390}`.
             ("POST", "/resize") => {
                 let v = kente_vm::json::parse(&body);
@@ -731,7 +739,27 @@ impl Session {
             // Requests get no answer, as with no connection, until `off`.
             ["offline", on @ ("on" | "off")] => {
                 self.h.rt.set_offline(*on == "on");
+                self.h.sync();
                 Ok(format!("offline {on}\n"))
+            }
+            // Move the clock on, as if this long went by (a test's `wait`).
+            ["pass", secs] => {
+                let s: f64 = secs
+                    .trim_end_matches('s')
+                    .parse()
+                    .ok()
+                    .filter(|s: &f64| *s >= 0.0)
+                    .ok_or_else(|| format!("`{secs}` isn't a number of seconds"))?;
+                self.h.rt.skip(s);
+                self.h.pass(s);
+                Ok(format!("passed {s} s\n"))
+            }
+            // The server sends a message on an open socket or event stream.
+            ["receive", from, text, event @ ..] => {
+                let event = event.first().copied().unwrap_or("message");
+                self.h.rt.receive(text, from, event)?;
+                self.h.sync();
+                Ok(format!("{from} sent {text}\n"))
             }
             // Show the app in another language, as if the phone's changed.
             ["locale"] => Ok(format!(

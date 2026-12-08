@@ -3,7 +3,7 @@
 
 use kente_vm::Value;
 
-use crate::Mock;
+use crate::{Mock, MockMessage};
 
 impl Mock {
     /// A list of mocks as JSON:
@@ -11,7 +11,9 @@ impl Mock {
     ///    "status": 200, "body": {"id": "r-1"}, "delay": 1}]`
     /// and, each optional: `"headers": {"ETag": "7"}` on the response,
     /// `"times": 1` to answer only the first request, `"offline": true`
-    /// for no answer at all (status 0).
+    /// for no answer at all (status 0). A socket or event stream:
+    /// `{"socket": "wss://api.example.com/chat", "messages": [{"body": "hi",
+    /// "delay": 1}]}`, or `"events": url` with `"event": "balance"` on each.
     pub fn parse_list(text: &str) -> Result<Vec<Mock>, String> {
         let bad = || {
             "isn't a list of mocks: [{\"method\", \"url\", \"status\", \"body\", \"delay\"}]"
@@ -34,6 +36,49 @@ impl Mock {
                     status: 200,
                     body: get("result").map_or_else(|| "null".into(), json),
                     delay: get("delay").and_then(Value::as_f64).unwrap_or(0.0),
+                    ..Mock::default()
+                });
+                continue;
+            }
+            // A socket or event stream: `{"socket": "wss://...", "messages":
+            // [{"body": ..., "delay": 1}]}`, or `"events"` with an `"event"` each.
+            let stream = [("socket", "SOCKET"), ("events", "EVENTS")]
+                .into_iter()
+                .find_map(|(k, m)| Some((m, get(k)?.as_str()?)));
+            if let Some((method, url)) = stream {
+                let mut messages = Vec::new();
+                if let Some(Value::List(list)) = get("messages") {
+                    for m in list.iter() {
+                        let Value::Map(kv) = m else {
+                            return Err(format!(
+                                "{url}: each message is {{\"body\": ..., \"delay\": 1}}"
+                            ));
+                        };
+                        let get =
+                            |k: &str| kv.iter().find(|e| e.0.as_str() == Some(k)).map(|e| &e.1);
+                        messages.push(MockMessage {
+                            delay: get("delay").and_then(Value::as_f64).unwrap_or(1.0),
+                            event: get("event")
+                                .and_then(Value::as_str)
+                                .unwrap_or("message")
+                                .to_string(),
+                            body: match get("body") {
+                                Some(Value::Str(s)) => s.to_string(),
+                                Some(v) => json(v),
+                                None => String::new(),
+                            },
+                        });
+                    }
+                }
+                out.push(Mock {
+                    method: method.into(),
+                    url: url.to_string(),
+                    status: match get("offline") {
+                        Some(Value::Bool(true)) => 0,
+                        _ => 101,
+                    },
+                    delay: get("delay").and_then(Value::as_f64).unwrap_or(0.2),
+                    messages,
                     ..Mock::default()
                 });
                 continue;
@@ -73,6 +118,7 @@ impl Mock {
                 times: get("times")
                     .and_then(Value::as_int)
                     .map(|n| n.clamp(0, u32::MAX as i64) as u32),
+                messages: Vec::new(),
             });
         }
         Ok(out)
@@ -144,5 +190,21 @@ mod tests {
         assert_eq!(m[0].times, Some(1));
         assert_eq!(m[0].headers, vec![("retry-after".into(), "2".into())]);
         assert_eq!((m[1].status, m[1].times), (0, None));
+        let m = Mock::parse_list(
+            r#"[{"events": "https://a.io/live", "messages": [{"event": "balance", "body": {"n": 1}}, {"body": "hi", "delay": 2}]},
+                {"socket": "wss://a.io/chat"}]"#,
+        )
+        .unwrap();
+        assert_eq!(
+            (m[0].method.as_str(), m[0].url.as_str()),
+            ("EVENTS", "https://a.io/live")
+        );
+        assert_eq!(m[0].messages[0].event, "balance");
+        assert_eq!(m[0].messages[0].body, r#"{"n":1}"#);
+        assert_eq!(
+            (m[0].messages[1].delay, m[0].messages[1].event.as_str()),
+            (2.0, "message")
+        );
+        assert_eq!((m[1].method.as_str(), m[1].messages.len()), ("SOCKET", 0));
     }
 }

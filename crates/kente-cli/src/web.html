@@ -1215,6 +1215,10 @@ new ResizeObserver(() => {
 // The app shows itself in the browser's language.
 send("/locale", navigator.language || "en");
 addEventListener("languagechange", () => send("/locale", navigator.language || "en"));
+// The browser's connection, for `device.online()`.
+send("/online", navigator.onLine);
+addEventListener("online", () => send("/online", true));
+addEventListener("offline", () => send("/online", false));
 
 const error = document.getElementById("error");
 const status = document.getElementById("status");
