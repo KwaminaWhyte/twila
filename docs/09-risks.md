@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 1 | **Scope:** a language + compiler + 2 native hosts + game engine + tooling is enormous for one person | High | High | Vertical slices; cut list in 07; reuse proven crates; Claude writes the boilerplate, you own the design |
 | 2 | **Android View performance through JNI** isn't good enough on low-end phones | Medium | High | One JNI call per frame; measure in Phase 3 week 1; GO/NO-GO gate; fallback: render app UI on the canvas for low-end devices only |
-| 3 | **Two backends drift** (VM vs Rust codegen behave differently) | Medium | Medium | Same `tests/run` suite executed on both on every commit |
+| 3 | **Two backends drift** (VM vs Rust codegen behave differently) | Medium | Medium | Every program in `examples/` and `bench/` runs on both (`crates/kente-native-tests`) |
 | 4 | **Rust codegen compile times** frustrate release builds | Medium | Low | Dev uses the VM; cache per-module Rust crates; Cranelift later |
 | 5 | **Expo Exact / Nitro UI mature fast** and close the gap | High | Medium | Differentiate where they're weak: budget Android, games, error quality, single language; ship the Android slice early and publicly |
 | 6 | **Ecosystem gap:** no maps, payments, analytics libraries | High | High | `extern module` escape hatch in Phase 6; ship first-party wrappers for the top 10 needs (camera, maps, push, payments incl. mobile money) |

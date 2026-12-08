@@ -18,5 +18,5 @@ for (const file of await walk(path.join(root, 'docs'))) {
   if (todos.length) report += `## ${path.relative(root, file)}\n\n${todos.map(match => '- ' + match[1].trim()).join('\n')}\n\n`
 }
 report += '## site.config.json\n\n- Choose the public domain and replace the reserved siteUrl placeholder.\n- Set a real installCommand when an alpha installer is published.\n- Confirm and replace the licence placeholder.\n'
-await writeFile(path.join(root, 'TODOS.md'), report)
-console.log('Wrote TODOS.md')
+await writeFile(path.join(root, 'notes', 'todos.md'), report)
+console.log('Wrote notes/todos.md')

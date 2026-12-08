@@ -45,7 +45,7 @@ The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` 
 - `.vitepress/navigation.json`: documentation groups, cards, descriptions and sidebar order. Page prose lives only in Markdown.
 - `.vitepress/theme/`: Vue components, accessible tabs and CSS.
 - `.vitepress/kente.tmLanguage.json`: the local TextMate grammar registered with Shiki.
-- `TODOS.md`: every unfinished content item, grouped by page.
+- `notes/todos.md`: every unfinished content item, grouped by page.
 - `AGENTS.md`: instructions for maintaining the site without changing language examples or compiler behaviour.
 
 The original content and design brief is preserved in [`../website-prompt.md`](../website-prompt.md). The current visual treatment was refined after inspecting the reference pages; it keeps the supplied facts and code samples.
@@ -54,7 +54,7 @@ New documentation can draw on the pushed repository examples and implementation 
 
 `npm run prepare:content` generates `public/llms.txt`, Markdown exports at `public/docs/*.md`, the SVG favicon and a local SVG social card. When a `kente` binary is at hand (`$KENTE`, or `../target/release/kente` or `../target/debug/kente`), it also writes `public/llms-full.txt` from `kente docs --llm` and links it first in `llms.txt`. Without one, as on a host that only has Node, the site builds without it and `llms.txt` doesn't link it. To publish it, build `kente` first or set `KENTE`. The site keeps its own `llms.txt` rather than the one `kente docs --llm --out` writes, because the site's lists every page. Build and dev run this step automatically. Run it again after editing docs during development to refresh raw exports. These outputs are ignored by Git and included in the production build. The index describes the documentation honestly as incomplete, not as the complete language specification.
 
-Run `npm run report:todos` after changing TODO comments to refresh `TODOS.md`. Check that the diff contains the intended content changes before committing. `FILE_TREE.txt` lists the source delivery, including generated public files; installed dependencies, caches, build output and QA artifacts are excluded.
+Run `npm run report:todos` after changing TODO comments to refresh `notes/todos.md`. Check that the diff contains the intended content changes before committing.
 
 ## Deployment
 
@@ -78,4 +78,4 @@ No external fonts, images, analytics, cookies or tracking scripts are loaded. Th
 
 ## Verification
 
-See `VERIFICATION.md` for the build, browser and Lighthouse checks performed on this version. Lighthouse scores are local measurements and can change with hosting, devices and later content changes.
+See `notes/verification.md` for the build, browser and Lighthouse checks performed on this version. Lighthouse scores are local measurements and can change with hosting, devices and later content changes.
