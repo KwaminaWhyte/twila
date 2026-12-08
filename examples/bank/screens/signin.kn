@@ -172,7 +172,7 @@ test "a payment alert tapped while the app was closed opens its receipt after si
   bank.enter("1234", into: "PIN")
   bank.tap("Sign in")
   bank.waitFor(text: "TX-900002")
-  bank.waitFor(text: "Received to Kwame Asante")
+  bank.waitFor(text: "Received from Kwame Asante")
 }
 
 test "a payment alert adds the money, and tapping it opens the receipt" {

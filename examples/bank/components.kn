@@ -44,7 +44,11 @@ pub component TxnRow(txn: Txn) {
         Text(txn.title)
         Text("{txn.party} · {txn.date.format()}", style: .caption)
       }
-      Text("-{cedis(txn.amount)}")
+      if txn.kind == .received {
+        Text("+{cedis(txn.amount)}", color: .success)
+      } else {
+        Text("-{cedis(txn.amount)}")
+      }
     }
   }
 }
@@ -52,6 +56,7 @@ pub component TxnRow(txn: Txn) {
 pub fn kindIcon(k: TxnKind) -> String {
   match k {
     .transfer => "arrow.up.right"
+    .received => "arrow.down.left"
     .card => "creditcard"
     .airtime => "phone"
     .bill => "doc.text"
