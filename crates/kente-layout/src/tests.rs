@@ -1086,6 +1086,7 @@ fn a_ring_is_square_and_a_progress_bar_is_not() {
     assert_eq!((f.width, f.height), (160.0, 160.0));
     let f = alone("Progress", &[("value", Prop::Num(0.5))]);
     assert_eq!((f.width, f.height), (390.0, 24.0));
+}
 
 /// Bold glyphs twice as wide: what a host asks for shows in the sizes.
 struct Heavy;
