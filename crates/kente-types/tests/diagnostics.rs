@@ -1,7 +1,7 @@
 //! Every diagnostic from the front end (syntax, names, types, and the
 //! warnings: `W` codes) has an input in `tests/diagnostics/`:
 //! a file `CODE_what.kn`, or a folder `CODE_what/` whose `main.kn` imports
-//! the other files. For each one this checks (AGENTS.md rule 1, docs/04 §2):
+//! the other files (and a `kente.toml` beside it is read too). For each one this checks (AGENTS.md rule 1, docs/04 §2):
 //! - every diagnostic has the code in the name (one root cause, one error)
 //! - the first fix-it, applied, leaves a program with no errors
 //! - the code has a `kente explain` entry
@@ -24,7 +24,8 @@ fn case_files(path: &Path) -> HashMap<String, String> {
         std::fs::read_dir(path)
             .unwrap()
             .map(|e| e.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|e| e == "kn"))
+            // kente.toml too: its `[env]` keys (E0220).
+            .filter(|p| p.extension().is_some_and(|e| e == "kn" || e == "toml"))
             .collect()
     } else {
         vec![path.to_path_buf()]

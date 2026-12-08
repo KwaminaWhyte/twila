@@ -610,6 +610,7 @@ impl Runtime {
                             screen,
                             refresh: None,
                             then: Some(key),
+                            crash: None,
                         },
                     );
                 }

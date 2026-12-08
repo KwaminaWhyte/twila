@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0220]: kente.toml has no `apiBse` in `[env]`
+
+   ┌─ main.kn:4:33
+   │
+ 4 │ let api = http.client(base: env.apiBse)
+   │                                 ^^^^^^ did you mean `apiBase`?
+   │
+help: use `env.apiBase`
+   │
+ 4 │ let api = http.client(base: env.apiBase)
+   │
+   = add `apiBse = "..."` under `[env]` in kente.toml, or under `[env.dev]`, `[env.staging]` and `[env.production]`
+   = more: kente explain E0220

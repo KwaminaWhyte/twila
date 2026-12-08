@@ -1,0 +1,10 @@
+use env
+use http
+
+let api = http.client(base: env.apiBse)
+
+app Demo {
+  view {
+    Text("Hello")
+  }
+}

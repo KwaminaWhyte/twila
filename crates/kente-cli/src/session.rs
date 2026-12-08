@@ -59,6 +59,8 @@ pub struct Session {
     drive_client: Option<(TcpStream, Instant)>,
     /// The phone's dev host waiting (`GET /drive-next`) for a command.
     drive_poll: Option<(TcpStream, Instant)>,
+    /// `env.<name>` for dev, sent with the source.
+    env: Vec<kente_types::env::EnvValue>,
 }
 
 /// How long the phone's `GET /drive-next` is held before an empty answer.
@@ -85,6 +87,7 @@ impl Session {
             .duration_since(SystemTime::UNIX_EPOCH)
             .map_or(1, |d| d.as_millis() as u64);
         Ok(Session {
+            env: b.env,
             files: b
                 .files
                 .into_iter()
@@ -119,6 +122,7 @@ impl Session {
         let t = Instant::now();
         match build(&self.path, false) {
             Ok(b) => {
+                self.env = b.env;
                 self.files = b
                     .files
                     .into_iter()
@@ -147,13 +151,21 @@ impl Session {
     /// What a phone's dev host builds: the app's file, or with imports a
     /// bundle of every file of the program, entry first
     /// ([`kente_types::bundle`]).
+    /// The `env` values go with it, as `.kente/env` (ADR-026).
     fn source(&self) -> std::io::Result<String> {
-        if self.files.len() < 2 {
+        if self.files.len() < 2 && self.env.is_empty() {
             return std::fs::read_to_string(&self.path);
         }
-        let mut files = Vec::with_capacity(self.files.len());
+        let mut files = Vec::with_capacity(self.files.len() + 1);
         for (p, _) in &self.files {
             files.push((p.clone(), std::fs::read_to_string(p)?));
+        }
+        if !self.env.is_empty() {
+            let dir = self.path.parent().unwrap_or(std::path::Path::new(""));
+            files.push((
+                dir.join(kente_types::env::BUNDLE_PATH),
+                kente_types::env::encode(&self.env),
+            ));
         }
         Ok(kente_types::bundle::encode(&files))
     }

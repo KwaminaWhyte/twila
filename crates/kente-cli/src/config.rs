@@ -6,7 +6,9 @@
 //! name = "Todos"              # under the icon (default: the `app`'s name)
 //! id = "com.example.todos"    # bundle / application id
 //! version = "1.2.0"           # what the stores show (default 1.0.0)
-//! icon = "icon.png"           # square PNG, 1024 x 1024
+//! icon = "icon.png"           # square PNG, 1024 x 1024: home screen and splash
+//! background = "#0E5A43"     # the splash screen's colour, behind Android's adaptive icon
+//! logo = "logo.png"           # optional: a transparent mark for the splash and adaptive icon
 //! scheme = "todos"            # links like todos://list/3 open the app
 //! domains = ["todos.example"] # and https://todos.example/... (universal / app links)
 //!
@@ -29,6 +31,13 @@ pub struct AppConfig {
     pub version: Option<String>,
     /// Resolved against the file's folder.
     pub icon: Option<PathBuf>,
+    /// `background = "#0E5A43"`: the splash screen's colour, and what
+    /// Android's adaptive icon sits on. White when not given.
+    pub background: Option<String>,
+    /// `logo = "logo.png"`: a square PNG with a transparent background,
+    /// shown on the splash screen and as Android's adaptive icon in place
+    /// of the icon. Resolved against the file's folder.
+    pub logo: Option<PathBuf>,
     /// `[android] compose`: build Jetpack Compose in (ADR-017).
     pub compose: bool,
     /// Links with this scheme (`ridge://card/9967`) open the app.
@@ -52,13 +61,36 @@ pub struct AppConfig {
 pub const DEFAULT_MAP_STYLE: &str = "https://tiles.openfreemap.org/styles/liberty";
 
 impl AppConfig {
+    /// The splash screen's colour: `background`, or white.
+    pub fn background(&self) -> &str {
+        self.background.as_deref().unwrap_or("#FFFFFF")
+    }
+
+    /// What the splash screen shows in its middle, and Android's adaptive
+    /// icon draws on `background`: the `logo`, else the icon. None without
+    /// an icon: then the app keeps the platform's plain launch screen.
+    pub fn mark(&self) -> Option<Mark> {
+        self.icon.as_ref()?;
+        Some(match &self.logo {
+            Some(l) => Mark {
+                path: l.clone(),
+                logo: true,
+            },
+            None => Mark {
+                path: self.icon.clone()?,
+                logo: false,
+            },
+        })
+    }
+
     /// The map style to draw with: `[maps] style`, or OpenFreeMap's.
     pub fn map_style(&self) -> &str {
         self.map_style.as_deref().unwrap_or(DEFAULT_MAP_STYLE)
     }
 }
 
-const KEYS: &str = "name, id, version, icon, scheme, domains, orientation and tablets";
+const KEYS: &str =
+    "name, id, version, icon, background, logo, scheme, domains, orientation and tablets";
 
 /// The `[app]` table of the `kente.toml` beside `app`, if there is one.
 pub fn load(app: &Path) -> Result<AppConfig, String> {
@@ -191,6 +223,18 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
                 c.version = Some(value);
             }
             "icon" => c.icon = Some(dir.join(value)),
+            "logo" => c.logo = Some(dir.join(value)),
+            "background" => {
+                let ok = value.len() == 7
+                    && value.starts_with('#')
+                    && value[1..].chars().all(|ch| ch.is_ascii_hexdigit());
+                if !ok {
+                    return Err(format!(
+                        "line {at}: `background` is a colour like `background = \"#0E5A43\"`"
+                    ));
+                }
+                c.background = Some(value.to_ascii_uppercase());
+            }
             "orientation" => match value.as_str() {
                 "any" => c.orientation = None,
                 "portrait" | "landscape" => c.orientation = Some(value),
@@ -266,8 +310,43 @@ pub fn check_icon(path: &Path) -> Result<bool, String> {
     Ok(alpha)
 }
 
+/// The image a splash screen and adaptive icon are made from.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mark {
+    pub path: PathBuf,
+    /// A `logo` (transparent, drawn smaller), not the full-bleed icon.
+    pub logo: bool,
+}
+
+/// Check the logo: a square PNG at least 432 x 432 (Android's adaptive
+/// icon at its largest).
+pub fn check_logo(path: &Path) -> Result<(), String> {
+    let (w, h, _) = png_info(path).map_err(|e| e.replace("the icon", "the logo"))?;
+    if w != h || w < 432 {
+        return Err(format!(
+            "the logo `{}` is {w} x {h}: it needs to be square, at least 432 x 432 (1024 x 1024 is best)",
+            path.display()
+        ));
+    }
+    Ok(())
+}
+
+/// `#0E5A43` as red, green and blue from 0 to 1.
+pub fn rgb(hex: &str) -> (f64, f64, f64) {
+    let c = |i: usize| {
+        hex.get(i..i + 2)
+            .and_then(|h| u8::from_str_radix(h, 16).ok())
+            .map_or(1.0, |v| f64::from(v) / 255.0)
+    };
+    (c(1), c(3), c(5))
+}
+
 /// Make a `size` x `size` copy of `from` at `to` with `sips` (macOS).
 pub fn resize(from: &Path, to: &Path, size: u32) -> Result<(), String> {
+    if let Some(dir) = to.parent() {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("can't create `{}`: {e}", dir.display()))?;
+    }
     let out = std::process::Command::new("sips")
         .args(["-z", &size.to_string(), &size.to_string()])
         .arg(from)
@@ -306,7 +385,7 @@ mod tests {
         let e = |t: &str| parse(t, Path::new(".")).unwrap_err();
         assert!(
             e("[app]\ncolour = \"red\"")
-                .contains("has no `colour`: it takes name, id, version, icon, scheme, domains, orientation and tablets")
+                .contains("has no `colour`: it takes name, id, version, icon, background, logo, scheme, domains, orientation and tablets")
         );
         assert!(e("[app]\nname = Todos").contains("needs text in quotes"));
         assert!(e("[app]\nversion = \"1.x\"").contains("isn't a version"));
@@ -386,6 +465,44 @@ mod tests {
                 .unwrap_err()
                 .contains("has no `key`")
         );
+    }
+
+    #[test]
+    fn reads_the_splash() {
+        let c = parse(
+            "[app]\nicon = \"icon.png\"\nbackground = \"#0e5a43\"\n",
+            Path::new("/p"),
+        )
+        .unwrap();
+        assert_eq!(c.background(), "#0E5A43");
+        assert_eq!(
+            c.mark(),
+            Some(Mark {
+                path: PathBuf::from("/p/icon.png"),
+                logo: false
+            })
+        );
+        let c = parse(
+            "[app]\nicon = \"icon.png\"\nlogo = \"mark.png\"\n",
+            Path::new("/p"),
+        )
+        .unwrap();
+        assert_eq!(c.background(), "#FFFFFF");
+        assert!(c.mark().unwrap().logo);
+        assert_eq!(
+            parse("[app]\nlogo = \"mark.png\"", Path::new("."))
+                .unwrap()
+                .mark(),
+            None
+        );
+        assert!(
+            parse("[app]\nbackground = \"green\"", Path::new("."))
+                .unwrap_err()
+                .contains("a colour like")
+        );
+        let (r, g, b) = rgb("#FF8000");
+        assert_eq!((r, g), (1.0, 128.0 / 255.0));
+        assert_eq!(b, 0.0);
     }
 
     #[test]
