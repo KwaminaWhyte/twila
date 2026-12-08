@@ -278,15 +278,15 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ## Phase 7: Tooling and AI (weeks 30–34)
 
-- [ ] `kente-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format
-- [ ] VS Code extension (syntax highlighting, LSP client, run/debug buttons)
+- [x] `kente-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format (`kente lsp`, ADR-038; also references and the outline)
+- [x] VS Code extension (syntax highlighting, LSP client, run/debug buttons) (editors/vscode: Run, Test and Check buttons; no debugger yet)
 - [ ] `kente mcp` with the tools from 05
 - [ ] `kente docs --llm` ≤ 25k tokens; `llms.txt`
 - [ ] Agent eval suite: 50 tasks in Kente + the same tasks in RN, Flutter, Nitro UI, Exact
 - [ ] `AGENTS.md` template in `kente new`
 
 **Exit criteria**
-- LSP errors appear < 100 ms after a keystroke on a 10k-line project
+- LSP errors appear < 100 ms after a keystroke on a 10k-line project (`kente lsp --bench`: median 15 ms, p95 16 ms on 10,314 lines)
 - Agent evals: ≥ 85 % first-try compile (target 90 % by alpha)
 
 **Website groundwork:** `site/` already generates an `llms.txt` index and Markdown exports of the website docs. This does not complete the CLI reference, its token budget or release versioning. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).

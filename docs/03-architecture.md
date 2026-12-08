@@ -136,7 +136,7 @@ kente build ios
 kente/
 ├── crates/              compiler, runtime, std, cli, lsp, mcp (see tables above)
 │   ├── kente-cli/       the `kente` binary
-│   ├── kente-lsp/       language server
+│   ├── kente-lsp/       language server (`kente lsp`)
 │   └── kente-mcp/       MCP server for AI agents
 ├── hosts/
 │   ├── android/         Kotlin library + JNI glue
@@ -154,4 +154,4 @@ kente/
 
 ## 8. Tools we stand on
 
-`rowan`, `logos`, `salsa`, `taffy`, `wgpu`, `rusqlite`, `rustls`, `cargo-ndk`, `jni`, `tower-lsp`, `tokio` (CLI only). Each is pinned and reviewed. Native-side dependencies stay at zero beyond the platform SDK and Material Components.
+`rowan`, `logos`, `salsa`, `taffy`, `wgpu`, `rusqlite`, `rustls`, `cargo-ndk`, `jni`. The language server speaks its protocol on std alone (ADR-038). Each is pinned and reviewed. Native-side dependencies stay at zero beyond the platform SDK and Material Components.
