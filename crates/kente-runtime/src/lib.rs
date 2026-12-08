@@ -379,6 +379,16 @@ pub struct Runtime {
     window: (f32, f32),
     /// `toast("Saved")`: its message, and when it goes.
     toast: Option<(String, f64)>,
+    /// Views are being drawn (nested: a full render inside an update).
+    drawing: u32,
+    /// A view read the clock as it drew (`date.format(.relative)`,
+    /// `Date.now()`): "5 min ago" goes stale as time passes.
+    clock_shown: bool,
+    /// When views that read the clock draw again: a minute after they
+    /// last did, while the app is on screen.
+    clock_tick: Option<f64>,
+    /// The app went behind (`on background`): no clock ticks till it's back.
+    behind: bool,
     /// After each update, render everything afresh too and panic if the
     /// two differ (tests: the update plans must miss nothing).
     pub check_plans: bool,
@@ -541,6 +551,10 @@ impl Runtime {
             animation: None,
             window: (390.0, 844.0),
             toast: None,
+            drawing: 0,
+            clock_shown: false,
+            clock_tick: None,
+            behind: false,
             mounted: None,
             handlers: HashMap::new(),
             virtual_lists: false,
@@ -1114,6 +1128,7 @@ impl Runtime {
             }
             self.send_snapshots();
         }
+        self.plan_clock();
         if self.follow_location() | self.follow_regions() {
             self.end_event();
         }
@@ -1609,6 +1624,18 @@ impl Runtime {
     /// app, the lock screen) or went behind (`"background"`): the app's and
     /// the top screen's `on resume` or `on background`.
     pub fn lifecycle(&mut self, event: &str) {
+        match event {
+            "background" => {
+                self.behind = true;
+                self.clock_tick = None;
+            }
+            // Back on screen: "5 min ago" may be an hour old by now.
+            "resume" if self.behind => {
+                self.behind = false;
+                self.clock_due();
+            }
+            _ => {}
+        }
         let ids: Vec<InstanceId> = self
             .app
             .into_iter()
@@ -1736,7 +1763,31 @@ impl Runtime {
             self.full = true;
             self.dirty = true;
         }
+        if self.clock_tick.is_some_and(|at| at <= self.now) {
+            self.clock_tick = None;
+            self.clock_due();
+        }
         self.end_event();
+    }
+
+    /// Views that read the clock draw again, and `derived` values work
+    /// again, for the time it is now.
+    fn clock_due(&mut self) {
+        if self.clock_shown {
+            invalidate(&mut self.instances);
+            self.full = true;
+            self.dirty = true;
+        }
+    }
+
+    /// Once a minute while views on screen read the clock, they draw
+    /// again; nothing ticks when none do, or while the app is behind.
+    fn plan_clock(&mut self) {
+        if !self.clock_shown || self.behind || self.mounted.is_none() {
+            self.clock_tick = None;
+        } else if self.clock_tick.is_none() {
+            self.clock_tick = Some(self.now + CLOCK_TICK);
+        }
     }
 
     /// The work the program has done so far: its functions entered, as
@@ -1774,6 +1825,7 @@ impl Runtime {
     /// A task waiting on a screen to close isn't: the person decides when.
     pub fn busy(&self) -> bool {
         self.toast.is_some()
+            || self.clock_tick.is_some()
             || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
             || self.background_calls()
             || self.streams_waiting()
@@ -1813,6 +1865,7 @@ impl Runtime {
             .values()
             .map(|(at, _)| *at)
             .chain(self.toast.as_ref().map(|t| t.1))
+            .chain(self.clock_tick)
             .map(|at| (at - self.now).max(0.0))
             .min_by(f64::total_cmp)
     }
@@ -2065,6 +2118,8 @@ impl Runtime {
 
     /// Run every view and diff the result against what's mounted.
     fn render(&mut self) {
+        // Every view draws: they say again whether they read the clock.
+        self.clock_shown = false;
         let root = self.build();
         // Patch the screen first, so lists' handlers are current, then the
         // rows native lists hold; then components that weren't drawn are gone.
@@ -2101,6 +2156,13 @@ impl Runtime {
     /// (their nodes, and what the host keeps on them: a tab bar's chosen
     /// tab, a scroll position).
     fn build(&mut self) -> RNode {
+        self.drawing += 1;
+        let root = self.build_views();
+        self.drawing -= 1;
+        root
+    }
+
+    fn build_views(&mut self) -> RNode {
         let mut root = RNode::new("App", "app".into());
         // Hosts and layout mirror the screen for a right-to-left language.
         if self.vm.locale().rtl {
@@ -2316,6 +2378,12 @@ impl Runtime {
     /// After a change: run only what reads it (ADR-005). A spot that
     /// crashes falls back to a full render, which shows the crash in place.
     fn update(&mut self) {
+        self.drawing += 1;
+        self.update_views();
+        self.drawing -= 1;
+    }
+
+    fn update_views(&mut self) {
         let changed = std::mem::take(&mut self.changed);
         self.hit_tables = std::mem::take(&mut self.changed_tables);
         let Some(root) = self.mounted.take() else {
@@ -3443,6 +3511,13 @@ impl Runtime {
     }
 
     fn render_row(&mut self, list: NodeId, index: usize) -> Option<RNode> {
+        self.drawing += 1;
+        let row = self.render_row_views(list, index);
+        self.drawing -= 1;
+        row
+    }
+
+    fn render_row_views(&mut self, list: NodeId, index: usize) -> Option<RNode> {
         let items = self.handler(list, "items")?;
         let row = self.handler(list, "row")?;
         let Some(Value::Instance(owner)) = self.handler(list, "owner") else {
@@ -3826,6 +3901,10 @@ fn same(m: &Mounted, n: &RNode, at: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// How often views that read the clock draw again, in seconds: "just now"
+/// becomes "1 min ago" at most this late, and the phone wakes no more often.
+const CLOCK_TICK: f64 = 60.0;
+
 fn invalidate(instances: &mut HashMap<InstanceId, Instance>) {
     for i in instances.values_mut() {
         for s in &mut i.slots {
@@ -4047,6 +4126,10 @@ impl Host for Runtime {
         };
         if let Some(def) = vm.module.program.native(module, name).cloned() {
             return Some(self.native_call(vm, &def, args));
+        }
+        // A view that reads the clock draws again as time passes.
+        if (module, name) == ("date", "now") && self.drawing > 0 {
+            self.clock_shown = true;
         }
         match (module, name) {
             ("auth", name) => Some(self.auth_call(name, args)),

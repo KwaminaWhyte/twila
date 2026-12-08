@@ -1,0 +1,14 @@
+app Shrink {
+  state names = ["Ama", "Kofi", "Esi"]
+
+  view {
+    Column {
+      Button("Keep one") {
+        names = ["Ama"]
+      }
+      List(names) { n in
+        Text("Name {n}")
+      }
+    }
+  }
+}

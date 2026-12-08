@@ -1,0 +1,22 @@
+app Seen {
+  state at = Date.now()
+  state taps = 0
+
+  view {
+    Column {
+      Text("Saved {at.format(.relative)}")
+      Button("Tap {taps}") {
+        taps = taps + 1
+      }
+    }
+  }
+}
+
+test "a relative date moves on by itself" {
+  let seen = launch(Seen())
+  seen.waitFor(text: "Saved just now")
+  seen.wait(seconds: 61)
+  seen.waitFor(text: "Saved 1 min ago")
+  seen.wait(seconds: 120)
+  seen.waitFor(text: "Saved 3 min ago")
+}

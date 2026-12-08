@@ -459,6 +459,45 @@ fn virtual_lists_bind_rows_on_demand() {
     );
 }
 
+/// Android's RecyclerView keeps cells past the end of a list that got
+/// shorter, for reuse: a screen reader doesn't hear them, so `spoken()`
+/// doesn't either.
+#[test]
+fn spoken_skips_cells_past_the_end_of_a_shorter_list() {
+    let mut rt = crate::Runtime::new(test_app("shrink.kn"), Box::new(MemoryStorage::default()));
+    rt.virtual_lists = true;
+    rt.launch(None);
+    let mut tree = kente_ui_proto::Tree::default();
+    tree.apply_all(&rt.take_ops()).unwrap();
+    let find = |tree: &kente_ui_proto::Tree, kind: &str| {
+        tree.walk()
+            .into_iter()
+            .find(|id| tree.nodes[id].kind == kind)
+            .unwrap()
+    };
+    let list = find(&tree, "List");
+    for i in 0..3 {
+        rt.bind_row(list, i, None).unwrap();
+    }
+    tree.apply_all(&rt.take_ops()).unwrap();
+    let spoken = |rt: &crate::Runtime, tree: &kente_ui_proto::Tree| {
+        crate::headless::Screen {
+            rt,
+            tree,
+            collapsed: &[],
+        }
+        .spoken()
+        .join("\n")
+    };
+    assert!(spoken(&rt, &tree).contains("Name Esi"));
+    let button = find(&tree, "Button");
+    rt.tap(button).unwrap();
+    tree.apply_all(&rt.take_ops()).unwrap();
+    let said = spoken(&rt, &tree);
+    assert!(said.contains("Name Ama"), "{said}");
+    assert!(!said.contains("Kofi") && !said.contains("Esi"), "{said}");
+}
+
 fn test_app(name: &str) -> kente_vm::bytecode::Module {
     let src = std::fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -816,6 +855,55 @@ fn a_sleeping_task_needs_no_ticks_until_it_wakes() {
     assert_eq!(h.rt.wake_in(), Some(3.0));
     h.rt.advance(3.0);
     assert_eq!(h.rt.wake_in(), None, "it woke and finished");
+}
+
+#[test]
+fn views_that_read_the_clock_draw_again_each_minute() {
+    let results = crate::testing::run_tests(
+        std::rc::Rc::new(test_app("../../../kente-native-tests/cases/clock.kn")),
+        &[],
+        None,
+    );
+    assert_eq!(results.len(), 1);
+    for r in results {
+        assert!(r.failure.is_none(), "{}: {:?}", r.name, r.failure);
+    }
+
+    let mut h = Headless::new(
+        test_app("../../../kente-native-tests/cases/clock.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(h.dump().contains("Saved just now"), "{}", h.dump());
+    // A minute's wake, not a frame's: the phone sleeps in between.
+    assert_eq!(h.rt.wake_in(), Some(60.0));
+    h.rt.skip(61.0);
+    h.pass(61.0);
+    h.sync();
+    assert!(h.dump().contains("Saved 1 min ago"), "{}", h.dump());
+    // Behind, nothing ticks; back on screen it draws for the time now.
+    h.rt.lifecycle("background");
+    assert_eq!(h.rt.wake_in(), None);
+    h.rt.skip(3600.0);
+    h.pass(3600.0);
+    assert!(h.dump().contains("Saved 1 min ago"), "{}", h.dump());
+    h.rt.lifecycle("resume");
+    h.sync();
+    assert!(h.dump().contains("Saved 1 h ago"), "{}", h.dump());
+    assert_eq!(h.rt.wake_in(), Some(60.0));
+}
+
+#[test]
+fn views_that_dont_read_the_clock_never_tick() {
+    let mut h = Headless::new(
+        test_app("nav.kn"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert_eq!(h.rt.wake_in(), None);
+    assert!(!h.rt.busy());
 }
 
 #[test]

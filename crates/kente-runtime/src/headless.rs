@@ -575,7 +575,13 @@ impl Screen<'_> {
 
     /// The rows a native list shows now (bound cells), in order.
     pub fn rows(&self, list: NodeId) -> Vec<NodeId> {
-        // A phone keeps cells to reuse; one bound past the end isn't showing.
+        self.showing_rows(list).into_iter().map(|c| c.0).collect()
+    }
+
+    /// A native list's bound cells and their indexes, in order. A phone
+    /// keeps cells to reuse (Android's RecyclerView, after the list got
+    /// shorter); one bound past the end isn't showing.
+    fn showing_rows(&self, list: NodeId) -> Vec<(NodeId, usize)> {
         let count = match self
             .tree
             .nodes
@@ -592,7 +598,7 @@ impl Screen<'_> {
             .filter(|c| c.1 < count)
             .collect();
         cells.sort_by_key(|c| c.1);
-        cells.into_iter().map(|c| c.0).collect()
+        cells
     }
 
     /// The screen as text, list rows under their list.
@@ -1303,8 +1309,7 @@ impl Screen<'_> {
                 .collect(),
             _ => vec![],
         };
-        let mut rows: Vec<(NodeId, usize)> = self.rt.bound_rows(id);
-        rows.sort_by_key(|r| r.1);
+        let mut rows = self.showing_rows(id);
         // A host may keep a spare copy of a row (Android's RecyclerView
         // caches some off screen): each index is read once.
         rows.dedup_by_key(|r| r.1);
