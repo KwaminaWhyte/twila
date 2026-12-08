@@ -469,7 +469,7 @@ QRCode("LPA:1$smdp.example.com$ABC123")
 
 `QRCode("LPA:1$smdp.example.com$ABC123")` draws a QR code of the text with the quiet zone scanners need: 200 points square unless given a `width:`, black on white unless given `color:` and `background:`. The runtime encodes it (medium error correction, the smallest size that fits), so every phone draws the same modules. A screen reader says "QR code" (or its `says:`); a test sees the text it encodes: `app.sees("LPA:1$smdp.example.com$ABC123")`.
 
-`WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List` unless it has a `height:` or `aspectRatio:`, which it keeps (`aspectRatio: 1.78` for a video above a `Scroll`). Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load. `headers:` go with the first request: a YouTube embed needs `headers: ["Referer": "https://dl.news"]`.
+`WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List` unless it has a `height:` or `aspectRatio:`, which it keeps (`aspectRatio: 1.78` for a video above a `Scroll`). Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load. `headers:` go with every page it opens on the site of `url` (the same scheme, host and port), links followed inside it too, but never to another site: a YouTube embed needs `headers: ["Referer": "https://dl.news"]` (ADR-049).
 
 `RichText(article.body, base: "https://news.example.com/", open: { l in Link.open(l.url) })` shows an article's HTML as the app's own views, not a web page (ADR-040): paragraphs, headings, bold, italic, underlined and struck words, links, quotes, lists, images, figures, tables, and YouTube or Vimeo cards. Scripts and styles are dropped; other tags show their words. A tapped link runs `open:`; without it, the phone opens it. Tests see the words and tap a link by its words.
 
@@ -477,7 +477,7 @@ QRCode("LPA:1$smdp.example.com$ABC123")
 
 `Skeleton(lines: 3)` stands where text will be while it loads: grey lines that pulse (still, when the phone asks for less motion), the last one shorter. Screen readers say "Loading".
 
-`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50". It writes it as the app's language does ("1 175,50" in French), as do `money.format()` and `date.format()` (see Languages below). `date.format(.long)` is "Tuesday, 8 December 2026"; also `.weekday`, `.time` ("2:30 PM"), `.dateAndTime` and `.relative` ("5 min ago", "yesterday", "in 3 days").
+`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50". It writes it as the app's language does ("1 175,50" in French), as do `money.format()` and `date.format()` (see Languages below). `date.format(.long)` is "Tuesday, 8 December 2026"; also `.weekday`, `.time` ("2:30 PM"), `.dateAndTime` and `.relative` ("5 min ago", "yesterday", "in 3 days"). A view that reads the clock as it draws (`.relative`, `Date.now()`) draws again each minute while the app is on screen, and at once when it comes back from behind; nothing ticks when no view reads it (ADR-049).
 
 `toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
 

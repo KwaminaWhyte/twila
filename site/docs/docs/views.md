@@ -167,11 +167,11 @@ Screen(title: "Video") {
 - Only `http` and `https` addresses load.
 - It works on iOS, Android and the web preview.
 - In the web preview it's an iframe. Some sites refuse to be shown in a frame in a browser, so they stay blank there but work on a phone.
-- `headers:` go with the page's first request, on iOS and Android. A YouTube embed refuses to play without a `Referer` (YouTube's error 153), so the [News example](/examples/news#a-video-in-the-app) sends the newsroom's:
+- `headers:` go with each page it opens on the site of `url` (the same scheme, host and port), on iOS and Android. A YouTube embed refuses to play without a `Referer` (YouTube's error 153), so the [News example](/examples/news#a-video-in-the-app) sends the newsroom's:
 
 <<< @/snippets/examples/news/watch.kn
 
-Only the first request carries `headers:`; links followed inside the page don't. The web preview's iframe can't set headers, so it ignores them and sends the preview's own address as the referrer, which YouTube takes.
+Links followed inside it on the same site carry `headers:` too; a link to another site doesn't, so a token can't leak out. They go with pages, not with a page's own pictures and scripts, and not with a form it posts. The web preview's iframe can't set headers, so it ignores them and sends the preview's own address as the referrer, which YouTube takes.
 
 ## Maps
 

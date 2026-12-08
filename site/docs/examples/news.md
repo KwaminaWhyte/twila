@@ -114,7 +114,7 @@ The reader loads one article, then shows its title, its author, the day it was p
 
 <<< @/snippets/examples/news/watch.kn
 
-`Watch` plays the video in a `WebView` of YouTube's embed page. YouTube refuses to play an embed whose request has no `Referer` (its error 153), so `headers:` sends the newsroom's address with the page's first request, on iOS and Android. The web preview can't set an iframe's headers; it sends the preview's address instead, which YouTube takes. See [Web pages](/docs/views#web-pages).
+`Watch` plays the video in a `WebView` of YouTube's embed page. YouTube refuses to play an embed whose request has no `Referer` (its error 153), so `headers:` sends the newsroom's address with each page it opens on YouTube's site, on iOS and Android. The web preview can't set an iframe's headers; it sends the preview's address instead, which YouTube takes. See [Web pages](/docs/views#web-pages).
 
 ### The tests
 

@@ -43,7 +43,7 @@ Ridge Bank parses its sample dates with a fallback: `Date.parse(text) catch { Da
 
 `.relative` counts from now: `just now`, `5 min ago`, `yesterday`, `in 3 days` (`à l'instant`, `il y a 5 min`, `hier`, `dans 3 jours` in French). A week or more away, it gives the date: `29 Nov 2026`. Each follows the app's language; see [Localization](/docs/localization#numbers-money-and-dates). The News example shows when a story was published with `day.format(.long)`.
 
-A view showing `.relative` time doesn't draw again as time passes, only when something it reads changes. In tests, relative time counts from the test's clock, so `wait(...)` moves it.
+A view that shows `.relative` time, or reads `Date.now()`, draws again each minute while the app is on screen, so "just now" becomes "1 min ago" by itself, and at once when the app comes back from behind. Screens that don't read the clock never tick, so this costs nothing elsewhere. In tests, relative time counts from the test's clock, so `wait(seconds: 61)` moves it and the screen shows the new text.
 
 ### Date arithmetic
 
