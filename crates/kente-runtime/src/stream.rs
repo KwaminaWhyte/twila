@@ -629,6 +629,46 @@ screen Chat {
   }
 }"#;
 
+    /// Like Ridge's Home: a tab's page asks a function for its stream's
+    /// status, and the host only moves the clock (as `kente dev` does).
+    #[test]
+    fn a_tab_page_shows_its_stream_opening() {
+        let src = r#"use http
+app A {
+  view { Tabs { Tab("Home", icon: "house") { Home() } } }
+}
+component Home {
+  state live: EventStream? = none
+  on appear {
+    live = http.events("https://api.example.com/live", receive: { m in })
+  }
+  fn label() -> String {
+    if live?.status == .open { "Live" } else { "Connecting" }
+  }
+  view { Screen(title: "Home") { Text(label()) } }
+}"#;
+        let mut h = run(
+            src,
+            vec![stream("EVENTS", "https://api.example.com/live", &[])],
+        );
+        // The page's `on appear` ran with the launch: the stream is asked
+        // for, so the host has something to wake for.
+        assert!(
+            h.rt.log
+                .iter()
+                .any(|l| l == "EVENTS https://api.example.com/live"),
+            "{:?}",
+            h.rt.log
+        );
+        assert!(h.rt.wake_in().is_some());
+        assert!(h.sees("Connecting"), "{}", h.dump());
+        for _ in 0..10 {
+            h.rt.advance(0.05);
+            h.sync();
+        }
+        assert!(h.sees("Live"), "{}\n{:?}", h.dump(), h.rt.log);
+    }
+
     #[test]
     fn a_socket_hears_its_mock_and_sends() {
         let mut h = run(

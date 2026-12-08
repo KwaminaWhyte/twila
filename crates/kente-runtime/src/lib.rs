@@ -852,8 +852,20 @@ impl Runtime {
     }
 
     /// The end of an event: run what's queued, save stored state, and if
-    /// anything changed, render.
+    /// anything changed, render. Views that drawing brings in queue their
+    /// `on appear`: those run now too, not at whatever event comes next.
     fn end_event(&mut self) {
+        let mut rounds = 0;
+        loop {
+            self.settle();
+            rounds += 1;
+            if (self.queued.is_empty() && self.results.is_empty()) || rounds >= 10 {
+                break;
+            }
+        }
+    }
+
+    fn settle(&mut self) {
         // Screens that closed hand their results to whoever waits on them;
         // that can open or close more.
         let mut rounds = 0;
