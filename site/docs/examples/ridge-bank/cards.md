@@ -11,7 +11,7 @@ The Cards tab shows each prepaid card as a card face you can swipe through, with
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-cards.webp" alt="The Cards tab: a dark card face for Visa prepaid 9967 marked Active, the edge of a second card, a hint, and a row for each card with its balance." width="390" height="848" loading="lazy"><figcaption>The Cards tab.</figcaption></figure>
-<figure class="example-shot"><img src="/examples/bank-card-detail.webp" alt="One card's screen: the card marked Frozen, Freeze card and Online payments switched on, Daily limit GHS 1000 with minus and plus, a blue note that payments are declined, and Show card details. The Cards tab has a badge of 1." width="390" height="848" loading="lazy"><figcaption>A frozen card. The tab shows a badge.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-card-detail.webp" alt="One card&#39;s screen: the card marked Frozen, Freeze card and Online payments switched on, Daily limit GHS 1000 with minus and plus, a note that payments are declined until it is unfrozen, and Show card details." width="390" height="848" loading="lazy"><figcaption>A frozen card. Back on the Cards tab, its icon shows a badge.</figcaption></figure>
 </div>
 
 ## The Cards tab
