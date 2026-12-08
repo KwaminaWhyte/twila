@@ -28,4 +28,6 @@ kotlin {
 
 dependencies {
     implementation(project(":kente"))
+    // Store.askForReview works in any app the dev host runs.
+    implementation("com.google.android.play:review:2.0.1")
 }

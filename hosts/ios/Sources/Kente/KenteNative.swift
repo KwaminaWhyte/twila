@@ -72,6 +72,8 @@ enum KenteNative {
     static func back() -> Ops? { ops(kente_back()) }
     /// A link opened the app (`ridge://card/9967`).
     static func open(_ url: String) -> Ops? { ops(kente_open(url)) }
+    /// `resume` or `background`: the app's `on resume` / `on background`.
+    static func lifecycle(_ event: String) -> Ops? { ops(kente_lifecycle(event)) }
     static func tick(_ seconds: Double) -> Ops? { ops(kente_tick(seconds)) }
     static func resize(width: Float, height: Float) -> Ops? { ops(kente_resize(width, height)) }
     /// Room the tab bar takes under a tab's content; less than none reaches

@@ -29,6 +29,8 @@ pub struct Session {
     clients: Vec<TcpStream>,
     /// Log lines already given to `kente drive logs`.
     log_seen: usize,
+    /// Hand-offs (ADR-025) already sent to the previews.
+    handed_seen: usize,
     stop: bool,
     /// Bumped on each successful rebuild; device hosts poll it. It starts
     /// from the clock, so a phone can say which session's code it runs.
@@ -95,6 +97,7 @@ impl Session {
             error: None,
             clients: Vec::new(),
             log_seen: 0,
+            handed_seen: 0,
             stop: false,
             version,
             first_version: version,
@@ -187,6 +190,26 @@ impl Session {
         let ops = self.h.take_applied();
         if !ops.is_empty() {
             let msg = format!("{{\"ops\":{}}}", ops_json(&ops));
+            self.broadcast(&msg);
+        }
+        self.push_hand_offs();
+    }
+
+    /// What the app handed to the phone since last time, for the browser
+    /// to do: copy the text, or open the address (a page, `tel:`, `sms:`).
+    fn push_hand_offs(&mut self) {
+        use kente_runtime::standin::HandOff;
+        let Some(s) = &self.h.rt.stand_in else {
+            return;
+        };
+        let new: Vec<HandOff> = s.handed_off[self.handed_seen.min(s.handed_off.len())..].to_vec();
+        self.handed_seen = s.handed_off.len();
+        for h in new {
+            let msg = match (&h, h.url()) {
+                (HandOff::Copied(t), _) => format!("{{\"copy\":{}}}", quote(t)),
+                (_, Some(url)) => format!("{{\"open\":{}}}", quote(&url)),
+                _ => format!("{{\"note\":{}}}", quote(&h.to_string())),
+            };
             self.broadcast(&msg);
         }
     }
@@ -672,6 +695,7 @@ impl Session {
                 let what = match target {
                     Tap::Tap(id) | Tap::Flip(id, _) => self.h.describe(id),
                     Tap::Tab(..) => format!("the tab \"{q}\""),
+                    Tap::Link(ref url) => return self.h.tap(q).map(|()| format!("opened {url}\n")),
                     Tap::Pin(..) => format!("the pin \"{q}\""),
                 };
                 self.h.tap(q)?;
@@ -719,6 +743,20 @@ impl Session {
                 .map(|()| format!("{verb} \"{q}\"\n")),
             ["dismiss"] => self.h.dismiss().map(|()| "dismissed\n".into()),
             ["open", url] => self.h.open(url).map(|()| format!("opened {url}\n")),
+            // What the app handed to the phone, and a permission's status
+            // as if the person had answered (ADR-025).
+            ["handedOff"] => Ok(self
+                .h
+                .rt
+                .handed_off()
+                .iter()
+                .map(|s| format!("{s}\n"))
+                .collect()),
+            ["permission", kind, status] => {
+                self.h.rt.set_permission(kind, status)?;
+                self.h.pass(0.0);
+                Ok(format!("{kind} is {status}\n"))
+            }
             ["wait", text] => self.wait(text, 5.0),
             ["wait", text, secs] => {
                 let s: f64 = secs

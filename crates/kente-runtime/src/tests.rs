@@ -2214,3 +2214,126 @@ fn arabic_lays_out_from_the_right() {
     h.sync();
     assert!(!h.layout.rtl());
 }
+
+fn inline(src: &str) -> Headless {
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+    h
+}
+
+#[test]
+fn permissions_answer_as_cases_and_resume_checks_again() {
+    let mut h = inline(
+        r#"
+app Cam {
+  state camera = "?"
+  on appear { await check() }
+  on resume { await check() }
+
+  fn check() async {
+    let s = await Permissions.status(.camera)
+    camera = match s {
+      .granted => "on"
+      .denied => "off"
+      .notAsked => "not asked"
+      .restricted => "can't"
+    }
+  }
+
+  view {
+    Column {
+      Text("Camera {camera}")
+      Button("Allow") {
+        if await Permissions.ask(.camera) { camera = "on" }
+      }
+    }
+  }
+}
+"#,
+    );
+    assert!(h.wait_for("Camera not asked", 1.0), "{}", h.dump());
+    h.rt.set_permission("camera", "denied").unwrap();
+    assert!(h.wait_for("Camera off", 1.0), "{}", h.dump());
+    h.tap("Allow").unwrap();
+    h.pass(0.0);
+    assert!(h.sees("Camera off"), "{}", h.dump());
+    assert!(h.rt.handed_off().is_empty());
+    assert!(h.rt.set_permission("camera", "maybe").is_err());
+}
+
+#[test]
+fn hand_offs_are_noted_and_a_link_view_too() {
+    let mut h = inline(
+        r#"
+app Help {
+  state pasted = ""
+  view {
+    Column {
+      Text(pasted)
+      Button("Copy") { Clipboard.copy("1020") }
+      Button("Paste") {
+        if let t = await Clipboard.text() { pasted = "pasted {t}" }
+      }
+      Button("Call") { Phone.call("0302 000 000") }
+      Button("Text") { Phone.text(to: "1515") }
+      Button("Rate") { Store.askForReview() }
+      Button("Web") { Link.open("https://ridge.example") }
+      Button("Settings") { Permissions.openSettings() }
+      Link("Fees", to: "https://ridge.example/fees")
+    }
+  }
+}
+"#,
+    );
+    for b in [
+        "Copy", "Paste", "Call", "Text", "Rate", "Web", "Settings", "Fees",
+    ] {
+        h.tap(b).unwrap();
+    }
+    assert!(h.wait_for("pasted 1020", 1.0), "{}", h.dump());
+    assert_eq!(
+        h.rt.handed_off(),
+        [
+            "copied 1020",
+            "called 0302 000 000",
+            "texted 1515",
+            "asked for a review",
+            "opened https://ridge.example",
+            "opened settings",
+            "opened https://ridge.example/fees"
+        ]
+    );
+}
+
+#[test]
+fn a_phone_answers_for_itself() {
+    let mut h = inline(
+        r#"
+app Call {
+  view {
+    Button("Call") { Phone.call("0302000000") }
+  }
+}
+"#,
+    );
+    h.rt.stand_in = None;
+    h.tap("Call").unwrap();
+    assert!(h.rt.handed_off().is_empty());
+    assert!(
+        h.rt.log.iter().any(|l| l.contains("native phone.call")),
+        "{:?}",
+        h.rt.log
+    );
+}

@@ -99,6 +99,9 @@ impl App {
         rt.start_workers();
         // Lists are RecyclerViews: rows are bound as they show.
         rt.virtual_lists = true;
+        // The phone answers permissions and hand-offs itself, except in
+        // `kente test` (`relaunch`), where the runtime stands in (ADR-025).
+        rt.stand_in = None;
         App {
             rt,
             layout: Layout::new(width, height),
@@ -297,6 +300,18 @@ impl App {
                     None => String::new(),
                 }))
             }
+            // `kente test`: what the app handed to the phone, a line each,
+            // and where the person stands on a permission (ADR-025).
+            ["handedOff"] => Ok(self
+                .rt
+                .handed_off()
+                .iter()
+                .map(|s| format!("{s}\n"))
+                .collect()),
+            ["permission", kind, status] => self
+                .rt
+                .set_permission(kind, status)
+                .map(|()| format!("{kind} is {status}\n")),
             // What a screen reader says, a line per stop.
             ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
             // Requests get no answer, as with no connection, until `off`.
@@ -320,6 +335,10 @@ impl App {
                 Ok(Tap::Tap(id)) => {
                     let what = screen.describe(id);
                     self.rt.tap(id).map(|()| format!("tapped {what}\n"))
+                }
+                Ok(Tap::Link(url)) => {
+                    self.rt.link_tapped(&url);
+                    Ok(format!("opened {url}\n"))
                 }
                 Ok(Tap::Pin(id, i)) => self
                     .rt

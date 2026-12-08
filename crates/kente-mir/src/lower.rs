@@ -1128,6 +1128,13 @@ impl<'c> Lower<'c> {
                     "Money" => Shape::Money,
                     "List" => Shape::List(arg(0)),
                     "Map" => Shape::Map(arg(1)),
+                    _ if matches!(
+                        &self.item(*d).kind,
+                        ItemKind::Adt(a) if a.kind == hir::AdtKind::Enum
+                    ) =>
+                    {
+                        Shape::Token
+                    }
                     _ => Shape::Any,
                 }
             }

@@ -585,6 +585,17 @@ pub extern "C" fn kente_open(url: *const c_char) -> KenteBytes {
     })
 }
 
+/// The app came to the front (`resume`) or went behind (`background`):
+/// its `on resume` or `on background`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_lifecycle(event: *const c_char) -> KenteBytes {
+    let event = text(event);
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.rt.lifecycle(&event))
+}
+
 /// A link that came before the app started (it launched the app): opened
 /// once it has.
 fn follow_link(app: &mut App) {

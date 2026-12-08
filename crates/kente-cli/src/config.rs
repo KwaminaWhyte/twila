@@ -13,6 +13,8 @@
 //! [android]
 //! compose = true              # native views in native/android use Jetpack Compose
 //!
+//! [permissions]               # why the app asks; the phone shows it (ADR-025)
+//! camera = "To scan a QR code to pay"
 //! [maps]
 //! style = "https://tiles.example/style.json"   # Android's and the preview's map tiles
 //! ```
@@ -42,6 +44,9 @@ pub struct AppConfig {
     /// `tablets = true`: an iOS build for iPad too (the App Store then
     /// wants iPad screenshots). Android apps run on tablets anyway.
     pub tablets: bool,
+    /// `[permissions]`: each permission the app asks for, and why (what
+    /// the phone shows when it asks), in the order written.
+    pub permissions: Vec<(String, String)>,
     /// `[maps] style`: the MapLibre style a `Map` draws with on Android and
     /// in the web preview (iOS draws Apple's maps). None: OpenFreeMap's.
     pub map_style: Option<String>,
@@ -107,6 +112,27 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
             }
             continue;
         }
+        if section == "permissions" {
+            let kinds = kente_runtime::standin::PERMISSIONS;
+            if !kinds.contains(&key) {
+                return Err(format!(
+                    "line {at}: `{key}` isn't a permission: use {}",
+                    kinds.join(", ")
+                ));
+            }
+            let Some(why) = value
+                .strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+                .filter(|v| !v.contains('"') && !v.trim().is_empty())
+            else {
+                return Err(format!(
+                    "line {at}: say why the app asks, in quotes: `{key} = \"To scan a QR code to pay\"`"
+                ));
+            };
+            c.permissions.retain(|p| p.0 != key);
+            c.permissions.push((key.to_string(), why.to_string()));
+            continue;
+        }
         if section == "maps" {
             let style = value
                 .strip_prefix('"')
@@ -130,7 +156,7 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
             continue;
         }
         if section != "app" {
-            // Other tables (packages, permissions) are for later phases.
+            // Other tables (packages) are for later phases.
             continue;
         }
         if key == "tablets" {
@@ -365,6 +391,26 @@ mod tests {
         assert!(e("[app]\nscheme = \"9x\"").contains("can't be a link scheme"));
         assert!(e("[app]\ndomains = \"a.com\"").contains("is a list"));
         assert!(e("[app]\ndomains = [\"https://a.com\"]").contains("without `https://`"));
+    }
+
+    #[test]
+    fn reads_permissions() {
+        let c = parse(
+            "[permissions]\ncamera = \"To scan a QR code to pay\" # shown\ncontacts = \"To pick who to pay\"\n",
+            Path::new("."),
+        )
+        .unwrap();
+        assert_eq!(
+            c.permissions,
+            [
+                ("camera".to_string(), "To scan a QR code to pay".to_string()),
+                ("contacts".to_string(), "To pick who to pay".to_string())
+            ]
+        );
+        let e = |t: &str| parse(t, Path::new(".")).unwrap_err();
+        assert!(e("[permissions]\nbluetooth = \"x\"").contains("isn't a permission"));
+        assert!(e("[permissions]\ncamera = true").contains("say why"));
+        assert!(e("[permissions]\ncamera = \"\"").contains("say why"));
     }
 
     #[test]

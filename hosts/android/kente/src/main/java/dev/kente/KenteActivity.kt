@@ -137,6 +137,18 @@ abstract class KenteActivity : Activity() {
         KenteBridge.send { KenteNative.open(url) }
     }
 
+    // `on resume` and `on background`: back from Settings, say. onRestart
+    // isn't called on the first start, only on coming back.
+    override fun onRestart() {
+        super.onRestart()
+        if (started) KenteBridge.send { KenteNative.lifecycle("resume") }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (started) KenteBridge.send { KenteNative.lifecycle("background") }
+    }
+
     override fun onPause() {
         super.onPause()
         android.util.Log.i("Kente", "main thread per event or row: " + renderer.timingReport())
@@ -311,6 +323,7 @@ abstract class KenteActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         BuiltIns.permission(requestCode, grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        DeviceServices.permission(requestCode, grantResults)
     }
 
     override fun onDestroy() {

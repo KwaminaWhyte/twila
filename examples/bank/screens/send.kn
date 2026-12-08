@@ -166,6 +166,11 @@ pub screen Review(payment: Payment) {
     app.txns.insert(txn, at: 0)
     Haptics.notify(kind: .success)
     replace Receipt(txn: txn, fresh: true)
+    // Right after something went well; the store decides if it shows.
+    if !app.askedForReview {
+      app.askedForReview = true
+      Store.askForReview()
+    }
   }
 }
 
@@ -209,6 +214,22 @@ test "sending to a new number shows the wallet's name first" {
   bank.waitFor(text: "is on its way to Akua Sarpong")
   bank.tap("Done")
   bank.waitFor(text: "Akua Sarpong")
+}
+
+test "the first transfer that goes through asks for a rating, once" {
+  let bank = launch(Recipients())
+  for amount in ["20", "30"] {
+    bank.tap("Ama Mensah")
+    bank.enter(amount, into: "Amount in GHS")
+    bank.tap("Review")
+    bank.tap("Send GHS {amount}.00")
+    bank.waitFor(text: "is on its way to Ama Mensah")
+    bank.tap("Done")
+  }
+  let asked = bank.handedOff().count { it == "asked for a review" }
+  if asked != 1 {
+    fail("asked for a review {asked} times: {bank.handedOff().join(" | ")}")
+  }
 }
 
 test "a number with no wallet stops before any money moves" {

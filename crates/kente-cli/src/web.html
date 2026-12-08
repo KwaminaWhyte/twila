@@ -1226,6 +1226,20 @@ function connect() {
     const msg = JSON.parse(e.data);
     if (msg.reset) { nodes.clear(); root.replaceChildren(); }
     if (msg.ops) msg.ops.forEach(apply);
+    // What the app handed to the phone (ADR-025): the browser does it.
+    if (msg.copy !== undefined) {
+      navigator.clipboard?.writeText(msg.copy).catch(() => {});
+      status.textContent = "copied: " + msg.copy;
+    }
+    if (msg.open) {
+      // Only web, mail, phone and text links: never `javascript:`.
+      if (/^(https?:|mailto:|tel:|sms:)/.test(msg.open)) {
+        const w = window.open(msg.open, "_blank");
+        if (w) w.opener = null;
+        else status.textContent = "the app opened " + msg.open;
+      }
+    }
+    if (msg.note) status.textContent = msg.note;
     if ("error" in msg) {
       error.textContent = msg.error || "";
       error.style.display = msg.error ? "block" : "none";
