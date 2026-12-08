@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: overview"
-description: A full mobile bank written in Kente, split into 17 files. What it does, how the files fit together, and how to run it and its 95 tests.
+description: A full mobile bank written in Kente, split into 18 files. What it does, how the files fit together, and how to run it and its 97 tests.
 ---
 
 # Ridge Bank
 
-Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push; follow a trip abroad and install travel data as an eSIM. It charts spending with a budget ring, shows a QR code to be paid into, shares receipts as pictures, is in French and Arabic too, and has 95 tests.
+Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push; follow a trip abroad and install travel data as an eSIM; see the balance on the home screen and a transfer on the lock screen. It charts spending with a budget ring, shows a QR code to be paid into, shares receipts as pictures, is in French and Arabic too, and has 97 tests.
 
 It's a demonstration. The accounts are made up, the PIN is checked on the phone, and a mock file answers every request. No bank, mobile money network or payment provider is connected.
 
@@ -29,10 +29,10 @@ kente dev --web examples/bank/bank.kn
 ```
 
 ```text
-✓ checked 19 files: no errors
+✓ checked 20 files: no errors
 ```
 
-You give the commands `bank.kn`; it pulls in the rest. The 19 files are the bank's 17 and the 2 of the [ghphone package](/examples/ghphone). In the preview, enter the demo PIN **1234** and tap **Sign in**.
+You give the commands `bank.kn`; it pulls in the rest. The 20 files are the bank's 18 and the 2 of the [ghphone package](/examples/ghphone). In the preview, enter the demo PIN **1234** and tap **Sign in**.
 
 Run every test:
 
@@ -40,15 +40,15 @@ Run every test:
 kente test examples/bank/bank.kn
 ```
 
-The output lists 95 tests, grouped by file, and ends with `✓ 95 passed`. To run one screen's tests, name its file: `kente test examples/bank/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
+The output lists 97 tests, grouped by file, and ends with `✓ 97 passed`. To run one screen's tests, name its file: `kente test examples/bank/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
 
-To run it on a phone, install the Android or iOS dev host first ([Android](/docs/android), [iOS](/docs/ios)). Everything in it, the chart included, runs in the dev hosts: it has no Swift or Kotlin of its own.
+To run it on a phone, install the Android or iOS dev host first ([Android](/docs/android), [iOS](/docs/ios)). Everything in it, the chart included, runs in the dev hosts: it has no Swift or Kotlin of its own. The home screen widget and the Live Activity need a `kente build`; see [Widgets and Live Activities](/examples/ridge-bank/widgets).
 
 ## The files
 
 | File | What it holds | Guide |
 | --- | --- | --- |
-| `bank.kn` | The app: theme, shared state, and the handlers for links, push, purchases, visits, crashes and the background | This page, [Push and background](/examples/ridge-bank/push-background), [Travel](/examples/ridge-bank/travel) |
+| `bank.kn` | The app: theme, shared state, the handlers for links, push, purchases, visits, crashes and the background, and drawing the balance widget | This page, [Push and background](/examples/ridge-bank/push-background), [Travel](/examples/ridge-bank/travel), [Widgets](/examples/ridge-bank/widgets) |
 | `model.kn` | Types (accounts, payments, cards, branches) and helpers that format and price them | Throughout |
 | `sample.kn` | The made-up accounts, recipients, cards, rates and branches it starts with | This page |
 | `components.kn` | Rows and the card face the screens share | [Cards](/examples/ridge-bank/cards), [Payments](/examples/ridge-bank/payments-activity) |
@@ -62,6 +62,7 @@ To run it on a phone, install the Android or iOS dev host first ([Android](/docs
 | `screens/premium.kn`, `profile.kn` | Ridge Premium and the Profile tab | [Premium](/examples/ridge-bank/premium) |
 | `screens/forex.kn` | Exchange rates | [Push and background](/examples/ridge-bank/push-background) |
 | `screens/travel.kn` | Trips, a shareable trips card and travel data | [Travel](/examples/ridge-bank/travel) |
+| `widgets.kn` | The Balance widget and the Transfer Live Activity | [Widgets and Live Activities](/examples/ridge-bank/widgets) |
 | `kente.toml`, `kente.lock`, `stored.lock` | App settings, the pinned package, the saved record layout | Throughout |
 | `bank.mocks.json` | Answers to every request, for dev and tests | Throughout |
 | `locales/fr.json`, `ar.json` | French and Arabic | [Localization](/examples/ridge-bank/localization) |

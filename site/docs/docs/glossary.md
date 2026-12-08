@@ -94,6 +94,10 @@ The file `kente add`, `remove` and `install` write beside kente.toml: every pack
 
 `kente lsp`: the program an editor starts to show errors as you type, quick fixes, completion, hover, go to definition and rename for `.kn` files, over the Language Server Protocol. See [Editor support](/docs/editor).
 
+### Live Activity
+
+A widget on the lock screen and in the Dynamic Island while something is under way, such as a transfer or an install; an ongoing notification on Android. Started with `LiveActivity.start(widget)`. See [Widgets and Live Activities](/docs/widgets#live-activities).
+
 ### MCP server
 
 `kente mcp`: the program an AI agent's client starts to get the `kente` CLI as tools, such as `check`, `fix`, `run`, `drive_tap` and `screenshot`, over the Model Context Protocol. See [The MCP server](/docs/mcp).
@@ -185,5 +189,9 @@ What Apple Pay or Google Pay gives for a payment the person approved: the card, 
 ### Web preview
 
 The browser host for `kente dev --web`. It draws HTML stand-ins for native controls, for fast iteration. Check the real look on a phone.
+
+### Widget
+
+A component declared with `widget` that the phone shows outside the app: on the home screen, or as a [Live Activity](#live-activity). The app draws it with `Widgets.update`, and the phone keeps the drawing. See [Widgets and Live Activities](/docs/widgets).
 
 **Next:** look up a diagnostic in the [Error index](/docs/error-index).

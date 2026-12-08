@@ -1,0 +1,15 @@
+// Where a `widget` shows, and how big (ADR-045). On the home screen:
+// `small` (a square of four app icons), `medium` (two squares wide) and
+// `large` (four squares). In a Live Activity: `lockScreen` (the banner on
+// the lock screen, and Android's notification), and the Dynamic Island's
+// `expanded`, `compactLeading`, `compactTrailing` and `minimal`.
+enum WidgetSize {
+  small
+  medium
+  large
+  lockScreen
+  expanded
+  compactLeading
+  compactTrailing
+  minimal
+}

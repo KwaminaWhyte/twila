@@ -63,10 +63,10 @@ error[E0602]: there's no file called `ghphone.kn`
    = a file beside this one is `"./ghphone"`; for a package, run `kente add ghphone`
    = more: kente explain E0602
 
-✗ 1 error in 1 file (checked 17 files)
+✗ 1 error in 1 file (checked 18 files)
 ```
 
-`kente add ghphone --path ../packages/ghphone` prints `Added ghphone 0.1.0`, and then it checks: `✓ checked 19 files: no errors`.
+`kente add ghphone --path ../packages/ghphone` prints `Added ghphone 0.1.0`, and then it checks: `✓ checked 20 files: no errors`.
 
 ## Kente features it uses
 

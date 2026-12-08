@@ -51,7 +51,7 @@ The mock file plays one credit, 45 seconds after Home opens, so you can watch it
 
 <<< @/snippets/examples/bank-home/balance.kn
 
-The Hide button flips `app.hideBalance`, which is `stored state`, so the choice survives restarts. The same value hides the balances on the Accounts screen. `plural(...)` picks "1 account" or "2 accounts", and other languages get their own forms; see [Localization](/examples/ridge-bank/localization).
+The Hide button flips `app.hideBalance`, which is `stored state`, so the choice survives restarts. The same value hides the balances on the Accounts screen, and `app.drawBalance()` hides the home screen widget too; see [Widgets and Live Activities](/examples/ridge-bank/widgets). `plural(...)` picks "1 account" or "2 accounts", and other languages get their own forms; see [Localization](/examples/ridge-bank/localization).
 
 ## Offline and waiting banners
 
@@ -102,10 +102,10 @@ kente test examples/bank/screens/home.kn
 ```text
 examples/bank/bank.kn
   screens/home.kn
-    ✓ the savings goals banner shows once its flag is on (0 ms)
-    ✓ balances hide on Home (0 ms)
+    ✓ the savings goals banner shows once its flag is on (2 ms)
+    ✓ balances hide on Home (1 ms)
     ✓ money sent to you shows as it arrives (1 ms)
-    ✓ offline, Home says so and the feed waits (1 ms)
+    ✓ offline, Home says so and the feed waits (2 ms)
     ✓ picking a bar on the spending chart shows that day (0 ms)
     ✓ a screen reader hears the spending chart, then each day (0 ms)
     ✓ the month shows how much of the budget is spent (0 ms)
@@ -113,7 +113,8 @@ examples/bank/bank.kn
     ✓ Home in French: its words, a plural and money as the French write it (1 ms)
     ✓ Home in Arabic reads from the right (0 ms)
     ✓ English reads from the left (0 ms)
-✓ 11 passed
+    ✓ the balance widget shows the total, and hides with it (1 ms)
+✓ 12 passed
 ```
 
 `screens/main.kn` has 4 more tests for the tabs, and `screens/accounts.kn` 4. The chart's tests are on [their own page](/examples/ridge-bank/charts#the-tests).

@@ -14,7 +14,7 @@ Every diagnostic Kente reports has a stable code. Find it here, or run `kente ex
 kente explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`.
 
 ## Names and syntax
 
@@ -87,6 +87,9 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0401 | This needs a binding | `kente explain E0401` |
 | E0402 | This can't be bound | `kente explain E0402` |
 | E0411 | Views can't change state while drawing | `kente explain E0411` |
+| E0236 | A widget can't show this view | [Widgets](/docs/widgets#mistakes-the-checker-catches) |
+| E0237 | A widget's parameter needs a default | [Widgets](/docs/widgets#mistakes-the-checker-catches) |
+| E0238 | This takes a widget | [Widgets](/docs/widgets#mistakes-the-checker-catches) |
 
 ## Background work
 

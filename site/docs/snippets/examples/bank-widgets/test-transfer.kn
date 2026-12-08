@@ -1,0 +1,19 @@
+test "a transfer shows on the lock screen until it goes" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.tap("Ama Mensah")
+  bank.enter("50", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 50.00")
+  if bank.liveActivities() != ["Transfer: Sending to Ama Mensah, GHS 50.00"] {
+    fail("it reads {bank.liveActivities()}")
+  }
+  bank.waitFor(text: "is on its way to Ama Mensah")
+  if !bank.liveActivities().isEmpty {
+    fail("no Live Activity should show: {bank.liveActivities()}")
+  }
+  // The home screen's balance is the one after the transfer.
+  if bank.widget("Balance") != "Ridge, Total balance, GHS 15,690.05" {
+    fail("it reads {bank.widget("Balance")}")
+  }
+}

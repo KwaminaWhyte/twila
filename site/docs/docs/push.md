@@ -3,7 +3,7 @@ title: "Push and background refresh"
 description: "Push notifications with on pushToken and on push, a tap that opens a screen through on open, and on backgroundRefresh."
 lastUpdated: 1796688000000
 prev: {"text":"Watching places","link":"/docs/geofencing"}
-next: {"text":"In-app purchases, contacts and calendar","link":"/docs/purchases"}
+next: {"text":"Widgets and Live Activities","link":"/docs/widgets"}
 ---
 
 # Push and background refresh
@@ -79,6 +79,8 @@ Then `follow` routes it. A receipt the app hasn't seen, because it was closed wh
 The phone decides when a refresh runs, not the app. It isn't a timer, so don't rely on one coming. `[background] refresh` sets the least number of minutes between two; Android won't go below 15.
 
 When the app isn't running, the phone starts the program with no screen: the `app` only, its stored state and records, `http` and the cache, queued writes sent, nothing drawn and no `on appear`. A link that comes then waits until the app shows. If the person opens the app meanwhile, it starts afresh and the refresh ends.
+
+A refresh can also draw the app's [widgets](/docs/widgets#with-the-app-closed) again with `Widgets.update`, so the home screen shows fresh data.
 
 Ridge Bank fetches the day's exchange rates:
 

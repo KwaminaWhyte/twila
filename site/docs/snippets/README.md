@@ -29,21 +29,21 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-app-bindings.kn` | `examples/bank/bank.kn` | `affc392` | 361-362 |
 | `bank-card-bindings.kn` | `examples/bank/screens/cards.kn` | `8e13c72` | 39-40 |
 | `bank-pin-test.kn` | `examples/bank/bank.kn` | `affc392` | 836-841 |
-| `bank-go-as.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 60 |
+| `bank-go-as.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 61 |
 | `bank-await-payee.kn` | `examples/bank/screens/payments.kn` | `47baac1` | 45-51 |
 | `bank-pick-payee.kn` | `examples/bank/screens/payments.kn` | `35148c0` | 61-70 |
-| `bank-confirm-leave.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 118-119 |
-| `bank-leave-test.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 429-442 |
+| `bank-confirm-leave.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 119-120 |
+| `bank-leave-test.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 436-449 |
 | `bank-main-tabs.kn` | `examples/bank/screens/main.kn` | `ac090ae` | 16-37 |
 | `bank-tab-cover-test.kn` | `examples/bank/screens/main.kn` | `ac090ae` | 62-74 |
-| `bank-app-tab.kn` | `examples/bank/bank.kn` | `8e13c72` | 59-60 |
-| `bank-manage-cards.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 78-82 |
+| `bank-app-tab.kn` | `examples/bank/bank.kn` | `1bf44b6` | 60-61 |
+| `bank-manage-cards.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 79-83 |
 | `bank-badge-test.kn` | `examples/bank/screens/main.kn` | `ac090ae` | 50-60 |
 | `bank-bar-trailing.kn` | `examples/bank/screens/payments.kn` | `2e637d7` | 76-76 |
 | `bank-bar-test.kn` | `examples/bank/screens/payments.kn` | `8e13c72` | 129-133 |
 | `bank-open-link.kn` | `examples/bank/bank.kn` | `dfdd9d5` | 55-74 |
 | `bank-link-signin.kn` | `examples/bank/screens/signin.kn` | `dfdd9d5` | 29-35 |
-| `bank-link-test.kn` | `examples/bank/screens/signin.kn` | `8e13c72` | 113-119 |
+| `bank-link-test.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 114-120 |
 | `bank-kente.toml` | `examples/bank/kente.toml` | `dfdd9d5` | 1-5 |
 | `link-api.kn` | `crates/kente-types/std/core.kn` | `8e13c72` | 499-510 |
 | `bank-animate.kn` | `examples/bank/screens/cards.kn` | `8e13c72` | 45-50 |
@@ -68,36 +68,36 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-forex-skeleton.kn` | `examples/bank/screens/forex.kn` | `8e13c72` | 22-26 |
 | `bank-forex-load.kn` | `examples/bank/screens/forex.kn` | `0c69054` | 41-51 |
 | `bank-activity-sections.kn` | `examples/bank/screens/activity.kn` | `9fcb4f7` | 17-19 |
-| `bank-snapshot-test.kn` | `examples/bank/screens/signin.kn` | `8e13c72` | 121-127 |
+| `bank-snapshot-test.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 122-128 |
 | `bank-api-client.kn` | `examples/bank/model.kn` | `6d761d6` | 88-90 |
 | `bank-forex-retry.kn` | `examples/bank/screens/forex.kn` | `6d761d6` | 45-58 |
 | `bank-offline-test.kn` | `examples/bank/screens/forex.kn` | `8e13c72` | 92-97 |
-| `bank-secure-session.kn` | `examples/bank/bank.kn` | `8e13c72` | 62-64 |
+| `bank-secure-session.kn` | `examples/bank/bank.kn` | `1bf44b6` | 63-65 |
 | `bank-check-alerts.kn` | `examples/bank/bank.kn` | `605f8f5` | 68-81 |
 | `bank-unlock.kn` | `examples/bank/screens/signin.kn` | `8e13c72` | 24-35 |
-| `bank-unlock-test.kn` | `examples/bank/screens/signin.kn` | `8e13c72` | 129-139 |
+| `bank-unlock-test.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 130-140 |
 | `bank-signin-fr-test.kn` | `examples/bank/screens/signin.kn` | `9aa2c53` | 158-164 |
-| `bank-plural.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 45 |
-| `bank-locale-test.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 232-251 |
+| `bank-plural.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 46 |
+| `bank-locale-test.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 233-252 |
 | `bank-alerts-banner.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 18-22 |
 | `bank-allow-alerts.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 61-69 |
 | `bank-call-test.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 72-80 |
 | `bank-copy-number.kn` | `examples/bank/screens/accounts.kn` | `accf3d3` | 15-21 |
-| `bank-review.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 221-225 |
+| `bank-review.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 228-232 |
 | `bank-live-feed.kn` | `examples/bank/screens/home.kn` | `605f8f5` | 19-30 |
-| `bank-online-banner.kn` | `examples/bank/screens/home.kn` | `605f8f5` | 51-56 |
+| `bank-online-banner.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 52-57 |
 | `bank-live-test.kn` | `examples/bank/screens/home.kn` | `605f8f5` | 162-169 |
-| `bank-queued-send.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 181-202 |
-| `bank-queued-test.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 403-419 |
+| `bank-queued-send.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 182-207 |
+| `bank-queued-test.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 410-426 |
 | `bank-cached-rates.kn` | `examples/bank/screens/forex.kn` | `605f8f5` | 47-63 |
 | `bank-payee.kn` | `examples/bank/model.kn` | `8e13c72` | 44-51 |
 | `bank-payees-search.kn` | `examples/bank/screens/payments.kn` | `605f8f5` | 87-91 |
 | `bank-seed-payees.kn` | `examples/bank/bank.kn` | `605f8f5` | 63-76 |
-| `bank-save-payee.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 215-218 |
-| `bank-on-crash.kn` | `examples/bank/bank.kn` | `8e13c72` | 174-186 |
-| `bank-log-track.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 206-207 |
-| `bank-flag-banner.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 83-88 |
-| `bank-flag-test.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 155-163 |
+| `bank-save-payee.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 222-225 |
+| `bank-on-crash.kn` | `examples/bank/bank.kn` | `1bf44b6` | 183-195 |
+| `bank-log-track.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 211-212 |
+| `bank-flag-banner.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 84-89 |
+| `bank-flag-test.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 156-164 |
 | `bank-env.toml` | `examples/bank/kente.toml` | `8e13c72` | 20-26 |
 | `bank-app-icon.toml` | `examples/bank/kente.toml` | `605f8f5` | 1-7 |
 | `bank-env-client.kn` | `examples/bank/model.kn` | `8e13c72` | 113-116 |
@@ -106,23 +106,23 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-card-detail-shared.kn` | `examples/bank/screens/cards.kn` | `f4f94a2` | 38 |
 | `bank-shared-test.kn` | `examples/bank/screens/cards.kn` | `f4f94a2` | 84-91 |
 | `bank-shared-snapshot.txt` | `examples/bank/screens/snapshots/cards/a card flies from the Cards tab into its own screen - card detail.txt` | `f4f94a2` | 1-6 |
-| `bank-lottie.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 238-244 |
-| `bank-lottie-test.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 346-349 |
+| `bank-lottie.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 245-251 |
+| `bank-lottie-test.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 353-356 |
 | `bank-branches-location.kn` | `examples/bank/screens/branches.kn` | `8e13c72` | 21-25 |
 | `bank-find-nearest.kn` | `examples/bank/screens/branches.kn` | `f4f94a2` | 60-82 |
 | `bank-nearest-test.kn` | `examples/bank/screens/branches.kn` | `8e13c72` | 127-141 |
-| `bank-scan-qr.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 63-83 |
-| `bank-scan-test.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 479-487 |
-| `bank-receipt-photo.kn` | `examples/bank/screens/send.kn` | `ac090ae` | 261-268 |
-| `bank-receipt-pick-test.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 521-535 |
+| `bank-scan-qr.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 64-84 |
+| `bank-scan-test.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 486-494 |
+| `bank-receipt-photo.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 268-275 |
+| `bank-receipt-pick-test.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 528-542 |
 | `bank-permissions.toml` | `examples/bank/kente.toml` | `8e13c72` | 28-30 |
-| `bank-push-token.kn` | `examples/bank/bank.kn` | `8e13c72` | 117-123 |
-| `bank-on-push.kn` | `examples/bank/bank.kn` | `8e13c72` | 125-132 |
-| `bank-background-refresh.kn` | `examples/bank/bank.kn` | `8e13c72` | 134-141 |
-| `bank-open-receipt.kn` | `examples/bank/bank.kn` | `8e13c72` | 107-115 |
-| `bank-follow-receipt.kn` | `examples/bank/bank.kn` | `8e13c72` | 196-208 |
+| `bank-push-token.kn` | `examples/bank/bank.kn` | `1bf44b6` | 118-124 |
+| `bank-on-push.kn` | `examples/bank/bank.kn` | `1bf44b6` | 126-133 |
+| `bank-background-refresh.kn` | `examples/bank/bank.kn` | `1bf44b6` | 135-142 |
+| `bank-open-receipt.kn` | `examples/bank/bank.kn` | `1bf44b6` | 108-116 |
+| `bank-follow-receipt.kn` | `examples/bank/bank.kn` | `1bf44b6` | 205-217 |
 | `bank-push.toml` | `examples/bank/kente.toml` | `8e13c72` | 37-46 |
-| `bank-push-test.kn` | `examples/bank/screens/signin.kn` | `30ab6cc` | 240-259 |
+| `bank-push-test.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 241-260 |
 | `bank-refresh-test.kn` | `examples/bank/screens/forex.kn` | `30ab6cc` | 99-106 |
 | `bank-dependencies.toml` | `examples/bank/kente.toml` | `8e13c72` | 33-35 |
 | `bank-kente-lock.toml` | `examples/bank/kente.lock` | `30ab6cc` | 1-7 |
@@ -134,26 +134,31 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-auth.toml` | `examples/bank/kente.toml` | `6c2de3f` | 9-18 |
 | `bank-auth-buttons.kn` | `examples/bank/screens/signin.kn` | `6c2de3f` | 17-23 |
 | `bank-auth-continue.kn` | `examples/bank/screens/signin.kn` | `6c2de3f` | 56-70 |
-| `bank-auth-linked.kn` | `examples/bank/bank.kn` | `6c2de3f` | 65-67 |
+| `bank-auth-linked.kn` | `examples/bank/bank.kn` | `1bf44b6` | 66-68 |
 | `bank-auth-profile.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 36-38 |
-| `bank-auth-test.kn` | `examples/bank/screens/signin.kn` | `6c2de3f` | 177-189 |
-| `bank-auth-outcomes-test.kn` | `examples/bank/screens/signin.kn` | `6c2de3f` | 198-222 |
+| `bank-auth-test.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 178-190 |
+| `bank-auth-outcomes-test.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 199-223 |
 | `bank-premium-id.kn` | `examples/bank/model.kn` | `5991af4` | 156-159 |
-| `bank-on-purchase.kn` | `examples/bank/bank.kn` | `8e13c72` | 93-101 |
+| `bank-on-purchase.kn` | `examples/bank/bank.kn` | `1bf44b6` | 94-102 |
 | `bank-premium-offer.kn` | `examples/bank/screens/premium.kn` | `5991af4` | 10-33 |
 | `bank-premium-buy.kn` | `examples/bank/screens/premium.kn` | `5991af4` | 35-67 |
 | `bank-premium-receipt.kn` | `examples/bank/screens/premium.kn` | `5991af4` | 70-78 |
 | `bank-premium-mocks.json` | `examples/bank/bank.mocks.json` | `8e13c72` | 9-11 |
 | `bank-premium-test.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 125-146 |
-| `bank-contacts-button.kn` | `examples/bank/screens/send.kn` | `5991af4` | 22-25 |
-| `bank-contacts-pick.kn` | `examples/bank/screens/send.kn` | `5991af4` | 52-57 |
-| `bank-contacts-test.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 444-454 |
-| `bank-calendar.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 278-286 |
-| `bank-calendar-test.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 456-464 |
+| `bank-contacts-button.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 23-26 |
+| `bank-contacts-pick.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 53-58 |
+| `bank-contacts-test.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 451-461 |
+| `bank-calendar.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 285-293 |
+| `bank-calendar-test.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 463-471 |
+| `widget-root-api.kn` | `crates/kente-types/std/core.kn` | `1bf44b6` | 968-972 |
+| `widget-size-api.kn` | `crates/kente-types/std/core.kn` | `1bf44b6` | 1476-1490 |
+| `widgets-api.kn` | `crates/kente-types/std/core.kn` | `1bf44b6` | 1495-1506 |
+| `live-activity-api.kn` | `crates/kente-types/std/core.kn` | `1bf44b6` | 1508-1526 |
+| `widget-test-api.kn` | `crates/kente-types/std/core.kn` | `1bf44b6` | 1735-1741 |
 
 ## Example guides
 
-`examples/` holds the excerpts for the [example guides](/examples) (`docs/examples.md` and `docs/examples/`). Unlike the excerpts above, these are byte-for-byte copies of the source lines, indentation included, so an excerpt from inside a block keeps its leading spaces. `examples/full/` holds whole files, shown at the end of each guide. Each was copied from the commit below, where the examples are the same as at `2043d1f`, the last commit to change them. Line ranges are inclusive; a range starting at 1 and ending at the file's last line is the whole file.
+`examples/` holds the excerpts for the [example guides](/examples) (`docs/examples.md` and `docs/examples/`). Unlike the excerpts above, these are byte-for-byte copies of the source lines, indentation included, so an excerpt from inside a block keeps its leading spaces. `examples/full/` holds whole files, shown at the end of each guide. Each was copied from the commit in its row. Rows at `1bf44b6` were copied or re-checked there, after `33e75f3` added Ridge Bank's widgets and moved the lines of `bank.kn`, `screens/home.kn`, `screens/send.kn` and `screens/signin.kn`. Line ranges are inclusive; a range starting at 1 and ending at the file's last line is the whole file.
 
 To refresh after an example changes: copy the new lines, update the revision and range here, and check the guide's prose still matches. Commands and their output on the guides were run with a release build of the same commit, from the repository root.
 
@@ -171,7 +176,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/full/ghphone/kente.toml` | `examples/packages/ghphone/kente.toml` | `8e13c72` | 1-5 |
 | `examples/full/ghphone/lib.kn` | `examples/packages/ghphone/lib.kn` | `8e13c72` | 1-31 |
 | `examples/full/ghphone/prefixes.kn` | `examples/packages/ghphone/prefixes.kn` | `8e13c72` | 1-6 |
-| `examples/full/bank/bank.kn` | `examples/bank/bank.kn` | `8e13c72` | 1-212 |
+| `examples/full/bank/bank.kn` | `examples/bank/bank.kn` | `1bf44b6` | 1-221 |
 | `examples/full/bank/model.kn` | `examples/bank/model.kn` | `8e13c72` | 1-214 |
 | `examples/full/bank/sample.kn` | `examples/bank/sample.kn` | `8e13c72` | 1-50 |
 | `examples/full/bank/components.kn` | `examples/bank/components.kn` | `8e13c72` | 1-113 |
@@ -179,10 +184,10 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/full/bank/kente.lock` | `examples/bank/kente.lock` | `8e13c72` | 1-7 |
 | `examples/full/bank/bank.mocks.json` | `examples/bank/bank.mocks.json` | `8e13c72` | 1-29 |
 | `examples/full/bank/screens/main.kn` | `examples/bank/screens/main.kn` | `8e13c72` | 1-87 |
-| `examples/full/bank/screens/signin.kn` | `examples/bank/screens/signin.kn` | `8e13c72` | 1-277 |
-| `examples/full/bank/screens/home.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 1-259 |
+| `examples/full/bank/screens/signin.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 1-278 |
+| `examples/full/bank/screens/home.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 1-278 |
 | `examples/full/bank/screens/accounts.kn` | `examples/bank/screens/accounts.kn` | `accf3d3` | 1-71 |
-| `examples/full/bank/screens/send.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 1-547 |
+| `examples/full/bank/screens/send.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 1-574 |
 | `examples/full/bank/screens/cards.kn` | `examples/bank/screens/cards.kn` | `8e13c72` | 1-91 |
 | `examples/full/bank/screens/payments.kn` | `examples/bank/screens/payments.kn` | `8e13c72` | 1-133 |
 | `examples/full/bank/screens/activity.kn` | `examples/bank/screens/activity.kn` | `8e13c72` | 1-82 |
@@ -191,6 +196,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/full/bank/screens/profile.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 1-166 |
 | `examples/full/bank/screens/forex.kn` | `examples/bank/screens/forex.kn` | `8e13c72` | 1-106 |
 | `examples/full/bank/screens/travel.kn` | `examples/bank/screens/travel.kn` | `8e13c72` | 1-148 |
+| `examples/full/bank/widgets.kn` | `examples/bank/widgets.kn` | `1bf44b6` | 1-43 |
 | `examples/counter/state.kn` | `examples/counter.kn` | `7f54ec4` | 3-4 |
 | `examples/counter/view.kn` | `examples/counter.kn` | `7f54ec4` | 6-14 |
 | `examples/counter/test.kn` | `examples/counter.kn` | `7f54ec4` | 17-24 |
@@ -237,12 +243,12 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/ghphone/bank-use.kn` | `examples/bank/model.kn` | `7f54ec4` | 8 |
 | `examples/ghphone/bank-digits.kn` | `examples/bank/model.kn` | `7f54ec4` | 145-147 |
 | `examples/ghphone/bank-test.kn` | `examples/bank/model.kn` | `7f54ec4` | 194-201 |
-| `examples/bank/uses.kn` | `examples/bank/bank.kn` | `8e13c72` | 14-23 |
-| `examples/bank/theme.kn` | `examples/bank/bank.kn` | `8e13c72` | 25-45 |
-| `examples/bank/app-state.kn` | `examples/bank/bank.kn` | `8e13c72` | 47-79 |
-| `examples/bank/on-appear.kn` | `examples/bank/bank.kn` | `8e13c72` | 81-91 |
-| `examples/bank/check-alerts.kn` | `examples/bank/bank.kn` | `8e13c72` | 103-105 |
-| `examples/bank/on-crash.kn` | `examples/bank/bank.kn` | `8e13c72` | 174-186 |
+| `examples/bank/uses.kn` | `examples/bank/bank.kn` | `1bf44b6` | 14-24 |
+| `examples/bank/theme.kn` | `examples/bank/bank.kn` | `1bf44b6` | 26-46 |
+| `examples/bank/app-state.kn` | `examples/bank/bank.kn` | `1bf44b6` | 48-80 |
+| `examples/bank/on-appear.kn` | `examples/bank/bank.kn` | `1bf44b6` | 82-92 |
+| `examples/bank/check-alerts.kn` | `examples/bank/bank.kn` | `1bf44b6` | 104-106 |
+| `examples/bank/on-crash.kn` | `examples/bank/bank.kn` | `1bf44b6` | 183-195 |
 | `examples/bank/api.kn` | `examples/bank/model.kn` | `7f54ec4` | 113-116 |
 | `examples/bank/env.toml` | `examples/bank/kente.toml` | `8e13c72` | 20-26 |
 | `examples/bank/app.toml` | `examples/bank/kente.toml` | `7f54ec4` | 1-7 |
@@ -252,57 +258,57 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-signin/biometrics.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 24-35 |
 | `examples/bank-signin/sign-in.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 41-54 |
 | `examples/bank-signin/continue-with.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 56-70 |
-| `examples/bank-signin/enter.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 72-83 |
-| `examples/bank-signin/secure-state.kn` | `examples/bank/bank.kn` | `8e13c72` | 62-67 |
+| `examples/bank-signin/enter.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 72-84 |
+| `examples/bank-signin/secure-state.kn` | `examples/bank/bank.kn` | `1bf44b6` | 63-68 |
 | `examples/bank-signin/lock.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 36-50 |
 | `examples/bank-signin/auth.toml` | `examples/bank/kente.toml` | `7f54ec4` | 9-18 |
-| `examples/bank-signin/test-pin.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 86-111 |
-| `examples/bank-signin/test-face-id.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 129-150 |
-| `examples/bank-signin/test-google.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 177-222 |
+| `examples/bank-signin/test-pin.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 87-112 |
+| `examples/bank-signin/test-face-id.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 130-151 |
+| `examples/bank-signin/test-google.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 178-223 |
 | `examples/bank-home/tabs.kn` | `examples/bank/screens/main.kn` | `ac090ae` | 16-37 |
 | `examples/bank-home/main-appear.kn` | `examples/bank/screens/main.kn` | `ac090ae` | 6-14 |
 | `examples/bank-home/state.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 15-30 |
-| `examples/bank-home/balance.kn` | `examples/bank/screens/home.kn` | `7f54ec4` | 33-50 |
-| `examples/bank-home/banners.kn` | `examples/bank/screens/home.kn` | `7f54ec4` | 51-56 |
-| `examples/bank-home/actions.kn` | `examples/bank/screens/home.kn` | `7f54ec4` | 57-62 |
-| `examples/bank-home/flags.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 78-88 |
-| `examples/bank-home/live-label.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 100-114 |
+| `examples/bank-home/balance.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 33-51 |
+| `examples/bank-home/banners.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 52-57 |
+| `examples/bank-home/actions.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 58-63 |
+| `examples/bank-home/flags.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 79-89 |
+| `examples/bank-home/live-label.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 101-115 |
 | `examples/bank-home/credit.kn` | `examples/bank/model.kn` | `7f54ec4` | 106-111 |
 | `examples/bank-home/live-mock.json` | `examples/bank/bank.mocks.json` | `8e13c72` | 20-22 |
 | `examples/bank-home/accounts.kn` | `examples/bank/screens/accounts.kn` | `accf3d3` | 10-34 |
 | `examples/bank-home/test-tabs.kn` | `examples/bank/screens/main.kn` | `ac090ae` | 62-74 |
-| `examples/bank-home/test-live.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 171-190 |
-| `examples/bank-home/test-flag.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 155-163 |
+| `examples/bank-home/test-live.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 172-191 |
+| `examples/bank-home/test-flag.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 156-164 |
 | `examples/bank-home/test-copy.kn` | `examples/bank/screens/accounts.kn` | `accf3d3` | 45-52 |
 | `examples/bank-home/test-wide.kn` | `examples/bank/screens/accounts.kn` | `accf3d3` | 67-71 |
-| `examples/bank-send/recipients-state.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 11-16 |
-| `examples/bank-send/recipients-view.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 18-45 |
-| `examples/bank-send/matches.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 47-50 |
+| `examples/bank-send/recipients-state.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 12-17 |
+| `examples/bank-send/recipients-view.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 19-46 |
+| `examples/bank-send/matches.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 48-51 |
 | `examples/bank-send/payee.kn` | `examples/bank/model.kn` | `7f54ec4` | 44-51 |
-| `examples/bank-send/contacts.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 52-57 |
+| `examples/bank-send/contacts.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 53-58 |
 | `examples/bank-send/local-phone.kn` | `examples/bank/model.kn` | `7f54ec4` | 149-154 |
-| `examples/bank-send/scan.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 63-83 |
-| `examples/bank-send/look-up.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 85-104 |
-| `examples/bank-send/amount.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 107-140 |
+| `examples/bank-send/scan.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 64-84 |
+| `examples/bank-send/look-up.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 86-105 |
+| `examples/bank-send/amount.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 108-141 |
 | `examples/bank-send/fee.kn` | `examples/bank/model.kn` | `7f54ec4` | 140-143 |
 | `examples/bank-send/send-status.kn` | `examples/bank/model.kn` | `7f54ec4` | 97-104 |
-| `examples/bank-send/review-status.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 163-176 |
-| `examples/bank-send/send.kn` | `examples/bank/screens/send.kn` | `7f54ec4` | 181-226 |
-| `examples/bank-send/receipt-photo.kn` | `examples/bank/screens/send.kn` | `ac090ae` | 255-269 |
-| `examples/bank-send/attach.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 294-317 |
-| `examples/bank-send/calendar.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 278-286 |
+| `examples/bank-send/review-status.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 164-177 |
+| `examples/bank-send/send.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 181-233 |
+| `examples/bank-send/receipt-photo.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 262-276 |
+| `examples/bank-send/attach.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 301-324 |
+| `examples/bank-send/calendar.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 285-293 |
 | `examples/bank-send/mocks.json` | `examples/bank/bank.mocks.json` | `7f54ec4` | 2-6 |
-| `examples/bank-send/test-new-number.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 335-360 |
-| `examples/bank-send/test-outcomes.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 378-401 |
-| `examples/bank-send/test-offline.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 403-419 |
-| `examples/bank-send/test-leave.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 429-442 |
-| `examples/bank-send/test-contacts.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 444-464 |
-| `examples/bank-send/test-scan.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 479-503 |
-| `examples/bank-send/test-photo.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 505-519 |
+| `examples/bank-send/test-new-number.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 342-367 |
+| `examples/bank-send/test-outcomes.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 385-408 |
+| `examples/bank-send/test-offline.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 410-426 |
+| `examples/bank-send/test-leave.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 436-449 |
+| `examples/bank-send/test-contacts.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 451-471 |
+| `examples/bank-send/test-scan.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 486-510 |
+| `examples/bank-send/test-photo.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 512-526 |
 | `examples/bank-send/stored.lock` | `examples/bank/stored.lock` | `7f54ec4` | 1-8 |
-| `examples/bank-send/share-receipt.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 273-277 |
-| `examples/bank-send/receipt-card.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 320-334 |
-| `examples/bank-send/test-share.kn` | `examples/bank/screens/send.kn` | `8e13c72` | 465-477 |
+| `examples/bank-send/share-receipt.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 280-284 |
+| `examples/bank-send/receipt-card.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 327-341 |
+| `examples/bank-send/test-share.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 472-484 |
 | `examples/bank-cards/cards-tab.kn` | `examples/bank/screens/cards.kn` | `7f54ec4` | 5-29 |
 | `examples/bank-cards/card-detail.kn` | `examples/bank/screens/cards.kn` | `7f54ec4` | 31-54 |
 | `examples/bank-cards/indices.kn` | `examples/bank/screens/cards.kn` | `7f54ec4` | 56-64 |
@@ -327,7 +333,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-branches/find-nearest.kn` | `examples/bank/screens/branches.kn` | `7f54ec4` | 72-81 |
 | `examples/bank-branches/remind-near.kn` | `examples/bank/screens/branches.kn` | `7f54ec4` | 83-94 |
 | `examples/bank-branches/nearest-to.kn` | `examples/bank/screens/branches.kn` | `7f54ec4` | 96-107 |
-| `examples/bank-branches/on-region.kn` | `examples/bank/bank.kn` | `8e13c72` | 143-150 |
+| `examples/bank-branches/on-region.kn` | `examples/bank/bank.kn` | `1bf44b6` | 144-151 |
 | `examples/bank-branches/permissions.toml` | `examples/bank/kente.toml` | `8e13c72` | 28-31 |
 | `examples/bank-branches/sample.kn` | `examples/bank/sample.kn` | `7f54ec4` | 44-50 |
 | `examples/bank-branches/test-nearest.kn` | `examples/bank/screens/branches.kn` | `7f54ec4` | 127-150 |
@@ -337,33 +343,33 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-premium/subscribe.kn` | `examples/bank/screens/premium.kn` | `7f54ec4` | 35-49 |
 | `examples/bank-premium/restore.kn` | `examples/bank/screens/premium.kn` | `7f54ec4` | 51-67 |
 | `examples/bank-premium/send-receipt.kn` | `examples/bank/screens/premium.kn` | `7f54ec4` | 70-78 |
-| `examples/bank-premium/entitlements.kn` | `examples/bank/bank.kn` | `8e13c72` | 89 |
-| `examples/bank-premium/on-purchase.kn` | `examples/bank/bank.kn` | `8e13c72` | 93-101 |
+| `examples/bank-premium/entitlements.kn` | `examples/bank/bank.kn` | `1bf44b6` | 90 |
+| `examples/bank-premium/on-purchase.kn` | `examples/bank/bank.kn` | `1bf44b6` | 94-102 |
 | `examples/bank-premium/profile.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 26-30 |
 | `examples/bank-premium/mocks.json` | `examples/bank/bank.mocks.json` | `8e13c72` | 7,9-11 |
 | `examples/bank-premium/tests.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 125-166 |
-| `examples/bank-push/push-token.kn` | `examples/bank/bank.kn` | `8e13c72` | 117-123 |
-| `examples/bank-push/on-push.kn` | `examples/bank/bank.kn` | `8e13c72` | 125-132 |
-| `examples/bank-push/on-open.kn` | `examples/bank/bank.kn` | `8e13c72` | 107-115 |
-| `examples/bank-push/follow.kn` | `examples/bank/bank.kn` | `8e13c72` | 188-211 |
-| `examples/bank-push/background.kn` | `examples/bank/bank.kn` | `8e13c72` | 134-141 |
+| `examples/bank-push/push-token.kn` | `examples/bank/bank.kn` | `1bf44b6` | 118-124 |
+| `examples/bank-push/on-push.kn` | `examples/bank/bank.kn` | `1bf44b6` | 126-133 |
+| `examples/bank-push/on-open.kn` | `examples/bank/bank.kn` | `1bf44b6` | 108-116 |
+| `examples/bank-push/follow.kn` | `examples/bank/bank.kn` | `1bf44b6` | 197-220 |
+| `examples/bank-push/background.kn` | `examples/bank/bank.kn` | `1bf44b6` | 135-142 |
 | `examples/bank-push/push.toml` | `examples/bank/kente.toml` | `8e13c72` | 37-46 |
 | `examples/bank-push/forex-appear.kn` | `examples/bank/screens/forex.kn` | `7f54ec4` | 47-63 |
 | `examples/bank-push/mocks.json` | `examples/bank/bank.mocks.json` | `8e13c72` | 23-25 |
-| `examples/bank-push/test-alerts.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 240-259 |
+| `examples/bank-push/test-alerts.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 241-260 |
 | `examples/bank-push/test-refresh.kn` | `examples/bank/screens/forex.kn` | `7f54ec4` | 99-106 |
 | `examples/bank-l10n/fr-signin.json` | `examples/bank/locales/fr.json` | `8e13c72` | 110-117 |
 | `examples/bank-l10n/fr-plural.json` | `examples/bank/locales/fr.json` | `8e13c72` | 132 |
 | `examples/bank-l10n/ar-plural.json` | `examples/bank/locales/ar.json` | `8e13c72` | 132 |
-| `examples/bank-l10n/plural.kn` | `examples/bank/screens/home.kn` | `7f54ec4` | 45 |
-| `examples/bank-l10n/test-home.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 232-259 |
-| `examples/bank-l10n/test-signin.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 224-238 |
+| `examples/bank-l10n/plural.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 46 |
+| `examples/bank-l10n/test-home.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 233-260 |
+| `examples/bank-l10n/test-signin.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 225-239 |
 | `examples/bank-l10n/ar-empty.json` | `examples/bank/locales/ar.json` | `8e13c72` | 5-6 |
 | `examples/bank-tests/model-test.kn` | `examples/bank/model.kn` | `7f54ec4` | 166-175 |
 | `examples/bank-tests/handed-off.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 72-80 |
-| `examples/bank-tests/snapshot-test.kn` | `examples/bank/screens/signin.kn` | `7f54ec4` | 121-127 |
+| `examples/bank-tests/snapshot-test.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 122-128 |
 | `examples/bank-tests/snapshot.txt` | `examples/bank/screens/snapshots/signin/the sign-in screen and its PIN error look as saved - short PIN.txt` | `7f54ec4` | 1-11 |
-| `examples/bank-tests/spoken.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 222-230 |
+| `examples/bank-tests/spoken.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 223-231 |
 | `examples/bank-tests/sheet.kn` | `examples/bank/screens/main.kn` | `ac090ae` | 76-87 |
 | `examples/news/types.kn` | `examples/news.kn` | `accf3d3` | 1-29 |
 | `examples/news/app.kn` | `examples/news.kn` | `accf3d3` | 31-35 |
@@ -376,9 +382,9 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/news/test-html.kn` | `examples/news.kn` | `accf3d3` | 147-158 |
 | `examples/news/test-links.kn` | `examples/news.kn` | `accf3d3` | 160-173 |
 | `examples/news/page-mock.json` | `examples/news.mocks.json` | `8e13c72` | 2-17 |
-| `examples/bank-charts/chart.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 63-77 |
-| `examples/bank-charts/data.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 127-152 |
-| `examples/bank-charts/test-chart.kn` | `examples/bank/screens/home.kn` | `8e13c72` | 192-220 |
+| `examples/bank-charts/chart.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 64-78 |
+| `examples/bank-charts/data.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 128-153 |
+| `examples/bank-charts/test-chart.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 193-221 |
 | `examples/bank-charts/receiving.kn` | `examples/bank/screens/accounts.kn` | `accf3d3` | 4-6 |
 | `examples/bank-charts/qr.kn` | `examples/bank/screens/accounts.kn` | `accf3d3` | 23-31 |
 | `examples/bank-charts/test-qr.kn` | `examples/bank/screens/accounts.kn` | `accf3d3` | 54-65 |
@@ -388,10 +394,19 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-travel/trips-card.kn` | `examples/bank/screens/travel.kn` | `8e13c72` | 87-97 |
 | `examples/bank-travel/test-trips.kn` | `examples/bank/screens/travel.kn` | `8e13c72` | 99-122 |
 | `examples/bank-travel/test-esim.kn` | `examples/bank/screens/travel.kn` | `8e13c72` | 124-148 |
-| `examples/bank-travel/visited.kn` | `examples/bank/bank.kn` | `8e13c72` | 76-78 |
-| `examples/bank-travel/on-visit.kn` | `examples/bank/bank.kn` | `8e13c72` | 152-162 |
+| `examples/bank-travel/visited.kn` | `examples/bank/bank.kn` | `1bf44b6` | 77-79 |
+| `examples/bank-travel/on-visit.kn` | `examples/bank/bank.kn` | `1bf44b6` | 153-163 |
 | `examples/bank-travel/mock.json` | `examples/bank/bank.mocks.json` | `8e13c72` | 8 |
 | `examples/bank-travel/profile-row.kn` | `examples/bank/screens/profile.kn` | `8e13c72` | 25 |
+| `examples/bank-widgets/balance.kn` | `examples/bank/widgets.kn` | `1bf44b6` | 9-27 |
+| `examples/bank-widgets/transfer.kn` | `examples/bank/widgets.kn` | `1bf44b6` | 29-43 |
+| `examples/bank-widgets/draw-balance.kn` | `examples/bank/bank.kn` | `1bf44b6` | 176-181 |
+| `examples/bank-widgets/hide.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 39-42 |
+| `examples/bank-widgets/enter.kn` | `examples/bank/screens/signin.kn` | `1bf44b6` | 79-84 |
+| `examples/bank-widgets/live-start.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 186-189 |
+| `examples/bank-widgets/live-end.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 219-221 |
+| `examples/bank-widgets/test-balance.kn` | `examples/bank/screens/home.kn` | `1bf44b6` | 262-278 |
+| `examples/bank-widgets/test-transfer.kn` | `examples/bank/screens/send.kn` | `1bf44b6` | 556-574 |
 | `location-watch/watch-api.kn` | `crates/kente-types/std/core.kn` | `78f691c` | 144-154 |
 | `location-watch/region-api.kn` | `crates/kente-types/std/core.kn` | `8e13c72` | 184-203 |
 | `location-watch/reminding.kn` | `examples/bank/screens/branches.kn` | `78f691c` | 16-19 |
@@ -401,7 +416,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 
 ## Diagnostic samples
 
-These small programs were written for the error pages. Each is a whole app, and `kente check` reports exactly the diagnostic stored beside it: `e0307.txt` at `47baac1`, `e0306.txt` at `3b9c21f`, where E0306 for `await go` stopped offering a fix-it, and `e0131.txt` at `dfdd9d5`. Adding `returns Payee` to `e0307-pick.kn`, or removing `await` from `e0306-home.kn` (leaving `{ go Rates() }`), makes the program check without errors. In `e0131-links.kn`, changing the two patterns to `"card/{last4}" => go Card(last4: last4)` and `"pay/{who}/{amount}"` does the same. `e0132.txt` is from `21c22a6`, checked as `theme.kn` in a folder whose `assets` holds a `Fraunces.ttf`; changing `bodl` to `bold` in `e0132-theme.kn` makes it check without errors there.
+These small programs were written for the error pages. Each is a whole app, and `kente check` reports exactly the diagnostic stored beside it: `e0307.txt` at `47baac1`, `e0306.txt` at `3b9c21f`, where E0306 for `await go` stopped offering a fix-it, and `e0131.txt` at `dfdd9d5`. Adding `returns Payee` to `e0307-pick.kn`, or removing `await` from `e0306-home.kn` (leaving `{ go Rates() }`), makes the program check without errors. In `e0131-links.kn`, changing the two patterns to `"card/{last4}" => go Card(last4: last4)` and `"pay/{who}/{amount}"` does the same. `e0236.txt`, `e0237.txt` and `e0238.txt` are from a release build of `1bf44b6`, each checked alone from an empty folder; `kente fix --all` makes each check without errors (for `e0238-update.kn` it fixes E0238, then the E0237 that follows). `e0132.txt` is from `21c22a6`, checked as `theme.kn` in a folder whose `assets` holds a `Fraunces.ttf`; changing `bodl` to `bold` in `e0132-theme.kn` makes it check without errors there.
 
 | Program | Diagnostic output |
 | --- | --- |
@@ -409,6 +424,9 @@ These small programs were written for the error pages. Each is a whole app, and 
 | `e0307-pick.kn` | `e0307.txt` |
 | `e0131-links.kn` | `e0131.txt` |
 | `e0132-theme.kn` | `e0132.txt` |
+| `e0236-widget.kn` | `e0236.txt` |
+| `e0237-widget.kn` | `e0237.txt` |
+| `e0238-update.kn` | `e0238.txt` |
 | `richtext-api.kn` | `crates/kente-types/std/core.kn` | `8e13c72` | 894-901 |
 | `chart-api.kn` | `crates/kente-types/std/core.kn` | `8e13c72` | 937-950 |
 | `chart-enums.kn` | `crates/kente-types/std/core.kn` | `8e13c72` | 806-822 |
@@ -439,7 +457,7 @@ kente fmt --check standalone/basics.kn
 kente test standalone/basics.kn
 ```
 
-Run each file from its own folder: `kente check` given a folder treats every file in it as one program's candidates, and these samples each declare their own `app`. `standalone/colors/colors.kn` (a gradient card, a `.material` chip and a markdown line) has a folder of its own. So does `standalone/fonts/fonts.kn` (theme text tokens in the app's own fonts), which needs an `assets` folder beside it holding `Fraunces.ttf` and `FrauncesBold.ttf` (or `.otf`). No font files ship here: it was checked with two system fonts copied in under those names, and without them `kente check` reports E0132. `standalone/ranges.kn` (ranges as lists) was checked, formatted and tested with a release build of `253156e`. `standalone/images.kn` (web and asset pictures, `description:` and `fit:`) was checked, formatted and tested with a release build of `6a7defa`; it checks without an `assets` folder. `standalone/webview.kn` (a Help screen with a `WebView`) was checked, formatted and tested with a release build of `6a7defa`. `standalone/video.kn` (a web video and a looping asset video) and `standalone/gallery.kn` (a three-column `List` of photos) were checked, formatted and tested with a release build of `e6e1e86`. `standalone/forms.kn` (a sign-in form with `error:`, `mask:`, `autofill:` and `submit:`) was checked, formatted and tested with a release build of `a24210e`. `standalone/accessibility.kn` (`says:`, `hint:` and `role:`, and a test of `spoken()`) was checked with no errors or warnings, formatted and tested with a release build of `9a4ab84`. `standalone/snapshots.kn` (a test that saves the PIN error with `snapshot`) was checked, formatted and tested twice, saving then matching, with a release build of `8c6133f`; the `snapshots` folder the run writes is not kept here. `standalone/map.kn` (two shops on a `Map`, a test that taps a pin and one that hears the pins spoken) was checked with no errors or warnings, formatted and tested with a release build of `775b530`. `standalone/rates/rates.kn` (an `http.client` call with `query:` and `retries:`, a header read from the reply, and an offline test) has a folder of its own with `rates.mocks.json`, whose first entry answers once with a 503 and `Retry-After`; it was checked with no errors or warnings, formatted and tested with a release build of `71a5d5c`, and its retry test fails with `retries: 0`. `standalone/secure.kn` (`secure stored state` with a Face ID or fingerprint unlock, and tests for a pass, a reject, nothing set up and a sign-out) and `standalone/handoffs.kn` (a notifications permission with `on resume`, the clipboard, `Link.open`, `Phone.call`, `Phone.text` and `Store.askForReview`, with `setPermission` and `handedOff()` tests) were each checked with no errors or warnings, formatted and tested with a release build of `9aa2c53`. Removing `on resume` from `handoffs.kn` fails its resume test. `standalone/greeting/greeting.kn` (a translated greeting, a plural, money per language and `device.locale()`) has a folder of its own with `locales/fr.json` and `locales/ar.json`, which `kente i18n extract` started; it was checked with no errors or warnings, formatted and tested with that build, and its French and Arabic tests fail without the `locales` folder. `standalone/tabstack.kn` (two tabs with `Tabs(stacks: true)`, each keeping its own stack, and a button that sets the tab in code before a `go`) was checked with no errors or warnings, formatted and tested with a release build of `3fc26a3`; with `stacks: true` removed, all four of its tests fail. Six samples for realtime, records and release tooling each have a folder of its own and were checked with no errors or warnings, formatted and tested with a release build of `605f8f5`: `standalone/chat/chat.kn` (a WebSocket room with `receive`, `send`, `status` and `device.online()`; its `chat.mocks.json` sends one message, and both tests fail without it), `standalone/outbox/outbox.kn` (a `cache: 300` price list and orders made with `queue: true`, with `outbox.mocks.json`), `standalone/contacts/contacts.kn` (a `stored entity` with an `indexed` field, searched, starred and removed; `stored.lock` is what `kente check` wrote), `standalone/settings/settings.kn` (`env` values from the `kente.toml` beside it, tested in `dev`), `standalone/reports/reports.kn` (`log` and `on crash(report)`; `reports.mocks.json` answers the report's POST, and the crash run on the Crash reports page was made with `kente drive`) and `standalone/flags/flags.kn` (`track`, `on track`, `flags` and tests with `tracked()` and `flags([...])`, with `flags.mocks.json`). Four samples for ADR-032 were each checked with no errors or warnings, formatted and tested from their own empty folders with a release build of `f4f94a2`: `standalone/nearby.kn` (`Location.current`, `on location`, `accuracy` and `distance(to:)`, with `setLocation` and a denied permission in its tests), `standalone/attach.kn` (`Photos.pick`, `files.pick` and `Camera.recordVideo`, with `willPick`), `standalone/tickets.kn` (`Scanner.scan` and `Link.parse`, with `willScan`) and `standalone/voice.kn` (`Audio.record`, `stopRecording`, `play`, `pause`, `resume`, `seek` and `stop`). At that build the camera's stand-in gives a sample photo, so `standalone/device.kn`'s cancelled-photo test now calls `willPick([])` first. Because `snippets/` holds a `kente.toml`, check each sample from a copy in an empty temporary folder. Three samples for ADR-034 and ADR-035 were checked with no errors or warnings, formatted and tested with a release build of `30ab6cc`: `standalone/courier/courier.kn` (`on pushToken`, `on push`, a tapped message's link through `on open`, and `on backgroundRefresh`, with `app.push(...)` and `app.backgroundRefresh()` tests; `courier.mocks.json` answers the token's POST and the parcels, and its `kente.toml` has `[push]` and `[background]`; with `on backgroundRefresh` removed, its refresh test fails), and `standalone/split/split.kn`, which imports the package `standalone/tally` (`lib.kn` and `tips.kn`) from the folder beside it. `split/kente.toml` and `split/kente.lock` are what `kente add tally --path ../tally` wrote. Copy `split` and `tally` side by side into an empty folder and run the commands from `split`. The command output on the Over-the-air updates page came from that copy with `[updates] url = "https://updates.example.com/split"` added; its key pair was made for the page and the private half thrown away. `standalone/club/club.kn` (ADR-033: `Auth.signIn` with Google, Apple and an OpenID Connect provider, `Auth.available`, `Auth.refresh`, a `Credential` in `secure stored state`, and `willSignIn` tests for each outcome) has a folder of its own with the `kente.toml` that names its providers; it was checked with no errors or warnings, formatted and tested (7 passed) from a copy in an empty folder with a release build of `6c2de3f`. The `kente drive willSignIn` output on the Sign-in page came from that copy. Two samples for ADR-036 were checked with no errors or warnings, formatted and tested from copies in empty folders with a release build of `5991af4`: `standalone/cookbook/cookbook.kn` (`Store.products`, `buy`, `entitlements` and `restore`, `on purchase(t)` and a receipt sent to the server, with `willBuy` and `completePurchase` tests; 5 passed), which has a folder of its own with `cookbook.mocks.json` pricing the product and answering the receipt's POST, and `standalone/supper.kn` (`Contacts.pick` into a masked field and `Calendar.add`, with `willPickContact`; 3 passed). With `on purchase(t)` removed, the cookbook's approval test fails. The `kente drive` lines and output on the In-app purchases page came from those copies. Four samples for ADR-040 to ADR-043 were checked with no errors, formatted and tested from copies in empty folders with a release build of `8e13c72`: `standalone/article.kn` (`RichText` with a theme's `text h2` token; 2 passed), `standalone/usage.kn` (a `.line` `Chart` with a picked point, a `.ring` `Progress` and a `QRCode`, with `spoken()` tests; 2 passed), `standalone/help.kn` (`Browser.open` and `Share.file` of a written CSV, with a `handedOff()` test; 1 passed), and `standalone/shop/kente.toml` (`[pay]` and `[pay.gateway]`), which has no program of its own: it was checked beside a copy of `examples/checkout.kn`, whose 6 tests then passed.
+Run each file from its own folder: `kente check` given a folder treats every file in it as one program's candidates, and these samples each declare their own `app`. `standalone/colors/colors.kn` (a gradient card, a `.material` chip and a markdown line) has a folder of its own. So does `standalone/fonts/fonts.kn` (theme text tokens in the app's own fonts), which needs an `assets` folder beside it holding `Fraunces.ttf` and `FrauncesBold.ttf` (or `.otf`). No font files ship here: it was checked with two system fonts copied in under those names, and without them `kente check` reports E0132. `standalone/ranges.kn` (ranges as lists) was checked, formatted and tested with a release build of `253156e`. `standalone/images.kn` (web and asset pictures, `description:` and `fit:`) was checked, formatted and tested with a release build of `6a7defa`; it checks without an `assets` folder. `standalone/webview.kn` (a Help screen with a `WebView`) was checked, formatted and tested with a release build of `6a7defa`. `standalone/video.kn` (a web video and a looping asset video) and `standalone/gallery.kn` (a three-column `List` of photos) were checked, formatted and tested with a release build of `e6e1e86`. `standalone/forms.kn` (a sign-in form with `error:`, `mask:`, `autofill:` and `submit:`) was checked, formatted and tested with a release build of `a24210e`. `standalone/accessibility.kn` (`says:`, `hint:` and `role:`, and a test of `spoken()`) was checked with no errors or warnings, formatted and tested with a release build of `9a4ab84`. `standalone/snapshots.kn` (a test that saves the PIN error with `snapshot`) was checked, formatted and tested twice, saving then matching, with a release build of `8c6133f`; the `snapshots` folder the run writes is not kept here. `standalone/map.kn` (two shops on a `Map`, a test that taps a pin and one that hears the pins spoken) was checked with no errors or warnings, formatted and tested with a release build of `775b530`. `standalone/rates/rates.kn` (an `http.client` call with `query:` and `retries:`, a header read from the reply, and an offline test) has a folder of its own with `rates.mocks.json`, whose first entry answers once with a 503 and `Retry-After`; it was checked with no errors or warnings, formatted and tested with a release build of `71a5d5c`, and its retry test fails with `retries: 0`. `standalone/secure.kn` (`secure stored state` with a Face ID or fingerprint unlock, and tests for a pass, a reject, nothing set up and a sign-out) and `standalone/handoffs.kn` (a notifications permission with `on resume`, the clipboard, `Link.open`, `Phone.call`, `Phone.text` and `Store.askForReview`, with `setPermission` and `handedOff()` tests) were each checked with no errors or warnings, formatted and tested with a release build of `9aa2c53`. Removing `on resume` from `handoffs.kn` fails its resume test. `standalone/greeting/greeting.kn` (a translated greeting, a plural, money per language and `device.locale()`) has a folder of its own with `locales/fr.json` and `locales/ar.json`, which `kente i18n extract` started; it was checked with no errors or warnings, formatted and tested with that build, and its French and Arabic tests fail without the `locales` folder. `standalone/tabstack.kn` (two tabs with `Tabs(stacks: true)`, each keeping its own stack, and a button that sets the tab in code before a `go`) was checked with no errors or warnings, formatted and tested with a release build of `3fc26a3`; with `stacks: true` removed, all four of its tests fail. Six samples for realtime, records and release tooling each have a folder of its own and were checked with no errors or warnings, formatted and tested with a release build of `605f8f5`: `standalone/chat/chat.kn` (a WebSocket room with `receive`, `send`, `status` and `device.online()`; its `chat.mocks.json` sends one message, and both tests fail without it), `standalone/outbox/outbox.kn` (a `cache: 300` price list and orders made with `queue: true`, with `outbox.mocks.json`), `standalone/contacts/contacts.kn` (a `stored entity` with an `indexed` field, searched, starred and removed; `stored.lock` is what `kente check` wrote), `standalone/settings/settings.kn` (`env` values from the `kente.toml` beside it, tested in `dev`), `standalone/reports/reports.kn` (`log` and `on crash(report)`; `reports.mocks.json` answers the report's POST, and the crash run on the Crash reports page was made with `kente drive`) and `standalone/flags/flags.kn` (`track`, `on track`, `flags` and tests with `tracked()` and `flags([...])`, with `flags.mocks.json`). Four samples for ADR-032 were each checked with no errors or warnings, formatted and tested from their own empty folders with a release build of `f4f94a2`: `standalone/nearby.kn` (`Location.current`, `on location`, `accuracy` and `distance(to:)`, with `setLocation` and a denied permission in its tests), `standalone/attach.kn` (`Photos.pick`, `files.pick` and `Camera.recordVideo`, with `willPick`), `standalone/tickets.kn` (`Scanner.scan` and `Link.parse`, with `willScan`) and `standalone/voice.kn` (`Audio.record`, `stopRecording`, `play`, `pause`, `resume`, `seek` and `stop`). At that build the camera's stand-in gives a sample photo, so `standalone/device.kn`'s cancelled-photo test now calls `willPick([])` first. Because `snippets/` holds a `kente.toml`, check each sample from a copy in an empty temporary folder. Three samples for ADR-034 and ADR-035 were checked with no errors or warnings, formatted and tested with a release build of `30ab6cc`: `standalone/courier/courier.kn` (`on pushToken`, `on push`, a tapped message's link through `on open`, and `on backgroundRefresh`, with `app.push(...)` and `app.backgroundRefresh()` tests; `courier.mocks.json` answers the token's POST and the parcels, and its `kente.toml` has `[push]` and `[background]`; with `on backgroundRefresh` removed, its refresh test fails), and `standalone/split/split.kn`, which imports the package `standalone/tally` (`lib.kn` and `tips.kn`) from the folder beside it. `split/kente.toml` and `split/kente.lock` are what `kente add tally --path ../tally` wrote. Copy `split` and `tally` side by side into an empty folder and run the commands from `split`. The command output on the Over-the-air updates page came from that copy with `[updates] url = "https://updates.example.com/split"` added; its key pair was made for the page and the private half thrown away. `standalone/club/club.kn` (ADR-033: `Auth.signIn` with Google, Apple and an OpenID Connect provider, `Auth.available`, `Auth.refresh`, a `Credential` in `secure stored state`, and `willSignIn` tests for each outcome) has a folder of its own with the `kente.toml` that names its providers; it was checked with no errors or warnings, formatted and tested (7 passed) from a copy in an empty folder with a release build of `6c2de3f`. The `kente drive willSignIn` output on the Sign-in page came from that copy. Two samples for ADR-036 were checked with no errors or warnings, formatted and tested from copies in empty folders with a release build of `5991af4`: `standalone/cookbook/cookbook.kn` (`Store.products`, `buy`, `entitlements` and `restore`, `on purchase(t)` and a receipt sent to the server, with `willBuy` and `completePurchase` tests; 5 passed), which has a folder of its own with `cookbook.mocks.json` pricing the product and answering the receipt's POST, and `standalone/supper.kn` (`Contacts.pick` into a masked field and `Calendar.add`, with `willPickContact`; 3 passed). With `on purchase(t)` removed, the cookbook's approval test fails. The `kente drive` lines and output on the In-app purchases page came from those copies. Four samples for ADR-040 to ADR-043 were checked with no errors, formatted and tested from copies in empty folders with a release build of `8e13c72`: `standalone/article.kn` (`RichText` with a theme's `text h2` token; 2 passed), `standalone/usage.kn` (a `.line` `Chart` with a picked point, a `.ring` `Progress` and a `QRCode`, with `spoken()` tests; 2 passed), `standalone/help.kn` (`Browser.open` and `Share.file` of a written CSV, with a `handedOff()` test; 1 passed), and `standalone/shop/kente.toml` (`[pay]` and `[pay.gateway]`), which has no program of its own: it was checked beside a copy of `examples/checkout.kn`, whose 6 tests then passed. `standalone/roam.kn` (ADR-045: a home screen `widget` drawn now and planned for tomorrow with `Widgets.update(at:)`, drawn again in `on backgroundRefresh`, cleared with `Widgets.clear()`, and a Live Activity started, updated and ended, with `widget(...)`, `wait(seconds:)` and `liveActivities()` tests) was checked with no errors, formatted and tested (2 passed) from a copy in an empty folder with a release build of `1bf44b6`; without its `at:` line, the first test fails.
 
 ## Tutorial
 

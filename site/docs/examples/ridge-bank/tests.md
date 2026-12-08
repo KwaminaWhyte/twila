@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: tests and snapshots"
-description: How Ridge Bank's 95 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
+description: How Ridge Bank's 97 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
 ---
 
 # Tests and snapshots
 
-Ridge Bank has 95 tests. Each screen file ends with the tests for its screens, and `model.kn` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
+Ridge Bank has 97 tests. Each screen file ends with the tests for its screens, and `model.kn` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
 
 **Files:** the `test` blocks at the end of [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn) and of each file in [`screens/`](%GITHUB%/tree/main/examples/bank/screens), and the saved screens in [`screens/snapshots/`](%GITHUB%/tree/main/examples/bank/screens/snapshots)
 
@@ -15,7 +15,7 @@ Ridge Bank has 95 tests. Each screen file ends with the tests for its screens, a
 kente test examples/bank/bank.kn
 ```
 
-That runs every test, grouped by file, and ends with `✓ 95 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
+That runs every test, grouped by file, and ends with `✓ 97 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
 
 ```sh
 kente test examples/bank/bank.kn --filter "Face ID"
@@ -35,9 +35,9 @@ examples/bank/bank.kn
 | `model.kn` | 5 | Helpers, `with`, optionals, the package, `env` | [Packages](/examples/ridge-bank/packages) |
 | `screens/signin.kn` | 19 | PIN, Face ID, Apple and Google, French, push, a refresh | [Sign-in](/examples/ridge-bank/sign-in) |
 | `screens/main.kn` | 4 | Tabs, the badge, a receipt and a sheet over the tab bar | [Home](/examples/ridge-bank/home) |
-| `screens/home.kn` | 11 | Hide, live feed, offline, flag, the chart and ring, screen reader, languages | [Home](/examples/ridge-bank/home), [Charts](/examples/ridge-bank/charts) |
+| `screens/home.kn` | 12 | Hide, live feed, offline, flag, the chart and ring, screen reader, languages, the balance widget | [Home](/examples/ridge-bank/home), [Charts](/examples/ridge-bank/charts), [Widgets](/examples/ridge-bank/widgets) |
 | `screens/accounts.kn` | 4 | Numbers, copying, a QR code, a wide window | [Home](/examples/ridge-bank/home#the-accounts-screen) |
-| `screens/send.kn` | 17 | The whole send flow and its outcomes, and a receipt shared as a picture | [Sending money](/examples/ridge-bank/send-money) |
+| `screens/send.kn` | 18 | The whole send flow and its outcomes, a receipt shared as a picture, and the transfer's Live Activity | [Sending money](/examples/ridge-bank/send-money), [Widgets](/examples/ridge-bank/widgets) |
 | `screens/cards.kn` | 3 | Limit, freeze, the shared card | [Cards](/examples/ridge-bank/cards) |
 | `screens/payments.kn` | 5 | Airtime, saved recipients | [Payments and activity](/examples/ridge-bank/payments-activity) |
 | `screens/activity.kn` | 2 | Search, filter, refresh, menu | [Payments and activity](/examples/ridge-bank/payments-activity) |

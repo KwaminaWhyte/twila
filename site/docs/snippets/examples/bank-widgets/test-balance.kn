@@ -1,0 +1,17 @@
+test "the balance widget shows the total, and hides with it" {
+  let bank = launch(Main())
+  bank.waitFor(text: "Live")
+  let credit = Credit(from: "Kwame Asante", amount: 50.0, reference: "TX-900001")
+  bank.receive(json.encode(credit), from: "https://api.example.com/live", event: "credit")
+  bank.waitFor(text: "GHS 15,790.55")
+  if bank.widget("Balance") != "Ridge, Total balance, GHS 15,790.55" {
+    fail("it reads {bank.widget("Balance")}")
+  }
+  if bank.widget("Balance", size: .medium) != "Ridge, Total balance, GHS 15,790.55, 2 accounts" {
+    fail("it reads {bank.widget("Balance", size: .medium)}")
+  }
+  bank.tap("Hide")
+  if bank.widget("Balance") != "Ridge, Total balance, GHS ••••••" {
+    fail("it reads {bank.widget("Balance")}")
+  }
+}

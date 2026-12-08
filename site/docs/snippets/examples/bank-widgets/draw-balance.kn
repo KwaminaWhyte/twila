@@ -1,0 +1,6 @@
+  // The balance widget on the home screen: drawn again when the balance
+  // changes. Hidden in the app, it's hidden there too.
+  fn drawBalance() {
+    let total = if hideBalance { "GHS ••••••" } else { cedis(accounts.sum(.balance)) }
+    Widgets.update(Balance(total: total, accounts: accounts.count))
+  }

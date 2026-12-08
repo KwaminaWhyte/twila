@@ -6,4 +6,3 @@ Payee
   indexed name: String
   phone: String
   network: Network
-

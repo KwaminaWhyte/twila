@@ -1,6 +1,6 @@
 ---
 title: "The MCP server"
-description: "kente mcp: 46 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
+description: "kente mcp: 48 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
 lastUpdated: 1796688000000
 prev: {"text":"Using Kente with an agent","link":"/docs/agents"}
 next: {"text":"Editor support","link":"/docs/editor"}
@@ -71,6 +71,8 @@ Each has its own arguments, so a wrong one is caught before it reaches the app. 
 | `drive_pick`, `drive_scan` | `files`, `code` | What the pickers or the scanner give next |
 | `drive_push` | `how`, `message` | A push message, with the app open or tapped |
 | `drive_background_refresh` | | Runs `on backgroundRefresh` |
+| `drive_widget` | `name`, `size` | A widget's words as the app last drew it |
+| `drive_live_activities` | | The Live Activities showing, a line each |
 | `drive_biometrics` | `result`, `kind` | How Face ID or the fingerprint answers, on a phone |
 | `drive_will_sign_in` | `provider`, `result`, `email`, `name` | How the next sign-in turns out |
 | `drive_will_pay` | `result`, `token` | How Apple Pay and Google Pay sheets turn out |

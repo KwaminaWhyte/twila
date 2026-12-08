@@ -10,7 +10,7 @@ These programs define what Kente v0 must accept **exactly as written**. They're 
 | `news.kn` | a paged `List` that loads more at the end (`more:`), `RichText` from an article's HTML with links opened in the app, `http` with mocks, `scrollToEnd` in tests |
 | `notes.kn` | offline-first sync: `stored state` as a queue, `http.post` with `catch`, a retry loop in `on appear`, `if let` |
 | `dodge.kn` | `game`, `canvas`, `on tick`, entities (`Sprite`), `Timer`, `input.tilt`, `Sound`, app-wide `stored state`, `go`, `replace`, mixing native screens with a game |
-| [bank/](bank/README.md) | an app folder (`bank.kn`, `kente.toml`, mocks): labelled `Tab` wrappers around components with mapped icons, pushed and replaced screens, `List` with search, refresh and swipe actions, segmented pickers, `$app` bindings, `http` with mocks, a built-in `Chart` with a picked bar, a budget ring and QR codes, receipts shared as pictures (`Share.image`), trips followed with `on visit` and travel data as an eSIM (`ESim.install`) |
+| [bank/](bank/README.md) | an app folder (`bank.kn`, `kente.toml`, mocks): labelled `Tab` wrappers around components with mapped icons, pushed and replaced screens, `List` with search, refresh and swipe actions, segmented pickers, `$app` bindings, `http` with mocks, a built-in `Chart` with a picked bar, a budget ring and QR codes, receipts shared as pictures (`Share.image`), trips followed with `on visit` and travel data as an eSIM (`ESim.install`), a home screen balance `widget` and a transfer Live Activity (`Widgets.update`, `LiveActivity.start`) |
 
 ## Offline-first Notes
 

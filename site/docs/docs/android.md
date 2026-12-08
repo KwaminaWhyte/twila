@@ -56,6 +56,10 @@ The build is signed with a debug key so you can install it. Sign it with your ow
 
 <!-- TODO: Document release-key configuration and store submission after the release workflow is verified. -->
 
+## Widgets and Live Activities
+
+An app with a home screen [`widget`](/docs/widgets) gets, for each one, a `KenteWidget_<Name>` provider class, its `res/xml/kente_widget_<name>.xml` info and a `<receiver>` in the manifest, with `assets/kente-widgets.json` holding each widget drawn from its defaults. A widget that's only a Live Activity gets no provider: it shows as an ongoing notification on the channel `kente.live`. The dev host has no receivers, so in `kente dev` a widget shows only as a preview on a screen. See [What kente build adds](/docs/widgets#what-kente-build-adds).
+
 ## Games and native code
 
 The dev host includes the game canvas and the built-in [device APIs](/docs/device-apis). A release build also packages `assets/`, turns on the game renderer when the program has a `game`, and compiles your [native modules](/docs/native-modules) from `native/android/*.kt` (package `kente.app`) against generated bindings in `KenteNatives.kt`.

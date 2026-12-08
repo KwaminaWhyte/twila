@@ -22,17 +22,13 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 - Record the required Phase 6 low-end native game performance run.
 
-## docs/examples/news.md
+## docs/docs/widgets.md
 
-- Add a screenshot of Top stories and of a story once the simulators are free.
+- Add screenshots of Ridge Bank's Balance widget (small and medium) on the home screen and the Transfer Live Activity on the lock screen and in the Dynamic Island, from a kente build on a phone.
 
-## docs/examples/ridge-bank/charts.md
+## docs/examples/ridge-bank/widgets.md
 
-- Add screenshots of the chart with a picked bar, the month's ring and an account's QR code once the simulators are free.
-
-## docs/examples/ridge-bank/travel.md
-
-- Add screenshots of the Travel screen, with a trip followed and after Get travel data, once the simulators are free.
+- Add screenshots of the Balance widget (small and medium) on an iPhone home screen and the Transfer Live Activity on the lock screen, from a kente build ios with a paid team.
 
 ## site.config.json
 

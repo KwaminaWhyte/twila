@@ -1,0 +1,3 @@
+    app.txns.insert(txn, at: 0)
+    app.drawBalance()
+    if let l = live { await l.end(Transfer(to: payment.to.name, amount: payment.amount, done: true)) }

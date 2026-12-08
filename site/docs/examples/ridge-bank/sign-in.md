@@ -69,7 +69,7 @@ The unlock button only shows when both are true: there's a saved session, and `B
 
 <<< @/snippets/examples/bank-signin/enter.kn
 
-`unlockLabel` uses `match` so the button says "Face ID" or "fingerprint" to match the phone. `enter()` marks the app signed in and uses `replace Main()`, so Back can't return to sign-in.
+`unlockLabel` uses `match` so the button says "Face ID" or "fingerprint" to match the phone. `enter()` marks the app signed in, draws the home screen [balance widget](/examples/ridge-bank/widgets) and uses `replace Main()`, so Back can't return to sign-in.
 
 ## Continue with Apple or Google
 

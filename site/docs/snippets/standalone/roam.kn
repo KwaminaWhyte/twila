@@ -1,0 +1,117 @@
+use time
+
+type Plan {
+  name: String
+  left: Float
+  days: Int
+}
+
+// On the home screen: the data and days left on a travel eSIM.
+widget DataLeft(plan: Plan = Plan(name: "Ghana 5 GB", left: 0.6, days: 12), size: WidgetSize = .small) {
+  view {
+    Widget(title: "Data left", description: "Data and days left on your eSIM.", sizes: [.small, .medium], link: "roam://plan") {
+      Column(gap: 6, align: .start) {
+        Text(plan.name, style: .caption)
+        Progress(plan.left, style: .ring, label: plural(plan.days, one: "{plan.days} day", other: "{plan.days} days"))
+        if size == .medium {
+          Badge("Top up")
+        }
+      }
+    }
+  }
+}
+
+// On the lock screen and in the Dynamic Island while an eSIM installs.
+widget Install(step: Int = 1, size: WidgetSize = .lockScreen) {
+  view {
+    Widget(sizes: [.lockScreen]) {
+      if size == .lockScreen || size == .expanded {
+        Column(align: .start) {
+          Text("Installing your eSIM")
+          Text("Step {step} of 3", style: .caption)
+          Progress(step.toFloat() / 3)
+        }
+      } else {
+        Text("{step}/3")
+      }
+    }
+  }
+}
+
+app Roam {
+  state plan = Plan(name: "Kenya 3 GB", left: 0.4, days: 2)
+  state install: LiveActivity? = none
+  state step = 1
+
+  // Now, and tomorrow with a day less.
+  fn draw() {
+    Widgets.update(DataLeft(plan: plan))
+    let tomorrow = Plan(name: plan.name, left: plan.left, days: plan.days - 1)
+    Widgets.update(DataLeft(plan: tomorrow), at: Date.now().adding(time.days(1)))
+  }
+
+  on appear {
+    draw()
+  }
+
+  // With the app closed, now and then.
+  on backgroundRefresh {
+    draw()
+  }
+
+  view {
+    Column(gap: 12, padding: 16) {
+      // The widget's preview: a card its size.
+      DataLeft(plan: plan, size: .medium)
+      Button("Install") {
+        install = await LiveActivity.start(Install(step: 1))
+      }
+      Button("Next step") {
+        step += 1
+        if let a = install {
+          await a.update(Install(step: step))
+        }
+      }
+      Button("Done") {
+        if let a = install {
+          await a.end()
+        }
+      }
+      Button("Sign out") { Widgets.clear() }
+    }
+  }
+}
+
+test "the widget shows the plan, and a day less tomorrow" {
+  let roam = launch(Roam())
+  if roam.widget("DataLeft") != "Kenya 3 GB, 2 days" {
+    fail("it reads {roam.widget("DataLeft")}")
+  }
+  if roam.widget("DataLeft", size: .medium) != "Kenya 3 GB, 2 days, Top up" {
+    fail("it reads {roam.widget("DataLeft", size: .medium)}")
+  }
+  roam.wait(seconds: 86401)
+  if roam.widget("DataLeft") != "Kenya 3 GB, 1 day" {
+    fail("tomorrow it reads {roam.widget("DataLeft")}")
+  }
+  roam.tap("Sign out")
+  if roam.widget("DataLeft") != "" {
+    fail("signed out, it reads {roam.widget("DataLeft")}")
+  }
+}
+
+test "an install shows on the lock screen until it's done" {
+  let roam = launch(Roam())
+  roam.tap("Install")
+  if roam.liveActivities() != ["Install: Installing your eSIM, Step 1 of 3"] {
+    fail("it reads {roam.liveActivities()}")
+  }
+  roam.tap("Next step")
+  if roam.liveActivities() != ["Install: Installing your eSIM, Step 2 of 3"] {
+    fail("it reads {roam.liveActivities()}")
+  }
+  roam.tap("Done")
+  if !roam.liveActivities().isEmpty {
+    fail("it still shows {roam.liveActivities()}")
+  }
+}

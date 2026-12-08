@@ -1,0 +1,19 @@
+pub widget Balance(total: String = "GHS ••••••", accounts: Int = 2, size: WidgetSize = .small) {
+  view {
+    Widget(title: "Balance", description: "Your total balance at a glance.", sizes: [.small, .medium], link: "ridge://home") {
+      Column(gap: 4, align: .start) {
+        Row(gap: 6) {
+          Icon("building.columns", size: 14)
+          Text("Ridge", style: .caption)
+        }
+        Spacer()
+        Text("Total balance", style: .caption)
+        Text(total, style: .headline)
+        if size == .medium {
+          Text(plural(accounts, one: "{accounts} account", other: "{accounts} accounts"), style: .caption)
+        }
+      }
+    }
+  }
+}
+

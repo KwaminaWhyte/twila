@@ -1,0 +1,5 @@
+// The root of a `widget`'s view (ADR-045): its name and description in
+// the phone's widget gallery, the `sizes` it comes in, and the `link`
+// a tap opens (through the app's `on open(link)`). `background:` fills
+// the whole widget.
+fn Widget(title: String = "", description: String = "", sizes: List<WidgetSize> = [.small, .medium], link: String? = none, content: fn() -> View) -> View

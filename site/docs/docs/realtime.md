@@ -63,6 +63,8 @@ Give `post`, `put`, `patch` or `delete` the option `queue: true`. The call goes 
 
 Kept writes go one at a time, in order, when the phone is back online, even after a restart. One the server turns down (a 4xx) is dropped; one with no answer or a busy server waits for the next try. A write that timed out may have arrived, so it fails as usual and isn't kept. `http.queued()` is how many wait, and views that ask draw again when it changes.
 
+The `live` lines show the transfer on the lock screen while it goes; see [Live Activities](/docs/widgets#live-activities).
+
 Give each kept write an `Idempotency-Key` header, so the server can tell a repeat from a new one. There's no result for each kept write yet: the app sees `http.queued()` go down, and its own data on the next load.
 
 ## Cached answers

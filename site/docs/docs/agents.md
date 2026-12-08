@@ -179,7 +179,7 @@ An agent that speaks MCP can do all of the above as tool calls. For Claude Code:
 claude mcp add kente -- kente mcp
 ```
 
-The server has 46 tools: `check`, `fix`, `build`, `run`, one `drive_` tool per `kente drive` command, `docs_search`, `explain`, `screenshot` and `bench`. See [The MCP server](/docs/mcp).
+The server has 48 tools: `check`, `fix`, `build`, `run`, one `drive_` tool per `kente drive` command, `docs_search`, `explain`, `screenshot` and `bench`. See [The MCP server](/docs/mcp).
 
 ## 6. Check on the phone
 

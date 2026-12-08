@@ -2,7 +2,7 @@
 title: "In-app purchases, contacts and calendar"
 description: "Sell subscriptions and products with Store.buy, hear late purchases in on purchase, pick a contact's number and add an event to the calendar, all testable without a store account."
 lastUpdated: 1796688000000
-prev: {"text":"Push and background refresh","link":"/docs/push"}
+prev: {"text":"Widgets and Live Activities","link":"/docs/widgets"}
 next: {"text":"Card payments and the in-app browser","link":"/docs/payments"}
 ---
 

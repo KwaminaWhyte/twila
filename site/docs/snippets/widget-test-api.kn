@@ -1,0 +1,7 @@
+// What the widget `name` shows at `size`, as the app last updated it:
+// its words in order, `"Balance, GHS 1,250.00, Updated 09:30"`. Empty
+// when the app hasn't updated it.
+fn widget(name: String, size: WidgetSize = .small) -> String
+// The Live Activities showing, oldest first, as their lock screen
+// banners read: `"Install: Installing your eSIM, 2 of 3"`.
+fn liveActivities() -> List<String>

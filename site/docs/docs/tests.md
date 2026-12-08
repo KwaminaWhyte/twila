@@ -305,6 +305,14 @@ A test never shows a wallet's sheet or a checkout page, and never installs an eS
 
 See [Card payments](/docs/payments#test-it), [Travel eSIMs](/docs/esim#test-it), [Watching places](/docs/geofencing#test-it) and [Share](/docs/device-apis#share).
 
+## Widgets and Live Activities
+
+A test never sends a widget to the phone. `widget(name, size:)` gives a widget's words as the app last drew it, and `liveActivities()` the Live Activities showing, as `Name: words`. A widget planned with `at:` counts once its time has come, so move the clock on with `wait(seconds:)`. Ridge Bank's transfer shows on the lock screen until it goes:
+
+<<< @/snippets/examples/bank-widgets/test-transfer.kn
+
+See [Widgets and Live Activities](/docs/widgets#test-it).
+
 ## Languages
 
 `launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. `rightToLeft()` says whether the screen runs from the right:
@@ -315,6 +323,6 @@ See [Localization](/docs/localization#test-it).
 
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, sign-in pages, the store's sheet, payment sheets and checkout pages, eSIM installs, share sheets, the contact picker, the calendar editor, location, the camera, the pickers, the scanner, visits, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, sign-in pages, the store's sheet, payment sheets and checkout pages, eSIM installs, share sheets, home screen widgets, Live Activities, the contact picker, the calendar editor, location, the camera, the pickers, the scanner, visits, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

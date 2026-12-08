@@ -1,0 +1,17 @@
+component Card(amount: String) {
+  view {
+    Text(amount)
+  }
+}
+
+app Bank {
+  start Home()
+}
+
+screen Home {
+  view {
+    Button("Draw") {
+      Widgets.update(Card(amount: "GHS 0.00"))
+    }
+  }
+}

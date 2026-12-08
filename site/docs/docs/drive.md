@@ -74,10 +74,12 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `scan [code]` | The code the scanner reads from now on; no code closes it |
 | `push <open\|tap> <json>` | A push message, as `{"title": ..., "body": ..., "data": {"link": ...}}`: `open` delivers it to the open app (its `on push`), `tap` taps it (its link opens through `on open`) |
 | `backgroundRefresh` | Run the app's `on backgroundRefresh` to the end |
+| `widget <name> [size]` | Print a widget's words as the app last drew it, at `small` unless named: `widget Balance medium`; see [Widgets](/docs/widgets#drive-it) |
+| `liveActivities` | Print the Live Activities showing, one per line: `Transfer: Sending to Ama Mensah, GHS 50.00` |
 | `logs` | Print requests, `log(...)` lines, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
 
-`kente drive help` prints the list for your build. It doesn't list `willInstallESim` and `visit` yet, but both work.
+`kente drive help` prints the list for your build. It doesn't list `willInstallESim`, `visit`, `widget` and `liveActivities` yet, but they work.
 
 ## How matching works
 

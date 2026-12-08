@@ -1,0 +1,17 @@
+widget Balance(amount: String) {
+  view {
+    Widget(link: "ridge://home") {
+      Text(amount)
+    }
+  }
+}
+
+app Bank {
+  start Home()
+}
+
+screen Home {
+  view {
+    Balance(amount: "GHS 0.00")
+  }
+}

@@ -54,6 +54,12 @@ kente build ios app.kn --team ABCDE12345
 
 The builder makes an Xcode project for your program. `--simulator` builds and installs on the booted simulator. With `--team` it archives the app and exports a development-signed `.ipa`, with a size report. It reads [kente.toml](/docs/app-configuration); `--id` overrides the bundle ID and `--out` picks the output folder.
 
+## Widgets and Live Activities
+
+An app with a [`widget`](/docs/widgets) gets a WidgetKit extension in the same build: a second target, `<app id>.widgets`, embedded in the app, with each widget drawn from its defaults for the widget gallery. Both targets get the App Group `group.<app id>`, which carries the app's drawings to the extension. An app that calls `LiveActivity.start` also gets `NSSupportsLiveActivities` in its Info.plist. An app without widgets gets none of these.
+
+An App Group needs a paid Apple Developer Program team: the free personal team can't make one, so build an app with widgets for an iPhone with a paid team's `--team`. The simulator needs no signing. With automatic signing, Xcode makes the extension's provisioning profile alongside the app's. The dev host has no extension, so in `kente dev` a widget shows only as a preview on a screen. See [What kente build adds](/docs/widgets#what-kente-build-adds).
+
 ## Export for the App Store
 
 ```sh

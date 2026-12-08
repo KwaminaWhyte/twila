@@ -79,7 +79,7 @@ error[E0602]: there's no file called `ghphone.kn`
    = a file beside this one is `"./ghphone"`; for a package, run `kente add ghphone`
    = more: kente explain E0602
 
-✗ 1 error in 1 file (checked 17 files)
+✗ 1 error in 1 file (checked 18 files)
 ```
 
 Then:
@@ -100,7 +100,7 @@ And `kente.lock` pins the exact version. Commit it, and don't edit it by hand:
 
 <<< @/snippets/examples/full/bank/kente.lock{toml}
 
-After that, `kente check bank.kn` prints `✓ checked 19 files: no errors`: the bank's 17 files and the package's 2.
+After that, `kente check bank.kn` prints `✓ checked 20 files: no errors`: the bank's 18 files and the package's 2.
 
 ## How the app uses it
 
@@ -161,7 +161,7 @@ Running a file of an app runs it as part of the whole app, so the output is grou
       │
       = more: kente explain E0603
 
-   ✗ 1 error in 1 file (checked 19 files)
+   ✗ 1 error in 1 file (checked 20 files)
    ```
 3. **Read the full guide.** [Packages](/docs/packages) covers git and registry sources, versions, and native code in a package.
 

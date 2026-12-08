@@ -57,7 +57,7 @@ kente test examples/bank/screens/home.kn
 kente test examples/bank/screens/accounts.kn
 ```
 
-The first prints 11 passed, the second 4. To try them in a running app:
+The first prints 12 passed, the second 4. To try them in a running app:
 
 ```sh
 kente drive tap W

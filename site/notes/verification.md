@@ -540,3 +540,18 @@ Documented ADR-040 to ADR-044 at `8e13c72`: `RichText`, `List(items, more:)` wit
 Not checked: nothing ran on a phone or simulator (in use). Screenshots still needed: News, Ridge Bank Charts (chart, ring, QR) and Travel, Home (shows the old chart placeholder), the receipt, and Checkout (shot predates the card and wallet buttons).
 
 Found along the way: `docs/02-language.md` says the ring is spoken "3.1 GB left, 62%", but it's "3.1 GB left, progress, 62%". `kente drive help` doesn't list `visit` or `willInstallESim`, though both work. `docs/02` shows `app.visit("Lisbon", ...)` positionally, while the test API is `visit(city:, country:, countryCode:)`.
+
+## Widgets and Live Activities (8 December)
+
+Documented ADR-045 at `1bf44b6`: new pages `/docs/widgets` (sidebar after Push and background refresh) and `/examples/ridge-bank/widgets`; Building for iOS and Android, Tests, Driving an app, The MCP server (48 tools), Built-in views, Standard library, Glossary, Error index (E0236 to E0238), Device APIs, Push, Realtime and the Ridge Bank pages updated. Ridge Bank is now 18 files and 97 tests.
+
+- New and refreshed excerpts were copied from `1bf44b6` by script. Every row in `docs/snippets/README.md` matches its recorded revision byte for byte (examples) or with common indentation removed (root excerpts). Rows whose lines only moved in `33e75f3` were re-pinned to `1bf44b6`; older rows pinned at earlier revisions whose text has since changed (for example `bank-open-link.kn`, `bank-uses.kn`) were left at their revisions. `bank-stored-lock.txt` lost a trailing blank line so it matches.
+- At `1bf44b6` with a release build: `kente check examples/` (26 files, no errors), `kente check examples/bank/bank.kn` (20 files), `kente test examples/bank/bank.kn` 97 passed (home 12, send 18), the `--filter` runs on the pages, and `kente mcp` lists 48 tools.
+- E0236, E0237 and E0238 outputs were made by checking `e0236-widget.kn`, `e0237-widget.kn` and `e0238-update.kn` alone in empty folders; `kente fix --all` makes each check. `standalone/roam.kn` checked, formatted and tested (2 passed); without its `at:` line one test fails.
+- The `kente drive` runs (`widget`, `liveActivities`, the send flow) were headless from a scratch copy of `examples`. Ridge's "Things to try" were run on a scratch copy.
+- `kente build ios bank/bank.kn --simulator` from a scratch copy of `examples` made `Widgets/KenteWidgetList.swift` (Balance and the Live Activity), `KentePlaceholders.json`, the App Group in both entitlements and `NSSupportsLiveActivities`. It printed that it installs on a booted simulator if one runs. `kente build android examples/bank/bank.kn --out <scratch>` from the repository root built the APKs with `KenteWidget_Balance`, its info XML and receiver. Run from a folder without a `Cargo.toml`, the Android build fails at `cargo ndk` ("Failed to load Cargo.toml in current directory").
+- `npm run check` passes, internal links and anchors in the build resolve, and the changed files have no em or en dashes.
+
+Not checked: nothing shown on a phone's home screen or lock screen. Screenshots needed: `/docs/widgets` and `/examples/ridge-bank/widgets` (Balance small and medium, Transfer on the lock screen and Dynamic Island), from a `kente build` with a paid team.
+
+Found along the way: `kente drive help` doesn't list `widget` or `liveActivities`. `core.kn` says Live Activities need iOS 16.1; the iOS host checks for 16.2 (the pages say 16.2). `Widget`'s comment in `core.kn` mentions `background:`, which isn't in its signature.

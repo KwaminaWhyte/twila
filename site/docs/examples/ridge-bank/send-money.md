@@ -99,7 +99,9 @@ One request, four ways it can end:
 | Offline, or the server can't be reached | `.queued` | With `queue: true`, a write that can't go is kept and sent later, even if the app is closed. `res.queued` is true. |
 | No status (`0`), or a 5xx | `.unknown` | "We don't know yet if this went through. Don't send it again." The money may have moved. |
 | A 4xx | `.failed(...)` | "Not sent ... No money left your account." with **Try again**. |
-| 200 | Receipt | The balance drops, the payment is added to activity, a new recipient is saved, and `replace Receipt(...)` shows the receipt. |
+| 200 | Receipt | The balance drops, the payment is added to activity, the balance widget is drawn again, a new recipient is saved, and `replace Receipt(...)` shows the receipt. |
+
+While it goes, `LiveActivity.start` shows the transfer on the lock screen, and each outcome ends it; see [Widgets and Live Activities](/examples/ridge-bank/widgets#the-transfer-live-activity).
 
 The `Idempotency-Key` header carries the same `key` for every try of this payment, so a queued transfer sent later can't be paid twice. `Haptics.notify` buzzes for success or failure. `track(...)` records an analytics event. And the first transfer that goes through asks for an App Store or Play rating, once: the store decides if the prompt shows. See [Writes made offline](/docs/realtime#writes-made-offline) and [Errors](/docs/errors).
 
@@ -164,8 +166,8 @@ kente test examples/bank/screens/send.kn
 ```text
 examples/bank/bank.kn
   screens/send.kn
-    ✓ sending to a new number shows the wallet's name first (7 ms)
-    ✓ the first transfer that goes through asks for a rating, once (1 ms)
+    ✓ sending to a new number shows the wallet's name first (8 ms)
+    ✓ the first transfer that goes through asks for a rating, once (2 ms)
     ✓ a number with no wallet stops before any money moves (0 ms)
     ✓ a declined transfer says no money left (0 ms)
     ✓ no answer from the network means don't send it again (0 ms)
@@ -174,14 +176,15 @@ examples/bank/bank.kn
     ✓ leaving a half-typed payment asks first (4 ms)
     ✓ a recipient can come from the phone's contacts (0 ms)
     ✓ a bill's receipt adds the next one to the calendar (0 ms)
-    ✓ a receipt shares as a picture (1 ms)
+    ✓ a receipt shares as a picture (0 ms)
     ✓ a merchant's QR code fills in the shop and confirms the name (0 ms)
     ✓ a QR code that isn't a merchant's says so (0 ms)
     ✓ closing the scanner changes nothing (0 ms)
     ✓ a receipt photo is kept with the payment (1 ms)
-    ✓ a receipt photo that can't be sent stays on the phone (0 ms)
-    ✓ cancelling the photo picker keeps the receipt as it was (0 ms)
-✓ 17 passed
+    ✓ a receipt photo that can't be sent stays on the phone (1 ms)
+    ✓ cancelling the photo picker keeps the receipt as it was (1 ms)
+    ✓ a transfer shows on the lock screen until it goes (4 ms)
+✓ 18 passed
 ```
 
 ## Kente features it uses
@@ -196,6 +199,7 @@ examples/bank/bank.kn
 | `derived`, `error:`, `confirmLeave:` | Amount | [Navigation and screens](/docs/navigation#ask-before-leaving) |
 | `enum` and `match` | `SendStatus` | [Match](/docs/match) |
 | `queue: true`, idempotency key | Sending | [Realtime and offline](/docs/realtime#writes-made-offline) |
+| `LiveActivity.start`, `end` | The transfer on the lock screen | [Widgets and Live Activities](/docs/widgets#live-activities) |
 | `Haptics`, `Share.text`, `Share.image` | Feedback, and sharing a receipt as a picture | [Device APIs](/docs/device-apis#share) |
 | `Store.askForReview` | The rating prompt | [Permissions and hand-offs](/docs/permissions) |
 | `track` | Analytics | [Analytics and flags](/docs/analytics-flags) |

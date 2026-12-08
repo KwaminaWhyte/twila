@@ -1,0 +1,4 @@
+            Button(if app.hideBalance { "Show" } else { "Hide" }, style: .plain, color: .gold) {
+              app.hideBalance = !app.hideBalance
+              app.drawBalance()
+            }

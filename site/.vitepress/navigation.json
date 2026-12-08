@@ -93,6 +93,7 @@
       { "slug": "location-media", "title": "Location, photos, scanning and audio", "description": "Where the phone is, photo and document pickers, filming, QR and barcode scanning, and longer sound with recording.", "coming": false },
       { "slug": "geofencing", "title": "Watching places", "description": "Geofencing with Location.watch, Region and on region, trips with Location.watchVisits and on visit, location all the time, location with the app behind, and testing crossings.", "coming": false },
       { "slug": "push", "title": "Push and background refresh", "description": "Push tokens and messages, a tap that opens a screen through on open, and on backgroundRefresh.", "coming": false },
+      { "slug": "widgets", "title": "Widgets and Live Activities", "description": "A widget component on the home screen, drawn with Widgets.update and planned entries; Live Activities on the lock screen and Dynamic Island; what kente build adds; app.widget and app.liveActivities in tests.", "coming": false },
       { "slug": "purchases", "title": "In-app purchases, contacts and calendar", "description": "Subscriptions and products with Store.buy, on purchase for late ones, the contact picker and the calendar editor, and willBuy in tests.", "coming": false },
       { "slug": "payments", "title": "Card payments and the in-app browser", "description": "A provider's hosted checkout with Browser.checkout, Apple Pay and Google Pay with Pay.request, [pay] in kente.toml, and willPay in tests.", "coming": false },
       { "slug": "esim", "title": "Travel eSIMs", "description": "Install an eSIM the app sold with ESim.install, and hear honestly how it went.", "coming": false }
@@ -114,7 +115,7 @@
     "icon": "terminal",
     "items": [
       { "slug": "agents", "title": "Using Kente with an agent", "description": "kente new with an AGENTS.md, kente docs --llm, check and fix, driving the app, and the MCP server.", "coming": false },
-      { "slug": "mcp", "title": "The MCP server", "description": "kente mcp: 46 tools for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors.", "coming": false },
+      { "slug": "mcp", "title": "The MCP server", "description": "kente mcp: 48 tools for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors.", "coming": false },
       { "slug": "editor", "title": "Editor support", "description": "kente lsp and the VS Code extension: errors as you type, quick fixes, completion, hover, rename and Run, Test and Check buttons.", "coming": false }
     ]
   },

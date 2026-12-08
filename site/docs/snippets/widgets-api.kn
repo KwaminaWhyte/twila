@@ -1,0 +1,12 @@
+// Home screen widgets (ADR-045). A `widget` is drawn by the app when it
+// calls `update`, for each of its sizes, and the phone keeps the picture:
+// it shows with the app closed.
+extern module widgets {
+  // Show this widget on the home screen: `Widgets.update(DataLeft(plan: p))`.
+  // `at:` shows it from then on instead (a timeline: tomorrow's "2 days
+  // left"); without it, it shows now and replaces what was planned.
+  fn update(widget: View, at: Date? = none)
+  // Every widget goes back to its defaults, as after a fresh install
+  // (signing out).
+  fn clear()
+}

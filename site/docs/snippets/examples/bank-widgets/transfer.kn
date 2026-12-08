@@ -1,0 +1,15 @@
+pub widget Transfer(to: String = "Ama Mensah", amount: Float = 50.0, done: Bool = false) {
+  view {
+    Widget(title: "Transfer", sizes: [.lockScreen], link: "ridge://activity") {
+      Row(gap: 10) {
+        Icon(if done { "checkmark.circle" } else { "arrow.up.right" })
+        Column(gap: 2, align: .start) {
+          Text(if done { "Sent to {to}" } else { "Sending to {to}" }, style: .headline)
+          Text(cedis(amount), style: .caption)
+        }
+        Spacer()
+        Progress(if done { 1.0 } else { 0.5 }, style: .ring)
+      }
+    }
+  }
+}

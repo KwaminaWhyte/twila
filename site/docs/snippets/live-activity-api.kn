@@ -1,0 +1,19 @@
+// A Live Activity on the lock screen and in the Dynamic Island (iOS), or
+// an ongoing notification (Android): an order on its way, an eSIM
+// installing (ADR-045).
+interface LiveActivity {
+  id: String
+  // Show it with new values: `a.update(Install(step: 2))`.
+  fn update(widget: View) async
+  // It goes; with `widget`, it shows that a last time first.
+  fn end(widget: View? = none) async
+}
+
+extern module liveactivity {
+  // Start one with a `widget` (its `lockScreen` and Dynamic Island sizes).
+  // `none` when the phone doesn't allow it: Live Activities turned off,
+  // or an iPhone before iOS 16.1.
+  fn start(widget: View) async -> LiveActivity?
+  // The ones showing, oldest first.
+  fn all() -> List<LiveActivity>
+}

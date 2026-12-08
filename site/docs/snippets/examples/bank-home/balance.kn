@@ -6,6 +6,7 @@
             Spacer()
             Button(if app.hideBalance { "Show" } else { "Hide" }, style: .plain, color: .gold) {
               app.hideBalance = !app.hideBalance
+              app.drawBalance()
             }
           }
           Text(if app.hideBalance { "GHS ••••••" } else { cedis(total) }, style: .amount, color: .onInk)

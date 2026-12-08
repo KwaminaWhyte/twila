@@ -1,0 +1,4 @@
+  fn send() async {
+    status = .sending
+    // On the lock screen while it goes, so the person can leave the app.
+    let live = await LiveActivity.start(Transfer(to: payment.to.name, amount: payment.amount))

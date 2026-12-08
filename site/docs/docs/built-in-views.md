@@ -72,6 +72,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Sheet` | `isPresented: Binding<Bool>`, `content` | A sheet that's part of the current screen |
 | `Alert` | `title: String`, `message: String = ""`, `isPresented: Binding<Bool>` | A native alert |
 | `Menu` | `label: String`, `content` | Actions under one button |
+| `Widget` | `title: String = ""`, `description: String = ""`, `sizes: List<WidgetSize> = [.small, .medium]`, `link: String? = none`, `content` | The root of a `widget`: its name and description in the widget gallery, its sizes, and the link a tap opens. See [Widgets and Live Activities](/docs/widgets) |
 
 ## Games
 
@@ -135,6 +136,7 @@ A component takes these arguments too, where it's used: `Trash(says: "Delete", p
 | `Fit` | `.contain`, `.cover`, `.fill`; for `Image(fit:)` and a game's canvas |
 | `ProgressStyle` | `.bar`, `.ring` |
 | `ChartStyle` | `.bar`, `.line`, `.area` |
+| `WidgetSize` | `.small`, `.medium`, `.large` (the home screen), `.lockScreen`, `.expanded`, `.compactLeading`, `.compactTrailing`, `.minimal` (a Live Activity) |
 
 `Screen(transition: .scale)` checks, but screens only animate with the other five; use `.scale` on views.
 

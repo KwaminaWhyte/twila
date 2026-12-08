@@ -13,7 +13,7 @@ Every example passes `kente check` and its tests pass. %STATUS%
 
 - **New to Kente?** Read [Counter](/examples/counter), then [Todos](/examples/todos). Together they cover state, views, lists, saving and tests.
 - **Know the basics?** [Checkout](/examples/checkout) and [Offline Notes](/examples/notes) talk to a server. [Dodge](/examples/dodge) is a game. [ghphone](/examples/ghphone) is a package.
-- **Want to see a real app?** [Ridge Bank](/examples/ridge-bank) is a mobile bank with tabs, payments, push, purchases, maps, French and Arabic, charts, travel eSIMs and 95 tests.
+- **Want to see a real app?** [Ridge Bank](/examples/ridge-bank) is a mobile bank with tabs, payments, push, purchases, maps, French and Arabic, charts, travel eSIMs, a home screen widget and 97 tests.
 
 <ExampleCards />
 

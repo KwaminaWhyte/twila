@@ -239,7 +239,7 @@ Built in, with no import (`files.pick` needs `use files`). The phone answers eac
 
 ## Permissions, hand-offs, biometrics, sign-in and purchases
 
-Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions), [Secure storage and biometrics](/docs/secure-storage), [Sign-in](/docs/sign-in), [In-app purchases, contacts and calendar](/docs/purchases), [Card payments](/docs/payments) and [Travel eSIMs](/docs/esim).
+Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions), [Secure storage and biometrics](/docs/secure-storage), [Sign-in](/docs/sign-in), [In-app purchases, contacts and calendar](/docs/purchases), [Card payments](/docs/payments), [Travel eSIMs](/docs/esim) and [Widgets and Live Activities](/docs/widgets).
 
 | Module | Functions |
 | --- | --- |
@@ -255,6 +255,8 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `Browser` | `open(url: String) async`, `checkout(url: String, returnsTo: String) async -> Link?` (`none` when the person closed it). See [Card payments and the in-app browser](/docs/payments) |
 | `Pay` | `available() async -> Bool`, `request(amount: Money, label: String) async -> WalletPayment? ! PayError` (`none` when the person closed the sheet) |
 | `ESim` | `available() -> Bool`, `install(code: String) async -> ESimInstall`, `openSettings()`. See [Travel eSIMs](/docs/esim) |
+| `Widgets` | `update(widget: View, at: Date? = none)`, `clear()`. See [Widgets and Live Activities](/docs/widgets) |
+| `LiveActivity` | `start(widget: View) async -> LiveActivity?` (`none` when the phone won't show one), `all() -> List<LiveActivity>`; on one: `id`, `update(widget: View) async`, `end(widget: View? = none) async` |
 | `Share` | `text(text: String, url: String? = none) async -> Bool`, `file(path: String, text: String = "") async -> Bool`, `image(text: String = "", content: fn() -> View) async -> Bool` (`Share.image(text: "...") { view }`). See [Share](/docs/device-apis#share) |
 
 | Enum | Cases |
@@ -339,6 +341,8 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `willCheckout(returning: String?)` | Where each `Browser.checkout` page comes back to from now on; `none`, as when a test doesn't say, closes it |
 | `willInstallESim(outcome: ESimInstall)` | How each `ESim.install` turns out from now on; `.installed` until a test says |
 | `visit(city: String, country: String, countryCode: String = "")` | The phone arrives there: the app's `on visit(place)` runs, once it watches visits and `.locationAlways` is allowed |
+| `widget(name: String, size: WidgetSize = .small) -> String` | A widget's words as the app last drew it, joined with `, `; empty before the app draws it. See [Widgets](/docs/widgets#test-it) |
+| `liveActivities() -> List<String>` | The Live Activities showing, oldest first, each as `Name: words` |
 
 
 **Next:** every command in [The kente CLI](/docs/cli).

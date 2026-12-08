@@ -23,7 +23,7 @@
     "title": "Ridge Bank",
     "icon": "landmark",
     "items": [
-      { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 17 Kente files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.kn", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "charts", "eSIM", "95 tests"] },
+      { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 18 Kente files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.kn", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "charts", "eSIM", "widgets", "97 tests"] },
       { "slug": "ridge-bank/sign-in", "title": "Sign-in and security", "description": "A PIN, Face ID or a fingerprint, and Continue with Apple or Google." },
       { "slug": "ridge-bank/home", "title": "Home and live updates", "description": "Four tabs, a live feed of money coming in, offline banners and a feature flag." },
       { "slug": "ridge-bank/send-money", "title": "Sending money", "description": "Saved recipients, contacts, a QR scan, a review step, receipts, photos and a calendar reminder." },
@@ -32,7 +32,8 @@
       { "slug": "ridge-bank/branches", "title": "Branches", "description": "A map with pins, the nearest branch, and a reminder when the person walks up to one." },
       { "slug": "ridge-bank/premium", "title": "Premium", "description": "A monthly subscription bought in the app, restored, approved later and checked by the server." },
       { "slug": "ridge-bank/charts", "title": "Spending chart, budget ring and QR codes", "description": "The built-in Chart with a picked bar, a ring for the month's budget, and a QR code to be paid into." },
-      { "slug": "ridge-bank/travel", "title": "Travel", "description": "Countries noted as the phone arrives, a trips card shared as a picture, and travel data as an eSIM." }
+      { "slug": "ridge-bank/travel", "title": "Travel", "description": "Countries noted as the phone arrives, a trips card shared as a picture, and travel data as an eSIM." },
+      { "slug": "ridge-bank/widgets", "title": "Widgets and Live Activities", "description": "The balance on the home screen, hidden with the app, and a transfer on the lock screen while it goes." }
     ]
   },
   {
@@ -42,7 +43,7 @@
       { "slug": "ridge-bank/push-background", "title": "Push and background refresh", "description": "Payment alerts by push, a tapped alert that opens its receipt, and rates fetched in the background." },
       { "slug": "ridge-bank/packages", "title": "Packages", "description": "How the bank adds the ghphone package and uses it for phone numbers." },
       { "slug": "ridge-bank/localization", "title": "Localization", "description": "French and Arabic translations, plurals, money per language and right-to-left screens." },
-      { "slug": "ridge-bank/tests", "title": "Tests and snapshots", "description": "95 tests across the app: how they tap, fake the phone, check hand-offs and save snapshots." }
+      { "slug": "ridge-bank/tests", "title": "Tests and snapshots", "description": "97 tests across the app: how they tap, fake the phone, check hand-offs and save snapshots." }
     ]
   }
 ]

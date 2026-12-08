@@ -4,6 +4,8 @@ let key = Id.new()
 
 fn send() async {
   status = .sending
+  // On the lock screen while it goes, so the person can leave the app.
+  let live = await LiveActivity.start(Transfer(to: payment.to.name, amount: payment.amount))
   let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)], headers: ["Idempotency-Key": "{key}"], queue: true) catch e {
     // No answer, or the server broke mid-way: it may have gone through,
     // so don't invite a second send. A 4xx says no: nothing moved.
@@ -14,9 +16,11 @@ fn send() async {
       status = .failed(message: "Not sent: the network turned it down. No money left your account.")
       Haptics.notify(kind: .error)
     }
+    if let l = live { await l.end() }
     return
   }
   if res.queued {
     status = .queued
+    if let l = live { await l.end() }
     return
   }

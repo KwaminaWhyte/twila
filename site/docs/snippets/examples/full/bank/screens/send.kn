@@ -7,6 +7,7 @@ use "../components" { Line, PayeeRow }
 use "../model" { Lookup, Network, Payee, Payment, SendStatus, Sent, Txn, api, cedis, digits, localPhone, networkName, transferFee }
 use "./activity" { Activity }
 use "./main" { Main }
+use "../widgets" { Transfer }
 
 pub screen Recipients {
   state query = ""
@@ -184,6 +185,8 @@ pub screen Review(payment: Payment) {
 
   fn send() async {
     status = .sending
+    // On the lock screen while it goes, so the person can leave the app.
+    let live = await LiveActivity.start(Transfer(to: payment.to.name, amount: payment.amount))
     let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)], headers: ["Idempotency-Key": "{key}"], queue: true) catch e {
       // No answer, or the server broke mid-way: it may have gone through,
       // so don't invite a second send. A 4xx says no: nothing moved.
@@ -194,10 +197,12 @@ pub screen Review(payment: Payment) {
         status = .failed(message: "Not sent: the network turned it down. No money left your account.")
         Haptics.notify(kind: .error)
       }
+      if let l = live { await l.end() }
       return
     }
     if res.queued {
       status = .queued
+      if let l = live { await l.end() }
       return
     }
     let sent = res.json<Sent>() catch {
@@ -212,6 +217,8 @@ pub screen Review(payment: Payment) {
       }
     }
     app.txns.insert(txn, at: 0)
+    app.drawBalance()
+    if let l = live { await l.end(Transfer(to: payment.to.name, amount: payment.amount, done: true)) }
     // Someone new is saved for next time.
     if !Payee.contains(payment.to) {
       Payee.insert(payment.to)
@@ -544,4 +551,24 @@ test "cancelling the photo picker keeps the receipt as it was" {
   bank.willPick([])
   bank.tap("Choose a photo")
   bank.waitFor(text: "Photograph the receipt")
+}
+
+test "a transfer shows on the lock screen until it goes" {
+  let bank = launch(Main())
+  bank.tap("Send")
+  bank.tap("Ama Mensah")
+  bank.enter("50", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 50.00")
+  if bank.liveActivities() != ["Transfer: Sending to Ama Mensah, GHS 50.00"] {
+    fail("it reads {bank.liveActivities()}")
+  }
+  bank.waitFor(text: "is on its way to Ama Mensah")
+  if !bank.liveActivities().isEmpty {
+    fail("no Live Activity should show: {bank.liveActivities()}")
+  }
+  // The home screen's balance is the one after the transfer.
+  if bank.widget("Balance") != "Ridge, Total balance, GHS 15,690.05" {
+    fail("it reads {bank.widget("Balance")}")
+  }
 }
