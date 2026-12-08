@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kente performance audit, December 2026</title>
+<style>
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --line: #dfe3ea; --bg: #ffffff; --panel: #f6f7f9;
+    --before: #b8bfcc; --after: #0b6e4f; --pass: #0b6e4f; --fail: #b42318; --warn: #a15c00; --na: #5b6475;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e6e9ef; --muted: #a3abbb; --line: #2f3747; --bg: #121722; --panel: #1a2130;
+      --before: #4b5466; --after: #3ccf91; --pass: #3ccf91; --fail: #ff7a6b; --warn: #f5b13d; --na: #a3abbb; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 18px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 8px; }
+  p, li { color: var(--ink); }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  nav { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 18px 0; }
+  nav a { color: inherit; margin-right: 14px; white-space: nowrap; line-height: 2; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card b { display: block; font-size: 22px; }
+  .card span { color: var(--muted); font-size: 13px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 9px; border: 1px solid currentColor; white-space: nowrap; }
+  .pass { color: var(--pass); } .fail { color: var(--fail); } .warn { color: var(--warn); } .na { color: var(--na); }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--panel); padding: 1px 4px; border-radius: 4px; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+  svg { max-width: 100%; height: auto; display: block; }
+  svg text { fill: var(--ink); font: 12px -apple-system, sans-serif; }
+  svg .muted { fill: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; margin-right: 14px; font-size: 13px; color: var(--muted); }
+  .legend i { width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; display: inline-block; }
+  .note { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Kente performance audit</h1>
+<p class="sub">8 December 2026. Where Kente stands against the budgets in <code>docs/06</code> and its competitors, what was made faster, and what still needs a real low-end phone.</p>
+
+<nav>
+  <a href="#summary">Summary</a>
+  <a href="#budgets">Budgets</a>
+  <a href="#optimisations">Before and after</a>
+  <a href="#devices">Emulator and simulator</a>
+  <a href="#competitors">Competitors</a>
+  <a href="#profile">Where the time goes</a>
+  <a href="#left">What's left</a>
+  <a href="#phone">On a real low-end phone</a>
+  <a href="#method">Method</a>
+</nav>
+
+<h2 id="summary">Summary</h2>
+<div class="cards">
+  <div class="card"><b>6.6x</b><span>faster state update in the chat (178.8 to 26.5 µs, desktop)</span></div>
+  <div class="card"><b>34%</b><span>less time per tick in the 10,000-row list (700.1 to 461.8 µs, desktop)</span></div>
+  <div class="card"><b>16.82 to 3.90 MB</b><span>chat APK, arm64: MapLibre only ships with a <code>Map</code></span></div>
+  <div class="card"><b>3.92 MB</b><span>hello-world APK, arm64; budget 4 MB (was 4.05)</span></div>
+</div>
+<ul>
+  <li>Every budget measurable here passes, but most budgets are defined on a low-end Android phone, and none was available. Emulators and the simulator are not phones; their numbers show behaviour (no blank rows, frames on time), not speed on cheap hardware.</li>
+  <li>The biggest find was size, not speed: every Android release build carried MapLibre's 12.47 MB native library, so the chat benchmark's APK had grown from 2.8 MB (4 Dec) to 16.82 MB.</li>
+  <li>The 10,000-row list's tick is now mostly the program's own work: <code>derived finished = rows.count { it.done }</code> calls a closure on every row after each change. At about 45 ns a row on a desktop it is likely over the 2 ms budget on a low-end phone.</li>
+  <li>Competitors: nothing was run here. The only measured comparison is Kente against a plain Kotlin app and a plain UIKit app (4 Dec, real phones).</li>
+</ul>
+
+<h2 id="budgets">Budgets</h2>
+<h3>Always-on budgets (docs/06 §2)</h3>
+<div class="scroll"><table>
+<tr><th>Budget</th><th>Limit</th><th>Measured</th><th>Where</th><th>Result</th></tr>
+<tr><td>Hello-world release APK, per ABI</td><td>≤ 4 MB</td><td class="n">3.92 / 3.23 MB</td><td>arm64 / armeabi-v7a, <code>examples/counter.kn</code></td><td><span class="tag pass">pass</span> 0.08 MB to spare</td></tr>
+<tr><td>Hello-world cold start, low-end Android</td><td>≤ 400 ms</td><td class="n">142 ms</td><td>chat (not hello world), emulator, <code>Fully drawn</code>, median of 8</td><td><span class="tag na">not on a phone</span></td></tr>
+<tr><td>Main-thread time per state update (p95), low-end Android</td><td>≤ 2 ms</td><td class="n">32 µs / 513 µs</td><td>chat message / list10k tick, desktop, Rust side only</td><td><span class="tag warn">chat likely, list10k at risk</span></td></tr>
+<tr><td>Frames on time, 10k-row list fling, low-end Android</td><td>≥ 99 %</td><td class="n">99.49 %</td><td>emulator, 40 robot swipes, 586 frames, <code>gfxinfo</code></td><td><span class="tag pass">pass on emulator</span></td></tr>
+<tr><td>Dodge: 60 fps, ≤ 60 MB</td><td></td><td>not measured</td><td></td><td><span class="tag na">not measured</span></td></tr>
+<tr><td>Hot reload, save to visible</td><td>≤ 300 ms</td><td>not measured</td><td></td><td><span class="tag na">not measured</span></td></tr>
+<tr><td><code>kente check</code>, 10k lines, incremental</td><td>≤ 300 ms</td><td class="n">15.9 ms (p95 16.8)</td><td><code>kente lsp --bench 10000</code>, 10,314 lines, keystroke to errors</td><td><span class="tag pass">pass</span></td></tr>
+<tr><td>Release build, small app, warm cache</td><td>≤ 90 s</td><td class="n">69 s</td><td><code>kente build android bench/chat.kn</code></td><td><span class="tag pass">pass</span></td></tr>
+<tr><td>No program work per animation frame</td><td>0 functions</td><td>0</td><td>test <code>animations_cost_no_vm_work_per_frame</code></td><td><span class="tag pass">pass</span></td></tr>
+</table></div>
+
+<h3>Chat benchmark targets (docs/06 §2)</h3>
+<p class="note">The targets are set for a Pixel 8a and an iPhone. Phone numbers below are from <code>bench/results/2026-12-04-*.md</code> (Galaxy S24, iPhone 17, before this audit); emulator and simulator numbers are from today.</p>
+<div class="scroll"><table>
+<tr><th>Metric</th><th>Target</th><th>Real phone, 4 Dec</th><th>Today, emulator / simulator</th><th>Result</th></tr>
+<tr><td>Time to content, cold, Android</td><td>≤ 70 ms</td><td class="n">114 ms (S24); plain Kotlin app 105 ms</td><td class="n">142 ms emulator</td><td><span class="tag fail">fail</span> no app, even a plain one, reaches it by this method</td></tr>
+<tr><td>Time to content, cold, iPhone</td><td>≤ 90 ms</td><td class="n">140 ms; plain UIKit app 113 ms</td><td class="n">about 90 ms after <code>didFinishLaunching</code> (simulator)</td><td><span class="tag fail">fail</span> same caveat</td></tr>
+<tr><td>Install size, Android</td><td>≤ 12 MB</td><td class="n">2.8 MB APK</td><td class="n">3.90 MB APK (was 16.82 this morning)</td><td><span class="tag pass">pass</span> download size; installed size not measured</td></tr>
+<tr><td>Install size, iPhone</td><td>≤ 15 MB</td><td class="n">2.6 MB bundle</td><td>IPA not built (needs signing)</td><td><span class="tag pass">pass</span> on 4 Dec</td></tr>
+<tr><td>Memory after 60 s, Android</td><td>≤ 110 MB</td><td class="n">75 MB PSS</td><td class="n">29.0 MB PSS</td><td><span class="tag pass">pass</span></td></tr>
+<tr><td>Memory after 60 s, iPhone</td><td>≤ 20 MB</td><td class="n">11.7 MB</td><td></td><td><span class="tag pass">pass</span> on 4 Dec</td></tr>
+<tr><td>CPU over the 60 s</td><td>≤ 1.5 %</td><td class="n">1.9 % (S24), 1.06 % (iPhone)</td><td class="n">0.74 % of one core (emulator)</td><td><span class="tag warn">Android over on the S24</span></td></tr>
+<tr><td>Robot fling reaches the top every run</td><td>every run</td><td class="n">iPhone: 3 of 3</td><td class="n">simulator: 2 of 2 (122, 134 flings)</td><td><span class="tag pass">pass</span> iOS; Android not run to the top</td></tr>
+<tr><td>Blank rows during fling</td><td>0</td><td class="n">0 (both phones)</td><td class="n">0 (4 mid-fling captures, emulator; every frame, simulator)</td><td><span class="tag pass">pass</span></td></tr>
+</table></div>
+
+<h2 id="optimisations">Before and after</h2>
+<p>Desktop, <code>perf</code> test, p50 in microseconds. Each step was measured right after its change; runs vary by a few percent.</p>
+
+<h3>State update cost</h3>
+<div class="legend"><span><i style="background:var(--before)"></i>before</span><span><i style="background:var(--after)"></i>after</span></div>
+<svg viewBox="0 0 680 250" role="img" aria-label="State update time before and after, in microseconds">
+  <g transform="translate(160,10)">
+    <text x="-8" y="22" text-anchor="end">list10k tick, native</text>
+    <rect x="0" y="8" width="409.8" height="14" rx="2" style="fill:var(--before)"/><text x="415" y="20">700.1</text>
+    <rect x="0" y="24" width="270.3" height="14" rx="2" style="fill:var(--after)"/><text x="276" y="36">461.8</text>
+    <text x="-8" y="80" text-anchor="end">list10k tick, VM</text>
+    <rect x="0" y="66" width="479.7" height="14" rx="2" style="fill:var(--before)"/><text x="485" y="78">819.5</text>
+    <rect x="0" y="82" width="347.8" height="14" rx="2" style="fill:var(--after)"/><text x="354" y="94">594.2</text>
+    <text x="-8" y="138" text-anchor="end">chat message, native</text>
+    <rect x="0" y="124" width="104.7" height="14" rx="2" style="fill:var(--before)"/><text x="110" y="136">178.8</text>
+    <rect x="0" y="140" width="15.5" height="14" rx="2" style="fill:var(--after)"/><text x="21" y="152">26.5</text>
+    <text x="-8" y="196" text-anchor="end">chat message, VM</text>
+    <rect x="0" y="182" width="101.6" height="14" rx="2" style="fill:var(--before)"/><text x="107" y="194">173.6</text>
+    <rect x="0" y="198" width="15.4" height="14" rx="2" style="fill:var(--after)"/><text x="21" y="210">26.3</text>
+    <line x1="0" y1="2" x2="0" y2="220" style="stroke:var(--line)"/>
+    <text x="0" y="236" class="muted">0</text><text x="480" y="236" class="muted" text-anchor="end">820 µs</text>
+  </g>
+</svg>
+
+<h3>list10k tick, native, step by step</h3>
+<svg viewBox="0 0 680 270" role="img" aria-label="List tick time after each optimisation">
+  <g transform="translate(40,20)">
+    <line x1="0" y1="200" x2="620" y2="200" style="stroke:var(--line)"/>
+    <rect x="10" y="0" width="70" height="200" rx="3" style="fill:var(--before)"/><text x="45" y="-5" text-anchor="middle">700.1</text><text x="45" y="218" text-anchor="middle" class="muted">before</text>
+    <rect x="110" y="29.2" width="70" height="170.8" rx="3" style="fill:var(--after)"/><text x="145" y="24" text-anchor="middle">597.8</text><text x="145" y="218" text-anchor="middle" class="muted">1 stacks</text>
+    <rect x="210" y="51.1" width="70" height="148.9" rx="3" style="fill:var(--after)"/><text x="245" y="46" text-anchor="middle">521.3</text><text x="245" y="218" text-anchor="middle" class="muted">2 rows</text>
+    <rect x="310" y="52.9" width="70" height="147.1" rx="3" style="fill:var(--after)"/><text x="345" y="48" text-anchor="middle">514.9</text><text x="345" y="218" text-anchor="middle" class="muted">3 diff</text>
+    <rect x="410" y="60.5" width="70" height="139.5" rx="3" style="fill:var(--after)"/><text x="445" y="55" text-anchor="middle">488.2</text><text x="445" y="218" text-anchor="middle" class="muted">4 fields</text>
+    <rect x="510" y="68.1" width="70" height="131.9" rx="3" style="fill:var(--after)"/><text x="545" y="63" text-anchor="middle">461.8</text><text x="545" y="218" text-anchor="middle" class="muted">final run</text>
+    <text x="310" y="245" text-anchor="middle" class="muted">microseconds per tick, p50</text>
+  </g>
+</svg>
+
+<div class="scroll"><table>
+<tr><th>#</th><th>Change</th><th>Commit</th><th>Measured</th><th class="n">Before</th><th class="n">After</th></tr>
+<tr><td>1</td><td>Calls reuse value stacks: a call's arguments and a native function's stack come from a pool in the VM, so calling a closure per list item doesn't allocate. Codegen emits the body as <code>bN(vm, &amp;mut s, host)</code> so the stack goes back however it returns.</td><td><code>bc3c2ea</code></td><td>list10k tick, native / VM</td><td class="n">700.1 / 819.5</td><td class="n">597.8 / 716.8</td></tr>
+<tr><td>2</td><td>Rows whose item didn't change update by their plans instead of a redraw. A change to a list redrew every row a native list held (24 here). Now a row drawn from the same item and row code, with nothing in them changeable in place, is refreshed by its update plans. State changes compare shared values by identity first (<code>Value::same</code>). Debug builds check bound rows against a fresh draw; a new test proves the check catches a wrong skip.</td><td><code>ea4d75d</code></td><td>chat message, native / VM<br>list10k tick, native</td><td class="n">174.7 / 180.0<br>597.8</td><td class="n">31.4 / 31.6<br>521.3</td></tr>
+<tr><td>3</td><td>Same-shaped children diff pairwise (no hash map of cloned key strings); update plans shared by <code>Rc</code> instead of copied on every refresh; an unchanged list row isn't laid out again on each flush.</td><td><code>2fcf21c</code></td><td>chat bind / chat message<br>list10k bind</td><td class="n">15.6 / 31.4<br>7.9</td><td class="n">13.9 / 27.8<br>7.0</td></tr>
+<tr><td>4</td><td>Record field reads remember each field's position per type (an inline cache), instead of comparing names.</td><td><code>b75a393</code></td><td>list10k tick, native / VM</td><td class="n">526.1 / 650.5</td><td class="n">488.2 / 616.7</td></tr>
+<tr><td>5</td><td>MapLibre only in apps that make a <code>Map</code> (as Lottie, Billing and ZXing already were); the dev host keeps it.</td><td><code>580c633</code></td><td>chat APK arm64 / v7a, MiB</td><td class="n">16.82 / 12.79</td><td class="n">3.90 / 3.20</td></tr>
+<tr><td>6</td><td>Android app Rust built for size (<code>opt-level = "s"</code>, as docs/06 §3 says) except <code>kente-vm</code>, <code>kente-runtime</code> and <code>kente-layout</code>, which stay at 3. Same speed on the perf test (list10k tick 453 µs in that configuration).</td><td><code>580c633</code></td><td>hello-world APK arm64 / v7a, MiB</td><td class="n">4.05 / 3.30</td><td class="n">3.92 / 3.23</td></tr>
+</table></div>
+
+<h3>APK size, arm64</h3>
+<svg viewBox="0 0 680 160" role="img" aria-label="APK sizes against the 4 MB budget">
+  <g transform="translate(160,10)">
+    <text x="-8" y="22" text-anchor="end">chat</text>
+    <rect x="0" y="8" width="474.9" height="14" rx="2" style="fill:var(--before)"/><text x="480" y="20">16.82</text>
+    <rect x="0" y="24" width="110.1" height="14" rx="2" style="fill:var(--after)"/><text x="116" y="36">3.90</text>
+    <text x="-8" y="80" text-anchor="end">hello world</text>
+    <rect x="0" y="66" width="114.4" height="14" rx="2" style="fill:var(--before)"/><text x="160" y="78">4.05</text>
+    <rect x="0" y="82" width="110.7" height="14" rx="2" style="fill:var(--after)"/><text x="160" y="94">3.92</text>
+    <line x1="112.9" y1="0" x2="112.9" y2="110" style="stroke:var(--fail);stroke-dasharray:4 3"/>
+    <text x="118" y="124" style="fill:var(--fail)">budget 4 MB</text>
+    <text x="0" y="140" class="muted">0</text><text x="480" y="140" class="muted" text-anchor="end">17 MiB</text>
+  </g>
+</svg>
+
+<h3>Checked, not a cost</h3>
+<ul>
+  <li><b>Op buffer copies.</b> The hosts now copy each op buffer out of the runtime's. A row bind's buffer is 45 bytes (list10k) or 93 bytes (chat) on average; copying it took under 0.05 µs every time measured. Not worth changing.</li>
+  <li><b>Laying out the other rows on each bind.</b> Taffy's cache already made them cheap; skipping them explicitly saved under 1 µs a bind.</li>
+  <li><b>Native backend vs VM.</b> Generated Rust still calls <code>vm.step</code> for most ops, so it is only 15 to 25 % faster than the VM on list work, and the same on the chat.</li>
+</ul>
+
+<h2 id="devices">Emulator and simulator</h2>
+<p class="note">Android emulator <code>emulator-5554</code> (arm64). iPhone 17 Pro simulator, iOS 26.5. Release builds. Both run on the Mac's cores and GPU: these show correctness and smoothness, not speed on a phone.</p>
+<div class="scroll"><table>
+<tr><th>Run</th><th>Android emulator</th><th>iOS simulator</th></tr>
+<tr><td>Chat, cold launch to content</td><td class="n">median 142 ms (118 to 154, 8 runs)</td><td class="n">about 457 ms from process start, 90 ms from <code>didFinishLaunching</code>; rows filled in 6.5 ms</td></tr>
+<tr><td>Chat, 60 s at 1 message/s</td><td class="n">29.0 MB PSS, 0.74 % of one core</td><td>not run</td></tr>
+<tr><td>Chat, robot flings</td><td class="n">40 swipes: 576 frames, 0.52 % janky; p50 16 ms, p99 19 ms; 0 blank rows in 4 mid-fling screenshots</td><td class="n">2 runs: top in 16.2 s and 17.9 s; 0.31 % and 1.23 % late frames; 0 frames with blank rows</td></tr>
+<tr><td>list10k, robot flings</td><td class="n">40 swipes: 586 frames, 0.51 % janky (99.49 % on time); p99 25 ms</td><td>not run</td></tr>
+<tr><td>list10k, cold launch</td><td class="n">median 155 ms (5 runs)</td><td>not run</td></tr>
+<tr><td><code>kente test</code> on the dev host, all examples</td><td>112 passed, 1 skipped</td><td>112 passed, 1 skipped</td></tr>
+</table></div>
+
+<h2 id="competitors">Competitors</h2>
+<p>Only numbers measured with this repo appear as measurements. React Native, Nitro UI, Expo Exact, Flutter and KMP were not run: there is no Flutter SDK on this machine and no competitor project in <code>bench/</code>, and building one is the Phase 0 task "clone the video's open-source chat benchmark", still open. Running them on emulators would not compare with the video either.</p>
+<div class="scroll"><table>
+<tr><th>Comparison</th><th>Kente</th><th>Other</th><th>Source</th></tr>
+<tr><td>Cold launch to content, Galaxy S24</td><td class="n">114 ms (chat, 2,000 messages)</td><td class="n">105 ms, plain Kotlin app, one <code>TextView</code></td><td><code>bench/results/2026-12-04-galaxy-s24.md</code>, same session</td></tr>
+<tr><td>Cold launch to content, iPhone 17</td><td class="n">140 ms (chat)</td><td class="n">113 ms, plain UIKit app, one <code>UILabel</code></td><td><code>bench/results/2026-12-04-iphone-17.md</code>, same session</td></tr>
+</table></div>
+<p class="note">docs/06 §2 quotes the comparison video's best results (for example 83 ms launch for Exact on a Pixel 8a, 22 MB memory for Exact on iPhone). They were not measured here, their method is not known exactly, and they are not repeated as Kente comparisons in this report.</p>
+
+<h2 id="profile">Where the time goes</h2>
+<p>Profiled with Instruments' Time Profiler (<code>xctrace</code>) on the release test binary with line tables, <code>KENTE_PERF_REPEAT=20</code>.</p>
+<h3>list10k: tick a row's checkbox</h3>
+<svg viewBox="0 0 680 70" role="img" aria-label="Share of a list tick, before the changes">
+  <g transform="translate(10,10)">
+    <rect x="0" y="0" width="490" height="26" style="fill:var(--fail);opacity:.75"/>
+    <rect x="490" y="0" width="80" height="26" style="fill:var(--warn);opacity:.8"/>
+    <rect x="570" y="0" width="90" height="26" style="fill:var(--before)"/>
+    <text x="8" y="17" style="fill:#fff">program: rows.count { it.done } on 10,000 rows, about 75 %</text>
+    <text x="494" y="17" style="fill:#fff">redraw rows</text>
+    <text x="574" y="17">rest</text>
+    <text x="0" y="48" class="muted">Before. "Redraw rows" (about 12 %) is gone after change 2; "rest" is setting state (a copy and compare of the 10,000-item list), layout and encoding.</text>
+  </g>
+</svg>
+<p>Before change 1 about a third of the closure calls' time was <code>malloc</code>, <code>realloc</code> and <code>free</code>: a fresh argument vector per call, then growth when the native function pushed onto it. After it, the time spreads over op dispatch, value clones and drops, and field lookup (fixed by change 4).</p>
+<h3>chat: a message arrives</h3>
+<p>Before: 78 % redrawing the 24 bound rows (each a <code>Bubble</code> component: running its view, formatting times, string key rewriting, diffing). After change 2 none of them is redrawn: the new message isn't bound yet, and the others' items are the same values.</p>
+
+<h2 id="left">What's left</h2>
+<ul>
+  <li><b>Closure-heavy derived values.</b> list10k's tick is 462 µs on a desktop, three quarters of it <code>rows.count { it.done }</code>. Two ways forward: real compiled closures (the Rust backend emits <code>vm.step</code> per op, so it can't inline <code>it.done</code>), or derived values kept up to date incrementally when one item changes.</li>
+  <li><b>Setting an item in a long list.</b> <code>rows[i].done = true</code> through a binding copies the whole 10,000-item list (the state slot still holds it, so <code>Rc::make_mut</code> clones) and then compares old and new. Taking the value out of its slot first would make it in place.</li>
+  <li><b>Hello-world size margin.</b> 3.92 MB against 4 MB. <code>libkente_app.so</code> is 3.42 MB of it; SQLite, HTTP, QR and ed25519 link into every app whether used or not.</li>
+  <li><b>Text measure cache.</b> <code>kente-layout</code> keeps one entry per text, font and width forever: memory grows with every distinct row a long list shows.</li>
+  <li><b>Not measured:</b> hot reload, Dodge, iOS IPA size (needs signing), Android fling to the top, any competitor, and everything on a low-end phone.</li>
+  <li><b><code>kente bench</code></b> (roadmap Phase 8) doesn't exist yet; device runs here were scripted by hand with <code>adb</code> and <code>simctl</code>.</li>
+</ul>
+
+<h2 id="phone">What to measure on a real low-end phone</h2>
+<ol>
+  <li>Hello world and chat cold launch to content, 10 runs, median, next to a plain Kotlin app in the same session (budget 400 ms).</li>
+  <li>Per-event main-thread time, Kente's share, p95: chat message and list10k tick (budget 2 ms). The desktop numbers are 32 µs and 513 µs; a low-end phone is several times slower, so list10k decides whether derived values need work first.</li>
+  <li>list10k robot flings: frames on time (budget 99 % at 60 Hz) and blank rows (0), with <code>gfxinfo</code> and mid-fling captures.</li>
+  <li>Chat memory (PSS) and CPU after 60 s at one message a second; then the same on a 32-bit <code>armeabi-v7a</code> phone.</li>
+  <li>Dodge: steady 60 fps and memory under 60 MB.</li>
+  <li>Hot reload from save to visible (budget 300 ms) over Wi-Fi.</li>
+  <li>Installed size from the phone's settings, not only the APK.</li>
+</ol>
+
+<h2 id="method">Method</h2>
+<ul>
+  <li><b>Desktop runtime numbers:</b> <code>cargo test -p kente-native-tests --release -- --ignored --nocapture perf</code> (added in this audit). It runs <code>bench/list10k.kn</code> and <code>bench/chat.kn</code> in <code>kente_host::App</code>, the code both hosts call, with the workspace's release profile (LTO, one codegen unit) and <code>Approx</code> text measurement. Launch: median of 5. Bind: 2,000 rows bound in turn into 24 recycled cells, each followed by the flush a host does. Update: 300 ticks or messages. Apple Silicon laptop, on power, other work running.</li>
+  <li><b>Sizes:</b> <code>kente build android</code> size report, MiB.</li>
+  <li><b>Android emulator:</b> <code>am start -W</code> and the app's <code>Fully drawn</code> line; <code>dumpsys meminfo</code> PSS; utime plus stime from <code>/proc/pid/stat</code>; <code>input swipe</code> at about 6 a second with <code>dumpsys gfxinfo</code>.</li>
+  <li><b>iOS simulator:</b> the app's own <code>KENTE_BENCH=1</code> and <code>KENTE_BENCH=fling</code> reports (see <code>bench/results/2026-12-04-iphone-17.md</code>).</li>
+  <li><b>Compiler:</b> <code>kente check</code> median of 7 runs; <code>kente lsp --bench 10000</code>.</li>
+  <li><b>Correctness:</b> <code>cargo test --workspace</code>, <code>kente check examples/</code>, <code>kente test examples/</code> (113 passed), and <code>kente test --ios --simulator</code> / <code>--android</code> on rebuilt dev hosts (112 passed, 1 skipped each).</li>
+</ul>
+<p class="note">Raw numbers: <code>bench/results/2026-12-08-perf-audit.md</code>.</p>
+</main>
+</body>
+</html>
