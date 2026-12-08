@@ -104,6 +104,34 @@ fn text_wraps_to_the_width() {
     assert!(t.height > 21.0 * 2.0, "wraps to several lines: {t:?}");
 }
 
+/// Text(long, padding: 16) across the screen: it wraps inside its padding,
+/// not at the full width, so the view isn't cut to one line.
+#[test]
+fn padded_text_wraps_inside_its_padding() {
+    let mut l = Layout::new(402.0, 800.0);
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "Text"),
+        // About 387 points on one line: fits 402, not 402 - 32.
+        set(
+            2,
+            "value",
+            Prop::Str("Offline. Notes sync when you are back online".into()),
+        ),
+        set(2, "padding", Prop::Num(16.0)),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let t = l.frame(2).unwrap();
+    assert_eq!(t.width, 402.0);
+    assert_eq!(
+        t.height,
+        21.0 * 2.0 + 32.0,
+        "two lines and the padding: {t:?}"
+    );
+}
+
 #[test]
 fn changes_are_measured_once() {
     let mut l = Layout::default();

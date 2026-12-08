@@ -861,10 +861,13 @@ fn measure_leaf(
     let Some(c) = c else {
         return Size::ZERO;
     };
-    let max = known.width.or(match avail.width {
+    // The width the text wraps at: the content box. Taffy passes a known
+    // width as the border box (padding included) but has already taken the
+    // padding off the available width, so that one wins when it's definite.
+    let max = match avail.width {
         AvailableSpace::Definite(w) => Some(w),
-        _ => None,
-    });
+        _ => known.width,
+    };
     let font = c.font * scale;
     let (tw, th) = if c.text.is_empty() {
         (0.0, 0.0)
