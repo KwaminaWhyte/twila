@@ -29,6 +29,8 @@ pub const MODULES: &[&str] = &[
     "phone",
     "store",
     "link",
+    "contacts",
+    "calendar",
     "location",
     "camera",
     "photos",
@@ -65,6 +67,14 @@ pub enum HandOff {
         body: String,
     },
     Review,
+    // In-app purchases, contacts and calendar (ADR-036).
+    Bought(String),
+    /// A buy that didn't go through: the product and how it turned out.
+    NotBought(String, String),
+    Restored,
+    /// The contact picker showed: who was picked, or none.
+    PickedContact(Option<String>),
+    AddedEvent(String),
     /// The camera: a photo (or a video) taken, or closed without one.
     Camera {
         video: bool,
@@ -120,6 +130,12 @@ impl fmt::Display for HandOff {
             HandOff::Texted { to, body } if body.is_empty() => write!(f, "texted {to}"),
             HandOff::Texted { to, body } => write!(f, "texted {to}: {body}"),
             HandOff::Review => write!(f, "asked for a review"),
+            HandOff::Bought(p) => write!(f, "bought {p}"),
+            HandOff::NotBought(p, how) => write!(f, "tried to buy {p}: {how}"),
+            HandOff::Restored => write!(f, "restored purchases"),
+            HandOff::PickedContact(Some(name)) => write!(f, "picked {name}"),
+            HandOff::PickedContact(None) => write!(f, "closed the contact picker"),
+            HandOff::AddedEvent(title) => write!(f, "added {title} to the calendar"),
             HandOff::Camera { video, took } => match (video, took) {
                 (false, true) => write!(f, "took a photo"),
                 (true, true) => write!(f, "recorded a video"),
@@ -165,6 +181,8 @@ pub struct StandIn {
     permissions: HashMap<String, String>,
     pub handed_off: Vec<HandOff>,
     clipboard: Option<String>,
+    /// The store, contact picker and calendar (ADR-036).
+    pub store: crate::purchases::StoreStandIn,
     /// Where the phone is: latitude, longitude, accuracy in metres
     /// (`app.setLocation`). None: it can't tell.
     pub location: Option<(f64, f64, f64)>,
@@ -335,6 +353,11 @@ impl StandIn {
             ("store", "askForReview") => {
                 self.handed_off.push(HandOff::Review);
                 "null".into()
+            }
+            ("store" | "contacts" | "calendar", _) => {
+                return self
+                    .store
+                    .answer(module, name, parsed.as_ref(), &mut self.handed_off);
             }
             ("location", "current") => {
                 let allowed = self.ask("location");

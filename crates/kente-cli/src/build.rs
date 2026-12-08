@@ -199,6 +199,14 @@ pub fn calls(m: &kente_vm::bytecode::Module, module: &str, name: &str) -> bool {
     })
 }
 
+/// Whether the program sells anything in the app (ADR-036): a release
+/// build leaves the store's billing library out when it doesn't.
+pub fn sells(m: &kente_vm::bytecode::Module) -> bool {
+    ["products", "buy", "entitlements", "restore"]
+        .iter()
+        .any(|f| calls(m, "store", f))
+}
+
 /// Whether the program's `app` handles `event` (`on push`): a release
 /// build adds what the phone needs for it only then (ADR-034).
 pub fn app_handles(m: &kente_vm::bytecode::Module, event: &str) -> bool {
@@ -308,12 +316,17 @@ mod tests {
         let c = kente_types::check_single(src);
         let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
         assert!(super::calls(&m, "store", "askForReview"));
+        assert!(!super::sells(&m));
         assert!(!super::calls(&m, "phone", "call"));
         assert!(!super::makes_view(&m, "Lottie"));
         let src = "app A {\n  view {\n    Lottie(\"done.json\")\n  }\n}\n";
         let c = kente_types::check_single(src);
         let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
         assert!(super::makes_view(&m, "Lottie"));
+        let src = "app A {\n  view {\n    Button(\"Restore\") {\n      let owned = await Store.restore()\n      log(\"{owned.count}\")\n    }\n  }\n}\n";
+        let c = kente_types::check_single(src);
+        let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        assert!(super::sells(&m));
         // Android builds carry ZXing only for apps that scan (ADR-032).
         let src = "app A {\n  view {\n    Button(\"Scan\") { await Scanner.scan() }\n  }\n}\n";
         let c = kente_types::check_single(src);

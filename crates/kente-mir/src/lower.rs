@@ -399,9 +399,13 @@ impl<'c> Lower<'c> {
                     }
                 })
                 .collect();
-            let ret = ty(f.func.ret)
-                .filter(|t| !matches!(t, Ty::Unit))
-                .map(|t| self.shape(t));
+            let ret = ty(f.func.ret).filter(|t| !matches!(t, Ty::Unit)).map(|t| {
+                if std {
+                    self.reply_shape(t)
+                } else {
+                    self.shape(t)
+                }
+            });
             self.out.natives.push(NativeDef {
                 module: name.to_string(),
                 name: f.name.text.clone(),
@@ -1154,6 +1158,40 @@ impl<'c> Lower<'c> {
             }
             Ty::Named(d, _) => self.types.get(d).map_or(Shape::Any, |t| Shape::Type(*t)),
             _ => Shape::Any,
+        }
+    }
+
+    /// What a built-in module's native reply is decoded into: as
+    /// [`Self::shape`], but a built-in interface of plain fields
+    /// (`Purchase`, `Transaction`) is filled in field by field, so its
+    /// dates are dates and its enums cases (ADR-036).
+    fn reply_shape(&self, t: &Ty) -> Shape {
+        match t {
+            Ty::Optional(t) => Shape::Optional(Box::new(self.reply_shape(t))),
+            Ty::Named(d, args) if d.file == self.c.std => {
+                match (self.def_name(*d), &self.item(*d).kind) {
+                    ("List", _) => Shape::List(Box::new(
+                        args.first().map_or(Shape::Any, |a| self.reply_shape(a)),
+                    )),
+                    (_, ItemKind::Interface(i))
+                        if i.generics.is_empty() && i.fns.is_empty() && !i.fields.is_empty() =>
+                    {
+                        Shape::Fields(
+                            i.fields
+                                .iter()
+                                .map(|f| {
+                                    let shape =
+                                        f.ty.and_then(|t| self.c.type_tys.get(&(d.file, t)))
+                                            .map_or(Shape::Any, |t| self.reply_shape(t));
+                                    (f.name.text.clone(), shape)
+                                })
+                                .collect(),
+                        )
+                    }
+                    _ => self.shape(t),
+                }
+            }
+            _ => self.shape(t),
         }
     }
 

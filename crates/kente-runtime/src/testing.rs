@@ -241,6 +241,9 @@ impl TestHost<'_> {
         match name {
             "tap" => {
                 h.tap(&text(1)).map_err(|e| shown(h, e))?;
+                // What the tap started that's due at once (an `await` the
+                // stand-in answers) finishes first, as a phone's drive does.
+                h.pass(0.0);
                 crashed(h)?;
                 Ok(Value::Unit)
             }
@@ -386,12 +389,31 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            // In-app purchases and the contact picker (ADR-036).
+            "products" => {
+                h.rt.set_products(texts(args.get(1)));
+                Ok(Value::Unit)
+            }
+            "willBuy" => {
+                h.rt.set_will_buy(&case(1)).map_err(Crash::new)?;
+                Ok(Value::Unit)
+            }
+            "completePurchase" => {
+                h.rt.complete_purchase(&text(1)).map_err(|e| shown(h, e))?;
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "push" => {
                 let message = crate::push::Push::from_test(args);
                 let tapped = matches!(args.get(4), Some(Value::Bool(true)));
                 h.rt.push(&message, tapped).map_err(|e| shown(h, e))?;
                 h.pass(0.0);
                 crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "willPickContact" => {
+                h.rt.set_will_pick(&text(1), &text(2));
                 Ok(Value::Unit)
             }
             // The refresh runs to the end on the test's clock, as the
@@ -647,6 +669,16 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        // In-app purchases and the contact picker (ADR-036).
+        "products" => {
+            let mut cmd = vec!["products".to_string()];
+            cmd.extend(texts(args.get(1)));
+            let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
+            match d.drive(&cmd) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "push" => {
             let message = crate::push::Push::from_test(args);
             let tap = if matches!(args.get(4), Some(Value::Bool(true))) {
@@ -659,6 +691,18 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        "willBuy" => match d.drive(&["willBuy", text(1).trim_start_matches('.')]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "completePurchase" => match d.drive(&["completePurchase", &text(1)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "willPickContact" => match d.drive(&["willPickContact", &text(1), &text(2)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
         // Start it, then wait for it to end on the phone's own clock.
         "backgroundRefresh" => {
             if let Err(e) = d.drive(&["backgroundRefresh"]) {

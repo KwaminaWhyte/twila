@@ -748,6 +748,17 @@ impl<'p> Checker<'p> {
                     }
                     continue;
                 }
+                // Built-in interfaces of plain fields a native reply fills
+                // in (`Transaction`), ADR-036.
+                if let ItemKind::Interface(i) = &item.kind
+                    && fid == self.std.file
+                    && i.generics.is_empty()
+                {
+                    for t in i.fields.iter().filter_map(|f| f.ty) {
+                        out.insert((fid, t), Ty::Unit);
+                    }
+                    continue;
+                }
                 if fid == self.std.file {
                     continue;
                 }
@@ -1193,6 +1204,8 @@ impl<'p> Checker<'p> {
                             "open" => "Link",
                             "crash" => "CrashReport",
                             "track" => "Tracked",
+                            // A purchase that completed outside `Store.buy`.
+                            "purchase" => "Transaction",
                             "push" => "PushMessage",
                             "location" => "Location",
                             "drag" | "dragEnd" => "Drag",

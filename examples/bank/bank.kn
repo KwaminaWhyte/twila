@@ -14,10 +14,11 @@
 
 use device
 
-use "./model" { Credit, Payee, Txn, api }
+use "./model" { Credit, Payee, Txn, api, premiumId }
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
 use "./screens/cards" { CardDetail }
 use "./screens/main" { Main }
+use "./screens/premium" { sendReceipt }
 use "./screens/send" { Receipt }
 use "./screens/signin" { SignIn }
 
@@ -69,6 +70,9 @@ app Bank {
   // Saved recipients are `Payee` records (model.kn); the first launch
   // saves a few to start with.
   stored state seeded = false
+  // Ridge Premium (screens/premium.kn): the store says whether the
+  // person has it, at launch and when a purchase completes later.
+  state premium = false
   start SignIn()
 
   on appear {
@@ -79,8 +83,19 @@ app Bank {
       seeded = true
     }
     await checkAlerts()
+    premium = (await Store.entitlements()).any { it.product == premiumId }
   }
   on resume { await checkAlerts() }
+
+  // A purchase that went through outside Subscribe: a parent approved it,
+  // or a payment cleared.
+  on purchase(t) {
+    if t.product == premiumId {
+      premium = true
+      toast("Ridge Premium is on")
+      await sendReceipt(t)
+    }
+  }
 
   fn checkAlerts() async {
     alertsAllowed = await Permissions.status(.notifications) == .granted

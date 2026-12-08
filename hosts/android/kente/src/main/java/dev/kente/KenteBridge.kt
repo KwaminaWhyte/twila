@@ -168,6 +168,8 @@ internal object BuiltIns {
 
     fun register() {
         DeviceServices.register()
+        Purchases.register()
+        Pickers.register()
         Media.register()
         KenteWake.register()
         KenteAuth.register()

@@ -163,8 +163,8 @@ const rows = [
   ["Clipboard, open URL, call, SMS, store review","have","Clipboard.copy / text, Link.open, Phone.call / text, Store.askForReview; tests read app.handedOff()","expo-clipboard, Linking","url_launcher","C5","P0"],
   ["Haptics, share, local notifications","have","Built in","expo-haptics, Share","Community","","" ],
   ["Audio and video outside games","have","Video view; Audio.play / pause / resume / stop / seek / position / duration for files, assets and the web; Audio.record and stopRecording (AAC .m4a) (ADR-032)","expo-audio, expo-video","just_audio","C5","P1"],
-  ["In-app purchases","miss","No","react-native-iap, RevenueCat","in_app_purchase","C5","P1"],
-  ["Contacts, calendar","miss","No","expo-contacts, expo-calendar","contacts_service","C5","P2"],
+  ["In-app purchases","have","Store.products / buy / entitlements / restore on StoreKit 2 and Play Billing; Purchase status purchased, pending, cancelled, failed; on purchase(t) for ones that complete later; the receipt (JWS, purchase token) for the server; app.willBuy, app.products, app.completePurchase in tests","react-native-iap, RevenueCat","in_app_purchase","C5","P1"],
+  ["Contacts, calendar","part","Contacts.pick (the system picker) and Calendar.add (the system editor), no permission needed; app.willPickContact in tests. Reading the whole address book or calendar: no","expo-contacts, expo-calendar","contacts_service","C5","P2"],
  ]],
  ["Packages, release and operations", [
   ["Package manager and registry","have","kente add / remove / install, [dependencies] from git (tag, rev or newest fitting tag), a folder or a git-hosted index; semver ranges, one version per package, kente.lock; use \"charts\" { X }; packages carry .kn and native/ios, native/android (E0231-E0233). No hosted registry yet","npm","pub.dev","C6","P0"],

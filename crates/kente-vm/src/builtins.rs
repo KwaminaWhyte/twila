@@ -996,6 +996,20 @@ pub mod json {
             (Shape::Any, v) => v,
             (Shape::Token, Value::Str(s) | Value::Token(s)) => Value::Token(s),
             (Shape::Token, v) => return wrong("a case's name (text)", &v),
+            (Shape::Fields(fields), Value::Map(m)) => {
+                let mut out = Vec::with_capacity(fields.len());
+                for (n, s) in fields {
+                    let p = format!("{path}.{n}");
+                    let v = match field(&m, n) {
+                        Some(x) => fit(vm, host, s, x.clone(), &p)?,
+                        None if matches!(s, Shape::Optional(_) | Shape::Any) => Value::None,
+                        None => return Err(format!("`{p}` is missing")),
+                    };
+                    out.push((Value::str(n), v));
+                }
+                Value::Map(Rc::new(out))
+            }
+            (Shape::Fields(_), v) => return wrong("an object", &v),
             (Shape::Location, Value::Map(m)) => {
                 let num = |k: &str| field(&m, k).and_then(Value::as_f64);
                 let (Some(lat), Some(lng)) = (num("latitude"), num("longitude")) else {

@@ -1,9 +1,10 @@
 // Send money: pick or type a recipient, an amount, review, receipt.
 
 use http
+use time
 
 use "../components" { Line, PayeeRow }
-use "../model" { Lookup, Network, Payee, Payment, SendStatus, Sent, Txn, api, cedis, digits, networkName, transferFee }
+use "../model" { Lookup, Network, Payee, Payment, SendStatus, Sent, Txn, api, cedis, digits, localPhone, networkName, transferFee }
 use "./activity" { Activity }
 use "./main" { Main }
 
@@ -19,6 +20,9 @@ pub screen Recipients {
       Column(gap: 10, padding: 16) {
         Text("New number", style: .headline)
         TextField("Mobile number", text: $phone, keyboard: .phone, mask: "### ### ####")
+        // The phone's own picker: the app reads only the number picked,
+        // so it needs no contacts permission (ADR-036).
+        Button("Choose from contacts", style: .plain) { await fromContacts() }
         Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)
         if !error.isEmpty {
           Banner(error, kind: .warning)
@@ -43,6 +47,13 @@ pub screen Recipients {
   fn matches() -> List<Payee> {
     let q = query.lowercase()
     Payee.filter { it.name.lowercase().contains(q) || digits(it.phone).contains(digits(query)) }
+  }
+
+  fn fromContacts() async {
+    if let c = await Contacts.pick() {
+      phone = localPhone(c.phone)
+      error = ""
+    }
   }
 
   fn chosen() -> Network {
@@ -262,6 +273,15 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
         Button("Share receipt") {
           await Share.text(text: if txn.kind == .received { "Received {cedis(txn.amount)} from {txn.party}. Reference {txn.reference}." } else { "Sent {cedis(txn.amount)} to {txn.party}. Reference {txn.reference}." })
         }
+        // Bills come monthly: the calendar's own editor, filled in with
+        // the next one, a month on (ADR-036).
+        if txn.kind == .bill {
+          Button("Remind me of the next bill") {
+            if await Calendar.add("Pay {txn.title}: {txn.party}", starts: txn.date.adding(time.days(30)), allDay: true, notes: "Last paid {cedis(txn.amount)}, reference {txn.reference}") {
+              toast("Added to your calendar")
+            }
+          }
+        }
         if fresh {
           Button("Done", style: .primary) { back to Main }
         }
@@ -404,6 +424,27 @@ test "leaving a half-typed payment asks first" {
   bank.waitFor(text: "Saved")
 }
 
+test "a recipient can come from the phone's contacts" {
+  let bank = launch(Recipients())
+  bank.tap("Choose from contacts")
+  if bank.handedOff() != ["closed the contact picker"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  bank.willPickContact("Akua Sarpong", phone: "+233 24 498 7654")
+  bank.tap("Choose from contacts")
+  bank.tap("Continue")
+  bank.waitFor(text: "Send to Akua Sarpong")
+}
+
+test "a bill's receipt adds the next one to the calendar" {
+  let bank = launch(Activity())
+  bank.tap("Electricity")
+  bank.tap("Remind me of the next bill")
+  bank.waitFor(text: "Added to your calendar")
+  if bank.handedOff() != ["added Pay Electricity: Prepaid meter 0417 to the calendar"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
 test "a merchant's QR code fills in the shop and confirms the name" {
   let bank = launch(Recipients())
   bank.willScan("ridge://pay?to=0244987654&network=mtn&name=Kofi%27s%20Chop%20Bar")

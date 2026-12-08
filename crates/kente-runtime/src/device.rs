@@ -81,6 +81,8 @@ impl Runtime {
                 self.moved_to(lat, lng, num("accuracy").unwrap_or(0.0));
                 Ok(())
             }
+            // A purchase that completed outside `Store.buy` (ADR-036).
+            "purchase" => self.purchase_event(args),
             _ => self.push_event(name, args),
         }
     }

@@ -32,6 +32,8 @@ use kente_host::FILES;
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
     static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// What the phone told the app before it started (`deviceEvent`).
+    static EVENTS: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     /// The last ops given to Kotlin; Kotlin reads them before calling again.
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     /// A build error or crash for Kotlin to show.
@@ -665,6 +667,9 @@ fn follow_link(app: &mut App) {
     if let Some(url) = LINK.take() {
         let _ = app.rt.open(&url);
     }
+    for (name, args) in EVENTS.take() {
+        app.event(|rt| rt.device_event(&name, &args));
+    }
 }
 
 /// `back()`: null when there's nothing to go back to, so Android leaves.
@@ -1031,7 +1036,8 @@ pub extern "system" fn Java_dev_kente_KenteNative_setOnline<'l>(
 /// (ADR-032): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`;
 /// (ADR-034) `pushToken` with `{"token": ...}`, `push` with a message that
 /// came while the app was open, `backgroundRefresh` when the phone gives
-/// the app a moment in the background.
+/// the app a moment in the background; (ADR-036) `purchase` with a
+/// transaction. Before the app starts, they wait for it.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
     mut env: JNIEnv<'l>,
@@ -1042,6 +1048,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
     let name = string(&mut env, &name);
     let args = string(&mut env, &args);
     if APP.with_borrow(|a| a.is_none()) {
+        EVENTS.with_borrow_mut(|e| e.push((name, args)));
         return std::ptr::null_mut();
     }
     frame(&mut env, |app| {

@@ -186,6 +186,8 @@ private enum BuiltIns {
 
     static func register() {
         DeviceServices.register()
+        Purchases.register()
+        Pickers.register()
         AuthServices.register()
         Keychain.forgetAfterReinstall()
         KenteBridge.register("sound", "play") { args, _ in
