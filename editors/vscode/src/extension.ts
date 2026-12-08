@@ -2,6 +2,8 @@
 // completion, hover, go to definition, rename and formatting, and adds
 // Run, Test and Check buttons that run the `kente` command in a terminal.
 
+import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
 import {
@@ -13,12 +15,81 @@ import {
 
 let client: LanguageClient | undefined;
 
+// The `kente` command. VS Code opened from the Dock or Finder doesn't see
+// the shell's PATH, so after the "kente.path" setting this also looks where
+// kente is usually installed, and in the open folder's own build of Kente.
 function kente(): string {
+  return findKente() ?? setting();
+}
+
+function setting(): string {
   return vscode.workspace.getConfiguration("kente").get<string>("path") || "kente";
 }
 
-function startClient(context: vscode.ExtensionContext): LanguageClient {
-  const command = kente();
+function runnable(file: string): boolean {
+  try {
+    fs.accessSync(file, fs.constants.X_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function findKente(): string | undefined {
+  const exe = process.platform === "win32" ? "kente.exe" : "kente";
+  const set = setting();
+  if (set.includes("/") || set.includes("\\")) {
+    return runnable(set) ? set : undefined;
+  }
+  const home = os.homedir();
+  const dirs = [
+    ...(process.env.PATH ?? "").split(path.delimiter),
+    path.join(home, ".cargo", "bin"),
+    path.join(home, ".kente", "bin"),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+  ];
+  for (const d of dirs) {
+    if (d && runnable(path.join(d, set === "kente" ? exe : set))) {
+      return path.join(d, set === "kente" ? exe : set);
+    }
+  }
+  // A checkout of Kente itself: its release build, then its debug build.
+  for (const folder of vscode.workspace.workspaceFolders ?? []) {
+    let dir = folder.uri.fsPath;
+    for (;;) {
+      for (const build of ["release", "debug"]) {
+        const f = path.join(dir, "target", build, exe);
+        if (runnable(f)) {
+          return f;
+        }
+      }
+      const up = path.dirname(dir);
+      if (up === dir) {
+        break;
+      }
+      dir = up;
+    }
+  }
+  return undefined;
+}
+
+async function notFound(): Promise<void> {
+  const pick = await vscode.window.showErrorMessage(
+    'Kente: the `kente` command wasn\'t found, so errors, completion and hover are off. Install it (`cargo install --path crates/kente-cli` in the Kente repository) or set "kente.path" to it.',
+    "Set kente.path"
+  );
+  if (pick) {
+    await vscode.commands.executeCommand("workbench.action.openSettings", "kente.path");
+  }
+}
+
+function startClient(context: vscode.ExtensionContext): LanguageClient | undefined {
+  const command = findKente();
+  if (!command) {
+    void notFound();
+    return undefined;
+  }
   const serverOptions: ServerOptions = {
     run: { command, args: ["lsp"], transport: TransportKind.stdio },
     debug: { command, args: ["lsp"], transport: TransportKind.stdio },
@@ -132,17 +203,25 @@ async function check(): Promise<void> {
   t.sendText(`${quote(kente())} check .`);
 }
 
+async function restart(context: vscode.ExtensionContext): Promise<void> {
+  if (client) {
+    await client.stop();
+  }
+  client = startClient(context);
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   client = startClient(context);
   context.subscriptions.push(
     vscode.commands.registerCommand("kente.run", run),
     vscode.commands.registerCommand("kente.test", test),
     vscode.commands.registerCommand("kente.check", check),
-    vscode.commands.registerCommand("kente.restartServer", async () => {
-      if (client) {
-        await client.stop();
+    vscode.commands.registerCommand("kente.restartServer", () => restart(context)),
+    // A new "kente.path" takes effect at once.
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("kente.path")) {
+        void restart(context);
       }
-      client = startClient(context);
     }),
     // `kente fmt` on save, through the server's formatting.
     vscode.workspace.onWillSaveTextDocument((e) => {

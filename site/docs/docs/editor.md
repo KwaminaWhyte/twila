@@ -74,6 +74,8 @@ Run and Test are in the command palette too. "Kente: Restart Language Server" st
 | `kente.run.target` | `web` | Where Kente: Run shows the app: `web`, `ios` or `android` |
 | `kente.formatOnSave` | `true` | Format `.kn` files with `kente fmt` when you save |
 
+The extension looks for `kente` in this order: `kente.path`, your `PATH`, `~/.cargo/bin` (where `cargo install --path crates/kente-cli` puts it), `/opt/homebrew/bin`, `/usr/local/bin`, then a checkout of Kente you have open (`target/release/kente`). VS Code opened from the Dock doesn't see your shell's `PATH`, which is why it looks in those folders too. If it finds none, it says so and offers to set `kente.path`; the server restarts as soon as you change it.
+
 If you built `kente` but didn't install it, point the extension at it:
 
 ```json

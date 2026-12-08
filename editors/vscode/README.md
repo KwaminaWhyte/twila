@@ -26,14 +26,20 @@ language server, plus buttons to run, test and check an app.
 
 ## Setup
 
-The extension runs the `kente` command. Put it on your PATH, or set
-`kente.path` to its full path, for example in a checkout of the repo:
+The extension runs the `kente` command. Install it once from a checkout
+of the repository:
 
 ```
-cargo build --release -p kente-cli
+cargo install --path crates/kente-cli
 ```
 
-then `"kente.path": "/path/to/kente/target/release/kente"`.
+That puts `kente` in `~/.cargo/bin`. The extension finds it there even
+when VS Code was opened from the Dock and doesn't see your shell's PATH.
+It also looks on the PATH, in `/opt/homebrew/bin` and `/usr/local/bin`,
+and in a checkout of Kente you have open (`target/release/kente`). To use
+another one, set `kente.path` to its full path; the server restarts with
+it at once. If no `kente` is found, a message says so, with a button to
+set the path.
 
 ## Settings
 
