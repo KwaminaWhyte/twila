@@ -1892,10 +1892,9 @@ impl<'c> Lower<'c> {
             let slot = match &a.name {
                 None if k == 0 => Some(0),
                 None => None,
-                Some(n) => ui
-                    .params
-                    .iter()
-                    .position(|p| pm.local(p.local).name.text == n.text),
+                Some(n) => ui.params.iter().position(|p| {
+                    kente_hir::member_name(pm.local(p.local).name.clone()).text == n.text
+                }),
             };
             if let Some(s) = slot
                 && s < args.len()

@@ -100,6 +100,10 @@ const SHOWN: &[&str] = &[
     "description",
     // A field's message under it.
     "error",
+    // What a screen reader says for a view (`Column(says: "Saved")`): a
+    // test, `kente drive` and the reader find it by the same words. Last,
+    // so a view that shows words is described by them.
+    "says",
 ];
 
 impl Headless {
@@ -142,7 +146,9 @@ impl Headless {
     pub fn sync(&mut self) {
         let ops = self.rt.take_ops();
         if let Err(e) = self.tree.apply_all(&ops) {
-            self.rt.log.push(format!("host: {}", e.0));
+            for line in e.0.lines() {
+                self.rt.log.push(format!("host: {line}"));
+            }
         }
         self.layout.apply(&ops);
         self.applied.extend(ops);

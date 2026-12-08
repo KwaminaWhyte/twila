@@ -80,6 +80,17 @@ fn to_name(n: &SyntaxNode) -> Option<Name> {
     })
 }
 
+/// A field's name as the program knows it: a trailing `_` only lets a
+/// keyword be a name (`type_` is the field `type`, ADR-014), so a field,
+/// a `.field` and a named argument drop it. JSON keys and the runtime see
+/// `type`, and `.type_` reads the same field.
+pub fn member_name(mut n: Name) -> Name {
+    if n.text.len() > 1 && n.text.ends_with('_') {
+        n.text.pop();
+    }
+    n
+}
+
 pub(crate) fn name_of(n: &SyntaxNode) -> Option<Name> {
     child(n, NAME).and_then(|c| to_name(&c))
 }
@@ -825,7 +836,7 @@ impl<'a> Lowerer<'a> {
         adt: Option<AdtKind>,
         stored: bool,
     ) -> Option<Field> {
-        let name = name_of(node)?;
+        let name = member_name(name_of(node)?);
         let indexed = word_token(node, "indexed")
             .filter(|t| tok_span(t).start < name.span.start)
             .map(|t| tok_span(&t));
@@ -946,7 +957,16 @@ impl<'a> Lowerer<'a> {
             &mut self.adt,
             AdtCtx {
                 item: Some(id),
-                names: member_names.iter().map(|n| n.text.clone()).collect(),
+                names: members
+                    .iter()
+                    .filter_map(|m| {
+                        let n = name_of(m)?;
+                        Some(match m.kind() {
+                            FIELD | ENTITY_FIELD => member_name(n).text,
+                            _ => n.text,
+                        })
+                    })
+                    .collect(),
             },
         );
 
@@ -962,7 +982,7 @@ impl<'a> Lowerer<'a> {
                         .children()
                         .filter(|c| c.kind() == CASE_FIELD)
                         .filter_map(|c| {
-                            let n = name_of(&c)?;
+                            let n = member_name(name_of(&c)?);
                             let t = first_type(&c).map(|t| self.lower_type(&t));
                             Some((n, t))
                         })
@@ -1609,10 +1629,15 @@ impl<'a> Lowerer<'a> {
         if let Some(id) = self.lookup_local(&name.text) {
             return Res::Local(id);
         }
-        if let Some(item) = self.adt.item
-            && self.adt.names.contains(&name.text)
-        {
-            return Res::AdtMember(self.file, item, name.text.clone());
+        if let Some(item) = self.adt.item {
+            if self.adt.names.contains(&name.text) {
+                return Res::AdtMember(self.file, item, name.text.clone());
+            }
+            // `type_` in a method is the field `type`.
+            let bare = member_name(name.clone()).text;
+            if self.adt.names.contains(&bare) {
+                return Res::AdtMember(self.file, item, bare);
+            }
         }
         if let Some(item) = self.ui.item
             && let Some(r) = self.ui.names.get(&name.text)
@@ -1930,7 +1955,7 @@ impl<'a> Lowerer<'a> {
         list.children()
             .filter(|c| c.kind() == ARG)
             .map(|a| {
-                let name = name_of(&a);
+                let name = name_of(&a).map(member_name);
                 let value = self.lower_opt(first_expr(&a), span_of(&a));
                 Arg { name, value }
             })
@@ -2027,7 +2052,8 @@ impl<'a> Lowerer<'a> {
                     .children()
                     .filter(|c| c.kind() == NAME_REF)
                     .last()
-                    .and_then(|n| to_name(&n));
+                    .and_then(|n| to_name(&n))
+                    .map(member_name);
                 let optional = token(node, QUESTION_DOT).is_some();
                 let base = self.lower_opt(base_node, span);
                 match name {
