@@ -3,6 +3,7 @@ name = "twila-mir"
 description = "Lowered, optimizable IR with reference-count insertion and elision."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

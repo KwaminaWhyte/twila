@@ -3,6 +3,7 @@ name = "twila-layout"
 description = "Incremental flexbox and grid layout; text is measured by the native host."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

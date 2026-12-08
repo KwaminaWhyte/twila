@@ -3,6 +3,7 @@ name = "twila-lsp"
 description = "Language server for Twila."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

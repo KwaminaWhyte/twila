@@ -3,6 +3,7 @@ name = "twila-std"
 description = "Standard library: http, json, storage, files, time, money, crypto, device."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
