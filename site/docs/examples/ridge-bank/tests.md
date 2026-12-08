@@ -89,7 +89,7 @@ When the app hands something to the phone (a call, a link, the clipboard, a perm
 
 <<< @/snippets/examples/bank-tests/handed-off.kn
 
-Other tests check `"copied 1020 4471 0063"`, `"asked for camera"`, `"scanned ..."`, `"bought ridge.premium.monthly"`, `"shared a picture: ..."`, `"installed an eSIM"` and more. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
+**Chat with us** shares a message, so it shows as `shared text:` and the message. Other tests check `"copied 1020 4471 0063"`, `"asked for camera"`, `"scanned ..."`, `"bought ridge.premium.monthly"`, `"shared a picture: ..."`, `"installed an eSIM"` and more. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
 
 ## What a screen reader hears
 

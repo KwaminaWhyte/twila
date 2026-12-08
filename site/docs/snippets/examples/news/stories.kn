@@ -3,16 +3,23 @@ screen Stories {
   state page = 0
   state last = 1
   state problem: String? = none
+  state query = ""
+  // What the search found; `none` while there's no search.
+  state found: List<Story>? = none
 
   view {
-    Screen(title: "Top stories") {
+    Screen(title: "Top stories", search: $query) {
       if let p = problem {
         Banner(p, kind: .error) {
           Button("Try again") { await next() }
         }
       }
-      List(stories, refresh: { await reload() }, more: { await next() }) { s in
-        StoryRow(story: s)
+      if let f = found {
+        List(f) { s in StoryRow(story: s) }
+      } else {
+        List(stories, refresh: { await reload() }, more: { await next() }) { s in
+          StoryRow(story: s)
+        }
       }
     }
   }

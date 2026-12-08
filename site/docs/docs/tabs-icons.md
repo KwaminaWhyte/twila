@@ -65,7 +65,7 @@ Leave `stacks:` off, as Ridge Bank does, when screens past the tabs should take 
 | Android | A Material 3 navigation bar, with space reserved for it |
 | Web preview | A row of tab buttons with the same labels and icons |
 
-Don't add a blank spacer to make room for the bar; each host handles the insets so the last item stays reachable. The web preview doesn't copy UIKit's glass, so judge the look on a phone.
+Don't add a blank spacer to make room for the bar; each host handles the insets so the last item stays reachable. An app can start straight on its `Tabs`, with no screen before them, on both phones. (On iOS, apps and dev hosts built before `252b718` could crash with "bad op tag" when an app started on `Tabs`; [rebuild the dev host](/docs/dev-mode#keep-the-phone-dev-hosts-current) if yours does.) The web preview doesn't copy UIKit's glass, so judge the look on a phone.
 
 ## Choose icon names
 
@@ -83,8 +83,15 @@ Don't add a blank spacer to make room for the bar; each host handles the insets 
 | `chart.bar` | Bar chart |
 | `doc` | Document |
 | `checkmark.circle` | Check circle |
+| `bookmark`, `bookmark.fill` | Bookmark, outlined and filled |
+| `newspaper`, `newspaper.fill` | Newspaper |
+| `doc.text` | Article |
+| `play.fill`, `pause.fill`, `stop.fill` | Play, pause and stop |
+| `play.circle`, `play.circle.fill`, `pause.circle`, `pause.circle.fill` | Play and pause in a circle, outlined and filled |
+| `play.rectangle`, `play.rectangle.fill` | A video player's play button |
+| `video`, `video.fill` | Video camera |
 
-The table is a subset of SF Symbols. A variant missing from it draws as its base name: `doc.text` draws as `doc`. A name with no base in the table draws nothing on Android and the web, even when iOS knows it, so keep a text label beside icons and look at every platform you support. The full table is the `MAP` in [`tools/icons/gen.py`](%GITHUB%/blob/main/tools/icons/gen.py); to add a name, add it there and regenerate both platform tables. The glyphs ship inside the app, with no icon font to download; their licence is in the [Android notice](%GITHUB%/blob/main/hosts/android/kente/NOTICE).
+The table is a subset of SF Symbols. A variant missing from it draws as its base name: `folder.fill` draws as `folder`. Where Material has no filled twin, both names draw the same glyph on Android and the web: `newspaper` and `newspaper.fill`, `play.rectangle` and `play.rectangle.fill`, `video` and `video.fill`. A name with no base in the table draws nothing on Android and the web, even when iOS knows it, so keep a text label beside icons and look at every platform you support. The full table is the `MAP` in [`tools/icons/gen.py`](%GITHUB%/blob/main/tools/icons/gen.py); to add a name, add it there and regenerate both platform tables. The glyphs ship inside the app, with no icon font to download; their licence is in the [Android notice](%GITHUB%/blob/main/hosts/android/kente/NOTICE).
 
 ## Test tabs
 

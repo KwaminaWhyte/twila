@@ -1,7 +1,18 @@
+test "a link in a story opens the newsroom's own story in the app" {
   let news = launch(Reader(slug: "court-upholds-election-result"))
   news.waitFor(text: "Background")
   news.tap("the electoral commission's statement")
   news.waitFor(text: "Commission publishes the final count")
+}
+
+test "a video in a story plays in the app" {
+  let news = launch(Reader(slug: "court-upholds-election-result"))
+  news.waitFor(text: "Background")
+  news.tap("Watch on YouTube")
+  news.waitFor(text: "Video")
+  if !news.handedOff().isEmpty {
+    fail("the video left the app: {news.handedOff()}")
+  }
 }
 
 test "a link to another site opens in the browser" {

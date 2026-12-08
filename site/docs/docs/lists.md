@@ -20,6 +20,29 @@ Pass the collection as a binding, `List($todos)`, when rows edit their items or 
 
 For a short, fixed set of views, `for` inside a `Column` is fine. Use `List` for data that can grow.
 
+## Give a list room
+
+A list is as tall as the room it's given, not as tall as its rows, since it only builds the rows that show.
+
+- Straight in a `Screen`, it fills the rest of the screen.
+- In a component that's straight in a `Screen`, it does the same: a component lays out as if its view were written where it's used, so one holding a list, a `Spacer` or a `grow:` view fills the column it's in.
+- A `Column` hugs what's in it, so a list in a plain `Column` gets no room and shows nothing. Give the column `grow: 1`, or the list a `height:`.
+
+```kn
+Screen(title: "Payees") {
+  Column(grow: 1) {
+    Text("Recent")
+    List(["Ama", "Kofi"]) { n in Text(n) }
+  }
+}
+```
+
+Headless tests lay a list out the same way, so they catch the mistake before a phone does. Without `grow: 1` above, a `waitFor` on a row fails and says why under the screen it printed:
+
+```text
+    note: List #6 is 0 points tall, so a phone shows none of its rows: a list is as tall as the room it's given. Put it straight in a `Screen`, or give it (or what holds it) `grow: 1` or a `height:`
+```
+
 ## Keep each row's identity
 
 Items with an `id` field are keyed by it automatically. Keep that ID when you edit, sort, save or sync an item: a new ID is a new row, even if its text is the same. Make the ID when you create the item, as Todos does in `Todo(title: ...)`, never while drawing a row.
@@ -31,6 +54,7 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 | To | Use |
 | --- | --- |
 | Add an item | `append(item)`, `insert(item, at: i)` |
+| Add another list's items | `items += page.items`; `a + b` is a new list of both |
 | Remove items | `remove(at: i)`, `removeWhere { ... }`, `clear()` |
 | Make a new list | `filter { ... }`, `map { ... }`, `sorted { ... }` |
 | Find one item | `first`, `last`, `get(i)`, `find { ... }`, all [optionals](/docs/optionals) |
@@ -53,6 +77,8 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 
 - The phone runs `more` when one of the last three rows shows (the web preview, when the end comes within 300 pixels). A spinner shows under the rows while it runs, and a screen reader hears "Loading more".
 - It never runs twice at once, so a fast scroll doesn't load a page twice.
+- `stories += p.data` adds the page's stories to the end of the list.
+- While a search has results, `found` shows in a plain `List` instead; see [Search as you type](/examples/news#search-as-you-type).
 - The app decides when there's no next page. `next()` returns at once once `page` reaches `last`, so reaching the end again does nothing.
 - It works with `refresh:`, `sections:` and `columns:`. `reload()` above starts again from the first page.
 

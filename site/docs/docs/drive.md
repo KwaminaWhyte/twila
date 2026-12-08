@@ -27,13 +27,15 @@ kente drive stop
 
 With `kente dev --web`, `--android` or `--ios` running, run `kente drive` commands from another terminal in the same folder. They go to the app that session started: the browser preview, the phone or the simulator. Starting a new session, or `launch`, replaces the one that folder had.
 
+On a phone, a command waits up to 60 seconds for a dev host that hasn't connected yet, and 10 seconds for one that was connected and went quiet. `kente drive` refuses a dev host built from other Kente sources than your `kente`, and prints the command that rebuilds it; see [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
+
 ## Commands
 
 | Command | Does |
 | --- | --- |
 | `launch [app.kn] [--mocks m.json]` | Start the app headless, stopping any running one. In a project folder it finds `app/app.kn` |
 | `tree [--frames]` | Print the screen as a tree of views, with positions if asked |
-| `tap <text or #id>` | Tap what shows this text: a button, a row, a checkbox, a tab |
+| `tap <text or #id>` | Tap what shows this text: a button, a row, a checkbox, a tab, or a view whose `says:` is this text |
 | `type <text or #id> <value>` | Type into the field with this placeholder |
 | `submit <text or #id>` | Press return on the field with this placeholder, running its `submit:` |
 | `wait <text> [seconds]` | Wait until this text shows; 5 seconds by default |
@@ -84,7 +86,17 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 
 ## How matching works
 
-Commands match views on the current screen. Controls in hidden tabs are ignored, so a button with the same label on another tab can't take a tap. Tapping a tab's label switches to it, and sets a bound `Tabs(selection:)`. In a `kente dev --web` session, the browser preview switches to that tab too. A screen's search field is called `Search`: `kente drive type "Search" "es"`.
+Commands match views on the current screen, by the text they show or by their [`says:`](/docs/accessibility), what a screen reader calls them. A component that shows only an icon and a count, with `Column(says: "Saved stories")` and `on tap`, is tapped by that label:
+
+```sh
+kente drive tap "Saved stories"
+```
+
+```text
+tapped @Saved #4
+```
+
+Controls in hidden tabs are ignored, so a button with the same label on another tab can't take a tap. Tapping a tab's label switches to it, and sets a bound `Tabs(selection:)`. In a `kente dev --web` session, the browser preview switches to that tab too. A screen's search field is called `Search`: `kente drive type "Search" "es"`.
 
 `swipe "Kofi" "Star"` runs the row's declared action rather than faking a finger. After an action changes a row's text, use the new text; in the [Payees fixture](/docs/platform-interactions#test-it), starred Kofi reads `★ Kofi`.
 

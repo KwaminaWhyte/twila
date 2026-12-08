@@ -44,7 +44,7 @@ The person may have haptics turned off, so always show the result on screen too.
 
 <<< @/snippets/examples/bank-send/receipt-card.kn
 
-In tests nothing opens. `handedOff()` has `shared statement.csv` for a file, and `shared a picture: ` with the picture's words for a view, so a test can check what it shows:
+In tests nothing opens, on a phone too. `handedOff()` has `shared text: Paid https://ridge.example/r/1` for `Share.text("Paid", url: "https://ridge.example/r/1")` (the text, then the link), `shared statement.csv` for a file, and `shared a picture: ` with the picture's words for a view, so a test can check what it shows:
 
 <<< @/snippets/examples/bank-send/test-share.kn
 

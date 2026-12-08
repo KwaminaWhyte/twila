@@ -565,3 +565,17 @@ Checked against a release build of `89b92f1` (`03019a8` and `89b92f1`).
 - `kente drive help` now lists `willInstallESim`, `visit`, `widget` and `liveActivities`. The Driving an app table was missing `biometrics`, which help lists; it has a row now.
 - Not run here: the locked iPhone wait (text from `run.rs`), `mocks/` merging (from `build.rs` and its test), and an Android release build from outside the repo.
 - `npm run check` passes, the new anchors resolve in the build, and the changed files have no em or en dashes.
+
+## on change, date styles, dark assets, dev host stamps (8 December)
+
+Checked against a release build of `9646ccf` (`cdd2877` to `252b718`: ADR-047 and ADR-048).
+
+- News excerpts and the full `news.kn` and `news.mocks.json` were copied from `0ee4c94` by script, with two new excerpts (`search.kn`, `watch.kn`) and two new test excerpts (`test-search.kn`, `test-type.kn`); `test-links.kn` now starts at its `test` line and takes in the video test. `bank-call-test.kn`, `bank-tests/handed-off.kn`, `bank-home/test-copy.kn` and the full Ridge `accounts.kn` and `profile.kn` were re-pinned to `c653361`. Other rows keep their recorded revisions.
+- `kente test examples/news.kn`: 7 passed, as the News page shows. The `kente drive` runs on the News page (search, the published date, Watch's `WebView` with `headers="Referer: https://news.example.com"`, `logs` with one search request, and two once the sleep is deleted) were headless.
+- Date styles, relative time, `urlEncoded()`, `List + List`, `+=`, `Duration.days` and `format()`, a bare `with(...)`, a `type_` field, `PermissionStatus` and `TextStyle` annotations, `on change` on two values and on a component's parameter, `Share.text` in `handedOff()`, finding a view by `says:` (test and `kente drive tap`), and a `List` in a component, in a `Column(grow: 1)` and in a plain `Column` (the failure note quoted on the Lists page) were run in scratch files. French date output came from `launch(..., locale: "fr")`.
+- E0107 output: `tests/diagnostics/E0107_change_binding.kn` checked alone in a scratch folder.
+- Dark twin: `kente dev --web --port 7791` on a scratch app with `assets/logo.png` and `assets/logo~dark.png`; `POST /dark` then `kente drive tree` printed `source="logo~dark.png"`.
+- `kente test --ios --simulator` on a one-test file passed against the installed simulator dev host. Not run: the stale host warning (text from `stale_host` in `session.rs`), the 3-minute wait's progress lines (from `test.rs`), `kente test --android` (port 7700 was busy) and `hosts/android/devhost/build.sh`.
+- `npm run check` passes, internal anchors in the build resolve, and the changed files have no em or en dashes.
+
+Found along the way: `Duration.format()` is English in every language ("2 days" with `locale: "fr"`). On Android and the web, `newspaper` and `newspaper.fill`, `play.rectangle` and its `.fill`, and `video` and `video.fill` draw the same glyph. The commits for dark assets and the dl-news gaps say ADR-046; the records are ADR-047 and ADR-048.

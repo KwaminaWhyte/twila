@@ -69,11 +69,12 @@ pub component ProfileTab {
   }
 }
 
-test "help calls the bank and links to the fees" {
+test "help calls the bank, chats and links to the fees" {
   let bank = launch(ProfileTab())
   bank.tap("Call us")
+  bank.tap("Chat with us")
   bank.tap("Fees and charges")
-  let want = ["called 0302000000", "opened https://ridge.example/fees"]
+  let want = ["called 0302000000", "shared text: Hello, I need help with my account.", "opened https://ridge.example/fees"]
   if bank.handedOff() != want {
     fail("handed off: {bank.handedOff().join(" | ")}")
   }

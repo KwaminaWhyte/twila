@@ -4,7 +4,7 @@
     "body": {
       "data": [
         { "id": 1, "slug": "court-upholds-election-result", "title": "Court upholds election result", "excerpt": "The Supreme Court dismissed the petition in a unanimous ruling on Tuesday." },
-        { "id": 2, "slug": "commission-publishes-final-count", "title": "Commission publishes the final count", "excerpt": "Constituency results are now online for anyone to check." },
+        { "id": 2, "type": "video", "slug": "commission-publishes-final-count", "title": "Commission publishes the final count", "excerpt": "Constituency results are now online for anyone to check." },
         { "id": 3, "slug": "cedi-steadies", "title": "Cedi steadies against the dollar", "excerpt": "Traders say demand for dollars eased after the central bank's auction." },
         { "id": 4, "slug": "rains-return-north", "title": "Rains return to the north", "excerpt": "Farmers in the Upper East welcome the first heavy showers of the season." },
         { "id": 5, "slug": "new-ferry-volta", "title": "New ferry starts on the Volta", "excerpt": "The crossing at Yeji now takes forty minutes, down from two hours." },
@@ -44,10 +44,24 @@
     }
   },
   {
+    "url": "https://news.example.com/api/search?q=cocoa%20farm",
+    "body": {
+      "data": [
+        { "id": 31, "slug": "cocoa-farms-dry-season", "title": "Cocoa farms brace for a dry season", "excerpt": "Growers in the west water seedlings by hand." }
+      ],
+      "meta": { "current_page": 1, "last_page": 1 }
+    }
+  },
+  {
+    "url": "https://news.example.com/api/search?q=",
+    "body": { "data": [], "meta": { "current_page": 1, "last_page": 1 } }
+  },
+  {
     "url": "https://news.example.com/api/articles/court-upholds-election-result",
     "body": {
       "title": "Court upholds election result",
       "author": "Akosua Mensah",
+      "published": "2026-12-08T09:30:00Z",
       "body": "<p>The Supreme Court on Tuesday dismissed the petition challenging the presidential election result, in a <strong>unanimous</strong> ruling read by the Chief Justice.</p><blockquote><p>The petitioner has not shown that the irregularities he points to changed the outcome.</p></blockquote><h2>Background</h2><p>The petition, filed in January, asked the court to annul the result in 14 constituencies. It relied on <em>pink sheets</em> that the petitioner said had been altered after counting.</p><p>The commission answered with its own records; see <a href=\"/articles/commission-publishes-final-count\">the electoral commission's statement</a> for the full count.</p><figure><img src=\"https://news.example.com/media/court.jpg\" alt=\"The Supreme Court building in Accra\" width=\"1200\" height=\"675\"><figcaption>The Supreme Court in Accra. Photo: Kwame Asante</figcaption></figure><h2>Reaction</h2><p>Supporters gathered outside the court on Tuesday afternoon. The petitioner's lawyer said they would study the <a href=\"https://judiciary.example.gov/judgments/2026-14\">full judgment</a> before deciding on a next step.</p><table><caption>Votes in the disputed constituencies</caption><thead><tr><th>Constituency</th><th>Declared</th><th>Petition</th></tr></thead><tbody><tr><td>Ayawaso</td><td>41,220</td><td>39,870</td></tr><tr><td>Techiman South</td><td>58,104</td><td>57,212</td></tr></tbody></table><h2>What happens next</h2><ul><li>The parties have 21 days to apply for review.</li><li>The court publishes its full reasons within a month.</li><li>The commission keeps the sealed ballots until both are done.</li></ul><p>Watch the ruling as it was read:</p><iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ\" title=\"The ruling, read in court\"></iframe><script>track('article')</script><p><small>Updated 14:05 GMT.</small></p>"
     }
   },

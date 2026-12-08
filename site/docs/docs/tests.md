@@ -34,13 +34,15 @@ kente test --ios --simulator examples/
 
 `--ios` prefers a connected iPhone and falls back to the simulator. The test code runs on your computer and drives the app on the phone; you don't need a `kente dev` session open.
 
+A cold emulator or simulator can take a while, so the runner waits up to 3 minutes for the dev host to connect, saying `waiting for the dev host to start and connect` every 10 seconds. A dev host built from other Kente sources than your `kente` (an older checkout, another branch) can run code its own way, so the runner refuses it and prints the command that rebuilds it: see [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
+
 ## What a test can do
 
 | Call | Does |
 | --- | --- |
 | `launch(Main())` | Starts the app at that app or screen, with empty storage |
 | `launch(Main(), locale: "fr")` | The same, in that language; see [Languages](#languages) |
-| `tap("Save")` | Taps the button, row, checkbox, tab or [map pin](/docs/views#maps) showing that text |
+| `tap("Save")` | Taps the button, row, checkbox, tab or [map pin](/docs/views#maps) showing that text, or the view whose [`says:`](/docs/accessibility) is that text |
 | `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
 | `submit("PIN")` | Presses return on the field with that placeholder: on the last field it runs its [`submit:`](/docs/platform-interactions#forms) |
 | `enter("5", into: "Guests")` | Sets the [stepper](/docs/views#steppers-and-sliders) whose label starts with that text to 5 |
@@ -84,7 +86,7 @@ kente test --ios --simulator examples/
 | `willInstallESim(outcome: .handedOff)` | How each `ESim.install` turns out: `.installed` (the default), `.handedOff`, `.cancelled`, `.failed` or `.unsupported` |
 | `visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` | The phone arrives there: the app's `on visit(place)` runs, once it watches visits and `.locationAlways` is allowed |
 
-The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
+The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A view's `says:` counts as its text for `tap`, `waitFor` and `sees`, so a tappable icon with no words is found by what a screen reader says: `tap("Saved stories")` taps a component whose `Column(says: "Saved stories")` holds only an icon and a count. Where several buttons show the same word, tap one by its `says:`, as Ridge Bank taps `"Copy the Savings account number"` rather than `"Copy"`. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
 ## Examples from Ridge Bank
 
@@ -267,7 +269,7 @@ See [Sign-in](/docs/sign-in#test-it) for every outcome.
 
 ## Permissions and hand-offs
 
-Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review`, `sign in with google`, `bought ridge.premium.monthly` and `restored purchases`.
+Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `shared text: Paid https://ridge.example/r/1` (a `Share.text`, its text then its link), `asked for a review`, `sign in with google`, `bought ridge.premium.monthly` and `restored purchases`.
 
 <<< @/snippets/bank-call-test.kn
 

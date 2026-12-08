@@ -129,6 +129,7 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - `description:` is what a screen reader says, and what a test finds it by: `profile.waitFor(text: "Ama's photo")`. Leave it out for decoration.
 - `fit:` takes the same `Fit` as a game's canvas. `.cover` (the default) fills the frame and crops. `.contain` shows the whole picture. `.fill` stretches it to the frame.
 - Size it with `width:` and `height:`. `radius:` rounds the corners; half the size makes a circle.
+- In dark mode an asset's dark twin shows instead, when there is one: `assets/logo~dark.png` for `Image("logo.png")`. See [A picture for dark mode](/docs/theming#a-picture-for-dark-mode).
 - It works the same on iOS, Android and the web preview.
 
 ## Video
@@ -154,6 +155,11 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - Only `http` and `https` addresses load.
 - It works on iOS, Android and the web preview.
 - In the web preview it's an iframe. Some sites refuse to be shown in a frame in a browser, so they stay blank there but work on a phone.
+- `headers:` go with the page's first request, on iOS and Android. A YouTube embed refuses to play without a `Referer` (YouTube's error 153), so the [News example](/examples/news#a-video-in-the-app) sends the newsroom's:
+
+<<< @/snippets/examples/news/watch.kn
+
+Only the first request carries `headers:`; links followed inside the page don't. The web preview's iframe can't set headers, so it ignores them and sends the preview's own address as the referrer, which YouTube takes.
 
 ## Maps
 
@@ -236,7 +242,7 @@ An app turns with the phone unless [`orientation`](/docs/app-configuration#turni
 
 The block after a `Button` is a [handler](/docs/glossary#handler): it runs when the person taps, not while the view is drawn. Change state in handlers, never in the view itself; a view that changes state is E0411. Expressions in arguments, such as `enabled: !draft.trim().isEmpty`, are read each time the view updates.
 
-An `app` or screen can also handle its own events: `on appear` and `on disappear` as it shows and goes, and `on resume` and `on background` when the app comes back to the front or goes behind. Those two run on the `app` and the screen showing, on iOS and Android, so an app can check a permission again after the person visits Settings; see [Permissions and hand-offs](/docs/permissions#check-again-when-the-person-comes-back).
+An `app` or screen can also handle its own events: `on appear` and `on disappear` as it shows and goes, and `on resume` and `on background` when the app comes back to the front or goes behind. Those two run on the `app` and the screen showing, on iOS and Android, so an app can check a permission again after the person visits Settings; see [Permissions and hand-offs](/docs/permissions#check-again-when-the-person-comes-back). `on change(query)` runs when a value it watches changes; see [React to a change](/docs/state#react-to-a-change).
 
 ## Your own views: components
 

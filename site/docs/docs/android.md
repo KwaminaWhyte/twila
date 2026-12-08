@@ -24,16 +24,28 @@ kente doctor
 
 ## Install the dev host
 
-The dev host is an app on the phone that receives your code as you save. Build and install it once, and again when its Kotlin or runtime code changes. Connect a phone with USB debugging on, or start an ARM emulator, then from the repository root:
+The dev host is an app on the phone that receives your code as you save. Build and install it once, and again after you pull or switch branches. Connect a phone with USB debugging on, or start an ARM emulator, then in the Kente repository:
 
 ```sh
-cargo ndk -t arm64-v8a -t armeabi-v7a -P 24 -o hosts/android/devhost/src/main/jniLibs build -p kente-android --release
-cd hosts/android
-./gradlew :devhost:installDebug
-cd ../..
+bash hosts/android/devhost/build.sh
 ```
 
+It builds the Rust library with `cargo ndk`, installs the app with Gradle and prints `Installed the dev host on the device`. It runs from any folder. With several devices connected, `ANDROID_SERIAL` picks one; `KENTE_NO_INSTALL=1` builds without installing.
+
 It needs Android 7.0 (API 24) or newer. It contains ARM libraries only, so an x86 emulator won't run it.
+
+### A dev host that matches your kente
+
+Each dev host carries a stamp of the sources it was built from: the runtime and the host's own code. When it connects, `kente` compares the stamp with its own. A host built from an older checkout or another branch may run your code differently, so `kente dev` warns and names the command that rebuilds it:
+
+```text
+warning: the Kente dev host on the device was built from other Kente sources (build <stamp>, this `kente` wants <stamp>), so it may not run this code as `kente` does. Rebuild and reinstall it:
+  bash <repository>/hosts/android/devhost/build.sh
+```
+
+For a host from before stamps, the message says it "is older than this `kente` (it doesn't say what it was built from)" instead. `kente drive` and `kente test` refuse to drive a stale host and print the same message, since its results can't be trusted.
+
+`kente test --android` waits up to 3 minutes for the dev host to start and connect, printing `waiting for the dev host to start and connect` with the seconds so far every 10 seconds, so a cold emulator isn't a failure. A `kente drive` command waits up to 60 seconds for a host that hasn't connected yet, and 10 seconds for one that was connected and went quiet.
 
 ## Run with hot reload
 

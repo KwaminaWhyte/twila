@@ -1,0 +1,12 @@
+test "search waits for the reader to stop typing" {
+  let news = launch(Stories())
+  news.waitFor(text: "Court upholds election result")
+  news.enter(text: "coc", into: "Search")
+  news.enter(text: "cocoa farm", into: "Search")
+  news.waitFor(text: "Cocoa farms brace for a dry season")
+  if news.sees("Court upholds election result") {
+    fail("the stories still show under the results")
+  }
+  news.enter(text: "", into: "Search")
+  news.waitFor(text: "Court upholds election result")
+}

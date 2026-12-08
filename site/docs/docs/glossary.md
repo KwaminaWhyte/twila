@@ -44,7 +44,15 @@ A value computed from state with `derived`, recomputed when what it reads change
 
 ### Dev host
 
-An app installed on a phone or simulator that runs your code during `kente dev` and receives each save. Release builds don't use it. See [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#run-in-the-simulator).
+An app installed on a phone or simulator that runs your code during `kente dev` and receives each save. Release builds don't use it. It carries a build stamp of the sources it was built from; `kente dev` warns about one built from other sources, and `kente test` and `kente drive` refuse it. Rebuild it after you pull or switch branches. See [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#keep-the-dev-host-current).
+
+### Dark twin
+
+An asset named like another with `~dark` before the extension, such as `assets/logo~dark.png` beside `logo.png`. In dark mode `Image("logo.png")` shows the twin. See [A picture for dark mode](/docs/theming#a-picture-for-dark-mode).
+
+### Debounce
+
+Waiting until changes stop before acting, as a search does while someone types. In Kente it's `on change(query)` that starts with `await time.sleep(0.3)`: a newer change cancels the run still sleeping. See [React to a change](/docs/state#react-to-a-change).
 
 ### Diagnostic
 
@@ -72,7 +80,7 @@ A canvas scene with a tick loop, declared with `game`, drawn on the GPU. See [Ga
 
 ### Handler
 
-Code that runs when something happens: a button's block, `on appear`, `on open(link)`. Handlers change state; views don't. See [Views and layout](/docs/views#handlers).
+Code that runs when something happens: a button's block, `on appear`, `on change(query)`, `on open(link)`. Handlers change state; views don't. See [Views and layout](/docs/views#handlers).
 
 ### Headless
 

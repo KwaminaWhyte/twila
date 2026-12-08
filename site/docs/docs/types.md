@@ -28,13 +28,28 @@ To build a changed copy, call `with` and name only the fields that change: `todo
 
 ## Methods
 
-Put functions inside the type's braces, as `label()` is above. They can read fields directly, but can't change them: that is error E0208. Return a new value instead. An [entity](/docs/entities) is the one kind of declaration whose methods change its own fields.
+Put functions inside the type's braces, as `label()` is above. They can read fields and call the type's other methods directly, but can't change fields: that is error E0208. Return a new value instead; `with(...)` on its own in a method is `self.with(...)`, a changed copy of this value:
+
+```kn
+type Card {
+  type_: String
+  title: String
+
+  fn renamed(to: String) -> Card {
+    with(title: to)
+  }
+}
+```
+
+An [entity](/docs/entities) is the one kind of declaration whose methods change its own fields.
 
 ## Field types
 
 - `String?` is an [optional](/docs/optionals): the field may be `none`.
 - `List<Todo>` holds only `Todo` values.
 - An [enum](/docs/enums) field is one of a fixed set of cases.
+- A field can't be called by a keyword, so add a `_`: `type_: String` is the field `type`, made as `Card(type: "news")`, read as `card.type` and written as the key `"type"` in JSON.
+- Any type a built-in gives can be a field's type, such as `PermissionStatus` or `TextStyle`.
 - `Id` is an identity. `Id.new()` makes a fresh one; `Id("kente-01")` wraps text you already have.
 
 ## Keep IDs stable

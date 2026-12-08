@@ -66,9 +66,12 @@ The files are built into the program, so dev mode, hot reload, tests and release
 | --- | --- | --- |
 | `x.format(decimals: 2)`, with `x` 1175.5 | 1,175.50 | 1 175,50 |
 | `money.GHS(1295.5).format()` | GHS 1,295.50 | 1 295,50 GHS |
-| A date's `format()` | 4 Dec 2026 | 4 déc. 2026 |
+| A date's `format()` | 8 Dec 2026 | 8 déc. 2026 |
+| `date.format(.long)` | Tuesday, 8 December 2026 | mardi 8 décembre 2026 |
+| `date.format(.time)` | 2:30 PM | 14:30 |
+| `date.format(.relative)` | 5 min ago, yesterday, in 3 days | il y a 5 min, hier, dans 3 jours |
 
-`"{x}"` writes a value the same way in every language, for code to read: build text for a server or a file with holes, and text for people with `format()`. Digits are Latin in every language, and dates have a short form only.
+`"{x}"` writes a value the same way in every language, for code to read: build text for a server or a file with holes, and text for people with `format()`. Digits are Latin in every language. Every date style is in [Time and money](/docs/time-money#write-a-date-for-people).
 
 ## Language and region
 
@@ -107,6 +110,6 @@ kente drive locale
 
 ## What it doesn't do
 
-Translations are built in, without ICU: plural rules cover the common languages' whole numbers, numbers use Latin digits everywhere, and dates have one short form. Check a right-to-left screen on a phone before you ship, especially custom components and native views.
+Translations are built in, without ICU: plural rules cover the common languages' whole numbers, numbers use Latin digits everywhere, dates come in the [styles `DateStyle` names](/docs/time-money#write-a-date-for-people) rather than any pattern, and `Duration.format()` is English in every language. Check a right-to-left screen on a phone before you ship, especially custom components and native views.
 
 **Next:** load data from a server in [HTTP and JSON](/docs/http-json).

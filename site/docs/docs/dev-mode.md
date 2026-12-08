@@ -41,6 +41,14 @@ The browser preview draws HTML stand-ins for native controls, in your [theme's](
 
 The web preview shows your app in a phone frame. Its **Turn** button, in the bar above the frame, turns the phone on its side and back. The app sees the frame's size as [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones), so views that read it show again, and you can try a two-pane layout without a tablet. With `--android` or `--ios`, turn the phone itself. The dev hosts always turn; [`orientation`](/docs/app-configuration#turning-and-tablets) in kente.toml applies to release builds. The iOS dev host also runs on iPad.
 
+## Light and dark
+
+The preview follows the browser's light or dark setting, as a phone follows its own. The **Dark** button beside **Turn** flips it (it reads **Light** while dark is on), so you can check your [theme's dark colors](/docs/theming#light-and-dark) and [dark pictures](/docs/theming#a-picture-for-dark-mode) without changing the computer's setting. State is kept.
+
+## Keep the phone dev hosts current
+
+The Android and iOS dev hosts carry a stamp of the sources they were built from. When one connects, `kente dev` compares it with its own, and warns about a host built from an older checkout or another branch, naming the command that rebuilds it: `bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`, or `KENTE_TEAM=<team ID> bash hosts/ios/devhost/build.sh --device` for an iPhone. `kente drive` and `kente test` refuse to drive a stale host. See [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
+
 ## Use a local API
 
 `--api origin=url` sends requests for one origin somewhere else, such as a server on your machine. From the repository root, run Notes against the demo sync server:

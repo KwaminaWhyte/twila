@@ -1,11 +1,16 @@
 // A small news reader: a paged list of stories that loads the next page as
-// the reader nears the end (`List(more:)`), and a story screen that shows
-// the newsroom's HTML in the app's own fonts and colors (`RichText`).
+// the reader nears the end (`List(more:)`), a search that waits for the
+// reader to stop typing (`on change`), and a story screen that shows the
+// newsroom's HTML in the app's own fonts and colors (`RichText`).
 
 use http
+use time
+use json
 
 type Story {
   id: Int
+  // The JSON key "type": a keyword takes a `_` to be a name.
+  type_: String = "news"
   slug: String
   title: String
   excerpt: String
@@ -26,4 +31,5 @@ type Article {
   title: String
   author: String
   body: String
+  published: Date? = none
 }

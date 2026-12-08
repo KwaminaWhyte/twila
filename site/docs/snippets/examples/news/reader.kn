@@ -8,10 +8,15 @@ screen Reader(slug: String) {
           Column(gap: 12, padding: 16) {
             Text(a.title, style: .title)
             Text("By {a.author}", style: .muted)
+            if let day = a.published {
+              Text(day.format(.long), style: .muted)
+            }
             RichText(a.body, base: "https://news.example.com/{slug}", open: { target in
-              // The newsroom's own stories open here; the rest in the browser.
+              // The newsroom's own stories and YouTube videos open here;
+              // the rest in the browser.
               match target.path {
                 "articles/{other}" => go Reader(slug: other)
+                "watch" => go Watch(video: target.query["v"] ?? "")
                 _ => Link.open(target.url)
               }
             })

@@ -14,7 +14,7 @@ Every diagnostic Kente reports has a stable code. Find it here, or run `kente ex
 kente explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`; E0107's `on change` cases at `c4ec475`.
 
 ## Names and syntax
 
@@ -26,7 +26,7 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0104 | A name is declared twice | `kente explain E0104` |
 | E0105 | `it` or `self` used where it has no value | `kente explain E0105` |
 | E0106 | That isn't a screen | `kente explain E0106` |
-| E0107 | An event this declaration doesn't have | `kente explain E0107` |
+| E0107 | An event this declaration doesn't have, or an `on change` that watches a binding (`$query`), names a value (`value: query`) or watches nothing | [React to a change](/docs/state#react-to-a-change) |
 | E0108 | A declaration in the wrong place | `kente explain E0108` |
 | E0109 | A misspelled keyword | `kente explain E0109` |
 | E0120 | Text never ends | `kente explain E0120` |

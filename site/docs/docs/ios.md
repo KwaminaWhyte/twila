@@ -51,6 +51,19 @@ Unlock the iPhone: the app starts as soon as it's unlocked.
 
 If it stays locked, unlock it and run `kente dev` again. The iPhone reaches the dev server over Wi-Fi, so it must share a network with the Mac. `kente test --ios examples/` runs [tests](/docs/tests) on it.
 
+## Keep the dev host current
+
+Each dev host carries a stamp of the sources it was built from: the runtime and the host's own code. When it connects, `kente` compares the stamp with its own. A host built from an older checkout or another branch may run your code differently, so `kente dev` warns and names the command that rebuilds it:
+
+```text
+warning: the Kente dev host in the simulator was built from other Kente sources (build <stamp>, this `kente` wants <stamp>), so it may not run this code as `kente` does. Rebuild and reinstall it:
+  bash <repository>/hosts/ios/devhost/build.sh
+```
+
+On an iPhone it says "on the iPhone" and names `KENTE_TEAM=<team ID> bash <repository>/hosts/ios/devhost/build.sh --device`. `kente drive` and `kente test` refuse to drive a stale host and print the same message, since its results can't be trusted. Rebuild after you pull or switch branches.
+
+`kente test --ios` waits up to 3 minutes for the dev host to start and connect, printing `waiting for the dev host to start and connect` with the seconds so far every 10 seconds, so a cold simulator isn't a failure. A `kente drive` command waits up to 60 seconds for a host that hasn't connected yet, and 10 seconds for one that was connected and went quiet.
+
 ## Build a release
 
 ```sh

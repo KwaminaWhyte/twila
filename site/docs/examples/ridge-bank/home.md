@@ -93,7 +93,7 @@ On a tablet or a phone turned on its side, `device.window().wide` is true and th
 
 <<< @/snippets/examples/bank-home/test-wide.kn
 
-`resize(width:, height:)` makes the window wide. Run them:
+Every account's button shows **Copy**, so the copy test taps the Savings one by its `says:`, what a screen reader calls it. `resize(width:, height:)` makes the window wide. Run them:
 
 ```sh
 kente test examples/bank/screens/home.kn

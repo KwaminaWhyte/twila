@@ -58,6 +58,8 @@ The test above compares the whole list. Ridge Bank's [home screen](%GITHUB%/blob
 
 From the terminal, `kente drive spoken` prints the same, one item per line. See [Driving an app](/docs/drive).
 
+Tests and `kente drive` also find a view by its `says:`: `tap("Delete")` taps the `Trash` above, though it shows only an icon. Where several buttons show the same word, a `says:` for each tells them apart, for a screen reader and a test alike: Ridge Bank's accounts each have a **Copy** button that `says: "Copy the {a.name} account number"`, and its test taps `"Copy the Savings account number"`.
+
 ## Warnings from kente check
 
 `kente check` also prints warnings. A warning doesn't fail the check, and doesn't stop a run or a build. The summary line counts them:

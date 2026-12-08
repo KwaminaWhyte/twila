@@ -20,12 +20,34 @@ Todos records when each to-do was made:
 
 | `Date` has | |
 | --- | --- |
-| Fields | `year`, `month`, `day`, `hour`, `minute`, `weekday`, `iso` |
-| `format()` | Text for display |
-| `adding(duration)` | A later date |
+| Fields | `year`, `month`, `day`, `hour`, `minute`, `weekday` (1 is Monday, 7 Sunday), `iso` |
+| `format(style)` | Text for display, in a `DateStyle`; below |
+| `adding(duration)`, `date + d` | A later date |
+| `date - d` | An earlier date |
+| `later - earlier` | The `Duration` between them |
 | `Date.parse(text)` | A date from text; can fail with `ParseError` |
 
 Ridge Bank parses its sample dates with a fallback: `Date.parse(text) catch { Date.now() }`.
+
+### Write a date for people
+
+`date.format()` gives the short date. Pass a `DateStyle` for more or less. For 2:30 PM on Tuesday 8 December 2026:
+
+| Call | English | French |
+| --- | --- | --- |
+| `format()`, the same as `format(.date)` | 8 Dec 2026 | 8 déc. 2026 |
+| `format(.long)` | Tuesday, 8 December 2026 | mardi 8 décembre 2026 |
+| `format(.weekday)` | Tuesday | mardi |
+| `format(.time)` | 2:30 PM | 14:30 |
+| `format(.dateAndTime)` | 8 Dec 2026, 2:30 PM | 8 déc. 2026, 14:30 |
+
+`.relative` counts from now: `just now`, `5 min ago`, `yesterday`, `in 3 days` (`à l'instant`, `il y a 5 min`, `hier`, `dans 3 jours` in French). A week or more away, it gives the date: `29 Nov 2026`. Each follows the app's language; see [Localization](/docs/localization#numbers-money-and-dates). The News example shows when a story was published with `day.format(.long)`.
+
+A view showing `.relative` time doesn't draw again as time passes, only when something it reads changes. In tests, relative time counts from the test's clock, so `wait(...)` moves it.
+
+### Date arithmetic
+
+With `use time`, `due + time.days(3)` is three days later and `due - time.hours(2)` two hours earlier. Subtracting one date from another gives a `Duration`: `(due + time.days(3) - due).days` is `3`. Compare dates with `<` and `>`.
 
 ## Durations and waiting
 
@@ -33,7 +55,7 @@ Ridge Bank parses its sample dates with a fallback: `Date.parse(text) catch { Da
 
 <<< @/snippets/time-api.kn
 
-A `Duration` has `seconds`, `minutes`, `hours` and `format()`. `time.sleep` takes seconds as a `Float`; Notes waits with `await time.sleep(3.0)` after a failed upload. Sleeping pauses only that task. It doesn't schedule anything to run after the app closes.
+A `Duration` has `seconds`, `minutes`, `hours` and `days` (each a `Float`), and `format()`: "1 h 5 min", "45 s", "3 days". Add and subtract durations, multiply or divide one by a number, and compare them with `<`. `time.sleep` takes seconds as a `Float`; Notes waits with `await time.sleep(3.0)` after a failed upload. Sleeping pauses only that task. It doesn't schedule anything to run after the app closes.
 
 ## Money
 

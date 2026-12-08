@@ -10,7 +10,7 @@ next: {"text":"The kente CLI","link":"/docs/cli"}
 
 The built-in types and the library modules, with every field and function, as the checker sees them in [`core.kn`](%GITHUB%/blob/main/crates/kente-types/std/core.kn). Views are in [Built-in views](/docs/built-in-views).
 
-Built-in types need no import. Modules need `use`, such as `use http`. A static function such as `Int.parse` is called on the type's name.
+Built-in types need no import, and every type the built-ins give can be named in your own code: `state alerts: PermissionStatus = .notAsked`, `fn size() -> TextStyle`. Modules need `use`, such as `use http`, and so do the types only a module gives, such as `HttpError`. A static function such as `Int.parse` is called on the type's name.
 
 ## Numbers
 
@@ -49,6 +49,7 @@ Built-in types need no import. Modules need `use`, such as `use http`. A static 
 | `contains(text)`, `startsWith(text)` | `Bool` |
 | `split(separator)` | `List<String>` |
 | `replacing(text, with:)` | `String` |
+| `urlEncoded()` | `String`, escaped for a web address: `"a&b c".urlEncoded()` is `"a%26b%20c"`. Letters, digits and `-._~` stay as they are |
 
 ## Collections
 
@@ -73,6 +74,7 @@ Built-in types need no import. Modules need `use`, such as `use http`. A static 
 | `append(item)`, `insert(item, at:)` | Adds in place |
 | `remove(at:)` | Removes in place and gives the item |
 | `removeWhere { test }`, `clear()` | Removes in place |
+| `a + b` | A new list, `a`'s items then `b`'s: `[1, 2] + [3]` is `[1, 2, 3]`. `items += page.items` adds in place |
 
 ### Map
 
@@ -124,8 +126,9 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | Type | Members |
 | --- | --- |
 | `Id` | `Id.new()` makes a fresh one; `Id("kente-01")` wraps text |
-| `Date` | `year`, `month`, `day`, `hour`, `minute`, `weekday`, `iso`, `format()` ("4 Dec 2026", "4 déc. 2026" in French), `adding(duration)`; `Date.now()`, `Date.parse(text)` (fails with `ParseError`) |
-| `Duration` | `seconds`, `minutes`, `hours` (each a `Float`), `format()` |
+| `Date` | `year`, `month`, `day`, `hour`, `minute`, `weekday` (1 is Monday), `iso`, `format(style: DateStyle = .date)` ("8 Dec 2026", "8 déc. 2026" in French), `adding(duration)`; `date + d` and `date - d` are dates, `later - earlier` a `Duration`; `Date.now()`, `Date.parse(text)` (fails with `ParseError`). See [Write a date for people](/docs/time-money#write-a-date-for-people) |
+| `DateStyle` | `.date` ("8 Dec 2026"), `.long` ("Tuesday, 8 December 2026"), `.weekday` ("Tuesday"), `.time` ("2:30 PM", "14:30" in French), `.dateAndTime` ("8 Dec 2026, 2:30 PM"), `.relative` ("5 min ago", "yesterday", "in 3 days"; the date when a week or more away) |
+| `Duration` | `seconds`, `minutes`, `hours`, `days` (each a `Float`), `format()` ("1 h 5 min"); `+`, `-`, `* n`, `/ n`, compared with `<` |
 | `Money` | `amount: Float`, `currency: String`, `format()` ("GHS 1,295.50", "1 295,50 GHS" in French) |
 | `Color` | `Color.rgb(red:, green:, blue:)`, or `#RRGGBB` in a theme |
 | `Point` | `x`, `y`, `offset(by:)`; written `(180, 560)` |

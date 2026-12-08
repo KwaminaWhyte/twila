@@ -12,9 +12,7 @@
       return
     }
     problem = none
-    for s in p.data {
-      stories.append(s)
-    }
+    stories += p.data
     page = p.meta.current_page
     last = p.meta.last_page
   }

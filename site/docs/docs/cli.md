@@ -45,6 +45,8 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 
 `[app]` is the app's entry file, or a folder. Leave it out in a project folder. In a folder, a command takes `app/app.kn`, then `<folder>.kn`, then `app.kn`, so `kente dev --web` in a folder `kente new` made runs `app/app.kn`, and `kente dev --web examples/counter.kn` runs a lone file. The same goes for `kente drive launch`, the builds, `publish-update` and `updates`.
 
+With `--android` or `--ios`, `dev` warns when the phone's dev host was built from other Kente sources than this `kente`, and names the command that rebuilds it (`bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`); `drive` refuses such a host. See [Keep the phone dev hosts current](/docs/dev-mode#keep-the-phone-dev-hosts-current). In the web preview, the **Dark** button beside **Turn** switches light and dark.
+
 `run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, they answer from the `.mocks.json` named for the app beside its entry file (`app.mocks.json` for `app.kn`), then from every `.json` file in the project folder's `mocks/`, by name. See [Dev mode](/docs/dev-mode).
 
 ## Test
@@ -56,7 +58,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente test --ios [--simulator] <paths>` | Runs them on an iPhone or the simulator |
 | `kente test --update [paths]` | Runs them and saves their snapshots again |
 
-`--filter text` runs only tests whose name contains the text. `--mocks file.json` picks one mock file in place of `app.mocks.json` and `mocks/`. `--update` saves every [snapshot](/docs/tests#snapshots) the tests take again, after a change you meant. See [Tests](/docs/tests).
+On a phone, `test` waits up to 3 minutes for the dev host to connect, and refuses one built from other Kente sources. `--filter text` runs only tests whose name contains the text. `--mocks file.json` picks one mock file in place of `app.mocks.json` and `mocks/`. `--update` saves every [snapshot](/docs/tests#snapshots) the tests take again, after a change you meant. See [Tests](/docs/tests).
 
 ## Build
 

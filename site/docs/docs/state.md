@@ -37,6 +37,37 @@ A handler changes state; the screen updates after the handler finishes, with all
 
 Don't change state while drawing a view: that's E0411. If a value can be computed from other state, make it `derived` instead of keeping a copy in sync by hand.
 
+## React to a change
+
+`on change(query) { ... }` runs after something changes `query`: a keystroke in a field bound to it, a handler, a reply. The News example searches as the reader types:
+
+<<< @/snippets/examples/news/search.kn
+
+- It doesn't run for the starting value, only when the value is different after an event.
+- **A newer change cancels a run that's still waiting.** Here each keystroke starts a run that sleeps for 0.3 seconds; the next keystroke cancels it, so only the last one reaches `http.get`. That's the whole debounce: a `time.sleep` first, nothing more.
+- It watches any value: state, a parameter, `app.x`, a `derived`, or several at once, `on change(source, sort)`. It goes in an `app`, `screen`, `component` or `game`, and a screen may have several, each watching its own values.
+- In a component, `on change(source)` hears a parameter change when the caller draws it with a new value. Use it to reset what depends on that value and keep the rest of the component's state.
+- `on appear` runs first; the value it leaves is the starting point.
+
+A test types, lets the clock run and checks what showed; see [the News tests](/examples/news#the-tests). `on change` reads its values after every event, which is cheap for the few most screens watch; watching a large list compares it whole.
+
+Name the values plainly. A binding, a label or no values at all is [E0107](/docs/error-index#names-and-syntax), with a fix:
+
+```text
+error[E0107]: `on change` watches a value, not a binding
+
+   ┌─ search.kn:5:13
+   │
+ 5 │   on change($query) {
+   │             ^^^^^^ this `$` makes a binding, for a control to change
+   │
+help: remove the `$`
+   │
+ 5 │   on change(query) {
+   │
+   = more: kente explain E0107
+```
+
 ## Share state across screens
 
 State declared on the `app` is shared: any screen reads it as `app.name` and binds it as `$app.name`. The [tutorial](/docs/tutorial#_5-add-a-second-screen) keeps its list there. Pass data to a screen as a parameter when that screen needs it to exist, such as `Checkout(cart: cart)`.

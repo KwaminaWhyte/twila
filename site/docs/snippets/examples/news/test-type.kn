@@ -1,0 +1,8 @@
+test "a story says its kind in the JSON key type" {
+  let news = launch(Stories())
+  news.waitFor(text: "Video")
+  let s = Story(id: 9, type: "video", slug: "s", title: "t", excerpt: "e")
+  if !json.encode(s).contains("\"type\":\"video\"") {
+    fail("encoded as {json.encode(s)}")
+  }
+}

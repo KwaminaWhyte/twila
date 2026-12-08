@@ -55,7 +55,7 @@ wallet/
 - A weight and `italic` still work: `text quote = 18 italic Fraunces`. A font file holds one face, so when you ask for `bold` or `italic` and the file isn't, the phone makes it bold or slanted for you.
 - For a real bold face, add its own file and name that, like `FrauncesBold` above. It usually looks better than a made-up bold.
 - In a project `kente new` made, `assets/` sits beside `app/`, not in it.
-- Fonts work on iOS, Android and the web preview. Layout measures text in your font, so rows fit it.
+- Fonts work on iOS, Android and the web preview, in release builds and in `kente dev` alike: a phone's dev session is told which files `assets/` holds, so it finds the font as `kente check` does, whichever file the theme is in. Layout measures text in your font, so rows fit it.
 
 Misspell a font or a weight and `kente check` tells you, with a fix: see [E0132](/docs/e0132). Only use font files you have the right to ship with your app.
 
@@ -89,7 +89,28 @@ Text follows the phone's text size setting on iOS and Android. Change it in Sett
 
 ## Light and dark
 
-Light or dark follows the device, and switches while the app runs without losing state. A color that reads well in light mode often needs its own dark value. Check text against its background in both, including muted labels and disabled controls, on the phones themselves.
+Light or dark follows the device, and switches while the app runs without losing state. In the web preview it follows the browser, and the **Dark** button above the phone frame flips it. A color that reads well in light mode often needs its own dark value. Check text against its background in both, including muted labels and disabled controls, on the phones themselves.
+
+### A picture for dark mode
+
+A logo drawn for a light background can vanish on a dark one. Put its dark twin beside it, with `~dark` before the extension:
+
+```text
+assets/
+  logo.png
+  logo~dark.png
+```
+
+`Image("logo.png")` doesn't change: in dark mode it shows `logo~dark.png`, and it switches the moment the phone does. Without a twin, the file itself shows in both. The runtime picks the name, so iOS, Android and the web preview all do this. With the preview in dark mode, `kente drive tree` shows which file it sent:
+
+```text
+App #5
+  Home #6 depth=1
+    Screen #7 title="Brand"
+      Image #8 description="Logo" height=40 source="logo~dark.png" width=120
+```
+
+Only `Image` follows; `Video`, `Lottie` and a game's pictures take the name as written, and pictures from the web have no twin. Release builds and updates carry the twin like any other asset. See [ADR-047](%GITHUB%/blob/main/docs/08-decisions.md).
 
 The theme styles the app you build. Every file of a multi-file app sees the app's theme.
 

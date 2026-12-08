@@ -9,4 +9,3 @@ test "a story shows its HTML as the app's own views" {
     fail("a heading isn't read as one")
   }
 }
-

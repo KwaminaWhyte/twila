@@ -1,0 +1,13 @@
+  on change(query) {
+    let q = query.trim()
+    if q.isEmpty {
+      found = none
+      return
+    }
+    // A newer keystroke cancels this run while it waits, so only the
+    // last one searches.
+    await time.sleep(0.3)
+    let res = await http.get("{api}/search?q={q.urlEncoded()}") catch { return }
+    let p = res.json<Page>() catch { return }
+    found = p.data
+  }

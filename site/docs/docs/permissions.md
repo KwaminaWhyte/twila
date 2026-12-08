@@ -98,12 +98,13 @@ The lines `handedOff()` gives:
 | `opened https://ridge.example/fees` | `Link.open`, or a `Link` view tapped |
 | `called 0302000000` | `Phone.call` |
 | `texted 1515: BAL` | `Phone.text` |
+| `shared text: Paid https://ridge.example/r/1` | `Share.text("Paid", url: "https://ridge.example/r/1")`: the text, then the link; see [Share](/docs/device-apis#share) |
 | `asked for a review` | `Store.askForReview()` |
 | `sign in with google` | `Auth.signIn("google")`; see [Sign-in](/docs/sign-in#test-it) |
 | `bought ridge.premium.monthly`, `restored purchases` | `Store.buy`, `Store.restore()`; see [In-app purchases](/docs/purchases#test-it) |
 | `picked Akua Sarpong`, `added Pay Electricity: Prepaid meter 0417 to the calendar` | `Contacts.pick()`, `Calendar.add`; see [Contacts](/docs/purchases#pick-a-contact) |
 
-Ridge Bank's Profile tab calls the bank and opens its fees page:
+Ridge Bank's Profile tab calls the bank, shares a message to start a chat, and opens its fees page:
 
 <<< @/snippets/bank-call-test.kn
 

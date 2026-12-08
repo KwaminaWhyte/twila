@@ -42,11 +42,11 @@ Without `open:`, a tapped link opens in the phone's browser or the app it belong
 
 `base:` is the address the article came from. Relative links and pictures (`/articles/...`, `media/court.jpg`) are read against it.
 
-The [News example](/examples/news) opens its own stories in the app and the rest in the browser:
+The [News example](/examples/news) opens its own stories and YouTube videos in the app and the rest in the browser:
 
 <<< @/snippets/examples/news/reader.kn
 
-`match target.path` takes the newsroom's article links apart with a text pattern, as [links into the app](/docs/links) do. A tap on "the electoral commission's statement" opens that story's `Reader`; a tap on "full judgment" leaves for the court's site.
+`match target.path` takes the newsroom's article links apart with a text pattern, as [links into the app](/docs/links) do. A tap on "the electoral commission's statement" opens that story's `Reader`. The video card links to YouTube's `watch?v=...`, so a tap on it opens a `Watch` screen that plays the embed in a [`WebView`](/docs/views#web-pages). A tap on "full judgment" leaves for the court's site.
 
 ## Test it
 

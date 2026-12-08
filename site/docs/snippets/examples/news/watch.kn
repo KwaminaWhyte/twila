@@ -1,0 +1,9 @@
+// A YouTube video, in the app. YouTube refuses an embed whose request
+// has no `Referer` (error 153), so the web view sends the newsroom's.
+screen Watch(video: String) {
+  view {
+    Screen(title: "Video") {
+      WebView("https://www.youtube.com/embed/{video}", headers: ["Referer": "https://news.example.com"])
+    }
+  }
+}

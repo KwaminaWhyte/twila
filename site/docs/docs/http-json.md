@@ -30,7 +30,7 @@ Each call also takes these options:
 
 | Option | Does | Default |
 | --- | --- | --- |
-| `query:` | Added to the address, escaped: `query: ["q": "rice & beans"]` | `[:]` |
+| `query:` | Added to the address, escaped: `query: ["q": "rice & beans"]`. To escape text you put in an address yourself, `q.urlEncoded()` | `[:]` |
 | `headers:` | Sent with the request | `Accept: application/json` |
 | `timeout:` | Seconds to wait for each try | 15 |
 | `retries:` | How many more tries when no answer comes or the server is busy or down | 2 for GET, PUT and DELETE; 0 for POST and PATCH |
@@ -66,6 +66,7 @@ Decoding checks every field against your type:
 - A missing field takes its default, or `none` if it's optional. Any other missing field fails.
 - A field of the wrong kind fails with where it is: "`.lines[0].qty` should be a whole number, but it's text".
 - An enum case is its name, `"open"`, or `{"case": "shipped", "carrier": "DHL"}` when it carries data.
+- A key that's a Kente keyword, such as `"type"`, goes in a field with a `_` after the keyword: `type_: String` reads and writes the key `"type"`, and code calls it `story.type` (or `.type_`) and `Story(type: "video")`. See [the News example](/examples/news#types-for-the-api).
 - A `Date` is ISO 8601 text or seconds since 1970. A `Duration` is a number of seconds. `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`.
 
 For JSON that doesn't come from a request, `use json`: `json.decode<T>(text)` can fail with `JsonError`, and `json.encode(value)` writes the same forms back, so encoding then decoding gives the value back.

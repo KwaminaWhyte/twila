@@ -3,6 +3,9 @@ component StoryRow(story: Story) {
 
   view {
     Column(gap: 4, padding: 12) {
+      if story.type == "video" {
+        Text("Video", style: .muted)
+      }
       Text(story.title, style: .headline)
       Text(story.excerpt, style: .muted, lines: 2)
     }

@@ -1,6 +1,8 @@
+
 test "an account number copies, and says so" {
   let bank = launch(Accounts())
-  bank.tap("Copy")
+  // Found by what a screen reader says for it, as each button says "Copy".
+  bank.tap("Copy the Savings account number")
   bank.waitFor(text: "Account number copied")
   if !bank.handedOff().contains("copied 1020 4471 0063") {
     fail("copied: {bank.handedOff().join(" | ")}")
