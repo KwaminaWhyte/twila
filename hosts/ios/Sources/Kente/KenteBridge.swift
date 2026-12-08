@@ -1,5 +1,7 @@
 import AVFoundation
 import KenteFFI
+import LocalAuthentication
+import Security
 import SwiftUI
 import UIKit
 import UserNotifications
@@ -176,12 +178,14 @@ private final class HostedView<V: View>: UIView {
 
 // ------------------------------------------------------------ built-ins
 
-/// `sound`, `haptics`, `share`, `camera` and `notifications` (core.kn).
+/// `sound`, `haptics`, `share`, `camera`, `notifications` and
+/// `biometrics` (core.kn), and the Keychain for `secure stored state`.
 private enum BuiltIns {
     static var players: [AVAudioPlayer] = []
     static var camera: CameraDelegate?
 
     static func register() {
+        Keychain.forgetAfterReinstall()
         KenteBridge.register("sound", "play") { args, _ in
             play(args["file"] as? String ?? "", volume: args["volume"] as? Double ?? 1)
             return .now(nil)
@@ -253,6 +257,41 @@ private enum BuiltIns {
             UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
             return .now(nil)
         }
+        // `secure stored state`: one Keychain item per value, readable only on
+        // this phone once it has been unlocked after a restart. The runtime
+        // asks for and saves values as it needs them, so both answer now.
+        KenteBridge.register("secure", "get") { args, _ in
+            .now(Keychain.get(args["key"] as? String ?? ""))
+        }
+        KenteBridge.register("secure", "set") { args, _ in
+            let key = args["key"] as? String ?? ""
+            let status = if let value = args["value"] as? String {
+                Keychain.set(key, value)
+            } else {
+                Keychain.remove(key)
+            }
+            return .now(status == errSecSuccess ? true as Any : "Keychain error \(status)")
+        }
+        KenteBridge.register("biometrics", "kind") { _, _ in
+            let ctx = LAContext()
+            guard ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return .now(nil) }
+            switch ctx.biometryType {
+            case .faceID: return .now("face")
+            case .touchID: return .now("fingerprint")
+            default: return .now(nil)
+            }
+        }
+        KenteBridge.register("biometrics", "check") { args, reply in
+            let ctx = LAContext()
+            // No "Enter Password" button: the app has its own PIN.
+            ctx.localizedFallbackTitle = ""
+            guard ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return .now(false) }
+            let reason = args["reason"] as? String ?? ""
+            ctx.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason.isEmpty ? " " : reason) { ok, _ in
+                reply(ok)
+            }
+            return .later
+        }
     }
 
     static func play(_ file: String, volume: Double) {
@@ -280,6 +319,54 @@ private enum BuiltIns {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(UUID().uuidString + ".jpg")
         return (try? data.write(to: url)) == nil ? nil : url.path
+    }
+}
+
+/// Generic password items under this app's own Keychain, one per key.
+private enum Keychain {
+    static let service = "dev.kente.secure"
+
+    static func query(_ key: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: service,
+         kSecAttrAccount as String: key]
+    }
+
+    static func get(_ key: String) -> String? {
+        var q = query(key)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func set(_ key: String, _ value: String) -> OSStatus {
+        let data = Data(value.utf8)
+        let found = SecItemUpdate(query(key) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        guard found == errSecItemNotFound else { return found }
+        var q = query(key)
+        q[kSecValueData as String] = data
+        // Not in backups to other phones; readable after the first unlock,
+        // so a launch in the background still finds it.
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(q as CFDictionary, nil)
+    }
+
+    /// The Keychain outlives the app: deleting it keeps its items. Stored
+    /// state goes with the app, so secure state goes too: the first launch
+    /// after an install starts with none.
+    static func forgetAfterReinstall() {
+        let mark = "dev.kente.secure.installed"
+        guard !UserDefaults.standard.bool(forKey: mark) else { return }
+        SecItemDelete([kSecClass as String: kSecClassGenericPassword,
+                       kSecAttrService as String: service] as CFDictionary)
+        UserDefaults.standard.set(true, forKey: mark)
+    }
+
+    static func remove(_ key: String) -> OSStatus {
+        let status = SecItemDelete(query(key) as CFDictionary)
+        return status == errSecItemNotFound ? errSecSuccess : status
     }
 }
 

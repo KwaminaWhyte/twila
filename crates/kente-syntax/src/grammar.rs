@@ -591,6 +591,23 @@ fn ui_decl(p: &mut Parser) -> SyntaxKind {
 
 fn member(p: &mut Parser) {
     let m = p.start();
+    // `secure stored state`: kept in the Keychain / Keystore. A contextual
+    // word, so `secure` stays usable as a name.
+    if p.at_word("secure") && !p.newline_before_nth(1) && matches!(p.nth(1), STORED_KW | STATE_KW) {
+        let span = p.current_span();
+        p.bump();
+        if p.at(STATE_KW) {
+            p.report(
+                Diagnostic::error("E0133", "`secure` state must also be `stored`", span)
+                    .with_label("only stored state is kept, so only stored state can be kept safe")
+                    .with_fix(Fix::insert(
+                        "write `secure stored state`",
+                        span.end,
+                        " stored",
+                    )),
+            );
+        }
+    }
     if !(p.at_word("start") || p.at_word("canvas")) {
         misspelled_keyword(p, MEMBER_KEYWORDS, true);
     }

@@ -364,6 +364,17 @@ impl App {
                     Err(e) => Drive::Failed(e),
                 };
             }
+            // A test's `app.biometrics(...)`: Face ID or the fingerprint
+            // reader answer as told, without asking the person.
+            ["biometrics", outcome, kind] => {
+                match kente_runtime::testing::biometrics(outcome, kind) {
+                    Ok((passes, kind)) => {
+                        self.rt.set_biometrics(passes, kind);
+                        Ok(format!("biometrics {outcome}\n"))
+                    }
+                    Err(e) => Err(e.to_string()),
+                }
+            }
             ["describe", n] => Ok(n.parse().map(|id| screen.describe(id)).unwrap_or_default()),
             ["state"] => Ok(kente_runtime::headless::state(&mut self.rt)),
             ["logs"] => {
@@ -633,6 +644,33 @@ mod tests {
             why.contains("the screen shows:") && why.contains("Go"),
             "{why}"
         );
+    }
+
+    #[test]
+    fn biometrics_and_secure_state_on_a_phone() {
+        // Each launch starts with nothing kept and no Face ID, as installed.
+        let src = "app A {\n  secure stored state token: String? = none\n  state open = false\n\n  view {\n    Text(\"Token {token ?? \"none\"}\")\n    Text(if open { \"Open\" } else { \"Shut\" })\n    Button(\"Save\") { token = \"t\" }\n    Button(\"Unlock\") { open = await Biometrics.check(reason: \"Open\") }\n  }\n}\n\ntest \"unlocks\" {\n  let a = launch(A())\n  a.waitFor(text: \"Token none\")\n  a.tap(\"Unlock\")\n  a.waitFor(text: \"Shut\")\n  a.biometrics(.pass)\n  a.tap(\"Save\")\n  a.tap(\"Unlock\")\n  a.waitFor(text: \"Open\")\n}\n";
+        let module = crate::compile(src).unwrap();
+        let mut app = App::new(module.clone(), 390.0, 844.0);
+        app.launch();
+        let mut phone = Phone {
+            app,
+            rows: Default::default(),
+        };
+        for _ in 0..2 {
+            let rs = kente_runtime::testing::run_tests_on(
+                std::rc::Rc::new(module.clone()),
+                &mut phone,
+                None,
+            );
+            assert!(rs[0].failure.is_none(), "{:?}", rs[0].failure);
+        }
+        assert!(matches!(
+            phone
+                .app
+                .drive(&["biometrics", "maybe", "face"].map(String::from)),
+            Drive::Failed(_)
+        ));
     }
 
     #[test]

@@ -73,7 +73,7 @@ builtins! {
     "input" Value Games,
     // docs/02 §14 native modules the phone answers (ADR-017)
     "Haptics" Type Everywhere, "Share" Type Everywhere, "Camera" Type Everywhere,
-    "Notifications" Type Everywhere,
+    "Notifications" Type Everywhere, "Biometrics" Type Everywhere, "Biometry" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }

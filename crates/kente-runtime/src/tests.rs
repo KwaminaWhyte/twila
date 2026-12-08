@@ -1790,3 +1790,155 @@ app Bank {
         ]
     );
 }
+
+fn vault(storage: MemoryStorage, native: Option<Box<dyn crate::Native>>) -> Headless {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/secure.kn");
+    let c = kente_types::check_files(&[path]);
+    let problems: Vec<_> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .collect();
+    assert!(problems.is_empty(), "{problems:?}");
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(storage), Vec::new());
+    h.rt.native = native;
+    h.launch();
+    assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+    h
+}
+
+/// A phone's keystore: `secure.get` / `secure.set`, kept across launches.
+struct Keystore(std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, String>>>);
+
+impl crate::Native for Keystore {
+    fn call(&mut self, _: u64, module: &str, name: &str, args: &str) -> crate::NativeAnswer {
+        let Some(kente_vm::Value::Map(m)) = kente_vm::json::parse(args) else {
+            return crate::NativeAnswer::Missing;
+        };
+        let get = |k: &str| {
+            m.iter()
+                .find(|(n, _)| n.as_str() == Some(k))
+                .map(|(_, v)| v.clone())
+        };
+        let key = get("key").and_then(|v| v.as_str().map(String::from));
+        match (module, name, key) {
+            ("secure", "get", Some(key)) => {
+                crate::NativeAnswer::Now(match self.0.borrow().get(&key) {
+                    Some(v) => kente_vm::json::quote(v),
+                    None => "null".into(),
+                })
+            }
+            ("secure", "set", Some(key)) => {
+                match get("value").and_then(|v| v.as_str().map(String::from)) {
+                    Some(v) => self.0.borrow_mut().insert(key, v),
+                    None => self.0.borrow_mut().remove(&key),
+                };
+                crate::NativeAnswer::Now("true".into())
+            }
+            _ => crate::NativeAnswer::Missing,
+        }
+    }
+}
+
+#[test]
+fn secure_state_lives_in_the_keystore_not_with_stored_state() {
+    let keys = std::rc::Rc::new(std::cell::RefCell::new(std::collections::BTreeMap::new()));
+    let mut h = vault(
+        MemoryStorage::default(),
+        Some(Box::new(Keystore(keys.clone()))),
+    );
+    assert!(h.sees("Token none"), "{}", h.dump());
+    h.tap("Save").unwrap();
+    assert!(h.sees("Token t-42"), "{}", h.dump());
+    assert_eq!(
+        keys.borrow().get("Vault.token").map(String::as_str),
+        Some("\"t-42\"")
+    );
+    // Plain stored state has the visit, not the token.
+    let saved = h.rt.storage_snapshot();
+    assert!(saved.0.contains_key("Vault.visits"), "{:?}", saved.0);
+    assert!(!saved.0.contains_key("Vault.token"), "{:?}", saved.0);
+    // The secret never reaches the log.
+    assert!(
+        !h.rt.log.iter().any(|l| l.contains("t-42")),
+        "{:?}",
+        h.rt.log
+    );
+
+    // A restart reads it back from the keystore.
+    let mut h2 = vault(saved, Some(Box::new(Keystore(keys.clone()))));
+    assert!(
+        h2.sees("Token t-42") && h2.sees("Visits 1"),
+        "{}",
+        h2.dump()
+    );
+    // `none` removes it.
+    h2.tap("Forget").unwrap();
+    assert!(keys.borrow().is_empty(), "{:?}", keys.borrow());
+    h2.tap("Save").unwrap();
+    h2.tap("Clear").unwrap();
+    h2.pass(0.1);
+    assert!(
+        keys.borrow().is_empty(),
+        "storage.clear() forgets secure state too"
+    );
+}
+
+#[test]
+fn secure_state_without_a_keystore_is_kept_in_memory() {
+    let mut h = vault(MemoryStorage::default(), None);
+    h.tap("Save").unwrap();
+    assert!(h.sees("Token t-42"), "{}", h.dump());
+    assert!(!h.rt.storage_snapshot().0.contains_key("Vault.token"));
+    // A test's restart starts as if just installed: nothing kept, and the
+    // phone's keystore is left alone.
+    let keys = std::rc::Rc::new(std::cell::RefCell::new(std::collections::BTreeMap::new()));
+    h.rt.native = Some(Box::new(Keystore(keys.clone())));
+    let rt = std::mem::replace(
+        &mut h.rt,
+        crate::Runtime::new(
+            kente_vm::bytecode::compile(Default::default()),
+            Box::new(MemoryStorage::default()),
+        ),
+    );
+    h.rt = rt.restart(Box::new(MemoryStorage::default()), None);
+    h.sync();
+    assert!(h.sees("Token none"), "{}", h.dump());
+    h.tap("Save").unwrap();
+    assert!(keys.borrow().is_empty(), "{:?}", keys.borrow());
+}
+
+#[test]
+fn biometrics_answer_as_a_test_says() {
+    let mut h = vault(MemoryStorage::default(), None);
+    // Nothing set up, as in a preview.
+    assert!(!h.sees("Has"), "{}", h.dump());
+    h.tap("Unlock").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Shut"), "{}", h.dump());
+
+    h.rt.set_biometrics(false, Some("fingerprint".into()));
+    h.sync();
+    assert!(h.sees("Has fingerprint"), "{}", h.dump());
+    h.tap("Unlock").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Shut"), "{}", h.dump());
+
+    h.rt.set_biometrics(true, Some("face".into()));
+    h.sync();
+    assert!(h.sees("Has face"), "{}", h.dump());
+    h.tap("Unlock").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Open"), "{}", h.dump());
+    assert!(
+        h.rt.log
+            .iter()
+            .any(|l| l == r#"native biometrics.check {"reason":"Open the vault"}"#),
+        "{:?}",
+        h.rt.log
+    );
+
+    assert!(crate::testing::biometrics("reject", "face") == Ok((false, Some("face".into()))));
+    assert!(crate::testing::biometrics(".unavailable", "") == Ok((false, None)));
+    assert!(crate::testing::biometrics("maybe", "").is_err());
+}

@@ -20,6 +20,7 @@
     </dict>
     <key>UIRequiresFullScreen</key><true/>
     <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+    <key>NSFaceIDUsageDescription</key><string>To try Face ID in the app you're building.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Kente Dev loads your app from `kente dev` on your Mac.</string>
     <key>NSAppTransportSecurity</key>
     <dict>

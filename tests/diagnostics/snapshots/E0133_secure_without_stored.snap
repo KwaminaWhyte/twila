@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0133]: `secure` state must also be `stored`
+
+   ┌─ E0133_secure_without_stored.kn:2:3
+   │
+ 2 │   secure state token: String? = none
+   │   ^^^^^^ only stored state is kept, so only stored state can be kept safe
+   │
+help: write `secure stored state`
+   │
+ 2 │   secure stored state token: String? = none
+   │
+   = more: kente explain E0133

@@ -296,6 +296,8 @@ pub struct Member {
 pub enum MemberKind {
     State {
         stored: bool,
+        /// `secure stored state`: kept in the Keychain / Keystore.
+        secure: bool,
         name: Name,
         ty: Option<TypeId>,
         value: Option<ExprId>,

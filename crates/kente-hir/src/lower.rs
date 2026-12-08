@@ -999,6 +999,7 @@ impl<'a> Lowerer<'a> {
                         let (ty, value) = self.typed_value(m);
                         MemberKind::State {
                             stored: token(m, STORED_KW).is_some(),
+                            secure: word_token(m, "secure").is_some(),
                             name,
                             ty,
                             value,

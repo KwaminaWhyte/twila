@@ -672,8 +672,8 @@ interface Sound {
 }
 
 // The modules below are answered by the phone (ADR-017): `sound`,
-// `haptics`, `share`, `camera` and `notifications` go to the host's native
-// code. Headless runs and previews log each call and answer from mocks.
+// `haptics`, `share`, `camera`, `notifications` and `biometrics` go to the
+// host's native code. Headless runs and previews log each call and answer from mocks.
 
 extern module sound {
   // A sound from the app's `assets` folder (WAV, or the phone's own formats).
@@ -734,6 +734,25 @@ extern module notifications {
   fn cancelAll()
 }
 
+// What the phone unlocks with.
+enum Biometry {
+  face
+  fingerprint
+}
+
+interface Biometrics {
+}
+
+extern module biometrics {
+  // Face ID, Touch ID or the fingerprint reader the person has set up, or
+  // `none` when there's nothing set up (or the phone has neither).
+  fn kind() -> Biometry?
+  // Ask the person to prove it's them, saying why: `reason` shows under
+  // the prompt. True when they did; false when it failed, they cancelled
+  // or nothing is set up.
+  fn check(reason: String) async -> Bool
+}
+
 interface Touch {
   position: Point
 }
@@ -785,6 +804,18 @@ interface TestApp {
   // again after a change you meant.
   fn snapshot(name: String)
   fn waitFor(text: String, timeout: Float = 5)
+  // From now on Face ID or the fingerprint reader answers as told, without
+  // asking anyone: `.pass`, `.reject`, or `.unavailable` (nothing set up,
+  // as when a test doesn't say). Views that ask `Biometrics` draw again.
+  fn biometrics(outcome: BiometricOutcome, kind: Biometry = .face)
+}
+
+// How a test's biometric check turns out (`app.biometrics(.pass)`).
+enum BiometricOutcome {
+  pass
+  // Not the person's face or finger, or they cancelled.
+  reject
+  unavailable
 }
 
 extern module global {

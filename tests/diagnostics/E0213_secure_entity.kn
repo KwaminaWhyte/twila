@@ -1,0 +1,11 @@
+entity Session {
+  token: String
+}
+
+app Bank {
+  secure stored state session: Session? = none
+
+  view {
+    Text("Hello")
+  }
+}

@@ -125,6 +125,15 @@ pub struct Runtime {
     screens: Vec<InstanceId>,
     /// `stored state` and their keys, saved at the end of each event.
     storage: Box<dyn Storage>,
+    /// `secure stored state` when the host's keystore isn't used: tests,
+    /// previews, and a device's `kente test` runs.
+    secure: MemoryStorage,
+    /// Keep `secure stored state` in the host's Keychain / Keystore
+    /// (through [`Native`]) when it answers.
+    secure_native: bool,
+    /// What `biometrics` answers in a test (`app.biometrics(.pass)`): the
+    /// check passes, and the kind the phone has (`None`: none set up).
+    pub fake_biometrics: Option<(bool, Option<String>)>,
     unsaved: HashSet<(InstanceId, u32)>,
     mocks: Vec<Mock>,
     /// Where requests go when no mock answers them.
@@ -236,6 +245,9 @@ impl Runtime {
             app: None,
             screens: Vec::new(),
             storage,
+            secure: MemoryStorage::default(),
+            secure_native: true,
+            fake_biometrics: None,
             unsaved: HashSet::new(),
             mocks: Vec::new(),
             net: None,
@@ -355,6 +367,11 @@ impl Runtime {
     /// (`kente test` on a device: each `launch(...)`.)
     pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>) -> Runtime {
         let mut new = Runtime::on(self.vm.clone(), storage);
+        // A test's app starts with nothing kept, and leaves the phone's
+        // keystore as it was. No Face ID either, as in a headless test,
+        // until the test says (`app.biometrics(.pass)`).
+        new.secure_native = false;
+        new.fake_biometrics = Some((false, None));
         new.mocks = self.mocks;
         new.net = self.net;
         new.dark = self.dark;
@@ -397,7 +414,10 @@ impl Runtime {
         for u in &self.vm.module.program.uis {
             for m in &u.members {
                 if let UiMember::State {
-                    stored: true, name, ..
+                    stored: true,
+                    secure: false,
+                    name,
+                    ..
                 } = m
                 {
                     out.push(format!("{}.{name}", u.name));
@@ -626,13 +646,17 @@ impl Runtime {
         self.run_queued();
         let mut saved = false;
         for (inst, k) in std::mem::take(&mut self.unsaved) {
-            if let Some(key) = self.stored_key(inst, k)
+            if let Some((key, secure)) = self.stored_key(inst, k)
                 && let Some(Slot::Value(v)) =
                     self.instances.get(&inst).map(|i| &i.slots[k as usize])
             {
                 let text = persist::encode(&self.vm.module.program, v);
-                self.storage.set(&key, text);
-                saved = true;
+                if secure {
+                    self.secure_set(&key, Some(text));
+                } else {
+                    self.storage.set(&key, text);
+                    saved = true;
+                }
             }
         }
         if saved {
@@ -652,14 +676,94 @@ impl Runtime {
         }
     }
 
-    fn stored_key(&self, inst: InstanceId, k: u32) -> Option<String> {
+    /// Where state `k` is kept, and whether it's `secure`.
+    fn stored_key(&self, inst: InstanceId, k: u32) -> Option<(String, bool)> {
         let i = self.instances.get(&inst)?;
         let def = self.vm.module.program.ui(i.ui);
         match &def.members[k as usize] {
             UiMember::State {
-                stored: true, name, ..
-            } => Some(format!("{}.{name}", def.name)),
+                stored: true,
+                secure,
+                name,
+                ..
+            } => Some((format!("{}.{name}", def.name), *secure)),
             _ => None,
+        }
+    }
+
+    /// Every `secure stored state` key.
+    fn secure_keys(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for u in &self.vm.module.program.uis {
+            for m in &u.members {
+                if let UiMember::State {
+                    secure: true, name, ..
+                } = m
+                {
+                    out.push(format!("{}.{name}", u.name));
+                }
+            }
+        }
+        out
+    }
+
+    /// Call the host's keystore (`secure.get` / `set`), if it answers now.
+    fn keystore(&mut self, name: &str, args: String) -> Option<String> {
+        if !self.secure_native {
+            return None;
+        }
+        self.next_pending += 1;
+        let id = self.next_pending;
+        match self.native.as_mut()?.call(id, "secure", name, &args) {
+            native::Answer::Now(reply) => Some(reply),
+            native::Answer::Later => {
+                self.log
+                    .push("warning: the keystore must answer at once; kept in memory".into());
+                None
+            }
+            native::Answer::Missing => None,
+        }
+    }
+
+    /// A `secure stored state` value as saved, from the host's keystore
+    /// (Keychain, Keystore) or, without one, from memory.
+    fn secure_get(&mut self, key: &str) -> Option<String> {
+        let args = format!("{{\"key\":{}}}", kente_vm::json::quote(key));
+        match self.keystore("get", args) {
+            Some(reply) => match kente_vm::json::parse(&reply)? {
+                Value::Str(s) => Some(s.to_string()),
+                _ => None,
+            },
+            None => self.secure.get(key),
+        }
+    }
+
+    /// Save (or with `None`, remove) a `secure stored state` value. Never
+    /// logged: it's a secret.
+    fn secure_set(&mut self, key: &str, text: Option<String>) {
+        // `none` is removed rather than kept.
+        let text = text.filter(|t| t != "null");
+        let value = match &text {
+            Some(t) => kente_vm::json::quote(t),
+            None => "null".into(),
+        };
+        let args = format!(
+            "{{\"key\":{},\"value\":{value}}}",
+            kente_vm::json::quote(key)
+        );
+        if let Some(reply) = self.keystore("set", args) {
+            if reply != "true" {
+                self.log.push(format!(
+                    "warning: the keystore couldn't save `{key}`: {reply}"
+                ));
+            }
+            return;
+        }
+        match text {
+            Some(t) => self.secure.set(key, t),
+            None => {
+                self.secure.0.remove(key);
+            }
         }
     }
 
@@ -706,6 +810,9 @@ impl Runtime {
             .collect();
 
         let mut new = Runtime::new(module, self.storage);
+        new.secure = self.secure;
+        new.secure_native = self.secure_native;
+        new.fake_biometrics = self.fake_biometrics;
         new.mocks = self.mocks;
         new.net = self.net;
         new.files_dir = self.files_dir;
@@ -1189,6 +1296,16 @@ impl Runtime {
 
     pub fn dark(&self) -> bool {
         self.dark
+    }
+
+    /// A test's `app.biometrics(outcome, kind:)`: from now on `biometrics`
+    /// answers as a phone would with `kind` set up (`None`: nothing set up)
+    /// where the person's check `passes` or not. Views that ask draw again.
+    pub fn set_biometrics(&mut self, passes: bool, kind: Option<String>) {
+        self.fake_biometrics = Some((passes, kind));
+        self.full = true;
+        self.dirty = true;
+        self.end_event();
     }
 
     /// Send the whole tree again, as if new (the host dropped its views).
@@ -2635,16 +2752,29 @@ impl Host for Runtime {
                 Ok(v)
             }
             (Slot::Fresh, member) => {
-                let (init, stored_key) = match member {
+                let (init, stored_key, secure) = match member {
                     UiMember::State {
-                        init, stored, name, ..
-                    } => (*init, stored.then(|| format!("{}.{name}", def.name))),
-                    UiMember::Let { init, .. } => (Some(*init), None),
-                    _ => (None, None),
+                        init,
+                        stored,
+                        secure,
+                        name,
+                        ..
+                    } => (
+                        *init,
+                        stored.then(|| format!("{}.{name}", def.name)),
+                        *secure,
+                    ),
+                    UiMember::Let { init, .. } => (Some(*init), None, false),
+                    _ => (None, None, false),
                 };
-                let saved = stored_key
-                    .as_ref()
-                    .and_then(|key| Some((key, self.storage.get(key)?)));
+                let saved = stored_key.as_ref().and_then(|key| {
+                    let text = if secure {
+                        self.secure_get(key)
+                    } else {
+                        self.storage.get(key)
+                    };
+                    Some((key, text?))
+                });
                 let restored = saved.as_ref().and_then(|(key, text)| {
                     let v = persist::decode(&vm.module.program, text);
                     if v.is_none() {
@@ -2891,6 +3021,9 @@ impl Host for Runtime {
             ("storage", "clear") => {
                 self.storage.clear();
                 self.storage.commit();
+                for key in self.secure_keys() {
+                    self.secure_set(&key, None);
+                }
                 Some(Ok(Value::Unit))
             }
             ("sprite", "init") => {

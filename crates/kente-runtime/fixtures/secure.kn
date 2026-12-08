@@ -1,0 +1,27 @@
+// `secure stored state` and `Biometrics`.
+
+use storage
+
+app Vault {
+  secure stored state token: String? = none
+  stored state visits = 0
+  state unlocked = false
+
+  view {
+    Screen(title: "Vault") {
+      Text("Token {token ?? "none"}")
+      Text("Visits {visits}")
+      Text(if unlocked { "Open" } else { "Shut" })
+      if let kind = Biometrics.kind() {
+        Text("Has {kind}")
+      }
+      Button("Save") {
+        token = "t-42"
+        visits += 1
+      }
+      Button("Forget") { token = none }
+      Button("Clear") { await storage.clear() catch { return } }
+      Button("Unlock") { unlocked = await Biometrics.check(reason: "Open the vault") }
+    }
+  }
+}
