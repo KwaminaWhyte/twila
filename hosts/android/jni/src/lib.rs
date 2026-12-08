@@ -709,6 +709,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_drive<'l>(
             Drive::Toggle(id) => format!("toggle\n{id}"),
             Drive::Relaunch => "relaunch".into(),
             Drive::SelectTab(id, i) => format!("tab\n{id}\n{i}"),
+            Drive::ScrollTo(list, i) => format!("scroll\n{list}\n{i}"),
         };
         DRIVE.set(reply);
     })

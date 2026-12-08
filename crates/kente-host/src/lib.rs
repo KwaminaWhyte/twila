@@ -82,6 +82,9 @@ pub enum Drive {
     Relaunch,
     /// The host's tab bar (this `Tabs` node) shows this tab.
     SelectTab(u32, usize),
+    /// The host scrolls this native list to this row, as a person would to
+    /// reach it, then runs the same command again.
+    ScrollTo(u32, usize),
     Failed(String),
 }
 
@@ -409,7 +412,22 @@ impl App {
                     .rt
                     .native_event(id, "pick", &format!("[{i}]"))
                     .map(|()| format!("tapped the pin \"{q}\"\n")),
-                Err(e) => Err(e),
+                Err(e) => {
+                    // A row of a list showing, not drawn yet: scroll to it.
+                    let lists: Vec<u32> = self
+                        .mirror
+                        .nodes
+                        .iter()
+                        .filter(|(id, n)| n.kind == "List" && !screen.hidden(**id))
+                        .map(|(id, _)| *id)
+                        .collect();
+                    for list in lists {
+                        if let Some(i) = self.rt.find_row(list, q) {
+                            return Drive::ScrollTo(list, i);
+                        }
+                    }
+                    Err(e)
+                }
             },
             ["back"] => match screen.stacked() {
                 Ok(()) => {
@@ -659,6 +677,18 @@ mod tests {
             app.drive(&args(&["tap", "Nope"])),
             Drive::Failed(_)
         ));
+        // A row the list hasn't drawn yet: the phone scrolls to it first.
+        let Drive::Type(id, _) = app.drive(&args(&["type", "What needs doing?", "eggs"])) else {
+            panic!("type failed")
+        };
+        app.event(|rt| rt.change(id, kente_ui_proto::Prop::Str("eggs".into())));
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(app.drive(&args(&["tap", "Add"])), Drive::Done(_)));
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(
+            app.drive(&args(&["tap", "eggs"])),
+            Drive::ScrollTo(l, 1) if l == list
+        ));
     }
 
     #[test]
@@ -755,6 +785,8 @@ mod tests {
                     Ok("flipped".into())
                 }
                 Drive::SelectTab(..) => Ok("tab".into()),
+                // Every row is bound here, so there's nothing to scroll to.
+                Drive::ScrollTo(..) => Err("the row isn't drawn".into()),
                 Drive::Relaunch => {
                     self.rows.clear();
                     self.app.relaunch();

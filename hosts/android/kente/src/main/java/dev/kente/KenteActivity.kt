@@ -393,10 +393,38 @@ abstract class KenteActivity : Activity() {
      * answer, `ok\n<text>` or `err\n<text>`. Typing goes into the real
      * field, as a person's would.
      */
-    protected fun drive(command: String): String {
+    protected fun drive(command: String): String = drive(command, false)
+
+    /** The `RecyclerView` a `List` node's view is or holds. */
+    private fun listIn(v: View): androidx.recyclerview.widget.RecyclerView? {
+        if (v is androidx.recyclerview.widget.RecyclerView) return v
+        if (v is android.view.ViewGroup) {
+            for (k in 0 until v.childCount) listIn(v.getChildAt(k))?.let { return it }
+        }
+        return null
+    }
+
+    private fun drive(command: String, scrolled: Boolean): String {
         if (!started) return "err\nthe app hasn't started yet"
         call(KenteNative.drive(command))
         val reply = KenteNative.driveReply()
+        if (reply.startsWith("scroll\n") && !scrolled) {
+            // A row not drawn yet: scroll the real list to it, as a finger
+            // would, lay it out now, then do the same again.
+            val parts = reply.split('\n')
+            val id = parts.getOrNull(1)?.toIntOrNull()
+            val i = parts.getOrNull(2)?.toIntOrNull()
+            val rv = id?.let { renderer.viewOf(it) }?.let { listIn(it) }
+            if (rv != null && i != null) {
+                rv.scrollToPosition(i)
+                rv.measure(
+                    View.MeasureSpec.makeMeasureSpec(rv.width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(rv.height, View.MeasureSpec.EXACTLY),
+                )
+                rv.layout(rv.left, rv.top, rv.right, rv.bottom)
+                return drive(command, true)
+            }
+        }
         if (reply == "relaunch") {
             // `kente test`'s `launch(...)`: the app starts over in new views.
             renderer.reset()

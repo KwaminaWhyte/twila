@@ -414,9 +414,23 @@ open class KenteViewController: UIViewController {
     /// `ok\n<text>` or `err\n<text>`. Typing goes into the real field, as a
     /// person's would.
     public func drive(_ command: String) -> String {
+        drive(command, scrolled: false)
+    }
+
+    private func drive(_ command: String, scrolled: Bool) -> String {
         guard started else { return "err\nthe app hasn't started yet" }
         call(KenteNative.drive(command))
         let reply = KenteNative.driveReply()
+        if reply.hasPrefix("scroll\n"), !scrolled {
+            // A row not drawn yet: scroll the real list to it, as a finger
+            // would, then do the same again.
+            let parts = reply.split(separator: "\n")
+            if parts.count == 3, let id = Int(parts[1]), let i = Int(parts[2]),
+               let list = renderer.view(of: id) as? KenteList {
+                list.reveal(i)
+                return drive(command, scrolled: true)
+            }
+        }
         if reply == "relaunch" {
             // `kente test`'s `launch(...)`: the app starts over in new views.
             renderer.reset()

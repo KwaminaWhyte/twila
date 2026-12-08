@@ -3059,6 +3059,36 @@ impl Runtime {
         Some(id)
     }
 
+    /// The row of native list `list` that shows `text` (exactly, else as
+    /// part of a label), bound or not: a driven tap scrolls to it, as a
+    /// person would before tapping.
+    pub fn find_row(&mut self, list: NodeId, text: &str) -> Option<usize> {
+        let items = self.handler(list, "items")?;
+        let vm = self.vm.clone();
+        let count = match vm.deref(items, self) {
+            Ok(Value::List(l)) => l.len(),
+            _ => return None,
+        };
+        fn shows(n: &RNode, text: &str, exact: bool) -> bool {
+            n.props.values().any(|p| match p {
+                Prop::Str(s) => {
+                    if exact {
+                        s == text
+                    } else {
+                        s.contains(text)
+                    }
+                }
+                _ => false,
+            }) || n.children.iter().any(|c| shows(c, text, exact))
+        }
+        let rows: Vec<RNode> = (0..count)
+            .filter_map(|i| self.render_row(list, i))
+            .collect();
+        [true, false]
+            .into_iter()
+            .find_map(|exact| rows.iter().position(|r| shows(r, text, exact)))
+    }
+
     fn render_row(&mut self, list: NodeId, index: usize) -> Option<RNode> {
         let items = self.handler(list, "items")?;
         let row = self.handler(list, "row")?;
