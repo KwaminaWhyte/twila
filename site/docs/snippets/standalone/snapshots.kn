@@ -1,0 +1,28 @@
+app SignIn {
+  state pin = ""
+  state error = ""
+
+  view {
+    Screen(title: "Welcome back") {
+      Column(gap: 16, padding: 20) {
+        TextField("PIN", text: $pin, keyboard: .number, secure: true, error: if error.isEmpty { none } else { error }, mask: "####", submit: { signIn() })
+        Button("Sign in", style: .primary, enabled: pin.count == 4) { signIn() }
+      }
+    }
+  }
+
+  fn signIn() {
+    if pin.count < 4 {
+      error = "Your PIN has 4 digits."
+      return
+    }
+    error = ""
+  }
+}
+
+test "a short PIN shows its error" {
+  let bank = launch(SignIn())
+  bank.enter("12", into: "PIN")
+  bank.submit("PIN")
+  bank.snapshot("short PIN")
+}

@@ -46,6 +46,7 @@ kente test --ios --simulator examples/
 | `waitFor(text: "Saved")` | Waits until the text shows; 5 seconds unless you pass `timeout:`. An [`Image`](/docs/views#images) shows its `description:` |
 | `sees("Saved")` | `true` if the text shows right now |
 | `spoken()` | What a screen reader says on the screen showing, one item per swipe: `["Home, heading", "Send, button", "Home, tab, selected"]`. See [Accessibility](/docs/accessibility#check-it-in-a-test) |
+| `snapshot("short PIN")` | Compares the screen with the one saved under that name; the first run saves it. See [Snapshots](#snapshots) |
 | `refresh()` | Pulls the list showing down |
 | `swipe("Kofi", action: "Star")` | Taps one of a row's swipe actions |
 | `menu("Mobile money", action: "Send again")` | Opens the [`menu:`](/docs/platform-interactions#context-menus) of what shows that text and taps one of its buttons |
@@ -104,6 +105,57 @@ On a phone (`kente test --ios` or `--android`) the window is the phone's screen,
 
 Check the wide layout on a real tablet, or a phone on its side, before you ship.
 
+## Snapshots
+
+`snapshot("name")` saves the screen as text, so a test can catch a change to any view without a `sees` for each one:
+
+<<< @/snippets/standalone/snapshots.kn
+
+The first run saves the screen beside the test file, in `snapshots/<file>/<test> - <name>.txt`, and says so:
+
+```text
+snapshots.kn
+    saved snapshot snapshots/snapshots/a short PIN shows its error - short PIN.txt
+  ✓ a short PIN shows its error (1 ms)
+✓ 1 passed
+```
+
+The file lists each view on the screen with its arguments, one per line and indented under its parent, with no node ids, so it reads like the screen and stays the same from run to run:
+
+```text
+App
+  SignIn depth=1
+    Screen title="Welcome back"
+      Column gap=16 padding=20
+        TextField error="Your PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
+        Button enabled=false label="Sign in" style=.primary
+```
+
+Later runs compare the screen with the file and fail the test if it differs. The failure shows the first line that changed, `-` as saved and `+` as it is now. Here the error message was reworded:
+
+```text
+snapshots.kn
+  ✗ a short PIN shows its error
+    the screen isn't the snapshot "short PIN" (snapshots/snapshots/a short PIN shows its error - short PIN.txt):
+      line 5:
+      - TextField error="Your PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
+      + TextField error="A PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
+      (if this change is meant: `kente test --update`)
+✗ 1 failed, 0 passed
+```
+
+If you meant the change, save the snapshots again and look at the new files in your diff:
+
+```sh
+kente test --update examples/
+```
+
+A test can take more than one snapshot. Ridge Bank's sign-in screen saves the empty form and then its short-PIN error:
+
+<<< @/snippets/bank-snapshot-test.kn
+
+On a phone (`kente test --ios` or `--android`) the files end `.ios.txt` and `.android.txt`, since a phone's lists hold only the rows on screen. Each platform keeps its own snapshots. Commit the `snapshots` folder with the tests, so everyone compares with the same screens.
+
 ## Mock requests and native calls
 
 A `.mocks.json` file beside the app answers its HTTP requests in tests and dev mode, so a test doesn't need a server. The Notes example's mock:
@@ -124,6 +176,6 @@ A `.mocks.json` file beside the app answers its HTTP requests in tests and dev m
 
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

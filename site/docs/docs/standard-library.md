@@ -193,6 +193,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `waitFor(text:, timeout: Float = 5)` | Waits for the text |
 | `sees(text) -> Bool` | Whether the text shows now |
 | `spoken() -> List<String>` | What a screen reader says on the screen showing, one item per swipe |
+| `snapshot(name: String)` | Compares the screen with the one saved as `name` beside the test file in `snapshots/`; the first run saves it, `kente test --update` saves it again. See [Snapshots](/docs/tests#snapshots) |
 | `refresh()` | Pulls the list showing down |
 | `swipe(row, action:)` | Taps a row's swipe action |
 | `swipe(label, to: Direction)` | Swipes what shows the text that way (its `on swipe`) |
