@@ -403,7 +403,9 @@ impl Headless {
     }
 
     /// Let virtual time pass until the text shows, for up to `timeout`
-    /// seconds.
+    /// seconds. While a request is out on a real network (`kente drive`
+    /// against `--api`), real time passes instead: its answer can't come
+    /// sooner.
     pub fn wait_for(&mut self, text: &str, timeout: f64) -> bool {
         let step = 0.05;
         let mut waited = 0.0;
@@ -414,8 +416,16 @@ impl Headless {
             if waited >= timeout {
                 return false;
             }
-            self.pass(step);
-            waited += step;
+            if self.rt.on_network() {
+                let start = std::time::Instant::now();
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                let real = start.elapsed().as_secs_f64();
+                self.pass(real);
+                waited += real;
+            } else {
+                self.pass(step);
+                waited += step;
+            }
         }
     }
 }

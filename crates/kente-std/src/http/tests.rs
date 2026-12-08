@@ -7,7 +7,7 @@ use super::*;
 
 /// A real server on a free port: `/ok`, `/fail` (500), `/flaky` (503 on
 /// the first try), `/slow` (answers after 2 s), `/pay` (echoes the body's
-/// length as a receipt). Gives the base URL.
+/// length as a receipt), `/notes` (takes a note). Gives the base URL.
 fn server() -> String {
     static FLAKY: AtomicUsize = AtomicUsize::new(0);
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -34,7 +34,7 @@ fn server() -> String {
                 let mut body = vec![0; length];
                 r.read_exact(&mut body).unwrap();
                 let (status, out) = match path.as_str() {
-                    "/ok" => (200, "{\"ok\":true}".to_string()),
+                    "/ok" | "/notes" => (200, "{\"ok\":true}".to_string()),
                     "/fail" => (500, "".to_string()),
                     "/flaky" if FLAKY.fetch_add(1, Ordering::SeqCst) == 0 => (503, "".into()),
                     "/flaky" => (200, "second time".into()),
@@ -85,6 +85,15 @@ fn statuses_bodies_and_failures() {
     let r = plain(0, &get(format!("{base}/slow")));
     assert_eq!(r.status, 0, "{r:?}");
     assert!(start.elapsed() < Duration::from_millis(1500));
+}
+
+#[test]
+fn localhost_reaches_a_server_on_ipv4_only() {
+    // `localhost` names `::1` before `127.0.0.1` on most machines; a
+    // server listening on IPv4 only still answers.
+    let base = server().replace("127.0.0.1", "localhost");
+    let r = plain(0, &get(format!("{base}/ok")));
+    assert_eq!(r.status, 200, "{r:?}");
 }
 
 #[test]
@@ -229,4 +238,35 @@ fn checkout_shows_the_failure_when_offline() {
     h.tap("Pay").unwrap();
     run_until(&mut h, |h| h.sees("Try again"));
     assert!(h.sees("offline"), "{}", h.dump());
+}
+
+#[test]
+fn notes_sync_to_a_local_server_while_the_driver_waits() {
+    // `kente dev --web notes.kn --api https://api.example.com=http://localhost:N`
+    // and `kente drive wait`: the answer comes in real time, and
+    // `localhost` reaches a server on IPv4 only.
+    use kente_runtime::headless::Headless;
+    let src = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/notes.kn"
+    ))
+    .unwrap();
+    let m = kente_vm::bytecode::compile(kente_mir::lower(&kente_types::check_single(&src)));
+    let base = server().replace("127.0.0.1", "localhost");
+    let mut h = Headless::new(
+        m,
+        Box::new(kente_runtime::MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.rt.set_net(Box::new(Worker::new(Arc::new(plain))));
+    h.rt.rewrites.push(("https://api.example.com".into(), base));
+    h.launch();
+    h.set(
+        "Write a note",
+        kente_ui_proto::Prop::Str("Buy kenkey".into()),
+    )
+    .unwrap();
+    h.tap("Save").unwrap();
+    assert!(h.wait_for("All synced", 5.0), "{}", h.dump());
+    assert!(!h.sees("waiting"), "{}", h.dump());
 }

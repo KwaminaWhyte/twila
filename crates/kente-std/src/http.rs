@@ -175,11 +175,14 @@ pub fn plain(wire: u64, req: &HttpRequest) -> HttpReply {
     };
     let offline = || HttpReply::failed(OFFLINE);
     let timed_out = || HttpReply::failed(TIMED_OUT);
-    let Some(sock) = addr.to_socket_addrs().ok().and_then(|mut a| a.next()) else {
-        return offline();
-    };
     let timeout = req.timeout.max(std::time::Duration::from_millis(1));
-    let Ok(mut stream) = TcpStream::connect_timeout(&sock, timeout) else {
+    // Each address the name gives, in turn: `localhost` is `::1` first on
+    // most machines, and many local servers listen on `127.0.0.1` only.
+    let Some(mut stream) = addr
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut a| a.find_map(|sock| TcpStream::connect_timeout(&sock, timeout).ok()))
+    else {
         return offline();
     };
     let _ = stream.set_read_timeout(Some(timeout));
