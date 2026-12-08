@@ -1,0 +1,64 @@
+// Till: a demo shop that shows a whole checkout, from cart to receipt,
+// paid by mobile money or by card, with every way a payment can go wrong.
+//
+// It's a demo: no real money moves. `sandbox.twl` stands in for the payment
+// provider, and the "phone prompt" and "card page" sheets let you pick
+// what the provider says. In a real app those calls go to your server, which
+// talks to the provider (ADR-043); the screens stay as they are.
+//
+//   model.twl            products, the cart, orders, number checks
+//   sandbox.twl          the pretend payment provider
+//   screens/main.twl     the tabs: Shop, Cart, Orders
+//   screens/shop.twl     the products
+//   screens/cart.twl     the cart and its totals
+//   screens/pay.twl      checkout: mobile money or card, and each failure
+//   screens/receipt.twl  the receipt
+//   screens/orders.twl   past orders, and About
+
+use "./model" { Line, Order, Product }
+use "./screens/main" { Main }
+
+theme {
+  color primary = #1F5EFF / #7FA2FF
+  color background = #F5F6FA / #0F1218
+  color surface = #FFFFFF / #1A1F29
+  color line = #E3E6EE / #2A3140
+  color text = #121722 / #EEF1F7
+  color muted = #5E6678 / #A3ABBD
+  color success = #137A48 / #5BE49B
+  color danger = #B3261E / #FF8A80
+  color warning = #8A5A00 / #FFC861
+  color onPrimary = #FFFFFF / #0F1218
+  text title = 28 bold
+  text headline = 17 semibold
+  text amount = 34 bold
+  text caption = 13
+  radius card = 16
+  space gutter = 20
+}
+
+app Till {
+  // What's in the cart, kept if the app closes.
+  stored state cart: List<Line> = []
+  // Paid orders, newest first, kept on the phone.
+  stored state orders: List<Order> = []
+  // The tab showing: 0 Shop, 1 Cart, 2 Orders.
+  state tab = 0
+  start Main()
+
+  fn add(p: Product) {
+    if let at = cart.find { it.product.id == p.id } {
+      setQty(p, qty: at.qty + 1)
+    } else {
+      cart.append(Line(product: p, qty: 1))
+    }
+  }
+
+  fn setQty(p: Product, qty: Int) {
+    if qty <= 0 {
+      cart = cart.filter { it.product.id != p.id }
+    } else {
+      cart = cart.map { if it.product.id == p.id { Line(product: it.product, qty: qty) } else { it } }
+    }
+  }
+}

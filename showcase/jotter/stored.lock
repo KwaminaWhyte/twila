@@ -1,0 +1,10 @@
+# The stored entities as phones keep them (`twila check` keeps this up to date).
+# Commit it: it's how the compiler knows which changes saved records can follow.
+
+Note
+  id: Id
+  title: String
+  body: String
+  indexed pinned: Bool
+  indexed edited: Date
+  created: Date

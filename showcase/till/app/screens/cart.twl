@@ -1,0 +1,91 @@
+// The cart: change how many of each, see the totals, go to checkout.
+
+use "../model" { Line, deliveryFor, freeDeliveryFrom, itemCount, lineTotal, subtotalOf, totalOf }
+use "./main" { Main }
+use "./pay" { Checkout }
+
+pub component CartTab {
+  // A quantity stepped down to 0 takes its line out.
+  on change(app.cart) {
+    if app.cart.any { it.qty <= 0 } {
+      app.cart = app.cart.filter { it.qty > 0 }
+    }
+  }
+
+  view {
+    Screen(title: "Cart") {
+      if app.cart.isEmpty {
+        Column(gap: 12, align: .center, padding: 40) {
+          Icon("cart", size: 48, color: .muted)
+          Text("Your cart is empty", style: .headline)
+          Text("Add something from the shop to try the checkout.", color: .muted)
+          Button("Browse the shop", style: .primary) { app.tab = 0 }
+        }
+      } else {
+        List($app.cart) { $l in
+          CartRow($l)
+        }
+        Column(gap: 8, padding: 20, background: .surface) {
+          Text(plural(itemCount(app.cart), one: "{itemCount(app.cart)} item", other: "{itemCount(app.cart)} items"), style: .caption, color: .muted)
+          Amount(label: "Subtotal", value: subtotalOf(app.cart).format())
+          Amount(label: "Delivery", value: deliveryText())
+          Divider()
+          Amount(label: "Total", value: totalOf(app.cart).format(), strong: true)
+          if deliveryFor(app.cart).amount > 0 {
+            Text("Free delivery on orders of USD {freeDeliveryFrom.format(decimals: 2)} or more.", style: .caption, color: .muted)
+          }
+          Button("Checkout", style: .primary) { go Checkout() }
+        }
+      }
+    }
+  }
+
+  fn deliveryText() -> String {
+    let d = deliveryFor(app.cart)
+    if d.amount == 0 { "Free" } else { d.format() }
+  }
+}
+
+component CartRow(bind line: Line) {
+  view {
+    Column(gap: 6, padding: 16) {
+      Row(gap: 12) {
+        Text(line.product.name, style: .headline, grow: 1)
+        Text(lineTotal(line).format())
+      }
+      Row(gap: 12, align: .center) {
+        Stepper("Quantity {line.product.name}: {line.qty}", value: $line.qty, range: 0..20)
+      }
+    }
+  }
+}
+
+pub component Amount(label: String, value: String, strong: Bool = false) {
+  view {
+    Row {
+      Text(label, style: if strong { .headline } else { .body }, grow: 1)
+      Text(value, style: if strong { .headline } else { .body })
+    }
+  }
+}
+
+test "an empty cart sends you to the shop" {
+  let till = launch(Main())
+  till.tap("Cart")
+  till.waitFor(text: "Your cart is empty")
+  till.tap("Browse the shop")
+  till.waitFor(text: "Stoneware mug")
+}
+
+test "delivery is free from USD 50, and a quantity of 0 removes the line" {
+  let till = launch(Main())
+  till.tap("Add Desk plant")
+  till.tap("Cart")
+  till.waitFor(text: "USD 4.00")
+  till.waitFor(text: "USD 26.00")
+  till.enter("3", into: "Quantity Desk plant")
+  till.waitFor(text: "Free")
+  till.waitFor(text: "USD 66.00")
+  till.enter("0", into: "Quantity Desk plant")
+  till.waitFor(text: "Your cart is empty")
+}

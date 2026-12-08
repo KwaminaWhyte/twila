@@ -1,0 +1,80 @@
+// What Jotter keeps: notes, in SQLite on the phone. Nothing is sent
+// anywhere, so the app works the same with or without a connection.
+
+// One note. `edited` orders the list, newest first; pinned ones sit on top.
+pub stored entity Note {
+  id: Id = Id.new()
+  var title: String = ""
+  var body: String = ""
+  indexed var pinned: Bool = false
+  indexed var edited: Date = Date.now()
+  var created: Date = Date.now()
+
+  // What the list shows as the note's name: its title, else its first line.
+  fn heading() -> String {
+    if !title.trim().isEmpty {
+      return title.trim()
+    }
+    let first = body.trim().split("\n").first ?? ""
+    if first.isEmpty { "Untitled note" } else { first }
+  }
+
+  // The words under the heading.
+  fn preview() -> String {
+    let lines = body.trim().split("\n").filter { !it.trim().isEmpty }
+    if !title.trim().isEmpty {
+      return lines.join(" ")
+    }
+    var rest: List<String> = []
+    for i in 1..<lines.count {
+      rest.append(lines[i])
+    }
+    rest.join(" ")
+  }
+
+  fn isBlank() -> Bool {
+    title.trim().isEmpty && body.trim().isEmpty
+  }
+}
+
+// How many words a text has.
+pub fn wordCount(text: String) -> Int {
+  text.replacing("\n", with: " ").split(" ").filter { !it.trim().isEmpty }.count
+}
+
+// A deleted note's words, kept for a moment so Undo can bring it back.
+pub type Removed {
+  id: Id
+  title: String
+  body: String
+  pinned: Bool
+  edited: Date
+  created: Date
+}
+
+pub fn removed(n: Note) -> Removed {
+  Removed(id: n.id, title: n.title, body: n.body, pinned: n.pinned, edited: n.edited, created: n.created)
+}
+
+pub fn restore(r: Removed) {
+  Note.insert(Note(id: r.id, title: r.title, body: r.body, pinned: r.pinned, edited: r.edited, created: r.created))
+}
+
+// Notes that match `query` in their title or body, any case: pinned first,
+// then the most recently edited.
+pub fn search(query: String) -> List<Note> {
+  let q = query.trim().lowercase()
+  let found = Note.filter { q.isEmpty || it.title.lowercase().contains(q) || it.body.lowercase().contains(q) }
+  let pinned = found.filter { it.pinned }.sorted(by: { it.edited }).reversed()
+  let rest = found.filter { !it.pinned }.sorted(by: { it.edited }).reversed()
+  pinned + rest
+}
+
+// The note a first launch starts with, so the list isn't empty.
+pub fn welcome() -> Note {
+  Note(
+    title: "Welcome to Jotter",
+    body: "Notes save as you type, on this phone only.\nNo account, no ads, no tracking, and no connection needed.\n\nPin a note to keep it on top. Swipe a note to pin or delete it.",
+    pinned: true,
+  )
+}

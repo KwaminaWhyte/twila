@@ -1,0 +1,108 @@
+// Past orders, kept on the phone, and About.
+
+use "../model" { Order, methodName }
+use "./main" { Main }
+use "./receipt" { Receipt }
+
+pub component OrdersTab {
+  view {
+    Screen(
+      title: "Orders",
+      trailing: {
+        Button("About", style: .plain) { go About() }
+      },
+    ) {
+      if app.orders.isEmpty {
+        Column(gap: 12, align: .center, padding: 40) {
+          Icon("list.bullet", size: 48, color: .muted)
+          Text("No orders yet", style: .headline)
+          Text("Orders you pay for show here, with their receipts.", color: .muted)
+        }
+      } else {
+        List(app.orders) { o in
+          OrderRow(order: o)
+        }
+      }
+    }
+  }
+}
+
+component OrderRow(order: Order) {
+  on tap {
+    go Receipt(order: order, fresh: false)
+  }
+
+  view {
+    Row(gap: 12, padding: 16) {
+      Column(gap: 2, grow: 1) {
+        Text(order.ref, style: .headline)
+        Text("{order.paid.format(.relative)} · {methodName(order.method)}", style: .caption, color: .muted)
+      }
+      Text(order.total.format())
+    }
+  }
+}
+
+screen About {
+  view {
+    Screen(title: "About Till") {
+      Scroll {
+        Column(gap: 16, padding: 20) {
+          Image("logo.png", description: "Till", width: 88, height: 88, fit: .contain)
+          Text("A checkout you can try", style: .title)
+          Text("Till is a demo shop. It shows a whole checkout, paid by mobile money or by card, with every way a payment can go wrong: a declined card, a wallet without enough money, a prompt nobody answers, no connection.")
+          Text("No real money moves and nothing ships. Till never asks for card details or a PIN.", style: .headline)
+          Text("Your cart and orders stay on this phone. Till has no account, no ads and no tracking, and sends nothing anywhere.", color: .muted)
+          Link("Privacy policy", to: "https://twila.dev/showcase/till/privacy")
+          Text("Made with Twila, a language for native apps. twila.dev", style: .caption, color: .muted)
+        }
+      }
+    }
+  }
+}
+
+test "a paid order shows in Orders and opens its receipt" {
+  let till = launch(Main())
+  till.tap("Orders")
+  till.waitFor(text: "No orders yet")
+  till.tap("Shop")
+  till.tap("Add Canvas tote")
+  till.tap("Cart")
+  till.tap("Checkout")
+  till.enter("Card", into: "Pay with")
+  till.tap("Continue to card payment")
+  till.waitFor(text: "Card payment")
+  till.tap("Pay USD 22.00")
+  till.waitFor(text: "Payment received")
+  till.tap("Done")
+  till.waitFor(text: "TL-")
+  till.tap("USD 22.00")
+  till.waitFor(text: "1 x Canvas tote")
+  expect(!till.sees("Payment received"))
+  till.tap("Share receipt")
+  expect(till.handedOff().any { it.contains("Total USD 22.00") })
+}
+
+test "paying empties the cart" {
+  let till = launch(Main())
+  till.tap("Add Canvas tote")
+  till.tap("Cart")
+  till.tap("Checkout")
+  till.enter("Card", into: "Pay with")
+  till.tap("Continue to card payment")
+  till.waitFor(text: "Card payment")
+  till.tap("Pay USD 22.00")
+  till.waitFor(text: "Payment received")
+  till.tap("Done")
+  till.tap("Cart")
+  till.waitFor(text: "Your cart is empty")
+}
+
+test "About says it's a demo and links to the privacy policy" {
+  let till = launch(Main())
+  till.tap("Orders")
+  till.tap("About")
+  till.waitFor(text: "No real money moves")
+  till.tap("Privacy policy")
+  expect(till.handedOff() == ["opened https://twila.dev/showcase/till/privacy"])
+}
