@@ -1,0 +1,67 @@
+use "./signin" { SignIn }
+
+// The person's own settings: notifications, the invite link, sign out.
+pub component SettingsTab {
+  on appear { await app.checkAlerts() }
+
+  view {
+    Screen(title: "Settings") {
+      Column(gap: 16, padding: .gutter) {
+        Text(app.me, style: .headline)
+        if !app.alerts {
+          Banner("Notifications are off, so you won't hear about new messages.", kind: .warning) {
+            Button("Turn on") { await turnOn() }
+          }
+        }
+        Button("Copy my invite link") {
+          Clipboard.copy("https://natter.example/invite/efua")
+          toast("Invite link copied")
+        }
+        Button("Share my invite link") {
+          await Share.text("Chat with me on Natter", url: "https://natter.example/invite/efua")
+        }
+        Button("Sign out", style: .destructive) {
+          await app.signOut()
+          replace SignIn()
+        }
+      }
+    }
+  }
+
+  fn turnOn() async {
+    if await Permissions.ask(.notifications) {
+      app.alerts = true
+    } else {
+      Permissions.openSettings()
+    }
+  }
+}
+
+test "notifications that are off ask, then go to Settings" {
+  let natter = launch(SettingsTab())
+  natter.waitFor(text: "Notifications are off")
+  natter.tap("Turn on")
+  expect(!natter.sees("Notifications are off"))
+  expect(natter.handedOff() == ["asked for notifications"])
+}
+
+test "notifications said no to go to Settings" {
+  let natter = launch(SettingsTab())
+  natter.setPermission(.notifications, to: .denied)
+  natter.tap("Turn on")
+  expect(natter.handedOff() == ["opened settings"])
+}
+
+test "the invite link copies and shares" {
+  let natter = launch(SettingsTab())
+  natter.tap("Copy my invite link")
+  natter.waitFor(text: "Invite link copied")
+  natter.tap("Share my invite link")
+  expect(natter.handedOff() == ["copied https://natter.example/invite/efua", "shared text: Chat with me on Natter https://natter.example/invite/efua"])
+}
+
+test "sign out goes back to the start" {
+  let natter = launch(SettingsTab())
+  natter.tap("Sign out")
+  natter.waitFor(text: "Text me a code")
+}

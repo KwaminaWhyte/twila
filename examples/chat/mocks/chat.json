@@ -1,0 +1,29 @@
+[
+  { "method": "POST", "url": "https://api.example.com/codes", "status": 200, "delay": 0.5, "body": {} },
+  { "method": "POST", "url": "https://api.example.com/sessions?code=000000", "status": 401, "delay": 0.5, "body": { "error": "wrong code" } },
+  { "method": "POST", "url": "https://api.example.com/sessions", "status": 200, "delay": 0.5, "body": { "token": "s-5d1f0a", "name": "Efua Boateng" } },
+  { "method": "POST", "url": "https://api.example.com/devices", "status": 200, "body": {} },
+
+  { "method": "GET", "url": "https://api.example.com/threads/ama/messages", "status": 200, "delay": 0.4, "body": [
+    { "id": "m-101", "thread": "ama", "from": "Ama Mensah", "text": "Are you coming to the meeting?", "sent": "2026-12-08T08:58:00Z" },
+    { "id": "m-102", "thread": "ama", "from": "Efua Boateng", "text": "On my way, traffic on the Spintex road", "sent": "2026-12-08T09:01:00Z" },
+    { "id": "m-103", "thread": "ama", "from": "Ama Mensah", "text": "Okay, we start at 10", "sent": "2026-12-08T09:05:00Z" }
+  ] },
+  { "method": "GET", "url": "https://api.example.com/threads/kojo/messages", "status": 200, "delay": 0.4, "body": [
+    { "id": "m-201", "thread": "kojo", "from": "Kojo Asante", "text": "Did you see the new designs?", "sent": "2026-12-07T18:30:00Z" },
+    { "id": "m-202", "thread": "kojo", "from": "Kojo Asante", "text": "The colours are much better now", "sent": "2026-12-07T18:31:00Z" }
+  ] },
+  { "method": "GET", "url": "https://api.example.com/threads/", "status": 200, "delay": 0.4, "body": [] },
+  { "method": "GET", "url": "https://api.example.com/threads", "status": 200, "delay": 0.6, "body": [
+    { "key": "ama", "name": "Ama Mensah", "preview": "Okay, we start at 10", "updated": "2026-12-08T09:05:00Z", "unread": 1 },
+    { "key": "kojo", "name": "Kojo Asante", "preview": "The colours are much better now", "updated": "2026-12-07T18:31:00Z", "unread": 2 },
+    { "key": "team", "name": "Design team", "preview": "Lunch at the usual place?", "updated": "2026-12-06T12:10:00Z" }
+  ] },
+  { "method": "POST", "url": "https://api.example.com/uploads", "status": 200, "delay": 0.8, "body": { "url": "https://files.example.com/p/9f2c.jpg" } },
+  { "method": "POST", "url": "https://api.example.com/threads/", "status": 200, "delay": 0.3, "body": {} },
+
+  { "socket": "wss://chat.example.com/live", "messages": [
+    { "body": { "kind": "typing", "thread": "ama", "from": "Ama Mensah" }, "delay": 4 },
+    { "body": { "kind": "message", "thread": "ama", "message": { "id": "m-104", "thread": "ama", "from": "Ama Mensah", "text": "Room 3, by the lifts", "sent": "2026-12-08T09:12:00Z" } }, "delay": 2 }
+  ] }
+]

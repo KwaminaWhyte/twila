@@ -10,8 +10,11 @@ fn main() {
     let out = std::env::var("OUT_DIR").unwrap();
     let mut list = String::from("pub const PROGRAMS: &[Program] = &[\n");
     let mut mods = String::new();
+    // Names given so far: `examples/chat/` after `bench/chat.twl` (the
+    // benchmark `perf` runs as "chat") is `chat_examples`.
+    let mut taken = std::collections::HashSet::new();
     // `cases/`: programs that try language features on both backends.
-    for dir in ["examples", "bench", "crates/twila-native-tests/cases"] {
+    for dir in ["bench", "examples", "crates/twila-native-tests/cases"] {
         let dir = root.join(dir);
         println!("cargo::rerun-if-changed={}", dir.display());
         // `name.twl`, or a project folder with its code in `app/`
@@ -37,6 +40,13 @@ fn main() {
             .collect();
         files.sort();
         for (stem, p) in files {
+            let stem = if taken.insert(stem.clone()) {
+                stem
+            } else {
+                let from = dir.file_name().unwrap().to_str().unwrap().replace('-', "_");
+                format!("{stem}_{from}")
+            };
+            taken.insert(stem.clone());
             println!("cargo::rerun-if-changed={}", p.display());
             // With the files it imports (`bank/app/screens/...`).
             let checked = twila_types::check_files(std::slice::from_ref(&p));

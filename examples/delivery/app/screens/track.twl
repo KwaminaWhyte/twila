@@ -1,0 +1,344 @@
+use device
+use http
+use json
+use time
+
+use "../components" { DeliveryCard }
+use "./orders" { Orders }
+use "../model" { Handover, Order, Rating, Spot, StageChange, api, clock, distanceText, etaText, nearMetres, stageText }
+
+// One order on the map: the courier rides to the door as the server says
+// where they are, with the time left, a notification when they're nearly
+// there, and the order once it's handed over.
+pub screen Track(order: Order) {
+  state current = order
+  // Where the courier is: the server says each time they move.
+  state courier: Location? = startAt(order)
+  // Where the phone is, once the person asks to see it.
+  state me: Location? = none
+  state center = order.dropoff.location()
+  // The map keeps the courier in the middle until the person picks a pin.
+  state following = true
+  state live: EventStream? = none
+  state warned = false
+  state open = false
+  state score = "Great"
+  state sending = false
+
+  derived metres = courierMetres()
+
+  on appear {
+    if current.stage != .delivered && current.stage != .cancelled {
+      live = api.events("/orders/{order.id}/live", receive: { m in heard(m) })
+      await Notifications.ask()
+    }
+  }
+
+  // Only while this shows, and once the person let the app see where
+  // the phone is ("Show me").
+  on location(at) {
+    me = at
+  }
+
+  view {
+    Screen(title: current.shop, subtitle: "Order {order.id}") {
+      if !device.online() {
+        Banner("You're offline. The courier's spot moves again when you're back.", kind: .warning)
+      } else if live?.status == .connecting {
+        Text("Finding your courier…", style: .caption, padding: 8)
+      }
+      Map(center: $center, zoom: 15, pins: pins(), pick: { pin in
+        following = false
+        center = pin.location
+      })
+      Column(gap: 12, padding: 16) {
+        DeliveryCard(order: current, headline: headline(), detail: detail(), open: $open)
+        if current.stage == .delivered {
+          if app.rated.contains(order.id) {
+            Text("Thanks for rating {courierName()}.", style: .caption)
+          } else {
+            Text("How was {courierName()}?", style: .headline)
+            Picker("Rating", selection: $score, options: ["Great", "Okay", "Poor"], style: .segmented)
+            Button("Send rating", style: .primary, enabled: !sending) { await rate() }
+          }
+        } else {
+          Row(gap: 12) {
+            if let c = current.courier {
+              Button("Call {c.name}", grow: 1) { Phone.call(c.phone) }
+              Button("Text {c.name}", grow: 1) { Phone.text(to: c.phone, body: "Hi {c.name}, I'm at {order.address}.") }
+            }
+            if me == none {
+              Button("Show me", grow: 1) { await showMe() }
+            } else if !following {
+              Button("Follow {courierName()}", grow: 1) { follow() }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // What the live feed says: the courier moved, the stage changed, or the
+  // order arrived.
+  fn heard(m: Message) {
+    match m.event {
+      "move" => {
+        let s = m.json<Spot>() catch { return }
+        moved(s.location())
+      }
+      "stage" => {
+        let c = m.json<StageChange>() catch { return }
+        current = current.with(stage: c.stage)
+      }
+      "delivered" => {
+        let h = m.json<Handover>() catch { return }
+        animate(.spring) {
+          current = current.with(stage: .delivered, delivered: h.at)
+          courier = current.dropoff.location()
+          open = false
+        }
+        live?.close()
+        Notifications.schedule(title: "Your order is here", body: "{courierName()} handed over your order from {current.shop}.", after: time.seconds(1))
+      }
+      _ => {}
+    }
+  }
+
+  fn moved(to: Location) {
+    animate(.smooth) {
+      courier = to
+      if following {
+        center = to
+      }
+    }
+    if !warned && courierMetres() < nearMetres {
+      warned = true
+      Notifications.schedule(title: "{courierName()} is nearly there", body: "Your order from {current.shop} is about a minute away.", after: time.seconds(1))
+      toast("{courierName()} is nearly there")
+    }
+  }
+
+  fn showMe() async {
+    me = await Location.current(precise: false)
+    if me == none {
+      toast("We couldn't tell where you are. Check Location for Dispatch in Settings.")
+    }
+  }
+
+  fn follow() {
+    following = true
+    if let c = courier {
+      center = c
+    }
+  }
+
+  fn rate() async {
+    sending = true
+    // Kept and sent later when offline: a rating can wait.
+    await api.post("/ratings", json: Rating(order: order.id, score: score), queue: true) catch e {
+      sending = false
+      toast("That didn't send. Try again in a moment.")
+      return
+    }
+    sending = false
+    app.rated.append(order.id)
+  }
+
+  fn startAt(o: Order) -> Location? {
+    if let s = o.at {
+      s.location()
+    } else {
+      none
+    }
+  }
+
+  fn courierName() -> String {
+    current.courier?.name ?? "Your courier"
+  }
+
+  fn courierMetres() -> Float {
+    if let c = courier {
+      c.distance(to: current.dropoff.location())
+    } else {
+      -1.0
+    }
+  }
+
+  fn headline() -> String {
+    match current.stage {
+      .delivered => "Delivered at {clock(current.delivered ?? Date.now())}"
+      .onTheWay => if metres >= 0.0 { etaText(metres) } else { "On the way" }
+      _ => stageText(current.stage)
+    }
+  }
+
+  fn detail() -> String {
+    match current.stage {
+      .delivered => "{courierName()} handed it over at {current.address}."
+      .onTheWay => if metres >= 0.0 { "{courierName()} is on the way, {distanceText(metres)} from you." } else { "{courierName()} is on the way." }
+      .preparing => "{current.shop} is getting it ready. A courier picks it up next."
+      .placed => "{current.shop} has your order."
+      .cancelled => "This order was cancelled. Nothing was charged."
+    }
+  }
+
+  fn pins() -> List<Pin> {
+    var out = [Pin("Your door", location: current.dropoff.location(), subtitle: current.address)]
+    if let c = courier {
+      if current.stage != .delivered {
+        out.append(Pin(courierName(), location: c, subtitle: current.courier?.vehicle))
+      }
+    } else {
+      out.append(Pin(current.shop, location: current.pickup.location(), subtitle: "Pickup"))
+    }
+    if let m = me {
+      out.append(Pin("You", location: m))
+    }
+    out
+  }
+}
+
+test "the courier rides to the door, with the time left" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "About 11 min away")
+  dispatch.waitFor(text: "Kofi is on the way, 2.6 km from you.")
+  dispatch.waitFor(text: "About 6 min away")
+  dispatch.waitFor(text: "About 3 min away")
+  dispatch.waitFor(text: "Arriving now")
+}
+
+test "nearly there, the app says so once" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "Kofi is nearly there", timeout: 15)
+  dispatch.waitFor(text: "Arriving now")
+  expect(dispatch.handedOff() == ["asked for notifications", "notified: Kofi is nearly there"])
+}
+
+test "the order arrives, and the person rates the courier" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "Delivered at", timeout: 20)
+  dispatch.waitFor(text: "Kofi handed it over at 14 Oxford Street, Osu.")
+  expect(dispatch.handedOff().contains("notified: Your order is here"))
+  dispatch.enter("Okay", into: "Rating")
+  dispatch.tap("Send rating")
+  dispatch.waitFor(text: "Thanks for rating Kofi.")
+}
+
+test "a rating made offline waits, and the order still says thanks" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Fresh Market")
+  dispatch.tap("Fresh Market")
+  dispatch.waitFor(text: "How was Esi?")
+  dispatch.goOffline()
+  dispatch.tap("Send rating")
+  dispatch.waitFor(text: "Thanks for rating Esi.")
+}
+
+test "the card drags up for the order, and a flick sends it back down" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "About 11 min away")
+  expect(!dispatch.sees("· Kelewele"))
+  // A short, slow drag up stays where it was.
+  dispatch.drag("About 11 min away", by: (0, -10))
+  expect(!dispatch.sees("· Kelewele"))
+  dispatch.drag("About 11 min away", by: (0, -120))
+  dispatch.waitFor(text: "· Kelewele")
+  dispatch.waitFor(text: "Total GHS 142.00")
+  // Let go while moving fast, it goes all the way down.
+  dispatch.drag("About 11 min away", by: (0, 140))
+  expect(!dispatch.sees("· Kelewele"))
+}
+
+test "an order being prepared shows the shop, then the courier" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Corner Pharmacy")
+  dispatch.tap("Corner Pharmacy")
+  dispatch.waitFor(text: "Corner Pharmacy is getting it ready. A courier picks it up next.")
+  // The server's live feed opens a moment later.
+  dispatch.wait(1)
+  dispatch.receive(json.encode(StageChange(stage: .onTheWay)), from: "https://api.example.com/orders/A-1039/live", event: "stage")
+  dispatch.waitFor(text: "Your courier is on the way.")
+  dispatch.receive(json.encode(Spot(lat: 5.5650, lng: -0.1700)), from: "https://api.example.com/orders/A-1039/live", event: "move")
+  dispatch.waitFor(text: "About 7 min away")
+}
+
+test "calling or texting the courier hands off to the phone" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.tap("Call Kofi")
+  dispatch.tap("Text Kofi")
+  expect(dispatch.handedOff() == ["asked for notifications", "called 0244 555 019", "texted 0244 555 019: Hi Kofi, I'm at 14 Oxford Street, Osu."])
+}
+
+test "show me puts the person on the map" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.setLocation(Location(latitude: 5.5580, longitude: -0.1830))
+  dispatch.tap("Show me")
+  dispatch.waitFor(text: "You")
+  expect(dispatch.handedOff().contains("asked for location"))
+}
+
+test "without location, the map still follows the courier" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.setPermission(.location, to: .denied)
+  dispatch.tap("Show me")
+  dispatch.waitFor(text: "We couldn't tell where you are.")
+  dispatch.waitFor(text: "About 6 min away")
+}
+
+test "picking a pin stops following until asked" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.setLocation(Location(latitude: 5.5580, longitude: -0.1830))
+  dispatch.tap("Show me")
+  dispatch.tap("Your door")
+  dispatch.waitFor(text: "Follow Kofi")
+  dispatch.tap("Follow Kofi")
+  expect(!dispatch.sees("Follow Kofi"))
+}
+
+test "offline, the map says the courier waits" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "About 11 min away")
+  dispatch.goOffline()
+  dispatch.waitFor(text: "You're offline. The courier's spot moves again when you're back.")
+  dispatch.goOnline()
+  dispatch.waitFor(text: "Arriving now", timeout: 20)
+}
+
+test "a tapped push about an order opens its map" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.push("Kofi is nearly there", body: "Your order is about a minute away.", data: ["link": "dispatch://order/A-1042"], tap: true)
+  dispatch.waitFor(text: "Order A-1042")
+}
+
+test "a push while the app is open shows a note" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.push("Corner Pharmacy packed your order")
+  dispatch.waitFor(text: "Corner Pharmacy packed your order")
+}
+
+test "a link opens its order" {
+  let dispatch = launch(Orders())
+  dispatch.open("dispatch://order/A-1039")
+  dispatch.waitFor(text: "Order A-1039")
+  dispatch.waitFor(text: "Being prepared")
+}

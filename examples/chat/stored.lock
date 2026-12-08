@@ -1,0 +1,22 @@
+# The stored entities as phones keep them (`twila check` keeps this up to date).
+# Commit it: it's how the compiler knows which changes saved records can follow.
+
+ChatMessage
+  id: Id
+  indexed thread: String
+  from: String
+  text: String
+  mine: Bool
+  sent: Date
+  delivery: Delivery
+  photo: String?
+
+Thread
+  id: Id
+  indexed key: String
+  name: String
+  preview: String
+  updated: Date
+  unread: Int
+  indexed archived: Bool
+  muted: Bool

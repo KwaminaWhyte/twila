@@ -1,0 +1,120 @@
+use "../model" { Session, api }
+use "./inbox" { Inbox }
+
+// Sign in with a phone number and the code the server texts to it. The
+// phone offers the code from the SMS above the keyboard.
+pub screen SignIn {
+  state phone = ""
+  state code = ""
+  state sent = false
+  state busy = false
+  state error = ""
+
+  // Signed in before on this phone: straight to the chats.
+  on appear {
+    if app.session != none {
+      app.connect()
+      replace Inbox()
+    }
+  }
+
+  view {
+    Screen(title: "Natter", bar: .large) {
+      Column(gap: 16, padding: .gutter) {
+        Text("Chat with the people in your phone. We'll text you a code to sign in.", style: .caption)
+        TextField("Phone number", text: $phone, keyboard: .phone, autofill: .phone, mask: "### ### ####", submit: { await sendCode() })
+        if sent {
+          TextField("Code", text: $code, keyboard: .number, autofill: .oneTimeCode, mask: "######", error: if error.isEmpty { none } else { error }, submit: { await signIn() })
+          Button("Sign in", style: .primary, enabled: code.count == 6 && !busy) { await signIn() }
+          Button("Send the code again", style: .plain, enabled: !busy) { await sendCode() }
+        } else {
+          if !error.isEmpty {
+            Text(error, color: .danger)
+          }
+          Button("Text me a code", style: .primary, enabled: phone.count >= 12 && !busy) { await sendCode() }
+        }
+        if busy {
+          Spinner()
+        }
+      }
+    }
+  }
+
+  fn sendCode() async {
+    error = ""
+    busy = true
+    await api.post("/codes", json: ["phone": phone], retries: 2) catch e {
+      busy = false
+      error = "We couldn't send a code. Check your connection and try again."
+      return
+    }
+    busy = false
+    sent = true
+    toast("Code sent to {phone}")
+  }
+
+  fn signIn() async {
+    if code.count != 6 {
+      error = "The code has 6 digits."
+      return
+    }
+    error = ""
+    busy = true
+    let res = await api.post("/sessions", json: ["phone": phone, "code": code], query: ["code": code]) catch e {
+      busy = false
+      error = if e.status == 401 { "That code isn't right. Check the SMS, or send a new one." } else { "We couldn't sign you in. Check your connection and try again." }
+      code = ""
+      return
+    }
+    let s = res.json<Session>() catch {
+      busy = false
+      error = "Something went wrong. Try again."
+      return
+    }
+    busy = false
+    app.session = s.token
+    app.me = s.name
+    app.connect()
+    replace Inbox()
+  }
+}
+
+test "a code by SMS signs in" {
+  let natter = launch(SignIn())
+  natter.enter("0244801122", into: "Phone number")
+  natter.tap("Text me a code")
+  natter.waitFor(text: "Code sent to 024 480 1122")
+  natter.enter("123456", into: "Code")
+  natter.tap("Sign in")
+  natter.waitFor(text: "Ama Mensah")
+  natter.waitFor(text: "Kojo Asante")
+}
+
+test "return on the code signs in" {
+  let natter = launch(SignIn())
+  natter.enter("0244801122", into: "Phone number")
+  natter.submit("Phone number")
+  natter.waitFor(text: "Code sent to 024 480 1122")
+  natter.enter("123456", into: "Code")
+  natter.submit("Code")
+  natter.waitFor(text: "Ama Mensah")
+}
+
+test "a wrong code says what to do" {
+  let natter = launch(SignIn())
+  natter.enter("0244801122", into: "Phone number")
+  natter.tap("Text me a code")
+  natter.waitFor(text: "Code sent")
+  natter.enter("000000", into: "Code")
+  natter.tap("Sign in")
+  natter.waitFor(text: "That code isn't right. Check the SMS, or send a new one.")
+  expect(!natter.sees("Ama Mensah"))
+}
+
+test "offline, no code goes and it says so" {
+  let natter = launch(SignIn())
+  natter.goOffline()
+  natter.enter("0244801122", into: "Phone number")
+  natter.tap("Text me a code")
+  natter.waitFor(text: "We couldn't send a code.", timeout: 15)
+}
