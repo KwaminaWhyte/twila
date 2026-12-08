@@ -523,6 +523,21 @@ pub extern "system" fn Java_dev_kente_KenteNative_open<'l>(
     })
 }
 
+/// `lifecycle(event)`: the app came to the front (`resume`) or went behind
+/// (`background`): its `on resume` or `on background`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_lifecycle<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    event: JString<'l>,
+) -> jobject {
+    let event = string(&mut env, &event);
+    if APP.with_borrow(|a| a.is_none()) {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| app.rt.lifecycle(&event))
+}
+
 /// A link that came before the app started (it launched the app): opened
 /// once it has.
 fn follow_link(app: &mut App) {

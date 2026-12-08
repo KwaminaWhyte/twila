@@ -164,6 +164,7 @@ internal object BuiltIns {
     private var asked: ((Any?) -> Unit)? = null
 
     fun register() {
+        DeviceServices.register()
         KenteBridge.register("sound", "play") { args, _ ->
             play(args.optString("file"), args.optDouble("volume", 1.0).toFloat())
             KenteBridge.Answer.Now(null)

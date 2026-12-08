@@ -54,6 +54,8 @@ object KenteNative {
     external fun back(): ByteBuffer?
     /** A link opened the app: its `on open(link)`. Waits if the app hasn't started. */
     external fun open(url: String): ByteBuffer?
+    /** "resume" or "background": the app's `on resume` / `on background`. */
+    external fun lifecycle(event: String): ByteBuffer?
     /** Time passed, in seconds; null when nothing is waiting. */
     external fun tick(seconds: Double): ByteBuffer?
     external fun resize(width: Float, height: Float): ByteBuffer?

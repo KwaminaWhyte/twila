@@ -16,6 +16,7 @@ pub mod net;
 mod persist;
 pub mod pool;
 mod render;
+pub mod standin;
 pub mod testing;
 pub mod theme;
 
@@ -211,6 +212,10 @@ pub struct Runtime {
     native_waits: HashMap<u64, Option<kente_vm::mir::Shape>>,
     /// Native functions already warned about (nothing answers them).
     native_warned: HashSet<String>,
+    /// Plays the phone's permissions and hand-offs where no phone does
+    /// (ADR-022). A phone's host sets it to `None`; `kente test` on a
+    /// phone puts it back for each `launch(...)`.
+    pub stand_in: Option<standin::StandIn>,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
 }
 
@@ -281,6 +286,7 @@ impl Runtime {
             native: None,
             native_waits: HashMap::new(),
             native_warned: HashSet::new(),
+            stand_in: Some(standin::StandIn::default()),
             image_sizes: HashMap::new(),
         }
     }
@@ -371,6 +377,8 @@ impl Runtime {
         new.release = self.release;
         new.assets = self.assets;
         new.native = self.native;
+        // A test: the stand-in answers, not the phone, from the start.
+        new.stand_in = Some(standin::StandIn::default());
         new.launch(at);
         new
     }
@@ -728,6 +736,7 @@ impl Runtime {
         new.check_plans = self.check_plans;
         new.assets = self.assets.clone();
         new.native = self.native;
+        new.stand_in = self.stand_in;
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -816,6 +825,33 @@ impl Runtime {
         self.crash = None;
         self.run_handler(f, Vec::new());
         self.end_event();
+        Ok(())
+    }
+
+    /// A `Link` view was tapped: the phone opens it. Where the runtime
+    /// stands in for the phone, it's noted with the app's other hand-offs.
+    pub fn link_tapped(&mut self, url: &str) {
+        self.log.push(format!("link {url}"));
+        if let Some(s) = self.stand_in.as_mut() {
+            s.handed_off.push(standin::HandOff::Opened(url.to_string()));
+        }
+    }
+
+    /// What the app handed to the phone so far (tests: `app.handedOff()`).
+    pub fn handed_off(&self) -> Vec<String> {
+        self.stand_in
+            .as_ref()
+            .map(|s| s.handed_off.iter().map(|h| h.to_string()).collect())
+            .unwrap_or_default()
+    }
+
+    /// A test sets where the person stands on a permission, as if they
+    /// changed it in Settings and came back: the app's `on resume` runs.
+    pub fn set_permission(&mut self, kind: &str, status: &str) -> Result<(), String> {
+        self.stand_in
+            .get_or_insert_with(Default::default)
+            .set_permission(kind, status)?;
+        self.lifecycle("resume");
         Ok(())
     }
 
@@ -936,6 +972,25 @@ impl Runtime {
         self.queued.push((app, h, vec![link(url)]));
         self.end_event();
         Ok(())
+    }
+
+    /// The app came back to the front (`"resume"`: from Settings, another
+    /// app, the lock screen) or went behind (`"background"`): the app's and
+    /// the top screen's `on resume` or `on background`.
+    pub fn lifecycle(&mut self, event: &str) {
+        let ids: Vec<InstanceId> = self
+            .app
+            .into_iter()
+            .chain(self.screens.last().copied())
+            .collect();
+        for id in ids {
+            let ui = self.instances[&id].ui;
+            if let Some(h) = self.vm.module.program.ui(ui).handler(event) {
+                self.queued.push((id, h, Vec::new()));
+            }
+        }
+        self.crash = None;
+        self.end_event();
     }
 
     /// The platform's back gesture or button.

@@ -28,4 +28,8 @@ dependencies {
     implementation("androidx.core:core:1.13.1")
     // List(refresh:): Android's own pull-to-refresh; the platform has none.
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    // Store.askForReview: Google Play's in-app review prompt; Play has no
+    // other way to rate an app without leaving it (ADR-022). Only apps that
+    // ask for a review carry it: `kente build` adds it to theirs.
+    compileOnly("com.google.android.play:review:2.0.1")
 }

@@ -68,8 +68,21 @@ open class KenteViewController: UIViewController {
         NotificationCenter.default.addObserver(
             self, selector: #selector(keyboardChanged(_:)),
             name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        // `on resume` and `on background`: back from Settings, say.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(cameBack), name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(wentBehind), name: UIApplication.didEnterBackgroundNotification, object: nil)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.styleChanged() }
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in self.textSizeChanged() }
+    }
+
+    @objc private func cameBack() {
+        if started { call(KenteNative.lifecycle("resume")) }
+    }
+
+    @objc private func wentBehind() {
+        if started { call(KenteNative.lifecycle("background")) }
     }
 
     /// The phone's text size setting as a scale of the designed sizes, up

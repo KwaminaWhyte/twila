@@ -50,8 +50,13 @@ impl Runtime {
             .iter()
             .find(|m| m.method == "NATIVE" && m.url == what)
             .cloned();
+        let stood_in = match (&mock, self.stand_in.as_mut()) {
+            (None, Some(s)) if def.std => s.answer(&def.module, &def.name, &json),
+            _ => None,
+        };
         let answer = match (&mock, self.native.as_mut()) {
             (Some(m), _) => Some((m.body.clone(), m.delay)),
+            _ if stood_in.is_some() => stood_in.map(|r| (r, 0.0)),
             (None, Some(n)) => match n.call(id, &def.module, &def.name, &json) {
                 Answer::Now(reply) => Some((reply, 0.0)),
                 Answer::Later => {

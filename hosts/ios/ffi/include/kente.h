@@ -64,6 +64,8 @@ KenteBytes kente_bind_row(uint32_t list, int32_t index, int32_t recycled);
 KenteBytes kente_back(void);
 /// A link opened the app: its `on open(link)`. Waits if the app hasn't started.
 KenteBytes kente_open(const char *url);
+/// The app came to the front ("resume") or went behind ("background").
+KenteBytes kente_lifecycle(const char *event);
 KenteBytes kente_tick(double seconds);
 KenteBytes kente_resize(float width, float height);
 /// The phone's text size setting: 1 as designed. Before or after start.

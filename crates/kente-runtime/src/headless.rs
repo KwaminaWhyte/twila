@@ -338,6 +338,7 @@ impl Headless {
         match self.screen().tap_target(query)? {
             Tap::Tap(id) => self.rt.tap(id)?,
             Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
+            Tap::Link(url) => self.rt.link_tapped(&url),
             Tap::Tab(id, i) => {
                 show_tab(&mut self.tree, id, i);
                 // `Tabs(selection: $tab)` hears of it.
@@ -410,7 +411,7 @@ pub struct Screen<'a> {
 }
 
 /// What tapping something does.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Tap {
     /// Its `tap` handler runs.
     Tap(NodeId),
@@ -418,6 +419,8 @@ pub enum Tap {
     Flip(NodeId, bool),
     /// The tab bar (`Tabs`) shows this tab.
     Tab(NodeId, usize),
+    /// A `Link`: the phone opens its address.
+    Link(String),
 }
 
 /// The prop the host's tab bar keeps on a `Tabs` node in the tree: which
@@ -643,6 +646,19 @@ impl Screen<'_> {
                     {
                         return Ok(Tap::Tab(*id, i));
                     }
+                }
+            }
+        }
+        // A `Link`: the host opens it, with no handler of the app's.
+        for exact in [true, false] {
+            for id in self.tree.walk_rows(&|id| self.rows(id)) {
+                let n = &self.tree.nodes[&id];
+                if n.kind == "Link"
+                    && !self.hidden(id)
+                    && Self::shows(n, query, exact)
+                    && let Some(Prop::Str(to)) = n.props.get("to")
+                {
+                    return Ok(Tap::Link(to.clone()));
                 }
             }
         }

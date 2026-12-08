@@ -91,7 +91,18 @@ pub struct NativeParam {
 
 /// The built-in modules whose functions native code answers: they go
 /// through the same bridge as an app's own (ADR-017).
-pub const NATIVE_STD: &[&str] = &["sound", "haptics", "share", "camera", "notifications"];
+pub const NATIVE_STD: &[&str] = &[
+    "sound",
+    "haptics",
+    "share",
+    "camera",
+    "notifications",
+    "permissions",
+    "clipboard",
+    "phone",
+    "store",
+    "link",
+];
 
 impl Program {
     /// The native function `module.name`, if it is one.
@@ -159,6 +170,8 @@ pub enum Shape {
     /// object with `case` and the case's fields). Field shapes are on its
     /// `TypeDef`, so a type can contain itself.
     Type(TypeId),
+    /// A built-in `enum` (`PermissionStatus`): a case's name, as text.
+    Token,
 }
 
 impl Program {
