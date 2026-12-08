@@ -29,3 +29,7 @@ kente check examples/           # must pass on every commit (rule 3)
 kente fmt --check examples/     # examples stay formatted
 cargo run -p kente-syntax --example dump -- file.kn   # print a syntax tree
 ```
+
+## Gotchas
+
+- The `kente` on PATH is `~/.cargo/bin/kente`, not `target/release/kente`. After a CLI change the owner will use, run `cargo install -q --path crates/kente-cli --force`, or they get the old behaviour.
