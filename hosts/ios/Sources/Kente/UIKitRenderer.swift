@@ -2780,6 +2780,10 @@ enum ImageLoader {
             DispatchQueue.main.async { done(image) }
         }
         work.async {
+            // A file the phone gave: a photo taken or picked.
+            if source.hasPrefix("/") {
+                return finish(try? Data(contentsOf: URL(fileURLWithPath: source)))
+            }
             guard source.hasPrefix("http://") || source.hasPrefix("https://") else {
                 // An asset, shipped with the app.
                 let path = KenteBridge.assetsDir.map { URL(fileURLWithPath: $0).appendingPathComponent(source) }
@@ -2945,10 +2949,12 @@ final class KenteVideo: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Its address: a web one, or an asset's file.
+    /// Its address: a web one, a file the phone gave, or an asset.
     private var url: URL? {
         guard let s = source, !s.isEmpty else { return nil }
         if let u = URL(string: s), ["http", "https"].contains(u.scheme?.lowercased() ?? "") { return u }
+        // A file the phone gave: a video filmed or picked.
+        if s.hasPrefix("/") { return URL(fileURLWithPath: s) }
         guard let dir = KenteBridge.assetsDir else { return nil }
         return URL(fileURLWithPath: dir).appendingPathComponent(s)
     }

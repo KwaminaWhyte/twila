@@ -8,5 +8,5 @@ error[E0107]: `on tick` only works in a `game`
  4 │   on tick(dt) {
    │      ^^^^ not an event of a `screen`
    │
-   = a `screen` can handle `appear`, `disappear`, `resume`, `background`
+   = a `screen` can handle `appear`, `disappear`, `resume`, `background`, `location`
    = more: kente explain E0107

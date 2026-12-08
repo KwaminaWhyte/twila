@@ -280,6 +280,18 @@ impl Vm {
     ) -> Result<Value> {
         let kind = o.borrow().kind;
         match (kind, name) {
+            ("Location", "distance") => {
+                let deg = |o: &Object, k: &str| o.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+                let (a1, b1) = (deg(&o.borrow(), "latitude"), deg(&o.borrow(), "longitude"));
+                let (a2, b2) = match arg(a, 0) {
+                    Value::Object(t) => {
+                        let t = t.borrow();
+                        (deg(&t, "latitude"), deg(&t, "longitude"))
+                    }
+                    _ => (a1, b1),
+                };
+                Ok(Value::Float(metres_between(a1, b1, a2, b2)))
+            }
             ("Response", "text") => Ok(o.borrow().get("body").cloned().unwrap_or_default()),
             ("Response", "json") => {
                 let body = o.borrow().get("body").cloned().unwrap_or_default();
@@ -591,13 +603,9 @@ impl Vm {
                     ],
                 )
             }
-            ("location", "init") => Object::value(
-                "Location",
-                vec![
-                    ("latitude", Value::Float(f64_arg(a, 0, 0.0))),
-                    ("longitude", Value::Float(f64_arg(a, 1, 0.0))),
-                ],
-            ),
+            ("location", "init") => {
+                location(f64_arg(a, 0, 0.0), f64_arg(a, 1, 0.0), f64_arg(a, 2, 0.0))
+            }
             ("pin", "init") => Object::value(
                 "Pin",
                 vec![
@@ -946,6 +954,14 @@ pub mod json {
             (Shape::Any, v) => v,
             (Shape::Token, Value::Str(s) | Value::Token(s)) => Value::Token(s),
             (Shape::Token, v) => return wrong("a case's name (text)", &v),
+            (Shape::Location, Value::Map(m)) => {
+                let num = |k: &str| field(&m, k).and_then(Value::as_f64);
+                let (Some(lat), Some(lng)) = (num("latitude"), num("longitude")) else {
+                    return wrong("a place: latitude and longitude", &Value::Map(m));
+                };
+                super::location(lat, lng, num("accuracy").unwrap_or(0.0))
+            }
+            (Shape::Location, v) => return wrong("a place: latitude and longitude", &v),
             (Shape::Optional(_), Value::None) => Value::None,
             (Shape::Optional(s), v) => fit(vm, host, s, v, path)?,
             (Shape::Int, Value::Int(n)) => Value::Int(n),
@@ -1455,4 +1471,27 @@ mod sha_tests {
             "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
         );
     }
+}
+
+/// A `Location` value.
+pub fn location(latitude: f64, longitude: f64, accuracy: f64) -> Value {
+    Object::value(
+        "Location",
+        vec![
+            ("latitude", Value::Float(latitude)),
+            ("longitude", Value::Float(longitude)),
+            ("accuracy", Value::Float(accuracy)),
+        ],
+    )
+}
+
+/// The distance between two places in metres, over a sphere the Earth's
+/// mean radius (haversine): within 0.5% of the true distance.
+pub fn metres_between(lat1: f64, lng1: f64, lat2: f64, lng2: f64) -> f64 {
+    const R: f64 = 6_371_008.8;
+    let (p1, p2) = (lat1.to_radians(), lat2.to_radians());
+    let dp = p2 - p1;
+    let dl = (lng2 - lng1).to_radians();
+    let h = (dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
+    2.0 * R * h.sqrt().min(1.0).asin()
 }

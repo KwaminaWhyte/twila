@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the camera may write: photos in the app's files (camera.takePhoto). -->
+<!-- What the camera may write: photos and videos in the app's files
+     (camera.takePhoto, camera.recordVideo). -->
 <paths>
     <files-path name="photos" path="photos/" />
+    <files-path name="videos" path="videos/" />
 </paths>

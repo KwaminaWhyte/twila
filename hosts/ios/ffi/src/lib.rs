@@ -596,6 +596,17 @@ pub extern "C" fn kente_lifecycle(event: *const c_char) -> KenteBytes {
     frame(|app| app.rt.lifecycle(&event))
 }
 
+/// Something the phone tells the app by itself (ADR-026): `location`
+/// with `{"latitude":..., "longitude":..., "accuracy":...}`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_device_event(name: *const c_char, args: *const c_char) -> KenteBytes {
+    let (name, args) = (text(name), text(args));
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.event(|rt| rt.device_event(&name, &args)))
+}
+
 /// A link that came before the app started (it launched the app): opened
 /// once it has.
 fn follow_link(app: &mut App) {

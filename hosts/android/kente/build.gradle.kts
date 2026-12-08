@@ -35,4 +35,9 @@ dependencies {
     // other way to rate an app without leaving it (ADR-025). Only apps that
     // ask for a review carry it: `kente build` adds it to theirs.
     compileOnly("com.google.android.play:review:2.0.1")
+    // Scanner.scan: Android has no barcode reader of its own. ZXing reads
+    // every kind on any phone, with no Play services (ML Kit needs them, and
+    // CameraX besides). Only apps that scan carry it: `kente build` adds it
+    // to theirs (ADR-026).
+    compileOnly("com.journeyapps:zxing-android-embedded:4.3.0")
 }

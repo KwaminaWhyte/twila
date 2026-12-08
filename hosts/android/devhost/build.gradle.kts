@@ -30,4 +30,6 @@ dependencies {
     implementation(project(":kente"))
     // Store.askForReview works in any app the dev host runs.
     implementation("com.google.android.play:review:2.0.1")
+    // Scanner.scan works in any app the dev host runs.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

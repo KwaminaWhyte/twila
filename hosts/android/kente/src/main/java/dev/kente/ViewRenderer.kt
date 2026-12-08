@@ -2378,6 +2378,9 @@ internal class KenteVideo(context: android.content.Context) : FrameLayout(contex
         val scheme = android.net.Uri.parse(s).scheme?.lowercase()
         if (scheme == "http" || scheme == "https") {
             video.setVideoURI(android.net.Uri.parse(s))
+        } else if (s.startsWith("/")) {
+            // A file the phone gave: a video filmed or picked.
+            video.setVideoPath(s)
         } else {
             val dir = KenteBridge.assetsDir ?: return
             video.setVideoPath(java.io.File(dir, s).path)

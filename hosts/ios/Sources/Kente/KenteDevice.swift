@@ -55,6 +55,25 @@ enum DeviceServices {
             text(to: args["to"] as? String ?? "", body: args["body"] as? String ?? "")
             return .now(nil)
         }
+        // `Location.current()` and `on location` (ADR-026): asked for
+        // first, like `Permissions.ask(.location)`.
+        KenteBridge.register("location", "current") { args, reply in
+            let precise = args["precise"] as? Bool ?? true
+            let timeout = args["timeout"] as? Double ?? 15
+            Permissions.ask("location") { ok in
+                DispatchQueue.main.async {
+                    guard ok else { return reply(nil) }
+                    Locating.current(precise: precise, timeout: timeout) { reply($0) }
+                }
+            }
+            return .later
+        }
+        // Updates never ask by themselves: they start once it's allowed.
+        KenteBridge.register("location", "watch") { args, _ in
+            Locating.watch(args["on"] as? Bool ?? false)
+            return .now(nil)
+        }
+        Media.register()
         KenteBridge.register("store", "askForReview") { _, _ in
             DispatchQueue.main.async {
                 if let scene = KenteBridge.controller?.view.window?.windowScene {
@@ -273,7 +292,103 @@ enum Permissions {
     #endif
 }
 
+/// The phone's location for `Location.current()` and `on location`,
+/// as the JSON `Shape::Location` fits.
+enum Locating {
+    #if KENTE_NO_LOCATION
+    static func current(precise _: Bool, timeout _: Double, _ done: @escaping ([String: Double]?) -> Void) {
+        _ = Permissions.leftOut("location")
+        done(nil)
+    }
+
+    static func watch(_: Bool) {}
+    #else
+    static let follower = Follower()
+
+    static func current(precise: Bool, timeout: Double, _ done: @escaping ([String: Double]?) -> Void) {
+        follower.current(precise: precise, timeout: timeout) { done($0.map(json)) }
+    }
+
+    static func watch(_ on: Bool) { follower.watch(on) }
+
+    static func json(_ l: CLLocation) -> [String: Double] {
+        ["latitude": l.coordinate.latitude, "longitude": l.coordinate.longitude,
+         "accuracy": max(0, l.horizontalAccuracy)]
+    }
+    #endif
+}
+
 #if !KENTE_NO_LOCATION
+/// One location manager: one-off fixes for `Location.current()`, and the
+/// updates `on location` hears while something showing has one.
+final class Follower: NSObject, CLLocationManagerDelegate {
+    let manager = CLLocationManager()
+    private var waiting: [UUID: (CLLocation?) -> Void] = [:]
+    private var watching = false
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        // Updates when the phone has moved 10 m: enough for "nearest".
+        manager.distanceFilter = 10
+    }
+
+    func current(precise: Bool, timeout: Double, _ done: @escaping (CLLocation?) -> Void) {
+        // A recent fix the phone already has.
+        if let l = manager.location, -l.timestamp.timeIntervalSinceNow < 10,
+           !precise || l.horizontalAccuracy <= 100 {
+            return done(l)
+        }
+        let id = UUID()
+        waiting[id] = done
+        if !watching {
+            manager.desiredAccuracy = precise ? kCLLocationAccuracyBest : kCLLocationAccuracyHundredMeters
+        }
+        manager.requestLocation()
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(1, timeout)) { [weak self] in
+            self?.waiting.removeValue(forKey: id)?(nil)
+        }
+    }
+
+    func watch(_ on: Bool) {
+        guard on != watching else { return }
+        watching = on
+        if on {
+            follow()
+        } else {
+            manager.stopUpdatingLocation()
+        }
+    }
+
+    /// Updates start once location is allowed, never asking.
+    private func follow() {
+        guard watching, Permissions.location(manager.authorizationStatus) == .granted else { return }
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.startUpdatingLocation()
+    }
+
+    func locationManagerDidChangeAuthorization(_: CLLocationManager) { follow() }
+
+    func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let l = locations.last else { return }
+        let done = waiting
+        waiting.removeAll()
+        done.values.forEach { $0(l) }
+        if watching {
+            let json = KenteBridge.json(Locating.json(l))
+            KenteBridge.send { KenteNative.deviceEvent("location", json) }
+        }
+    }
+
+    func locationManager(_: CLLocationManager, didFailWithError error: Error) {
+        // `locationUnknown` passes: the phone keeps trying.
+        if (error as? CLError)?.code == .locationUnknown { return }
+        let done = waiting
+        waiting.removeAll()
+        done.values.forEach { $0(nil) }
+    }
+}
+
 final class LocationAsk: NSObject, CLLocationManagerDelegate {
     let manager = CLLocationManager()
     let done: (CLAuthorizationStatus) -> Void

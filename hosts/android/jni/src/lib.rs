@@ -562,6 +562,25 @@ pub extern "system" fn Java_dev_kente_KenteNative_lifecycle<'l>(
     frame(&mut env, |app| app.rt.lifecycle(&event))
 }
 
+/// `deviceEvent(name, args)`: something the phone tells the app by itself
+/// (ADR-026): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    name: JString<'l>,
+    args: JString<'l>,
+) -> jobject {
+    let name = string(&mut env, &name);
+    let args = string(&mut env, &args);
+    if APP.with_borrow(|a| a.is_none()) {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| {
+        app.event(|rt| rt.device_event(&name, &args))
+    })
+}
+
 /// A link that came before the app started (it launched the app): opened
 /// once it has.
 fn follow_link(app: &mut App) {

@@ -268,6 +268,14 @@ pub struct Runtime {
     /// phone puts it back for each `launch(...)`.
     pub stand_in: Option<standin::StandIn>,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
+    /// The phone is asked for location updates: something mounted has
+    /// `on location` (ADR-026).
+    watching_location: bool,
+    /// The last place the phone gave: latitude, longitude, accuracy.
+    last_location: Option<(f64, f64, f64)>,
+    /// What has heard `last_location` already (a newly shown screen with
+    /// `on location` hears it at once).
+    location_heard: HashSet<InstanceId>,
 }
 
 impl Runtime {
@@ -351,6 +359,9 @@ impl Runtime {
             native_warned: HashSet::new(),
             stand_in: Some(standin::StandIn::default()),
             image_sizes: HashMap::new(),
+            watching_location: false,
+            last_location: None,
+            location_heard: HashSet::new(),
         }
     }
 
@@ -451,8 +462,22 @@ impl Runtime {
         new.release = self.release;
         new.assets = self.assets;
         new.native = self.native;
-        // A test: the stand-in answers, not the phone, from the start.
-        new.stand_in = Some(standin::StandIn::default());
+        // The phone stops following the old app's location.
+        if self.watching_location
+            && self.stand_in.is_none()
+            && let Some(n) = new.native.as_mut()
+        {
+            n.call(0, "location", "watch", "{\"on\":false}");
+        }
+        // A test: the stand-in answers, not the phone, from the start. Its
+        // sample files go in the app's folder, where the phone can show them.
+        let samples = self
+            .files_dir
+            .map(|d| d.join("kente-samples"))
+            .or_else(|| self.stand_in.and_then(|s| s.samples));
+        let mut stand_in = standin::StandIn::default();
+        stand_in.samples = samples;
+        new.stand_in = Some(stand_in);
         new.launch(at);
         new
     }
@@ -747,6 +772,113 @@ impl Runtime {
                 self.check();
             }
         }
+        if self.follow_location() {
+            self.end_event();
+        }
+    }
+
+    /// Start or stop the phone's location updates as views with `on
+    /// location` come and go, and give the last place to any that haven't
+    /// heard it. True when a handler was queued.
+    fn follow_location(&mut self) -> bool {
+        let program = &self.vm.module.program;
+        let listening: Vec<(InstanceId, kente_vm::mir::FnId)> = self
+            .instances
+            .iter()
+            .filter_map(|(id, i)| Some((*id, program.ui(i.ui).handler("location")?)))
+            .collect();
+        let want = !listening.is_empty();
+        if want != self.watching_location {
+            self.watching_location = want;
+            self.log.push(format!(
+                "location updates {}",
+                if want { "on" } else { "off" }
+            ));
+            if self.stand_in.is_none()
+                && let Some(n) = self.native.as_mut()
+            {
+                n.call(0, "location", "watch", &format!("{{\"on\":{want}}}"));
+            }
+        }
+        // The stand-in tells where it is once location is allowed, as a
+        // phone does (it never asks by itself).
+        if let Some(s) = &self.stand_in
+            && self.watching_location
+            && s.status("location") == "granted"
+            && s.location.is_some()
+            && s.location != self.last_location
+        {
+            self.last_location = s.location;
+            self.location_heard.clear();
+        }
+        self.location_heard
+            .retain(|id| self.instances.contains_key(id));
+        let Some((lat, lng, acc)) = self.last_location else {
+            return false;
+        };
+        let mut queued = false;
+        for (id, h) in listening {
+            if self.location_heard.insert(id) {
+                self.queued
+                    .push((id, h, vec![kente_vm::location(lat, lng, acc)]));
+                queued = true;
+            }
+        }
+        queued
+    }
+
+    /// Something the phone tells the app by itself (ADR-026):
+    /// `"location"` with `{"latitude":..., "longitude":..., "accuracy":...}`,
+    /// where it is now; each `on location` showing hears it.
+    pub fn device_event(&mut self, name: &str, args: &str) -> Result<(), String> {
+        match name {
+            "location" => {
+                let parsed = kente_vm::json::parse(args);
+                let num = |k: &str| match &parsed {
+                    Some(Value::Map(kv)) => kv
+                        .iter()
+                        .find(|e| e.0.as_str() == Some(k))
+                        .and_then(|e| e.1.as_f64()),
+                    _ => None,
+                };
+                let (Some(lat), Some(lng)) = (num("latitude"), num("longitude")) else {
+                    return Err(format!("a location needs latitude and longitude: {args}"));
+                };
+                self.moved_to(lat, lng, num("accuracy").unwrap_or(0.0));
+                Ok(())
+            }
+            _ => Err(format!("the app doesn't know the phone's `{name}` event")),
+        }
+    }
+
+    /// The phone is somewhere new: `on location` handlers showing hear it.
+    fn moved_to(&mut self, lat: f64, lng: f64, accuracy: f64) {
+        self.last_location = Some((lat, lng, accuracy));
+        self.location_heard.clear();
+        self.crash = None;
+        self.end_event();
+    }
+
+    /// What the camera, pickers and recorder give from now on
+    /// (`app.willPick`): these files, or `[]` for cancelling.
+    pub fn will_pick(&mut self, files: Vec<String>) {
+        self.stand_in.get_or_insert_with(Default::default).picks = Some(files);
+    }
+
+    /// The code the scanner reads from now on (`app.willScan`); none
+    /// closes it unread.
+    pub fn will_scan(&mut self, code: Option<String>) {
+        self.stand_in.get_or_insert_with(Default::default).code = code;
+    }
+
+    /// A test puts the phone at a place (`app.setLocation`): `Location.current()`
+    /// gives it, and while the app follows the phone (with location
+    /// allowed) each `on location` hears it.
+    pub fn set_location(&mut self, lat: f64, lng: f64, accuracy: f64) {
+        let s = self.stand_in.get_or_insert_with(Default::default);
+        s.location = Some((lat, lng, accuracy));
+        self.crash = None;
+        self.end_event();
     }
 
     /// Where state `k` is kept, and whether it's `secure`.
@@ -919,6 +1051,10 @@ impl Runtime {
         new.assets = self.assets.clone();
         new.native = self.native;
         new.stand_in = self.stand_in;
+        // The phone keeps following; screens with `on location` hear the
+        // last place again.
+        new.watching_location = self.watching_location;
+        new.last_location = self.last_location;
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -3040,6 +3176,15 @@ impl Runtime {
     /// `files.read(path)` / `files.write(path, text)`, inside the app's folder.
     fn file(&mut self, op: &str, path: &str, text: String) -> Result<Value, String> {
         let rel = std::path::Path::new(path);
+        // A full path the phone gave: a picked file, a photo.
+        if op == "read" && rel.is_absolute() {
+            return std::fs::read_to_string(rel)
+                .map(|t| Value::str(&t))
+                .map_err(|e| match e.kind() {
+                    std::io::ErrorKind::NotFound => format!("there's no file \"{path}\""),
+                    _ => format!("couldn't read \"{path}\": {e}"),
+                });
+        }
         self.inside(path)?;
         let Some(dir) = &self.files_dir else {
             return match op {
@@ -3338,6 +3483,8 @@ impl Host for Runtime {
             return Some(self.native_call(vm, &def, args));
         }
         match (module, name) {
+            // `Link.parse(text)`: its parts, as `on open(link)` gives them.
+            ("link", "parse") => Some(Ok(link(&text(0)))),
             ("http", "client") => Some(Ok(self.http_client(args))),
             ("http", name) => Some(self.http_call(vm, None, name, args)),
             ("HttpClient", name) => match args.first() {

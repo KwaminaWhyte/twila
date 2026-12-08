@@ -5,3 +5,6 @@
 # Store.askForReview: only apps that ask for a review carry Play's library.
 -dontwarn com.google.android.play.core.review.**
 -dontwarn com.google.android.gms.tasks.**
+# Scanner.scan: only apps that scan carry ZXing.
+-dontwarn com.journeyapps.barcodescanner.**
+-dontwarn com.google.zxing.**
