@@ -246,8 +246,17 @@ impl App {
     }
 
     /// One `kente drive` command, run on the device's own runtime: what a
-    /// tap or a field shows is what the phone shows.
+    /// tap or a field shows is what the phone shows. What it starts that's
+    /// due at once (a call answered right away, as a test's stand-ins do)
+    /// finishes before the reply, as in a headless test, instead of on the
+    /// phone's next frame, after the test's next step.
     pub fn drive(&mut self, args: &[String]) -> Drive {
+        let reply = self.drive_one(args);
+        self.rt.advance(0.0);
+        reply
+    }
+
+    fn drive_one(&mut self, args: &[String]) -> Drive {
         use kente_runtime::headless::{Screen, Tap};
         let a: Vec<&str> = args.iter().map(String::as_str).collect();
         let screen = Screen {
