@@ -2140,7 +2140,7 @@ impl Runtime {
             match vm.call(f, Vec::new(), self) {
                 Ok(v) => {
                     let mut props = BTreeMap::new();
-                    if let Some(p) = view_prop(&vm, &m.kind, &v) {
+                    if let Some(p) = shaped(name, &m.props, view_prop(&vm, &m.kind, &v)) {
                         props.insert(name.clone(), p);
                     }
                     self.theme.apply(&mut props, self.dark);
@@ -2153,7 +2153,7 @@ impl Runtime {
             match vm.deref(b.clone(), self) {
                 Ok(Value::Date(t)) => self.set_prop(&mut m, name, Some(Prop::Num(t))),
                 Ok(v) => {
-                    let p = view_prop(&vm, &m.kind, &v);
+                    let p = shaped(name, &m.props, view_prop(&vm, &m.kind, &v));
                     self.set_prop(&mut m, name, p)
                 }
                 Err(_) => up.ok = false,
@@ -2820,6 +2820,12 @@ impl Runtime {
                             }
                         }
                     }
+                }
+                // Text the app set shows as the mask shapes it, as typed
+                // text does (`TextField(mask:)`).
+                if let Some(t) = n.props.remove("text") {
+                    let t = shaped("text", &n.props, Some(t));
+                    n.props.extend(t.map(|t| ("text".to_string(), t)));
                 }
                 styled(&mut n);
                 self.theme.apply(&mut n.props, self.dark);
@@ -4012,6 +4018,15 @@ fn unescape_url(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A field's `text` as its `mask` (among `props`) shapes it; any other
+/// property as it is.
+fn shaped(name: &str, props: &BTreeMap<String, Prop>, value: Option<Prop>) -> Option<Prop> {
+    match (name, props.get("mask"), value) {
+        ("text", Some(Prop::Str(mask)), Some(Prop::Str(t))) => Some(Prop::Str(masked(mask, &t))),
+        (_, _, v) => v,
+    }
 }
 
 /// `text` shaped by `mask`: `#` takes a digit, `A` a letter, `*` either;

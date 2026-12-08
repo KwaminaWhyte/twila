@@ -3488,3 +3488,28 @@ fn a_refresh_runs_headless_with_stored_state_and_http() {
     let state = crate::headless::state(&mut h.rt);
     assert!(state.contains("refreshes = 3"), "{state}");
 }
+
+#[test]
+fn text_the_app_puts_in_a_masked_field_shows_shaped() {
+    let src = r####"app D {
+  state phone = ""
+  view {
+    Screen(title: "D") {
+      Column {
+        TextField("Mobile number", text: phone, mask: "### ### ####")
+        Button("From contacts") { phone = "0245550134" }
+      }
+    }
+  }
+}
+"####;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("From contacts").unwrap();
+    assert!(h.dump().contains("text=\"024 555 0134\""), "{}", h.dump());
+}
