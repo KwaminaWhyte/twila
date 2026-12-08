@@ -9,7 +9,10 @@ Profile's **Travel** opens a screen for trips abroad. **Follow my trips** has th
 
 **Files:** [`screens/travel.kn`](%GITHUB%/blob/main/examples/bank/screens/travel.kn), `on visit` and `visited` in [`bank.kn`](%GITHUB%/blob/main/examples/bank/bank.kn), the `/esims` answer in [`bank.mocks.json`](%GITHUB%/blob/main/examples/bank/bank.mocks.json)
 
-<!-- TODO: Add screenshots of the Travel screen, with a trip followed and after Get travel data, once the simulators are free. -->
+<div class="example-shots">
+<figure class="example-shot"><img src="/examples/bank-travel.webp" alt="Travel: Your trips with a dark card reading Ridge trips, 2 countries, Ghana · Portugal; Share my trips; Stop following my trips; Travel data with This phone can't take an eSIM; and Mobile data settings." width="390" height="848" loading="lazy"><figcaption>After arriving in Lisbon. The simulator can't take an eSIM, and says so.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-share.webp" alt="The iOS share sheet over the Travel screen, headed by a picture of the trips card and the words My trips with Ridge, with Save Image among the actions." width="390" height="848" loading="lazy"><figcaption>Share my trips: the card as a picture.</figcaption></figure>
+</div>
 
 ## Getting there
 

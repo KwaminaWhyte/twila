@@ -7,5 +7,7 @@ test "the list loads the next page at its end" {
   news.scrollToEnd()
   news.waitFor(text: "Cocoa farmers get a better price")
   news.scrollToEnd()
+  // The last page comes in under the screen's edge: scroll on to see it.
+  news.scrollToEnd()
   news.waitFor(text: "Black Stars name squad")
 }

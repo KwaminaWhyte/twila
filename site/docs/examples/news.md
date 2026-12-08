@@ -11,7 +11,10 @@ A small news reader. **Top stories** lists headlines from a newsroom's API, eigh
 
 The newsroom is made up. The mock file answers every request, with three pages of stories and two articles.
 
-<!-- TODO: Add a screenshot of Top stories and of a story once the simulators are free. -->
+<div class="example-shots">
+<figure class="example-shot"><img src="/examples/news-list.webp" alt="Top stories: a list of headlines, each with a two-line summary under it." width="390" height="848" loading="lazy"><figcaption>Top stories, the first page. The next loads as you near the end.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/news-story.webp" alt="A story: the headline, By Akosua Mensah, a paragraph with the word unanimous in bold, an italic quote with a green bar, a Background heading, a paragraph with an underlined green link, and an image with its caption." width="390" height="848" loading="lazy"><figcaption>A story body from HTML, drawn as the app's own views.</figcaption></figure>
+</div>
 
 ## What you'll learn
 

@@ -2,6 +2,8 @@
               receiving = if receiving == a.number { "" } else { a.number }
             }
             if receiving == a.number {
-              QRCode("ridge://pay/{a.number.split(" ").join("")}", width: 180, says: "QR code to pay into {a.name}")
-              Text("Scan with Ridge to pay into this account", style: .caption)
+              Column(gap: 8, align: .center) {
+                QRCode("ridge://pay/{a.number.split(" ").join("")}", width: 180, says: "QR code to pay into {a.name}")
+                Text("Scan with Ridge to pay into this account", style: .caption)
+              }
             }

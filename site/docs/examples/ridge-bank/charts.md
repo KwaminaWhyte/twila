@@ -11,7 +11,11 @@ All three are built-in views: `Chart`, `Progress(style: .ring)` and `QRCode`. Th
 
 **Files:** [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/screens/home.kn), [`screens/accounts.kn`](%GITHUB%/blob/main/examples/bank/screens/accounts.kn)
 
-<!-- TODO: Add screenshots of the chart with a picked bar, the month's ring and an account's QR code once the simulators are free. -->
+<div class="example-shots">
+<figure class="example-shot"><img src="/examples/bank-chart-pick.webp" alt="Spending with Week chosen and seven bars from M to S. The F bar is dark and the others are grey; the header reads F: GHS 170.00." width="390" height="848" loading="lazy"><figcaption>Friday picked: the other days fade.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-month.webp" alt="Spending with Month chosen: four bars W1 to W4, and a yellow ring at 80% beside Of your GHS 10,000.00 monthly budget." width="390" height="848" loading="lazy"><figcaption>The month and its budget ring.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-qr.webp" alt="Accounts: the Savings card with Hide QR code, a QR code centred under it and Scan with Ridge to pay into this account." width="390" height="848" loading="lazy"><figcaption>Receive: a QR code for the account.</figcaption></figure>
+</div>
 
 ## The chart and the ring
 
