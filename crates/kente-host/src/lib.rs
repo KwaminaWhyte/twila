@@ -295,6 +295,7 @@ impl App {
         let screen = Screen {
             rt: &self.rt,
             tree: &self.mirror,
+            collapsed: &[],
         };
         if let Some(c) = &self.rt.crash
             && matches!(

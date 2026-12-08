@@ -1136,3 +1136,81 @@ fn a_paragraph_with_bold_runs_measures_bold() {
     let (bold, plain) = (l.frame(2).unwrap(), l.frame(3).unwrap());
     assert!(bold.height > plain.height, "{bold} vs {plain}");
 }
+
+/// `Screen { Feed() }`, where `component Feed { view { List(...) } }`: the
+/// list fills the screen as it does written straight in it, through the
+/// component's node and one inside it, on a phone (a native list, `count`)
+/// and with the rows in the tree (headless).
+#[test]
+fn a_list_in_a_component_fills_the_screen() {
+    for native in [true, false] {
+        let mut ops = vec![
+            create(1, "Screen"),
+            create(2, "@Feed"),
+            create(3, "@Rows"),
+            create(4, "List"),
+            insert(1, 0, 2),
+            insert(2, 0, 3),
+            insert(3, 0, 4),
+        ];
+        if native {
+            ops.push(set(4, "count", Prop::Num(3.0)));
+        } else {
+            for (i, id) in (10..13).enumerate() {
+                ops.push(create(id, "Cell"));
+                ops.push(set(id, "height", Prop::Num(40.0)));
+                ops.push(insert(4, i as u32, id));
+            }
+        }
+        ops.push(Op::Root { id: 1 });
+        let mut l = Layout::new(402.0, 874.0);
+        l.apply(&ops);
+        l.compute(&mut Approx);
+        let (screen, list) = (l.frame(1).unwrap(), l.frame(4).unwrap());
+        assert_eq!(list.width, 402.0, "native: {native}");
+        assert_eq!(list.height, screen.height - 56.0, "native: {native}");
+
+        // A component with nothing that fills stays its content's height.
+        l.apply(&[
+            Op::Remove {
+                parent: 3,
+                child: 4,
+            },
+            create(5, "Text"),
+            set(5, "value", Prop::Str("Nothing yet".into())),
+            insert(3, 0, 5),
+        ]);
+        l.compute(&mut Approx);
+        assert_eq!(l.frame(2).unwrap().height, l.frame(5).unwrap().height);
+    }
+}
+
+/// A list of data with no room given (in a column in a `Scroll`) shows
+/// nothing on a phone; headless, with its rows in the tree, it's laid out
+/// the same, so tests see what the phone does.
+#[test]
+fn a_list_with_no_room_is_empty_headless_too() {
+    for native in [true, false] {
+        let mut ops = vec![
+            create(1, "Scroll"),
+            create(2, "Column"),
+            create(3, "List"),
+            insert(1, 0, 2),
+            insert(2, 0, 3),
+        ];
+        if native {
+            ops.push(set(3, "count", Prop::Num(2.0)));
+        } else {
+            for (i, id) in (10..12).enumerate() {
+                ops.push(create(id, "Cell"));
+                ops.push(set(id, "height", Prop::Num(40.0)));
+                ops.push(insert(3, i as u32, id));
+            }
+        }
+        ops.push(Op::Root { id: 1 });
+        let mut l = Layout::default();
+        l.apply(&ops);
+        l.compute(&mut Approx);
+        assert_eq!(l.frame(3).unwrap().height, 0.0, "native: {native}");
+    }
+}

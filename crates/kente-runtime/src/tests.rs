@@ -4105,3 +4105,35 @@ app A {
     assert!(h.sees("Tue"), "{}", h.dump());
     assert!(h.tap("Tue").unwrap_err().contains("no `selection:`"));
 }
+
+/// A `List` a level down in a component fills the screen as one written
+/// straight in it does, so its rows show; a list given no room (in a
+/// `Column` in a `Scroll`) shows none, headless as on a phone, and a test
+/// looking for a row says why.
+#[test]
+fn a_list_shows_only_with_room() {
+    let run = |body: &str| {
+        let src = format!(
+            "app Demo {{\n  view {{\n    Screen(\"Feed\") {{\n      {body}\n    }}\n  }}\n}}\n\n\
+             component Feed(items: List<String>) {{\n  view {{\n    if items.isEmpty {{\n      Text(\"none\")\n    }} else {{\n      List(items) {{ s in\n        Text(s)\n      }}\n    }}\n  }}\n}}\n"
+        );
+        let c = kente_types::check_single(&src);
+        for (id, _) in c.user_files() {
+            assert!(c.diagnostics(id).is_empty(), "{:?}", c.diagnostics(id));
+        }
+        let mut h = Headless::new(
+            kente_vm::bytecode::compile(kente_mir::lower(&c)),
+            Box::new(MemoryStorage::default()),
+            Vec::new(),
+        );
+        h.launch();
+        h
+    };
+    let h = run("Feed(items: [\"Akwaaba\", \"Medaase\"])");
+    assert!(h.sees("Medaase"), "{}", h.dump());
+    let h =
+        run("Scroll {\n        Column {\n          Feed(items: [\"Akwaaba\"])\n        }\n      }");
+    assert!(!h.sees("Akwaaba"));
+    let note = h.collapsed_note().expect("a note");
+    assert!(note.contains("0 points tall"), "{note}");
+}

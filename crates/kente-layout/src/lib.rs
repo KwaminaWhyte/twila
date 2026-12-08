@@ -139,6 +139,13 @@ struct Node {
     /// A `Screen` on a tab's page, under a bar that floats over it
     /// (`set_tab_cover`): its content ends above the bar.
     under_bar: bool,
+    /// A `List` with its rows in the tree (no native list, as headless):
+    /// laid out as a phone's native list is, by the room it's given, not
+    /// by its rows.
+    rows: bool,
+    /// An app's component, made to fill because what's in it fills
+    /// ([`Layout::fill_components`]).
+    filled: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Default)]
@@ -391,6 +398,8 @@ impl Layout {
                         field,
                         sent: None,
                         under_bar: false,
+                        rows: false,
+                        filled: false,
                     },
                 );
             }
@@ -424,6 +433,14 @@ impl Layout {
                     {
                         n.tab = true;
                         self.restyle(*child);
+                    }
+                    if pk == "List"
+                        && ck == "Cell"
+                        && let Some(n) = self.nodes.get_mut(parent)
+                        && !n.rows
+                    {
+                        n.rows = true;
+                        self.restyle(*parent);
                     }
                     let sideways = pk == "Scroll"
                         && self
@@ -616,6 +633,20 @@ impl Layout {
                 }
             }
         }
+        // A list of data is a native list on a phone: as tall as the room
+        // it's given, whatever its rows. With its rows in the tree, it's
+        // laid out the same, so a list a phone shows no room for shows
+        // none here either.
+        if n.rows && n.kind == "List" {
+            if num(&n.props, "grow").is_none() {
+                st.flex_grow = 1.0;
+            }
+            st.flex_basis = length(0.0);
+            st.overflow.y = taffy::Overflow::Scroll;
+            if num(&n.props, "minHeight").is_none() {
+                st.min_size.height = length(0.0);
+            }
+        }
         if n.sideways {
             st.flex_shrink = 0.0;
             st.min_size.width = auto();
@@ -696,8 +727,79 @@ impl Layout {
         }
     }
 
+    /// An app's component lays out as if its view were written where it's
+    /// used: when something in it fills a column (a `List`, a `Spacer`,
+    /// `grow:`), the component fills the column it's in, as a `Screen`'s
+    /// direct child would. Inner components first, so fills pass up
+    /// through components inside components.
+    fn fill_components(&mut self) {
+        let mut comps: Vec<(usize, NodeId)> = self
+            .nodes
+            .iter()
+            .filter(|(_, n)| kente_ui_proto::is_ui_kind(&n.kind))
+            .map(|(id, n)| {
+                let mut depth = 0;
+                let mut at = n.t;
+                while let Some(up) = self.taffy.parent(at) {
+                    depth += 1;
+                    at = up;
+                }
+                (depth, *id)
+            })
+            .collect();
+        if comps.is_empty() {
+            return;
+        }
+        comps.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        for (_, id) in comps {
+            let n = &self.nodes[&id];
+            // Its own `grow:` or `height:` wins; a tab, a pushed screen
+            // and the root fill already; in a row or a stack, a column's
+            // fill means nothing.
+            let free = n.parent == Parent::Column
+                && !n.tab
+                && !n.in_tab
+                && self.root != Some(id)
+                && !n.props.contains_key("depth")
+                && num(&n.props, "grow").is_none()
+                && num(&n.props, "height").is_none();
+            let want = if free {
+                self.taffy
+                    .children(n.t)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter_map(|c| self.taffy.style(c).ok())
+                    .filter(|s| s.position != Position::Absolute)
+                    .map(|s| s.flex_grow)
+                    .fold(0.0, f32::max)
+            } else {
+                0.0
+            };
+            let (t, filled) = (n.t, n.filled);
+            if want > 0.0 {
+                let Ok(st) = self.taffy.style(t) else {
+                    continue;
+                };
+                if st.flex_grow != want {
+                    let mut st = st.clone();
+                    st.flex_grow = want;
+                    let _ = self.taffy.set_style(t, st);
+                }
+                if let Some(n) = self.nodes.get_mut(&id) {
+                    n.filled = true;
+                }
+            } else if filled {
+                if let Some(n) = self.nodes.get_mut(&id) {
+                    n.filled = false;
+                }
+                self.restyle(id);
+            }
+        }
+    }
+
     /// Lay out what changed since the last call.
     pub fn compute(&mut self, m: &mut dyn Measure) {
+        self.fill_components();
         let (w, h) = self.size;
         let cache = &mut self.cache;
         let measured = &mut self.measured;

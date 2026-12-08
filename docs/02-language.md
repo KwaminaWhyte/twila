@@ -486,6 +486,7 @@ Screen(title: "Payees", search: $query) {            // the native search field
 }
 ```
 
+- A list of items is as tall as the room it's given, not its rows: straight in a `Screen`, or in a component that is, it fills the rest of the screen. A `Column` hugs what's in it, so a list in one has no room and shows nothing unless the column has `grow: 1` (or the list a `height:`); tests say so too.
 - `List(refresh:)` is pull to refresh; the spinner stays until the `async` function returns. `swipeActions:` gives each row's buttons (`.destructive` ones go red); `swipeToDelete: true` adds Delete, which removes the row through the binding.
 - `List(photos, columns: 3, gap: 4) { p in Image(p.url, aspectRatio: 1) }` lays rows out in columns, `gap:` apart: a gallery that only builds what's on screen, however many items. (`Grid` is for a few views written out.) With `sections:`, each section starts a new row.
 - `List(txns, sections: { monthOf(it.date) }) { t in ... }` groups rows under titles: each run of rows with the same title is a section, and its title stays at the top while its rows scroll under it. Sort the items first; the list doesn't.

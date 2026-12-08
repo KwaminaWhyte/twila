@@ -127,7 +127,7 @@ app Feed {
   state items = (1..20).map { "Story {it}" }
   state loads = 0
   view {
-    Column {
+    Column(grow: 1) {
       Text("Loads: {loads}")
       List(items, refresh: { items = (1..20).map { "Story {it}" } }, more: {
         loads += 1
