@@ -505,7 +505,10 @@ fn serve_drive(args: &[&str]) -> ExitCode {
 }
 
 pub const DRIVE_USAGE: &str = "\
-Usage: kente drive <command>
+Usage: kente drive [--port N] <command>
+
+  --port N picks the session on that port (as KENTE_DRIVE_PORT=N does),
+  in place of the one this folder's .kente/drive-port names.
 
   launch app.kn [--mocks m.json]  Start the app headless (stops any running one)
   tree [--frames]                 The screen as a tree of views (with where each is)
@@ -568,6 +571,20 @@ pub fn drive(args: &[&str], color: bool) -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        // `--port 7702 tap Send`: this session, whichever `.kente/drive-port`
+        // names; for two apps driven side by side from one folder.
+        ["--port", port, rest @ ..] => match port.parse::<u16>() {
+            Ok(port) => match drive_at(port, rest) {
+                Ok(text) => {
+                    print!("{text}");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(&e),
+            },
+            Err(_) => fail(&format!(
+                "`--port` needs a number: `--port 7702`, not `{port}`"
+            )),
+        },
         _ => match drive_once(args) {
             Ok(text) => {
                 print!("{text}");
@@ -589,6 +606,13 @@ pub fn session_port() -> Option<u16> {
 /// One driver command to the running session: its answer, or why it
 /// failed.
 pub fn drive_once(args: &[&str]) -> Result<String, String> {
+    // KENTE_DRIVE_PORT picks a session as `--port` does, for scripts.
+    if let Some(port) = std::env::var("KENTE_DRIVE_PORT")
+        .ok()
+        .and_then(|p| p.trim().parse::<u16>().ok())
+    {
+        return drive_at(port, args);
+    }
     let Some(port) = session_port() else {
         return Err("no app is running here: start one with `kente drive launch app.kn`".into());
     };
@@ -599,6 +623,17 @@ pub fn drive_once(args: &[&str]) -> Result<String, String> {
             let _ = std::fs::remove_file(session_file());
             Err(e)
         }
+    }
+}
+
+/// One driver command to the session on `port`.
+fn drive_at(port: u16, args: &[&str]) -> Result<String, String> {
+    match request(port, args) {
+        Ok((true, text)) => Ok(text),
+        Ok((false, text)) => Err(text),
+        Err(_) => Err(format!(
+            "no app answers on port {port}: start one with `kente dev ... --port {port}`"
+        )),
     }
 }
 
