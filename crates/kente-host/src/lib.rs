@@ -473,6 +473,11 @@ impl App {
                         .rt
                         .native_event(id, "pick", &format!("[{i}]"))
                         .map(|()| format!("tapped the pin \"{q}\"\n")),
+                    // The runtime sends the pick back: the chart shows it.
+                    Ok(Tap::Pick(id, i)) => self
+                        .rt
+                        .change(id, kente_ui_proto::Prop::Num(i as f64))
+                        .map(|()| format!("picked \"{q}\" on the chart\n")),
                     Err(e) => {
                         // A row of a list showing, not drawn yet: scroll to it.
                         let lists: Vec<u32> = self

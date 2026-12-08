@@ -30,6 +30,9 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 # Over-the-air updates (ADR-035): the app checks an update's ed25519
 # signature before it runs it; `kente publish-update` signs.
 ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "digest"] }
+# `QRCode` (ADR-042): the runtime encodes a code once and sends hosts its
+# modules. Nayuki's reference encoder: no dependencies, MIT.
+qrcodegen = "1.8.0"
 
 [workspace.lints.rust]
 # AGENTS.md rule 2: no `unsafe` outside the FFI modules. FFI crates opt out with

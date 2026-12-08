@@ -60,7 +60,7 @@ builtins! {
     "Grid" View Everywhere, "Scroll" View Everywhere, "Spacer" View Everywhere,
     "Divider" View Everywhere, "Text" View Everywhere, "Image" View Everywhere,
     "Icon" View Everywhere, "Spinner" View Everywhere, "Progress" View Everywhere,
-    "Badge" View Everywhere, "Link" TypeAndView Everywhere, "Skeleton" View Everywhere, "WebView" View Everywhere, "Video" View Everywhere, "Lottie" View Everywhere,
+    "Badge" View Everywhere, "Link" TypeAndView Everywhere, "Skeleton" View Everywhere, "WebView" View Everywhere, "Video" View Everywhere, "Lottie" View Everywhere, "Chart" View Everywhere, "QRCode" View Everywhere,
     "Banner" View Everywhere, "Button" View Everywhere, "TextField" View Everywhere,
     "TextArea" View Everywhere, "Toggle" View Everywhere, "Checkbox" View Everywhere,
     "Slider" View Everywhere, "Stepper" View Everywhere, "Picker" View Everywhere, "DatePicker" View Everywhere,

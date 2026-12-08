@@ -340,6 +340,7 @@ impl Headless {
             Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
             Tap::Link(url) => self.rt.link_tapped(&url),
             Tap::Pin(id, i) => self.rt.native_event(id, "pick", &format!("[{i}]"))?,
+            Tap::Pick(id, i) => self.rt.change(id, Prop::Num(i as f64))?,
             Tap::Tab(id, i) => self.tap_tab(id, i)?,
         }
         self.sync();
@@ -450,6 +451,9 @@ pub enum Tap {
     Link(String),
     /// A `Map`'s pin, by its index: the map's `pick` runs with it.
     Pin(NodeId, usize),
+    /// A `Chart`'s bar or point, by its index: its `selection:` is set,
+    /// or cleared (-1) when it was picked already, as a tap on a phone does.
+    Pick(NodeId, i64),
 }
 
 pub use kente_ui_proto::{SHOWN_TAB, shown_tab};
@@ -629,6 +633,27 @@ impl Screen<'_> {
 
     /// What tapping `query` does: a disabled control is an error.
     pub fn tap_target(&self, query: &str) -> Result<Tap, String> {
+        // A bar or point of a chart, by its label.
+        for exact in [true, false] {
+            for (id, n) in &self.tree.nodes {
+                if n.kind != "Chart" || self.hidden(*id) {
+                    continue;
+                }
+                let count = crate::graphics::chart_values(&n.props).len();
+                if let Some(i) = chart_labels(n)
+                    .take(count)
+                    .position(|t| if exact { t == query } else { t.contains(query) })
+                {
+                    if n.props.get("selects") != Some(&Prop::Bool(true)) {
+                        return Err(format!(
+                            "\"{query}\" on the chart can't be tapped: it has no `selection:`"
+                        ));
+                    }
+                    let again = n.props.get("selection") == Some(&Prop::Num(i as f64));
+                    return Ok(Tap::Pick(*id, if again { -1 } else { i as i64 }));
+                }
+            }
+        }
         // A pin on a map, by its title.
         for exact in [true, false] {
             for (id, n) in &self.tree.nodes {
@@ -695,6 +720,16 @@ impl Screen<'_> {
     }
 
     fn shows(n: &Node, text: &str, exact: bool) -> bool {
+        // A chart draws its labels itself.
+        if n.kind == "Chart" {
+            let count = crate::graphics::chart_values(&n.props).len();
+            if chart_labels(n)
+                .take(count)
+                .any(|t| if exact { t == text } else { t.contains(text) })
+            {
+                return true;
+            }
+        }
         // A map draws its pins itself.
         if n.kind == "Map"
             && pin_titles(n).any(|t| if exact { t == text } else { t.contains(text) })
@@ -1059,8 +1094,35 @@ impl Screen<'_> {
                 } else {
                     "progress"
                 };
-                push(Some(pct), Some(kind), vec![]);
+                // `Progress(label:)`: its words, then how far.
+                match text("label").filter(|_| n.kind == "Progress") {
+                    Some(l) => push(Some(l), Some(kind), vec![pct]),
+                    None => push(Some(pct), Some(kind), vec![]),
+                }
             }
+            // The chart as a whole, then each value: "M, 120, button".
+            "Chart" => {
+                let values = crate::graphics::chart_values(&n.props);
+                let style = token("style").unwrap_or("bar");
+                push(
+                    Some("Chart".into()),
+                    None,
+                    vec![crate::graphics::summary(style, &values)],
+                );
+                let kind = on("selects").then_some("button");
+                let picked = match n.props.get("selection") {
+                    Some(Prop::Num(i)) if *i >= 0.0 => Some(*i as usize),
+                    _ => None,
+                };
+                for (i, (l, v)) in chart_labels(n).zip(&values).enumerate() {
+                    let mut s = format!("{l}, {}", crate::graphics::spoken_number(*v));
+                    if picked == Some(i) {
+                        s.push_str(", selected");
+                    }
+                    out.push(stop(s, kind, None));
+                }
+            }
+            "QRCode" => push(Some("QR code".into()), Some("image"), vec![]),
             "DatePicker" => push(text("label"), Some("date picker"), vec![]),
             "Image" => push(text("description"), Some("image"), vec![]),
             // An icon says nothing unless it's given `says:`.
@@ -1148,6 +1210,20 @@ impl Screen<'_> {
         }
         false
     }
+}
+
+/// The label under each of a `Chart`'s values, in order: its `labels:`,
+/// or 1, 2, 3 where it has none.
+fn chart_labels(n: &Node) -> impl Iterator<Item = String> + '_ {
+    let labels: Vec<&str> = match n.props.get("labels") {
+        Some(Prop::Str(l)) if !l.is_empty() => l.lines().collect(),
+        _ => Vec::new(),
+    };
+    (0..).map(move |i| {
+        labels
+            .get(i)
+            .map_or_else(|| (i + 1).to_string(), |l| l.to_string())
+    })
 }
 
 /// The titles of a `Map`'s pins, in order.

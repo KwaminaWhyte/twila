@@ -12,6 +12,7 @@ pub mod auth;
 mod crash;
 mod device;
 mod game;
+pub mod graphics;
 pub mod headless;
 mod hooks;
 mod http;
@@ -1333,8 +1334,11 @@ impl Runtime {
         }
         let value_shown = typed;
         // The control shows the new value already: no need to send it back.
+        // A chart hears its pick back, so a test's or a driver's pick shows.
         let names = self.bound_props(node);
-        if let Some(m) = self.mounted_mut(node) {
+        if let Some(m) = self.mounted_mut(node)
+            && m.kind != "Chart"
+        {
             for n in names {
                 m.props.insert(n, value_shown.clone());
             }
@@ -1380,6 +1384,9 @@ impl Runtime {
             match &*t {
                 "date" => v = Value::Date(*x),
                 "int" => v = Value::Int(x.round() as i64),
+                // A chart's pick: an index, or below 0 for none.
+                "index" if *x < 0.0 => v = Value::None,
+                "index" => v = Value::Int(x.round() as i64),
                 _ => {}
             }
         }
@@ -2371,6 +2378,10 @@ impl Runtime {
                 m.props.remove(name);
             }
         }
+        // A chart's heights, a QR code's modules: worked out here (ADR-042).
+        if let Some((k, p)) = graphics::derived(&m.kind, name, &m.props) {
+            self.set_prop(m, k, p);
+        }
     }
 
     /// Make node `m`'s children again from `r`'s parts, and diff them.
@@ -2827,10 +2838,24 @@ impl Runtime {
                             }
                         }
                         (_, v) => {
-                            if let Some(p) = prop(v) {
+                            if let Some(p) = view_prop(&vm, &node.kind, v) {
                                 n.props.insert(name.to_string(), p);
                             }
                         }
+                    }
+                }
+                // `Chart(selection: $day)`: tapping a bar picks it; the
+                // host answers with its index, or -1 for none.
+                if &*node.kind == "Chart"
+                    && matches!(node.prop("selection"), Some(Value::Binding(_)))
+                {
+                    n.props.insert("selects".into(), Prop::Bool(true));
+                    n.handlers.retain(|h| h.0 != "as");
+                    n.handlers.push(("as", Value::Token("index".into())));
+                }
+                for name in ["values", "value"] {
+                    if let Some((k, Some(p))) = graphics::derived(&node.kind, name, &n.props) {
+                        n.props.insert(k.into(), p);
                     }
                 }
                 // Text the app set shows as the mask shapes it, as typed
@@ -3332,13 +3357,28 @@ fn view_prop(vm: &Vm, kind: &str, v: &Value) -> Option<Prop> {
         {
             Some(Prop::Str(kente_vm::json::encode(vm, v)))
         }
+        // A chart's values and labels: one per line (ADR-042).
+        Value::List(items) if kind == "Chart" => Some(Prop::Str(
+            items
+                .iter()
+                .map(|i| match i {
+                    Value::Float(x) => format!("{x}"),
+                    Value::Int(n) => n.to_string(),
+                    other => other.to_string().replace('\n', " "),
+                })
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )),
+        // Nothing picked.
+        Value::None if kind == "Chart" => Some(Prop::Num(-1.0)),
         _ => prop(v),
     }
 }
 
 /// What a host can show of a value.
 /// A view's own look, under what the app sets: a `Badge` is a small pill
-/// in the theme's main color, a `Link` is text in it.
+/// in the theme's main color, a `Link` is text in it, a `Chart` or a
+/// `Progress` is drawn in it, a `QRCode` is black on white.
 fn styled(n: &mut RNode) {
     let own: Vec<(&str, Prop)> = match n.kind.as_str() {
         "Badge" => vec![
@@ -3347,7 +3387,12 @@ fn styled(n: &mut RNode) {
             ("radius", Prop::Num(10.0)),
             ("fontSize", Prop::Num(12.0)),
         ],
-        "Link" => vec![("color", Prop::Token("primary".into()))],
+        "Link" | "Chart" | "Progress" => vec![("color", Prop::Token("primary".into()))],
+        // Black on white in dark mode too: every scanner reads it.
+        "QRCode" => vec![
+            ("color", Prop::Color("#000000".into())),
+            ("background", Prop::Color("#FFFFFF".into())),
+        ],
         _ => return,
     };
     for (k, v) in own {

@@ -321,6 +321,23 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             v.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             return
         }
+        // A chart reads its own values; a ring its label and how far.
+        if (v is KenteChart) {
+            v.says = says
+            v.hint = n.props["hint"] as? String
+            v.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            return
+        }
+        if (v is KenteProgress) {
+            v.says = says
+            v.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            return
+        }
+        if (v is KenteQR) {
+            v.contentDescription = says ?: "QR code"
+            v.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            return
+        }
         v.importantForAccessibility = if (says != null) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         if (says != null) v.contentDescription = says
         else if (n.kind != "Image" && n.kind != "Icon") v.contentDescription = null
@@ -1138,7 +1155,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 })
                 n
             }
-            "Progress" -> Node(id, kind, ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }, null)
+            "Progress" -> Node(id, kind, KenteProgress(c), null)
+            // ADR-042: the runtime worked out what they draw.
+            "Chart" -> {
+                val chart = KenteChart(c)
+                chart.picked = { i -> send { KenteNative.changeNumber(id, i.toDouble()) } }
+                Node(id, kind, chart, null)
+            }
+            "QRCode" -> Node(id, kind, KenteQR(c), null)
             "Spinner" -> {
                 val row = LinearLayout(c).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1559,7 +1583,32 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 )
             }
             "Scroll" -> if (name == "axis" || name == "paging") sideways(n)
-            "Progress" -> if (name == "value") (v as ProgressBar).progress = (((value as? Double) ?: 0.0) * 1000).toInt()
+            "Progress" -> (v as KenteProgress).let { p ->
+                when (name) {
+                    "value" -> p.value = (value as? Double) ?: 0.0
+                    "style" -> p.ring = (value as? Tok)?.name == "ring"
+                    "label" -> p.label = value as? String
+                    "color" -> p.tint = color(value) ?: PRIMARY
+                }
+            }
+            "Chart" -> (v as KenteChart).let { ch ->
+                val lines = (value as? String)?.takeIf { it.isNotEmpty() }?.split('\n') ?: emptyList()
+                when (name) {
+                    "values" -> ch.values = lines.map { it.toDoubleOrNull() ?: 0.0 }
+                    "heights" -> ch.heights = lines.map { it.toDoubleOrNull() ?: 0.0 }
+                    "labels" -> ch.labels = lines
+                    "style" -> ch.style = (value as? Tok)?.name ?: "bar"
+                    "selection" -> ch.selection = ((value as? Double) ?: -1.0).toInt()
+                    "selects" -> ch.selects = value == true
+                    "color" -> ch.tint = color(value) ?: PRIMARY
+                }
+            }
+            "QRCode" -> (v as KenteQR).let { q ->
+                when (name) {
+                    "modules" -> q.modules = value as? String ?: ""
+                    "color" -> q.tint = color(value) ?: android.graphics.Color.BLACK
+                }
+            }
             "List" -> when (name) {
                 "count", "head", "sections" -> changedLists.add(n)
                 "columns", "gap" -> {

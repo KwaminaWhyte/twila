@@ -1047,3 +1047,43 @@ fn a_segmented_picker_is_its_control_and_padding_goes_around_it() {
     assert_eq!(l.frame(2).unwrap().height, SEGMENT_HEIGHT);
     assert_eq!(l.frame(3).unwrap().height, SEGMENT_HEIGHT + 24.0);
 }
+
+/// A view alone in a 390-wide column, with these props.
+fn alone(kind: &str, props: &[(&str, Prop)]) -> Frame {
+    let mut l = Layout::new(390.0, 844.0);
+    let mut ops = vec![create(1, "Column"), create(2, kind)];
+    for (k, v) in props {
+        ops.push(set(2, k, v.clone()));
+    }
+    ops.extend([insert(1, 0, 2), Op::Root { id: 1 }]);
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    l.frame(2).unwrap()
+}
+
+#[test]
+fn a_chart_is_as_wide_as_its_column_and_180_tall_unless_given_a_height() {
+    let f = alone("Chart", &[("values", Prop::Str("1\n2".into()))]);
+    assert_eq!((f.width, f.height), (390.0, CHART_HEIGHT));
+    let f = alone("Chart", &[("height", Prop::Num(120.0))]);
+    assert_eq!((f.width, f.height), (390.0, 120.0));
+}
+
+#[test]
+fn a_qr_code_is_a_200_point_square_or_as_wide_as_its_width() {
+    let f = alone("QRCode", &[("value", Prop::Str("LPA:1$a$b".into()))]);
+    assert_eq!((f.width, f.height), (QR_SIZE, QR_SIZE));
+    let f = alone("QRCode", &[("width", Prop::Num(260.0))]);
+    assert_eq!((f.width, f.height), (260.0, 260.0));
+}
+
+#[test]
+fn a_ring_is_square_and_a_progress_bar_is_not() {
+    let ring = Prop::Token("ring".into());
+    let f = alone("Progress", &[("style", ring.clone())]);
+    assert_eq!((f.width, f.height), (RING_SIZE, RING_SIZE));
+    let f = alone("Progress", &[("style", ring), ("width", Prop::Num(160.0))]);
+    assert_eq!((f.width, f.height), (160.0, 160.0));
+    let f = alone("Progress", &[("value", Prop::Num(0.5))]);
+    assert_eq!((f.width, f.height), (390.0, 24.0));
+}

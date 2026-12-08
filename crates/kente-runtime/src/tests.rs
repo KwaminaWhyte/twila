@@ -3659,3 +3659,159 @@ fn the_phone_watches_what_the_runtime_keeps() {
         r#"0 background.done {"ok":true,"what":"region"}"#
     );
 }
+
+/// An app with a chart that picks a day, a QR code that follows a field
+/// and a ring.
+fn graphics_app() -> Headless {
+    let src = r#"
+app Usage {
+  state week = true
+  state day: Int? = none
+  state code = "LPA:1$smdp.example.com$ABC123"
+  derived values: List<Float> = if week { [120.0, 64.5, 600.0] } else { [10.0, 20.0] }
+
+  view {
+    Column {
+      Text(if let d = day { "Day {d}" } else { "No day" })
+      Button("Month") { week = false }
+      Button("Clear") { day = none }
+      Button("Other code") { code = "LPA:1$other.example$XYZ" }
+      Chart(values, labels: ["M", "T", "W"], selection: $day, says: "Data used")
+      QRCode(code)
+      Progress(0.62, style: .ring, label: "3.1 GB left")
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h
+}
+
+fn node_of(h: &Headless, kind: &str) -> kente_ui_proto::NodeId {
+    h.tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.kind == kind)
+        .map(|(id, _)| *id)
+        .unwrap_or_else(|| panic!("no {kind}: {}", h.dump()))
+}
+
+#[test]
+fn a_chart_sends_its_values_heights_and_labels() {
+    let h = graphics_app();
+    let n = &h.tree.nodes[&node_of(&h, "Chart")];
+    let s = |k: &str| n.props.get(k).cloned();
+    assert_eq!(s("values"), Some(Prop::Str("120\n64.5\n600".into())));
+    assert_eq!(s("heights"), Some(Prop::Str("0.2\n0.1075\n1".into())));
+    assert_eq!(s("labels"), Some(Prop::Str("M\nT\nW".into())));
+    assert_eq!(s("selection"), Some(Prop::Num(-1.0)));
+    assert_eq!(s("selects"), Some(Prop::Bool(true)));
+    // The theme's main color unless told otherwise.
+    assert_eq!(s("color"), Some(Prop::Token("primary".into())));
+    let said = h.spoken();
+    for want in [
+        "Data used, 3 bars, lowest 64.5, highest 600",
+        "M, 120, button",
+        "W, 600, button",
+        "3.1 GB left, progress, 62%",
+        "QR code, image",
+    ] {
+        assert!(said.contains(&want.to_string()), "{said:?}");
+    }
+}
+
+#[test]
+fn tapping_a_bar_picks_it_and_the_chart_shows_the_pick() {
+    let mut h = graphics_app();
+    h.tap("W").unwrap();
+    assert!(h.sees("Day 2"), "{}", h.dump());
+    let id = node_of(&h, "Chart");
+    assert_eq!(
+        h.tree.nodes[&id].props.get("selection"),
+        Some(&Prop::Num(2.0))
+    );
+    assert!(h.spoken().contains(&"W, 600, selected, button".to_string()));
+    // The host's own tap: an index, and -1 for none.
+    h.rt.change(id, Prop::Num(-1.0)).unwrap();
+    h.sync();
+    assert!(h.sees("No day"), "{}", h.dump());
+    h.tap("T").unwrap();
+    h.tap("Clear").unwrap();
+    assert_eq!(
+        h.tree.nodes[&id].props.get("selection"),
+        Some(&Prop::Num(-1.0))
+    );
+}
+
+#[test]
+fn new_values_send_new_heights() {
+    let mut h = graphics_app();
+    h.tap("Month").unwrap();
+    let n = &h.tree.nodes[&node_of(&h, "Chart")];
+    assert_eq!(n.props.get("heights"), Some(&Prop::Str("0.5\n1".into())));
+    assert!(
+        h.spoken()
+            .contains(&"Data used, 2 bars, lowest 10, highest 20".to_string())
+    );
+}
+
+#[test]
+fn a_qr_code_sends_its_modules_and_new_ones_when_its_value_changes() {
+    let mut h = graphics_app();
+    let id = node_of(&h, "QRCode");
+    let modules = |h: &Headless| match h.tree.nodes[&id].props.get("modules") {
+        Some(Prop::Str(m)) => m.clone(),
+        other => panic!("{other:?}"),
+    };
+    let first = modules(&h);
+    assert_eq!(
+        Some(first.clone()),
+        crate::graphics::modules("LPA:1$smdp.example.com$ABC123")
+    );
+    // Tests see what it encodes.
+    assert!(h.sees("LPA:1$smdp.example.com$ABC123"));
+    let n = &h.tree.nodes[&id];
+    assert_eq!(n.props.get("color"), Some(&Prop::Color("#000000".into())));
+    assert_eq!(
+        n.props.get("background"),
+        Some(&Prop::Color("#FFFFFF".into()))
+    );
+    h.tap("Other code").unwrap();
+    assert_ne!(modules(&h), first);
+    assert_eq!(
+        Some(modules(&h)),
+        crate::graphics::modules("LPA:1$other.example$XYZ")
+    );
+}
+
+#[test]
+fn a_chart_without_selection_cant_be_tapped() {
+    let src = r#"
+app A {
+  view {
+    Chart([1.0, 2.0], labels: ["Mon", "Tue"])
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(h.sees("Tue"), "{}", h.dump());
+    assert!(h.tap("Tue").unwrap_err().contains("no `selection:`"));
+}
