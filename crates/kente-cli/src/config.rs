@@ -19,6 +19,10 @@
 //! camera = "To scan a QR code to pay"
 //! [maps]
 //! style = "https://tiles.example/style.json"   # Android's and the preview's map tiles
+//! [push]                      # `on push`, `on pushToken` (ADR-034)
+//! android = "google-services.json"   # FCM's config for the app, from Firebase
+//! [background]                # `on backgroundRefresh` (ADR-034)
+//! refresh = 30                # minutes at least between refreshes (15 or more)
 //! ```
 //!
 //! Only this much TOML is read: `[sections]`, `key = "text"`, `key = true`,
@@ -59,6 +63,12 @@ pub struct AppConfig {
     /// `[maps] style`: the MapLibre style a `Map` draws with on Android and
     /// in the web preview (iOS draws Apple's maps). None: OpenFreeMap's.
     pub map_style: Option<String>,
+    /// `[push] android`: the app's google-services.json, which Firebase
+    /// Cloud Messaging needs on Android. Resolved against the file's folder.
+    pub push_android: Option<PathBuf>,
+    /// `[background] refresh`: the least minutes between background
+    /// refreshes (30 when not given).
+    pub refresh_minutes: Option<u32>,
 }
 
 /// The map style a `Map` uses without `[maps] style`: OpenFreeMap's, free
@@ -182,6 +192,42 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
                 _ => {
                     return Err(format!(
                         "line {at}: `[maps]` has no `{key}`: it takes style"
+                    ));
+                }
+            }
+            continue;
+        }
+        if section == "push" {
+            let file = value
+                .strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+                .filter(|v| !v.is_empty() && !v.contains('"'));
+            match (key, file) {
+                ("android", Some(f)) => c.push_android = Some(dir.join(f)),
+                ("android", None) => {
+                    return Err(format!(
+                        "line {at}: `android` names the app's FCM config: `android = \"google-services.json\"`"
+                    ));
+                }
+                _ => {
+                    return Err(format!(
+                        "line {at}: `[push]` has no `{key}`: it takes android (iOS needs nothing here)"
+                    ));
+                }
+            }
+            continue;
+        }
+        if section == "background" {
+            match (key, value.parse::<u32>()) {
+                ("refresh", Ok(m)) if m >= 15 => c.refresh_minutes = Some(m),
+                ("refresh", _) => {
+                    return Err(format!(
+                        "line {at}: `refresh` is minutes, 15 or more (Android's least): `refresh = 30`"
+                    ));
+                }
+                _ => {
+                    return Err(format!(
+                        "line {at}: `[background]` has no `{key}`: it takes refresh"
                     ));
                 }
             }
@@ -440,6 +486,24 @@ mod tests {
                 .unwrap_err()
                 .contains("is \"any\", \"portrait\" or \"landscape\"")
         );
+    }
+
+    #[test]
+    fn reads_push_and_background() {
+        let c = parse(
+            "[push]\nandroid = \"google-services.json\"\n[background]\nrefresh = 45\n",
+            Path::new("/apps/pay"),
+        )
+        .unwrap();
+        assert_eq!(
+            c.push_android,
+            Some(PathBuf::from("/apps/pay/google-services.json"))
+        );
+        assert_eq!(c.refresh_minutes, Some(45));
+        let e = parse("[background]\nrefresh = 5", Path::new(".")).unwrap_err();
+        assert!(e.contains("15 or more"), "{e}");
+        let e = parse("[push]\nios = \"x\"", Path::new(".")).unwrap_err();
+        assert!(e.contains("takes android"), "{e}");
     }
 
     #[test]

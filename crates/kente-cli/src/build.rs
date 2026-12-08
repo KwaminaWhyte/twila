@@ -180,6 +180,19 @@ pub fn calls(m: &kente_vm::bytecode::Module, module: &str, name: &str) -> bool {
     })
 }
 
+/// Whether the program's `app` handles `event` (`on push`): a release
+/// build adds what the phone needs for it only then (ADR-034).
+pub fn app_handles(m: &kente_vm::bytecode::Module, event: &str) -> bool {
+    m.program
+        .app
+        .is_some_and(|a| m.program.ui(a).handler(event).is_some())
+}
+
+/// The app takes push notifications: `on push` or `on pushToken`.
+pub fn uses_push(m: &kente_vm::bytecode::Module) -> bool {
+    app_handles(m, "push") || app_handles(m, "pushToken")
+}
+
 /// Whether the program draws the built-in view `kind` anywhere (`Lottie`):
 /// a release build leaves out the library it needs when it doesn't.
 pub fn makes_view(m: &kente_vm::bytecode::Module, kind: &str) -> bool {

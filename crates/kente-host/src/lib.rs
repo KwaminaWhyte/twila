@@ -176,6 +176,13 @@ impl App {
         self.rt.launch(None);
     }
 
+    /// Start with no screen and run the app's `on backgroundRefresh`: the
+    /// phone woke the app in the background (ADR-034).
+    pub fn launch_in_background(&mut self) {
+        self.rt.launch_in_background();
+        self.rt.background_refresh();
+    }
+
     pub fn reload(&mut self, module: Module) {
         let placeholder = Runtime::new(
             kente_vm::bytecode::compile(Default::default()),
@@ -456,6 +463,27 @@ impl App {
                     Err(e) => Drive::Failed(e),
                 };
             }
+            // A test's `app.push(...)` (ADR-034): a message as the phone
+            // gives it, with the app open, or tapped by the person.
+            ["push", how @ ("open" | "tap"), json] => {
+                kente_runtime::Push::parse(json).and_then(|m| {
+                    self.rt
+                        .push(&m, *how == "tap")
+                        .map(|()| format!("pushed \"{}\"\n", m.title))
+                })
+            }
+            // A test's `app.backgroundRefresh()`: start it, then ask
+            // `refreshing` until it's done.
+            ["backgroundRefresh"] => {
+                self.rt.background_refresh();
+                Ok("refreshing\n".to_string())
+            }
+            ["refreshing"] => Ok(if self.rt.refreshing() {
+                "yes\n"
+            } else {
+                "no\n"
+            }
+            .to_string()),
             // A test's `app.tracked()`: what the app gave `track(...)`.
             ["tracked"] => Ok(self.rt.tracked().iter().map(|s| format!("{s}\n")).collect()),
             // A test's `app.flags([...])`: `name=on` or `name=off` each.

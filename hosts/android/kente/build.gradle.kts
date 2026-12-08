@@ -41,4 +41,8 @@ dependencies {
     // Lottie (ADR-031): Airbnb's player draws the `Lottie` view. Only apps
     // that show one carry it: `kente build` adds it to theirs.
     compileOnly("com.airbnb.android:lottie:6.7.1")
+    // Push (ADR-034): Android's push service is Firebase Cloud Messaging,
+    // which has no other client. Only apps with `on push` or `on
+    // pushToken` and a google-services.json carry it: `kente build` adds it.
+    compileOnly("com.google.firebase:firebase-messaging:25.1.0")
 }

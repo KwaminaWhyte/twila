@@ -495,6 +495,18 @@ interface Tracked {
   props: Map<String, String>
 }
 
+// A push notification from the app's server, for the app's
+// `on push(message)` while the app is open (ADR-034).
+interface PushMessage {
+  title: String
+  body: String
+  // What the server put in the message's data: `message.data["amount"]`.
+  data: Map<String, String>
+  // `data["link"]` as a link. Tapping the notification opens it through
+  // the app's `on open(link)`.
+  link: Link?
+}
+
 // A drag on a component: `on drag(d)` as the finger moves, `on dragEnd(d)`
 // when it lifts. In points, from the component's top left.
 interface Drag {
@@ -1136,6 +1148,14 @@ interface TestApp {
   fn tracked() -> List<String>
   // Set feature flags as the app's `flags.set(...)` would.
   fn flags(values: Map<String, Bool>)
+  // A push notification comes from the app's server. The app is open, so
+  // its `on push(message)` runs; with `tap: true` the person taps the
+  // notification instead, which opens `data["link"]` through `on open(link)`.
+  fn push(title: String, body: String = "", data: Map<String, String> = [:], tap: Bool = false)
+  // The phone gives the app a moment in the background, as it does every
+  // so often once the app has left the screen: its `on backgroundRefresh`
+  // runs to the end.
+  fn backgroundRefresh()
 }
 
 // How a test's biometric check turns out (`app.biometrics(.pass)`).

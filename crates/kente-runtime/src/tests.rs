@@ -3007,3 +3007,147 @@ fn indexed_tests_narrow_the_rows_and_the_test_decides() {
     // Text order isn't Kente's, so it's left to the test.
     assert!(!c(Test::Lt, Key::Text("B".into())).usable());
 }
+
+// ------------------------------------- push and background refresh (ADR-034)
+
+const PUSHY: &str = r#"
+use http
+
+app Demo {
+  state token = "none"
+  state heard = "nothing"
+  stored state refreshes = 0
+  state rate = "?"
+
+  on pushToken(t) { token = t }
+  on push(message) {
+    heard = "{message.title}: {message.data["amount"] ?? "-"} {message.link?.path ?? "no link"}"
+  }
+  on open(link) { heard = "opened {link.path}" }
+  on backgroundRefresh {
+    let res = await http.get("https://api.example.com/rate") catch e { return }
+    rate = res.text()
+    refreshes += 1
+  }
+
+  view {
+    Column {
+      Text("token {token}")
+      Text("heard {heard}")
+      Text("rate {rate}, {refreshes} refreshes")
+    }
+  }
+}
+"#;
+
+fn pushy() -> (kente_vm::bytecode::Module, Vec<Mock>) {
+    let c = kente_types::check_single(PUSHY);
+    let errors: Vec<String> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    let mocks = Mock::parse_list(
+        r#"[{"method": "GET", "url": "https://api.example.com/rate", "status": 200, "body": "11.75", "delay": 2}]"#,
+    )
+    .unwrap();
+    (kente_vm::bytecode::compile(kente_mir::lower(&c)), mocks)
+}
+
+/// A test's app gets a push token at launch; a message with the app open
+/// runs `on push`, and a tapped one opens its link through `on open`.
+#[test]
+fn push_reaches_on_push_and_a_tap_opens_its_link() {
+    let (m, mocks) = pushy();
+    let mut h = Headless::new(m, Box::new(MemoryStorage::default()), mocks);
+    h.launch();
+    assert!(
+        h.sees(&format!("token {}", crate::TEST_TOKEN)),
+        "{}",
+        h.dump()
+    );
+    let alert = crate::Push::parse(
+        r#"{"title":"Money in","body":"GHS 50","data":{"amount":"50","link":"demo://receipt/7"}}"#,
+    )
+    .unwrap();
+    h.rt.push(&alert, false).unwrap();
+    h.sync();
+    assert!(h.sees("heard Money in: 50 receipt/7"), "{}", h.dump());
+    h.rt.push(&alert, true).unwrap();
+    h.sync();
+    assert!(h.sees("heard opened receipt/7"), "{}", h.dump());
+    // A device event says the same.
+    h.rt.device_event("pushToken", r#"{"token":"abc"}"#)
+        .unwrap();
+    h.rt.device_event("push", r#"{"title":"Hi"}"#).unwrap();
+    h.sync();
+    assert!(
+        h.sees("token abc") && h.sees("heard Hi: - no link"),
+        "{}",
+        h.dump()
+    );
+    assert!(h.rt.device_event("shake", "{}").is_err());
+}
+
+/// What a phone's host hears: a token and refreshes asked for at launch,
+/// and the end of each refresh.
+#[test]
+fn the_phone_is_asked_for_a_token_and_told_when_a_refresh_ends() {
+    let (m, mocks) = pushy();
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(m, Box::new(MemoryStorage::default()), mocks);
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Phone(calls.clone())));
+    h.launch();
+    assert!(h.sees("token none"), "{}", h.dump());
+    assert_eq!(
+        *calls.borrow(),
+        ["0 push.register {}", "0 background.schedule {}"]
+    );
+    h.rt.device_event("backgroundRefresh", "{}").unwrap();
+    assert!(h.rt.refreshing());
+    h.pass(1.0);
+    assert!(h.rt.refreshing());
+    h.pass(1.5);
+    assert!(!h.rt.refreshing());
+    assert!(h.sees("rate 11.75, 1 refreshes"), "{}", h.dump());
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        r#"0 background.done {"ok":true}"#
+    );
+}
+
+/// Woken in the background, the app starts with no screen, reads its
+/// stored state, makes its requests and keeps what it changed.
+#[test]
+fn a_refresh_runs_headless_with_stored_state_and_http() {
+    let (m, mocks) = pushy();
+    let mut kept = MemoryStorage::default();
+    let mut first = Headless::new(m.clone(), Box::new(MemoryStorage::default()), mocks.clone());
+    first.launch();
+    // Stored state from an earlier launch: two refreshes.
+    first.rt.background_refresh();
+    first.pass(3.0);
+    first.rt.background_refresh();
+    first.pass(3.0);
+    assert!(first.sees("2 refreshes"), "{}", first.dump());
+    kept.0 = first.rt.storage_snapshot().0;
+
+    let mut h = Headless::new(m, Box::new(kept), mocks);
+    h.rt.launch_in_background();
+    h.rt.background_refresh();
+    assert!(h.rt.refreshing());
+    h.pass(3.0);
+    assert!(!h.rt.refreshing());
+    assert!(h.tree.nodes.is_empty(), "nothing is drawn: {}", h.dump());
+    assert!(
+        h.rt.log
+            .iter()
+            .any(|l| l == "GET https://api.example.com/rate"),
+        "{:?}",
+        h.rt.log
+    );
+    let state = crate::headless::state(&mut h.rt);
+    assert!(state.contains("refreshes = 3"), "{state}");
+}

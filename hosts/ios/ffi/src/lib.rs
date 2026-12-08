@@ -405,6 +405,43 @@ pub extern "C" fn kente_set_online(online: bool) -> KenteBytes {
     frame(|app| app.rt.set_connected(online))
 }
 
+/// Something the phone tells the app by itself (ADR-034): `pushToken`
+/// with `{"token": ...}`, `push` with a message that came while the app
+/// was open, `backgroundRefresh` when the phone gives the app a moment in
+/// the background.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_device_event(name: *const c_char, args: *const c_char) -> KenteBytes {
+    let (name, args) = (text(name), text(args));
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.event(|rt| rt.device_event(&name, &args)))
+}
+
+/// The phone woke the app for a background refresh (ADR-034). With the
+/// app running, its `on backgroundRefresh` runs; else the built-in program
+/// starts with no screen to run it. False when there's no program to start
+/// (the dev host).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_start_background() -> bool {
+    if APP.with_borrow(|a| a.is_some()) {
+        frame(|app| app.rt.background_refresh());
+        return true;
+    }
+    let Some((bytes, natives)) = EMBEDDED.get() else {
+        return false;
+    };
+    let Some(module) = Module::from_bytes(bytes) else {
+        return false;
+    };
+    let mut app = App::with_vm(kente_vm::Vm::with_natives(module, natives), 0.0, 0.0);
+    app.rt.release = true;
+    prepare(&mut app);
+    APP.set(Some(app));
+    frame(|app| app.launch_in_background());
+    true
+}
+
 /// Native code (ADR-017): once, before anything starts.
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_set_native(f: NativeFn) {
@@ -665,7 +702,9 @@ pub extern "C" fn kente_bind_row(list: u32, index: i32, recycled: i32) -> KenteB
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_open(url: *const c_char) -> KenteBytes {
     let url = text(url);
-    if APP.with_borrow(|a| a.is_none()) {
+    // Not started, or started in the background with no screen (ADR-034):
+    // the link waits for the app to show.
+    if APP.with_borrow(|a| a.as_ref().is_none_or(|a| a.rt.in_background())) {
         LINK.set(Some(url));
         return NONE;
     }

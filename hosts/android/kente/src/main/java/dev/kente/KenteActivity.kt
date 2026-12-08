@@ -131,11 +131,29 @@ abstract class KenteActivity : Activity() {
         openLink(intent)
     }
 
-    /** The app's `on open(link)`; a link that launched it waits for it to start. */
+    /** The app's `on open(link)`; a link that launched it waits for it to
+     *  start. A push notification FCM showed brings its data instead: its
+     *  `link` opens the same way (ADR-034). */
     private fun openLink(intent: android.content.Intent?) {
-        if (intent?.action != android.content.Intent.ACTION_VIEW) return
-        val url = intent.dataString ?: return
+        val url = when {
+            intent == null -> null
+            intent.action == android.content.Intent.ACTION_VIEW -> intent.dataString
+            intent.hasExtra("google.message_id") -> intent.getStringExtra("link")
+            else -> null
+        } ?: return
+        // Once only, not again when the activity comes back.
+        intent?.removeExtra("google.message_id")
         KenteBridge.send { KenteNative.open(url) }
+    }
+
+    /** The runtime has started in this activity. */
+    internal val running: Boolean get() = started
+
+    /** A tick now: the app is behind, where frames don't come, and a
+     *  background refresh needs time to pass (ADR-034). */
+    internal fun tickNow() {
+        Choreographer.getInstance().removeFrameCallback(tick)
+        tick.doFrame(System.nanoTime())
     }
 
     // `on resume` and `on background`: back from Settings, say. onRestart

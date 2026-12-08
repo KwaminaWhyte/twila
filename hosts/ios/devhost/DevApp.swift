@@ -188,6 +188,21 @@ final class DevViewController: KenteViewController {
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // Push and background refresh (ADR-034). A dev host signed by a
+        // personal team has no push entitlement, so it gets no token.
+        KenteWake.setUp()
+        return true
+    }
+
+    func application(_: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        KenteWake.registered(token)
+    }
+
+    func application(_: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        KenteWake.failed(error)
+    }
+
     func application(
         _: UIApplication, configurationForConnecting session: UISceneSession,
         options _: UIScene.ConnectionOptions

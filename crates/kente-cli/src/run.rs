@@ -532,6 +532,9 @@ Usage: kente drive <command>
   handedOff                       What the app handed to the phone: calls, links, copies, asks
   tracked                         What the app gave `track(...)`
   flags <name=on|off>...          Set feature flags as the app's server would
+  push <open|tap> <json>          A push message, as {\"title\": ..., \"data\": {\"link\": ...}}: with the
+                                  app open (its `on push`), or tapped (its link opens)
+  backgroundRefresh               Run the app's `on backgroundRefresh` to the end
   biometrics <pass|reject|unavailable> [face|fingerprint]  On a phone: how Face ID or the fingerprint reader answers
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
