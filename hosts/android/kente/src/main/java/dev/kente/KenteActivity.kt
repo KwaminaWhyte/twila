@@ -355,26 +355,37 @@ abstract class KenteActivity : Activity() {
     }
 
     private var ticking = false
+    private val tick = object : Choreographer.FrameCallback {
+        override fun doFrame(now: Long) {
+            val dt = (now - lastTick).coerceAtLeast(0) / 1e9
+            lastTick = now
+            renderer.apply(KenteNative.tick(dt))
+            logCrashes()
+            wake(0.0)
+        }
+    }
+
     private fun ticking() {
-        if (ticking) return
-        ticking = true
-        lastTick = System.nanoTime()
-        Choreographer.getInstance().postFrameCallback(object : Choreographer.FrameCallback {
-            override fun doFrame(now: Long) {
-                val dt = (now - lastTick).coerceAtLeast(0) / 1e9
-                lastTick = now
-                renderer.apply(KenteNative.tick(dt))
-                logCrashes()
-                // A sleep needs nothing until it ends; a request or
-                // background work is polled each frame.
-                val wait = KenteNative.wakeIn()
-                when {
-                    wait < 0 -> ticking = false
-                    wait < 0.008 -> Choreographer.getInstance().postFrameCallback(this)
-                    else -> Choreographer.getInstance().postFrameCallbackDelayed(this, (wait * 1000).toLong())
-                }
-            }
-        })
+        if (!ticking) {
+            ticking = true
+            lastTick = System.nanoTime()
+        }
+        // What just ran may be due sooner than the wake already set (a
+        // request while a long sleep waits): wake for that instead. The
+        // runtime's clock stopped at the last tick; time since counts.
+        wake((System.nanoTime() - lastTick).coerceAtLeast(0) / 1e9)
+    }
+
+    /** A sleep needs nothing until it ends; a request or background work is polled each frame. */
+    private fun wake(since: Double) {
+        val c = Choreographer.getInstance()
+        c.removeFrameCallback(tick)
+        val wait = KenteNative.wakeIn().let { if (it < 0) it else (it - since).coerceAtLeast(0.0) }
+        when {
+            wait < 0 -> ticking = false
+            wait < 0.008 -> c.postFrameCallback(tick)
+            else -> c.postFrameCallbackDelayed(tick, (wait * 1000).toLong())
+        }
     }
 
     /**
