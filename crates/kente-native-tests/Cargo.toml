@@ -13,6 +13,12 @@ workspace = true
 kente-vm = { path = "../kente-vm" }
 kente-runtime = { path = "../kente-runtime" }
 
+[dev-dependencies]
+# `perf`: the hosts' own path (App, layout, op buffers), timed.
+kente-host = { path = "../kente-host", default-features = false }
+kente-layout = { path = "../kente-layout" }
+kente-ui-proto = { path = "../kente-ui-proto" }
+
 [build-dependencies]
 kente-types.workspace = true
 kente-mir.workspace = true

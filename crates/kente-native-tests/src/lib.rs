@@ -11,4 +11,6 @@ pub struct Program {
 include!(concat!(env!("OUT_DIR"), "/programs.rs"));
 
 #[cfg(test)]
+mod perf;
+#[cfg(test)]
 mod tests;

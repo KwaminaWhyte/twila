@@ -898,9 +898,12 @@ version = "0.0.0"
 dependencies = [
  "kente-bytecode",
  "kente-codegen-rust",
+ "kente-host",
+ "kente-layout",
  "kente-mir",
  "kente-runtime",
  "kente-types",
+ "kente-ui-proto",
  "kente-vm",
 ]
 
