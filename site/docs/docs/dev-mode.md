@@ -29,6 +29,15 @@ Pick one target per session:
 
 `--ios` prefers a connected iPhone; `--simulator` picks the simulator. An iPhone and the Mac must be on the same network. A locked iPhone can't open the app, so `kente dev` prints "Unlock the iPhone: the app starts as soon as it's unlocked." and waits up to 2 minutes for it.
 
+## Who can reach the dev server
+
+The dev server hands out your app's code and its dev secrets, and drives the app, so it answers only you:
+
+- **This computer.** It listens on `127.0.0.1`. Web pages you have open can't use it: it answers only to the names `localhost`, `127.0.0.1` and `[::1]`, and refuses requests other sites' pages make.
+- **The iPhone it started.** With an iPhone on Wi-Fi, the server is on the network, and every request must carry a token made for this session, which `kente dev` hands the dev host when it starts it. Anyone else on the network gets `403 Forbidden`.
+
+The code still travels over plain HTTP on your Wi-Fi, so use a network you trust.
+
 ## What a reload keeps
 
 A save rebuilds the program and loads it into the running app. State that still fits the new code is kept, so you can try spacing, labels and handlers without starting over. If the source has errors, the terminal shows them, and the next reload waits until you fix them.

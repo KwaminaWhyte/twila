@@ -125,6 +125,8 @@ Both files are in the app's [project folder](/docs/glossary#project-folder): bes
 
 Git checkouts are kept in `~/.kente/packages/<name>/<commit>`; set `KENTE_CACHE` to keep them elsewhere. `kente check`, `run`, `dev`, `test` and the builds fetch what kente.lock pins and the cache doesn't have yet. In `kente dev` on a phone, the package files travel with your own.
 
+Because `kente check` fetches what a lock pins, kente.lock is checked before git sees it: package names are package names, a git package has a full commit, and its address is `https://`, `ssh://`, `git://`, `file://`, `user@host:path` or a folder on this computer. Anything else (an address git would read as an option, `ext::` commands) stops with an error and nothing is fetched. The commit pins the code: git checks every file against it.
+
 ## Ridge Bank's phone numbers
 
 The `ghphone` package is a folder with a kente.toml:

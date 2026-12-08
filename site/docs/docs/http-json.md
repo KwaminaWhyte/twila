@@ -47,6 +47,8 @@ A `Response` also has `cached`, true when the answer came from the cache, and `q
 
 Calls through a client take a path after `base`, like `api.get("/rates")`; a full address is used as it is. `headers:`, `timeout:` and `retries:` given to the client apply to each call, and a call's own options win. A client also has `patch`, `upload` and `download`.
 
+A client's `headers:` and `refresh:` are for its own server only: the scheme, host and port of `base`. A full address on another server, such as a `next` link from a reply or a picture on a CDN, goes without them, so a token never reaches another site. Pass `headers:` to that call when it needs some.
+
 This whole program loads rates through a client, with `query:` and three retries, and reads a header from the reply. Offline, it says so:
 
 <<< @/snippets/standalone/rates/rates.kn
