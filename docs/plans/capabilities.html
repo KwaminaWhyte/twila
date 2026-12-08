@@ -63,7 +63,7 @@
 <h2 id="summary">Where Kente stands</h2>
 <div class="stats" id="stats"></div>
 <p>The core is strong for its age: a typed language with good errors, a VM and a Rust backend, native UI on both phones with hot reload, a driver for tests, games on wgpu and a native escape hatch. What's thin is the <b>surface a product team touches every day</b>: how screens are presented, motion, gestures, forms, accessibility, localization, networking past the basics, auth, device services and shipping. Today most of those need <code>extern</code> Swift and Kotlin, which defeats the point of the language.</p>
-<p><b>Progress (December 2026):</b> C1 navigation and C2 motion are done, apart from a stack per tab, shared element transitions and Lottie. C3 has its layout and styling items: placing and sizing views, wrapping rows, line limits, gradients, blur, markdown text, the app's own fonts, the phone's text size, and responsive layouts that turn with the phone or fill a tablet. Media and missing views are in (Image, Video, WebView, lazy grids, skeletons; Map waits on ADR-021), and so are forms (field errors, masks, autofill, return to the next field). Accessibility is in too (says:, hint:, role:, spoken() in tests, contrast and unnamed-tap warnings). Next in C3: localization.</p>
+<p><b>Progress (December 2026):</b> C1 navigation and C2 motion are done, apart from shared element transitions and Lottie. C3 has its layout and styling items: placing and sizing views, wrapping rows, line limits, gradients, blur, markdown text, the app's own fonts, the phone's text size, and responsive layouts that turn with the phone or fill a tablet. Media and missing views are in (Image, Video, WebView, lazy grids, skeletons; Map waits on ADR-021), and so are forms (field errors, masks, autofill, return to the next field). Accessibility is in too (says:, hint:, role:, spoken() in tests, contrast and unnamed-tap warnings). Next in C3: localization.</p>
 
 <h2 id="timeline">Timeline</h2>
 <p class="muted">About 24 weeks at the current pace, overlapping with Phase 7 (tooling) where they don't compete. Order is by what blocks real apps first.</p>
@@ -115,7 +115,7 @@ const rows = [
   ["Nav bar buttons, large title, hidden or transparent bar","have","Screen(leading:, trailing:, bar:), large titles","headerRight, headerLargeTitle, headerShown, headerTransparent","AppBar actions, SliverAppBar","C1","P0"],
   ["Screen that returns a result","have","screen P returns T, back with v, await go P()","navigation params / callbacks","await Navigator.push()","C1","P0"],
   ["Guard before leaving (unsaved changes)","have","Screen(confirmLeave:)","beforeRemove / usePreventRemove","PopScope","C1","P0"],
-  ["Tab badges, switch tab in code, tap tab to scroll top, stack per tab","part","Tabs(selection:), Tab(badge:), tap to scroll top; no stack per tab yet","tabBarBadge, jumpTo, nested stacks","NavigationBar + nested Navigators","C1","P0"],
+  ["Tab badges, switch tab in code, tap tab to scroll top, stack per tab","have","Tabs(selection:, stacks: true), Tab(badge:), tap to scroll top or pop the tab's stack","tabBarBadge, jumpTo, nested stacks","NavigationBar + nested Navigators","C1","P0"],
   ["Deep links and universal / app links","have","on open(link), text patterns, kente.toml schemes and domains","Linking config, expo-linking","go_router deep links","C1","P0"],
  ]],
  ["Motion and gestures", [
