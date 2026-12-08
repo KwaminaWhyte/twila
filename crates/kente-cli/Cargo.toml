@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 kente-syntax.workspace = true
 kente-types.workspace = true
+kente-driver = { path = "../kente-driver" }
 kente-diagnostics.workspace = true
 kente-mir.workspace = true
 kente-vm = { path = "../kente-vm" }

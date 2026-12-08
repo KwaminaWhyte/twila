@@ -49,7 +49,8 @@ fn an_edit_reparses_only_that_file() {
             }
         }))),
     };
-    let mut d = Driver::with_db(db, vec![PathBuf::from("main.kn")]);
+    let mut d = Driver::with_db(db);
+    d.set_programs(vec![vec![PathBuf::from("main.kn")]]);
     d.set_file("main.kn".into(), "use \"./a\" { A }\nlet x = A()\n".into());
     d.set_file("a.kn".into(), "pub type A {\n}\n".into());
     d.checked();
@@ -77,4 +78,46 @@ fn an_edit_reparses_only_that_file() {
     d.set_file("main.kn".into(), "use \"./a\" { A }\nlet y = A()\n".into());
     d.checked();
     assert_eq!(parses(&log), 1, "{:?}", log.lock().unwrap());
+}
+
+/// Two apps share a model file: each is its own program, as `kente check`
+/// groups them, and the shared file is parsed once and reported once.
+#[test]
+fn a_workspace_holds_each_program() {
+    let files: Vec<PathBuf> = ["a.kn", "b.kn", "model.kn"].map(PathBuf::from).to_vec();
+    let texts = [
+        "use \"./model\" { Item }\napp A {\n  state n = Item(v: 1)\n  view {\n    Text(\"a\")\n  }\n}\n",
+        "use \"./model\" { Item }\napp B {\n  state n = Item(v: 2)\n  view {\n    Text(\"b\")\n  }\n}\n",
+        "pub type Item {\n  pub v: Int\n}\n",
+    ];
+    let mut d = Driver::workspace();
+    for (f, t) in files.iter().zip(texts) {
+        d.set_file(f.clone(), t.to_string());
+    }
+    let read = |p: &std::path::Path| {
+        files
+            .iter()
+            .position(|f| f == p)
+            .map(|i| texts[i].to_string())
+    };
+    let programs = crate::workspace::programs(&files, &read);
+    assert_eq!(
+        programs,
+        [vec![PathBuf::from("a.kn")], vec![PathBuf::from("b.kn")]]
+    );
+    d.set_programs(programs);
+    assert!(codes(&d).is_empty(), "{:?}", codes(&d));
+    let reported: Vec<PathBuf> = d.diagnostics().into_iter().map(|(p, _)| p).collect();
+    assert_eq!(reported.len(), 3, "model.kn once: {reported:?}");
+
+    d.set_file(
+        "model.kn".into(),
+        "pub type Item {\n  pub v: String\n}\n".into(),
+    );
+    assert_eq!(codes(&d), ["E0201", "E0201"], "both apps see the change");
+
+    // A "what if" check changes nothing the driver holds.
+    let tried = d.checked_with(0, std::path::Path::new("a.kn"), "app A {\n}\n");
+    assert!(tried.user_files().count() == 1);
+    assert_eq!(codes(&d), ["E0201", "E0201"]);
 }

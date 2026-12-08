@@ -786,6 +786,7 @@ dependencies = [
  "ed25519-dalek",
  "kente-codegen-rust",
  "kente-diagnostics",
+ "kente-driver",
  "kente-host",
  "kente-mir",
  "kente-runtime",
