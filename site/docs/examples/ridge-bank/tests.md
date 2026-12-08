@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: tests and snapshots"
-description: How Ridge Bank's 86 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
+description: How Ridge Bank's 85 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
 ---
 
 # Tests and snapshots
 
-Ridge Bank has 86 tests. Each screen file ends with the tests for its screens, and `model.kn` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
+Ridge Bank has 85 tests. Each screen file ends with the tests for its screens, and `model.kn` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
 
 **Files:** the `test` blocks at the end of [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn) and of each file in [`screens/`](%GITHUB%/tree/main/examples/bank/screens), and the saved screens in [`screens/snapshots/`](%GITHUB%/tree/main/examples/bank/screens/snapshots)
 
@@ -15,7 +15,7 @@ Ridge Bank has 86 tests. Each screen file ends with the tests for its screens, a
 kente test examples/bank/bank.kn
 ```
 
-That runs every test, grouped by file, and ends with `✓ 86 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
+That runs every test, grouped by file, and ends with `✓ 85 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
 
 ```sh
 kente test examples/bank/bank.kn --filter "Face ID"
@@ -33,8 +33,8 @@ examples/bank/bank.kn
 | File | Tests | Covers | Guide |
 | --- | --- | --- | --- |
 | `model.kn` | 5 | Helpers, `with`, optionals, the package, `env` | [Packages](/examples/ridge-bank/packages) |
-| `screens/signin.kn` | 18 | PIN, Face ID, Apple and Google, French, push | [Sign-in](/examples/ridge-bank/sign-in) |
-| `screens/main.kn` | 6 | Tabs and their stacks, the badge, sheets | [Home](/examples/ridge-bank/home) |
+| `screens/signin.kn` | 19 | PIN, Face ID, Apple and Google, French, push, a refresh | [Sign-in](/examples/ridge-bank/sign-in) |
+| `screens/main.kn` | 4 | Tabs, the badge, a receipt and a sheet over the tab bar | [Home](/examples/ridge-bank/home) |
 | `screens/home.kn` | 8 | Hide, live feed, offline, flag, screen reader, languages | [Home](/examples/ridge-bank/home) |
 | `screens/accounts.kn` | 3 | Numbers, copying, a wide window | [Home](/examples/ridge-bank/home#the-accounts-screen) |
 | `screens/send.kn` | 16 | The whole send flow and its outcomes | [Sending money](/examples/ridge-bank/send-money) |
@@ -95,7 +95,7 @@ Other tests check `"copied 1020 4471 0063"`, `"asked for camera"`, `"scanned ...
 
 <<< @/snippets/examples/bank-tests/spoken.kn
 
-Main's tests use it to check the tab bar is covered by a sheet but not by a pushed screen:
+Main's tests use it to check the tab bar is covered by a pushed screen and by a sheet:
 
 <<< @/snippets/examples/bank-tests/sheet.kn
 

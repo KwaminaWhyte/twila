@@ -1,6 +1,6 @@
 ---
 title: "Ridge Bank: Home and live updates"
-description: Ridge Bank's four tabs, each with its own stack, and the Home tab with a live feed of money coming in, offline banners, a feature flag and the accounts screen.
+description: Ridge Bank's four tabs, and the Home tab with a live feed of money coming in, offline banners, a feature flag and the accounts screen.
 ---
 
 # Home and live updates
@@ -20,7 +20,7 @@ After sign-in, Ridge Bank shows four tabs: Home, Payments, Cards and Profile. Ho
 `Tabs` draws the platform's tab bar. Each `Tab` has a label, an icon and the view it shows.
 
 - `selection: $app.tab` binds the selected tab to app state, so any screen can switch tabs by setting `app.tab`. Home's "Manage cards" button does `app.tab = 2`.
-- `stacks: true` gives each tab its own navigation stack. Open a receipt on Home, switch to Cards, come back: the receipt is still there.
+- There is no `stacks:`, so a screen opened from a tab, such as a receipt, a card or Send, covers the tab bar. Going back brings the bar back. The tabs hold the top-level screens and everything else opens over them.
 - `badge:` shows a count on the Cards tab when a card is frozen; `none` shows no badge.
 
 The icon names are SF Symbols; Android and the web show the matching Material icons. See [Tabs and icons](/docs/tabs-icons).
@@ -111,13 +111,13 @@ examples/bank/bank.kn
 ✓ 8 passed
 ```
 
-`screens/main.kn` has 6 more tests for the tabs, and `screens/accounts.kn` 3.
+`screens/main.kn` has 4 more tests for the tabs, and `screens/accounts.kn` 3.
 
 ## Kente features it uses
 
 | Feature | Here | Read more |
 | --- | --- | --- |
-| `Tabs`, `Tab`, `stacks:`, `badge:` | `Main` | [Tabs and icons](/docs/tabs-icons) |
+| `Tabs`, `Tab`, `badge:` | `Main` | [Tabs and icons](/docs/tabs-icons) |
 | `$app.tab` | Switching tabs from code | [Bindings](/docs/bindings#bind-app-state-and-one-field-of-one-item) |
 | `api.events(...)` | The live feed | [Realtime and offline](/docs/realtime) |
 | `device.online()`, `http.queued()` | Banners | [Realtime and offline](/docs/realtime) |
@@ -131,7 +131,7 @@ examples/bank/bank.kn
 
 1. **Watch a credit arrive.** Sign in in the preview and wait 45 seconds on Home: "Kwame Asante sent you GHS 50.00" shows and the balance goes up.
 2. **Turn the flag on.** With the preview running, `kente drive flags savingsGoals=on` shows the savings banner. See [Driving an app](/docs/drive).
-3. **Turn off stacks.** Remove `stacks: true` from `Tabs` and run `kente test examples/bank/screens/main.kn`: three tests fail, among them "each tab keeps its own stack".
+3. **Keep the bar under details.** Add `stacks: true` to `Tabs` and run `kente test examples/bank/screens/main.kn`: "a receipt covers the tab bar, as every screen past the tabs does" fails, because each tab now keeps its own stack with the bar under it. See [A stack per tab](/docs/tabs-icons#a-stack-per-tab).
 
 ## Full source
 

@@ -64,7 +64,7 @@ How to read the tables: the first argument may be written without its name, as i
 | View | Arguments | Use for |
 | --- | --- | --- |
 | `Screen` | `title: String`, `subtitle: String? = none`, `search: Binding<String>? = none`, `presentation: Presentation = .push`, `transition: Transition = .platform`, `confirmLeave: String? = none`, `expands: Bool = false`, `bar: ScreenBar = .standard`, `leading: (fn() -> View)? = none`, `trailing: (fn() -> View)? = none`, `content` | A page with a native title bar; see [Navigation](/docs/navigation) |
-| `Tabs` | `selection: Binding<Int>? = none`, `stacks: Bool = false`, `content` | The native tab bar; `stacks: true` gives each tab its own navigation stack under the bar. See [Tabs](/docs/tabs-icons) and [a stack per tab](/docs/tabs-icons#a-stack-per-tab) |
+| `Tabs` | `selection: Binding<Int>? = none`, `stacks: Bool = false`, `content` | The native tab bar. A screen opened with `go` covers the bar; `stacks: true` gives each tab its own navigation stack under the bar instead. See [Tabs](/docs/tabs-icons) and [a stack per tab](/docs/tabs-icons#a-stack-per-tab) |
 | `Tab` | `title: String`, `icon: String? = none`, `badge: String? = none`, `content` | One tab |
 | `Sheet` | `isPresented: Binding<Bool>`, `content` | A sheet that's part of the current screen |
 | `Alert` | `title: String`, `message: String = ""`, `isPresented: Binding<Bool>` | A native alert |

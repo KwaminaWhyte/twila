@@ -38,7 +38,13 @@ pub screen Activity {
     var added = 0
     for t in fresh {
       if !app.txns.any { it.reference == t.reference } {
-        app.txns.insert(t, at: 0)
+        // Newest first: an older payment the server only now sends goes
+        // under the newer ones, so each month shows once.
+        var at = 0
+        while at < app.txns.count && app.txns[at].date > t.date {
+          at += 1
+        }
+        app.txns.insert(t, at: at)
         added += 1
       }
     }

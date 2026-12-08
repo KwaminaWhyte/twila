@@ -2,7 +2,7 @@ Row(gap: 10) {
   Button(if photo == none { "Photograph the receipt" } else { "Take another" }) {
     if let p = await Camera.takePhoto() { await attach(p) }
   }
-  Button("Choose a photo") {
+  Button("Choose a photo", grow: 1) {
     if let p = (await Photos.pick(.images)).first { await attach(p) }
   }
 }

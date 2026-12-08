@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: overview"
-description: A full mobile bank written in Kente, split into 17 files. What it does, how the files fit together, and how to run it and its 86 tests.
+description: A full mobile bank written in Kente, split into 17 files. What it does, how the files fit together, and how to run it and its 85 tests.
 ---
 
 # Ridge Bank
 
-Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push. It's in French and Arabic too, draws one chart with native code, and has 86 tests.
+Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push. It's in French and Arabic too, draws one chart with native code, and has 85 tests.
 
 It's a demonstration. The accounts are made up, the PIN is checked on the phone, and a mock file answers every request. No bank, mobile money network or payment provider is connected.
 
@@ -40,7 +40,7 @@ Run every test:
 kente test examples/bank/bank.kn
 ```
 
-The output lists 86 tests, grouped by file, and ends with `✓ 86 passed`. To run one screen's tests, name its file: `kente test examples/bank/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
+The output lists 85 tests, grouped by file, and ends with `✓ 85 passed`. To run one screen's tests, name its file: `kente test examples/bank/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
 
 To run it on a phone, install the Android or iOS dev host first ([Android](/docs/android), [iOS](/docs/ios)). The native chart needs a release build; see [Native chart](/examples/ridge-bank/native-chart).
 

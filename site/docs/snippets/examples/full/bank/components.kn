@@ -33,7 +33,7 @@ pub component TxnRow(txn: Txn) {
   on tap { go Receipt(txn: txn, fresh: false) }
 
   view {
-    Row(gap: 12, padding: 14, menu: {
+    Row(gap: 12, padding: 16, menu: {
       Button("View receipt") { go Receipt(txn: txn, fresh: false) }
       if let payee = Payee.find { it.name == txn.party } {
         Button("Send again") { go Amount(payee: payee) }
@@ -92,7 +92,7 @@ pub component PayeeRow(payee: Payee, picked: (fn())? = none) {
   }
 
   view {
-    Row(gap: 12, padding: 14) {
+    Row(gap: 12, padding: 16) {
       Column(gap: 2, grow: 1) {
         Text(payee.name)
         Text("{networkName(payee.network)} · {payee.phone}", style: .caption)

@@ -34,7 +34,7 @@ An app can have its own `view`, as Counter does, and `go` from it opens a screen
 
 Use `go` when the person should be able to come back, and `replace` when the current step is finished. The screen underneath stays as it was: its state, its chosen tab and its scroll position.
 
-Every screen above the first gets a back button without you writing one: a chevron on iOS, which also goes back on a swipe from the leading edge, and Material's up arrow on Android, beside the system back gesture. A screen above the first also covers the tab bar, unless the tabs keep [a stack each](/docs/tabs-icons#a-stack-per-tab): then a pushed screen opens inside the tab showing, with the bar under it, and `back`, `back to`, `replace` and `await go` work on that tab's stack.
+Every screen above the first gets a back button without you writing one: a chevron on iOS, which also goes back on a swipe from the leading edge, and Material's up arrow on Android, beside the system back gesture. A screen above the first also covers the tab bar, the usual structure for an app with tabs; going back brings the bar back. With [a stack per tab](/docs/tabs-icons#a-stack-per-tab) instead, a pushed screen opens inside the tab showing, with the bar under it, and `back`, `back to`, `replace` and `await go` work on that tab's stack.
 
 ## Choose how a screen is shown
 

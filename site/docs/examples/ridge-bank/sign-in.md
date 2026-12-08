@@ -120,28 +120,29 @@ kente test examples/bank/screens/signin.kn
 ```text
 examples/bank/bank.kn
   screens/signin.kn
-    ✓ the right PIN opens Home (2 ms)
-    ✓ return on the PIN signs in (0 ms)
+    ✓ the right PIN opens Home (11 ms)
+    ✓ return on the PIN signs in (5 ms)
     ✓ a phone number is spaced as it's typed (0 ms)
     ✓ a wrong PIN says what happens next (0 ms)
-    ✓ a card link waits for sign-in, then opens the card (1 ms)
+    ✓ a card link waits for sign-in, then opens the card (8 ms)
     ✓ the sign-in screen and its PIN error look as saved (0 ms)
-    ✓ Face ID unlocks the app after it locks (2 ms)
-    ✓ a failed Face ID falls back to the PIN (1 ms)
-    ✓ Face ID isn't offered without a session or without Face ID (2 ms)
-    ✓ Continue with Google signs in without the PIN (1 ms)
-    ✓ Continue with Apple signs in too (0 ms)
+    ✓ Face ID unlocks the app after it locks (18 ms)
+    ✓ a failed Face ID falls back to the PIN (13 ms)
+    ✓ Face ID isn't offered without a session or without Face ID (26 ms)
+    ✓ Continue with Google signs in without the PIN (13 ms)
+    ✓ Continue with Apple signs in too (5 ms)
     ✓ closing the Google page leaves sign-in as it was (0 ms)
     ✓ a refused sign-in points to the PIN (0 ms)
     ✓ Apple isn't offered where the phone can't do it (0 ms)
-    ✓ in French, sign-in is in French (0 ms)
+    ✓ in French, sign-in is in French (7 ms)
     ✓ a short PIN is explained in French (0 ms)
-    ✓ a payment alert tapped while the app was closed opens its receipt after sign-in (1 ms)
-    ✓ a payment alert adds the money, and tapping it opens the receipt (1 ms)
-✓ 18 passed
+    ✓ a payment alert tapped while the app was closed opens its receipt after sign-in (16 ms)
+    ✓ a payment alert adds the money, and tapping it opens the receipt (12 ms)
+    ✓ a refresh puts older payments under newer ones (34 ms)
+✓ 19 passed
 ```
 
-The snapshot test is explained in [Tests and snapshots](/examples/ridge-bank/tests#snapshots), the French ones in [Localization](/examples/ridge-bank/localization), and the payment alert ones in [Push and background](/examples/ridge-bank/push-background).
+The snapshot test is explained in [Tests and snapshots](/examples/ridge-bank/tests#snapshots), the French ones in [Localization](/examples/ridge-bank/localization), and the payment alert ones in [Push and background](/examples/ridge-bank/push-background). The last one checks the order of payments after a refresh; see [Payments and activity](/examples/ridge-bank/payments-activity).
 
 ## Kente features it uses
 

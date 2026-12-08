@@ -1,12 +1,13 @@
-test "each tab keeps its own stack" {
+test "a receipt covers the tab bar, as every screen past the tabs does" {
   let bank = launch(Main())
   bank.tap("Card top up")
   bank.waitFor(text: "TX-830114")
-  bank.tap("Cards")
-  bank.tap("Visa prepaid •••• 9967")
-  bank.waitFor(text: "Freeze card")
-  bank.tap("Home")
-  bank.waitFor(text: "TX-830114")
-  bank.tap("Cards")
-  bank.waitFor(text: "Freeze card")
+  if bank.sees("Recent activity") || bank.spoken().contains("Cards, tab") {
+    fail("the receipt should cover Home and the tab bar")
+  }
+  bank.goBack()
+  bank.waitFor(text: "Recent activity")
+  if !bank.spoken().contains("Cards, tab") {
+    fail("the tab bar should be back under Home")
+  }
 }

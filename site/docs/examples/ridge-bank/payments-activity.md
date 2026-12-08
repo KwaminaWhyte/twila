@@ -67,7 +67,7 @@ Both filters are plain code over `app.txns`: the kind first, then the text, whic
 
 <<< @/snippets/examples/bank-payments/reload.kn
 
-Pulling down fetches `/transactions` and adds the ones the app doesn't have yet, matched by reference. A `toast` says how many came in. Offline, the subtitle says so instead.
+Pulling down fetches `/transactions` and adds the ones the app doesn't have yet, matched by reference. Each goes in by date, so the list stays newest first even when the server sends an older payment late. A `toast` says how many came in. Offline, the subtitle says so instead.
 
 ## A row with a context menu
 

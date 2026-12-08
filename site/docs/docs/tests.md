@@ -99,9 +99,11 @@ Switch tabs by tapping their labels; a bound `Tabs(selection:)` sees the taps:
 
 <<< @/snippets/bank-badge-test.kn
 
-With [a stack per tab](/docs/tabs-icons#a-stack-per-tab), the same taps switch stacks, and tapping the tab showing goes back to its first screen. Check each tab keeps its own:
+The tab bar's items are in `spoken()`, so a test can check a pushed screen covers the bar and that going back brings it back:
 
-<<< @/snippets/bank-tab-stacks-test.kn
+<<< @/snippets/bank-tab-cover-test.kn
+
+With [a stack per tab](/docs/tabs-icons#a-stack-per-tab), the same taps switch stacks, and tapping the tab showing goes back to its first screen.
 
 Check a [toast](/docs/views#toasts) like any other text. After a pull to refresh, Activity says how many payments came in:
 

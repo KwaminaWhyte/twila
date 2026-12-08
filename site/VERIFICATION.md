@@ -514,3 +514,14 @@ New page `/docs/geofencing` for ADR-037: `Location.watch`, `Region`, `Location.w
 - `kente test examples/bank/` (86 passed) and `kente test examples/bank/screens/branches.kn` (6 passed) at `78f691c`. The `kente drive` sequence and its `handedOff`, `region leave` and unknown-region error output were run headless from a copy of `examples/bank` in a scratch folder, so no other session's `.kente/drive-port` was touched.
 - The `xcrun simctl location booted set` and `adb shell cmd location providers ...` steps are the ones checked by hand on the iOS simulator and the Android emulator on 8 December (the "You're near Osu branch" toast on iOS, the notification on Android). They were not run again for this commit.
 - `npm run check` passes. No em or en dashes in the changed files.
+
+## Screens past the tabs cover the bar (8 December)
+
+Documented `ba962d4` (Ridge Bank drops `Tabs(stacks: true)`) and re-synced the bank excerpts changed by `4459da9` and `ac090ae` (row padding 16, "Choose a photo" with `grow: 1`, Activity's refresh keeps payments newest first).
+
+- Tabs and icons, Navigation, Built-in views, Tests and Ridge Bank's Home and Tests pages now present the default as the usual structure: a screen opened from a tab covers the bar, and going back brings it back. `stacks: true` stays documented as the option, shown with `standalone/tabstack.kn`.
+- `bank-tab-stacks-test.kn` became `bank-tab-cover-test.kn`. Every excerpt re-synced here was copied from `ac090ae` by script, and every bank row in `docs/snippets/README.md` matches its recorded revision and lines.
+- `kente test examples/bank/` at `ac090ae`: 85 passed (pages said 86). `screens/main.kn` has 4, `screens/signin.kn` 19; the Sign-in page's output was rerun. With `stacks: true` added back in a scratch copy, only "a receipt covers the tab bar, as every screen past the tabs does" fails, as the Home page's "Things to try" says.
+- `npm run check` passes. No em or en dashes in the changed files.
+
+Not checked: the detail screenshots (`bank-send.webp`, `bank-amount.webp`, `bank-review.webp`, `bank-receipt.webp`, `bank-card-detail.webp`, `bank-activity.webp`, `bank-branches.webp`) were taken with the tab bar under them and need retaking. The receipt shot also predates "Choose a photo" filling its row, and the card shot's alt text mentions the Cards tab badge.

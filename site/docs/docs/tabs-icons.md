@@ -14,7 +14,7 @@ next: {"text":"Search, refresh and input","link":"/docs/platform-interactions"}
 
 `Tab("Home", icon: "house")` names the bar item and picks its icon, and its block is the content: here a component, which can hold a `Screen`, state and controls like anywhere else. The tab's label and the screen's title are separate.
 
-`title` is required; `icon` and `badge` are optional. Content without a `Tab` around it takes its label from its first `Screen`'s title. Screens opened from a tab with `go` cover the tab bar, unless the tabs keep [a stack each](#a-stack-per-tab), as Ridge Bank's do.
+`title` is required; `icon` and `badge` are optional. Content without a `Tab` around it takes its label from its first `Screen`'s title. A screen opened from a tab with `go` covers the tab bar, and going back brings the bar back. That is the usual structure, and Ridge Bank's: the tabs hold the top-level screens, and everything past them, such as a receipt, a card or the steps of a transfer, opens over the bar. To keep the bar under those screens instead, give each tab [its own stack](#a-stack-per-tab).
 
 ## Switch tabs from code
 
@@ -36,7 +36,7 @@ Tapping the tab already showing scrolls its content back to the top, on every pl
 
 ## A stack per tab
 
-By default a screen opened with `go` covers the tab bar, whichever tab it came from. With `Tabs(stacks: true)` in the app's first screen, each tab keeps its own navigation stack instead, and the tab bar stays under it, as in most phone apps:
+By default a screen opened with `go` covers the tab bar, whichever tab it came from. With `Tabs(stacks: true)` in the app's first screen, each tab keeps its own navigation stack instead, and the tab bar stays under it:
 
 - A `go` that pushes while a tab shows opens the screen inside that tab, with the bar still under it.
 - Switching tabs shows the other tab's stack as it was left. Switching back finds this one as it was, state and scroll position included.
@@ -45,25 +45,17 @@ By default a screen opened with `go` covers the tab bar, whichever tab it came f
 - `back`, `back with`, `await go`, `back to`, `replace`, the platform's back and hot reload all work on the stack of the tab showing.
 - Setting `selection:` in code brings that tab's stack along: set the tab, then `go`, and the screen opens on that tab.
 
-Ridge Bank turns it on in its first screen, `Main`, so a receipt opened from Home keeps the bar:
-
-<<< @/snippets/bank-main-tabs.kn
-
-A link to a card picks the Cards tab and opens the card there, so the person can switch to Home and back and still find the card:
-
-<<< @/snippets/bank-open-link.kn
-
 This small app has two tabs, each with its own stack. The `Last order` button on Account sets the tab in code and opens an order on Orders:
 
 <<< @/snippets/standalone/tabstack.kn
-
-Leave `stacks:` off when a detail should take the whole screen. The default stays off, so the bar only stays under screens in apps that ask for it.
 
 | Platform | Screens inside a tab |
 | --- | --- |
 | iOS | Live in the tab's page of the tab bar controller, with UIKit's push and edge swipe; the iOS 26 floating bar stays over them |
 | Android | Laid out above the Material navigation bar; the system back closes the tab's top screen |
 | Web preview | Laid out above the row of tab buttons |
+
+Leave `stacks:` off, as Ridge Bank does, when screens past the tabs should take the whole screen. The default is off.
 
 ## How it looks on each platform
 
@@ -100,8 +92,10 @@ Tests and `kente drive` switch tabs by tapping the label: `tap("Cards")`. Contro
 
 <<< @/snippets/bank-badge-test.kn
 
-With a stack per tab, tap a tab's label to switch stacks, and tap it again to go back to its first screen. The tab bar's items are in `spoken()`, so a test can check the bar stays under a screen. Ridge Bank checks that each tab keeps its own:
+The tab bar's items are in `spoken()`, so a test can check whether the bar is under a screen. Ridge Bank checks that a receipt covers it, and that going back brings it back:
 
-<<< @/snippets/bank-tab-stacks-test.kn
+<<< @/snippets/bank-tab-cover-test.kn
+
+With a stack per tab, tap a tab's label to switch stacks, and tap it again to go back to its first screen. The tests in the two-tab sample above check both.
 
 **Next:** add search, pull to refresh and swipe actions in [Search, refresh and input](/docs/platform-interactions).

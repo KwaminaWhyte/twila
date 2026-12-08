@@ -22,9 +22,9 @@
     "title": "Ridge Bank",
     "icon": "landmark",
     "items": [
-      { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 17 Kente files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.kn", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "native view", "86 tests"] },
+      { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 17 Kente files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.kn", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "native view", "85 tests"] },
       { "slug": "ridge-bank/sign-in", "title": "Sign-in and security", "description": "A PIN, Face ID or a fingerprint, and Continue with Apple or Google." },
-      { "slug": "ridge-bank/home", "title": "Home and live updates", "description": "Tabs with their own stacks, a live feed of money coming in, offline banners and a feature flag." },
+      { "slug": "ridge-bank/home", "title": "Home and live updates", "description": "Four tabs, a live feed of money coming in, offline banners and a feature flag." },
       { "slug": "ridge-bank/send-money", "title": "Sending money", "description": "Saved recipients, contacts, a QR scan, a review step, receipts, photos and a calendar reminder." },
       { "slug": "ridge-bank/cards", "title": "Cards", "description": "Bindings into one card in a list, a shared element that flies between screens, and a snapshot." },
       { "slug": "ridge-bank/payments-activity", "title": "Payments and activity", "description": "Airtime, a picker that hands a value back, swipe actions, search, sections and pull to refresh." },
@@ -39,7 +39,7 @@
       { "slug": "ridge-bank/push-background", "title": "Push and background refresh", "description": "Payment alerts by push, a tapped alert that opens its receipt, and rates fetched in the background." },
       { "slug": "ridge-bank/packages", "title": "Packages", "description": "How the bank adds the ghphone package and uses it for phone numbers." },
       { "slug": "ridge-bank/localization", "title": "Localization", "description": "French and Arabic translations, plurals, money per language and right-to-left screens." },
-      { "slug": "ridge-bank/tests", "title": "Tests and snapshots", "description": "86 tests across the app: how they tap, fake the phone, check hand-offs and save snapshots." },
+      { "slug": "ridge-bank/tests", "title": "Tests and snapshots", "description": "85 tests across the app: how they tap, fake the phone, check hand-offs and save snapshots." },
       { "slug": "ridge-bank/native-chart", "title": "Native chart", "description": "A spending chart drawn with Swift Charts on iOS and Compose on Android." }
     ]
   }
