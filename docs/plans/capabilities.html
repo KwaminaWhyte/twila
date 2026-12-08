@@ -150,7 +150,7 @@ const rows = [
   ["Secure storage for tokens","have","secure stored state: Keychain on iOS, Keystore-encrypted on Android; in memory in tests and previews","expo-secure-store","flutter_secure_storage","C4","P0"],
   ["Offline write queue, connectivity state","have","post/put/patch/delete(queue: true) keep writes made offline in storage and send them in order when back online, even after a restart; http.queued(); device.online() from NWPathMonitor, ConnectivityManager, navigator.onLine","NetInfo, TanStack Query","connectivity_plus","C4","P0"],
   ["Response caching (stale while revalidate)","have","get(cache: seconds): fresh answers with no request, stale ones at once then the fresh one, kept answers offline; res.cached","TanStack Query, SWR","dio_cache_interceptor","C4","P0"],
-  ["OAuth / OIDC, Apple and Google sign-in","miss","No","expo-auth-session, expo-apple-authentication","flutter_appauth, google_sign_in","C4","P0"],
+  ["OAuth / OIDC, Apple and Google sign-in","have","await Auth.signIn(\"google\"): authorization code with PKCE through ASWebAuthenticationSession, a Custom Tab or a preview popup; Sign in with Apple's sheet on iOS; Auth.refresh; [auth.<name>] in kente.toml; app.willSignIn(...) in tests","expo-auth-session, expo-apple-authentication","flutter_appauth, google_sign_in","C4","P0"],
   ["Biometric unlock","have","Biometrics.kind() and await Biometrics.check(reason:): LocalAuthentication, BiometricPrompt; app.biometrics(.pass / .reject / .unavailable) in tests","expo-local-authentication","local_auth","C4","P0"],
   ["Background fetch and tasks","part","background work on threads; not after the app leaves","expo-background-task","workmanager","C4","P1"],
  ]],

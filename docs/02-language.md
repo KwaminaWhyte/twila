@@ -373,6 +373,43 @@ if app.session != none {
 }
 ```
 
+**Sign-in with Google, Apple or any OpenID Connect provider** (ADR-033). `await Auth.signIn("google")` shows the provider's page in the phone's sign-in browser (ASWebAuthenticationSession on iOS, a Custom Tab on Android, a popup in the web preview), using the authorization code flow with PKCE, and gives a `Credential`: `user` (the provider's id for the person), `email`, `name`, `idToken` (for your server to check), `accessToken`, `refreshToken`, `expires`. It's `none` when the person closes the page, and fails with an `AuthError` when the provider says no or no answer comes. `Auth.signIn("apple")` is Apple's own sheet on an iPhone (`idToken` and a one-time `code` for your server; no access token). Sign in with Apple has no Android or web sheet, and Apple's web flow needs your server to finish, so there `Auth.available("apple")` is false: show the button only where it's true. `await Auth.refresh(credential)` gets new tokens with the refresh token, without asking. A `Credential` fits in `secure stored state`, so the person stays signed in.
+
+```kn
+if Auth.available("google") {
+  Button("Continue with Google") {
+    let who = await Auth.signIn("google") catch e {
+      error = "We couldn't sign you in. Try again, or use your PIN."
+      return
+    }
+    if let w = who {
+      app.linked = w   // secure stored state linked: Credential? = none
+      enter()
+    }
+  }
+}
+```
+
+Providers are set up in kente.toml, not in code; a provider named in quotes that kente.toml doesn't have is E0221. Google and Apple know their own addresses; any other provider gives its `issuer` (its endpoints are read from `/.well-known/openid-configuration`) or `authorize` and `token`. `client` is the app's client id; `ios`, `android` and `web` (the preview's) override it per platform. Sign-in comes back to `[app] scheme` (`ridge:/auth`), or `redirect`; Google's comes back to its client id reversed (`com.googleusercontent.apps.1234-abcd:/oauthredirect`). `kente build` registers each of these schemes on both phones, and adds the Sign in with Apple capability for `[auth.apple]`. The preview comes back to the dev server's `http://localhost:7700/auth`, so its client must allow that address and PKCE without a secret; Google's web clients want a secret, so try Google on a phone.
+
+```toml
+[app]
+scheme = "ridge"
+
+[auth.google]
+client = "1234-abcd.apps.googleusercontent.com"   # an iOS client: it works on both phones
+
+[auth.apple]                                      # nothing more on an iPhone
+
+[auth.ridge]
+issuer = "https://login.ridge.example"
+client = "ridge-app"
+web = "ridge-preview"                             # the web preview's
+scopes = "openid profile email offline_access"
+```
+
+Tests never open a browser: `bank.willSignIn("google", email: "efua@example.com")` makes the next sign-ins with Google pass as that person; `outcome: .cancel`, `.reject` and `.unavailable` (which makes `Auth.available` false) turn out the other ways. A sign-in a test didn't answer is cancelled. Each sign-in shows in `bank.handedOff()` as `sign in with google`; `kente drive willSignIn google cancel` does the same.
+
 ### Built-in views (all map to real native controls)
 
 Layout: `Column`, `Row`, `Stack`, `Grid`, `Scroll`, `List` (virtualized via `RecyclerView` / `UICollectionView`), `Spacer`, `Divider`
@@ -499,7 +536,7 @@ test "help calls the bank" {
 }
 ```
 
-The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL` and `asked for a review`. `kente drive permission camera denied` and `kente drive handedOff` do the same.
+The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review` and `sign in with google`. `kente drive permission camera denied` and `kente drive handedOff` do the same.
 
 **Room on screen.** `device.window()` (with `use device`) is the app's window: `width` and `height` in points, `wide` when it's 600 or more across (a tablet, or a phone on its side) and `landscape` when it's wider than tall. A view that reads it shows again when the phone turns, so a two-pane layout is one `if`:
 
@@ -746,7 +783,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check` (§12, ADR-025).
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check`, `Auth.signIn`'s browser and Apple's sheet (§12, ADR-025, ADR-033).
 - Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard and hand-offs are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025).
 
 ---
