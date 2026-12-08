@@ -1,4 +1,3 @@
-Row(gap: 16) {
-  Link("Fees and charges", to: "https://ridge.example/fees")
-  Link("Call 0302 000 000", to: "tel:0302000000")
-}
+ServiceRow(icon: "phone", title: "Call us", detail: "0302 000 000, any time, day or night") { Phone.call("0302000000") }
+ServiceRow(icon: "message", title: "Chat with us", detail: "WhatsApp 050 000 0000, every day 7am to 10pm") { Link.open("https://wa.me/233500000000?text={"Hello, I need help with my account.".urlEncoded()}") }
+Link("Fees and charges", to: "https://ridge.example/fees")

@@ -36,6 +36,8 @@ Its Turn on button asks, then opens Settings after a no:
 
 <<< @/snippets/bank-check-alerts.kn
 
+<<< @/snippets/bank-check-alerts-fn.kn
+
 ## Say why in kente.toml
 
 The phone shows your reason in its prompt. Add one per permission the app asks for:

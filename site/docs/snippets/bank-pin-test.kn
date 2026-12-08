@@ -1,6 +1,0 @@
-test "the right PIN opens Home" {
-  let bank = launch(Bank())
-  bank.enter("1234", into: "PIN")
-  bank.tap("Sign in")
-  bank.waitFor(text: "Welcome back, Efua")
-}

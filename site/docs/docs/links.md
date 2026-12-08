@@ -12,7 +12,9 @@ A link such as `ridge://card/9967` or `https://ridge.example/card/9967` can open
 
 <<< @/snippets/bank-open-link.kn
 
-Ridge Bank opens a card from a link. If the customer hasn't signed in yet, it keeps the link and follows it after sign-in.
+<<< @/snippets/bank-follow-link.kn
+
+Ridge Bank opens a card or a receipt from a link. A receipt the app hasn't seen comes from the bank's server, so `follow` is `async`. If the customer hasn't signed in yet, the app keeps the link and follows it after sign-in.
 
 ## Claim a scheme or a domain
 
@@ -56,7 +58,7 @@ The path leaves out the scheme, the domain, slashes at either end, and anything 
 
 ## Follow a link from a screen
 
-Screens call the app's own functions as `app.follow(path)`, and the checker checks those calls like any other. The sign-in screen follows a waiting link once the PIN is right:
+Screens call the app's own functions as `app.follow(path)`, and the checker checks those calls like any other. Once the PIN is right, sign-in replaces itself with `Main`, and `Main` follows a waiting link when it shows:
 
 <<< @/snippets/bank-link-signin.kn
 

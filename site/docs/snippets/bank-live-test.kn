@@ -5,4 +5,6 @@ test "money sent to you shows as it arrives" {
   bank.receive(json.encode(credit), from: "https://api.example.com/live", event: "credit")
   bank.waitFor(text: "Kwame Asante sent you GHS 50.00")
   bank.waitFor(text: "GHS 15,790.55")
+  // It comes in: it doesn't read as money that went out.
+  bank.waitFor(text: "+GHS 50.00")
 }

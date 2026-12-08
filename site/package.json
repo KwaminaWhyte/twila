@@ -8,7 +8,8 @@
     "build": "npm run prepare:content && vitepress build .",
     "preview": "vitepress preview . --host 127.0.0.1",
     "typecheck": "vue-tsc --noEmit",
-    "check": "npm run typecheck && npm run build",
+    "check": "npm run check:excerpts && npm run typecheck && npm run build",
+    "check:excerpts": "node scripts/check-excerpts.mjs",
     "report:todos": "node scripts/report-todos.mjs"
   },
   "engines": {

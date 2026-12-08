@@ -1,3 +1,4 @@
-// The bank's server. Each request waits up to 10 s for an answer; reads
-// get two more tries when there's none.
-pub let api = http.client(base: "https://api.example.com", timeout: 10)
+// The bank's server, for the environment built for (kente.toml `[env]`).
+// Each request waits up to 10 s for an answer; reads get two more tries
+// when there's none.
+pub let api = http.client(base: env.apiBase, timeout: 10)

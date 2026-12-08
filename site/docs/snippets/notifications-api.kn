@@ -1,0 +1,9 @@
+extern module notifications {
+  // Ask to show notifications (once; later calls give the answer). The
+  // same as `Permissions.ask(.notifications)`.
+  fn ask() async -> Bool
+  // A local notification `after` from now. Its id, to cancel it.
+  fn schedule(title: String, body: String, after: Duration) -> String
+  fn cancel(id: String)
+  fn cancelAll()
+}

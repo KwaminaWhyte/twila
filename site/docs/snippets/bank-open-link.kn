@@ -1,20 +1,9 @@
-// `ridge://card/9967` opens that card.
+// `ridge://card/9967` opens that card, `ridge://receipt/TX-900002` a
+// receipt (a payment alert's link, when it's tapped).
 on open(link) {
   if signedIn {
-    follow(link.path)
+    await follow(link.path)
   } else {
     waiting = link.path
-  }
-}
-
-fn follow(path: String) {
-  match path {
-    "card/{last4}" => {
-      if let card = cards.find { it.last4 == last4 } {
-        tab = 2
-        go CardDetail(cardId: card.id)
-      }
-    }
-    _ => {}
   }
 }

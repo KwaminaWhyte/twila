@@ -30,7 +30,7 @@ An arm with more than one statement takes braces, like the `"card/{last4}"` arm 
 
 `match` works on text too. A pattern in quotes matches that text, and each `{name}` in it takes what's there, as a new `String` for that arm. Ridge Bank routes the links that open it this way:
 
-<<< @/snippets/bank-open-link.kn
+<<< @/snippets/bank-follow-link.kn
 
 - `"card/{last4}"` matches `card/9967` and binds `last4` to `"9967"`.
 - Each name takes at least one character, so `card/` alone falls through to `_`.

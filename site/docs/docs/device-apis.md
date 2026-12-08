@@ -73,6 +73,8 @@ These are local notifications, not push; for push, see [Push and background refr
 
 <<< @/snippets/device-api.kn
 
+<<< @/snippets/notifications-api.kn
+
 ## Test them
 
 Mock device calls like [native calls](/docs/native-modules#mock-native-calls), with lowercase module names: `{"native": "share.text", "result": false}` for a closed share sheet. A mock wins over the stand-in, so `{"native": "camera.takePhoto", "result": null}` is a cancelled photo too; `willPick` is the shorter way, see [Test it](/docs/location-media#test-it). Tests stand in for the phone's permissions: set one with `setPermission`, as in [Permissions and hand-offs](/docs/permissions#test-it). Check real permission prompts, share sheets, sounds and notifications on the phones before you ship.

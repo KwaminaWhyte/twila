@@ -8,7 +8,7 @@ next: {"text":"Packages","link":"/docs/packages"}
 
 # Modules
 
-Every `.kn` file is a module: `pub` shares a declaration with other files, and `use` brings one in. Ridge Bank's app file imports its screens and sample data this way:
+Every `.kn` file is a module: `pub` shares a declaration with other files, and `use` brings one in. Ridge Bank's app file imports its model, sample data, screens and widget this way:
 
 <<< @/snippets/bank-uses.kn
 

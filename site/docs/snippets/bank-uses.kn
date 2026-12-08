@@ -1,4 +1,8 @@
+use "./model" { Credit, Payee, Txn, api, cedis, premiumId }
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
 use "./screens/cards" { CardDetail }
 use "./screens/main" { Main }
+use "./screens/premium" { sendReceipt }
+use "./screens/send" { Receipt }
 use "./screens/signin" { SignIn }
+use "./widgets" { Balance }

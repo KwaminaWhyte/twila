@@ -1,0 +1,3 @@
+fn checkAlerts() async {
+  alertsAllowed = await Permissions.status(.notifications) == .granted
+}

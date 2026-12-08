@@ -1,4 +1,9 @@
 extern module files {
   fn read(path: String) async -> String ! FileError
   fn write(path: String, text: String) async ! FileError
+  // The phone's document picker (Files on iOS, the system picker on
+  // Android), showing `types`. The picked files are copied into the app's
+  // folder, each keeping its name: their full paths, for `files.read`,
+  // `http.upload` or `Image`. Empty if the person cancelled.
+  fn pick(types: List<FileKind> = [.any], limit: Int = 1) async -> List<String>
 }

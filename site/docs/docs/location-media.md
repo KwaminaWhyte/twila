@@ -51,6 +51,8 @@ Only the "Find the nearest branch" button asks. Each branch's distance comes fro
 
 <<< @/snippets/bank-find-nearest.kn
 
+<<< @/snippets/bank-nearest-distance.kn
+
 The test puts the phone near Osu, then walks it to Makola market; the screen follows without asking again:
 
 <<< @/snippets/bank-nearest-test.kn

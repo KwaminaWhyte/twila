@@ -1,7 +1,9 @@
-// Today's rates; offline, the last ones the app shipped with. Rates are
-// safe to ask for again, so a busy server gets three more tries.
+// Today's rates. Ones seen in the last 5 minutes show at once; older
+// ones show at once too, then today's when they come. Offline, the last
+// ones seen, or the ones the app shipped with. Rates are safe to ask for
+// again, so a busy server gets three more tries.
 on appear {
-  let res = await api.get("/rates", retries: 3) catch {
+  let res = await api.get("/rates", retries: 3, cache: 300) catch {
     rates = sampleRates
     offline = true
     loading = false
@@ -10,5 +12,6 @@ on appear {
   rates = res.json<List<Rate>>() catch {
     sampleRates
   }
+  offline = res.cached && !device.online()
   loading = false
 }

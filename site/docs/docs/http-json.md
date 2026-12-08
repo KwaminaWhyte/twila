@@ -41,7 +41,7 @@ A `Response` also has `cached`, true when the answer came from the cache, and `q
 
 ## A client for one server
 
-`http.client(base:)` keeps a server's address and the options every call to it shares. Ridge Bank has one:
+`http.client(base:)` keeps a server's address and the options every call to it shares. Ridge Bank has one, with the address from [`[env]`](/docs/environments):
 
 <<< @/snippets/bank-api-client.kn
 
@@ -73,11 +73,11 @@ For JSON that doesn't come from a request, `use json`: `json.decode<T>(text)` ca
 
 ## Show a loading state
 
-Load in `on appear`, and show a [`Skeleton`](/docs/views#loading-states) until the reply comes in. The Bank example's Forex screen starts with `loading = true` and fetches today's rates. Offline, or when the body doesn't decode, it falls back to the rates the app shipped with:
+Load in `on appear`, and show a [`Skeleton`](/docs/views#loading-states) until the reply comes in. The Bank example's Forex screen starts with `loading = true` and fetches today's rates. Rates seen in the last five minutes come from the cache at once (`cache: 300`). With none to show, or when the body doesn't decode, it falls back to the rates the app shipped with:
 
 <<< @/snippets/bank-forex-retry.kn
 
-Each way out sets `loading = false`, so the Skeleton never stays up. `return` ends the handler early after the fallback, and `offline = true` shows a line saying these are earlier rates.
+Each way out sets `loading = false`, so the Skeleton never stays up. `return` ends the handler early after the fallback. `offline` is true then, or when the rates came from the cache with the phone offline, and shows a line saying these are earlier rates.
 
 ## Timeouts and retries
 

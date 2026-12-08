@@ -28,11 +28,11 @@ A session token or a PIN doesn't belong in plain stored state. Write `secure sto
 
 ## Read and write text files
 
-`use files` gives two functions:
+`use files` gives three functions:
 
 <<< @/snippets/file-api.kn
 
-Both are `async` and can fail with `FileError`. This handler from the runtime's tests writes a file and reads it back:
+`read` and `write` are `async` and can fail with `FileError`; `pick` opens the phone's document picker, see [the pickers](/docs/location-media#photos-files-and-the-camera). This handler from the runtime's tests writes a file and reads it back:
 
 <<< @/snippets/file-save.kn
 
@@ -42,7 +42,7 @@ If the write fails, the handler records the error and returns, so it never reads
 
 Use paths relative to the app's folder, such as `notes/today.txt`. Absolute paths, `..` and empty paths are refused. A write creates missing folders, and writes a temporary file before renaming it into place, so a crash can't leave half a file. Reading a file that isn't there fails with a message saying so.
 
-These functions only reach the app's own folder. They don't open a document picker or other apps' files.
+`read` and `write` only reach the app's own folder. To read a document from elsewhere on the phone, `files.pick` copies the picked files into the app's folder first and gives their paths.
 
 Headless tests keep files in memory, so a passing test doesn't prove a file survives a restart. Check that on a phone.
 

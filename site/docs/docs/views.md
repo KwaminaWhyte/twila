@@ -79,7 +79,7 @@ In the Bank example, each card face shows its status as a badge:
 
 <<< @/snippets/bank-card-badge.kn
 
-The Profile tab links to the fees page and the phone line:
+The Profile tab's help rows call the bank with `Phone.call` and open WhatsApp with `Link.open`, from their handlers, and a `Link` goes to the fees page:
 
 <<< @/snippets/bank-help-links.kn
 
