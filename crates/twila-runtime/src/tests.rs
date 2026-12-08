@@ -874,6 +874,14 @@ fn views_that_read_the_clock_draw_again_each_minute() {
         Box::new(MemoryStorage::default()),
         Vec::new(),
     );
+    // Start at 10:00 local, so the hour skipped below never crosses
+    // midnight into "yesterday".
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+        + twila_vm::value::utc_offset();
+    h.rt.skip((10 * 3600 - now.rem_euclid(86400)).rem_euclid(86400) as f64);
     h.launch();
     assert!(h.dump().contains("Saved just now"), "{}", h.dump());
     // A minute's wake, not a frame's: the phone sleeps in between.

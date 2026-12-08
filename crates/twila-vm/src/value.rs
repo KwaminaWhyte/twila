@@ -400,6 +400,11 @@ pub fn set_utc_offset(seconds: i64) {
     UTC_OFFSET.store(seconds, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// The offset [`set_utc_offset`] set.
+pub fn utc_offset() -> i64 {
+    UTC_OFFSET.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// What `device.info()` gives: the phone's model ("iPhone17,1", "Pixel 8")
 /// and system ("ios", "android"), as its host says at start. Elsewhere
 /// (tests, the preview) it's "dev" and "twila".
