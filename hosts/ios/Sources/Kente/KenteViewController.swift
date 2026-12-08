@@ -381,6 +381,10 @@ open class KenteViewController: UIViewController {
         }
     }
 
+    /// A tick now: the app is in the background, where the display link
+    /// doesn't run, and a refresh needs time to pass (ADR-034).
+    func tickNow() { frame() }
+
     @objc private func frame() {
         let now = CACurrentMediaTime()
         let dt = max(0, now - lastTick)

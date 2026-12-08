@@ -72,8 +72,12 @@ object KenteNative {
     external fun open(url: String): ByteBuffer?
     /** "resume" or "background": the app's `on resume` / `on background`. */
     external fun lifecycle(event: String): ByteBuffer?
-    /** Something the phone tells the app by itself: `location` with its JSON. */
+    /** Something the phone tells the app by itself, with its JSON: `location`
+     *  (ADR-032); `pushToken`, `push` or `backgroundRefresh` (ADR-034). */
     external fun deviceEvent(name: String, args: String): ByteBuffer?
+    /** A background refresh: the app's `on backgroundRefresh`, starting the
+     *  built-in program with no screen if nothing runs. False with no program. */
+    external fun startBackground(): Boolean
     /** Time passed, in seconds; null when nothing is waiting. */
     external fun tick(seconds: Double): ByteBuffer?
     external fun resize(width: Float, height: Float): ByteBuffer?

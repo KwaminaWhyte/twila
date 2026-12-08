@@ -379,6 +379,32 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "push" => {
+                let message = crate::push::Push::from_test(args);
+                let tapped = matches!(args.get(4), Some(Value::Bool(true)));
+                h.rt.push(&message, tapped).map_err(|e| shown(h, e))?;
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            // The refresh runs to the end on the test's clock, as the
+            // phone gives it time.
+            "backgroundRefresh" => {
+                h.rt.background_refresh();
+                let mut waited = 0.0;
+                while h.rt.refreshing() && waited < REFRESH_TIME {
+                    h.pass(0.05);
+                    waited += 0.05;
+                }
+                h.pass(0.0);
+                crashed(h)?;
+                if h.rt.refreshing() {
+                    return Err(Crash::new(format!(
+                        "`on backgroundRefresh` didn't finish within {REFRESH_TIME} s: a phone stops it after about 30"
+                    )));
+                }
+                Ok(Value::Unit)
+            }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
             "rightToLeft" => {
                 h.sync();
@@ -604,6 +630,40 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        "push" => {
+            let message = crate::push::Push::from_test(args);
+            let tap = if matches!(args.get(4), Some(Value::Bool(true))) {
+                "tap"
+            } else {
+                "open"
+            };
+            match act(d, &["push", tap, &message.to_json()]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        // Start it, then wait for it to end on the phone's own clock.
+        "backgroundRefresh" => {
+            if let Err(e) = d.drive(&["backgroundRefresh"]) {
+                return Err(fail(d, e));
+            }
+            let until = Instant::now() + std::time::Duration::from_secs_f64(REFRESH_TIME);
+            loop {
+                match d.drive(&["refreshing"]) {
+                    Ok(r) if r.trim() == "no" => return Ok(Value::Unit),
+                    Ok(_) if Instant::now() < until => {
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                    }
+                    Ok(_) => {
+                        return Err(fail(
+                            d,
+                            format!("`on backgroundRefresh` didn't finish within {REFRESH_TIME} s"),
+                        ));
+                    }
+                    Err(e) => return Err(fail(d, e)),
+                }
+            }
+        }
         "rightToLeft" => match d.drive(&["locale"]) {
             Ok(text) => Ok(Value::Bool(text.contains("right to left"))),
             Err(e) => Err(fail(d, e)),
@@ -627,6 +687,10 @@ fn on_device(
         _ => Err(Crash::new(format!("a TestApp has no `{name}`"))),
     }
 }
+
+/// How long a test gives `on backgroundRefresh`, in seconds: about what
+/// iOS gives an app refresh.
+pub const REFRESH_TIME: f64 = 30.0;
 
 /// How long an action on a phone waits for what it acts on.
 pub const ACT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);

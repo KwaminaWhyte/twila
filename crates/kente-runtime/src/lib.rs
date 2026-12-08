@@ -19,6 +19,7 @@ mod native;
 pub mod net;
 mod persist;
 pub mod pool;
+mod push;
 mod render;
 pub mod standin;
 mod stored;
@@ -43,6 +44,7 @@ pub use game::{GameState, Touch};
 pub use kente_canvas as canvas;
 pub use native::{Answer as NativeAnswer, Native};
 pub use net::{HttpReply, HttpRequest, Net, NetEvent, StreamEvent, StreamRequest};
+pub use push::{Push, TEST_TOKEN};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
 
@@ -419,6 +421,12 @@ pub struct Runtime {
     /// What has heard `last_location` already (a newly shown screen with
     /// `on location` hears it at once).
     location_heard: HashSet<InstanceId>,
+    /// The app's `on backgroundRefresh` is running (ADR-034): the tasks
+    /// it waits on, and whether it has crashed.
+    refresh_run: Option<(HashSet<u64>, bool)>,
+    /// Started in the background with no screen (`launch_in_background`):
+    /// nothing is drawn.
+    quiet: bool,
 }
 
 impl Runtime {
@@ -526,6 +534,8 @@ impl Runtime {
             watching_location: false,
             last_location: None,
             location_heard: HashSet::new(),
+            refresh_run: None,
+            quiet: false,
         }
     }
 
@@ -715,6 +725,7 @@ impl Runtime {
             // on, and what `back` comes back to.
             self.screens.push(app);
         }
+        self.ask_phone();
         self.end_event();
     }
 
@@ -924,7 +935,7 @@ impl Runtime {
         if saved || std::mem::take(&mut self.records_unsaved) {
             self.storage.commit();
         }
-        if self.dirty {
+        if self.dirty && !self.quiet {
             self.dirty = false;
             let showing = (self.screen(), self.crash.is_some());
             if self.full || self.mounted.is_none() || self.shown != Some(showing) {
@@ -1613,6 +1624,7 @@ impl Runtime {
         let resumed = vm.resume(task.fiber, result, self);
         self.acting = before;
         self.delivering = false;
+        self.refresh_step(id, &resumed);
         // The app's `on crash` sending a report: done, or crashed quietly.
         if let Some(report) = task.crash
             && !matches!(resumed, Ok(Outcome::Waiting(..)))
@@ -1655,6 +1667,7 @@ impl Runtime {
 
     /// A task's background work crashed: the task crashes with it.
     fn fail_task(&mut self, id: u64, c: Crash) {
+        self.refresh_step(id, &Err(c.clone()));
         if let Some(task) = self.tasks.remove(&id)
             && self.instances.contains_key(&task.screen)
         {

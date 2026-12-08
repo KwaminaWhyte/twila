@@ -1190,6 +1190,7 @@ impl<'p> Checker<'p> {
                             "open" => "Link",
                             "crash" => "CrashReport",
                             "track" => "Tracked",
+                            "push" => "PushMessage",
                             "location" => "Location",
                             "drag" | "dragEnd" => "Drag",
                             "pinch" => "Pinch",
@@ -1198,6 +1199,8 @@ impl<'p> Checker<'p> {
                         };
                         let ty = match self.std.types.get(std) {
                             Some(t) => self.named(*t),
+                            // `on pushToken(token)`: the phone's push token.
+                            None if event.text == "pushToken" => self.string(),
                             None => self.float(),
                         };
                         self.locals.insert((file, *p), ty);

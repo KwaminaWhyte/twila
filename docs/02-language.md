@@ -357,7 +357,7 @@ use "./models" { User, Order }   // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)` and `on backgroundRefresh` when the phone wakes it (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -477,6 +477,44 @@ app Bank {
 ```
 
 The app's own `fn`s are called from screens as `app.showCard(last4)`. A test opens a link with `app.open("ridge://card/9967")`; `kente drive open URL` does the same.
+
+**Push notifications** (ADR-034). Three app events, no new syntax. `on pushToken(token)` gets the phone's push token (a `String`: APNs on iOS, Firebase Cloud Messaging on Android) at launch and whenever it changes; send it to your server. `on push(message)` runs when a push comes while the app is open: a `PushMessage` with `title`, `body`, `data` (a `Map<String, String>`) and `link`, which is `data["link"]` read as a `Link`. A message with a title shows as a banner too, open or closed. Tapping a notification opens its `link` through the app's `on open(link)`, the app closed or not, so a push opens a screen the way any link does. Showing notifications needs `Notifications.ask()` first; the token doesn't.
+
+```kente
+app Bank {
+  on pushToken(token) {
+    await api.post("/devices", json: ["token": token]) catch e { return }
+  }
+  on push(message) {
+    if message.data["kind"] == "credit" { await reloadBalances() }
+  }
+  on open(link) {
+    match link.path {
+      "receipt/{reference}" => showReceipt(reference)
+      _ => {}
+    }
+  }
+}
+```
+
+iOS builds of an app with `on push` or `on pushToken` get the push entitlement. Android's come through FCM: put the app's `google-services.json` from the Firebase console beside kente.toml and name it, and `kente build android` adds FCM to that app only.
+
+```toml
+[push]
+android = "google-services.json"
+```
+
+**Background refresh** (ADR-034). `on backgroundRefresh` runs when the phone gives the app a moment after it has left the screen: fetch what the next launch should show, warm the cache (`api.get("/rates", cache: 300)`), send what waits. The phone chooses when, at most every `[background] refresh` minutes (30 if not given, 15 at least), with a network; iOS gives about 30 seconds. If the app isn't running, it starts with no screen: stored state, records, `http` and the cache work as usual, and nothing is drawn. The handler should end when its work is done, and the phone is told.
+
+```kente
+app Bank {
+  on backgroundRefresh {
+    await api.get("/rates", cache: 300) catch e { return }
+  }
+}
+```
+
+Tests stand in for the phone: a launched app gets the token `"kente-test-push-token"`, `bank.push("You received GHS 50.00", body:, data: ["link": "ridge://receipt/TX-9"])` delivers a message to `on push` (`tap: true` taps it instead, opening its link), and `bank.backgroundRefresh()` runs `on backgroundRefresh` to the end. `kente drive push open|tap '{"title": ...}'` and `kente drive backgroundRefresh` do the same on a running app.
 
 **Permissions.** One model for everything the person must allow: `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location` or `.contacts`. `await Permissions.status(.camera)` is a `PermissionStatus` (`.granted`, `.denied`, `.notAsked`, `.restricted`) without asking. `await Permissions.ask(.camera)` shows the phone's prompt the first time and gives the answer after that: true when it's allowed. After a no, only Settings can change it: `Permissions.openSettings()` opens the app's page there, and the app's `on resume` runs when the person comes back. `Notifications.ask()` is `Permissions.ask(.notifications)`. Location asks for while the app is in use.
 

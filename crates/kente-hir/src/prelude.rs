@@ -168,6 +168,9 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("location", 1),
             ("crash", 1),
             ("track", 1),
+            ("push", 1),
+            ("pushToken", 1),
+            ("backgroundRefresh", 0),
         ],
         Screen => &[
             ("appear", 0),

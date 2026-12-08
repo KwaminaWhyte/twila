@@ -239,7 +239,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read (`post(..., queue: true)`, `http.queued()`, `device.online()`)
 - [x] Response caching with stale-while-revalidate (`get(..., cache: 300)`, `res.cached`)
 - [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
-- [ ] Background work: background fetch and tasks that run after the app leaves the screen
+- [x] Background work: background fetch and tasks that run after the app leaves the screen (`on backgroundRefresh`, `[background] refresh`, `app.backgroundRefresh()`; ADR-034)
 - [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), ~~clock control~~ (`app.wait(30)`, `kente drive pass 30`)
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
@@ -252,7 +252,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
   - [ ] Geofencing (P1), and location in the background
 - [x] Photo library and file pickers (images, video, documents); camera video capture (`Photos.pick`, `files.pick`, `Camera.recordVideo`, `app.willPick`)
 - [x] QR and barcode scanning (MoMo and ticket flows) (`Scanner.scan`, `Link.parse`, `app.willScan`)
-- [ ] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links)
+- [x] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links) (`on pushToken`, `on push(message)`, `data.link` through `on open`, `[push] android`, `app.push(...)`; ADR-034)
 - [x] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt (`Clipboard`, `Link.open`, `Phone.call/text`, `Store.askForReview`, `app.handedOff()`)
 - [x] Audio and video playback outside games; recording audio (`Video`, `Audio.play/pause/resume/stop/seek/position/duration`, `Audio.record/stopRecording`)
 - [ ] In-app purchases and subscriptions (P1)

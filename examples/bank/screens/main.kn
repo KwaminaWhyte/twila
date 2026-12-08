@@ -4,6 +4,15 @@ use "./payments" { PaymentsTab }
 use "./profile" { ProfileTab }
 
 pub screen Main {
+  // A link that opened the app before sign-in (a card, a payment alert's
+  // receipt): followed once Main shows.
+  on appear {
+    if let path = app.waiting {
+      app.waiting = none
+      await app.follow(path)
+    }
+  }
+
   view {
     Tabs(selection: $app.tab, stacks: true) {
       Tab("Home", icon: "house") {

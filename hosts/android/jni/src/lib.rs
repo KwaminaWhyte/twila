@@ -633,7 +633,9 @@ pub extern "system" fn Java_dev_kente_KenteNative_open<'l>(
     url: JString<'l>,
 ) -> jobject {
     let url = string(&mut env, &url);
-    if APP.with_borrow(|a| a.is_none()) {
+    // Not started, or started in the background with no screen (ADR-034):
+    // the link waits for the app to show.
+    if APP.with_borrow(|a| a.as_ref().is_none_or(|a| a.rt.in_background())) {
         LINK.set(Some(url));
         return std::ptr::null_mut();
     }
@@ -1026,7 +1028,10 @@ pub extern "system" fn Java_dev_kente_KenteNative_setOnline<'l>(
 }
 
 /// `deviceEvent(name, args)`: something the phone tells the app by itself
-/// (ADR-032): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`.
+/// (ADR-032): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`;
+/// (ADR-034) `pushToken` with `{"token": ...}`, `push` with a message that
+/// came while the app was open, `backgroundRefresh` when the phone gives
+/// the app a moment in the background.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
     mut env: JNIEnv<'l>,
@@ -1042,6 +1047,36 @@ pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
     frame(&mut env, |app| {
         app.event(|rt| rt.device_event(&name, &args))
     })
+}
+
+/// `startBackground()`: the phone woke the app for a background refresh
+/// (ADR-034). With the app running, its `on backgroundRefresh` runs; else
+/// the built-in program starts with no screen to run it. False when there's
+/// no program to start (the dev host).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_startBackground<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jboolean {
+    if APP.with_borrow(|a| a.is_some()) {
+        frame(&mut env, |app| app.rt.background_refresh());
+        return 1;
+    }
+    let Some((bytes, natives)) = EMBEDDED.get() else {
+        return 0;
+    };
+    let Some(module) = Module::from_bytes(bytes) else {
+        return 0;
+    };
+    let mut app = App::with_vm(kente_vm::Vm::with_natives(module, natives), 0.0, 0.0);
+    if let Some(w) = net::worker(&mut env) {
+        app.rt.set_net(Box::new(w));
+    }
+    app.rt.release = true;
+    prepare(&mut env, &mut app);
+    APP.set(Some(app));
+    frame(&mut env, |app| app.launch_in_background());
+    1
 }
 
 /// `nativeReply(id, json)`: native code answers call `id` (posted after the

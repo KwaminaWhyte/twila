@@ -62,7 +62,8 @@ impl Runtime {
 
     /// Something the phone tells the app by itself (ADR-032):
     /// `"location"` with `{"latitude":..., "longitude":..., "accuracy":...}`,
-    /// where it is now; each `on location` showing hears it.
+    /// where it is now; each `on location` showing hears it. Push and
+    /// refresh events go to `push_event` (ADR-034).
     pub fn device_event(&mut self, name: &str, args: &str) -> Result<(), String> {
         match name {
             "location" => {
@@ -80,7 +81,7 @@ impl Runtime {
                 self.moved_to(lat, lng, num("accuracy").unwrap_or(0.0));
                 Ok(())
             }
-            _ => Err(format!("the app doesn't know the phone's `{name}` event")),
+            _ => self.push_event(name, args),
         }
     }
 

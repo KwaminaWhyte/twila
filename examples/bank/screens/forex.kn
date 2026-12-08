@@ -95,3 +95,12 @@ test "offline, the rates shown are the earlier ones" {
   bank.waitFor(text: "Offline: these are earlier rates", timeout: 10)
   bank.waitFor(text: "USD 100 costs GHS 1,175.00")
 }
+
+test "a background refresh has today's rates ready, offline too" {
+  let bank = launch(Main())
+  bank.backgroundRefresh()
+  bank.goOffline()
+  bank.tap("Forex")
+  bank.waitFor(text: "Offline: these are earlier rates", timeout: 1)
+  bank.waitFor(text: "Buy 11.40", timeout: 1)
+}
