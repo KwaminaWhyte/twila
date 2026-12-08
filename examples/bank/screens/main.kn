@@ -14,7 +14,7 @@ pub screen Main {
   }
 
   view {
-    Tabs(selection: $app.tab, stacks: true) {
+    Tabs(selection: $app.tab) {
       Tab("Home", icon: "house") {
         HomeTab()
       }
@@ -59,39 +59,18 @@ test "a frozen card shows on the Cards tab and Home links to it" {
   bank.waitFor(text: "Tap a card to freeze it")
 }
 
-test "a receipt opened from Home keeps the tab bar under it" {
+test "a receipt covers the tab bar, as every screen past the tabs does" {
   let bank = launch(Main())
   bank.tap("Card top up")
   bank.waitFor(text: "TX-830114")
-  if bank.sees("Recent activity") {
-    fail("the receipt should cover Home's content")
-  }
-  if !bank.spoken().contains("Cards, tab") {
-    fail("the tab bar should stay under the receipt")
+  if bank.sees("Recent activity") || bank.spoken().contains("Cards, tab") {
+    fail("the receipt should cover Home and the tab bar")
   }
   bank.goBack()
   bank.waitFor(text: "Recent activity")
-}
-
-test "each tab keeps its own stack" {
-  let bank = launch(Main())
-  bank.tap("Card top up")
-  bank.waitFor(text: "TX-830114")
-  bank.tap("Cards")
-  bank.tap("Visa prepaid •••• 9967")
-  bank.waitFor(text: "Freeze card")
-  bank.tap("Home")
-  bank.waitFor(text: "TX-830114")
-  bank.tap("Cards")
-  bank.waitFor(text: "Freeze card")
-}
-
-test "tapping the tab showing goes back to its first screen" {
-  let bank = launch(Main())
-  bank.tap("Card top up")
-  bank.waitFor(text: "TX-830114")
-  bank.tap("Home")
-  bank.waitFor(text: "Recent activity")
+  if !bank.spoken().contains("Cards, tab") {
+    fail("the tab bar should be back under Home")
+  }
 }
 
 test "a sheet still covers the tab bar" {
