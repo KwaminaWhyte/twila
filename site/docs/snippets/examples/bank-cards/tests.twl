@@ -1,3 +1,15 @@
+test "a card turns over with a tap, and back" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.waitFor(text: "Freeze card")
+  bank.tap("•••• •••• •••• 9967")
+  bank.waitFor(text: "4839 8800 1888 9967")
+  expect(!bank.sees("•••• •••• •••• 9967"))
+  bank.tap("4839 8800 1888 9967")
+  bank.waitFor(text: "•••• •••• •••• 9967")
+}
+
 test "a card's daily limit goes up in steps" {
   let bank = launch(Main())
   bank.tap("Cards")

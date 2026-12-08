@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: cards"
-description: The Cards tab and one card's screen. A paging row of cards, toggles bound to one card in the app's list, a stepper, a spring animation and a card that flies between screens.
+description: The Cards tab and one card's screen. A paging row of cards, toggles bound to one card in the app's list, a stepper, a spring animation, a card that turns over with a tap and a card that flies between screens.
 ---
 
 # Cards
 
-The Cards tab shows each prepaid card as a card face you can swipe through, with a row for each below. Tapping a row opens that card: freeze it, turn online payments on or off, change its daily limit, or show its number. The card face flies from the tab into the card's screen.
+The Cards tab shows each prepaid card as a card face you can swipe through, with a row for each below. Tapping a row opens that card: freeze it, turn online payments on or off, change its daily limit, or show its number. Tapping the card turns it over. The card face flies from the tab into the card's screen.
 
 **Files:** [`screens/cards.twl`](%GITHUB%/blob/main/examples/bank/app/screens/cards.twl), `CardFace` in [`components.twl`](%GITHUB%/blob/main/examples/bank/app/components.twl)
 
@@ -44,6 +44,16 @@ Flipping a toggle changes the card in the app's list, so the Cards tab, Home's f
 
 **Show card details** flips `showNumber` inside `animate(.spring) { ... }`, and the number line comes in with `transition: .slideUp`. See [Animate a change](/docs/animation#animate-a-change) and [Show and hide a view](/docs/animation#show-and-hide-a-view).
 
+## The card turns over
+
+On the card's screen the card is a `TurnCard`: a tap turns it to its back, with the full number, and another tap turns it to its face again.
+
+<<< @/snippets/examples/bank-cards/turn-card.twl
+
+- `on tap` makes the whole component tappable; `hint:` tells a screen reader what a tap does.
+- The change happens inside `animate(.spring) { ... }`, and each side has `transition: .scale`: one side shrinks away as the other grows in, on the phone's own animation system.
+- The `shared:` name now sits on `TurnCard`, so the flight from the tab lands on it.
+
 ## The card flies between screens
 
 The card face on the tab and the one on the card's screen have the same `shared:` name, `"card 9967"`. When the card's screen opens, the phone grows one into the other; going back, it flies home. On the web preview the browser's View Transitions do the same. Nothing else is needed. See [Fly a view between screens](/docs/animation#fly-a-view-between-screens).
@@ -60,7 +70,7 @@ In `screens/main.twl`, the Cards tab counts frozen cards:
 
 <<< @/snippets/examples/bank-cards/tests.twl
 
-`enter("1100", into: "Daily limit")` sets the stepper. A test can't see the flight, but `snapshot("card detail")` saves the screen as text, `shared` name included, and later runs compare against it:
+`tap("•••• •••• •••• 9967")` taps the card's face to turn it over, and the test sees the back at once. `enter("1100", into: "Daily limit")` sets the stepper. A test can't see the flight, but `snapshot("card detail")` saves the screen as text, `shared` name included, and later runs compare against it:
 
 <<< @/snippets/examples/bank-cards/snapshot.txt
 
@@ -75,10 +85,11 @@ twila test examples/bank/app/screens/cards.twl
 ```text
 examples/bank/app/app.twl
   screens/cards.twl
-    ✓ a card's daily limit goes up in steps (2 ms)
-    ✓ a card freezes in one tap (2 ms)
+    ✓ a card turns over with a tap, and back (8 ms)
+    ✓ a card's daily limit goes up in steps (3 ms)
+    ✓ a card freezes in one tap (5 ms)
     ✓ a card flies from the Cards tab into its own screen (0 ms)
-✓ 3 passed
+✓ 4 passed
 ```
 
 ## Twila features it uses
@@ -88,7 +99,8 @@ examples/bank/app/app.twl
 | `Scroll(.horizontal, paging: true)` | The card row | [Search, refresh and input](/docs/platform-interactions) |
 | Bindings to `$app.cards[i].field` | Toggles and stepper | [Bindings](/docs/bindings#bind-app-state-and-one-field-of-one-item) |
 | `Stepper` | Daily limit | [Views and layout](/docs/views#steppers-and-sliders) |
-| `animate(.spring)`, `transition:` | Card details | [Animation](/docs/animation) |
+| `animate(.spring)`, `transition:` | Card details, the card turning over | [Animation](/docs/animation) |
+| `on tap` on a component | `TurnCard` | [Gestures](/docs/animation#gestures) |
 | `shared:` | The flying card | [Animation](/docs/animation#fly-a-view-between-screens) |
 | `Tab(badge:)` | Frozen count | [Tabs and icons](/docs/tabs-icons) |
 | `snapshot` | The detail screen | [Tests](/docs/tests#snapshots) |
@@ -104,8 +116,8 @@ examples/bank/app/app.twl
    ✗ a card flies from the Cards tab into its own screen
      the screen isn't the snapshot "card detail" (screens/snapshots/cards/a card flies from the Cards tab into its own screen - card detail.txt):
      line 6:
-     - CardFace shared="card 9967"
-     + CardFace shared="a card 9967"
+     - TurnCard gestures="tap" shared="card 9967"
+     + TurnCard gestures="tap" shared="a card 9967"
      (if this change is meant: `twila test --update`)
    ```
 

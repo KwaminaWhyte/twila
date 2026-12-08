@@ -1,0 +1,27 @@
+// The card on its screen: a tap turns it over to its back and again to
+// its face, the one shrinking away as the other grows in.
+component TurnCard(card: Card) {
+  state turned = false
+
+  on tap {
+    animate(.spring) { turned = !turned }
+  }
+
+  view {
+    Stack(hint: if turned { "Turns the card to its face" } else { "Turns the card over" }) {
+      if turned {
+        Column(gap: 14, padding: .gutter, background: .ink, radius: .card, transition: .scale) {
+          Text("Card number", color: .onInkMuted)
+          Text("4839 8800 1888 {card.last4}", style: .headline, color: .onInk)
+          Row {
+            Text("Expires {card.expiry}", color: .onInkMuted)
+            Spacer()
+            Text("CVV on your welcome letter", style: .caption, color: .onInkMuted)
+          }
+        }
+      } else {
+        CardFace(card: card, transition: .scale)
+      }
+    }
+  }
+}

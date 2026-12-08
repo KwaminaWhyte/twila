@@ -1,0 +1,19 @@
+test "no connection says so and tries again" {
+  let dispatch = launch(Orders())
+  dispatch.goOffline()
+  dispatch.waitFor(text: "We couldn't load your orders.")
+  dispatch.waitFor(text: "You're offline")
+  dispatch.goOnline()
+  dispatch.tap("Try again")
+  dispatch.waitFor(text: "Mama's Kitchen")
+}
+
+test "orders seen before show offline too" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.goOffline()
+  dispatch.refresh()
+  dispatch.waitFor(text: "You're offline")
+  expect(dispatch.sees("Mama's Kitchen"))
+  expect(!dispatch.sees("We couldn't load your orders."))
+}

@@ -69,7 +69,7 @@ The bank's server sells the eSIM and answers with its activation code. In dev an
 
 <<< @/snippets/examples/bank-travel/test-trips.twl
 
-`visit(city:, country:, countryCode:)` says the phone arrived somewhere. Lisbon is welcomed; Porto is in the same country, so nothing new is added. `handedOff()` shows the permission asks, `watching visits`, and the shared picture with the card's words: "Ridge trips, 1 country, Portugal". Without location all the time, a visit does nothing.
+`visit(city:, country:, countryCode:)` says the phone arrived somewhere. Lisbon is welcomed; Porto is in the same country, so nothing new is added, though the person is welcomed again. `handedOff()` shows the permission asks, `watching visits`, each welcome as `notified: Welcome to Portugal`, and the shared picture with the card's words: "Ridge trips, 1 country, Portugal". Without location all the time, a visit does nothing.
 
 <<< @/snippets/examples/bank-travel/test-esim.twl
 

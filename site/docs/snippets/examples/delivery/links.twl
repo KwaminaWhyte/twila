@@ -1,0 +1,21 @@
+  // `dispatch://order/A-1042` opens that order's map: a push about it
+  // carries the link, so tapping the push lands here.
+  on open(link) {
+    match link.path {
+      "order/{id}" => await track(id)
+      _ => {}
+    }
+  }
+
+  // The server sends "nearly there" and "delivered" to this token.
+  on pushToken(token) {
+    await api.post("/devices", json: ["token": token, "os": device.info().os]) catch e {
+      return
+    }
+  }
+
+  // A push while the app is open: the phone shows it too, and the map
+  // already moves by itself, so a short note is enough.
+  on push(message) {
+    toast(message.title)
+  }

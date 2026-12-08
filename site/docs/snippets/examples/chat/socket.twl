@@ -1,0 +1,29 @@
+  // Opened after sign-in: stays open while the app runs, and connects
+  // again by itself after a drop or when the phone is back online.
+  fn connect() {
+    if live != none {
+      return
+    }
+    live = http.socket("{env.liveBase}/live", headers: ["Authorization": "Bearer {session ?? ""}"], receive: { m in heard(m) })
+  }
+
+  fn heard(m: Message) {
+    let l = m.json<Live>() catch { return }
+    if l.kind == "typing" {
+      if !typing.contains(l.thread) {
+        typing.append(l.thread)
+      }
+      return
+    }
+    if let said = l.message {
+      keep(said, mine: false)
+      typing.removeWhere { it == l.thread }
+      if let t = Thread.find { it.key == said.thread } {
+        t.preview = said.text
+        t.updated = said.sent
+        if said.thread != reading {
+          t.unread += 1
+        }
+      }
+    }
+  }

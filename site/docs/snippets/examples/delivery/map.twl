@@ -1,0 +1,37 @@
+  view {
+    Screen(title: current.shop, subtitle: "Order {order.id}") {
+      if !device.online() {
+        Banner("You're offline. The courier's spot moves again when you're back.", kind: .warning)
+      } else if live?.status == .connecting {
+        Text("Finding your courier…", style: .caption, padding: 8)
+      }
+      Map(center: $center, zoom: 15, pins: pins(), pick: { pin in
+        following = false
+        center = pin.location
+      })
+      Column(gap: 12, padding: 16) {
+        DeliveryCard(order: current, headline: headline(), detail: detail(), open: $open)
+        if current.stage == .delivered {
+          if app.rated.contains(order.id) {
+            Text("Thanks for rating {courierName()}.", style: .caption)
+          } else {
+            Text("How was {courierName()}?", style: .headline)
+            Picker("Rating", selection: $score, options: ["Great", "Okay", "Poor"], style: .segmented)
+            Button("Send rating", style: .primary, enabled: !sending) { await rate() }
+          }
+        } else {
+          Row(gap: 12) {
+            if let c = current.courier {
+              Button("Call {c.name}", grow: 1) { Phone.call(c.phone) }
+              Button("Text {c.name}", grow: 1) { Phone.text(to: c.phone, body: "Hi {c.name}, I'm at {order.address}.") }
+            }
+            if me == none {
+              Button("Show me", grow: 1) { await showMe() }
+            } else if !following {
+              Button("Follow {courierName()}", grow: 1) { follow() }
+            }
+          }
+        }
+      }
+    }
+  }

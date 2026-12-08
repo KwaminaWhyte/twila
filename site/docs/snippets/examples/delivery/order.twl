@@ -1,0 +1,15 @@
+pub type Order {
+  id: String
+  shop: String
+  items: List<String>
+  total: Float
+  stage: Stage
+  placed: Date
+  pickup: Spot
+  dropoff: Spot
+  address: String
+  courier: Courier? = none
+  // Where the courier was when the server last said.
+  at: Spot? = none
+  delivered: Date? = none
+}

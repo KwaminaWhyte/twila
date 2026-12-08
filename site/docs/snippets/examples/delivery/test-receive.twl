@@ -1,0 +1,12 @@
+test "an order being prepared shows the shop, then the courier" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Corner Pharmacy")
+  dispatch.tap("Corner Pharmacy")
+  dispatch.waitFor(text: "Corner Pharmacy is getting it ready. A courier picks it up next.")
+  // The server's live feed opens a moment later.
+  dispatch.wait(1)
+  dispatch.receive(json.encode(StageChange(stage: .onTheWay)), from: "https://api.example.com/orders/A-1039/live", event: "stage")
+  dispatch.waitFor(text: "Your courier is on the way.")
+  dispatch.receive(json.encode(Spot(lat: 5.5650, lng: -0.1700)), from: "https://api.example.com/orders/A-1039/live", event: "move")
+  dispatch.waitFor(text: "About 7 min away")
+}

@@ -1,0 +1,17 @@
+  // Shown at once as sending. Made offline, it's kept and goes when the
+  // phone is back online, in order, even after a restart; the server
+  // knows a repeat by its id.
+  fn post(text: String, photo: String?) async {
+    let id = Id.new()
+    let m = ChatMessage(id: id, thread: key, from: app.me, text: text, mine: true, delivery: .sending, photo: photo)
+    ChatMessage.insert(m)
+    if let t = Thread.find { it.key == key } {
+      t.preview = if text.isEmpty { "Photo" } else { text }
+      t.updated = Date.now()
+    }
+    let res = await api.post("/threads/{key}/messages", json: Outgoing(id: "{id}", text: text, photo: photo), headers: ["Idempotency-Key": "{id}"], queue: true) catch e {
+      m.delivery = .failed
+      return
+    }
+    m.delivery = if res.queued { .waiting } else { .sent }
+  }

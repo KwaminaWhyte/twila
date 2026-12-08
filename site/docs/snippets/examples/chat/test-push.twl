@@ -1,0 +1,6 @@
+test "a tapped push opens its chat" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Kojo Asante")
+  natter.push("Kojo Asante", body: "Call me when you can", data: ["thread": "kojo", "link": "natter://chat/kojo"], tap: true)
+  natter.waitFor(text: "The colours are much better now")
+}

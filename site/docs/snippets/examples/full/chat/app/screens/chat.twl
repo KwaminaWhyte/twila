@@ -1,0 +1,223 @@
+use device
+use http
+
+use "../components" { Avatar, Bubble }
+use "../model" { ChatMessage, Delivery, Outgoing, Said, Thread, Uploaded, api, keep }
+use "./inbox" { Inbox, chatsBadge }
+
+// One conversation. It opens at the newest message; new ones come over
+// the live connection. What the person writes shows at once and goes to
+// the server, or waits for a connection and goes when the phone is back.
+pub screen Chat(key: String, name: String) {
+  state draft = ""
+  // A photo going up, 0 to 1; none when nothing is.
+  state uploading: Float? = none
+
+  derived messages = ChatMessage.filter { it.thread == key }.sorted(by: { it.sent })
+
+  on appear {
+    app.reading = key
+    if let t = Thread.find { it.key == key } {
+      t.unread = 0
+    }
+    await load()
+  }
+
+  on disappear {
+    app.reading = ""
+  }
+
+  view {
+    Screen(title: name, subtitle: status(), trailing: { Avatar(name: name, size: 32) }) {
+      if !device.online() {
+        Banner("You're offline. What you write waits, and goes when you're back.", kind: .warning)
+      }
+      List(messages, anchor: .bottom) { m in
+        Bubble(message: m, copy: { copy(m) }, remove: { remove(m) })
+      }
+      if let p = uploading {
+        Progress(p, says: "Sending the photo")
+      }
+      Row(gap: 8, padding: 8, align: .center) {
+        Button("Photo", style: .plain, enabled: uploading == none) { await sendPhoto() }
+        TextField("Message", text: $draft, submit: { await send() }, grow: 1)
+        Button("Send", style: .primary, enabled: !draft.trim().isEmpty) { await send() }
+      }
+    }
+  }
+
+  fn status() -> String {
+    if app.typing.contains(key) {
+      "typing…"
+    } else if !device.online() {
+      "Waiting for a connection"
+    } else if app.live?.status == .open {
+      "Online"
+    } else {
+      "Connecting…"
+    }
+  }
+
+  // The history from the server, kept with what the phone has.
+  fn load() async {
+    let res = await api.get("/threads/{key}/messages", cache: 30) catch e {
+      return
+    }
+    let said = res.json<List<Said>>() catch { return }
+    for s in said {
+      keep(s, mine: s.from == app.me)
+    }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    if text.isEmpty {
+      return
+    }
+    draft = ""
+    await post(text, photo: none)
+  }
+
+  fn sendPhoto() async {
+    let picked = await Photos.pick(.images)
+    if let file = picked.first {
+      uploading = 0.0
+      let res = await api.upload("/uploads", files: ["photo": file], progress: { p in uploading = p }) catch e {
+        uploading = none
+        toast("The photo didn't send. Try again when you're online.")
+        return
+      }
+      uploading = none
+      let up = res.json<Uploaded>() catch { return }
+      await post("", photo: up.url)
+    }
+  }
+
+  // Shown at once as sending. Made offline, it's kept and goes when the
+  // phone is back online, in order, even after a restart; the server
+  // knows a repeat by its id.
+  fn post(text: String, photo: String?) async {
+    let id = Id.new()
+    let m = ChatMessage(id: id, thread: key, from: app.me, text: text, mine: true, delivery: .sending, photo: photo)
+    ChatMessage.insert(m)
+    if let t = Thread.find { it.key == key } {
+      t.preview = if text.isEmpty { "Photo" } else { text }
+      t.updated = Date.now()
+    }
+    let res = await api.post("/threads/{key}/messages", json: Outgoing(id: "{id}", text: text, photo: photo), headers: ["Idempotency-Key": "{id}"], queue: true) catch e {
+      m.delivery = .failed
+      return
+    }
+    m.delivery = if res.queued { .waiting } else { .sent }
+  }
+
+  fn copy(m: ChatMessage) {
+    Clipboard.copy(m.text)
+    toast("Copied")
+  }
+
+  fn remove(m: ChatMessage) {
+    animate(.smooth) { ChatMessage.remove(m) }
+  }
+}
+
+test "a chat opens at the newest message and marks it read" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Ama Mensah")
+  natter.tap("Ama Mensah")
+  natter.waitFor(text: "Okay, we start at 10")
+  expect(natter.sees("Are you coming to the meeting?"))
+  natter.goBack()
+  expect(chatsBadge(natter) == "2")
+}
+
+test "a message sends, and shows as sent" {
+  let natter = launch(Chat(key: "ama", name: "Ama Mensah"))
+  natter.waitFor(text: "Okay, we start at 10")
+  natter.enter("See you soon", into: "Message")
+  natter.tap("Send")
+  natter.waitFor(text: "See you soon")
+  natter.waitFor(text: "· Sent")
+}
+
+test "a message written offline waits, then goes when back online" {
+  let natter = launch(Chat(key: "ama", name: "Ama Mensah"))
+  natter.waitFor(text: "Okay, we start at 10")
+  natter.goOffline()
+  natter.enter("Running late", into: "Message")
+  natter.submit("Message")
+  natter.waitFor(text: "Running late")
+  natter.waitFor(text: "Waiting for a connection")
+  natter.goOnline()
+  natter.waitFor(text: "· Sent", timeout: 10)
+}
+
+test "replies come live, after a moment of typing" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Ama Mensah")
+  natter.tap("Ama Mensah")
+  natter.waitFor(text: "Online")
+  natter.waitFor(text: "typing…", timeout: 10)
+  natter.waitFor(text: "Room 3, by the lifts", timeout: 10)
+  expect(!natter.sees("typing…"))
+}
+
+test "a reply in another chat counts as unread there" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Kojo Asante")
+  natter.tap("Kojo Asante")
+  natter.waitFor(text: "The colours are much better now")
+  natter.wait(8)
+  natter.goBack()
+  natter.waitFor(text: "Room 3, by the lifts")
+  expect(chatsBadge(natter) == "2")
+}
+
+test "a photo goes up with its progress, then shows in the chat" {
+  let natter = launch(Chat(key: "ama", name: "Ama Mensah"))
+  natter.waitFor(text: "Okay, we start at 10")
+  natter.tap("Photo")
+  natter.waitFor(text: "· Sent")
+  expect(natter.spoken().contains("Your photo, image"))
+  expect(natter.handedOff() == ["picked 1 image"])
+}
+
+test "closing the photo picker sends nothing" {
+  let natter = launch(Chat(key: "ama", name: "Ama Mensah"))
+  natter.waitFor(text: "Okay, we start at 10")
+  natter.willPick([])
+  natter.tap("Photo")
+  expect(!natter.sees("Sending…"))
+  expect(natter.handedOff() == ["closed the picker"])
+}
+
+test "a message copies, and your own deletes" {
+  let natter = launch(Chat(key: "ama", name: "Ama Mensah"))
+  natter.waitFor(text: "Okay, we start at 10")
+  natter.menu("Okay, we start at 10", action: "Copy")
+  natter.waitFor(text: "Copied")
+  expect(natter.handedOff() == ["copied Okay, we start at 10"])
+  natter.enter("Typo", into: "Message")
+  natter.tap("Send")
+  natter.waitFor(text: "Typo")
+  natter.menu("Typo", action: "Delete")
+  expect(!natter.sees("Typo"))
+}
+
+test "a tapped push opens its chat" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Kojo Asante")
+  natter.push("Kojo Asante", body: "Call me when you can", data: ["thread": "kojo", "link": "natter://chat/kojo"], tap: true)
+  natter.waitFor(text: "The colours are much better now")
+}
+
+test "a push for another chat while one is open shows a note and counts" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Kojo Asante")
+  natter.tap("Ama Mensah")
+  natter.waitFor(text: "Okay, we start at 10")
+  natter.push("Kojo Asante", body: "Call me when you can", data: ["thread": "kojo"])
+  natter.waitFor(text: "Kojo Asante")
+  natter.goBack()
+  natter.waitFor(text: "Call me when you can")
+}

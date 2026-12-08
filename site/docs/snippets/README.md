@@ -19,14 +19,14 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `themed-app.twl` | `crates/twila-runtime/tests/apps/theme.twl` | `c577a06` | 1-20 |
 | `background-app.twl` | `crates/twila-runtime/tests/apps/bg.twl` | `c577a06` | 1-32 |
 | `file-save.twl` | `crates/twila-runtime/tests/apps/files.twl` | `c577a06` | 13-21 |
-| `file-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 489-497 |
-| `time-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 502-508 |
+| `file-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 491-499 |
+| `time-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 504-510 |
 | `payees-controls.twl` | `crates/twila-runtime/fixtures/viewargs.twl` | `c577a06` | 21-31 |
 | `payees-actions.twl` | `crates/twila-runtime/fixtures/viewargs.twl` | `c577a06` | 34-38 |
 | `native-demo.twl` | `crates/twila-runtime/fixtures/natives.twl` | `1fe045d` | 1-35 |
-| `sound-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1098-1101 |
-| `device-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1118-1157 |
-| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1231-1239 |
+| `sound-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1100-1103 |
+| `device-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1120-1159 |
+| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1233-1241 |
 | `bank-app-bindings.twl` | `examples/bank/app/screens/profile.twl` | `70f0598` | 16-17 |
 | `bank-card-bindings.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 39-40 |
 | `bank-go-as.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 61 |
@@ -46,17 +46,17 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-link-signin.twl` | `examples/bank/app/screens/main.twl` | `70f0598` | 7-14 |
 | `bank-link-test.twl` | `examples/bank/app/screens/signin.twl` | `0155d61` | 114-120 |
 | `bank-twila.toml` | `examples/bank/twila.toml` | `0155d61` | 1-5 |
-| `link-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 529-540 |
+| `link-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 531-542 |
 | `bank-animate.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 45-50 |
-| `animation-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 774-784 |
-| `animate-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1809-1812 |
-| `transition-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 758-772 |
+| `animation-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 776-786 |
+| `animate-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1811-1814 |
+| `transition-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 760-774 |
 | `counter-full.twl` | `examples/counter.twl` | `22e2d84` | 3-24 |
 | `bank-uses.twl` | `examples/bank/app/app.twl` | `70f0598` | 17-24 |
 | `bank-model-pub.twl` | `examples/bank/app/model.twl` | `0155d61` | 124-130 |
 | `dodge-play.twl` | `examples/dodge.twl` | `22e2d84` | 21-54 |
-| `gesture-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 635-660 |
-| `move-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 885-894 |
+| `gesture-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 637-662 |
+| `move-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 887-896 |
 | `bank-txn-menu.twl` | `examples/bank/app/components.twl` | `70f0598` | 32-54 |
 | `bank-menu-test.twl` | `examples/bank/app/screens/activity.twl` | `0155d61` | 76-82 |
 | `bank-resize-test.twl` | `examples/bank/app/screens/accounts.twl` | `0155d61` | 68-72 |
@@ -65,7 +65,7 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-refresh-toast.twl` | `examples/bank/app/screens/activity.twl` | `0155d61` | 52 |
 | `bank-toast-test.twl` | `examples/bank/app/screens/activity.twl` | `0155d61` | 69-73 |
 | `bank-card-limit.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 41 |
-| `bank-limit-test.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 68-73 |
+| `bank-limit-test.twl` | `examples/bank/app/screens/cards.twl` | `162cf5b` | 108-113 |
 | `bank-forex-skeleton.twl` | `examples/bank/app/screens/forex.twl` | `0155d61` | 22-26 |
 | `bank-activity-sections.twl` | `examples/bank/app/screens/activity.twl` | `0155d61` | 17-19 |
 | `bank-snapshot-test.twl` | `examples/bank/app/screens/signin.twl` | `0155d61` | 122-128 |
@@ -105,8 +105,8 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-stored-lock.txt` | `examples/bank/stored.lock` | `0155d61` | 1-8 |
 | `bank-cards-shared.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 10-12 |
 | `bank-card-detail-shared.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 38 |
-| `bank-shared-test.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 84-91 |
-| `bank-shared-snapshot.txt` | `examples/bank/app/screens/snapshots/cards/a card flies from the Cards tab into its own screen - card detail.txt` | `0155d61` | 1-6 |
+| `bank-shared-test.twl` | `examples/bank/app/screens/cards.twl` | `162cf5b` | 124-131 |
+| `bank-shared-snapshot.txt` | `examples/bank/app/screens/snapshots/cards/a card flies from the Cards tab into its own screen - card detail.txt` | `162cf5b` | 1-6 |
 | `bank-lottie.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 245-251 |
 | `bank-lottie-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 353-356 |
 | `bank-branches-location.twl` | `examples/bank/app/screens/branches.twl` | `0155d61` | 21-25 |
@@ -152,11 +152,11 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-contacts-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 451-461 |
 | `bank-calendar.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 285-293 |
 | `bank-calendar-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 463-471 |
-| `widget-root-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1002-1006 |
-| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1510-1524 |
-| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1529-1540 |
-| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1542-1560 |
-| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 1769-1775 |
+| `widget-root-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1004-1008 |
+| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1512-1526 |
+| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1531-1542 |
+| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1544-1562 |
+| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1771-1777 |
 
 ## Example guides
 
@@ -190,14 +190,14 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/full/bank/app/screens/home.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 1-278 |
 | `examples/full/bank/app/screens/accounts.twl` | `examples/bank/app/screens/accounts.twl` | `0155d61` | 1-72 |
 | `examples/full/bank/app/screens/send.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 1-574 |
-| `examples/full/bank/app/screens/cards.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 1-91 |
+| `examples/full/bank/app/screens/cards.twl` | `examples/bank/app/screens/cards.twl` | `162cf5b` | 1-131 |
 | `examples/full/bank/app/screens/payments.twl` | `examples/bank/app/screens/payments.twl` | `0155d61` | 1-133 |
 | `examples/full/bank/app/screens/activity.twl` | `examples/bank/app/screens/activity.twl` | `0155d61` | 1-82 |
 | `examples/full/bank/app/screens/branches.twl` | `examples/bank/app/screens/branches.twl` | `0155d61` | 1-182 |
 | `examples/full/bank/app/screens/premium.twl` | `examples/bank/app/screens/premium.twl` | `0155d61` | 1-78 |
 | `examples/full/bank/app/screens/profile.twl` | `examples/bank/app/screens/profile.twl` | `0155d61` | 1-167 |
 | `examples/full/bank/app/screens/forex.twl` | `examples/bank/app/screens/forex.twl` | `0155d61` | 1-106 |
-| `examples/full/bank/app/screens/travel.twl` | `examples/bank/app/screens/travel.twl` | `0155d61` | 1-148 |
+| `examples/full/bank/app/screens/travel.twl` | `examples/bank/app/screens/travel.twl` | `162cf5b` | 1-148 |
 | `examples/full/bank/app/widgets.twl` | `examples/bank/app/widgets.twl` | `0155d61` | 1-43 |
 | `examples/counter/state.twl` | `examples/counter.twl` | `7f54ec4` | 3-4 |
 | `examples/counter/view.twl` | `examples/counter.twl` | `7f54ec4` | 6-14 |
@@ -312,12 +312,13 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-send/receipt-card.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 327-341 |
 | `examples/bank-send/test-share.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 472-484 |
 | `examples/bank-cards/cards-tab.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 5-29 |
-| `examples/bank-cards/card-detail.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 31-54 |
+| `examples/bank-cards/card-detail.twl` | `examples/bank/app/screens/cards.twl` | `162cf5b` | 31-54 |
 | `examples/bank-cards/indices.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 56-64 |
 | `examples/bank-cards/card-face.twl` | `examples/bank/app/components.twl` | `0155d61` | 66-82 |
 | `examples/bank-cards/badge.twl` | `examples/bank/app/screens/main.twl` | `0155d61` | 24-26 |
-| `examples/bank-cards/tests.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 67-91 |
-| `examples/bank-cards/snapshot.txt` | `examples/bank/app/screens/snapshots/cards/a card flies from the Cards tab into its own screen - card detail.txt` | `0155d61` | 1-20 |
+| `examples/bank-cards/turn-card.twl` | `examples/bank/app/screens/cards.twl` | `162cf5b` | 67-93 |
+| `examples/bank-cards/tests.twl` | `examples/bank/app/screens/cards.twl` | `162cf5b` | 95-131 |
+| `examples/bank-cards/snapshot.txt` | `examples/bank/app/screens/snapshots/cards/a card flies from the Cards tab into its own screen - card detail.txt` | `162cf5b` | 1-22 |
 | `examples/bank-cards/test-frozen.twl` | `examples/bank/app/screens/main.twl` | `0155d61` | 50-60 |
 | `examples/bank-payments/payments-tab.twl` | `examples/bank/app/screens/payments.twl` | `0155d61` | 6-19 |
 | `examples/bank-payments/airtime.twl` | `examples/bank/app/screens/payments.twl` | `0155d61` | 45-58 |
@@ -388,6 +389,51 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/news/test-html.twl` | `examples/news.twl` | `9646ccf` | 212-222 |
 | `examples/news/test-links.twl` | `examples/news.twl` | `9646ccf` | 224-248 |
 | `examples/news/page-mock.json` | `examples/news.mocks.json` | `9646ccf` | 2-17 |
+| `examples/delivery/order.twl` | `examples/delivery/app/model.twl` | `d9abe3e` | 32-46 |
+| `examples/delivery/eta.twl` | `examples/delivery/app/model.twl` | `d9abe3e` | 68-81 |
+| `examples/delivery/load.twl` | `examples/delivery/app/screens/orders.twl` | `d9abe3e` | 47-64 |
+| `examples/delivery/live.twl` | `examples/delivery/app/screens/track.twl` | `d9abe3e` | 30-35 |
+| `examples/delivery/heard.twl` | `examples/delivery/app/screens/track.twl` | `d9abe3e` | 81-105 |
+| `examples/delivery/moved.twl` | `examples/delivery/app/screens/track.twl` | `d9abe3e` | 107-119 |
+| `examples/delivery/map.twl` | `examples/delivery/app/screens/track.twl` | `d9abe3e` | 43-79 |
+| `examples/delivery/card.twl` | `examples/delivery/app/components.twl` | `d9abe3e` | 39-87 |
+| `examples/delivery/links.twl` | `examples/delivery/app/app.twl` | `d9abe3e` | 42-62 |
+| `examples/delivery/test-ride.twl` | `examples/delivery/app/screens/track.twl` | `d9abe3e` | 201-219 |
+| `examples/delivery/test-card.twl` | `examples/delivery/app/screens/track.twl` | `d9abe3e` | 243-258 |
+| `examples/delivery/test-receive.twl` | `examples/delivery/app/screens/track.twl` | `d9abe3e` | 260-271 |
+| `examples/delivery/test-offline.twl` | `examples/delivery/app/screens/orders.twl` | `d9abe3e` | 84-102 |
+| `examples/delivery/live-mock.json` | `examples/delivery/mocks/delivery.json` | `d9abe3e` | 27-32 |
+| `examples/full/delivery/twila.toml` | `examples/delivery/twila.toml` | `d9abe3e` | 1-25 |
+| `examples/full/delivery/app/app.twl` | `examples/delivery/app/app.twl` | `d9abe3e` | 1-72 |
+| `examples/full/delivery/app/model.twl` | `examples/delivery/app/model.twl` | `d9abe3e` | 1-137 |
+| `examples/full/delivery/app/components.twl` | `examples/delivery/app/components.twl` | `d9abe3e` | 1-87 |
+| `examples/full/delivery/app/screens/orders.twl` | `examples/delivery/app/screens/orders.twl` | `d9abe3e` | 1-111 |
+| `examples/full/delivery/app/screens/track.twl` | `examples/delivery/app/screens/track.twl` | `d9abe3e` | 1-344 |
+| `examples/full/delivery/mocks/delivery.json` | `examples/delivery/mocks/delivery.json` | `d9abe3e` | 1-34 |
+| `examples/chat/entities.twl` | `examples/chat/app/model.twl` | `d9abe3e` | 7-39 |
+| `examples/chat/socket.twl` | `examples/chat/app/app.twl` | `d9abe3e` | 93-121 |
+| `examples/chat/signin-view.twl` | `examples/chat/app/screens/signin.twl` | `d9abe3e` | 21-41 |
+| `examples/chat/swipe.twl` | `examples/chat/app/screens/inbox.twl` | `d9abe3e` | 78-83 |
+| `examples/chat/chat-view.twl` | `examples/chat/app/screens/chat.twl` | `d9abe3e` | 30-47 |
+| `examples/chat/photo.twl` | `examples/chat/app/screens/chat.twl` | `d9abe3e` | 81-94 |
+| `examples/chat/post.twl` | `examples/chat/app/screens/chat.twl` | `d9abe3e` | 96-112 |
+| `examples/chat/bubble.twl` | `examples/chat/app/components.twl` | `d9abe3e` | 43-82 |
+| `examples/chat/links.twl` | `examples/chat/app/app.twl` | `d9abe3e` | 62-91 |
+| `examples/chat/test-signin.twl` | `examples/chat/app/screens/signin.twl` | `d9abe3e` | 82-112 |
+| `examples/chat/test-archive.twl` | `examples/chat/app/screens/inbox.twl` | `d9abe3e` | 143-154 |
+| `examples/chat/test-offline.twl` | `examples/chat/app/screens/chat.twl` | `d9abe3e` | 143-153 |
+| `examples/chat/test-live.twl` | `examples/chat/app/screens/chat.twl` | `d9abe3e` | 155-174 |
+| `examples/chat/test-push.twl` | `examples/chat/app/screens/chat.twl` | `d9abe3e` | 207-212 |
+| `examples/chat/socket-mock.json` | `examples/chat/mocks/chat.json` | `d9abe3e` | 25-28 |
+| `examples/full/chat/twila.toml` | `examples/chat/twila.toml` | `d9abe3e` | 1-28 |
+| `examples/full/chat/app/app.twl` | `examples/chat/app/app.twl` | `d9abe3e` | 1-143 |
+| `examples/full/chat/app/model.twl` | `examples/chat/app/model.twl` | `d9abe3e` | 1-128 |
+| `examples/full/chat/app/components.twl` | `examples/chat/app/components.twl` | `d9abe3e` | 1-82 |
+| `examples/full/chat/app/screens/signin.twl` | `examples/chat/app/screens/signin.twl` | `d9abe3e` | 1-120 |
+| `examples/full/chat/app/screens/inbox.twl` | `examples/chat/app/screens/inbox.twl` | `d9abe3e` | 1-190 |
+| `examples/full/chat/app/screens/chat.twl` | `examples/chat/app/screens/chat.twl` | `d9abe3e` | 1-223 |
+| `examples/full/chat/app/screens/settings.twl` | `examples/chat/app/screens/settings.twl` | `d9abe3e` | 1-67 |
+| `examples/full/chat/mocks/chat.json` | `examples/chat/mocks/chat.json` | `d9abe3e` | 1-29 |
 | `examples/bank-charts/chart.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 64-78 |
 | `examples/bank-charts/data.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 128-153 |
 | `examples/bank-charts/test-chart.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 193-221 |
@@ -398,7 +444,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-travel/follow.twl` | `examples/bank/app/screens/travel.twl` | `0155d61` | 47-55 |
 | `examples/bank-travel/get-data.twl` | `examples/bank/app/screens/travel.twl` | `0155d61` | 57-85 |
 | `examples/bank-travel/trips-card.twl` | `examples/bank/app/screens/travel.twl` | `0155d61` | 87-97 |
-| `examples/bank-travel/test-trips.twl` | `examples/bank/app/screens/travel.twl` | `0155d61` | 99-122 |
+| `examples/bank-travel/test-trips.twl` | `examples/bank/app/screens/travel.twl` | `162cf5b` | 99-122 |
 | `examples/bank-travel/test-esim.twl` | `examples/bank/app/screens/travel.twl` | `0155d61` | 124-148 |
 | `examples/bank-travel/visited.twl` | `examples/bank/app/app.twl` | `0155d61` | 77-79 |
 | `examples/bank-travel/on-visit.twl` | `examples/bank/app/app.twl` | `0155d61` | 153-163 |
@@ -413,8 +459,8 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-widgets/live-end.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 219-221 |
 | `examples/bank-widgets/test-balance.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 262-278 |
 | `examples/bank-widgets/test-transfer.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 556-574 |
-| `location-watch/watch-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 170-180 |
-| `location-watch/region-api.twl` | `crates/twila-types/std/core.twl` | `9ee791f` | 210-229 |
+| `location-watch/watch-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 172-182 |
+| `location-watch/region-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 212-231 |
 | `location-watch/reminding.twl` | `examples/bank/app/screens/branches.twl` | `0155d61` | 16-19 |
 | `location-watch/stop-button.twl` | `examples/bank/app/screens/branches.twl` | `0155d61` | 43-50 |
 

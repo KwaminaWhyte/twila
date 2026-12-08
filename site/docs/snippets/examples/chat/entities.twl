@@ -1,0 +1,33 @@
+// A conversation, kept on the phone so the list shows at once, offline too.
+pub stored entity Thread {
+  id: Id = Id.new()
+  // The server's name for it: `natter://chat/ama`.
+  indexed var key: String
+  var name: String
+  var preview: String = ""
+  var updated: Date = Date.now()
+  var unread: Int = 0
+  indexed var archived: Bool = false
+  var muted: Bool = false
+}
+
+pub enum Delivery {
+  sending
+  // Made offline: it goes when the phone is back online.
+  waiting
+  sent
+  failed
+}
+
+// A message, kept on the phone with its conversation's key.
+pub stored entity ChatMessage {
+  id: Id = Id.new()
+  indexed var thread: String
+  var from: String
+  var text: String
+  var mine: Bool
+  var sent: Date = Date.now()
+  var delivery: Delivery = .sent
+  // A photo's address on the server, once it's up.
+  var photo: String? = none
+}

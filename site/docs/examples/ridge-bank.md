@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: overview"
-description: A full mobile bank written in Twila, split into 18 files. What it does, how the files fit together, and how to run it and its 97 tests.
+description: A full mobile bank written in Twila, split into 18 files. What it does, how the files fit together, and how to run it and its 98 tests.
 ---
 
 # Ridge Bank
 
-Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push; follow a trip abroad and install travel data as an eSIM; see the balance on the home screen and a transfer on the lock screen. It charts spending with a budget ring, shows a QR code to be paid into, shares receipts as pictures, is in French and Arabic too, and has 97 tests.
+Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push; follow a trip abroad and install travel data as an eSIM; see the balance on the home screen and a transfer on the lock screen. It charts spending with a budget ring, shows a QR code to be paid into, shares receipts as pictures, is in French and Arabic too, and has 98 tests.
 
 It's a demonstration. The accounts are made up, the PIN is checked on the phone, and a mock file answers every request. No bank, mobile money network or payment provider is connected.
 
@@ -40,7 +40,7 @@ Run every test:
 twila test examples/bank
 ```
 
-The output lists 97 tests, grouped by file, and ends with `✓ 97 passed`. To run one screen's tests, name its file: `twila test examples/bank/app/screens/cards.twl`. See [Tests and snapshots](/examples/ridge-bank/tests).
+The output lists 98 tests, grouped by file, and ends with `✓ 98 passed`. To run one screen's tests, name its file: `twila test examples/bank/app/screens/cards.twl`. See [Tests and snapshots](/examples/ridge-bank/tests).
 
 To run it on a phone, install the Android or iOS dev host first ([Android](/docs/android), [iOS](/docs/ios)). Everything in it, the chart included, runs in the dev hosts: it has no Swift or Kotlin of its own. The home screen widget and the Live Activity need a `twila build`; see [Widgets and Live Activities](/examples/ridge-bank/widgets).
 
