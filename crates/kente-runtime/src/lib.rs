@@ -372,7 +372,7 @@ pub struct Runtime {
     next_node: NodeId,
     ops: Vec<Op>,
     /// Per mounted node, what brings it up to date (update plans).
-    subs: HashMap<NodeId, Subs>,
+    subs: HashMap<NodeId, Rc<Subs>>,
     /// The `state` written since the last render: (instance, member).
     changed: HashSet<(InstanceId, u32)>,
     /// What the last full render showed: the screen, and whether a crash.

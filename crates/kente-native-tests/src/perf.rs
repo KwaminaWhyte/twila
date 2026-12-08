@@ -85,10 +85,10 @@ fn run(p: &Program, native: bool) {
     let mut bytes_total = 0usize;
     let mut copies = Vec::new();
     let mut check = None;
-    for i in 0..2000usize {
+    for i in 0..2000 * repeat() {
         let recycled = (cells.len() == POOL).then(|| cells[i % POOL]);
         let start = Instant::now();
-        let cell = a.rt.bind_row(list, i, recycled);
+        let cell = a.rt.bind_row(list, i % 2000, recycled);
         let bytes = a.flush(&mut Approx);
         binds.push(start.elapsed());
         let Some(cell) = cell else { break };
@@ -135,7 +135,7 @@ fn run(p: &Program, native: bool) {
     );
 }
 
-/// `KENTE_PERF_REPEAT=20`: twenty times the updates, for a profiler.
+/// `KENTE_PERF_REPEAT=20`: twenty times the binds and updates, for a profiler.
 fn repeat() -> usize {
     std::env::var("KENTE_PERF_REPEAT")
         .ok()
