@@ -1222,6 +1222,35 @@ fn rows_swipe_to_their_actions() {
 }
 
 #[test]
+fn a_row_under_section_titles_swipes_to_its_own_actions() {
+    let mut h = inline(
+        r#"
+type Note {
+  id: Id = Id.new()
+  title: String
+  pinned: Bool = false
+}
+
+app Notes {
+  state notes = [Note(title: "Gate code", pinned: true), Note(title: "Plumber"), Note(title: "Bikes")]
+  view {
+    List(notes, sections: { if it.pinned { "Pinned" } else { "Notes" } }, swipeActions: { n in
+      Button("Delete", style: .destructive) { notes = notes.filter { it.id != n.id } }
+    }) { n in
+      Text(n.title)
+    }
+  }
+}
+"#,
+    );
+    let (_, i) = h.screen().row("Bikes").unwrap();
+    assert_eq!(i, 2, "{}", h.dump());
+    h.swipe("Bikes", "Delete").unwrap();
+    assert!(!h.sees("Bikes"), "{}", h.dump());
+    assert!(h.sees("Plumber") && h.sees("Gate code"));
+}
+
+#[test]
 fn search_and_segments_are_bindings() {
     let mut h = viewargs();
     // The field shows "Search" on every host: that's how a test names it.
