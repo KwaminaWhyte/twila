@@ -60,8 +60,8 @@ open class KenteViewController: UIViewController {
         view.backgroundColor = Palette.bg
         view.addSubview(root)
         renderer = UIKitRenderer(host: root, controller: self)
-        renderer.send = { [weak self] call in self?.call(call()) }
-        KenteBridge.send = { [weak self] call in self?.call(call()) }
+        renderer.send = { [weak self] call in self?.event(call) }
+        KenteBridge.send = { [weak self] call in self?.event(call) }
         let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
         edge.edges = .left
         view.addGestureRecognizer(edge)
@@ -276,8 +276,25 @@ open class KenteViewController: UIViewController {
     override open var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
 
     func call(_ ops: KenteNative.Ops?) {
+        applying = true
+        defer { applying = false }
         renderer.apply(ops)
         afterCall()
+    }
+
+    /// Ops being applied: they're read from the runtime's buffer, which
+    /// the next call reuses.
+    private var applying = false
+
+    /// One event from a view. A view that reports something while ops are
+    /// being applied (a map selecting a pin as its pins change) waits until
+    /// they're done: running it then would overwrite the ops being read.
+    private func event(_ call: @escaping () -> KenteNative.Ops?) {
+        if applying {
+            DispatchQueue.main.async { [weak self] in self?.event(call) }
+            return
+        }
+        self.call(call())
     }
 
     private func afterCall() {

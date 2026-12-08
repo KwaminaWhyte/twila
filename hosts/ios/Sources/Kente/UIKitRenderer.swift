@@ -126,7 +126,7 @@ final class UIKitRenderer {
     private var leavingStyle: (present: String, move: String)?
     private var swiped = false
     /// Run one native call and apply what it returns; set by the controller.
-    var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
+    var send: ((@escaping () -> KenteNative.Ops?) -> Void) = { _ in }
 
     init(host: UIView, controller: UIViewController) {
         self.host = host

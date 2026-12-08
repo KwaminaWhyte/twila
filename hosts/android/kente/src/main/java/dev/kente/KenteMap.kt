@@ -1,6 +1,7 @@
 package dev.kente
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.MotionEvent
@@ -9,6 +10,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
 import org.maplibre.android.MapLibre
+import org.maplibre.android.annotations.Icon
+import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.camera.CameraPosition
@@ -135,10 +138,39 @@ internal class KenteMap(context: Context) : FrameLayout(context) {
         m.markers.forEach { m.removeMarker(it) }
         markers.clear()
         list.forEachIndexed { i, p ->
-            val options = MarkerOptions().position(LatLng(p.lat, p.lng)).title(p.title)
+            val options = MarkerOptions().position(LatLng(p.lat, p.lng)).title(p.title).icon(pinIcon())
             if (p.subtitle.isNotEmpty()) options.snippet(p.subtitle)
             markers[m.addMarker(options).id] = i
         }
+    }
+
+    /** MapLibre's marker in the theme's primary color, as on iOS and the web. */
+    private var tinted: Pair<Int, Icon>? = null
+
+    private fun pinIcon(): Icon {
+        tinted?.let { if (it.first == ViewRenderer.PRIMARY) return it.second }
+        val base = IconFactory.getInstance(context).defaultMarker().bitmap
+        val out = base.copy(Bitmap.Config.ARGB_8888, true)
+        val px = IntArray(out.width * out.height)
+        out.getPixels(px, 0, out.width, 0, 0, out.width, out.height)
+        val c = ViewRenderer.PRIMARY
+        // The marker is a red drop with a white dot and a soft shadow:
+        // recolor the red, keeping its shading, and leave the rest.
+        for (i in px.indices) {
+            val p = px[i]
+            val r = (p shr 16) and 0xFF
+            val g = (p shr 8) and 0xFF
+            if (r - g < 60) continue
+            val shade = r / 255f
+            px[i] = (p and -0x1000000) or
+                (((((c shr 16) and 0xFF) * shade).toInt()) shl 16) or
+                (((((c shr 8) and 0xFF) * shade).toInt()) shl 8) or
+                ((c and 0xFF) * shade).toInt()
+        }
+        out.setPixels(px, 0, out.width, 0, 0, out.width, out.height)
+        val icon = IconFactory.getInstance(context).fromBitmap(out)
+        tinted = ViewRenderer.PRIMARY to icon
+        return icon
     }
 
     /** Gone from the screen for good: the map lets go of what it holds. */

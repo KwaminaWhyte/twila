@@ -29,7 +29,7 @@ public enum KenteBridge {
     private static var components: [String: Component] = [:]
     /// Applies a runtime call's ops (the view controller's).
     /// Before the view controller is up, calls go straight to the runtime.
-    static var send: ((() -> KenteNative.Ops?) -> Void) = { call in _ = call() }
+    static var send: ((@escaping () -> KenteNative.Ops?) -> Void) = { call in _ = call() }
     /// Presents the share sheet and the camera.
     static weak var controller: UIViewController?
     static var filesDir: URL?
