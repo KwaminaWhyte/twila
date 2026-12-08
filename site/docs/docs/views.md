@@ -171,7 +171,7 @@ Screen(title: "Video") {
 
 <<< @/snippets/examples/news/watch.kn
 
-Links followed inside it on the same site carry `headers:` too; a link to another site doesn't, so a token can't leak out. They go with pages, not with a page's own pictures and scripts, and not with a form it posts. The web preview's iframe can't set headers, so it ignores them and sends the preview's own address as the referrer, which YouTube takes.
+Links followed inside it on the same site carry `headers:` too; a link to another site doesn't, so a token can't leak out. They go with pages, not with a page's own pictures and scripts, and not with a form it posts. On Android, a page that moves itself on by script, with no tap, goes without them: Android doesn't ask the app about it. The web preview's iframe can't set headers, so it ignores them and sends the preview's own address as the referrer, which YouTube takes.
 
 ## Maps
 
