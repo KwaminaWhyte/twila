@@ -530,7 +530,12 @@ impl App {
                 // runs `more`. Already at the end, `more` runs now.
                 ["scrollToEnd"] => match screen.more_list() {
                     Ok(list) => {
-                        let count = match self.mirror.nodes.get(&list).and_then(|n| n.props.get("count")) {
+                        let count = match self
+                            .mirror
+                            .nodes
+                            .get(&list)
+                            .and_then(|n| n.props.get("count"))
+                        {
                             Some(kente_ui_proto::Prop::Num(n)) => *n as usize,
                             _ => 0,
                         };

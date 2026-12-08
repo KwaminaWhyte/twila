@@ -71,7 +71,9 @@ impl Runtime {
         let v = node.prop(name)?.clone();
         let vm = self.vm.clone();
         match &v {
-            Value::Closure(c) if vm.module.program.func(c.func).spot => vm.call(&v, Vec::new(), self).ok(),
+            Value::Closure(c) if vm.module.program.func(c.func).spot => {
+                vm.call(&v, Vec::new(), self).ok()
+            }
             _ => Some(v),
         }
     }
@@ -160,7 +162,10 @@ impl Look<'_> {
                 let mut row = self.node(
                     "Row",
                     key,
-                    vec![("gap", Prop::Num(12.0)), ("align", Prop::Token("stretch".into()))],
+                    vec![
+                        ("gap", Prop::Num(12.0)),
+                        ("align", Prop::Token("stretch".into())),
+                    ],
                 );
                 row.children = vec![bar, words];
                 row
@@ -180,7 +185,10 @@ impl Look<'_> {
                     };
                     let mut m = self.body.clone();
                     m.insert("value".into(), Prop::Str(marker));
-                    m.insert("minWidth".into(), Prop::Num(if *ordered { 22.0 } else { 14.0 }));
+                    m.insert(
+                        "minWidth".into(),
+                        Prop::Num(if *ordered { 22.0 } else { 14.0 }),
+                    );
                     if !ordered {
                         m.insert("role".into(), Prop::Token("decoration".into()));
                     }
@@ -196,7 +204,10 @@ impl Look<'_> {
                     let mut row = self.node(
                         "Row",
                         k,
-                        vec![("gap", Prop::Num(8.0)), ("align", Prop::Token("start".into()))],
+                        vec![
+                            ("gap", Prop::Num(8.0)),
+                            ("align", Prop::Token("start".into())),
+                        ],
                     );
                     row.children = vec![marker, body];
                     list.children.push(row);
@@ -262,7 +273,8 @@ impl Look<'_> {
         n.props
             .insert("value".into(), Prop::Str(runs::plain(&runs)));
         if runs.iter().any(|r| !r.is_plain()) {
-            n.props.insert("runs".into(), Prop::Str(runs::encode(&runs)));
+            n.props
+                .insert("runs".into(), Prop::Str(runs::encode(&runs)));
         }
         if runs.iter().any(|r| r.link.is_some()) {
             n.handlers.push(("link", self.open.clone()));
@@ -285,7 +297,10 @@ impl Look<'_> {
             _ => (16.0 / 9.0, "contain"),
         };
         let mut props = vec![
-            ("source", Prop::Str(html::resolve(src, self.base.as_deref()))),
+            (
+                "source",
+                Prop::Str(html::resolve(src, self.base.as_deref())),
+            ),
             ("fit", Prop::Token(fit.into())),
             ("aspectRatio", Prop::Num(ratio)),
             ("radius", Prop::Num(8.0)),
@@ -340,10 +355,7 @@ impl Look<'_> {
                 let mut box_ = self.node(
                     "Column",
                     format!("{key}.r{i}.{c}"),
-                    vec![
-                        ("width", Prop::Num(widths[c])),
-                        ("padding", Prop::Num(8.0)),
-                    ],
+                    vec![("width", Prop::Num(widths[c])), ("padding", Prop::Num(8.0))],
                 );
                 box_.children = vec![self.text(&cell.runs, format!("{key}.r{i}.{c}.t"), look)];
                 r.children.push(box_);
@@ -445,7 +457,11 @@ impl Look<'_> {
                 ("role", Prop::Token("decoration".into())),
             ],
         ));
-        let mut words = self.node("Column", format!("{key}.words"), vec![("grow", Prop::Num(1.0))]);
+        let mut words = self.node(
+            "Column",
+            format!("{key}.words"),
+            vec![("grow", Prop::Num(1.0))],
+        );
         if !e.title.is_empty() {
             let mut look = self.body.clone();
             look.insert("fontWeight".into(), Prop::Str("semibold".into()));

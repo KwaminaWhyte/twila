@@ -158,7 +158,11 @@ fn a_list_loads_more_once_at_a_time() {
         h.tree.nodes[&list].props.get("loadingMore"),
         Some(&Prop::Bool(true))
     );
-    assert!(h.spoken().iter().any(|s| s == "Loading more"), "{:?}", h.spoken());
+    assert!(
+        h.spoken().iter().any(|s| s == "Loading more"),
+        "{:?}",
+        h.spoken()
+    );
     // Again while it runs: nothing more starts.
     h.scroll_to_end().unwrap();
     h.rt.load_more(list).unwrap();
@@ -175,7 +179,8 @@ fn a_list_loads_more_once_at_a_time() {
     h.pass(1.0);
     assert!(h.sees("Story 60"), "{}", h.dump());
     // Without `more:`, a clear error.
-    let mut plain = inline("app A {\n  view {\n    List([1, 2]) { n in\n      Text(\"{n}\")\n    }\n  }\n}\n");
+    let mut plain =
+        inline("app A {\n  view {\n    List([1, 2]) { n in\n      Text(\"{n}\")\n    }\n  }\n}\n");
     assert!(plain.scroll_to_end().unwrap_err().contains("more:"));
 }
 
@@ -212,7 +217,10 @@ fn rich_text_lays_out_and_scrolls() {
     let frames = h.dump_frames();
     let img = described_image(&h);
     let f = h.layout.frame(img).unwrap();
-    assert!(f.width > 100.0 && (f.width / f.height - 2.0).abs() < 0.05, "{frames}");
+    assert!(
+        f.width > 100.0 && (f.width / f.height - 2.0).abs() < 0.05,
+        "{frames}"
+    );
     // The article runs past the window, inside the scroll.
     let last = h.find("Shorter", "tap").unwrap();
     assert!(h.layout.frame(last).unwrap().y > 800.0, "{frames}");

@@ -163,11 +163,7 @@ fn tree(html: &str) -> El {
                 return;
             }
             let el = stack.pop().expect("more than the root");
-            stack
-                .last_mut()
-                .expect("the root")
-                .kids
-                .push(Node::El(el));
+            stack.last_mut().expect("the root").kids.push(Node::El(el));
         }
     }
     // How far down the stack the nearest open `name` is, stopping at
@@ -186,11 +182,7 @@ fn tree(html: &str) -> El {
     let flush = |stack: &mut Vec<El>, from: usize, to: usize| {
         if to > from {
             let t = decode(&s[from..to]);
-            stack
-                .last_mut()
-                .expect("the root")
-                .kids
-                .push(Node::Text(t));
+            stack.last_mut().expect("the root").kids.push(Node::Text(t));
         }
     };
     while i < b.len() {
@@ -260,9 +252,7 @@ fn tree(html: &str) -> El {
             "dt" | "dd" => Some((&["dt", "dd"], &["dl", "table"])),
             "tr" => Some((&["tr"], &["table", "thead", "tbody", "tfoot"])),
             "td" | "th" => Some((&["td", "th"], &["tr", "table"])),
-            "thead" | "tbody" | "tfoot" => {
-                Some((&["thead", "tbody", "tfoot"], &["table"]))
-            }
+            "thead" | "tbody" | "tfoot" => Some((&["thead", "tbody", "tfoot"], &["table"])),
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
                 Some((&["h1", "h2", "h3", "h4", "h5", "h6"], &["div", "td", "th"]))
             }
@@ -333,8 +323,7 @@ fn attributes(s: &str, from: usize) -> (Vec<(String, String)>, usize, bool) {
         }
         self_closing = false;
         let start = i;
-        while i < b.len() && !b[i].is_ascii_whitespace() && !matches!(b[i], b'=' | b'>' | b'/')
-        {
+        while i < b.len() && !b[i].is_ascii_whitespace() && !matches!(b[i], b'=' | b'>' | b'/') {
             i += 1;
         }
         let name = s[start..i].to_ascii_lowercase();
@@ -719,8 +708,8 @@ fn walk(n: &Node, st: &Style, out: &mut Out) {
         }
         "p" | "div" | "section" | "article" | "header" | "footer" | "main" | "aside" | "nav"
         | "address" | "center" | "details" | "summary" | "dl" | "dt" | "dd" | "li"
-        | "figcaption" | "caption" | "hgroup" | "body" | "html" | "fieldset" | "legend"
-        | "tr" | "td" | "th" | "thead" | "tbody" | "tfoot" => {
+        | "figcaption" | "caption" | "hgroup" | "body" | "html" | "fieldset" | "legend" | "tr"
+        | "td" | "th" | "thead" | "tbody" | "tfoot" => {
             out.flush();
             kids(st, out);
             out.flush();
@@ -930,15 +919,18 @@ fn safe_link(href: &str) -> Option<String> {
 /// An address without spaces or control characters in it (as browsers
 /// read `java\nscript:`).
 fn clean(s: &str) -> String {
-    s.chars().filter(|c| !c.is_control()).collect::<String>().trim().to_string()
+    s.chars()
+        .filter(|c| !c.is_control())
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 /// A URL's scheme (lowercase in, lowercase out), if it has one.
 fn scheme(url: &str) -> Option<&str> {
     let (s, _) = url.split_once(':')?;
     let ok = s.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
-        && s
-            .chars()
+        && s.chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '.' | '-'));
     ok.then_some(s)
 }
@@ -1053,7 +1045,9 @@ mod tests {
 
     #[test]
     fn breaks_quotes_and_rules() {
-        let b = parse("<p>No. 12 Ridge Road<br>Accra<br/> Ghana</p><hr><blockquote><p>Justice delayed.</p><p>Twice.</p></blockquote>");
+        let b = parse(
+            "<p>No. 12 Ridge Road<br>Accra<br/> Ghana</p><hr><blockquote><p>Justice delayed.</p><p>Twice.</p></blockquote>",
+        );
         assert_eq!(words(&b[0]), "No. 12 Ridge Road\nAccra\nGhana");
         assert_eq!(b[1], Block::Rule);
         assert_eq!(
@@ -1087,7 +1081,9 @@ mod tests {
         assert_eq!(items.len(), 2);
         assert_eq!(items[0], vec![para("Three")]);
         assert_eq!(items[1][0], para("Four"));
-        assert!(matches!(&items[1][1], Block::List { ordered: false, items, .. } if items[0] == vec![para("Inner")]));
+        assert!(
+            matches!(&items[1][1], Block::List { ordered: false, items, .. } if items[0] == vec![para("Inner")])
+        );
         // A list straight inside a list belongs to the item before it.
         let Block::List { items, .. } = &b[1] else {
             panic!()
@@ -1115,7 +1111,9 @@ mod tests {
         let Block::Figure { body, caption } = &b[3] else {
             panic!("{b:?}")
         };
-        assert!(matches!(&body[0], Block::Image { src, width: None, .. } if src == "https://x.com/b.png"));
+        assert!(
+            matches!(&body[0], Block::Image { src, width: None, .. } if src == "https://x.com/b.png")
+        );
         assert_eq!(kente_ui_proto::runs::plain(caption), "The bench");
         assert_eq!(b.len(), 4);
     }
@@ -1168,24 +1166,34 @@ mod tests {
         );
         assert_eq!(b, vec![para("Kept")]);
         // A script with its end tag in another case, or none at all.
-        assert_eq!(parse("<p>a</p><SCRIPT>x</ScRiPt><p>b</p>"), vec![para("a"), para("b")]);
+        assert_eq!(
+            parse("<p>a</p><SCRIPT>x</ScRiPt><p>b</p>"),
+            vec![para("a"), para("b")]
+        );
         assert_eq!(parse("<p>a</p><script>never ends"), vec![para("a")]);
     }
 
     #[test]
     fn unknown_tags_show_their_words() {
-        let b = parse("<p>Filed under <x-tag>Law</x-tag> and <font color=red>Courts</font></p><custom>Loose</custom>");
+        let b = parse(
+            "<p>Filed under <x-tag>Law</x-tag> and <font color=red>Courts</font></p><custom>Loose</custom>",
+        );
         assert_eq!(b, vec![para("Filed under Law and Courts"), para("Loose")]);
     }
 
     #[test]
     fn entities() {
-        let b = parse("<p>Tom &amp; Jerry &lt;3 &quot;q&quot; &#39;s &#x2019; &rsquo; &mdash; &copy;&nbsp;2026 &unknown; &amp a&b 5 < 6</p>");
+        let b = parse(
+            "<p>Tom &amp; Jerry &lt;3 &quot;q&quot; &#39;s &#x2019; &rsquo; &mdash; &copy;&nbsp;2026 &unknown; &amp a&b 5 < 6</p>",
+        );
         assert_eq!(
             words(&b[0]),
             "Tom & Jerry <3 \"q\" 's \u{2019} \u{2019} \u{2014} \u{a9}\u{a0}2026 &unknown; &amp a&b 5 < 6"
         );
-        assert_eq!(decode("&#0;&#xD800;&#99999999;"), "\u{fffd}\u{fffd}\u{fffd}");
+        assert_eq!(
+            decode("&#0;&#xD800;&#99999999;"),
+            "\u{fffd}\u{fffd}\u{fffd}"
+        );
         // In attributes too.
         let b = parse("<a href=\"/s?a=1&amp;b=2\">x</a>");
         let Block::Para(r) = &b[0] else { panic!() };
@@ -1207,7 +1215,18 @@ mod tests {
         let b = parse("<p>a <b class=x id=y>b</b> <5 <a href=/x title='t'>c</a> <");
         assert_eq!(words(&b[0]), "a b <5 c <");
         // Never panics on nonsense.
-        for s in ["<", "</", "<a", "<a href=", "<a href=\"", "<!--", "<p>&#x", "&", "<table><tr><td>x", "<ol><li><ol><li>"] {
+        for s in [
+            "<",
+            "</",
+            "<a",
+            "<a href=",
+            "<a href=\"",
+            "<!--",
+            "<p>&#x",
+            "&",
+            "<table><tr><td>x",
+            "<ol><li><ol><li>",
+        ] {
             let _ = parse(s);
         }
     }
@@ -1221,13 +1240,25 @@ mod tests {
     #[test]
     fn relative_addresses_resolve_against_the_page() {
         let base = Some("https://news.example/news/today?x=1");
-        assert_eq!(resolve("/uploads/a.jpg", base), "https://news.example/uploads/a.jpg");
+        assert_eq!(
+            resolve("/uploads/a.jpg", base),
+            "https://news.example/uploads/a.jpg"
+        );
         assert_eq!(resolve("b.jpg", base), "https://news.example/news/b.jpg");
-        assert_eq!(resolve("//cdn.example/c.jpg", base), "https://cdn.example/c.jpg");
+        assert_eq!(
+            resolve("//cdn.example/c.jpg", base),
+            "https://cdn.example/c.jpg"
+        );
         assert_eq!(resolve("#top", base), "https://news.example/news/today#top");
-        assert_eq!(resolve("https://other.example/", base), "https://other.example/");
+        assert_eq!(
+            resolve("https://other.example/", base),
+            "https://other.example/"
+        );
         assert_eq!(resolve("mailto:a@b.c", base), "mailto:a@b.c");
         assert_eq!(resolve("/x", None), "/x");
-        assert_eq!(resolve("x", Some("https://news.example")), "https://news.example/x");
+        assert_eq!(
+            resolve("x", Some("https://news.example")),
+            "https://news.example/x"
+        );
     }
 }

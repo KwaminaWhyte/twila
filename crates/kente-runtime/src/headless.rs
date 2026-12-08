@@ -583,9 +583,7 @@ impl Screen<'_> {
             .walk_rows(&|id| self.rows(id))
             .into_iter()
             .find(|id| !self.hidden(*id) && self.rt.handler(*id, "more").is_some())
-            .ok_or_else(|| {
-                "no list here loads more at its end (`List(items, more: ...)`)".into()
-            })
+            .ok_or_else(|| "no list here loads more at its end (`List(items, more: ...)`)".into())
     }
 
     /// The button `action` in the `menu:` of what shows `query`.

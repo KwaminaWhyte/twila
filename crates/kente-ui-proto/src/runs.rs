@@ -191,7 +191,8 @@ impl Parser<'_> {
                         b'r' => out.push(b'\r'),
                         b't' => out.push(b'\t'),
                         b'u' => {
-                            let hex = std::str::from_utf8(self.s.get(self.at..self.at + 4)?).ok()?;
+                            let hex =
+                                std::str::from_utf8(self.s.get(self.at..self.at + 4)?).ok()?;
                             self.at += 4;
                             let mut code = u32::from_str_radix(hex, 16).ok()?;
                             // A surrogate pair.
@@ -202,7 +203,8 @@ impl Parser<'_> {
                                     .ok()
                                     .and_then(|h| u32::from_str_radix(h, 16).ok())?;
                                 self.at += 6;
-                                code = 0x10000 + ((code - 0xD800) << 10) + (lo.wrapping_sub(0xDC00));
+                                code =
+                                    0x10000 + ((code - 0xD800) << 10) + (lo.wrapping_sub(0xDC00));
                             }
                             let ch = char::from_u32(code).unwrap_or('\u{fffd}');
                             let mut buf = [0u8; 4];
