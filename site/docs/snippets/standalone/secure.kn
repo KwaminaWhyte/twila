@@ -1,0 +1,73 @@
+app Wallet {
+  // Kept in the Keychain on iOS, encrypted with the Keystore on Android.
+  secure stored state token: String? = none
+  state unlocked = false
+  state note = ""
+
+  view {
+    Column(gap: 12, padding: 16) {
+      if unlocked {
+        Text("Balance: GHS 740.55")
+        Button("Lock") { unlocked = false }
+        Button("Sign out", style: .destructive) {
+          token = none
+          unlocked = false
+        }
+      } else if token == none {
+        Button("Sign in") {
+          token = "demo-session"
+          unlocked = true
+        }
+      } else {
+        if let kind = Biometrics.kind() {
+          Button(if kind == .face { "Unlock with Face ID" } else { "Unlock with fingerprint" }) {
+            if await Biometrics.check(reason: "Unlock your wallet") {
+              unlocked = true
+            } else {
+              note = "That didn't work. Sign in again."
+            }
+          }
+        }
+        Button("Sign in again") { unlocked = true }
+      }
+      Text(note)
+    }
+  }
+}
+
+test "Face ID unlocks after a lock" {
+  let wallet = launch(Wallet())
+  wallet.biometrics(.pass)
+  wallet.tap("Sign in")
+  wallet.tap("Lock")
+  wallet.tap("Unlock with Face ID")
+  wallet.waitFor(text: "Balance: GHS 740.55")
+}
+
+test "a rejected fingerprint says so" {
+  let wallet = launch(Wallet())
+  wallet.biometrics(.reject, kind: .fingerprint)
+  wallet.tap("Sign in")
+  wallet.tap("Lock")
+  wallet.tap("Unlock with fingerprint")
+  wallet.waitFor(text: "That didn't work. Sign in again.")
+}
+
+test "no unlock button without Face ID or a fingerprint" {
+  let wallet = launch(Wallet())
+  wallet.tap("Sign in")
+  wallet.tap("Lock")
+  if wallet.sees("Unlock with") {
+    fail("nothing is set up, so there's nothing to unlock with")
+  }
+}
+
+test "signing out forgets the session" {
+  let wallet = launch(Wallet())
+  wallet.biometrics(.pass)
+  wallet.tap("Sign in")
+  wallet.tap("Sign out")
+  if wallet.sees("Unlock with Face ID") {
+    fail("the session should be gone")
+  }
+}

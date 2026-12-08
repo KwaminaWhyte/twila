@@ -19,6 +19,7 @@ Every `kente` command, grouped by what you're doing. `kente help` prints the sam
 | `kente fmt [paths]` | Formats files in place |
 | `kente fmt --check [paths]` | Only reports files that need formatting |
 | `kente explain E0204` | Explains an error code at length; see the [error index](/docs/error-index) |
+| `kente i18n extract [paths] --locale fr` | Writes every string the views show into `locales/fr.json` beside the app, keeping translations and adding new strings empty; see [Localization](/docs/localization#write-the-files-with-kente-i18n-extract) |
 
 Given a folder, `check` checks each app in it with the files it imports. Given one file in a folder with a `kente.toml`, it checks that whole app.
 
@@ -30,7 +31,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente dev --android app.kn` | Phone or emulator with hot reload |
 | `kente dev --ios app.kn [--simulator]` | iPhone over Wi-Fi, or the simulator, with hot reload |
 | `kente run --headless app.kn [--mocks m.json]` | Runs without a screen and prints what it shows |
-| `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`); see [Driving an app](/docs/drive#commands) |
+| `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `locale`, `permission` and `handedOff`; see [Driving an app](/docs/drive#commands) |
 
 `run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, a `.mocks.json` beside the app is used when there is one. See [Dev mode](/docs/dev-mode).
 
@@ -56,7 +57,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente build ios app.kn --team ID --store` | An App Store export |
 | `kente build ios app.kn --team ID --upload` | Exports and uploads to App Store Connect |
 
-All builds take `--id` to override the app ID and `--out` to pick the output folder, and read [kente.toml](/docs/app-configuration). They generate [native module](/docs/native-modules) bindings, compile your `native/` code, copy `assets/` and include the game renderer when the program has a `game`. See [Android](/docs/android) and [iOS](/docs/ios).
+All builds take `--id` to override the app ID and `--out` to pick the output folder, and read [kente.toml](/docs/app-configuration). They generate [native module](/docs/native-modules) bindings, compile your `native/` code, copy `assets/` and include the game renderer when the program has a `game`. They write the reasons in `[permissions]` into Info.plist and the Android manifest. See [Android](/docs/android) and [iOS](/docs/ios).
 
 ## Tools
 

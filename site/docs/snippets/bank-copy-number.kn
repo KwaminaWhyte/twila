@@ -1,0 +1,7 @@
+Row(gap: 8) {
+  Text(a.number, style: .caption, grow: 1)
+  Button("Copy", says: "Copy the {a.name} account number") {
+    Clipboard.copy(a.number)
+    toast("Account number copied")
+  }
+}

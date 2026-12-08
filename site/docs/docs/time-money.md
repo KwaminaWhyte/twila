@@ -2,7 +2,7 @@
 title: "Time and money"
 description: "Dates, durations and amounts with their currency."
 lastUpdated: 1796601600000
-prev: {"text":"Storage and files","link":"/docs/storage-files"}
+prev: {"text":"Secure storage and biometrics","link":"/docs/secure-storage"}
 next: {"text":"Tests","link":"/docs/tests"}
 ---
 

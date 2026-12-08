@@ -1,0 +1,5 @@
+// Right after something went well; the store decides if it shows.
+if !app.askedForReview {
+  app.askedForReview = true
+  Store.askForReview()
+}

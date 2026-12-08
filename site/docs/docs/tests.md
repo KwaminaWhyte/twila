@@ -39,6 +39,7 @@ kente test --ios --simulator examples/
 | Call | Does |
 | --- | --- |
 | `launch(Main())` | Starts the app at that app or screen, with empty storage |
+| `launch(Main(), locale: "fr")` | The same, in that language; see [Languages](#languages) |
 | `tap("Save")` | Taps the button, row, checkbox, tab or [map pin](/docs/views#maps) showing that text |
 | `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
 | `submit("PIN")` | Presses return on the field with that placeholder: on the last field it runs its [`submit:`](/docs/platform-interactions#forms) |
@@ -59,6 +60,10 @@ kente test --ios --simulator examples/
 | `open("ridge://card/9967")` | Opens the app with a link, running its `on open(link)` |
 | `resize(width: 1024, height: 768)` | Makes the window that size, like a tablet or a turned phone; see [A wider window](#a-wider-window) |
 | `goOffline()`, `goOnline()` | Cuts the app's connection, then brings it back; see [Offline](#offline) |
+| `rightToLeft()` | `true` when the screen runs from the right, as in Arabic |
+| `biometrics(.pass)` | Face ID or the fingerprint reader answers as told: `.pass`, `.reject` or `.unavailable`; see [Face ID and fingerprints](#face-id-and-fingerprints) |
+| `setPermission(.camera, to: .denied)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
+| `handedOff()` | What the app handed to the phone, oldest first: `["called 0302000000"]`; see [Permissions and hand-offs](#permissions-and-hand-offs) |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
@@ -185,8 +190,40 @@ Each entry can also give `headers` for its answer, `times` to answer only that m
 
 `kente drive offline on` and `off` do the same for a [driven app](/docs/drive).
 
+## Face ID and fingerprints
+
+A test can't show a face, so it says how the check turns out. Without it, as in a preview, the phone has nothing set up: `Biometrics.kind()` is `none`.
+
+| Call | From then on |
+| --- | --- |
+| `biometrics(.pass)` | `Biometrics.check` gives `true`, with Face ID |
+| `biometrics(.reject, kind: .fingerprint)` | It gives `false`, with a fingerprint reader |
+| `biometrics(.unavailable)` | Nothing is set up |
+
+Views that ask `Biometrics` draw again at once. Ridge Bank locks and unlocks with Face ID:
+
+<<< @/snippets/bank-unlock-test.kn
+
+Each `launch` starts without any `secure stored state`, on a phone too, so the phone's own Keychain is left alone. See [Secure storage and biometrics](/docs/secure-storage#test-it).
+
+## Permissions and hand-offs
+
+Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL` and `asked for a review`.
+
+<<< @/snippets/bank-call-test.kn
+
+See [Permissions and hand-offs](/docs/permissions#test-it).
+
+## Languages
+
+`launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. `rightToLeft()` says whether the screen runs from the right:
+
+<<< @/snippets/bank-locale-test.kn
+
+See [Localization](/docs/localization#test-it).
+
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

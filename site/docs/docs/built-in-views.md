@@ -2,7 +2,7 @@
 title: "Built-in views"
 description: "Every built-in view, its arguments and their defaults."
 lastUpdated: 1796601600000
-prev: {"text":"Device APIs","link":"/docs/device-apis"}
+prev: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
 next: {"text":"Standard library","link":"/docs/standard-library"}
 ---
 

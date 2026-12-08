@@ -1,0 +1,6 @@
+{
+  "Welcome back, {name}": "Bon retour, {name}",
+  "{count} accounts": {"one": "{count} compte", "other": "{count} comptes"},
+  "Add an account": "Ajouter un compte",
+  "Language: {device.locale().language}": "Langue : {device.locale().language}"
+}

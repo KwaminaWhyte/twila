@@ -3,7 +3,7 @@ title: "Storage and files"
 description: "Saved state on the device, and text files in the app's folder."
 lastUpdated: 1796601600000
 prev: {"text":"HTTP and JSON","link":"/docs/http-json"}
-next: {"text":"Time and money","link":"/docs/time-money"}
+next: {"text":"Secure storage and biometrics","link":"/docs/secure-storage"}
 ---
 
 # Storage and files
@@ -16,7 +16,11 @@ For app data, declare it `stored state` and Kente saves and restores it for you;
 
 That one word, `stored`, is the whole setup: no database to open, no SQL. The list is restored at launch and saved after every change, with atomic writes. On phones it lives in SQLite. See [State and stored state](/docs/state#what-stored-state-promises) for what that does and doesn't promise.
 
-`use storage` gives one function, `storage.clear()`, which erases everything the app has stored. It is `async` and can fail with `StorageError`. Call it only from a deliberate action, such as a sign-out button.
+`use storage` gives one function, `storage.clear()`, which erases everything the app has stored. It is `async` and can fail with `StorageError`. Call it only from a deliberate action, such as a sign-out button. It clears `secure stored state` too.
+
+## Secrets
+
+A session token or a PIN doesn't belong in plain stored state. Write `secure stored state` instead, and it's kept in the Keychain on iOS or encrypted with the Keystore on Android. See [Secure storage and biometrics](/docs/secure-storage).
 
 ## Read and write text files
 
