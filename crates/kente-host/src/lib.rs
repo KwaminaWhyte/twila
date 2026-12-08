@@ -33,7 +33,7 @@ pub fn compile(source: &str) -> Result<Module, String> {
         return Err(errors);
     }
     let mut program = kente_mir::lower(&checked);
-    // `env.<name>`: the values `kente dev` resolved (ADR-026).
+    // `env.<name>`: the values `kente dev` resolved (ADR-028).
     if let Some(files) = kente_types::bundle::decode(source)
         && let Some((_, text)) = files
             .iter()
@@ -509,7 +509,7 @@ mod tests {
     }
 
     /// A phone's dev build reads `env.<name>` from the bundle `kente dev`
-    /// sends (ADR-026).
+    /// sends (ADR-028).
     #[test]
     fn a_dev_bundle_carries_the_env() {
         use kente_types::env::{EnvKind, EnvValue};

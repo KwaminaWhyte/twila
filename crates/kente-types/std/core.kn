@@ -361,11 +361,11 @@ interface Locale {
 
 // The app's settings for the environment it was built for: dev, staging
 // or production. `[env]` tables in kente.toml give the keys
-// (`env.apiBase`); the checker knows each one's type (ADR-026).
+// (`env.apiBase`); the checker knows each one's type (ADR-028).
 extern module env {
 }
 
-// Feature flags (ADR-028): the app sets them, often from its server, and
+// Feature flags (ADR-030): the app sets them, often from its server, and
 // views read them. They're kept between launches; one never set is off.
 extern module flags {
   fn enabled(name: String) -> Bool
@@ -385,7 +385,7 @@ extern module device {
 // ------------------------------------------------------------ docs/02 §12 views
 
 // What the app's `on crash(report)` gets when its code crashes: send it
-// where you keep crash reports (ADR-027). A report the handler didn't
+// where you keep crash reports (ADR-029). A report the handler didn't
 // finish with comes again at the next launch.
 interface CrashReport {
   message: String
@@ -401,7 +401,7 @@ interface CrashReport {
   text: String
 }
 
-// What the app's `on track(event)` gets from `track(...)` (ADR-028).
+// What the app's `on track(event)` gets from `track(...)` (ADR-030).
 interface Tracked {
   name: String
   props: Map<String, String>

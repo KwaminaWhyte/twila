@@ -151,7 +151,7 @@ impl Session {
     /// What a phone's dev host builds: the app's file, or with imports a
     /// bundle of every file of the program, entry first
     /// ([`kente_types::bundle`]).
-    /// The `env` values go with it, as `.kente/env` (ADR-026).
+    /// The `env` values go with it, as `.kente/env` (ADR-028).
     fn source(&self) -> std::io::Result<String> {
         if self.files.len() < 2 && self.env.is_empty() {
             return std::fs::read_to_string(&self.path);

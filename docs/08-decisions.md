@@ -147,7 +147,7 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
   - **Right-to-left** (Arabic, Hebrew, Persian, Urdu): the root `App` node says `rtl`, `kente-layout` mirrors every frame inside its parent, and hosts set the platform's direction (iOS `semanticContentAttribute`, Android `layoutDirection`, web `dir="rtl"`) for text, bars, chevrons and the back swipe.
 - **Consequences:** Existing apps become translatable by adding a file. Editing English text changes its key: `extract` then lists the old one as no longer shown, and the translator moves it. Two places that show the same words share one translation; text that must differ by context needs different source words. Text built with holes away from a view and then shown is found by pattern, so two templates that fit the same text resolve to the one with more fixed text. Translation and plural rules are built in (no ICU dependency): numbers use Latin digits in every language, and dates have a short form only.
 
-### ADR-026: Environments are `[env]` tables in kente.toml, read as `env.name`, checked at compile time
+### ADR-028: Environments are `[env]` tables in kente.toml, read as `env.name`, checked at compile time
 - **Context:** C6 needs dev, staging and production configs (an API base, a feature switch) and build-time secrets that never sit in the bundle as plain text. React Native apps read `process.env` through Babel or `app.config.js` (untyped, a typo is `undefined` at run time); Flutter has `--dart-define` and flavors (untyped strings).
 - **Decision:**
   - **Config is data in kente.toml, not code.** `[env]` gives every environment's values, `[env.<name>]` overrides them for one (`dev`, `staging`, `production`, or any name). `[secrets]` maps a key to the environment variable it's read from at build time; the value comes from that variable, else from `.env.<name>` or `.env` beside kente.toml.
@@ -157,7 +157,7 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
 - **What sealing protects against, honestly:** `strings`, grep and secret scanners run over an APK or IPA, and casual copying. It is obfuscation, not encryption: the key is in the app because the app must read the value, so anyone who takes the app apart can recover it. A secret that must stay secret (a payment key, a database password) belongs on a server the app calls.
 - **Consequences:** No dependency, no codegen step, one source of truth that tests see too (`kente test` runs in `dev`, so a test can assert `env.apiBase`). kente.toml is now read by the checker, so it is part of a dev bundle and a change to it reloads the app. The incremental driver (LSP) reads kente.toml from disk when the editor hasn't given it.
 
-### ADR-027: Crash reports go to the app's `on crash(report)`; `log(...)` keeps a ring for them
+### ADR-029: Crash reports go to the app's `on crash(report)`; `log(...)` keeps a ring for them
 - **Context:** C6 asks for crash reports and logs from release builds, symbolicated to `.kn` lines, with a hook for Sentry and similar. Release builds already caught crashes in the program (a crash view with "Try again") and stored a text report with the trace in `kente/crashes.log`. There was no way for the app to send one, and no log at all.
 - **Decision:**
   - **The hook is an event on the app**, `on crash(report)`, like `on open(link)`: no new syntax, and the app sends the report with the `http` it already has, to any service (a Sentry store endpoint, Bugsnag, its own server). A `[crashes] send = "https://..."` setting was the other option; it would need the runtime to own a request format and auth for each service, and gives the app no say.
@@ -167,7 +167,7 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
   - **Symbolication is free:** the VM (and the Rust backend's frames) name each function with its `.kn` file and the line it starts on, so a release report needs no symbol files. The line is the function's, not the exact expression's.
 - **Consequences:** No new dependency, nothing per platform. Crashes of the host itself (Swift, Kotlin, a Rust panic in the runtime) aren't Kente crashes: they still go to the platform's own reports (Xcode Organizer, Play Console). The exact line inside a function needs a line table per instruction (later).
 
-### ADR-028: Analytics and feature flags are hooks the app owns
+### ADR-030: Analytics and feature flags are hooks the app owns
 - **Context:** C6 asks for analytics and feature-flag hooks. Each vendor (Firebase, Amplitude, PostHog, LaunchDarkly) has its own SDK; wrapping any of them in the runtime would tie Kente to it and add native dependencies.
 - **Decision:**
   - **`track(event, props:)`** is a global function, like `log`. It runs the app's `on track(event)` once the code that called it returns, with a `Tracked` (`name`, `props: Map<String, String>`); the app sends it with `http` or a native module. Without `on track`, nothing leaves the phone. The runtime keeps the names since launch for tests: `app.tracked()`.

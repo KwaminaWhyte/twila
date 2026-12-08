@@ -1,4 +1,4 @@
-//! Crash reports and the app's log (ADR-027).
+//! Crash reports and the app's log (ADR-029).
 //!
 //! A crash in the program (a `fail(...)`, an index out of range) shows the
 //! crash view and leaves a report: when, which screen, the message, the

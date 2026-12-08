@@ -69,7 +69,7 @@ pub struct Program {
     #[serde(skip)]
     pub templates: Vec<String>,
     /// `env.<name>` for the environment the program was built for
-    /// (ADR-026), each value sealed so the bundle doesn't carry it as
+    /// (ADR-028), each value sealed so the bundle doesn't carry it as
     /// plain text ([`seal`]). The build fills it in; lowering leaves it
     /// empty.
     #[serde(default)]
@@ -91,13 +91,13 @@ pub struct EnvEntry {
 /// Seal `text` with `nonce`: XOR with a splitmix64 keystream. This keeps a
 /// value out of the bundle as plain text, so `strings` or a secret scanner
 /// run over an APK or IPA doesn't find it. It is not encryption: anyone
-/// who reads this code and the bundle can open it (ADR-026).
+/// who reads this code and the bundle can open it (ADR-028).
 pub fn seal(nonce: u64, text: &str) -> Vec<u8> {
     keystream(nonce, text.as_bytes())
 }
 
 impl Program {
-    /// Build in the values of one environment (ADR-026), each sealed with
+    /// Build in the values of one environment (ADR-028), each sealed with
     /// its own nonce, new on every build.
     pub fn set_env(&mut self, values: &[kente_types::env::EnvValue]) {
         let clock = std::time::SystemTime::now()

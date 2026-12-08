@@ -707,7 +707,7 @@ impl Vm {
                     ],
                 )
             }
-            // `env.apiBase` (ADR-026): the build's value, unsealed.
+            // `env.apiBase` (ADR-028): the build's value, unsealed.
             ("env", key) => {
                 let Some(e) = self.module.program.env.iter().find(|e| e.name == key) else {
                     return Err(Crash::new(format!(

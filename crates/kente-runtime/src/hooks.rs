@@ -1,4 +1,4 @@
-//! Analytics and feature flags (ADR-028): `track("sent money", ...)` goes
+//! Analytics and feature flags (ADR-030): `track("sent money", ...)` goes
 //! to the app's `on track(event)`, and `flags.enabled("newHome")` reads
 //! the flags the app last set with `flags.set(...)`, kept between launches.
 

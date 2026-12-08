@@ -47,7 +47,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut n = 0;
     let mut seen = std::collections::HashSet::new();
     for checked in programs(&files).iter().map(|r| kente_types::check_files(r)) {
-        // kente.toml's `[env]` tables (ADR-026), once per folder.
+        // kente.toml's `[env]` tables (ADR-028), once per folder.
         if let Some((_, entry)) = checked.user_files().next()
             && !checked.env.errors.is_empty()
         {

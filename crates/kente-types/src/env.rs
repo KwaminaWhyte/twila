@@ -1,5 +1,5 @@
 //! The app's environments: `[env]` tables in the `kente.toml` beside its
-//! entry file, read in Kente as `env.apiBase` (ADR-026).
+//! entry file, read in Kente as `env.apiBase` (ADR-028).
 //!
 //! ```toml
 //! [env]                       # every environment

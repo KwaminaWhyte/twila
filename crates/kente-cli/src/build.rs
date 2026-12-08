@@ -28,7 +28,7 @@ pub fn build_all(roots: &[PathBuf], color: bool) -> Result<Build, String> {
     build_env(roots, color, "dev", false)
 }
 
-/// Check and compile for environment `env` (ADR-026). A `release` build
+/// Check and compile for environment `env` (ADR-028). A `release` build
 /// refuses to go without a secret; a dev build runs with "" and says so.
 pub fn build_env(
     roots: &[PathBuf],

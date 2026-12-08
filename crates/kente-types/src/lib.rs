@@ -48,7 +48,7 @@ pub struct Checked {
     /// The app's translations (ADR-024): each `locales/<code>.json` beside
     /// its entry file, by code.
     pub translations: Vec<Translation>,
-    /// kente.toml's `[env]` and `[secrets]` tables (ADR-026); empty when
+    /// kente.toml's `[env]` and `[secrets]` tables (ADR-028); empty when
     /// there's no kente.toml beside the entry file.
     pub env: env::EnvSpec,
 }

@@ -2264,7 +2264,7 @@ fn crashy_with(src: &str, storage: MemoryStorage, mocks: &str) -> Headless {
 }
 
 /// `on crash(report)` gets each crash with the app's last `log(...)`
-/// lines, and a report it has sent is gone (ADR-027).
+/// lines, and a report it has sent is gone (ADR-029).
 #[test]
 fn on_crash_gets_the_report_and_its_logs() {
     let mut h = crashy(
@@ -2364,7 +2364,7 @@ fn a_crash_in_on_crash_is_not_reported_to_it() {
 }
 
 /// `track(...)` reaches the app's `on track(event)`, and flags set by the
-/// app are kept for the next launch (ADR-028).
+/// app are kept for the next launch (ADR-030).
 #[test]
 fn track_reaches_on_track_and_flags_are_kept() {
     let src = r#"
