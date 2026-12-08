@@ -1,7 +1,7 @@
 ---
 title: "Install and run"
 description: "Build the CLI, run an app in the browser, check it and test it."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"What is Kente?","link":"/docs/introduction"}
 next: {"text":"Tutorial: a market list","link":"/docs/tutorial"}
 ---
@@ -10,7 +10,7 @@ next: {"text":"Tutorial: a market list","link":"/docs/tutorial"}
 
 This page gets the `kente` command onto your machine and runs the Counter app in your browser, with edits showing on save.
 
-%STATUS% There is no installer yet, so you build the CLI from source. An install script, Homebrew and `kente new` are coming later.
+%STATUS% There is no installer yet, so you build the CLI from source. An install script and Homebrew are coming later.
 
 ## What you need
 
@@ -66,6 +66,38 @@ examples/counter.kn
 ```
 
 `kente fmt examples/counter.kn` formats a file; `kente fmt --check` only reports. There are no formatter options.
+
+## Start your own app
+
+```sh
+kente new market-list
+```
+
+```text
+Created market-list/ with 8 files.
+
+  cd market-list
+  kente check            # no errors
+  kente test             # its tests pass
+  kente dev --web app.kn # see it in the browser
+```
+
+You get a two-screen shopping list split into `app.kn`, `model.kn` and a `screens/` folder, with a test for each screen and a `kente.toml`. Run the three commands it prints:
+
+```text
+✓ checked 4 files: no errors
+```
+
+```text
+app.kn
+  screens/detail.kn
+    ✓ an item can be done, then deleted (0 ms)
+  screens/home.kn
+    ✓ adding an item shows it, and counts it (0 ms)
+✓ 2 passed
+```
+
+The folder also has an `AGENTS.md` and a `CLAUDE.md` for AI agents; see [Using Kente with an agent](/docs/agents). For errors as you type, see [Editor support](/docs/editor).
 
 ## Run on a phone
 

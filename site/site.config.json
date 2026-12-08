@@ -35,11 +35,13 @@
       "Push notifications and background refresh",
       "In-app purchases and subscriptions, the contact picker and calendar events",
       "Packages from git, a folder or an index, pinned in kente.lock",
-      "Signed over-the-air updates with channels, rollouts and rollback"
+      "Signed over-the-air updates with channels, rollouts and rollback",
+      "A language server and a VS Code extension",
+      "kente mcp, kente new, kente fix and kente docs --llm for agents"
     ],
     "comingLater": [
-      "Language server and VS Code extension",
-      "kente mcp, kente new and kente bench",
+      "kente bench on real phones",
+      "A debugger in VS Code",
       "Install script and Homebrew"
     ]
   }

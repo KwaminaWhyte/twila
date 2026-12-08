@@ -10,6 +10,8 @@ next: {"text":"Crash reports and logs","link":"/docs/crashes"}
 
 `kente drive` uses a running app from the terminal: it reads the screen, taps, types and waits, so you or an AI agent can check behaviour without touching a phone.
 
+An agent connected to [`kente mcp`](/docs/mcp) gets each command as a tool, such as `drive_tap` and `drive_tree`, that reaches the same session.
+
 ```sh
 kente drive launch examples/notes.kn
 kente drive tree

@@ -47,13 +47,9 @@ Everything you need to build a native app with %PRODUCT%, in the order you'll ne
 
 <DocsIndex group="Reference" />
 
-## For AI agents
+## Editors and agents
 
-<DocsIndex group="For AI agents" />
-
-## Coming later
-
-<DocsIndex group="Coming later" />
+<DocsIndex group="Editors and agents" />
 
 ## Community
 

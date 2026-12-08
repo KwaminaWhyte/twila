@@ -10,12 +10,22 @@ next: {"text":"Glossary","link":"/docs/glossary"}
 
 Every `kente` command, grouped by what you're doing. `kente help` prints the same list. To build the CLI, see [Install and run](/docs/quick-start).
 
+## Start an app
+
+| Command | Does |
+| --- | --- |
+| `kente new <name>` | Makes a folder with a two-screen app, its tests, a kente.toml, an `AGENTS.md` for AI agents and a `CLAUDE.md` that imports it |
+
+The new app checks and its tests pass. See [Using Kente with an agent](/docs/agents#_1-start-the-app-with-kente-new).
+
 ## Check and format
 
 | Command | Does |
 | --- | --- |
 | `kente check [paths]` | Checks `.kn` files for errors and warnings; the current folder if none given. Only errors fail it |
 | `kente check --json [paths]` | The same, as JSON for tools and agents |
+| `kente fix [paths]` | Applies the `high` confidence fixes `check` suggests, then checks again |
+| `kente fix --all [--json] [paths]` | Applies the `medium` ones too, such as a misspelled name; `--json` gives the fixes applied and the new check |
 | `kente fmt [paths]` | Formats files in place |
 | `kente fmt --check [paths]` | Only reports files that need formatting |
 | `kente explain E0204` | Explains an error code at length; see the [error index](/docs/error-index) |
@@ -93,8 +103,18 @@ Run them in the app's folder, or below it: they find the nearest kente.toml. See
 | `kente mock-server mocks.json [--port 7701]` | A real HTTP server that answers from a mock file |
 | `kente --version` | Prints the version |
 
+## Editors and agents
+
+| Command | Does |
+| --- | --- |
+| `kente lsp` | The language server, over stdin and stdout; see [Editor support](/docs/editor) |
+| `kente lsp --bench` | Times errors after a keystroke on a generated 10,000-line project |
+| `kente mcp` | The MCP server for AI agents, over stdio: `claude mcp add kente -- kente mcp`; see [The MCP server](/docs/mcp) |
+| `kente docs --llm` | Prints the whole reference for agents as one Markdown file, about 21,000 tokens |
+| `kente docs --llm --out DIR` | Writes it as `DIR/llms-full.txt`, with an index in `DIR/llms.txt` |
+
 ## Coming later
 
-`kente new`, `kente mcp`, `kente bench`, an install script and Homebrew.
+`kente bench` on real phones, an install script and Homebrew.
 
 **Next:** the words these docs use, in the [Glossary](/docs/glossary).

@@ -97,15 +97,11 @@
     ]
   },
   {
-    "title": "For AI agents",
+    "title": "Editors and agents",
     "items": [
-      { "slug": "agents", "title": "Using Kente with an agent", "description": "llms.txt, JSON diagnostics and driving the app.", "coming": false }
-    ]
-  },
-  {
-    "title": "Coming later",
-    "items": [
-      { "slug": "editor", "title": "Editor support", "description": "Coming later: a language server and a VS Code extension.", "coming": true }
+      { "slug": "agents", "title": "Using Kente with an agent", "description": "kente new with an AGENTS.md, kente docs --llm, check and fix, driving the app, and the MCP server.", "coming": false },
+      { "slug": "mcp", "title": "The MCP server", "description": "kente mcp: 41 tools for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors.", "coming": false },
+      { "slug": "editor", "title": "Editor support", "description": "kente lsp and the VS Code extension: errors as you type, quick fixes, completion, hover, rename and Run, Test and Check buttons.", "coming": false }
     ]
   },
   {

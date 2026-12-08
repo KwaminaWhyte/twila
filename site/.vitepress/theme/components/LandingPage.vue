@@ -87,7 +87,7 @@ const later = settings.status.comingLater
     </div></section>
 
     <section class="section-shell section-space reveal split-section errors-section">
-      <div class="section-heading"><p class="eyebrow">A compiler on your side</p><h2>Errors that<br><span class="green-text">teach.</span></h2><p>Every error says what happened, why, and how to fix it, with a fix the editor can apply.</p><p class="muted-note">Editor support is coming later. Clear diagnostics are available in the CLI today.</p><a class="text-link" href="/docs/e0204">Read about E0204</a></div>
+      <div class="section-heading"><p class="eyebrow">A compiler on your side</p><h2>Errors that<br><span class="green-text">teach.</span></h2><p>Every error says what happened, why, and how to fix it, with a fix the editor can apply.</p><p class="muted-note">The same errors and fixes show in your editor as you type, through <a href="/docs/editor">kente lsp and the VS Code extension</a>.</p><a class="text-link" href="/docs/e0204">Read about E0204</a></div>
       <CodeWindow label="terminal"><slot name="error" /></CodeWindow>
     </section>
 

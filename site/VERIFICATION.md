@@ -473,6 +473,20 @@ Documented ADR-036 (commits `e8458d2` and `7c3e692`, merged at `6c2de3f`) and th
 
 Not checked: a browser or device pass of the rendered pages, a real purchase (it needs products in App Store Connect or the Play Console, or a StoreKit configuration file), the Android contact picker and calendar editor, and the iOS event editor.
 
+## Editor support, kente mcp and agent tools (8 December)
+
+Documented ADR-038 and ADR-039 at `3aae898`. New page: The MCP server. Editor support lost its Coming later badge and was rewritten for `kente lsp` and the VS Code extension. Using Kente with an agent now covers `kente new`, `AGENTS.md`, `kente docs --llm`, `kente fix` and MCP. The CLI, Install and run, Glossary, Driving an app and What is Kente? pages, the landing page's diagnostics note and `site.config.json` were updated. The "For AI agents" and "Coming later" groups became one "Editors and agents" group. The README status line mentions Phase 7, and a new "Editor and agent tools" section lists the tools.
+
+`scripts/prepare.mjs` now writes `public/llms-full.txt` from `kente docs --llm` when a `kente` binary is at hand (`$KENTE`, `../target/release/kente` or `../target/debug/kente`) and links it first in `llms.txt`. Without one, it builds without the file and without the link. The site keeps its own `llms.txt`, which lists every page, rather than the one `--out` writes.
+
+- Every command and output on the changed pages came from a release build of `3aae898` (`cargo build --release -p kente-cli`): `kente help`, `kente new market-list`, then `check`, `fmt --check`, `test` (2 passed) and `run --headless` in it; `kente fix` and `kente fix --all [--json]` on a copy with `gap: "12"` and `Txt(` put in; `kente drive launch`, `type`, `tap`, `wait`, `tree`, `state` and `stop`; `kente docs --llm` (85,757 bytes) and `--out` (about 21440 tokens); `kente lsp --bench` (median 15.7 ms, p95 17.1 ms on 10,314 lines).
+- `kente mcp` was driven over stdin in the new app's folder: `initialize`, `tools/list` (41 tools; the page's tables follow their schemas), and `check`, `run`, `drive_type`, `drive_tap`, `drive_wait`, `drive_tree`, `screenshot` on a headless session, `docs_search`, `explain` and `bench`. The session was gone once the server exited.
+- The VS Code extension was built from a `git archive` copy of `editors/vscode`: `npm ci`, `npm run compile`, `npm test` (25 files tokenized) and `vsce package`, and installed with `code --install-extension` into a scratch extensions folder, not the user's.
+- The only Kente on the new pages is the deliberately broken `Row` in the fix example and the generated app's `AGENTS.md`; the generated app itself checks, is formatted and passes its tests.
+- `npm run check` passes. Every `/docs/...` link and anchor in the built site resolves. `/docs/mcp`, `/docs/editor`, `/docs/agents` and `/` have no page-level horizontal overflow at 390 pixels. With `KENTE=/usr/bin/false`, prepare warns, removes `llms-full.txt` and drops the link. No em or en dashes in the changed files.
+
+Not checked: `claude mcp add` itself (it would change the user's Claude Code settings), the extension running inside VS Code, the LSP in another editor, `build` and `screenshot` on a phone or simulator. The iOS simulator run on the MCP page (Ridge Bank's `run`, `drive_type`, `drive_tap` and `screenshot`) was a hand check reported with the task, not run for this commit.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

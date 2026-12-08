@@ -1,7 +1,7 @@
 ---
 title: "What is Kente?"
 description: "A small language for native Android and iOS apps, in one page."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Documentation","link":"/docs/"}
 next: {"text":"Install and run","link":"/docs/quick-start"}
 ---
@@ -42,7 +42,7 @@ On Android, `Text` is a `TextView` and `Button` is a Material button. On iOS the
 
 ## Where it stands
 
-%STATUS% Games, native modules and device APIs work in development. Editor support is [coming later](/docs/editor). Performance figures on this site are goals until a device result is linked.
+%STATUS% Games, native modules and device APIs work in development. The [language server and VS Code extension](/docs/editor) and the [MCP server](/docs/mcp) for agents work too. Performance figures on this site are goals until a device result is linked.
 
 New words such as screen, component and binding are defined once in the [glossary](/docs/glossary).
 

@@ -1,4 +1,6 @@
-import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -29,6 +31,20 @@ for (const file of await readdir(path.join(root, 'docs/docs'))) {
   markdown = markdown.replace(/\]\(\/docs\/([a-z0-9-]+)(#[^)]*)?\)/g, '](/docs/$1.md$2)')
   await writeFile(path.join(publicDir, 'docs', file), markdown.trim() + '\n')
 }
-const llms = `# ${settings.name}\n\n> ${settings.tagline}\n\n${settings.status.summary} Coming later: ${settings.status.comingLater.join('; ')}. Performance numbers are goals, not results.\n\nThis is a site documentation index, not a complete language specification. Pages have TODO comments where verified reference material is still needed. Only use code from these pages and the repository's examples. Whole programs on these pages pass kente check, except the error pages' deliberate mistakes; shorter samples are exact excerpts of programs that pass.\n\n## Overview\n\n- [Documentation index](/docs/index.md): All documentation sections.\n- [E0131](/docs/e0131.md): A text pattern's braces need a new name, with text between two names.\n- [E0132](/docs/e0132.md): A theme text token names a font the app doesn't have, often a misspelled weight.\n- [E0204](/docs/e0204.md): An operator that doesn't work on these types, such as adding text to a number.\n- [E0306](/docs/e0306.md): A try, await or catch that isn't needed, including await go on a screen that hands nothing back.\n- [E0307](/docs/e0307.md): back with in a screen that returns nothing.\n- [E0708](/docs/e0708.md): Missing, revoked or expired Apple Development signing certificate.\n\n${groups.map(group => `## ${group.title}\n\n${group.items.map(page => `- [${page.title}](/docs/${page.slug}.md): ${page.description}`).join('\n')}`).join('\n\n')}\n`
+// The complete agent reference comes from `kente docs --llm`, when a kente binary is at hand:
+// $KENTE, or a build in this repository. Hosts without one build the site without it.
+const kente = [process.env.KENTE, path.join(root, '../target/release/kente'), path.join(root, '../target/debug/kente')].find(bin => bin && existsSync(bin))
+let reference = ''
+if (kente) {
+  try {
+    const full = execFileSync(kente, ['docs', '--llm'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    await writeFile(path.join(publicDir, 'llms-full.txt'), full)
+    reference = `- [Complete reference](/llms-full.txt): the language, the standard library, the CLI and every error code in one file, about ${Math.round(Buffer.byteLength(full) / 4)} tokens, from \`kente docs --llm\`. Prefer it for writing code.\n`
+  } catch (error) {
+    console.warn(`kente docs --llm failed (${error.message.split('\n')[0]}); building without llms-full.txt.`)
+  }
+}
+if (!reference) await rm(path.join(publicDir, 'llms-full.txt'), { force: true })
+const llms = `# ${settings.name}\n\n> ${settings.tagline}\n\n${settings.status.summary} Coming later: ${settings.status.comingLater.join('; ')}. Performance numbers are goals, not results.\n\nThis is a site documentation index, not a complete language specification. Pages have TODO comments where verified reference material is still needed. Only use code from these pages and the repository's examples. Whole programs on these pages pass kente check, except the error pages' deliberate mistakes; shorter samples are exact excerpts of programs that pass.\n\n## Overview\n\n${reference}- [Documentation index](/docs/index.md): All documentation sections.\n- [E0131](/docs/e0131.md): A text pattern's braces need a new name, with text between two names.\n- [E0132](/docs/e0132.md): A theme text token names a font the app doesn't have, often a misspelled weight.\n- [E0204](/docs/e0204.md): An operator that doesn't work on these types, such as adding text to a number.\n- [E0306](/docs/e0306.md): A try, await or catch that isn't needed, including await go on a screen that hands nothing back.\n- [E0307](/docs/e0307.md): back with in a screen that returns nothing.\n- [E0708](/docs/e0708.md): Missing, revoked or expired Apple Development signing certificate.\n\n${groups.map(group => `## ${group.title}\n\n${group.items.map(page => `- [${page.title}](/docs/${page.slug}.md): ${page.description}`).join('\n')}`).join('\n\n')}\n`
 await writeFile(path.join(publicDir, 'llms.txt'), llms)
-console.log('Prepared Markdown exports, llms.txt, favicon and social card.')
+console.log(`Prepared Markdown exports, llms.txt${reference ? ', llms-full.txt' : ''}, favicon and social card.`)

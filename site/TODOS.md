@@ -8,7 +8,7 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 ## docs/docs/agents.md
 
-- Publish the complete language reference and release versioning policy.
+- Publish the release versioning policy for kente docs --llm and the site's llms-full.txt.
 
 ## docs/docs/android.md
 

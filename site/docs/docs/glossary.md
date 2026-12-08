@@ -10,6 +10,10 @@ next: {"text":"Error index","link":"/docs/error-index"}
 
 The words these docs use, each defined once, in alphabetical order.
 
+### AGENTS.md
+
+A file of rules and commands for AI agents at the top of an app's folder: check after every edit, test, format, and where things are. `kente new` writes one, with a `CLAUDE.md` that imports it. See [Using Kente with an agent](/docs/agents).
+
 ### App
 
 The root of a program, declared with `app`. Every program has one. It either has its own `view` or starts a screen with `start`, and its state is shared with every screen as `app.name`. See [Navigation](/docs/navigation).
@@ -60,7 +64,7 @@ A value that is one of a fixed set of cases, each with its own data. See [Enums]
 
 ### Fix-it
 
-A change a diagnostic offers to make for you, shown under `help:`.
+A change a diagnostic offers to make for you, shown under `help:`. Each has a confidence, `high` or `medium`. `kente fix` applies the `high` ones, `kente fix --all` the `medium` ones too, and an editor offers them as quick fixes.
 
 ### Game
 
@@ -81,6 +85,14 @@ Loading your saved code into the running app without restarting it, keeping stat
 ### kente.lock
 
 The file `kente add`, `remove` and `install` write beside kente.toml: every package's exact version, its source and, for git, its commit. Commit it, so every build uses the same code. See [Packages](/docs/packages#kente-lock).
+
+### Language server
+
+`kente lsp`: the program an editor starts to show errors as you type, quick fixes, completion, hover, go to definition and rename for `.kn` files, over the Language Server Protocol. See [Editor support](/docs/editor).
+
+### MCP server
+
+`kente mcp`: the program an AI agent's client starts to get the `kente` CLI as tools, such as `check`, `fix`, `run`, `drive_tap` and `screenshot`, over the Model Context Protocol. See [The MCP server](/docs/mcp).
 
 ### Mock
 

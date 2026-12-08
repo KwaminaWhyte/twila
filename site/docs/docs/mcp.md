@@ -1,0 +1,164 @@
+---
+title: "The MCP server"
+description: "kente mcp: 41 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
+lastUpdated: 1796688000000
+prev: {"text":"Using Kente with an agent","link":"/docs/agents"}
+next: {"text":"Editor support","link":"/docs/editor"}
+---
+
+# The MCP server
+
+`kente mcp` is an MCP server over stdio (ADR-039). An agent that speaks the Model Context Protocol gets the `kente` CLI as tools: it checks and fixes code, runs the app, uses it like a person, takes screenshots on the simulator and searches these docs. Each tool runs the same code as its command, so it gives what the command prints.
+
+## Add it
+
+For Claude Code, in the app's folder:
+
+```sh
+claude mcp add kente -- kente mcp
+```
+
+For any other client, the command is `kente` with the argument `mcp`, started in the app's folder. Paths in tool calls are relative to that folder. The server speaks JSON-RPC 2.0, one message per line, MCP version 2025-06-18; a client that asks for 2025-11-25, 2025-03-26 or 2024-11-05 gets that.
+
+When it starts, the server gives the agent short instructions: edit, `check`, `fix` until `check` is ok, then `run` and the `drive_` tools, `docs_search` for language questions and `explain` for an error code.
+
+## The tools
+
+| Tool | Does | Like |
+| --- | --- | --- |
+| `check` | Diagnostics as JSON, each with its code, place and fixes. `paths` is optional | `kente check --json` |
+| `fix` | Applies the `high` fixes (`all`: `medium` too), then checks again | `kente fix --json` |
+| `build` | A release build: `file`, `platform` (`android` or `ios`), and `aab`, `simulator` or `env`. Takes minutes | `kente build` |
+| `run` | Starts the app and gives its first screen as a view tree. Headless unless `headless: false` | `kente drive launch`, `kente dev` |
+| `drive_*` | Use the running app: one tool per `kente drive` command | `kente drive` |
+| `docs_search` | The best few sections of the language reference and these guides for a `query` | |
+| `explain` | An error code's long explanation | `kente explain` |
+| `screenshot` | A PNG of the Android phone or emulator, or the iOS simulator | |
+| `bench` | Times `check`, the build and the headless first screen against Kente's budgets | |
+
+Tool names use `_`, not `.`, because model APIs only take letters, digits, `_` and `-` in tool names.
+
+### The drive tools
+
+Each has its own arguments, so a wrong one is caught before it reaches the app. `target` is the text a view shows, or its `#id`.
+
+| Tool | Arguments | Does |
+| --- | --- | --- |
+| `drive_tree` | `frames` | The screen as a tree of views. Prefer it to screenshots |
+| `drive_tap` | `target` | Taps a button, row, checkbox, tab or link |
+| `drive_type` | `target`, `text` | Types into a text field, by placeholder or `#id` |
+| `drive_wait` | `text`, `seconds` | Waits until the text shows; on a timeout, gives the tree |
+| `drive_sees` | `text` | Whether the text shows now, without waiting, as a test's `sees` |
+| `drive_back` | | Goes back as the person would |
+| `drive_dismiss` | | Closes the modal or sheet |
+| `drive_open` | `url` | Opens the app with a link, through `on open(link)` |
+| `drive_refresh` | | Pulls the list down to refresh |
+| `drive_swipe` | `target`, `action` | A row's swipe action, or a swipe on a view with `on swipe` |
+| `drive_long_press`, `drive_double_tap` | `target` | Press and hold, or tap twice |
+| `drive_menu` | `target`, `action` | Taps a button in a context menu |
+| `drive_drag` | `target`, `dx`, `dy` | Drags a view and lets go |
+| `drive_pinch` | `target`, `scale` | Pinches a view |
+| `drive_state` | | The screen's and the app's `state` values |
+| `drive_offline` | `offline` | Requests get no answer, or connect again |
+| `drive_pass` | `seconds` | Moves the clock on |
+| `drive_receive` | `url`, `text`, `event` | The server sends on the app's socket or event stream |
+| `drive_locale` | `code` | The app's language, or shows it in another |
+| `drive_permission` | `kind`, `status` | Answers a permission |
+| `drive_handed_off`, `drive_tracked` | | What the app handed to the phone, or gave `track(...)` |
+| `drive_flags` | `flags` | Sets feature flags |
+| `drive_location` | `latitude`, `longitude`, `accuracy` | Puts the phone at a place |
+| `drive_pick`, `drive_scan` | `files`, `code` | What the pickers or the scanner give next |
+| `drive_push` | `how`, `message` | A push message, with the app open or tapped |
+| `drive_background_refresh` | | Runs `on backgroundRefresh` |
+| `drive_biometrics` | `result`, `kind` | How Face ID or the fingerprint answers, on a phone |
+| `drive_will_sign_in` | `provider`, `result`, `email`, `name` | How the next sign-in turns out |
+| `drive_logs` | | Requests, crashes, prints and reloads since the last call |
+| `drive_stop` | | Stops the app |
+
+See [Driving an app](/docs/drive) for what each command does in detail.
+
+## A session
+
+These are real calls from the server, in the folder `kente new market-list` made. `run` with `{"file": "app.kn"}` starts the app headless and answers with its first screen:
+
+```text
+App #1
+  Home #2 depth=1
+    Screen #3 subtitle="0 to do" title="Market List"
+      Row #4 gap=8 padding=16
+        TextField #5 grow=1 placeholder="New item" text=""
+        Button #6 enabled=false label="Add"
+      Text #7 padding=32 value="Nothing yet. Add your first item above."
+```
+
+Then each drive tool answers in a line:
+
+| Call | Answer |
+| --- | --- |
+| `drive_type` `{"target": "New item", "text": "Plantain"}` | `typed into TextField #5 "New item"` |
+| `drive_tap` `{"target": "Add"}` | `tapped Button #6 "Add"` |
+| `drive_wait` `{"text": "1 to do"}` | `saw "1 to do"` |
+
+On the wire, a result is text content:
+
+```json
+{"jsonrpc":"2.0","id":5,"result":{"content":[{"type":"text","text":"tapped Button #6 \"Add\"\n"}],"isError":false}}
+```
+
+A call that fails, such as a build error, a missing argument or no app running, is a result with `isError: true` and a message the agent can act on. `drive_tap` with no `target` answers:
+
+```text
+`drive_tap` needs `target`
+```
+
+`bench` with `{"file": "app.kn"}` gives JSON:
+
+```json
+{"file":"app.kn","lines":99,"check_ms":7.1,"check_budget_ms":300,"build_ms":3.0,"headless_first_screen_ms":1.9,"views":7,"device_benchmarks":"not available yet: `kente bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/."}
+```
+
+## Sessions
+
+The drive tools reach the session that `.kente/drive-port` names in the folder. So they drive an app the server started with `run`, or one a person started with `kente dev`.
+
+- `run` with `headless: true` (the default) starts a headless session, as `kente drive launch` does, in place of whatever ran there.
+- `run` with `headless: false` runs `kente dev` for a `platform`: `android`, `ios` (with `simulator: true` for the simulator) or `web`. It logs to `.kente/mcp-dev.log`, and the app reloads on save.
+- When the client goes away, the server stops the sessions it started, and only those.
+
+## Screenshots
+
+`screenshot` gives a PNG where there are pixels: the Android phone or emulator, through `adb`, or the iOS simulator, through `simctl`. It's shrunk to 1280 pixels on a Mac.
+
+A headless app and the browser preview draw nothing the server can capture, and a connected iPhone has no command-line capture. For those, `screenshot` says what to do instead:
+
+```text
+the app runs headless, which draws nothing: `drive_tree` shows the screen as views. For pixels, run it on a phone or simulator. Start one with `run` {"file": "app.kn", "headless": false, "platform": "ios", "simulator": true} (or platform "android" with an emulator or phone connected), or `kente dev --ios --simulator app.kn` in a terminal.
+```
+
+On the iOS simulator, Ridge Bank went through the whole loop: `run` with `{"file": "bank.kn", "headless": false, "platform": "ios", "simulator": true}` started the app, `drive_type` entered the PIN and `drive_tap` "Sign in" signed in, `screenshot` returned the Home screen as a PNG, and the session stopped when the server exited.
+
+## docs_search
+
+`docs_search` searches the language reference (docs/02) and the Markdown pages of this site, which are built into `kente`. It gives 4 sections by default, or up to 10 with `limit`, best first, each under its heading and source file:
+
+````text
+## 12. Building UI > Bindings
+_docs/02-language.md_
+
+`$name` makes a two-way binding:
+
+```kn
+TextField("Your name", text: $name)
+Toggle("Notifications", on: $settings.notify)
+```
+````
+
+That's the first section of the answer for `{"query": "two-way binding"}`, shortened here after its first two lines of code.
+
+## Not yet
+
+- No MCP resources, prompts, progress or cancellation. A long `build` holds the server until it ends.
+- Screenshots of a real iPhone and of the browser preview.
+- `bench` times what this computer can. Device benchmarks wait for `kente bench`.
+
+**Next:** errors and fixes in your editor: [Editor support](/docs/editor).
