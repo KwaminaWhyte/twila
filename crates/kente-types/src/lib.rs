@@ -14,6 +14,7 @@ pub mod packages;
 pub mod pay;
 pub mod stored;
 mod ty;
+pub mod widgets;
 
 #[cfg(test)]
 mod tests;
@@ -223,6 +224,7 @@ fn check_inner(
     let type_tys = c.field_types();
     let mut errors = std::mem::take(&mut c.diags);
     check_fonts(&program, std, list, &mut errors);
+    widgets::check(&program, std, &mut errors);
     let expr_tys = c.finished_types();
     let local_tys = c.finished_locals();
     let implicit_tys = c.finished_implicit();

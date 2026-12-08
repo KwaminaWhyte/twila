@@ -1,0 +1,13 @@
+component Balance(amount: String = "GHS 1,250.00") {
+  view {
+    Text(amount)
+  }
+}
+
+app Bank {
+  view {
+    Button("Show on the home screen") {
+      Widgets.update(Balance(amount: "GHS 80.00"))
+    }
+  }
+}

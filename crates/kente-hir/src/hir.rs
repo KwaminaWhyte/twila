@@ -288,6 +288,9 @@ impl UiKind {
 #[derive(Debug)]
 pub struct Ui {
     pub kind: UiKind,
+    /// `widget DataLeft(...)`: a component the phone also shows on the
+    /// home screen and in Live Activities (ADR-045).
+    pub widget: bool,
     pub params: Vec<Param>,
     /// `screen PickPayee returns Payee`: what `back with` hands back.
     pub returns: Option<TypeId>,

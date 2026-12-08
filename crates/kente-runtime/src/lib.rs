@@ -37,11 +37,14 @@ mod tabs;
 pub mod testing;
 pub mod theme;
 mod visits;
+pub mod widgets;
 
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_rich;
+#[cfg(test)]
+mod tests_widgets;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
@@ -454,6 +457,15 @@ pub struct Runtime {
     /// Started in the background with no screen (`launch_in_background`):
     /// nothing is drawn.
     quiet: bool,
+    /// What each widget shows, as the app last drew it (ADR-045).
+    widgets: BTreeMap<String, widgets::Timeline>,
+    /// The Live Activities showing, oldest first.
+    activities: Vec<widgets::Activity>,
+    next_activity: u32,
+    /// `LiveActivity.start` calls the phone will answer: the activity.
+    starting: HashMap<u64, String>,
+    /// A widget's view is being drawn for the phone, not the screen.
+    drawing_widget: bool,
 }
 
 impl Runtime {
@@ -569,6 +581,11 @@ impl Runtime {
             snaps: Vec::new(),
             last_visit: None,
             quiet: false,
+            widgets: BTreeMap::new(),
+            activities: Vec::new(),
+            next_activity: 0,
+            starting: HashMap::new(),
+            drawing_widget: false,
         }
     }
 
@@ -2995,6 +3012,9 @@ impl Runtime {
                     let t = shaped("text", &n.props, Some(t));
                     n.props.extend(t.map(|t| ("text".to_string(), t)));
                 }
+                if &*node.kind == "Widget" {
+                    self.widget_preview(owner, &mut n);
+                }
                 styled(&mut n);
                 self.theme.apply(&mut n.props, self.dark);
                 if &*node.kind == "RichText" {
@@ -3509,6 +3529,17 @@ fn view_prop(vm: &Vm, kind: &str, v: &Value) -> Option<Prop> {
         )),
         // Nothing picked.
         Value::None if kind == "Chart" => Some(Prop::Num(-1.0)),
+        // A widget's sizes: their names, between spaces (ADR-045).
+        Value::List(items) if kind == "Widget" => Some(Prop::Str(
+            items
+                .iter()
+                .map(|i| match i {
+                    Value::Token(t) => t.to_string(),
+                    other => other.to_string().trim_start_matches('.').to_string(),
+                })
+                .collect::<Vec<_>>()
+                .join(" "),
+        )),
         _ => prop(v),
     }
 }
@@ -3961,6 +3992,10 @@ impl Host for Runtime {
                 Some(self.visits_call(name))
             }
             ("share", "image") => Some(self.share_view(args)),
+            // Widgets and Live Activities are drawn here (ADR-045).
+            ("widgets", name) => Some(self.widgets_call(name, args)),
+            ("liveactivity", name) => Some(self.activity_call(name, args)),
+            ("LiveActivity", name) => Some(self.activity_method(name, args)),
             ("flags", "enabled") => Some(Ok(Value::Bool(self.flag(&text(0))))),
             ("flags", "set") => {
                 let values = hooks::flag_pairs(args.first().unwrap_or(&Value::Unit));

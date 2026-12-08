@@ -13,3 +13,5 @@
 # Scanner.scan: only apps that scan carry ZXing.
 -dontwarn com.journeyapps.barcodescanner.**
 -dontwarn com.google.zxing.**
+# Pay.request: only apps that pay carry Play services' wallet (ADR-043).
+-dontwarn com.google.android.gms.wallet.**

@@ -1,0 +1,13 @@
+widget Balance(amount: String = "GHS 1,250.00") {
+  view {
+    Widget(title: "Balance", link: "ridge://home") {
+      Column(gap: 4) {
+        Text("Balance")
+        Text(amount)
+        Button("Send money") {
+          log("send")
+        }
+      }
+    }
+  }
+}

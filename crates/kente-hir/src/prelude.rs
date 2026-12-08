@@ -66,7 +66,7 @@ builtins! {
     "Slider" View Everywhere, "Stepper" View Everywhere, "Picker" View Everywhere, "DatePicker" View Everywhere,
     "Screen" View Everywhere, "Tabs" View Everywhere, "Sheet" View Everywhere,
     "Alert" View Everywhere, "Menu" View Everywhere, "Canvas" View Everywhere,
-    "Tab" View Everywhere,
+    "Tab" View Everywhere, "Widget" View Everywhere,
     // docs/02 §13 games
     "Sprite" Type Everywhere, "Shape" Type Everywhere, "Particles" Type Everywhere,
     "Timer" Type Everywhere, "Sound" Type Everywhere, "Background" View Everywhere,
@@ -88,6 +88,8 @@ builtins! {
     "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
     // ADR-044 eSIMs and visits
     "ESim" Type Everywhere, "ESimInstall" Type Everywhere, "Visit" Type Everywhere,
+    // ADR-045 widgets and Live Activities
+    "Widgets" Type Everywhere, "WidgetSize" Type Everywhere, "LiveActivity" Type Everywhere,
     // ADR-043 hosted checkout and wallets
     "Browser" Type Everywhere, "Pay" Type Everywhere, "WalletPayment" Type Everywhere,
     "PayError" Type Everywhere, "PayOutcome" Type Everywhere,

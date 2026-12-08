@@ -21,6 +21,7 @@ mod render;
 mod run;
 mod session;
 mod test;
+mod widgets;
 
 #[cfg(test)]
 mod tests;

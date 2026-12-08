@@ -377,7 +377,9 @@ impl Summary {
                     TEST_DECL => ItemTag::Test,
                     APP_DECL => ItemTag::Ui(UiKind::App),
                     SCREEN_DECL => ItemTag::Ui(UiKind::Screen),
-                    COMPONENT_DECL => ItemTag::Ui(UiKind::Component),
+                    // A widget is a component the phone also shows on
+                    // the home screen (ADR-045).
+                    COMPONENT_DECL | WIDGET_DECL => ItemTag::Ui(UiKind::Component),
                     _ => ItemTag::Ui(UiKind::Game),
                 };
                 let name = lower::name_of(&node);

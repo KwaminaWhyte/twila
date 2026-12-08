@@ -191,6 +191,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             || crate::build::app_handles(&b.module, "visit"),
         background_location: config.background_location,
         google_pay,
+        widgets: crate::widgets::placeholders(&b.module),
     };
     println!(
         "Building {} ({env}) for Android in {}",
@@ -283,6 +284,9 @@ struct Project {
     /// The app calls `Pay` (ADR-043): Play services' wallet goes in, with
     /// the manifest's switch for Google Pay.
     google_pay: bool,
+    /// The app's widgets, drawn with their defaults: a provider each
+    /// (ADR-045).
+    widgets: Vec<kente_runtime::widgets::Drawn>,
 }
 
 /// FCM's config for an app that takes push, or a warning that it gets no
@@ -910,7 +914,7 @@ dependencies {{
         android:enableOnBackInvokedCallback="true"
         android:theme="{theme}">
         <!-- What a `Map` draws with (kente.toml `[maps] style`). -->
-        <meta-data android:name="dev.kente.maps.style" android:value="{map_style}" />{wake}
+        <meta-data android:name="dev.kente.maps.style" android:value="{map_style}" />{wake}{widgets}
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -946,6 +950,7 @@ dependencies {{
                         ""
                     },
                 wake = self.wake_manifest(),
+                widgets = crate::widgets::android_receivers(&self.widgets),
                 map_style = xml_escape(&self.map_style),
                 links = self.link_filters(),
                 // Kept one way; Android 16 and later still turn tablets, as
@@ -987,6 +992,7 @@ dependencies {{
                 )
             },
         )?;
+        self.write_widgets(d)?;
         // The app's native declarations as Kotlin interfaces, and its own
         // native code beside them (ADR-017).
         let natives = d
@@ -1015,6 +1021,54 @@ dependencies {{
             std::fs::copy(host.join(f), &to).map_err(|e| format!("can't copy `{f}`: {e}"))?;
         }
         Ok(())
+    }
+
+    /// The app's widgets (ADR-045): a provider class and its info per
+    /// widget, their descriptions, and what the build drew from their
+    /// defaults (shown until the app draws them).
+    fn write_widgets(&self, d: &Path) -> Result<(), String> {
+        let main = d.join("app/src/main");
+        let code = main.join("java").join(self.id.replace('.', "/"));
+        // Last build's go, whatever this one has.
+        if let Ok(entries) = std::fs::read_dir(&code) {
+            for e in entries.flatten() {
+                if e.file_name().to_string_lossy().starts_with("KenteWidget_") {
+                    let _ = std::fs::remove_file(e.path());
+                }
+            }
+        }
+        if let Ok(entries) = std::fs::read_dir(main.join("res/xml")) {
+            for e in entries.flatten() {
+                if e.file_name().to_string_lossy().starts_with("kente_widget_") {
+                    let _ = std::fs::remove_file(e.path());
+                }
+            }
+        }
+        let strings = main.join("res/values/kente_widgets.xml");
+        let placeholders = main.join("assets/kente-widgets.json");
+        if self.widgets.is_empty() {
+            let _ = std::fs::remove_file(&strings);
+            let _ = std::fs::remove_file(&placeholders);
+            return Ok(());
+        }
+        for w in self.widgets.iter().filter(|w| crate::widgets::home(w)) {
+            write(
+                &code.join(format!("KenteWidget_{}.kt", w.name)),
+                &crate::widgets::android_provider(&self.id, &w.name),
+            )?;
+            write(
+                &main.join(format!(
+                    "res/xml/kente_widget_{}.xml",
+                    w.name.to_lowercase()
+                )),
+                &crate::widgets::android_info(w),
+            )?;
+        }
+        write(&strings, &crate::widgets::android_strings(&self.widgets))?;
+        write(
+            &placeholders,
+            &crate::widgets::placeholders_json(&self.widgets),
+        )
     }
 
     /// The root build file: the host's, with the Compose compiler plugin
@@ -1164,7 +1218,7 @@ pub(crate) fn rel(p: &Path) -> String {
     p.strip_prefix(&cwd).unwrap_or(p).display().to_string()
 }
 
-fn xml_escape(s: &str) -> String {
+pub(crate) fn xml_escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('"', "&quot;")

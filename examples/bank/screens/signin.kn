@@ -79,6 +79,7 @@ pub screen SignIn {
   // Main follows a link that came before sign-in.
   fn enter() {
     app.signedIn = true
+    app.drawBalance()
     replace Main()
   }
 }

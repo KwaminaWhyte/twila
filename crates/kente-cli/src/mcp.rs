@@ -343,6 +343,33 @@ const DRIVES: &[Drive] = &[
         read_only: true,
     },
     Drive {
+        name: "drive_widget",
+        verb: "widget",
+        description: "A home screen widget's words as the app last drew it with `Widgets.update` (ADR-045).",
+        params: &[
+            (
+                "name",
+                Kind::Text,
+                true,
+                "The `widget`'s name, like `Balance`.",
+            ),
+            (
+                "size",
+                Kind::Choice(&["small", "medium", "large", "lockScreen"]),
+                false,
+                "The size to read; small unless given.",
+            ),
+        ],
+        read_only: true,
+    },
+    Drive {
+        name: "drive_live_activities",
+        verb: "liveActivities",
+        description: "The Live Activities showing, a line each: the widget's name and its lock screen words (ADR-045).",
+        params: &[],
+        read_only: true,
+    },
+    Drive {
         name: "drive_tracked",
         verb: "tracked",
         description: "What the app gave `track(...)` so far.",

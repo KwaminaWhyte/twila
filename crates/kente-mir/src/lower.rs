@@ -272,6 +272,7 @@ impl<'c> Lower<'c> {
                             hir::UiKind::Component => UiKind::Component,
                             hir::UiKind::Game => UiKind::Game,
                         },
+                        widget: u.widget,
                         params: Vec::new(),
                         members: Vec::new(),
                         view: None,

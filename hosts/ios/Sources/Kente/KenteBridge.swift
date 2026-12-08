@@ -188,6 +188,7 @@ private enum BuiltIns {
     static func register() {
         DeviceServices.register()
         ESims.register()
+        KenteWidgets.register()
         Purchases.register()
         Pickers.register()
         AuthServices.register()
