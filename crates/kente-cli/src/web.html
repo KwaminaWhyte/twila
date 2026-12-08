@@ -1037,9 +1037,16 @@ function settleTabs() {
     if (tabs && Number(c.dataset.tab) === tabs.selected) top = c;
     if (tabs) c.style.bottom = tabs.bar.offsetHeight + "px";
   }
-  const shows = top && !covered;
-  kids[0].classList.toggle("k-tab-base", !!shows);
-  if (!shows) return;
+  // The bar's height isn't known until it's laid out (a page loaded with a
+  // detail open), and changes when the phone turns: place them again then.
+  if (tabs && !tabs.bar.k_watched) {
+    tabs.bar.k_watched = true;
+    new ResizeObserver(() => settleTabs()).observe(tabs.bar);
+  }
+  // The tabs show (with the top of the tab's stack, if it has one) unless
+  // something presented over them covers the bar.
+  kids[0].classList.toggle("k-tab-base", !!tabs && !covered);
+  if (!top || covered) return;
   top.classList.add("k-tab-on");
   if (!top.k_seen) {
     top.k_seen = true;
