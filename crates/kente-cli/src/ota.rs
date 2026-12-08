@@ -70,7 +70,7 @@ pub struct Settings {
 
 /// `[updates]` in the kente.toml beside `app`, if it has one.
 pub fn settings(app: &Path) -> Result<Option<Settings>, String> {
-    let path = app.parent().unwrap_or(Path::new("")).join("kente.toml");
+    let path = kente_types::project_dir(app).join("kente.toml");
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Ok(None);
     };
@@ -180,7 +180,7 @@ pub fn host_description(
         "bindings kotlin {}",
         short(crate::bindings::kotlin(&module.program).as_bytes())
     ));
-    let dir = app.parent().unwrap_or(Path::new(""));
+    let dir = kente_types::project_dir(app);
     let mut roots: Vec<(String, PathBuf)> = vec![(String::new(), dir.join("native"))];
     for (name, d) in kente_types::packages_of(app).dirs {
         roots.push((format!("{name}/"), d.join("native")));
@@ -227,8 +227,7 @@ pub fn fingerprint(description: &str) -> String {
 /// Where a release build records what it was made with, so
 /// `publish-update` can say what an update would change.
 fn record_path(app: &Path, version: &str) -> PathBuf {
-    app.parent()
-        .unwrap_or(Path::new(""))
+    kente_types::project_dir(app)
         .join(".kente/hosts")
         .join(format!("{version}.txt"))
 }
@@ -301,12 +300,15 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let new_key = f.switches.iter().any(|s| s == "--new-key");
-    let [file] = f.free.as_slice() else {
+    if f.free.len() > 1 {
         return fail(&format!(
-            "error: `kente publish-update` needs the app's file\n\n{USAGE}"
+            "error: `kente publish-update` takes one app\n\n{USAGE}"
         ));
+    }
+    let file = match crate::project::entry(f.free.first().map(Path::new), "publish-update") {
+        Ok(f) => f,
+        Err(e) => return fail(&format!("error: {e}")),
     };
-    let file = PathBuf::from(file);
     let result = if new_key {
         make_key(&file)
     } else {
@@ -344,13 +346,12 @@ pub fn updates_cmd(args: &[&str]) -> ExitCode {
         };
     }
     let words: Vec<String> = f.free.clone();
-    let app = match words.iter().find(|w| w.ends_with(".kn")) {
-        Some(a) => PathBuf::from(a),
-        None => {
-            return fail(&format!(
-                "error: `kente updates` needs the app's file\n\n{UPDATES_USAGE}"
-            ));
-        }
+    let app = match crate::project::entry(
+        words.iter().find(|w| w.ends_with(".kn")).map(Path::new),
+        "updates",
+    ) {
+        Ok(a) => a,
+        Err(e) => return fail(&format!("error: {e}\n\n{UPDATES_USAGE}")),
     };
     let rest: Vec<&str> = words
         .iter()
@@ -480,7 +481,7 @@ impl Flags {
 /// `--new-key`: a key pair; the public half into kente.toml, the private
 /// half into `.env` beside it (which stays out of git).
 fn make_key(app: &Path) -> Result<String, String> {
-    let dir = app.parent().unwrap_or(Path::new(""));
+    let dir = kente_types::project_dir(app);
     let toml_path = dir.join("kente.toml");
     let text = std::fs::read_to_string(&toml_path)
         .map_err(|_| format!("error: there's no kente.toml beside `{}`", app.display()))?;
@@ -527,7 +528,7 @@ fn signing_key(app: &Path, env: &str) -> Result<(Settings, SigningKey), String> 
     let s = settings(app)?.ok_or(
         "error: kente.toml has no `[updates]`: add `[updates]` with `url = \"https://...\"`, then run `kente publish-update --new-key app.kn`",
     )?;
-    let dir = app.parent().unwrap_or(Path::new(""));
+    let dir = kente_types::project_dir(app);
     let secret = crate::build::secret(dir, env, &s.var).ok_or(format!(
         "error[E0235]: there's no update signing key: set {} (or a line `{}=...` in .env beside kente.toml)",
         s.var, s.var

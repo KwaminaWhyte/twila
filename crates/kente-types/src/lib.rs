@@ -161,13 +161,26 @@ pub fn check_parsed(
     check_inner(roots, read, list, parse, None)
 }
 
+/// An app's project folder, where `kente.toml`, `assets/`, `locales/` and
+/// `mocks/` are: the entry's folder, or its parent when the entry is in a
+/// folder called `app` (`stones/app/app.kn` is the project `stones/`). An
+/// `app` folder holding its own `kente.toml` is a project itself.
+pub fn project_dir(entry: &Path) -> &Path {
+    let dir = entry.parent().unwrap_or(Path::new(""));
+    if dir.file_name().is_some_and(|n| n == "app") && !dir.join("kente.toml").is_file() {
+        dir.parent().unwrap_or(Path::new(""))
+    } else {
+        dir
+    }
+}
+
 /// The packages the program at `roots` sees (ADR-035), from the kente.toml
-/// and kente.lock beside its entry.
+/// and kente.lock in its project folder.
 pub fn packages_with(roots: &[PathBuf], read: &dyn Fn(&Path) -> Option<String>) -> Packages {
     let Some(entry) = roots.first() else {
         return Packages::default();
     };
-    let dir = entry.parent().unwrap_or(Path::new(""));
+    let dir = project_dir(entry);
     let toml = read(&dir.join("kente.toml"));
     let lock = read(&dir.join(packages::LOCK));
     if toml.is_none() && lock.is_none() {
@@ -213,7 +226,7 @@ fn check_inner(
         .expect("std/core.kn is always loaded");
     let toml = roots
         .first()
-        .and_then(|e| read(&e.parent().unwrap_or(Path::new("")).join("kente.toml")));
+        .and_then(|e| read(&project_dir(e).join("kente.toml")));
     let env = toml.as_deref().map(env::parse).unwrap_or_default();
     let auth = toml.as_deref().map(auth::parse).unwrap_or_default();
     let pay = toml.as_deref().map(pay::parse).unwrap_or_default();
@@ -223,7 +236,8 @@ fn check_inner(
     c.run();
     let type_tys = c.field_types();
     let mut errors = std::mem::take(&mut c.diags);
-    check_fonts(&program, std, list, &mut errors);
+    let project = roots.first().map(|e| project_dir(e).to_path_buf());
+    check_fonts(&program, std, project.as_deref(), list, &mut errors);
     widgets::check(&program, std, &mut errors);
     let expr_tys = c.finished_types();
     let local_tys = c.finished_locals();
@@ -264,7 +278,7 @@ fn translations(
     let Some(entry) = roots.first() else {
         return Vec::new();
     };
-    let dir = entry.parent().unwrap_or(Path::new("")).join("locales");
+    let dir = project_dir(entry).join("locales");
     let mut out: Vec<Translation> = list(&dir)
         .into_iter()
         .filter(|p| p.extension().is_some_and(|e| e == "json"))
@@ -285,6 +299,7 @@ fn translations(
 fn check_fonts(
     p: &Program,
     std: FileId,
+    project: Option<&Path>,
     list: &dyn Fn(&Path) -> Vec<PathBuf>,
     errors: &mut [Vec<Diagnostic>],
 ) {
@@ -295,7 +310,7 @@ fn check_fonts(
         if FileId(i as u32) == std {
             continue;
         }
-        let dir = f.path.parent().unwrap_or(Path::new(""));
+        let dir = project.unwrap_or_else(|| f.path.parent().unwrap_or(Path::new("")));
         let tokens: Vec<_> = f
             .module
             .items

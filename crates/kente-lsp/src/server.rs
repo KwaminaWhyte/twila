@@ -406,7 +406,7 @@ impl Server {
                 }
                 // kente.toml's mistakes (ADR-028, ADR-033), at its top.
                 if let Some(entry) = c.user_files().next().map(|(_, f)| f.path.clone()) {
-                    let toml = entry.parent().unwrap_or(Path::new("")).join("kente.toml");
+                    let toml = kente_types::project_dir(&entry).join("kente.toml");
                     if !seen.contains(&toml) && toml.is_file() {
                         seen.push(toml.clone());
                         let ds: Vec<Json> = c

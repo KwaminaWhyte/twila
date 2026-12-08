@@ -118,7 +118,7 @@ const KEYS: &str =
 
 /// The `[app]` table of the `kente.toml` beside `app`, if there is one.
 pub fn load(app: &Path) -> Result<AppConfig, String> {
-    let dir = app.parent().unwrap_or(Path::new("."));
+    let dir = kente_types::project_dir(app);
     let path = dir.join("kente.toml");
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Ok(AppConfig::default());

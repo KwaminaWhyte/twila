@@ -1,7 +1,7 @@
 //! `kente run --headless`, `kente dev --web` and `kente drive`.
 
 use std::net::TcpListener;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{ExitCode, Stdio};
 use std::time::{Duration, Instant};
 
@@ -49,56 +49,13 @@ fn app_args_json(
         }
         i += 1;
     }
-    let file = file.ok_or(format!(
-        "`kente {cmd}` needs the app's file: `kente {cmd} app.kn`"
-    ))?;
-    if !file.exists() {
-        return Err(format!("`{}` doesn't exist", file.display()));
-    }
-    let file = if file.is_dir() {
-        app_in(&file, cmd)?
-    } else {
-        file
-    };
+    let file = crate::project::entry(file.as_deref(), cmd)?;
     let files = match mock_file {
         Some(f) => vec![f],
         None => crate::build::mock_files(&file),
     };
     let (ms, text) = crate::build::mocks_from(&files)?;
     Ok((file, ms, text))
-}
-
-/// The app a folder holds: the file named after it (`bank/bank.kn`), or
-/// `app.kn`.
-fn app_in(dir: &Path, cmd: &str) -> Result<PathBuf, String> {
-    let name = dir
-        .canonicalize()
-        .ok()
-        .and_then(|d| d.file_name().map(|n| n.to_string_lossy().into_owned()))
-        .unwrap_or_default();
-    [format!("{name}.kn"), "app.kn".to_string()]
-        .iter()
-        .map(|f| dir.join(f))
-        .find(|f| f.is_file())
-        .ok_or_else(|| {
-            let mut apps: Vec<String> = std::fs::read_dir(dir)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .map(|e| e.path())
-                .filter(|p| p.extension().is_some_and(|x| x == "kn"))
-                .map(|p| p.display().to_string())
-                .collect();
-            apps.sort();
-            match apps.first() {
-                Some(first) => format!(
-                    "`{}` is a folder: name the app's file, like `kente {cmd} {first}` (it has {})",
-                    dir.display(),
-                    apps.join(", ")
-                ),
-                None => format!("`{}` is a folder with no `.kn` file in it", dir.display()),
-            }
-        })
 }
 
 /// `--api https://api.example.com=http://localhost:7701`, any number of
@@ -136,9 +93,9 @@ fn fail(msg: &str) -> ExitCode {
     ExitCode::FAILURE
 }
 
-/// A game's images and sounds: the `assets` folder beside the app's file.
+/// A game's images and sounds: the project's `assets` folder.
 pub fn assets_for(file: &std::path::Path) -> std::rc::Rc<dyn kente_runtime::canvas::Assets> {
-    let dir = file.parent().unwrap_or(std::path::Path::new("."));
+    let dir = kente_types::project_dir(file);
     std::rc::Rc::new(kente_runtime::canvas::Folder(dir.join("assets")))
 }
 
@@ -755,21 +712,5 @@ pub fn wait_for_session(limit: Duration) -> Option<u16> {
             return None;
         }
         std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_folder_runs_the_app_named_after_it() {
-        let bank = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/bank");
-        let file = app_in(&bank, "dev").unwrap();
-        assert_eq!(file.file_name().unwrap(), "bank.kn");
-        // A folder of several apps names them, rather than guess.
-        let examples = bank.parent().unwrap();
-        let e = app_in(examples, "dev").unwrap_err();
-        assert!(e.contains("is a folder") && e.contains("counter.kn"), "{e}");
     }
 }

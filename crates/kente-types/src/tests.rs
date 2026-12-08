@@ -175,11 +175,11 @@ fn fuzz_finds_stay_fixed() {
 fn a_bundle_carries_every_file_of_a_program() {
     let files = vec![
         (
-            PathBuf::from("app/main.kn"),
+            PathBuf::from("demo/main.kn"),
             "use \"./screens/home\" { Home }\n\napp Demo {\n  start Home\n}\n".to_string(),
         ),
         (
-            PathBuf::from("app/screens/home.kn"),
+            PathBuf::from("demo/screens/home.kn"),
             "pub screen Home {\n  view {\n    Text(\"Akwaaba é\")\n  }\n}\n".to_string(),
         ),
     ];
@@ -213,14 +213,14 @@ fn a_bundle_carries_its_translations() {
     use std::path::PathBuf;
     let bundle = crate::bundle::encode(&[
         (
-            PathBuf::from("app/bank.kn"),
+            PathBuf::from("demo/bank.kn"),
             "app A {\n  view {\n    Text(\"Hi\")\n  }\n}\n".into(),
         ),
         (
-            PathBuf::from("app/locales/fr.json"),
+            PathBuf::from("demo/locales/fr.json"),
             "{\"Hi\": \"Salut\"}".into(),
         ),
-        (PathBuf::from("app/locales/ar.json"), "{}".into()),
+        (PathBuf::from("demo/locales/ar.json"), "{}".into()),
     ]);
     let c = crate::check_bundle(&bundle);
     let codes: Vec<&str> = c.translations.iter().map(|t| t.locale.as_str()).collect();
@@ -238,13 +238,13 @@ fn a_bundle_carries_packages() {
         "charts".into(),
         PathBuf::from("/cache/packages/charts/4f2a9c1e0d3b"),
     );
-    let dir = PathBuf::from("app");
+    let dir = PathBuf::from("demo");
     let lib = PathBuf::from("/cache/packages/charts/4f2a9c1e0d3b/lib.kn");
     let placed = crate::bundle::place(&dir, &packages, &lib);
-    assert_eq!(placed, PathBuf::from("app/.packages/charts/lib.kn"));
+    assert_eq!(placed, PathBuf::from("demo/.packages/charts/lib.kn"));
     let bundle = crate::bundle::encode(&[
         (
-            PathBuf::from("app/main.kn"),
+            PathBuf::from("demo/main.kn"),
             "use \"charts\" { label }\n\napp A {\n  view {\n    Text(label())\n  }\n}\n".into(),
         ),
         (
@@ -252,7 +252,7 @@ fn a_bundle_carries_packages() {
             "use \"./words\" { word }\n\npub fn label() -> String {\n  word()\n}\n".into(),
         ),
         (
-            PathBuf::from("app/.packages/charts/words.kn"),
+            PathBuf::from("demo/.packages/charts/words.kn"),
             "pub fn word() -> String {\n  \"bars\"\n}\n".into(),
         ),
     ]);

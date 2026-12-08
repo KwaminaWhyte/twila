@@ -86,14 +86,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         }
         i += 1;
     }
-    let Some(file) = file else {
-        return fail(&format!(
-            "`kente build ios` needs the app's file\n\n{USAGE}"
-        ));
+    let file = match crate::project::entry(file.as_deref(), "build ios") {
+        Ok(f) => f,
+        Err(e) => return fail(&e),
     };
-    if !file.exists() {
-        return fail(&format!("`{}` doesn't exist", file.display()));
-    }
     if simulator && store {
         return fail("`--simulator` builds can't go to the App Store: drop one of the two");
     }

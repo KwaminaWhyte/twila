@@ -71,7 +71,7 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
         // Its `[app]` and `[ios]` tables too, so a bad team ID shows here
         // and not only at `kente build ios`.
         let app_error: Option<String> = roots.first().and_then(|entry| {
-            let dir = entry.parent().unwrap_or(Path::new("."));
+            let dir = kente_types::project_dir(entry);
             let text = std::fs::read_to_string(dir.join("kente.toml")).ok()?;
             crate::config::parse(&text, dir).err()
         });
@@ -94,11 +94,7 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
         if let Some((_, entry)) = checked.user_files().next()
             && !toml_errors.is_empty()
         {
-            let toml = entry
-                .path
-                .parent()
-                .unwrap_or(Path::new(""))
-                .join("kente.toml");
+            let toml = kente_types::project_dir(&entry.path).join("kente.toml");
             if seen.insert(normalize(&toml)) {
                 bad_files += 1;
                 for e in &toml_errors {

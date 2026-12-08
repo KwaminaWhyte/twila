@@ -43,11 +43,7 @@ pub fn native_files(
     platform: &str,
     ext: &str,
 ) -> Result<Vec<PathBuf>, String> {
-    let dir = app
-        .parent()
-        .unwrap_or(Path::new("."))
-        .join("native")
-        .join(platform);
+    let dir = kente_types::project_dir(app).join("native").join(platform);
     // Absolute: Xcode resolves a project's file paths from its own folder.
     let dir = std::path::absolute(&dir).unwrap_or(dir);
     let mut files: Vec<PathBuf> = Vec::new();

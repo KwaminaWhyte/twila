@@ -22,9 +22,9 @@ use crate::Checked;
 /// The lock's file name.
 pub const LOCK: &str = "stored.lock";
 
-/// Where an app's lock goes: beside its entry file.
+/// Where an app's lock goes: in its project folder.
 pub fn lock_path(entry: &Path) -> PathBuf {
-    entry.parent().unwrap_or(Path::new("")).join(LOCK)
+    crate::project_dir(entry).join(LOCK)
 }
 
 /// A field as the lock writes it: `indexed name: String`.

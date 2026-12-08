@@ -132,16 +132,19 @@ fn new_writes_an_app_that_checks_with_agents_md() {
         ),
         "{agents}"
     );
-    assert!(agents.contains("`screens/home.kn`"), "{agents}");
+    assert!(agents.contains("`app/screens/home.kn`"), "{agents}");
     assert_eq!(
         std::fs::read_to_string(app.join("CLAUDE.md")).unwrap(),
         "@AGENTS.md\n"
     );
     assert!(
-        std::fs::read_to_string(app.join("app.kn"))
+        std::fs::read_to_string(app.join("app/app.kn"))
             .unwrap()
             .contains("app MarketList {")
     );
+    // Run in the project folder, commands find the app in `app/`.
+    let (ok, out) = kente_in(&app, &["run", "--headless"]);
+    assert!(ok && out.contains("title=\"Market List\""), "{out}");
     let (ok, out) = kente_in(&app, &["check"]);
     assert!(ok, "{out}");
     let (ok, out) = kente_in(&app, &["test"]);

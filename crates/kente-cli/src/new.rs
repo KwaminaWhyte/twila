@@ -1,5 +1,5 @@
 //! `kente new <name>`: a new app in its own folder, laid out the way every
-//! Kente app is: two screens, a shared component, the app's state, tests, a
+//! Kente app is (its code in `app/`, everything else beside it): two screens, a shared component, the app's state, tests, a
 //! `README.md` for people, an `AGENTS.md` that tells AI agents where the
 //! language reference is and how to work (docs/05 §6), a `CLAUDE.md` that
 //! points to it, and a `.mcp.json` that gives agents Kente's tools.
@@ -23,9 +23,9 @@ pub fn run(args: &[&str]) -> ExitCode {
             println!("Created {name}/ with {} files.", files.len());
             println!();
             println!("  cd {name}");
-            println!("  kente check            # no errors");
-            println!("  kente test             # its tests pass");
-            println!("  kente dev --web app.kn # see it in the browser");
+            println!("  kente check       # no errors");
+            println!("  kente test        # its tests pass");
+            println!("  kente dev --web   # see it in the browser");
             println!();
             println!("README.md says how it's laid out; AGENTS.md is for AI agents.");
             ExitCode::SUCCESS
@@ -105,11 +105,11 @@ pub fn create(dir: &Path) -> Result<Vec<PathBuf>, String> {
         (".mcp.json", MCP),
         (".gitignore", IGNORE),
         ("kente.toml", KENTE_TOML),
-        ("app.kn", APP),
-        ("model.kn", MODEL),
-        ("screens/home.kn", HOME),
-        ("screens/detail.kn", DETAIL),
-        ("components/item-row.kn", ITEM_ROW),
+        ("app/app.kn", APP),
+        ("app/model.kn", MODEL),
+        ("app/screens/home.kn", HOME),
+        ("app/screens/detail.kn", DETAIL),
+        ("app/components/item-row.kn", ITEM_ROW),
     ];
     let mut out = Vec::new();
     for (path, text) in files {
@@ -264,10 +264,12 @@ A Kente app: one codebase, native on iPhone and Android.
 ## Run it
 
 ```sh
-kente dev --web app.kn                # in the browser; edits show on save
-kente dev --ios --simulator app.kn    # on the iOS simulator
-kente dev --android app.kn            # on an Android phone or emulator
+kente dev --web                  # in the browser; edits show on save
+kente dev --ios --simulator      # on the iOS simulator
+kente dev --android              # on an Android phone or emulator
 ```
+
+Run these in this folder: they find the app in `app/`.
 
 ## Check and test
 
@@ -281,19 +283,20 @@ kente test --ios --simulator   # the same tests on a phone (or --android)
 ## Build for the stores
 
 ```sh
-kente build ios --store app.kn    # needs `team` under [ios] in kente.toml
-kente build android app.kn
+kente build ios --store    # needs `team` under [ios] in kente.toml
+kente build android
 ```
 
 ## How it's laid out
 
 | Path | What goes there |
 |---|---|
-| `app.kn` | The app: state every screen shares (`app.items`), app events, `start` |
-| `screens/` | One screen per file, with its tests at the bottom |
-| `components/` | Views more than one screen uses |
-| `model.kn` | The types (a `model/` folder once it grows) |
-| `api.kn` | Calls to your server, when the app has one |
+| `app/` | All the Kente code |
+| `app/app.kn` | The app: state every screen shares (`app.items`), app events, `start` |
+| `app/screens/` | One screen per file, with its tests at the bottom |
+| `app/components/` | Views more than one screen uses |
+| `app/model.kn` | The types (a `model/` folder once it grows) |
+| `app/api.kn` | Calls to your server, when the app has one |
 | `assets/` | The icon, pictures, fonts and sounds |
 | `mocks/` | Canned server answers for `kente dev` and `kente test`: every `.json` file in it is read |
 | `locales/` | Translations, one JSON file per language |
@@ -331,22 +334,22 @@ Kente is new, so it isn't in your training data. Before writing any Kente:
 ```sh
 kente check --json             # errors and warnings, with fixes
 kente test                     # every test block, headless
-kente run --headless app.kn    # print the first screen as a tree of views
-kente drive launch app.kn      # start it headless, then use it like a person:
+kente run --headless           # print the first screen as a tree of views
+kente drive launch             # start it headless, then use it like a person:
 kente drive tap "Add"          #   tree, tap, type, wait, back, state
-kente dev --web app.kn         # the browser preview; edits show on save
-kente dev --ios --simulator app.kn   # or --android: on a phone, with hot reload
+kente dev --web                # the browser preview; edits show on save
+kente dev --ios --simulator    # or --android: on a phone, with hot reload
 kente mcp                      # the same tools as an MCP server
 ```
 
 ## Where things are
 
-- `app.kn`: the app. Its `state items` is shared by every screen as `app.items`. `start Home()` is the first screen.
-- `model.kn`: the `Item` type.
-- `screens/home.kn`: `Home`, the list. Its own `state draft` is the text being typed; `derived left` counts what's not done.
+- `app/app.kn`: the app. Its `state items` is shared by every screen as `app.items`. `start Home()` is the first screen.
+- `app/model.kn`: the `Item` type.
+- `app/screens/home.kn`: `Home`, the list. Its own `state draft` is the text being typed; `derived left` counts what's not done.
   Tapping a row (`ItemRow`) goes to `Detail`.
-- `screens/detail.kn`: `Detail(itemId:)`, one item: mark it done, or delete it and go back.
-- `components/item-row.kn`: `ItemRow`, one item in the list; tapping it goes to `Detail`.
+- `app/screens/detail.kn`: `Detail(itemId:)`, one item: mark it done, or delete it and go back.
+- `app/components/item-row.kn`: `ItemRow`, one item in the list; tapping it goes to `Detail`.
 - `kente.toml`: the app's name, id and version; later its icon, signing team, permissions,
   environments and packages.
 
@@ -354,11 +357,12 @@ kente mcp                      # the same tools as an MCP server
 
 Keep to this, so every Kente app reads the same:
 
-- `app.kn` is the entry. The root holds only it, `kente.toml` and these docs.
-- `screens/`: one `screen` per file, named for it (`screens/checkout.kn`), its tests at the bottom.
-- `components/`: a `component` used by more than one screen. One used by one screen stays in its file.
-- `model.kn` for types; split into `model/` when it passes a few hundred lines.
-- `api.kn` for calls to the server; screens call its functions, not `http` directly.
+- All Kente code is in `app/`, and `app/app.kn` is the entry. Every command run in this folder finds it.
+- `app/screens/`: one `screen` per file, named for it (`app/screens/checkout.kn`), its tests at the bottom.
+- `app/components/`: a `component` used by more than one screen. One used by one screen stays in its file.
+- `app/model.kn` for types; split into `app/model/` when it passes a few hundred lines.
+- `app/api.kn` for calls to the server; screens call its functions, not `http` directly.
+- Beside `app/`, never in it: `kente.toml`, these docs, and the folders below.
 - `assets/` for pictures, fonts and sounds (`icon = "assets/icon.png"` in kente.toml).
 - `mocks/` for canned server answers, one `.json` file per area (`mocks/articles.json`).
 - `locales/` for translations.

@@ -17,6 +17,7 @@ mod new;
 mod ota;
 mod pkg;
 mod probe;
+mod project;
 mod render;
 mod run;
 mod session;

@@ -73,14 +73,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         }
         i += 1;
     }
-    let Some(file) = file else {
-        return fail(&format!(
-            "`kente build android` needs the app's file\n\n{USAGE}"
-        ));
+    let file = match crate::project::entry(file.as_deref(), "build android") {
+        Ok(f) => f,
+        Err(e) => return fail(&e),
     };
-    if !file.exists() {
-        return fail(&format!("`{}` doesn't exist", file.display()));
-    }
     let start = Instant::now();
     let b = match build_env(std::slice::from_ref(&file), color, &env, true) {
         Ok(b) => b,

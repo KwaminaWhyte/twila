@@ -9,8 +9,8 @@
 //! <64 bytes>
 //! ```
 //!
-//! The first file is the entry. Paths are relative to the entry's folder, so
-//! `use "./screens/home"` finds `screens/home.kn`. Lengths are in bytes, so a
+//! The first file is the entry. Paths are relative to the project folder
+//! ([`crate::project_dir`]): `app/app.kn`, `app/screens/home.kn`, `kente.toml`. Lengths are in bytes, so a
 //! file's text needs no escaping. A package's files (ADR-035) go under
 //! `.packages/<name>/`, wherever they are on the computer: see [`place`].
 
@@ -22,7 +22,7 @@ const MAGIC: &str = "//kente-bundle 1\n";
 pub fn encode(files: &[(PathBuf, String)]) -> String {
     let base = files
         .first()
-        .and_then(|(p, _)| p.parent())
+        .map(|(p, _)| crate::project_dir(p))
         .unwrap_or(Path::new(""))
         .to_path_buf();
     let mut out = String::from(MAGIC);
@@ -65,13 +65,10 @@ pub fn place(dir: &Path, packages: &crate::Packages, path: &Path) -> PathBuf {
 }
 
 /// The packages a decoded bundle carries, each in its folder under
-/// [`PACKAGES`] beside the entry.
+/// [`PACKAGES`] in the project folder.
 pub fn packages(files: &[(PathBuf, String)]) -> crate::Packages {
     let mut out = crate::Packages::default();
-    let Some(dir) = files
-        .first()
-        .map(|(p, _)| p.parent().unwrap_or(Path::new("")))
-    else {
+    let Some(dir) = files.first().map(|(p, _)| crate::project_dir(p)) else {
         return out;
     };
     let base = dir.join(PACKAGES);
@@ -99,4 +96,35 @@ fn relative(base: &Path, path: &Path) -> String {
             .map(|c| c.as_os_str().to_string_lossy().into_owned()),
     );
     out.join("/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paths_are_from_the_project_folder() {
+        let files = vec![
+            (PathBuf::from("/p/stones/app/app.kn"), "app".to_string()),
+            (
+                PathBuf::from("/p/stones/app/screens/home.kn"),
+                "home".to_string(),
+            ),
+            (PathBuf::from("/p/stones/kente.toml"), "toml".to_string()),
+        ];
+        let out = decode(&encode(&files)).unwrap();
+        let paths: Vec<_> = out
+            .iter()
+            .map(|(p, _)| p.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(paths, ["app/app.kn", "app/screens/home.kn", "kente.toml"]);
+        // On the phone the same rule finds kente.toml beside `app/`.
+        assert_eq!(
+            crate::project_dir(&out[0].0).join("kente.toml"),
+            Path::new("kente.toml")
+        );
+        // A lone app file keeps its folder.
+        let lone = vec![(PathBuf::from("/p/counter/app.kn"), String::new())];
+        assert!(encode(&lone).contains("//file app.kn 0"));
+    }
 }

@@ -62,7 +62,7 @@ pub fn build_env(
     files.extend(checked.translations.iter().map(|t| t.path.clone()));
     let dir = roots
         .first()
-        .and_then(|e| e.parent())
+        .map(|e| kente_types::project_dir(e))
         .unwrap_or(Path::new(""))
         .to_path_buf();
     let toml = dir.join("kente.toml");
@@ -174,7 +174,7 @@ pub fn mocks(path: &Path) -> Result<Vec<Mock>, String> {
 pub fn mock_files(app: &Path) -> Vec<std::path::PathBuf> {
     let beside = app.with_extension("mocks.json");
     let mut files: Vec<_> = beside.exists().then_some(beside).into_iter().collect();
-    let dir = app.parent().unwrap_or(Path::new(".")).join("mocks");
+    let dir = kente_types::project_dir(app).join("mocks");
     if let Ok(entries) = std::fs::read_dir(&dir) {
         let mut more: Vec<_> = entries
             .filter_map(|e| e.ok().map(|e| e.path()))
@@ -224,7 +224,7 @@ pub fn quote(s: &str) -> String {
 
 /// The `assets` folder beside the app's file, if it has one.
 pub fn assets_dir(app: &Path) -> Option<std::path::PathBuf> {
-    let dir = app.parent().unwrap_or(Path::new(".")).join("assets");
+    let dir = kente_types::project_dir(app).join("assets");
     dir.is_dir().then_some(dir)
 }
 

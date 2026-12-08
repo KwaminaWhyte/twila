@@ -290,6 +290,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] `kente docs --llm` ≤ 25k tokens; `llms.txt` (`--out DIR` writes `llms-full.txt` and `llms.txt`; a test keeps the budget)
 - [ ] Agent eval suite: 50 tasks in Kente + the same tasks in RN, Flutter, Nitro UI, Exact
 - [x] `AGENTS.md` template in `kente new` (with `CLAUDE.md` importing it)
+- [x] A project keeps its code in `app/` (entry `app/app.kn`) with kente.toml, `assets/`, `locales/` and `mocks/` beside it; commands find the app with no file named (ADR-046)
 - [x] `kente new` lays a project out as every Kente app is (`screens/`, `components/`, `model.kn`), with a `README.md`, a `.mcp.json` for `kente mcp`, and an `AGENTS.md` that sends agents to `kente docs --llm` first; mocks also come from a `mocks/` folder; `[ios] team` in kente.toml
 
 **Exit criteria**

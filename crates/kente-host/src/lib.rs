@@ -759,12 +759,12 @@ mod tests {
         }]);
         let bundle = kente_types::bundle::encode(&[
             (
-                "app/main.kn".into(),
+                "demo/main.kn".into(),
                 "use env\n\napp Demo {\n  view {\n    Text(env.apiBase)\n  }\n}\n".into(),
             ),
-            ("app/kente.toml".into(), "[env]\napiBase = \"x\"\n".into()),
+            ("demo/kente.toml".into(), "[env]\napiBase = \"x\"\n".into()),
             (
-                std::path::Path::new("app").join(kente_types::env::BUNDLE_PATH),
+                std::path::Path::new("demo").join(kente_types::env::BUNDLE_PATH),
                 env,
             ),
         ]);

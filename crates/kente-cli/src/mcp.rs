@@ -635,8 +635,7 @@ fn tool(name: &str, title: &str, description: &str, input: Json, read_only: bool
     }
 }
 
-const FILE: &str =
-    "The app's entry .kn file (the one with `app`), relative to the server's folder.";
+const FILE: &str = "The app's entry .kn file (the one with `app`), relative to the server's folder. Leave it out in a project folder: the app is `app/app.kn`.";
 
 impl Tools for Server {
     fn list(&self) -> Vec<Tool> {
@@ -677,7 +676,7 @@ impl Tools for Server {
                 "Build",
                 "A release build for a phone (`kente build android|ios`): an APK or AAB, or an .ipa or simulator app, with a size report. Takes minutes; `check` first.",
                 schema(&[
-                    ("file", string(FILE), true),
+                    ("file", string(FILE), false),
                     (
                         "platform",
                         one_of("Which phone.", &["android", "ios"]),
@@ -706,7 +705,7 @@ impl Tools for Server {
                 "Run the app",
                 "Start the app and give its first screen as a view tree. `headless` (the default) runs it without a screen, here, in place of any app running; the drive_ tools then use it. With `headless: false` it starts `kente dev` for a `platform`: the app on an Android phone or emulator, an iPhone or the iOS simulator, or the browser preview, reloading on save. A build error comes back as the error.",
                 schema(&[
-                    ("file", string(FILE), true),
+                    ("file", string(FILE), false),
                     (
                         "headless",
                         boolean("Run without a screen (default true)."),
@@ -773,7 +772,7 @@ impl Tools for Server {
                 "bench",
                 "Benchmark",
                 "Time what can be timed on this computer for an app: `check`, the build, and the headless app's first screen, against Kente's budgets. Device benchmarks (`kente bench`) aren't available yet.",
-                schema(&[("file", string(FILE), true)]),
+                schema(&[("file", string(FILE), false)]),
                 true,
             ),
         ];
@@ -820,8 +819,12 @@ impl Tools for Server {
                 cli_reply(crate::fix::report(&roots, flag("all"), true, false))
             }
             "build" => {
-                let (Some(file), Some(platform)) = (text("file"), text("platform")) else {
-                    return Some(Reply::error("`build` needs `file` and `platform`"));
+                let Some(platform) = text("platform") else {
+                    return Some(Reply::error("`build` needs a `platform`: android or ios"));
+                };
+                let file = match app_file(text("file"), "build") {
+                    Ok(f) => f,
+                    Err(e) => return Some(Reply::error(&e)),
                 };
                 let mut a = vec!["build".to_string(), platform.clone(), file];
                 if flag("aab") {
@@ -863,9 +866,9 @@ impl Tools for Server {
                 }
             }
             "screenshot" => screenshot(),
-            "bench" => match text("file") {
-                Some(f) => bench(Path::new(&f)),
-                None => Reply::error("`bench` needs a `file`"),
+            "bench" => match app_file(text("file"), "bench") {
+                Ok(f) => bench(Path::new(&f)),
+                Err(e) => Reply::error(&e),
             },
             "drive_sees" => {
                 let Some(t) = text("text") else {
@@ -937,11 +940,21 @@ fn subcommand(args: &[String]) -> Reply {
     }
 }
 
+/// The app a tool works on: the `file` given, or the app in the server's
+/// folder (`app/app.kn`).
+fn app_file(given: Option<String>, tool: &str) -> Result<String, String> {
+    crate::project::entry(given.as_deref().map(Path::new), tool)
+        .map(|p| p.to_string_lossy().into_owned())
+}
+
 impl Server {
     fn run_app(&mut self, args: &Json) -> Reply {
-        let Some(file) = args.get("file").and_then(Json::as_str) else {
-            return Reply::error("`run` needs the app's `file`");
+        let given = args.get("file").and_then(Json::as_str).map(str::to_string);
+        let file = match app_file(given, "run") {
+            Ok(f) => f,
+            Err(e) => return Reply::error(&e),
         };
+        let file = file.as_str();
         let headless = args.get("headless").and_then(Json::as_bool).unwrap_or(true);
         let mut a = vec![file.to_string()];
         if let Some(m) = args.get("mocks").and_then(Json::as_str) {

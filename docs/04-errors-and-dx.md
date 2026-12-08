@@ -181,7 +181,7 @@ While Android or iOS dev mode is running, `kente drive` commands operate on the 
 
 ### App metadata and release options
 
-Both native builders read `[app]` in `kente.toml` beside the app file. Supported app keys are `name`, `id`, `version` and `icon`; `[android] compose = true` enables Compose for custom native views. Permission and package tables remain future work. `--id` overrides the configured application or bundle ID. The [app configuration guide](../site/docs/docs/app-configuration.md) describes defaults and icon requirements.
+Both native builders read `[app]` in the project's `kente.toml` (beside `app/`, or beside a lone app file). Supported app keys are `name`, `id`, `version` and `icon`; `[android] compose = true` enables Compose for custom native views. Permission and package tables remain future work. `--id` overrides the configured application or bundle ID. The [app configuration guide](../site/docs/docs/app-configuration.md) describes defaults and icon requirements.
 
 `kente build ios app.kn --simulator` needs no signing. Phone builds use `--team TEAMID` or `KENTE_TEAM`. `--store` selects App Store export, and `--upload` also sends the build to App Store Connect for TestFlight. The latter options need the account, signing and icon setup in the [iOS build guide](../site/docs/docs/ios.md). The command being implemented does not mean the roadmap's successful TestFlight-upload exit check has passed.
 

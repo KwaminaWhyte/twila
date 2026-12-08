@@ -3,7 +3,7 @@
 //! Translations already there are kept; new strings come in empty, which
 //! shows the text as written until someone translates it.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use kente_mir::i18n::{Entry, categories};
@@ -62,7 +62,7 @@ pub fn run(args: &[&str]) -> ExitCode {
             return ExitCode::FAILURE;
         }
         let strings = kente_mir::i18n::strings(&kente_mir::lower_with(&checked, true));
-        let dir = program[0].parent().unwrap_or(Path::new("")).join("locales");
+        let dir = kente_types::project_dir(&program[0]).join("locales");
         let mut targets: Vec<(String, PathBuf, String)> = checked
             .translations
             .iter()

@@ -235,7 +235,7 @@ pub fn install_in(dir: &Path) -> Result<String, String> {
 /// aren't in the cache yet (a fresh clone of the app, say). Quiet when
 /// there's nothing to do.
 pub fn ensure(entry: &Path) -> Result<(), String> {
-    let dir = entry.parent().unwrap_or(Path::new(""));
+    let dir = kente_types::project_dir(entry);
     let Ok(text) = std::fs::read_to_string(dir.join(LOCK)) else {
         return Ok(());
     };
