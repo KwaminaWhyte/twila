@@ -104,7 +104,7 @@ test "a trip abroad is noted and shared as a picture" {
   bank.waitFor(text: "Welcome to Portugal")
   bank.visit(city: "Porto", country: "Portugal", countryCode: "PT")
   bank.tap("Share my trips")
-  let want = ["asked for location", "asked for locationAlways", "watching visits", "shared a picture: Ridge trips, 1 country, Portugal"]
+  let want = ["asked for location", "asked for locationAlways", "watching visits", "notified: Welcome to Portugal", "notified: Welcome to Portugal", "shared a picture: Ridge trips, 1 country, Portugal"]
   if bank.handedOff() != want {
     fail("handed off: {bank.handedOff().join(" | ")}")
   }
