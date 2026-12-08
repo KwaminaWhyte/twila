@@ -1,3 +1,4 @@
+use crypto
 use "./main" { Main }
 
 pub screen SignIn {
@@ -13,6 +14,18 @@ pub screen SignIn {
         // Return on the PIN signs in.
         TextField("PIN", text: $pin, keyboard: .number, secure: true, error: if error.isEmpty { none } else { error }, mask: "####", submit: { signIn() })
         Button("Sign in", style: .primary, enabled: pin.count == 4) { signIn() }
+        // Signed in before on this phone: Face ID (or a fingerprint) will do.
+        if app.session != none {
+          if let kind = Biometrics.kind() {
+            Button(unlockLabel(kind)) {
+              if await Biometrics.check(reason: "Unlock Ridge Bank") {
+                enter()
+              } else {
+                error = "That didn't work. Sign in with your PIN instead."
+              }
+            }
+          }
+        }
         Text("Forgot your PIN? Visit any branch with your Ghana card, or call 0302 000 000.", style: .caption)
       }
     }
@@ -28,6 +41,19 @@ pub screen SignIn {
       pin = ""
       return
     }
+    // What the bank's server would give back for the right PIN.
+    app.session = crypto.sha256("{phone}:{pin}").hex
+    enter()
+  }
+
+  fn unlockLabel(kind: Biometry) -> String {
+    match kind {
+      .face => "Unlock with Face ID"
+      .fingerprint => "Unlock with fingerprint"
+    }
+  }
+
+  fn enter() {
     app.signedIn = true
     replace Main()
     // A link that opened the app before sign-in.
@@ -79,4 +105,52 @@ test "the sign-in screen and its PIN error look as saved" {
   bank.enter("12", into: "PIN")
   bank.submit("PIN")
   bank.snapshot("short PIN")
+}
+
+test "Face ID unlocks the app after it locks" {
+  let bank = launch(SignIn())
+  bank.biometrics(.pass)
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.tap("Profile")
+  bank.tap("Lock")
+  bank.tap("Unlock with Face ID")
+  // Back where it locked.
+  bank.waitFor(text: "Payment alerts")
+}
+
+test "a failed Face ID falls back to the PIN" {
+  let bank = launch(SignIn())
+  bank.biometrics(.reject, kind: .fingerprint)
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.tap("Profile")
+  bank.tap("Lock")
+  bank.tap("Unlock with fingerprint")
+  bank.waitFor(text: "Sign in with your PIN instead")
+}
+
+test "Face ID isn't offered without a session or without Face ID" {
+  let bank = launch(SignIn())
+  bank.biometrics(.pass)
+  if bank.sees("Unlock with Face ID") {
+    fail("nobody has signed in on this phone yet")
+  }
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.tap("Profile")
+  bank.tap("Sign out")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+  if bank.sees("Unlock with Face ID") {
+    fail("signing out forgets the session")
+  }
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.tap("Profile")
+  bank.biometrics(.unavailable)
+  bank.tap("Lock")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+  if bank.sees("Unlock with") {
+    fail("this phone has no Face ID or fingerprint set up")
+  }
 }
