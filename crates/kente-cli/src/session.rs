@@ -249,7 +249,7 @@ impl Session {
         rewrites: Vec<(String, String)>,
         env_name: &str,
     ) -> Result<Session, String> {
-        let b = crate::build::build_env(&[path.clone()], false, env_name, false)?;
+        let b = crate::build::build_env(std::slice::from_ref(&path), false, env_name, false)?;
         let mut h = Headless::new(b.module, Box::new(MemoryStorage::default()), mocks);
         h.rt.assets = Some(crate::run::assets_for(&path));
         let asks = Rc::new(RefCell::new(Asks::default()));
@@ -305,7 +305,12 @@ impl Session {
             return None;
         }
         let t = Instant::now();
-        match crate::build::build_env(&[self.path.clone()], false, &self.env_name, false) {
+        match crate::build::build_env(
+            std::slice::from_ref(&self.path),
+            false,
+            &self.env_name,
+            false,
+        ) {
             Ok(b) => {
                 self.env = b.env;
                 self.files = b
