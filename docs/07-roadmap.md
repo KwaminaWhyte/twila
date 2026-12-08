@@ -235,10 +235,10 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [ ] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh)
 - [ ] WebSocket and server-sent events, reconnecting
 - [ ] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations
-- [ ] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
+- [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
 - [ ] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read
 - [ ] Response caching with stale-while-revalidate
-- [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, biometric unlock (Face ID, fingerprint)
+- [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
 - [ ] Background work: background fetch and tasks that run after the app leaves the screen
 - [ ] Driver: network mocks for every method and status (exists for JSON), offline simulation, clock control
 
