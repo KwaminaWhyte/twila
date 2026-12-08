@@ -27,6 +27,9 @@ postcard = { version = "1.1", default-features = false, features = ["use-std"] }
 # Stored state on devices (docs/03 §2, ADR-016): changes write only what
 # changed, atomically. Bundled: the same SQLite on every platform.
 rusqlite = { version = "0.40", features = ["bundled"] }
+# Over-the-air updates (ADR-035): the app checks an update's ed25519
+# signature before it runs it; `kente publish-update` signs.
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "digest"] }
 
 [workspace.lints.rust]
 # AGENTS.md rule 2: no `unsafe` outside the FFI modules. FFI crates opt out with

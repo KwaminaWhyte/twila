@@ -2,6 +2,8 @@
 //! and `kente drive`, with no platform code. The Android (JNI) and iOS
 //! (C ABI) hosts wrap it, and it's tested on the desktop.
 
+pub mod updates;
+
 use kente_layout::{Layout, Measure};
 use kente_runtime::{MemoryStorage, Runtime};
 use kente_vm::bytecode::Module;

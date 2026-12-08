@@ -36,6 +36,10 @@ pub fn build_env(
     env: &str,
     release: bool,
 ) -> Result<Build, String> {
+    // Packages kente.lock pins that this computer hasn't fetched (ADR-035).
+    if let Some(entry) = roots.first() {
+        crate::pkg::ensure(entry).map_err(|e| format!("{e}\n"))?;
+    }
     let checked = kente_types::check_files(roots);
     let mut errors = String::new();
     let mut files = Vec::new();
@@ -64,6 +68,9 @@ pub fn build_env(
     let toml = dir.join("kente.toml");
     if toml.exists() {
         files.push(toml.clone());
+    }
+    if dir.join(kente_types::packages::LOCK).exists() {
+        files.push(dir.join(kente_types::packages::LOCK));
     }
     let spec = &checked.env;
     if !spec.errors.is_empty() {

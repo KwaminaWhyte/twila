@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0231]: `charts` is a package: import it in quotes, naming what you use
+
+   ┌─ main.kn:1:5
+   │
+ 1 │ use charts
+   │     ^^^^^^ `use name` is for the standard library
+   │
+help: use `"charts" { Sparkline }`
+   │
+ 1 │ use "charts" { Sparkline }
+   │
+   = more: kente explain E0231

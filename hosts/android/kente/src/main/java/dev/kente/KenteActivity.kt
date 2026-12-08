@@ -82,7 +82,9 @@ abstract class KenteActivity : Activity() {
         mark("onCreate")
         super.onCreate(savedInstanceState)
         KenteNative.setFilesDir(filesDir.path)
-        assetsDir()?.let {
+        // A release app may run an update downloaded earlier, with its own
+        // assets (ADR-035); null in dev builds and apps that take none.
+        (KenteNative.updatesLaunch() ?: assetsDir())?.let {
             KenteNative.setAssetsDir(it)
             KenteBridge.assetsDir = it
         }
@@ -143,6 +145,7 @@ abstract class KenteActivity : Activity() {
     override fun onRestart() {
         super.onRestart()
         if (started) KenteBridge.send { KenteNative.lifecycle("resume") }
+        KenteUpdates.check()
     }
 
     override fun onStop() {
@@ -188,6 +191,7 @@ abstract class KenteActivity : Activity() {
             mark("applied")
             contentDrawn()
             onStarted((System.nanoTime() - start) / 1_000_000.0)
+            KenteUpdates.check()
         } else {
             root.post { call(KenteNative.resize(w, h)) }
         }

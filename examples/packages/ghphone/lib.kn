@@ -1,0 +1,31 @@
+// Ghana mobile numbers, for mobile money apps. An app imports what it
+// uses: `use "ghphone" { digitsOnly, isMobile, networkOf }`.
+
+use "./prefixes" { airteltigo, mtn, telecel }
+
+// "024 412 3456" or "024-412-3456" -> "0244123456".
+pub fn digitsOnly(text: String) -> String {
+  text.replacing(" ", with: "").replacing("-", with: "")
+}
+
+// Ten digits starting with 0: a number mobile money can send to.
+pub fn isMobile(text: String) -> Bool {
+  let d = digitsOnly(text)
+  d.count == 10 && d.startsWith("0")
+}
+
+// The network a number's prefix belongs to: "mtn", "telecel" or
+// "airteltigo"; none for one it doesn't know.
+pub fn networkOf(text: String) -> String? {
+  let d = digitsOnly(text)
+  if mtn.any { d.startsWith(it) } {
+    return "mtn"
+  }
+  if telecel.any { d.startsWith(it) } {
+    return "telecel"
+  }
+  if airteltigo.any { d.startsWith(it) } {
+    return "airteltigo"
+  }
+  none
+}

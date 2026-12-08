@@ -163,8 +163,12 @@ impl Session {
             return std::fs::read_to_string(&self.path);
         }
         let mut files = Vec::with_capacity(self.files.len() + 1);
+        // A package's files travel under `.packages/<name>/` (ADR-035).
+        let packages = kente_types::packages_of(&self.path);
+        let dir = self.path.parent().unwrap_or(std::path::Path::new(""));
         for (p, _) in &self.files {
-            files.push((p.clone(), std::fs::read_to_string(p)?));
+            let at = kente_types::bundle::place(dir, &packages, p);
+            files.push((at, std::fs::read_to_string(p)?));
         }
         if !self.env.is_empty() {
             let dir = self.path.parent().unwrap_or(std::path::Path::new(""));

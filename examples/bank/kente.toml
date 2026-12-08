@@ -16,3 +16,7 @@ apiBase = "https://api.example.com"
 
 [env.staging]
 apiBase = "https://staging.api.example.com"
+
+# Packages (ADR-035). `kente add` writes these and kente.lock.
+[dependencies]
+ghphone = { path = "../packages/ghphone" }

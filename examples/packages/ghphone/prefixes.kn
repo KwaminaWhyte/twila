@@ -1,0 +1,6 @@
+// Each network's number prefixes. Numbers moved between networks keep
+// theirs, so this is a good guess, not a promise.
+
+pub let mtn = ["024", "025", "053", "054", "055", "059"]
+pub let telecel = ["020", "050"]
+pub let airteltigo = ["026", "027", "056", "057"]

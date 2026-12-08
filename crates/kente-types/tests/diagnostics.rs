@@ -18,26 +18,42 @@ fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/diagnostics")
 }
 
-/// A case's files: file name → text.
+/// A case's files: path in the case → text. Folders too (a package's,
+/// for E0231), but not `assets/`.
 fn case_files(path: &Path) -> HashMap<String, String> {
+    fn walk(dir: &Path, base: &Path, out: &mut Vec<PathBuf>) {
+        for p in std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()) {
+            if p.is_dir() {
+                if p.file_name().is_some_and(|n| n != "assets") {
+                    walk(&p, base, out);
+                }
+            // kente.toml too: its `[env]` keys (E0220); stored.lock for
+            // E0217; kente.lock for packages.
+            } else if p
+                .extension()
+                .is_some_and(|e| e == "kn" || e == "toml" || e == "lock")
+            {
+                out.push(p.strip_prefix(base).unwrap().to_path_buf());
+            }
+        }
+    }
     let paths: Vec<PathBuf> = if path.is_dir() {
-        std::fs::read_dir(path)
-            .unwrap()
-            .map(|e| e.unwrap().path())
-            // kente.toml too: its `[env]` keys (E0220); stored.lock for E0217.
-            .filter(|p| {
-                p.extension()
-                    .is_some_and(|e| e == "kn" || e == "toml" || e == "lock")
-            })
-            .collect()
+        let mut out = Vec::new();
+        walk(path, path, &mut out);
+        out
     } else {
-        vec![path.to_path_buf()]
+        vec![PathBuf::from(path.file_name().unwrap())]
+    };
+    let base = if path.is_dir() {
+        path
+    } else {
+        path.parent().unwrap()
     };
     paths
         .iter()
         .map(|p| {
-            let name = p.file_name().unwrap().to_string_lossy().into_owned();
-            (name, std::fs::read_to_string(p).unwrap())
+            let name = p.to_string_lossy().replace('\\', "/");
+            (name, std::fs::read_to_string(base.join(p)).unwrap())
         })
         .collect()
 }

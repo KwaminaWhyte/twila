@@ -209,6 +209,16 @@ impl Measure for Host {
 }
 
 /// A C string from the host; empty for null.
+/// `len` bytes from Swift, copied; `None` for null.
+fn byte_slice(p: *const u8, len: usize) -> Option<Vec<u8>> {
+    if p.is_null() {
+        return None;
+    }
+    // SAFETY: Swift passes a buffer of `len` bytes that stays alive for
+    // the call, and this copies it before returning.
+    Some(unsafe { std::slice::from_raw_parts(p, len) }.to_vec())
+}
+
 fn text(p: *const c_char) -> String {
     if p.is_null() {
         return String::new();
@@ -532,26 +542,102 @@ pub fn embed(module: &'static [u8], natives: &'static [Option<kente_vm::Native>]
     let _ = EMBEDDED.set((module, natives));
 }
 
-/// Launch the program built into this library (release builds).
+/// Launch the program built into this library (release builds), or the
+/// over-the-air update `kente_updates_launch` picked (ADR-035).
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_start_embedded(width: f32, height: f32) -> KenteBytes {
     let Some((bytes, natives)) = EMBEDDED.get() else {
         ERROR.set(Some("no program is built into this library".into()));
         return NONE;
     };
-    let Some(module) = Module::from_bytes(bytes) else {
-        ERROR.set(Some(
-            "the built-in program doesn't match this runtime".into(),
-        ));
-        return NONE;
+    // An update runs on the VM alone: the compiled functions are the
+    // built-in program's.
+    let update = kente_host::updates::picked_program().and_then(|b| {
+        let m = Module::from_bytes(&b);
+        if m.is_none() {
+            kente_host::updates::unusable();
+        }
+        m
+    });
+    let updated = update.is_some();
+    let vm = match update {
+        Some(module) => kente_vm::Vm::new(module),
+        None => {
+            let Some(module) = Module::from_bytes(bytes) else {
+                ERROR.set(Some(
+                    "the built-in program doesn't match this runtime".into(),
+                ));
+                return NONE;
+            };
+            kente_vm::Vm::with_natives(module, natives)
+        }
     };
     ERROR.set(None);
-    let mut app = App::with_vm(kente_vm::Vm::with_natives(module, natives), width, height);
+    let mut app = App::with_vm(vm, width, height);
     app.rt.release = true;
     prepare(&mut app);
     app.launch();
     APP.set(Some(app));
-    frame(follow_link)
+    let out = frame(follow_link);
+    if updated {
+        let crashed = APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.crash.is_some()));
+        kente_host::updates::started(crashed);
+    }
+    out
+}
+
+/// Called by a release build's generated crate when kente.toml has
+/// `[updates]` (ADR-035).
+pub fn embed_updates(url: &str, key: &str, channel: &str, app: &str, native: &str) {
+    kente_host::updates::configure(kente_host::updates::Config {
+        url: url.into(),
+        key: key.into(),
+        channel: channel.into(),
+        app: app.into(),
+        native: native.into(),
+    });
+}
+
+/// After `kente_set_files_dir`, before start: pick the program to run (an
+/// update, or the built-in one). The update's assets folder, or null to
+/// keep the app's own.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_updates_launch() -> *mut c_char {
+    owned(kente_host::updates::launch_here().map(|p| p.to_string_lossy().into_owned()))
+}
+
+/// Where to look for an update (`<url>/<channel>/manifest.json`), or null when the
+/// app takes none.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_updates_url() -> *mut c_char {
+    owned(kente_host::updates::manifest_url())
+}
+
+/// Given the manifest's text: the bundle's address to download, or null.
+/// Any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_updates_wants(manifest: *const c_char) -> *mut c_char {
+    owned(kente_host::updates::wants_here(&text(manifest)))
+}
+
+/// The downloaded bundle: checked and kept for the next launch. True if
+/// kept. Any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_updates_stage(
+    manifest: *const c_char,
+    bytes: *const u8,
+    len: usize,
+) -> bool {
+    let Some(bundle) = byte_slice(bytes, len) else {
+        return false;
+    };
+    match kente_host::updates::stage_here(&text(manifest), &bundle) {
+        Ok(_) => true,
+        Err(e) => {
+            eprintln!("Kente: {e}");
+            false
+        }
+    }
 }
 
 /// New code, same state.

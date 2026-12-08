@@ -50,7 +50,10 @@ open class KenteViewController: UIViewController {
         KenteNative.setFilesDir(files.path)
         KenteBridge.filesDir = files
         KenteBridge.controller = self
-        if let assets = assetsDir() { KenteNative.setAssetsDir(assets) }
+        // A release app may run an update downloaded earlier, with its own
+        // assets (ADR-035); nil in dev builds and apps that take none.
+        let updated = KenteUpdates.launch()
+        if let assets = updated ?? assetsDir() { KenteNative.setAssetsDir(assets) }
         KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
         dark = traitCollection.userInterfaceStyle == .dark
         _ = KenteNative.setDark(dark)
@@ -87,6 +90,7 @@ open class KenteViewController: UIViewController {
 
     @objc private func cameBack() {
         if started { event { KenteNative.lifecycle("resume") } }
+        KenteUpdates.check()
     }
 
     @objc private func wentBehind() {
@@ -162,6 +166,7 @@ open class KenteViewController: UIViewController {
         afterCall()
         onStarted(ms: (CACurrentMediaTime() - t) * 1000)
         reportContent()
+        KenteUpdates.check()
         let bench = ProcessInfo.processInfo.environment["KENTE_BENCH"]
         if bench == "1" { benchmark() }
         if bench == "fling" || bench == "scroll" {

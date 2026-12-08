@@ -167,10 +167,10 @@ const rows = [
   ["Contacts, calendar","miss","No","expo-contacts, expo-calendar","contacts_service","C5","P2"],
  ]],
  ["Packages, release and operations", [
-  ["Package manager and registry","miss","use ./file only","npm","pub.dev","C6","P0"],
+  ["Package manager and registry","have","kente add / remove / install, [dependencies] from git (tag, rev or newest fitting tag), a folder or a git-hosted index; semver ranges, one version per package, kente.lock; use \"charts\" { X }; packages carry .kn and native/ios, native/android (E0231-E0233). No hosted registry yet","npm","pub.dev","C6","P0"],
   ["Native modules in Swift and Kotlin","have","extern module / extern component","Expo Modules API","Platform channels","","" ],
   ["Environments and build-time secrets","have","[env] / [env.staging] / [secrets] in kente.toml, typed env.apiBase (E0220), --env, sealed in the bundle","app.config, EAS env","--dart-define, flavors","C6","P0"],
-  ["Over-the-air updates","miss","No (bytecode makes it natural)","EAS Update","Shorebird","C6","P1"],
+  ["Over-the-air updates","have","kente publish-update: ed25519-signed program and assets on any static host; channels, staged rollouts and signed rollbacks as manifest edits (kente updates promote / rollout / rollback); apps check at launch and resume, take it at the next launch, roll back one that doesn't reach its first screen twice; native changes refused (E0234, E0235)","EAS Update","Shorebird","C6","P1"],
   ["Crash reports and logs from release builds","have","Crash screen; reports with .kn trace and log(...) lines; on crash(report) sends them, again at next launch if not sent","Sentry, expo-insights","Crashlytics","C6","P0"],
   ["Analytics and feature-flag hooks","have","track(...) to on track(event), flags.enabled / flags.set kept between launches, app.tracked() and app.flags() in tests","expo-firebase-analytics, PostHog RN","firebase_analytics, remote config","C6","P1"],
   ["App icon and splash from one image","have","icon, background, logo in kente.toml: iOS AppIcon and launch screen, Android adaptive icon and 12+ splash","expo icon, splash","flutter_launcher_icons","C6","P0"],

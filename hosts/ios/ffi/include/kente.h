@@ -126,4 +126,14 @@ void kente_note(const char *line);
 
 void kente_free_string(char *s);
 
+// Over-the-air updates (ADR-035). After kente_set_files_dir and before
+// start: pick the program; returns the update's assets folder or NULL.
+char *kente_updates_launch(void);
+// `<url>/<channel>/manifest.json`, or NULL when the app takes no updates.
+char *kente_updates_url(void);
+// Given the manifest's text: the bundle's address to download, or NULL.
+char *kente_updates_wants(const char *manifest);
+// Check the downloaded bundle and keep it for the next launch.
+bool kente_updates_stage(const char *manifest, const uint8_t *bytes, size_t len);
+
 #endif

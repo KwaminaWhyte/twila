@@ -291,13 +291,24 @@ if let ama = Payee.find { it.name == "Ama Mensah" } {
 ## 11. Modules and packages
 
 ```kn
-use http                       // standard library
-use charts                     // package from kente.toml
-use "./models" { User, Order } // local file
+use http                         // standard library
+use "charts" { Sparkline }       // package from kente.toml
+use "./models" { User, Order }   // local file
 ```
 
 - One file = one module. `pub` makes something visible outside it.
-- `kente add charts` adds a package. Lockfile is always committed.
+- **Packages** (ADR-035). A package is a folder with a kente.toml (`[package] name = "charts"`, `version = "1.2.0"`), `.kn` files and, if it needs them, `native/ios` and `native/android`. `use "charts" { Sparkline }` reads its `lib.kn`, `use "charts/bars" { Bars }` its `bars.kn`; only `pub` names can be imported. `use charts` is E0231, with a fix. `kente add` puts it in kente.toml's `[dependencies]` and writes `kente.lock` (commit it):
+
+  ```toml
+  [dependencies]
+  charts = { git = "https://github.com/kente-pkgs/charts", version = "^1.2" }  # newest fitting tag
+  sparkline = { git = "https://github.com/kente-pkgs/sparkline", tag = "v0.3.1" }
+  ghphone = { path = "../packages/ghphone" }                                 # a folder
+  money = "^2.0"                                       # from `[registry] index = "<git url>"`
+  ```
+
+  `kente add charts --git https://...`, `kente add ghphone --path ../packages/ghphone`, `kente add charts@^1.2` (registry), `kente remove charts`, and `kente install` (after a pull, or a line added by hand: E0232 until then). Ranges are Cargo's (`^1.2`, `~1.2.3`, `=1.2.3`, `>=1.2, <2`); the program gets one version of each package, the newest that fits everyone, and a conflict is E0233 with the `kente add` that fixes it. Release builds compile packages' Swift and Kotlin with the app's (§14). The bank example uses `examples/packages/ghphone`.
+- **Over-the-air updates** (ADR-035). A release app can take a new program and assets without the stores, from files on any static host: `[updates] url = "https://..."` in kente.toml, `kente publish-update --new-key bank.kn` once, then `kente publish-update bank.kn [--channel staging] [--rollout 10]` writes a signed bundle and the channel's `manifest.json` to upload. Apps follow the channel of the environment they were built for, look at launch and when they come back, download in the background, and switch at the next launch; an update that doesn't reach its first screen twice is rolled back for good. `kente updates list`, `promote 3 --to production`, `rollout 50` and `rollback` edit the manifests (re-signed), so staged rollouts and rollbacks need no portal. Native code, permissions and link schemes need a store build: `publish-update` refuses an update that changes them (E0234), and apps refuse one made against other native code or for a newer app version.
 - `use http` brings in the module's name for its functions (`http.get(...)`) and its types by name (`HttpError`). `use money` brings `GHS` and the other currencies.
 - `use "./models" { User }` reads `models.kn` next to this file. Files may import each other.
 - An app split into files is one program: the file with the `app` is its entry, and the rest are the files it imports, directly or through others. Every file of the program sees the app's `theme`, and `app.x` means that app (see [examples/bank](../examples/bank/README.md)). `kente dev` sends the phones every file and reloads on a save to any of them. `kente check` given a folder checks each entry with its own files; given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` goes in the file of the screen it tests and runs in its app: `kente test bank.kn` runs every test of the app, file by file, and `kente test screens/send.kn` runs only that file's.

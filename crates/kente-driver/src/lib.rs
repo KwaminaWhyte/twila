@@ -59,11 +59,19 @@ impl PartialEq for Report {
 pub fn check(db: &dyn salsa::Database, project: Project) -> Report {
     let files = project.files(db);
     let std = project.std(db);
-    // kente.toml's `[env]` keys type `env.name` (ADR-028): from disk
-    // when the editor hasn't given it.
+    // kente.toml's `[env]` keys type `env.name` (ADR-028), and kente.lock
+    // says where packages are (ADR-035): from disk when the editor hasn't
+    // given them. So are the files of packages, which the editor rarely
+    // has open: an import of a package reads an absolute path.
     let read = |p: &Path| match files.get(p) {
         Some(f) => Some(f.text(db).clone()),
-        None if p.file_name().is_some_and(|n| n == "kente.toml") => std::fs::read_to_string(p).ok(),
+        None if p
+            .file_name()
+            .is_some_and(|n| n == "kente.toml" || n == kente_types::packages::LOCK) =>
+        {
+            std::fs::read_to_string(p).ok()
+        }
+        None if p.is_absolute() => std::fs::read_to_string(p).ok(),
         None => None,
     };
     let list = |dir: &Path| {

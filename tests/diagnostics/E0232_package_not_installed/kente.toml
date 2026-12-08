@@ -1,0 +1,5 @@
+[app]
+name = "Demo"
+
+[dependencies]
+charts = { git = "https://github.com/kente-pkgs/charts", version = "^1.0" }

@@ -772,6 +772,100 @@ A secret (an API key) goes under `[secrets]`, naming the environment
 variable the build reads it from: `mapsKey = \"RIDGE_MAPS_KEY\"`.",
     },
     Entry {
+        code: "E0231",
+        title: "a package is imported in quotes, naming what you use",
+        body: "\
+`use name` is for the standard library (`use http`, `use money`). A
+package is imported like a file, in quotes, with the names you use from
+it: `\"charts\"` reads the package's `lib.kn`, and `\"charts/bars\"` its
+`bars.kn`. Only what the package marks `pub` can be named.
+
+Wrong:
+
+    use charts
+
+Right:
+
+    use \"charts\" { Sparkline, BarChart }
+
+`kente add charts` puts the package in kente.toml and kente.lock.",
+    },
+    Entry {
+        code: "E0232",
+        title: "a package isn't installed",
+        body: "\
+kente.toml's `[dependencies]` asks for the package, but kente.lock doesn't
+have it yet: someone added the line by hand, or the lock wasn't
+committed. Or the package is installed and has no file of that name.
+
+Fix: run
+
+    kente install
+
+It fetches every package kente.toml asks for, picks one version of each,
+and writes kente.lock. Commit kente.lock with the app, so every computer
+builds with the same versions. `kente add charts` adds a package and
+installs it in one go.
+
+`\"charts\"` reads the package's `lib.kn`; `\"charts/bars\"` reads its
+`bars.kn`.",
+    },
+    Entry {
+        code: "E0233",
+        title: "no version of a package fits everything that uses it",
+        body: "\
+A program has one version of each package. When the app and its
+packages ask for versions of one package that don't overlap, there's no
+version to pick:
+
+    your app wants spark ^2
+    charts 1.2.0 wants spark ^1.0
+    spark has 2.1.0, 1.4.0, 1.0.0
+
+Fix: ask for a version everyone takes (`kente add spark@^1.4.0`), or a
+version of `charts` that takes spark 2 (`kente add charts@^2`). Two
+packages that want one package from different places (a git repository
+and a folder) conflict too: make them name the same place.
+
+kente.toml and kente.lock don't change when `kente add` fails.",
+    },
+    Entry {
+        code: "E0234",
+        title: "an over-the-air update can't change native code",
+        body: "\
+An over-the-air update (`kente publish-update`) changes only the app's
+program and assets. The App Store and Google Play allow that; native
+code, permissions, link schemes and the libraries built in need a new
+version through the stores. Each release build records what it was made
+with, and an update that differs from the build it's for is refused:
+
+    error[E0234]: this update changes what only a store build can
+      file native/ios/Wallet.swift 3f2a91c0
+      permission camera To scan a QR code to pay
+
+Fix: ship the change as a new version (raise `version` in kente.toml and
+run `kente build ios` and `kente build android`), or undo it. Apps check
+too: one whose native code differs from the update's refuses it.",
+    },
+    Entry {
+        code: "E0235",
+        title: "the update signing key is missing or wrong",
+        body: "\
+Apps take an update only when it's signed with the key they were built
+with: kente.toml's `[updates] key` is its public half. The private half
+is read when publishing, from the variable `signingKey` names (default
+`KENTE_UPDATE_KEY`) or a line in `.env` beside kente.toml.
+
+    [updates]
+    url = \"https://updates.example.com/bank\"
+    key = \"3b6a27bc...\"
+    signingKey = \"RIDGE_UPDATE_KEY\"
+
+`kente publish-update --new-key app.kn` makes a pair: the public half in
+kente.toml, the private half in `.env`. Keep the private half safe: apps
+built with a key only take updates signed with it.",
+    },
+    Entry {
         code: "E0301",
         title: "this takes time, so it needs `await`",
         body: "\
