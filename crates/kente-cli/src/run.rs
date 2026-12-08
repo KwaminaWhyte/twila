@@ -504,7 +504,7 @@ fn serve_drive(args: &[&str]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-const DRIVE_USAGE: &str = "\
+pub const DRIVE_USAGE: &str = "\
 Usage: kente drive <command>
 
   launch app.kn [--mocks m.json]  Start the app headless (stops any running one)
