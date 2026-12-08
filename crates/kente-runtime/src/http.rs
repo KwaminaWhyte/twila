@@ -164,6 +164,30 @@ pub fn join(base: &str, path: &str) -> String {
     )
 }
 
+/// A URL's origin, lowercase: `https://api.example.com:8443`.
+fn origin(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    // `user@host`: the host is what follows the `@`.
+    let host = host.rsplit('@').next().unwrap_or(host);
+    let scheme = scheme.to_ascii_lowercase();
+    let host = host.to_ascii_lowercase();
+    let host = match (scheme.as_str(), host.rsplit_once(':')) {
+        ("https", Some((h, "443"))) | ("http", Some((h, "80"))) => h.to_string(),
+        _ => host,
+    };
+    Some(format!("{scheme}://{host}"))
+}
+
+/// Whether `url` is on `base`'s server: a client sends its own headers
+/// only there. A client with no address of its own sends them anywhere.
+pub fn same_origin(base: &str, url: &str) -> bool {
+    match origin(base) {
+        Some(b) => origin(url).is_some_and(|u| u == b),
+        None => base.is_empty(),
+    }
+}
+
 /// A file's type, by its extension.
 fn content_type(name: &str) -> &'static str {
     let ext = name.rsplit('.').next().unwrap_or("").to_lowercase();
@@ -363,8 +387,10 @@ impl Runtime {
         let mut url = text(a(0)).unwrap_or_default();
         let from_client =
             |field: &str| client.as_ref().and_then(|c| c.borrow().get(field).cloned());
+        let mut to_base = true;
         if let Some(base) = from_client("base").as_ref().and_then(Value::as_str) {
             url = join(base, &url);
+            to_base = same_origin(base, &url);
         }
         url = with_query(&url, &pairs(query.and_then(a)));
         if let Some((from, to)) = self.rewrites.iter().find(|r| url.starts_with(&r.0)) {
@@ -425,6 +451,9 @@ impl Runtime {
                 None
             }
         });
+        // A client's headers (its token) and `refresh` are for its own
+        // server: a full address elsewhere goes without them (ADR-049).
+        let client = client.filter(|_| to_base);
         // Writes queued before this one go first: it waits behind them.
         if queue && (self.is_offline() || !self.queue.is_empty()) {
             self.enqueue(Queued {
@@ -1307,6 +1336,34 @@ app A {{
     }
 
     #[test]
+    fn a_full_address_elsewhere_goes_without_the_clients_token() {
+        let auth = |h: &Headless| -> Vec<Option<String>> {
+            h.rt.calls
+                .keys()
+                .map(|id| {
+                    h.rt.headers_of(*id)
+                        .into_iter()
+                        .find(|(k, _)| k == "Authorization")
+                        .map(|(_, v)| v)
+                })
+                .collect()
+        };
+        let mut h = run(
+            &calling(r#"api.get("https://cdn.other.example/rates")"#),
+            vec![mock("GET", "https://cdn.other.example/rates", 200, "[2]")],
+        );
+        h.pass(0.0);
+        assert_eq!(auth(&h), vec![None]);
+        assert!(h.wait_for("got 200 [2]", 2.0), "{}", h.dump());
+        let mut h = run(
+            &calling(r#"api.get("https://api.example.com/v2/rates")"#),
+            vec![mock("GET", "https://api.example.com/v2/rates", 200, "[3]")],
+        );
+        h.pass(0.0);
+        assert_eq!(auth(&h), vec![Some("Bearer old".to_string())]);
+    }
+
+    #[test]
     fn a_busy_server_is_tried_again_with_backoff() {
         let mut busy = mock("GET", "https://api.example.com/v1/rates", 503, "");
         busy.times = Some(2);
@@ -1706,6 +1763,18 @@ app A {
             "https://a.io/s?x=1&n=2"
         );
         assert_eq!(with_query("https://a.io/s", &[]), "https://a.io/s");
+    }
+
+    #[test]
+    fn a_clients_headers_stay_on_its_server() {
+        assert!(same_origin("https://a.io/v1", "https://a.io/v1/rates"));
+        assert!(same_origin("https://A.io:443/v1", "https://a.io/other?x=1"));
+        assert!(same_origin("", "https://b.io/x"));
+        assert!(!same_origin("https://a.io", "https://b.io/x"));
+        assert!(!same_origin("https://a.io", "http://a.io/x"));
+        assert!(!same_origin("https://a.io", "https://a.io.evil.com/x"));
+        assert!(!same_origin("https://a.io", "https://a.io@evil.com/x"));
+        assert!(!same_origin("https://a.io:8443", "https://a.io/x"));
     }
 
     #[test]

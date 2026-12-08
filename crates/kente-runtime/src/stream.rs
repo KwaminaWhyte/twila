@@ -114,6 +114,11 @@ impl Runtime {
         {
             url = crate::http::join(base, &url);
         }
+        // A client's headers go to its own server only (ADR-049).
+        let client = client.filter(|c| {
+            let base = c.borrow().get("base").cloned();
+            crate::http::same_origin(base.as_ref().and_then(Value::as_str).unwrap_or(""), &url)
+        });
         if let Some((from, to)) = self.rewrites.iter().find(|r| url.starts_with(&r.0)) {
             url = format!("{to}{}", &url[from.len()..]);
         }

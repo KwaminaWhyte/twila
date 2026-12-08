@@ -517,11 +517,35 @@ fn make_key(app: &Path) -> Result<String, String> {
     env.push_str(&format!("{}={}\n", s.var, hex(&seed)));
     std::fs::write(&env_path, env)
         .map_err(|e| format!("error: can't write `{}`: {e}", env_path.display()))?;
+    keep_secret(dir, &env_path);
     Ok(format!(
         "Made an update key: the public half is in kente.toml, the private half in {} as {}.\nKeep that one secret and safe (a password manager, your CI's secrets): without it there are no more updates for apps built with this key.\n",
         env_path.display(),
         s.var
     ))
+}
+
+/// A secrets file stays this person's: readable by them alone, and out of
+/// git (`.env` in `.gitignore`, added if it's missing).
+pub fn keep_secret(dir: &Path, file: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600));
+    }
+    let ignore = dir.join(".gitignore");
+    let text = std::fs::read_to_string(&ignore).unwrap_or_default();
+    let ignored = text
+        .lines()
+        .any(|l| matches!(l.trim(), ".env" | "/.env" | ".env*" | "*.env"));
+    if !ignored {
+        let mut text = text;
+        if !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+        text.push_str(".env\n");
+        let _ = std::fs::write(&ignore, text);
+    }
 }
 
 /// The signing key from the variable kente.toml names, checked against
@@ -859,6 +883,27 @@ mod tests {
                 .unwrap_err()
                 .contains("no `channels`")
         );
+    }
+
+    #[test]
+    fn a_new_key_stays_private_and_out_of_git() {
+        let dir = std::env::temp_dir().join(format!("kente-keep-secret-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(".gitignore"), "target/").unwrap();
+        let env = dir.join(".env");
+        std::fs::write(&env, "KEY=1\n").unwrap();
+        keep_secret(&dir, &env);
+        keep_secret(&dir, &env);
+        let ignore = std::fs::read_to_string(dir.join(".gitignore")).unwrap();
+        assert_eq!(ignore, "target/\n.env\n");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&env).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// What `publish-update` signs, an app built with the same key takes;

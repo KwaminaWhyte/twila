@@ -191,6 +191,53 @@ pub fn valid_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
 }
 
+/// A git address `kente` will hand to git: `https://`, `http://`,
+/// `ssh://`, `git://` and `file://` ones, `user@host:path`, and a folder
+/// on this computer (`/path/to/repo`). Never one
+/// git would read as an option (`--upload-pack=...`) or a transport that
+/// runs a command (`ext::sh -c ...`): kente.lock comes with the code, and
+/// `kente check` fetches what it pins (ADR-049).
+pub fn safe_git_url(url: &str) -> bool {
+    if url.is_empty() || url.starts_with('-') || url.contains("::") {
+        return false;
+    }
+    if url.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return false;
+    }
+    // A repository on this computer.
+    if url.starts_with('/') {
+        return true;
+    }
+    let lower = url.to_ascii_lowercase();
+    if ["https://", "http://", "ssh://", "git://", "file://"]
+        .iter()
+        .any(|s| lower.starts_with(s))
+    {
+        // `ssh://-oProxyCommand=...`: a host that's an option.
+        let rest = &url[url.find("://").map_or(0, |i| i + 3)..];
+        return !rest.starts_with('-');
+    }
+    // `git@github.com:org/repo.git`
+    match url.split_once(':') {
+        Some((host, _)) => host.contains('@') && !host.contains('/') && !host.starts_with('-'),
+        None => false,
+    }
+}
+
+/// A commit kente.lock pins: hex, as git names commits.
+pub fn valid_rev(rev: &str) -> bool {
+    (7..=64).contains(&rev.len()) && rev.chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// A tag or commit kente.toml names, safe to hand to git.
+fn safe_ref(r: &str) -> bool {
+    !r.is_empty()
+        && !r.starts_with('-')
+        && !r.contains("..")
+        && r.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '/' | '+'))
+}
+
 // ------------------------------------------------------------------ manifest
 
 /// Where a dependency comes from.
@@ -370,6 +417,16 @@ fn parse_dep(name: &str, value: &str) -> Result<Dep, String> {
             if tag.is_some() && rev.is_some() {
                 return Err(format!("`{name}` has both `tag` and `rev`: give one"));
             }
+            if !safe_git_url(url) {
+                return Err(format!(
+                    "`{name}`'s git address `{url}` isn't one Kente fetches: use `https://...`, `ssh://...` or `git@host:path`"
+                ));
+            }
+            if let Some(r) = tag.as_ref().or(rev.as_ref())
+                && !safe_ref(r)
+            {
+                return Err(format!("`{name}`'s tag or rev `{r}` isn't a git name"));
+            }
             Source::Git {
                 url: url.clone(),
                 tag,
@@ -487,11 +544,49 @@ pub fn parse_lock(text: &str) -> Result<Vec<Locked>, String> {
                     .collect()
             })
             .unwrap_or_default();
+        // kente.lock comes with the code: `kente check` fetches what it
+        // pins, so nothing in it may reach outside the cache or into git's
+        // options (ADR-049).
+        if !valid_name(&name) {
+            return Err(format!("`{name}` in kente.lock isn't a package name"));
+        }
+        let source = get("source")?;
+        match (source.strip_prefix("git+"), source.strip_prefix("path+")) {
+            (Some(url), _) if safe_git_url(url) => {}
+            (Some(url), _) => {
+                return Err(format!(
+                    "`{name}` in kente.lock has a git address Kente won't fetch: `{url}`"
+                ));
+            }
+            (None, Some(_)) => {}
+            (None, None) => {
+                return Err(format!(
+                    "`{name}` in kente.lock has a source that's neither `git+` nor `path+`"
+                ));
+            }
+        }
+        let rev = m.get("rev").cloned();
+        if let Some(r) = &rev
+            && !valid_rev(r)
+        {
+            return Err(format!(
+                "`{name}` in kente.lock has a rev that isn't a commit: `{r}`"
+            ));
+        }
+        if source.starts_with("git+") && rev.is_none() {
+            return Err(format!("`{name}` in kente.lock has no `rev`"));
+        }
+        let deps: Vec<String> = deps;
+        if let Some(d) = deps.iter().find(|d| !valid_name(d)) {
+            return Err(format!(
+                "`{name}` in kente.lock depends on `{d}`, which isn't a package name"
+            ));
+        }
         out.push(Locked {
             name,
             version,
-            source: get("source")?,
-            rev: m.get("rev").cloned(),
+            source,
+            rev,
             deps,
         });
         Ok(())
@@ -632,6 +727,33 @@ mod tests {
         assert!(Req::parse("^one").is_none());
         assert_eq!(Version::parse("v1.2.3"), Some(Version::new(1, 2, 3)));
         assert_eq!(Version::parse("1.2"), None);
+    }
+
+    #[test]
+    fn a_lock_cant_reach_git_options_or_outside_the_cache() {
+        let lock = |name: &str, source: &str, rev: &str| {
+            parse_lock(&format!(
+                "version = 1\n\n[[package]]\nname = \"{name}\"\nversion = \"1.0.0\"\nsource = \"{source}\"\nrev = \"{rev}\"\n"
+            ))
+        };
+        let rev = "0123456789abcdef0123456789abcdef01234567";
+        assert!(lock("charts", "git+https://github.com/x/charts", rev).is_ok());
+        assert!(lock("charts", "git+git@github.com:x/charts.git", rev).is_ok());
+        for bad in [
+            "git+--upload-pack=touch /tmp/x",
+            "git+ext::sh -c touch% /tmp/x",
+            "git+ssh://-oProxyCommand=x/y",
+            "git+relative/repo",
+            "svn+https://x",
+        ] {
+            assert!(lock("charts", bad, rev).is_err(), "{bad}");
+        }
+        assert!(lock("../../../.ssh", "git+https://x/y", rev).is_err());
+        assert!(lock("charts", "git+https://x/y", "--orphan=x").is_err());
+        assert!(lock("charts", "git+https://x/y", "ééééééé").is_err());
+        assert!(parse_dep("c", "{ git = \"--upload-pack=x\" }").is_err());
+        assert!(parse_dep("c", "{ git = \"https://x/c\", tag = \"--x\" }").is_err());
+        assert!(parse_dep("c", "{ git = \"https://x/c\", tag = \"v1.2.0\" }").is_ok());
     }
 
     #[test]

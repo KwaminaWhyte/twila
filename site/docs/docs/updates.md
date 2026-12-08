@@ -147,7 +147,9 @@ Each takes `--out DIR` too.
 
 The checks run in Kente's own runtime; Swift and Kotlin only download. The update is checked again at every launch. An update runs on Kente's VM, a little slower than the store build's compiled code, until the next store build.
 
-**Crash rollback.** Each launch of a new update counts as a try until its first screen draws without a crash. An update that has two tries without that is rolled back to the one before, or to the built-in program, and never taken again. A program the runtime can't read is rolled back at the next launch.
+**Crash rollback.** Each launch of a new update counts as a try until its first screen draws without a crash. An update that has two tries without that is rolled back to the one before, or to the built-in program, and never taken again. A program the runtime can't read, or one that stops the runtime before its first screen, is rolled back at the next launch.
+
+**What the signature protects.** Only a manifest signed with your key is read, and only a bundle with the hash and size it names is kept; file names in a bundle can't leave its folder. An old signed manifest served again is ignored once the phone has acted on a later one. A phone that has never checked has no edit number yet, so serve updates over HTTPS.
 
 ## Store rules
 

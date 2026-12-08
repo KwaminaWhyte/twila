@@ -114,16 +114,25 @@ impl Measure for Jni<'_, '_> {
 
 /// Run `f` on the app, lay out, and give Kotlin the ops.
 fn frame(env: &mut JNIEnv, f: impl FnOnce(&mut App)) -> jobject {
-    let r = catch_unwind(AssertUnwindSafe(|| {
+    let r = guard(None, || {
         APP.with_borrow_mut(|app| {
             let app = app.as_mut()?;
             f(app);
             Some(app.flush(&mut Jni { env }))
         })
-    }));
-    let bytes = match r {
-        Ok(Some(b)) => b,
-        Ok(None) => return std::ptr::null_mut(),
+    });
+    match r {
+        Some(bytes) => give(env, bytes),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// `f`, with a panic (a runtime bug) stopped here: unwinding into the JVM
+/// would abort the app. It becomes the error `error()` gives, and the
+/// call gives `fallback`.
+fn guard<T>(fallback: T, f: impl FnOnce() -> T) -> T {
+    match catch_unwind(AssertUnwindSafe(f)) {
+        Ok(v) => v,
         Err(p) => {
             let msg = p
                 .downcast_ref::<String>()
@@ -131,10 +140,84 @@ fn frame(env: &mut JNIEnv, f: impl FnOnce(&mut App)) -> jobject {
                 .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
                 .unwrap_or_else(|| "the runtime stopped".into());
             ERROR.set(Some(format!("Kente runtime bug: {msg}")));
-            return std::ptr::null_mut();
+            fallback
         }
-    };
-    give(env, bytes)
+    }
+}
+
+/// `start(source, mocksJson, width, height)`: build and launch, answering
+/// HTTP requests from the mocks. Null if it doesn't build; `error()` says why.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
+    env: JNIEnv<'l>,
+    class: JClass<'l>,
+    source: JString<'l>,
+    mocks: JString<'l>,
+    width: jfloat,
+    height: jfloat,
+) -> jobject {
+    guard(std::ptr::null_mut(), || {
+        start(env, class, source, mocks, width, height)
+    })
+}
+
+/// `startEmbedded(width, height)`: the program built in, or the update
+/// picked. An update that panics before its first screen is rolled back
+/// at the next launch.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
+    env: JNIEnv<'l>,
+    class: JClass<'l>,
+    width: jfloat,
+    height: jfloat,
+) -> jobject {
+    guard(None, || Some(start_embedded(env, class, width, height))).unwrap_or_else(|| {
+        kente_host::updates::failed_to_start();
+        std::ptr::null_mut()
+    })
+}
+
+/// `reload(source)`: new code, same state.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_reload<'l>(
+    env: JNIEnv<'l>,
+    class: JClass<'l>,
+    source: JString<'l>,
+) -> jobject {
+    guard(std::ptr::null_mut(), || reload(env, class, source))
+}
+
+/// `updatesLaunch()`: after `setFilesDir`, before start, pick the program
+/// (an update, or the built-in one). The update's assets folder, or null.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_updatesLaunch<'l>(
+    env: JNIEnv<'l>,
+    class: JClass<'l>,
+) -> jobject {
+    guard(std::ptr::null_mut(), || updates_launch(env, class))
+}
+
+/// `updatesWants(manifest)`: the bundle's address to download, or null.
+/// Any thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_updatesWants<'l>(
+    env: JNIEnv<'l>,
+    class: JClass<'l>,
+    manifest: JString<'l>,
+) -> jobject {
+    guard(std::ptr::null_mut(), || updates_wants(env, class, manifest))
+}
+
+/// `updatesStage(manifest, bundle)`: check the download and keep it for
+/// the next launch. Any thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_updatesStage<'l>(
+    env: JNIEnv<'l>,
+    class: JClass<'l>,
+    manifest: JString<'l>,
+    bundle: jni::objects::JByteArray<'l>,
+) -> jboolean {
+    guard(0, || updates_stage(env, class, manifest, bundle))
 }
 
 fn give(env: &mut JNIEnv, bytes: Vec<u8>) -> jobject {
@@ -193,8 +276,7 @@ use kente_host::compile;
 /// `start(source, mocksJson, width, height)`: build and launch, answering
 /// HTTP requests from the mocks (dev builds have no network yet). Null if it doesn't
 /// build; `error()` says why.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
+fn start<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     source: JString<'l>,
@@ -347,8 +429,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_setRewrites<'l>(
 
 /// `startEmbedded(width, height)`: launch the program built into this
 /// library (release builds).
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
+fn start_embedded<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     width: jfloat,
@@ -445,11 +526,7 @@ fn jstring_or_null(env: &JNIEnv, s: Option<String>) -> jobject {
 
 /// `updatesLaunch()`: after `setFilesDir`, before start, pick the program
 /// (an update, or the built-in one). The update's assets folder, or null.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_updatesLaunch<'l>(
-    env: JNIEnv<'l>,
-    _: JClass<'l>,
-) -> jobject {
+fn updates_launch<'l>(env: JNIEnv<'l>, _: JClass<'l>) -> jobject {
     let dir = kente_host::updates::launch_here().map(|p| p.to_string_lossy().into_owned());
     jstring_or_null(&env, dir)
 }
@@ -466,20 +543,14 @@ pub extern "system" fn Java_dev_kente_KenteNative_updatesUrl<'l>(
 
 /// `updatesWants(manifest)`: the bundle's address to download, or null.
 /// Any thread.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_updatesWants<'l>(
-    mut env: JNIEnv<'l>,
-    _: JClass<'l>,
-    manifest: JString<'l>,
-) -> jobject {
+fn updates_wants<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, manifest: JString<'l>) -> jobject {
     let m = string(&mut env, &manifest);
     jstring_or_null(&env, kente_host::updates::wants_here(&m))
 }
 
 /// `updatesStage(manifest, bundle)`: check the download and keep it for
 /// the next launch. Any thread.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_updatesStage<'l>(
+fn updates_stage<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     manifest: JString<'l>,
@@ -513,12 +584,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_crashReports<'l>(
 }
 
 /// `reload(source)`: swap in new code, keeping state.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_reload<'l>(
-    mut env: JNIEnv<'l>,
-    _: JClass<'l>,
-    source: JString<'l>,
-) -> jobject {
+fn reload<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, source: JString<'l>) -> jobject {
     let source = string(&mut env, &source);
     match compile(&source) {
         Ok(module) => {

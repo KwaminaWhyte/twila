@@ -1086,13 +1086,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 setBackgroundColor(BG)
-                // Links open inside it; other schemes (tel:, mailto:) go to their apps.
+                // Links open inside it; other schemes (tel:, mailto:) go to their apps,
+                // but only when the person tapped one: a page can't open other apps
+                // (or their deep links) by itself.
                 webViewClient = object : android.webkit.WebViewClient() {
                     override fun shouldOverrideUrlLoading(
                         view: android.webkit.WebView, request: android.webkit.WebResourceRequest,
                     ): Boolean {
                         val scheme = request.url.scheme?.lowercase()
                         if (scheme == "http" || scheme == "https") return false
+                        if (!request.hasGesture() || scheme == "intent" || scheme == "file" || scheme == "content") return true
                         try {
                             context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url))
                         } catch (_: Exception) {}
