@@ -14,6 +14,12 @@ internal class KenteListAdapter(
     private val list: Int,
     private val renderer: ViewRenderer,
 ) : RecyclerView.Adapter<KenteListAdapter.Holder>() {
+    companion object {
+        private const val SPINNER = 1
+        /** How near the end a row binds before the next page is asked for. */
+        private const val AHEAD = 3
+    }
+
     class Holder(val frame: FrameLayout) : RecyclerView.ViewHolder(frame) {
         /** The Kente cell this holder shows, or -1. */
         var cell = -1
@@ -105,10 +111,39 @@ internal class KenteListAdapter(
         }
     }
 
-    override fun getItemCount() = count
+    /** `more:` (ADR-041): binding one of the last rows asks Rust for the
+     *  next page; Rust runs it once at a time. */
+    var loadsMore = false
+
+    /** `more:` is running: a spinner row under the last row. */
+    private var loadingMore = false
+
+    fun loading(on: Boolean) {
+        if (on == loadingMore) return
+        loadingMore = on
+        if (on) notifyItemInserted(count) else notifyItemRemoved(count)
+    }
+
+    override fun getItemCount() = count + if (loadingMore) 1 else 0
+
+    override fun getItemViewType(position: Int) = if (position >= count) SPINNER else 0
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val f = FrameLayout(parent.context)
+        if (viewType == SPINNER) {
+            val density = parent.resources.displayMetrics.density
+            f.layoutParams = RecyclerView.LayoutParams(
+                RecyclerView.LayoutParams.MATCH_PARENT,
+                (56 * density).toInt(),
+            )
+            f.addView(
+                android.widget.ProgressBar(parent.context).apply { contentDescription = "Loading more" },
+                FrameLayout.LayoutParams(
+                    (28 * density).toInt(), (28 * density).toInt(), android.view.Gravity.CENTER,
+                ),
+            )
+            return Holder(f)
+        }
         f.layoutParams = RecyclerView.LayoutParams(
             RecyclerView.LayoutParams.MATCH_PARENT,
             RecyclerView.LayoutParams.WRAP_CONTENT,
@@ -117,6 +152,11 @@ internal class KenteListAdapter(
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
+        if (position >= count) return
+        if (loadsMore && position >= count - AHEAD) {
+            // Not while the RecyclerView binds: the rows may change.
+            holder.frame.post { renderer.send { KenteNative.more(list) } }
+        }
         val start = System.nanoTime()
         val buffer = KenteNative.bindRow(list, position, holder.cell) ?: return
         buffer.order(java.nio.ByteOrder.LITTLE_ENDIAN)

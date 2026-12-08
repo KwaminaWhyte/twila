@@ -1058,6 +1058,13 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
     match kind {
         "Text" | "Badge" | "Link" => {
             let (size, bold) = font_face(props);
+            // A paragraph with bold words is measured bold: a line too
+            // many rather than words cut off (ADR-040).
+            let bold = bold
+                || (props.contains_key("runs")
+                    && kente_ui_proto::runs::decode(text(props, "runs"))
+                        .iter()
+                        .any(|r| r.bold));
             let value = text(props, "value");
             Some(Content {
                 text: if props.get("markdown") == Some(&Prop::Bool(true)) {

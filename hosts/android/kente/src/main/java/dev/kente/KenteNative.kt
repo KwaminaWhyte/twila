@@ -113,6 +113,8 @@ object KenteNative {
     external fun setTilt(x: Double, y: Double)
     /** A list pulled down: its `refresh` runs; `refreshing` false comes when it's done. */
     external fun refresh(list: Int): ByteBuffer?
+    /** A list's last rows came near the screen: its `more` runs; `loadingMore` false comes when it's done. */
+    external fun more(list: Int): ByteBuffer?
     /** What swiping row [index] shows: "label\tstyle" per line. */
     external fun rowActions(list: Int, index: Int): String
     external fun rowAction(list: Int, index: Int, k: Int): ByteBuffer?

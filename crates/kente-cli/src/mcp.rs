@@ -180,6 +180,13 @@ const DRIVES: &[Drive] = &[
         read_only: false,
     },
     Drive {
+        name: "drive_scroll_to_end",
+        verb: "scrollToEnd",
+        description: "Scroll the list that's showing to its end, so its `more:` loads the next page.",
+        params: &[],
+        read_only: false,
+    },
+    Drive {
         name: "drive_swipe",
         verb: "swipe",
         description: "Swipe a list row and tap one of its swipe actions (`action` is the action's label, like \"Delete\"), or swipe a view with `on swipe` (`action` is left, right, up or down).",

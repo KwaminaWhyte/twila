@@ -60,6 +60,8 @@ pub enum Part {
     Bar(Value, String, &'static str),
     /// A game's canvas: drawn by the game's frames, never by the views.
     Game(InstanceId),
+    /// A `RichText`'s article, as the view made it (ADR-040).
+    Rich(Rc<ViewNode>),
     /// A list's rows.
     Rows {
         items: Value,

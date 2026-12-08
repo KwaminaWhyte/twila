@@ -268,6 +268,15 @@ impl Headless {
         Ok(())
     }
 
+    /// Scroll the list showing to its end: its `more` loads the next page
+    /// (ADR-041).
+    pub fn scroll_to_end(&mut self) -> Result<(), String> {
+        let list = self.screen().more_list()?;
+        self.rt.load_more(list)?;
+        self.sync();
+        Ok(())
+    }
+
     /// The person goes back (the back button, a swipe, the system back):
     /// a `Screen(confirmLeave:)` asks first.
     /// The window as `width` by `height` points (a tablet, a turned phone).
@@ -339,6 +348,7 @@ impl Headless {
             Tap::Tap(id) => self.rt.tap(id)?,
             Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
             Tap::Link(url) => self.rt.link_tapped(&url),
+            Tap::Open(id, url) => self.rt.open_link(id, &url)?,
             Tap::Pin(id, i) => self.rt.native_event(id, "pick", &format!("[{i}]"))?,
             Tap::Pick(id, i) => self.rt.change(id, Prop::Num(i as f64))?,
             Tap::Tab(id, i) => self.tap_tab(id, i)?,
@@ -449,6 +459,9 @@ pub enum Tap {
     Tab(NodeId, usize),
     /// A `Link`: the phone opens its address.
     Link(String),
+    /// A link in a `RichText`'s paragraph (this node), by its address:
+    /// its `open:` runs, or the phone opens it (ADR-040).
+    Open(NodeId, String),
     /// A `Map`'s pin, by its index: the map's `pick` runs with it.
     Pin(NodeId, usize),
     /// A `Chart`'s bar or point, by its index: its `selection:` is set,
@@ -568,6 +581,15 @@ impl Screen<'_> {
             })
     }
 
+    /// The first list showing that loads more at its end (ADR-041).
+    pub fn more_list(&self) -> Result<NodeId, String> {
+        self.tree
+            .walk_rows(&|id| self.rows(id))
+            .into_iter()
+            .find(|id| !self.hidden(*id) && self.rt.handler(*id, "more").is_some())
+            .ok_or_else(|| "no list here loads more at its end (`List(items, more: ...)`)".into())
+    }
+
     /// The button `action` in the `menu:` of what shows `query`.
     pub fn menu_item(&self, query: &str, action: &str) -> Result<NodeId, String> {
         let menu_of = |id: NodeId| {
@@ -672,6 +694,10 @@ impl Screen<'_> {
                 }
             }
         }
+        // A link's words in a paragraph, exactly.
+        if let Some((id, url)) = self.link_run(query, true) {
+            return Ok(Tap::Open(id, url));
+        }
         if let Ok(id) = self.find(query, "tap") {
             if self.tree.nodes[&id].props.get("enabled") == Some(&Prop::Bool(false)) {
                 return Err(format!("{} is disabled", self.describe(id)));
@@ -716,7 +742,36 @@ impl Screen<'_> {
                 }
             }
         }
+        if let Some((id, url)) = self.link_run(query, false) {
+            return Ok(Tap::Open(id, url));
+        }
         self.find(query, "tap").map(Tap::Tap)
+    }
+
+    /// The paragraph with a link whose words are `query` (or hold it),
+    /// and the link's address.
+    pub fn link_run(&self, query: &str, exact: bool) -> Option<(NodeId, String)> {
+        for id in self.tree.walk_rows(&|id| self.rows(id)) {
+            let n = &self.tree.nodes[&id];
+            let Some(Prop::Str(runs)) = n.props.get("runs") else {
+                continue;
+            };
+            if self.hidden(id) {
+                continue;
+            }
+            for r in kente_ui_proto::runs::decode(runs) {
+                if let Some(url) = r.link
+                    && (if exact {
+                        r.text == query
+                    } else {
+                        r.text.contains(query)
+                    })
+                {
+                    return Some((id, url));
+                }
+            }
+        }
+        None
     }
 
     fn shows(n: &Node, text: &str, exact: bool) -> bool {
@@ -1022,6 +1077,14 @@ impl Screen<'_> {
                     v = v.map(|s| kente_layout::plain(&s));
                 }
                 push(v, header.then_some("heading"), vec![]);
+                // A paragraph's links, each a stop of its own (ADR-040).
+                if let Some(Prop::Str(runs)) = n.props.get("runs") {
+                    for r in kente_ui_proto::runs::decode(runs) {
+                        if r.link.is_some() {
+                            out.push(stop(r.text, Some("link"), None));
+                        }
+                    }
+                }
             }
             "Link" => push(text("value"), Some("link"), vec![]),
             "Button" | "Menu" => {
@@ -1177,6 +1240,10 @@ impl Screen<'_> {
                 out.push(format!("{t}, heading"));
             }
             self.speak(row, out, bars);
+        }
+        // A list's `more` running: the spinner under its rows (ADR-041).
+        if n.kind == "List" && on("loadingMore") {
+            out.push("Loading more".into());
         }
     }
 

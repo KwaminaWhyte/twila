@@ -244,6 +244,11 @@
           background: none; border: 0; cursor: pointer; }
   .k-List.refreshable > .pull { display: block; }
   .k-List.refreshing > .pull { color: var(--muted); }
+  /* `List(more:)`: under the rows; a spinner's words while it runs. */
+  .more { min-height: 1px; text-align: center; color: var(--muted); }
+  .k-List.loading > .more { padding: 16px; }
+  .k-List.loading > .more::after { content: "Loading more\2026"; }
+  .rich-link { color: var(--primary); text-decoration: underline; cursor: pointer; }
   .k-Scroll.sideways { flex-direction: row; overflow-x: auto; }
   .k-Scroll.sideways > *, .k-Scroll.sideways .row > * { flex-shrink: 0; }
   .k-Scroll.sideways > .row { width: max-content; }
@@ -625,7 +630,14 @@ function make(id, kind) {
         send("/refresh", { id });
       };
       slot = document.createElement("div"); slot.className = "col";
-      el.append(n.pull, slot);
+      // Seen near the screen, the end runs `more:` (ADR-041).
+      n.more = Object.assign(document.createElement("div"), { className: "more" });
+      n.moreSeen = false;
+      new IntersectionObserver(es => {
+        n.moreSeen = es.some(e => e.isIntersecting);
+        if (n.moreSeen && n.props.loadsMore && !n.props.loadingMore) moreOf(n);
+      }, { rootMargin: "0px 0px 300px 0px" }).observe(n.more);
+      el.append(n.pull, slot, n.more);
       // Right-click (or long press) a row for its swipe actions.
       el.oncontextmenu = e => {
         if (!n.props.swipeable) return;
@@ -777,6 +789,35 @@ const tok = v => v && v.token;
 const color = v => v && v.color ? (v.color.startsWith("gradient ") ? gradient(v.color) : v.color)
   : (tok(v) ? `var(--${tok(v)}, ${tok(v)})` : "");
 // `Text(markdown: true)`: **bold**, *italic*, ~~struck~~, `code`, [links](url).
+// `List(more:)`: the next page, noting how many rows there were.
+function moreOf(n) {
+  n.moreFrom = n.slot.children.length;
+  send("/more", { id: n.id });
+}
+
+// A `RichText` paragraph's `runs` (ADR-040): styled words, and links a
+// click hands to the runtime (the app's `open:`, or the browser).
+function runs(n) {
+  let list = [];
+  try { list = JSON.parse(n.props.runs); } catch { return; }
+  const out = list.map(r => {
+    let el = document.createTextNode(r.t || "");
+    const wrap = tag => { const w = document.createElement(tag); w.append(el); el = w; };
+    if (r.c) wrap("code"); if (r.s) wrap("s"); if (r.u) wrap("u"); if (r.i) wrap("em"); if (r.b) wrap("strong");
+    if (typeof r.a === "string") {
+      wrap("a");
+      el.className = "rich-link"; el.setAttribute("role", "link"); el.tabIndex = 0;
+      if (/^(https?:|mailto:|tel:)/i.test(r.a)) el.href = r.a;
+      const go = e => { e.preventDefault(); e.stopPropagation(); send("/event", { id: n.id, event: "open", args: [r.a] }); };
+      el.onclick = go;
+      el.onkeydown = e => { if (e.key === "Enter") go(e); };
+    }
+    return el;
+  });
+  n.el.replaceChildren(...out);
+  n.el.style.whiteSpace = "pre-wrap";
+}
+
 function rich(md) {
   const out = [], on = { b: false, i: false, s: false, c: false };
   let word = "";
@@ -1070,8 +1111,9 @@ function set(n, name, v) {
       if (name === "to") { if (/^(https?:|mailto:|tel:)/.test(v)) el.href = v; else el.removeAttribute("href"); }
       return;
     case "Text":
-      if (name === "value" || name === "markdown") {
-        if (n.props.markdown === true) el.replaceChildren(...rich(n.props.value || ""));
+      if (name === "value" || name === "markdown" || name === "runs") {
+        if (typeof n.props.runs === "string") runs(n);
+        else if (n.props.markdown === true) el.replaceChildren(...rich(n.props.value || ""));
         else el.textContent = n.props.value ?? "";
       }
       if (name === "strike") el.classList.toggle("strike", !!v);
@@ -1121,6 +1163,11 @@ function set(n, name, v) {
         s.gap = "";
       }
       if (name === "refreshing" && v === false) { el.classList.remove("refreshing"); n.pull.textContent = "↓ Refresh"; }
+      if (name === "loadingMore") {
+        el.classList.toggle("loading", !!v);
+        // Done with new rows and the end still in sight: the next page.
+        if (!v && n.moreSeen && n.slot.children.length > (n.moreFrom ?? 0)) moreOf(n);
+      }
       return;
     case "Scroll":
       if (name === "axis") el.classList.toggle("sideways", tok(v) === "horizontal");

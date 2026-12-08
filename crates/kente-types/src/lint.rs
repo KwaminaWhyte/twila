@@ -12,6 +12,7 @@ use kente_hir::{File, Program};
 /// Views that show words a screen reader reads.
 const WORDS: &[&str] = &[
     "Text",
+    "RichText",
     "Button",
     "Link",
     "Badge",

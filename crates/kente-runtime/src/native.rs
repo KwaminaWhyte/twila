@@ -162,6 +162,16 @@ impl Runtime {
         if self.mounted_kind(node).as_deref() == Some("Map") {
             return self.map_event(node, event, args);
         }
+        // A link in a `RichText`'s paragraph: `["https://..."]` (ADR-040).
+        if event == "open" && self.handler(node, "link").is_some() {
+            let url = match kente_vm::json::parse(args) {
+                Some(Value::List(l)) => l.first().and_then(Value::as_str).map(str::to_string),
+                Some(v) => v.as_str().map(str::to_string),
+                None => None,
+            }
+            .ok_or_else(|| format!("`open` wants the link's address: {args}"))?;
+            return self.open_link(node, &url);
+        }
         let handlers = self.handlers.get(&node).cloned().unwrap_or_default();
         let f = handlers
             .iter()
