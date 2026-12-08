@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds the Kente dev host and installs it. Run from anywhere.
 #
-#   build.sh            the booted iOS simulator (no signing needed)
+#   build.sh            the booted iOS simulator (no signing needed);
+#                       KENTE_NO_INSTALL=1 only builds
 #   build.sh --device   the connected iPhone; KENTE_TEAM=<your team ID> signs it
 #                       (Xcode registers the app and the phone the first time)
 set -eu
@@ -35,7 +36,9 @@ xcrun --sdk iphonesimulator swiftc \
   -o "$app/KenteDev"
 cp "$here/Info.plist" "$here/app.kn" "$app/"
 codesign --force --sign - "$app" >/dev/null 2>&1 || true
-if xcrun simctl list devices booted | grep -q Booted; then
+if [ -n "${KENTE_NO_INSTALL:-}" ]; then
+  echo "Built $app (KENTE_NO_INSTALL: not installed)"
+elif xcrun simctl list devices booted | grep -q Booted; then
   xcrun simctl install booted "$app"
   echo "Installed on the booted simulator: $app"
 else
