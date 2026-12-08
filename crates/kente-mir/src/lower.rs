@@ -1728,7 +1728,9 @@ impl<'c> Lower<'c> {
                         if self.has_method(base, &name.text) {
                             args.insert(0, Some(recv));
                             if name.text == "json"
-                                && self.ty(base).is_some_and(|t| self.is_std(t, "Response"))
+                                && self.ty(base).is_some_and(|t| {
+                                    self.is_std(t, "Response") || self.is_std(t, "Message")
+                                })
                             {
                                 args.push(Some(self.decode_shape(e)));
                             }

@@ -383,3 +383,30 @@ app Notes {
         h.dump()
     );
 }
+
+#[test]
+fn queued_writes_and_records_share_one_commit() {
+    // Realtime's offline queue (ADR-026) is stored state under `http:`
+    // keys; records (ADR-027) are `rec_` tables. One file, one writer, one
+    // transaction per commit.
+    let p = dir("queue-and-tables").join("state.db");
+    let keys = ["name".to_string(), "age".to_string()];
+    let mut s = SqliteStorage::open(&p);
+    s.make_table(
+        "Payee",
+        "id Id, indexed name String, indexed age Int",
+        &keys,
+    );
+    s.put_row("Payee", row("a", "Ama", 30));
+    s.set("http:queue", "[{\"url\":\"/send\"}]".into());
+    s.commit();
+    s.put_row("Payee", row("b", "Kofi", 41));
+    s.set("http:queue", "[]".into());
+    s.commit();
+    drop(s);
+
+    let mut s = SqliteStorage::open(&p);
+    assert_eq!(s.get("http:queue").as_deref(), Some("[]"));
+    assert_eq!(ids(&s.rows("Payee", &[])), ["a", "b"]);
+    assert!(s.problem.is_none(), "{:?}", s.problem);
+}

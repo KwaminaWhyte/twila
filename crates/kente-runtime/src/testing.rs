@@ -326,6 +326,22 @@ impl TestHost<'_> {
             }
             "goOffline" | "goOnline" => {
                 h.rt.set_offline(name == "goOffline");
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "wait" => {
+                let secs = args.get(1).and_then(Value::as_f64).unwrap_or(0.0).max(0.0);
+                h.rt.skip(secs);
+                h.pass(secs);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "receive" => {
+                h.rt.receive(&text(1), &text(2), &text(3))
+                    .map_err(|e| shown(h, e))?;
+                h.sync();
+                crashed(h)?;
                 Ok(Value::Unit)
             }
             "biometrics" => {
@@ -479,6 +495,23 @@ fn on_device(
         "goOffline" | "goOnline" => {
             let on = if name == "goOffline" { "on" } else { "off" };
             match d.drive(&["offline", on]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "wait" => {
+            let secs = args.get(1).and_then(Value::as_f64).unwrap_or(0.0).max(0.0);
+            match d.drive(&["pass", &secs.to_string()]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "receive" => {
+            let event = match text(3) {
+                e if e.is_empty() => "message".to_string(),
+                e => e,
+            };
+            match d.drive(&["receive", &text(2), &text(1), &event]) {
                 Ok(_) => Ok(Value::Unit),
                 Err(e) => Err(fail(d, e)),
             }

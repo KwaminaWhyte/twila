@@ -105,6 +105,7 @@ pub enum Outcome {
     Waiting(Fiber, u64),
 }
 
+#[derive(Clone)]
 struct Frame {
     func: FnId,
     pc: usize,
@@ -115,6 +116,9 @@ struct Frame {
 }
 
 /// A run of code with its own frames, which can be paused at an `await`.
+/// A copy carries on from the same place: an `http.get(cache:)` that
+/// answers again runs the lines after its `await` a second time.
+#[derive(Clone)]
 pub struct Fiber {
     frames: Vec<Frame>,
     stack: Vec<Value>,

@@ -140,7 +140,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     // work in real time.
     let mut waited = 0.0;
     let start = Instant::now();
-    while h.rt.busy() && start.elapsed() < Duration::from_secs(10) {
+    while h.rt.settling() && start.elapsed() < Duration::from_secs(10) {
         if waited < 10.0 {
             h.rt.advance(0.1);
             waited += 0.1;
@@ -525,6 +525,8 @@ Usage: kente drive <command>
   pinch <text> <scale>            Pinch to this scale (its `on pinch`)
   state                           The showing screen's state
   offline <on|off>                Requests get no answer, as with no connection
+  pass <seconds>                  Move the clock on: sleeps end, retries and reconnects go
+  receive <url> <text> [event]    The server sends text on the open socket or event stream
   locale [code]                   The app's language, or show it in another (fr, ar-EG)
   permission <kind> <status>      Set a permission as the person would: camera granted, notifications denied
   handedOff                       What the app handed to the phone: calls, links, copies, asks

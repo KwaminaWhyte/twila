@@ -334,6 +334,19 @@ impl App {
                 self.rt.set_offline(*on == "on");
                 Ok(format!("offline {on}\n"))
             }
+            // Move the clock on, as if this long went by (a test's `wait`).
+            ["pass", secs] => match secs.trim_end_matches('s').parse::<f64>() {
+                Ok(s) if s >= 0.0 => {
+                    self.rt.pass_time(s);
+                    Ok(format!("passed {s} s\n"))
+                }
+                _ => Err(format!("`{secs}` isn't a number of seconds")),
+            },
+            // The server sends a message on an open socket or event stream.
+            ["receive", from, text, event @ ..] => self
+                .rt
+                .receive(text, from, event.first().copied().unwrap_or("message"))
+                .map(|()| format!("{from} sent {text}\n")),
             ["sees", text] => {
                 if screen.sees(text) {
                     Ok(format!("saw \"{text}\"\n"))

@@ -233,14 +233,14 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C4: Data, network and auth (5 weeks)
 
 - [x] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh) (`query:`, `headers:`, `timeout:`, `retries:`, `http.client(base:, refresh:)`, `http.upload`, `http.download(progress:)`)
-- [ ] WebSocket and server-sent events, reconnecting
+- [x] WebSocket and server-sent events, reconnecting (`http.socket(url, receive:)`, `http.events`, `status`, backoff to 30 s, mocks and `app.receive(...)` in tests)
 - [x] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations (`stored entity`, `indexed`, `was`, `stored.lock`, E0214-E0217; ADR-027)
 - [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
-- [ ] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read
-- [ ] Response caching with stale-while-revalidate
+- [x] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read (`post(..., queue: true)`, `http.queued()`, `device.online()`)
+- [x] Response caching with stale-while-revalidate (`get(..., cache: 300)`, `res.cached`)
 - [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
 - [ ] Background work: background fetch and tasks that run after the app leaves the screen
-- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), clock control
+- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), ~~clock control~~ (`app.wait(30)`, `kente drive pass 30`)
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
 

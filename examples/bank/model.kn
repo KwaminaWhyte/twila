@@ -94,6 +94,15 @@ pub enum SendStatus {
   sending
   failed(message: String)
   unknown
+  // Offline: it goes when the phone is back online.
+  queued
+}
+
+// Money that came in, as the live feed says it.
+pub type Credit {
+  from: String
+  amount: Float
+  reference: String
 }
 
 // The bank's server. Each request waits up to 10 s for an answer; reads

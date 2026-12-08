@@ -99,7 +99,16 @@ macro_rules! types {
 pub static STD: &[StdModule] = &[
     StdModule {
         name: "http",
-        types: types!["HttpError", "Response", "Request", "HttpClient"],
+        types: types![
+            "HttpError",
+            "Response",
+            "Request",
+            "HttpClient",
+            "Socket",
+            "EventStream",
+            "Message",
+            "Connection"
+        ],
     },
     StdModule {
         name: "json",

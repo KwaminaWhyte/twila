@@ -222,6 +222,12 @@ interface Response {
   status: Int
   // Header names are lowercase: `res.headers["etag"]`.
   headers: Map<String, String>
+  // It came from the phone's cache (`get(..., cache:)`), not the server
+  // just now.
+  cached: Bool
+  // A write made with `queue: true` that waits for the connection: it goes
+  // when the phone is back online.
+  queued: Bool
   fn json<T>() -> T ! HttpError
   fn text() -> String
 }
@@ -238,13 +244,24 @@ interface Request {
 //   busy or down (408, 429, 500, 502-504), waiting 0.5 s, then 1 s, 2 s...
 //   GET, PUT and DELETE try twice more unless said; POST and PATCH only
 //   when the call gives `retries:`, as they may not be safe to repeat.
+// - `cache:` (GET) keeps the answer for that many seconds: a call within
+//   them gets it at once, with no request. After them it still comes at
+//   once, and the request goes too; if the server's answer differs, the
+//   lines after `await` run again with it (stale while revalidate).
+//   Offline, the kept answer comes. `res.cached` says which.
+// - `queue: true` (POST, PUT, PATCH, DELETE) keeps a write that can't go
+//   (offline, or the server can't be reached) and sends it when the phone
+//   is back online, in order, even after a restart. The call gives a
+//   `Response` with `queued` true at once. One that timed out may have
+//   arrived, so it fails as usual. Give it an `Idempotency-Key` header
+//   so the server can tell a repeat.
 // A request in flight when its screen goes away is cancelled.
 extern module http {
-  fn get(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
-  fn post<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0) async -> Response ! HttpError
-  fn put<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
-  fn patch<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0) async -> Response ! HttpError
-  fn delete(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
+  fn get(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, cache: Float = 0) async -> Response ! HttpError
+  fn post<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn put<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, queue: Bool = false) async -> Response ! HttpError
+  fn patch<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn delete(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, queue: Bool = false) async -> Response ! HttpError
   // A multipart form: `files` maps each field to a file's path (in the
   // app's folder, or one the camera gave), `fields` are plain text.
   // `progress` hears how much has gone, 0 to 1.
@@ -258,6 +275,53 @@ extern module http {
   // one already running), its headers replace those of the same name, and
   // the request goes again. If it fails, the request fails with the 401.
   fn client(base: String, headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, refresh: (fn() async -> Map<String, String> ! HttpError)? = none) -> HttpClient
+  // A WebSocket (`wss://...`): `receive` hears each message. When the
+  // connection drops it connects again by itself, after 0.5 s, then 1 s,
+  // 2 s... up to 30 s, and at once when the phone is back online. It
+  // closes with the screen that opened it (an app's stays open).
+  fn socket(url: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> Socket
+  // Server-sent events (`text/event-stream`): `receive` hears each event.
+  // It connects again as a socket does, saying the last event's id.
+  fn events(url: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> EventStream
+  // How many `queue: true` writes wait for the connection. Views that ask
+  // draw again when it changes.
+  fn queued() -> Int
+}
+
+// Where a socket or an event stream is.
+enum Connection {
+  // Connecting, or waiting to connect again after the connection dropped.
+  connecting
+  open
+  // `close()` was called.
+  closed
+}
+
+// A message from a socket or an event stream.
+interface Message {
+  // An event stream's event name ("message" unless the server names one);
+  // always "message" from a socket.
+  event: String
+  fn text() -> String
+  fn json<T>() -> T ! JsonError
+}
+
+// `http.socket(url, receive:)`. Views that read `status` draw again when
+// it changes.
+interface Socket {
+  url: String
+  status: Connection
+  // Sends now, or as soon as the socket is open again.
+  fn send(text: String)
+  fn close()
+}
+
+// `http.events(url, receive:)`. Views that read `status` draw again when
+// it changes.
+interface EventStream {
+  url: String
+  status: Connection
+  fn close()
 }
 
 // `http.client(base:)`: the same calls as `http`, with paths after `base`
@@ -265,13 +329,15 @@ extern module http {
 interface HttpClient {
   base: String
   headers: Map<String, String>
-  fn get(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
-  fn post<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0) async -> Response ! HttpError
-  fn put<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
-  fn patch<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0) async -> Response ! HttpError
-  fn delete(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
+  fn get(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, cache: Float = 0) async -> Response ! HttpError
+  fn post<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn put<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, queue: Bool = false) async -> Response ! HttpError
+  fn patch<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn delete(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, queue: Bool = false) async -> Response ! HttpError
   fn upload(path: String, files: Map<String, String>, fields: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int = 0, progress: (fn(Float))? = none) async -> Response ! HttpError
   fn download(path: String, to: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int? = none, progress: (fn(Float))? = none) async -> Response ! HttpError
+  // Server-sent events from `path`, with the client's headers.
+  fn events(path: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> EventStream
 }
 
 interface Json {
@@ -384,6 +450,9 @@ extern module device {
   fn window() -> Window
   // Views that ask draw again when the person changes language.
   fn locale() -> Locale
+  // The phone has a connection. Views that ask draw again when it comes
+  // or goes: `if !device.online() { Banner("You're offline") }`.
+  fn online() -> Bool
 }
 
 // ------------------------------------------------------------ docs/02 §12 views
@@ -1004,6 +1073,12 @@ interface TestApp {
   // each fails with status 0 ("You're offline"). `goOnline()` ends it.
   fn goOffline()
   fn goOnline()
+  // Let `seconds` pass at once, as if the test waited: sleeps end,
+  // retries and reconnects go, cached answers age and `date.now()` moves.
+  fn wait(seconds: Float)
+  // The server sends `text` on the open socket or event stream whose
+  // address starts with `from`; `event` names an event stream's event.
+  fn receive(text: String, from: String, event: String = "message")
   // From now on Face ID or the fingerprint reader answers as told, without
   // asking anyone: `.pass`, `.reject`, or `.unavailable` (nothing set up,
   // as when a test doesn't say). Views that ask `Biometrics` draw again.

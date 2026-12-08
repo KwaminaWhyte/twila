@@ -19,6 +19,7 @@ pub mod pool;
 mod render;
 pub mod standin;
 mod stored;
+mod stream;
 pub mod table;
 mod tabs;
 pub mod testing;
@@ -38,7 +39,7 @@ use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Root, Seg, UiRef
 pub use game::{GameState, Touch};
 pub use kente_canvas as canvas;
 pub use native::{Answer as NativeAnswer, Native};
-pub use net::{HttpReply, HttpRequest, Net, NetEvent};
+pub use net::{HttpReply, HttpRequest, Net, NetEvent, StreamEvent, StreamRequest};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
 
@@ -150,6 +151,20 @@ pub struct Mock {
     /// Answers only this many requests, then lets the next match answer:
     /// a 503 `times: 1` before a 200 tests a retry.
     pub times: Option<u32>,
+    /// A socket's or event stream's (`method` "SOCKET" or "EVENTS"): what
+    /// the server sends once connected, in order. Each is sent once, so a
+    /// stream that connects again carries on where it was.
+    pub messages: Vec<MockMessage>,
+}
+
+/// A message a mocked socket or event stream sends.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MockMessage {
+    /// Seconds after the one before (or after connecting).
+    pub delay: f64,
+    /// An event stream's event name.
+    pub event: String,
+    pub body: String,
 }
 
 #[derive(Debug)]
@@ -200,6 +215,15 @@ enum Timer {
     Sleep,
     /// A native call's answer (mocked, or given at once to an `async` fn).
     Native(Result<Value, String>),
+    /// An answer known now: a cached response, or a queued write's.
+    Ready(Value),
+    /// A stale cached response, while call `.1` asks the server again: the
+    /// waiting task is kept to hear the fresh answer too.
+    Stale(Value, u64),
+    /// A socket or event stream: a mock's step, or the wait to connect again.
+    Stream(u64, stream::Step),
+    /// Send the oldest queued write again.
+    Replay,
 }
 
 pub struct Runtime {
@@ -255,6 +279,26 @@ pub struct Runtime {
     /// No requests get an answer, as with no connection (tests'
     /// `goOffline()`, `kente drive offline on`): see `set_offline`.
     offline: bool,
+    /// The phone has a connection, as its host says (`set_connected`).
+    connected: bool,
+    /// Sockets and event streams the app keeps open, by id.
+    streams: HashMap<u64, stream::Stream>,
+    /// Each try to connect one (a wire's id) and its stream.
+    wires: HashMap<u64, u64>,
+    /// `queue: true` writes waiting for the connection, oldest first.
+    queue: Vec<http::Queued>,
+    /// The queued write going now, and the wait before the next try.
+    replaying: Option<u64>,
+    replay_backoff: f64,
+    /// Seconds a test moved the clock on (`app.wait(30)`): `date.now()`
+    /// and cached answers' ages count them.
+    skipped: f64,
+    /// The screen whose code is running (a handler, a resumed task), for
+    /// what it opens (a socket belongs to it).
+    acting: Option<InstanceId>,
+    /// A cached answer asked again that came before its stale one was
+    /// handed on: the task gets this instead.
+    early: HashMap<u64, Value>,
     /// Workers for `background { }`; without them it runs inline.
     pool: Option<pool::Pool>,
     /// URL prefixes to send elsewhere (dev builds against a local server).
@@ -387,6 +431,15 @@ impl Runtime {
             calls: HashMap::new(),
             refreshing: HashMap::new(),
             offline: false,
+            connected: true,
+            streams: HashMap::new(),
+            wires: HashMap::new(),
+            queue: Vec::new(),
+            replaying: None,
+            replay_backoff: http::REPLAY_BACKOFF,
+            skipped: 0.0,
+            acting: None,
+            early: HashMap::new(),
             pool: None,
             rewrites: Vec::new(),
             now: 0.0,
@@ -507,7 +560,13 @@ impl Runtime {
     /// state, at `at` or the first screen. Node ids and request numbers
     /// carry on, so nothing left over from before is taken for new.
     /// (`kente test` on a device: each `launch(...)`, in `locale`.)
-    pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>, locale: &str) -> Runtime {
+    pub fn restart(
+        mut self,
+        storage: Box<dyn Storage>,
+        at: Option<Value>,
+        locale: &str,
+    ) -> Runtime {
+        self.close_streams();
         self.vm.set_locale(locale);
         let mut new = Runtime::on(self.vm.clone(), storage);
         // A test's app starts with nothing kept, and leaves the phone's
@@ -518,6 +577,8 @@ impl Runtime {
         new.mocks = self.mocks;
         new.net = self.net;
         // A launch starts online: a test's `goOffline()` ends with its app.
+        // The phone's own connection is as it was.
+        new.connected = self.connected;
         new.dark = self.dark;
         if self.pool.is_some() {
             new.start_workers();
@@ -547,7 +608,7 @@ impl Runtime {
     pub fn storage_snapshot(&mut self) -> MemoryStorage {
         self.save_records();
         let mut m = MemoryStorage(BTreeMap::new(), self.storage.copy_tables());
-        for key in self.stored_keys() {
+        for key in self.stored_keys().into_iter().chain(self.http_keys()) {
             if let Some(v) = self.storage.get(&key) {
                 m.set(&key, v);
             }
@@ -602,6 +663,9 @@ impl Runtime {
     /// Start the app: its own view, or the screen its `start` names. With
     /// `at`, start at that screen instead (`launch(Checkout(cart: c))`).
     pub fn launch(&mut self, at: Option<Value>) {
+        // Writes a run before left waiting go when the phone is online.
+        self.load_queue();
+        self.replay();
         let vm = self.vm.clone();
         let program = &vm.module.program;
         let app_ui = program.app;
@@ -755,7 +819,10 @@ impl Runtime {
                 let mut all = vec![Value::Instance(inst)];
                 all.extend(args);
                 let vm = self.vm.clone();
-                match vm.start_fn(f, all, self) {
+                let before = self.acting.replace(self.instances[&inst].screen);
+                let started = vm.start_fn(f, all, self);
+                self.acting = before;
+                match started {
                     Ok(Outcome::Done(_)) => {}
                     Ok(Outcome::Waiting(fiber, id)) => {
                         let screen = self.instances[&inst].screen;
@@ -929,7 +996,9 @@ impl Runtime {
     /// app's and each screen's `state` stay when they keep their name and
     /// type, the navigation stack is rebuilt by screen name, and the host
     /// gets only the ops for what the new code draws differently.
-    pub fn reload(self, module: Module) -> Runtime {
+    pub fn reload(mut self, module: Module) -> Runtime {
+        // Screens start over with their state: what they opened opens again.
+        self.close_streams();
         let old = &self.vm.module.program;
         // Values move between builds as tagged JSON, so types are matched
         // by name, not by their (changed) numbers.
@@ -942,6 +1011,9 @@ impl Runtime {
                 .iter()
                 .zip(&i.slots)
                 .filter_map(|(m, s)| match (m, s) {
+                    // A socket or client isn't data: it starts again from
+                    // its declaration (its socket closed with the old build).
+                    (UiMember::State { .. }, Slot::Value(Value::Object(_))) => None,
                     (UiMember::State { name, ty, .. }, Slot::Value(v)) => {
                         Some((name.clone(), ty.clone(), persist::encode(old, v)))
                     }
@@ -981,6 +1053,9 @@ impl Runtime {
         new.mocks = self.mocks;
         new.net = self.net;
         new.offline = self.offline;
+        new.connected = self.connected;
+        new.queue = self.queue;
+        new.skipped = self.skipped;
         new.files_dir = self.files_dir;
         new.dark = self.dark;
         new.mem_files = self.mem_files;
@@ -1372,6 +1447,19 @@ impl Runtime {
                     self.fail_task(id, Crash::new(e));
                     continue;
                 }
+                Timer::Ready(v) => v,
+                Timer::Stale(v, fresh) => {
+                    self.stale(id, v, fresh);
+                    continue;
+                }
+                Timer::Stream(wire, step) => {
+                    self.stream_step(wire, step);
+                    continue;
+                }
+                Timer::Replay => {
+                    self.replay();
+                    continue;
+                }
             };
             self.complete(id, result);
         }
@@ -1384,10 +1472,38 @@ impl Runtime {
         self.end_event();
     }
 
-    /// Something is still waiting (a request, a sleep).
+    /// A test moved the clock on by `seconds` (`app.wait(30)`): sleeps,
+    /// retries and reconnects due by then run, cached answers age, and
+    /// `date.now()` moves with it.
+    pub fn pass_time(&mut self, seconds: f64) {
+        self.skip(seconds);
+        self.advance(seconds);
+    }
+
+    /// `date.now()` and cached answers' ages count `seconds` more; the
+    /// caller lets them pass on the clock (a headless host's `pass`).
+    pub fn skip(&mut self, seconds: f64) {
+        self.skipped += seconds.max(0.0);
+    }
+
+    /// Work the app started is still out (a request, a sleep), not counting
+    /// sockets that stay open: what a run waits for before it shows the
+    /// screen.
+    pub fn settling(&self) -> bool {
+        self.toast.is_some()
+            || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+            || self.background_calls()
+    }
+
+    /// Something is still waiting (a request, a sleep, a socket's next
+    /// try), so the host must keep time.
     /// A task waiting on a screen to close isn't: the person decides when.
     pub fn busy(&self) -> bool {
-        self.toast.is_some() || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+        self.toast.is_some()
+            || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+            || self.background_calls()
+            || self.streams_waiting()
+            || self.timers.values().any(|t| matches!(t.1, Timer::Replay))
     }
 
     fn waits_on_screen(&self, id: u64) -> bool {
@@ -1408,6 +1524,7 @@ impl Runtime {
             .keys()
             .filter(|id| !self.waits_on_screen(**id))
             .any(|id| !self.timers.contains_key(id) && !self.native_waits.contains_key(id))
+            || self.background_calls_out()
         {
             return Some(0.0);
         }
@@ -1431,7 +1548,10 @@ impl Runtime {
         }
         let vm = self.vm.clone();
         let refresh = task.refresh;
-        match vm.resume(task.fiber, result, self) {
+        let before = self.acting.replace(task.screen);
+        let resumed = vm.resume(task.fiber, result, self);
+        self.acting = before;
+        match resumed {
             Ok(Outcome::Done(v)) => {
                 if let Some(list) = refresh {
                     self.refreshed(list);
@@ -2949,6 +3069,7 @@ impl Runtime {
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
         self.drop_calls();
+        self.drop_streams();
         self.shown_as.remove(&screen);
         self.tabbed.remove(&screen);
         self.fresh.remove(&screen);
@@ -3425,7 +3546,30 @@ impl Host for Runtime {
         }
         match (module, name) {
             ("http", "client") => Some(Ok(self.http_client(args))),
+            ("http", "socket") => Some(Ok(self.open_stream(true, None, args))),
+            ("http", "events") => Some(Ok(self.open_stream(false, None, args))),
+            ("http", "queued") => Some(Ok(Value::Int(self.queue.len() as i64))),
             ("http", name) => Some(self.http_call(vm, None, name, args)),
+            ("HttpClient", "events") => match args.first() {
+                Some(Value::Object(c)) => {
+                    Some(Ok(self.open_stream(false, Some(c.clone()), &args[1..])))
+                }
+                _ => None,
+            },
+            ("Socket" | "EventStream", name) => match args.first() {
+                Some(Value::Object(o)) => Some(self.stream_method(&o.clone(), name, &args[1..])),
+                _ => None,
+            },
+            // The phone has a connection; views that ask draw again when
+            // it comes or goes.
+            ("device", "online") => Some(Ok(Value::Bool(!self.is_offline()))),
+            // A test that moved the clock on moves the date with it.
+            ("date", "now") if self.skipped > 0.0 => {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0.0, |d| d.as_secs_f64());
+                Some(Ok(Value::Date(now + self.skipped)))
+            }
             ("HttpClient", name) => match args.first() {
                 Some(Value::Object(c)) => {
                     Some(self.http_call(vm, Some(c.clone()), name, &args[1..]))
@@ -3500,6 +3644,11 @@ impl Host for Runtime {
             ("storage", "clear") => {
                 self.storage.clear();
                 self.forget_tables();
+                // Cached answers and queued writes were in it too.
+                if !self.queue.is_empty() {
+                    self.queue.clear();
+                    self.redraw();
+                }
                 self.storage.commit();
                 for key in self.secure_keys() {
                     self.secure_set(&key, None);

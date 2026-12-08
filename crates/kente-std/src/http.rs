@@ -19,7 +19,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use kente_runtime::net::{OFFLINE, TIMED_OUT};
-use kente_runtime::{HttpReply, HttpRequest, Net, NetEvent};
+use kente_runtime::{HttpReply, HttpRequest, Net, NetEvent, StreamRequest};
 
 /// Moves one request over the wire, once. The `u64` is its wire id, for
 /// [`progress`] and [`cancelled`].
@@ -56,12 +56,23 @@ pub fn cancelled(wire: u64) -> bool {
         .unwrap_or(false)
 }
 
+/// Sockets and server-sent events, as a host does them (URLSession's
+/// WebSocket task, OkHttp). Called on the main thread; the host answers
+/// with `Runtime::stream_event`, on the main thread too.
+pub trait Streams {
+    /// Start connecting; false when it can't even try.
+    fn open(&mut self, id: u64, req: &StreamRequest) -> bool;
+    fn send(&mut self, id: u64, text: &str);
+    fn close(&mut self, id: u64);
+}
+
 pub struct Worker {
     transport: Transport,
     tx: Sender<(u64, NetEvent)>,
     rx: Receiver<(u64, NetEvent)>,
     /// Requests out, by the runtime's id.
     out: HashMap<u64, Arc<AtomicBool>>,
+    streams: Option<Box<dyn Streams>>,
 }
 
 impl Worker {
@@ -72,7 +83,14 @@ impl Worker {
             tx,
             rx,
             out: HashMap::new(),
+            streams: None,
         }
+    }
+
+    /// With the host's sockets and event streams.
+    pub fn with_streams(mut self, streams: Box<dyn Streams>) -> Worker {
+        self.streams = Some(streams);
+        self
     }
 }
 
@@ -118,6 +136,22 @@ impl Net for Worker {
     fn cancel(&mut self, id: u64) {
         if let Some(stop) = self.out.remove(&id) {
             stop.store(true, Ordering::Relaxed);
+        }
+    }
+
+    fn open(&mut self, id: u64, req: StreamRequest) -> bool {
+        self.streams.as_mut().is_some_and(|s| s.open(id, &req))
+    }
+
+    fn send_text(&mut self, id: u64, text: &str) {
+        if let Some(s) = self.streams.as_mut() {
+            s.send(id, text);
+        }
+    }
+
+    fn close(&mut self, id: u64) {
+        if let Some(s) = self.streams.as_mut() {
+            s.close(id);
         }
     }
 }
