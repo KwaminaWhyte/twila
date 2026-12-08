@@ -578,7 +578,7 @@ fn std_json_and_time() {
         &[],
         None,
     ));
-    assert_eq!(results.len(), 3);
+    assert_eq!(results.len(), 4);
     for r in results {
         assert!(r.failure.is_none(), "{}: {:?}", r.name, r.failure);
     }
@@ -2609,6 +2609,7 @@ app Help {
       Button("Rate") { Store.askForReview() }
       Button("Web") { Link.open("https://ridge.example") }
       Button("Settings") { Permissions.openSettings() }
+      Button("Share") { await Share.text("Paid", url: "https://ridge.example/r/1") }
       Link("Fees", to: "https://ridge.example/fees")
     }
   }
@@ -2616,7 +2617,7 @@ app Help {
 "#,
     );
     for b in [
-        "Copy", "Paste", "Call", "Text", "Rate", "Web", "Settings", "Fees",
+        "Copy", "Paste", "Call", "Text", "Rate", "Web", "Settings", "Share", "Fees",
     ] {
         h.tap(b).unwrap();
     }
@@ -2630,9 +2631,45 @@ app Help {
             "asked for a review",
             "opened https://ridge.example",
             "opened settings",
+            "shared text: Paid https://ridge.example/r/1",
             "opened https://ridge.example/fees"
         ]
     );
+}
+
+#[test]
+fn a_view_is_found_by_what_it_says() {
+    let mut h = inline(
+        r#"
+component BarIcon(icon: String) {
+  state taps = 0
+  view {
+    Column {
+      Icon(icon)
+      Text("{taps}")
+    }
+  }
+  on tap { taps = taps + 1 }
+}
+
+app News {
+  view {
+    Row {
+      BarIcon(icon: "bookmark", says: "Saved stories")
+      Button("Copy", says: "Copy the account number") { Clipboard.copy("1020") }
+    }
+  }
+}
+"#,
+    );
+    assert!(h.sees("Saved stories"));
+    h.tap("Saved stories").unwrap();
+    assert!(h.wait_for("1", 1.0), "{}", h.dump());
+    h.tap("Copy the account number").unwrap();
+    assert_eq!(h.rt.handed_off(), ["copied 1020"]);
+    // A view that shows words is described by them, not by `says`.
+    let id = h.find("Copy the account number", "tap").unwrap();
+    assert_eq!(h.describe(id), format!("Button #{id} \"Copy\""));
 }
 
 #[test]

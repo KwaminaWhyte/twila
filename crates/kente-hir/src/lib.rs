@@ -7,6 +7,7 @@
 
 pub mod hir;
 mod lower;
+pub use lower::member_name;
 pub mod prelude;
 
 #[cfg(test)]

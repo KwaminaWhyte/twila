@@ -109,8 +109,10 @@ pub enum HandOff {
     /// The phone watches a region (`Location.watch`), or stopped.
     Watching(String),
     StoppedWatching(String),
-    /// A file shared (`Share.image`): its name.
+    /// A file shared (`Share.file`): its name.
     Shared(String),
+    /// Text shared (`Share.text`): the text, then the link if it had one.
+    SharedText(String),
     /// A view drawn and shared (`Share.image`): what it says.
     SharedView(String),
     /// An eSIM install, and how it turned out (ADR-044).
@@ -186,6 +188,7 @@ impl fmt::Display for HandOff {
             HandOff::Watching(id) => write!(f, "watching {id}"),
             HandOff::StoppedWatching(id) => write!(f, "stopped watching {id}"),
             HandOff::Shared(name) => write!(f, "shared {name}"),
+            HandOff::SharedText(text) => write!(f, "shared text: {text}"),
             HandOff::SharedView(words) if words.is_empty() => write!(f, "shared a picture"),
             HandOff::SharedView(words) => write!(f, "shared a picture: {words}"),
             HandOff::ESim(how) => match how.as_str() {
@@ -427,6 +430,15 @@ impl StandIn {
                     .store
                     .answer(module, name, parsed.as_ref(), &mut self.handed_off);
             }
+            ("share", "text") => {
+                let shared = [arg("text"), arg("url")]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                self.handed_off.push(HandOff::SharedText(shared));
+                "true".into()
+            }
             ("share", "file") => {
                 let path = arg("path");
                 let name = path.rsplit('/').next().unwrap_or(&path).to_string();
@@ -650,13 +662,22 @@ mod tests {
         assert_eq!(s.answer("clipboard", "text", "{}").unwrap(), "\"1020\"");
         s.answer("phone", "text", r#"{"to":"1515","body":"BAL now"}"#);
         s.answer("phone", "call", r#"{"number":"+233 302 000 000"}"#);
+        let shared = s.answer(
+            "share",
+            "text",
+            r#"{"text":"Paid","url":"https://x.example/r"}"#,
+        );
+        assert_eq!(shared.unwrap(), "true");
+        s.answer("share", "text", r#"{"text":"Hi","url":null}"#);
         let said: Vec<String> = s.handed_off.iter().map(|h| h.to_string()).collect();
         assert_eq!(
             said,
             [
                 "copied 1020",
                 "texted 1515: BAL now",
-                "called +233 302 000 000"
+                "called +233 302 000 000",
+                "shared text: Paid https://x.example/r",
+                "shared text: Hi"
             ]
         );
         assert_eq!(s.handed_off[1].url().unwrap(), "sms:1515?body=BAL%20now");

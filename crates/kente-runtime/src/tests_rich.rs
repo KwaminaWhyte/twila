@@ -184,6 +184,52 @@ fn a_list_loads_more_once_at_a_time() {
     assert!(plain.scroll_to_end().unwrap_err().contains("more:"));
 }
 
+#[test]
+fn a_list_gone_while_it_loads_more_gets_no_more_ops() {
+    // A chip picked while the next page loads puts another list in its
+    // place; the old page finishing must not name the old list's node, or
+    // a host mirroring the tree (`kente test --android`) loses track.
+    let mut h = inline(
+        r#"
+use time
+
+app Feed {
+  state kind = "All"
+  state items = (1..20).map { "Story {it}" }
+  view {
+    Column(grow: 1) {
+      Button("Interview") {
+        kind = "Interview"
+        items = []
+        await time.sleep(0.5)
+        items = ["Interview 1"]
+      }
+      if items.isEmpty {
+        Text("Loading stories")
+      } else {
+        List(items, more: {
+          await time.sleep(1.0)
+          if kind == "All" {
+            items.append("Story 21")
+          }
+        }) { s in
+          Text(s)
+        }
+      }
+    }
+  }
+}
+"#,
+    );
+    h.scroll_to_end().unwrap();
+    h.tap("Interview").unwrap();
+    assert!(h.sees("Loading stories"), "{}", h.dump());
+    h.pass(2.0);
+    assert!(h.sees("Interview 1"), "{}", h.dump());
+    let bad: Vec<_> = h.rt.log.iter().filter(|l| l.starts_with("host:")).collect();
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
 /// A native list (rows bound as they show) loads more the same way.
 #[test]
 fn a_native_list_loads_more() {

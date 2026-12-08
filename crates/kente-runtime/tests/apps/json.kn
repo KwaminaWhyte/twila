@@ -63,3 +63,33 @@ test "decode failures say where" {
   expectFailure("\{\"id\": \"o-1\", \"status\": \"lost\", \"placed\": 0, \"lines\": []\}", says: "one of \"open\", \"shipped\"")
   expectFailure("[1,", says: "isn't valid JSON")
 }
+
+// A keyword can be a field's name with a `_` after it: `type_` is the
+// field `type`, so JSON has "type", and `.type` and `.type_` both read it.
+type Card {
+  type_: String
+  title: String
+
+  fn label() -> String {
+    "{type_}: {title}"
+  }
+}
+
+enum Block {
+  embed(in_: String)
+}
+
+test "a keyword field is its JSON key" {
+  let c: Card = json.decode("\{\"type\": \"video\", \"title\": \"Polls open\"\}") catch e {
+    fail(e.message)
+    return
+  }
+  check(c.type_ == "video" && c.type == "video", what: "read {c.title}")
+  check(c.label() == "video: Polls open", what: c.label())
+  check(json.encode(c) == "\{\"type\":\"video\",\"title\":\"Polls open\"\}", what: json.encode(c))
+  let made = Card(type_: "news", title: "a").with(type: "opinion")
+  check(made.type == "opinion", what: made.type)
+  match Block.embed(in: "x") {
+    .embed(where) => check(where == "x", what: where)
+  }
+}

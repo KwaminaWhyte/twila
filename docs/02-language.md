@@ -604,7 +604,7 @@ contacts = "To pick who to send money to"
 
 **Handing off to the phone.** `Clipboard.copy(number)` puts text on the clipboard and `await Clipboard.text()` reads it (`none` when empty). `Link.open("https://wa.me/233500000000")` opens a web page or another app by its link, as a `Link` view does when tapped. `Phone.call("0302 000 000")` opens the phone app with the number in, and `Phone.text(to: "1515", body: "BAL")` a new text message; the person taps to call or send. `Store.askForReview()` shows the App Store's or Google Play's rating prompt without leaving the app; the store decides if it shows, so ask once something went well, not from a button. The web preview copies, and opens links, calls and texts in the browser.
 
-**Sharing** (ADR-044). `await Share.text("Paid", url: link)` opens the share sheet with text, `await Share.file(path, text: "Statement")` with a file, and `await Share.image(text: "My receipt") { ReceiptCard(txn: txn) }` with a picture of a view: the view is laid out off the screen at the screen's width (give it a `width` to make it narrower), drawn into a PNG and shared. Each is `true` once the sheet showed (`false` with no sheet or no file); neither phone says whether the person sent it. In tests nothing opens: `handedOff()` has `shared receipt.pdf` or `shared a picture: Paid GHS 120.00` (the picture's words, so a test can check what it shows).
+**Sharing** (ADR-044). `await Share.text("Paid", url: link)` opens the share sheet with text, `await Share.file(path, text: "Statement")` with a file, and `await Share.image(text: "My receipt") { ReceiptCard(txn: txn) }` with a picture of a view: the view is laid out off the screen at the screen's width (give it a `width` to make it narrower), drawn into a PNG and shared. Each is `true` once the sheet showed (`false` with no sheet or no file); neither phone says whether the person sent it. In tests nothing opens: `handedOff()` has `shared text: Paid https://...` (the text, then the link), `shared receipt.pdf` or `shared a picture: Paid GHS 120.00` (the picture's words, so a test can check what it shows).
 
 ```kente
 Button("Share receipt") {
@@ -828,7 +828,7 @@ The screen fades in under the flight unless its `Screen(transition:)` says other
 **Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), and `on pinch(p)` (a `Pinch`: `scale` and `velocity`). Each runs once per touch event the platform reports, never per frame on its own. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` and `bank.pinch("Card", scale: 2)`; `kente drive` has the same verbs.
 
 **Accessibility.** VoiceOver, TalkBack and the web preview's screen readers read the views in the order they're written. Built-ins name themselves: a `Text` its words (`.title` and `.headline` are headings), a `Button` its label, a field its placeholder and `error:`, an `Image` its `description:`; an `Icon` says nothing. A component with `on tap` is one button named by the words inside it. Every view, a component included, also takes:
-- `says:` what a screen reader says in place of what it shows. On a `Row` or `Column` the group is read as one: `Row(says: "Balance, GHS 40.00") { ... }`.
+- `says:` what a screen reader says in place of what it shows. On a `Row` or `Column` the group is read as one: `Row(says: "Balance, GHS 40.00") { ... }`. Tests and `kente drive` find a view by it too: `app.tap("Saved stories")` taps a `Column(says: "Saved stories")` with `on tap`.
 - `hint:` what happens when it's used, read after a pause.
 - `role:` a `Role`: `.header`, `.button`, `.link`, `.image`, or `.decoration` (skipped).
 
@@ -1044,6 +1044,8 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 ## 15. Keywords (complete v0 list)
 
 `app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
+
+A keyword takes a `_` after it to be a field's name: `type Card { type_: String }` is the field `type`, given as `Card(type: "news")`, read as `.type` (or `.type_`), and the key `"type"` in JSON.
 
 **Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `widget` (an item: a component the phone shows outside the app, ADR-045), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 

@@ -392,8 +392,21 @@ pub struct Tree {
 pub struct ApplyError(pub String);
 
 impl Tree {
+    /// Apply every op. One that doesn't fit is skipped, not the ops after
+    /// it, so one bad op can't leave a mirror stale for good; the error
+    /// names each one skipped, a line each.
     pub fn apply_all(&mut self, ops: &[Op]) -> Result<(), ApplyError> {
-        ops.iter().try_for_each(|op| self.apply(op))
+        let mut skipped = Vec::new();
+        for op in ops {
+            if let Err(e) = self.apply(op) {
+                skipped.push(format!("{}, skipped {op:?}", e.0));
+            }
+        }
+        if skipped.is_empty() {
+            Ok(())
+        } else {
+            Err(ApplyError(skipped.join("\n")))
+        }
     }
 
     pub fn apply(&mut self, op: &Op) -> Result<(), ApplyError> {
@@ -844,6 +857,25 @@ mod tests {
                 kind: "X".into()
             })
             .is_err()
+        );
+    }
+
+    #[test]
+    fn a_bad_op_is_skipped_not_the_rest() {
+        let mut t = Tree::default();
+        let mut ops = vec![Op::Set {
+            id: 99,
+            name: "loadingMore".into(),
+            value: Prop::Bool(false),
+        }];
+        ops.extend(sample());
+        let e = t.apply_all(&ops).unwrap_err();
+        assert!(e.0.starts_with("no node 99, skipped Set"), "{}", e.0);
+        assert_eq!(e.0.lines().count(), 1);
+        assert!(
+            t.dump().contains("Button #3 label=\"Tap me\""),
+            "{}",
+            t.dump()
         );
     }
 }
