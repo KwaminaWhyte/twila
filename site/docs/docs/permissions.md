@@ -97,6 +97,7 @@ The lines `handedOff()` gives:
 | `called 0302000000` | `Phone.call` |
 | `texted 1515: BAL` | `Phone.text` |
 | `asked for a review` | `Store.askForReview()` |
+| `sign in with google` | `Auth.signIn("google")`; see [Sign-in](/docs/sign-in#test-it) |
 
 Ridge Bank's Profile tab calls the bank and opens its fees page:
 

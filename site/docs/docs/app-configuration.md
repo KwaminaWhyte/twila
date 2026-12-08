@@ -1,6 +1,6 @@
 ---
 title: "App configuration"
-description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, packages, push, background refresh and updates in kente.toml."
+description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, sign-in providers, packages, push, background refresh and updates in kente.toml."
 lastUpdated: 1796688000000
 prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
 next: {"text":"Environments and secrets","link":"/docs/environments"}
@@ -8,7 +8,7 @@ next: {"text":"Environments and secrets","link":"/docs/environments"}
 
 # App configuration
 
-A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, and how it turns. It also holds each environment's values, the names of build-time secrets, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
+A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, and how it turns. It also holds each environment's values, the names of build-time secrets, the sign-in providers, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
 
 <<< @/snippets/kente.toml
 
@@ -123,6 +123,20 @@ style = "https://tiles.example/style.json"
 ```
 
 `style` is the only key in `[maps]`, and it must start with `https://`. Release builds put it in the app, and the Android dev host gets it from `kente dev`. iOS draws Apple's maps and doesn't use it. OpenFreeMap is a free public service with no guarantees, so an app that depends on its map should set its own style.
+
+## Sign-in
+
+Each `[auth.<name>]` table is a provider for [`Auth.signIn`](/docs/sign-in). Ridge Bank's:
+
+<<< @/snippets/bank-auth.toml
+
+| Table | Keys |
+| --- | --- |
+| `[auth.google]` | `client`, a client id from Google Cloud's console |
+| `[auth.apple]` | None; `scopes` at most. iPhone only |
+| `[auth.<name>]` | `client`, and `issuer`, or `authorize` and `token`, for any OpenID Connect provider |
+
+Every table also takes `ios`, `android` and `web` client ids, `scopes` and `redirect`. Sign-in comes back to `<scheme>:/auth`, from `[app] scheme`; Google's to its client id reversed. Release builds register each redirect scheme, and the iOS build adds the Sign in with Apple capability for `[auth.apple]`. A mistake in a table stops `kente check` and builds, naming the line. See [Sign-in](/docs/sign-in#name-the-providers-in-kente-toml).
 
 ## Packages
 

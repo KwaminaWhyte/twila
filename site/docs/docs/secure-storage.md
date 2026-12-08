@@ -3,7 +3,7 @@ title: "Secure storage and biometrics"
 description: "Keep a session token or PIN in the Keychain or Keystore, and unlock with Face ID or a fingerprint."
 lastUpdated: 1796688000000
 prev: {"text":"Local database","link":"/docs/local-database"}
-next: {"text":"Time and money","link":"/docs/time-money"}
+next: {"text":"Sign-in with Apple, Google and OAuth","link":"/docs/sign-in"}
 ---
 
 # Secure storage and biometrics
@@ -96,6 +96,6 @@ help: write `secure stored state`
 
 ## What it doesn't do
 
-It isn't a sign-in service: OAuth, Sign in with Apple and Google are still to come. Biometrics only says the person is the phone's owner; your server still decides what the token allows. Check the prompt on a real iPhone and Android phone before you ship.
+It isn't a sign-in service: for Google, Apple or your own OpenID Connect provider, see [Sign-in](/docs/sign-in), which keeps its `Credential` here. Biometrics only says the person is the phone's owner; your server still decides what the token allows. Check the prompt on a real iPhone and Android phone before you ship.
 
-**Next:** dates, durations and money in [Time and money](/docs/time-money).
+**Next:** let people sign in with Google or Apple in [Sign-in](/docs/sign-in).

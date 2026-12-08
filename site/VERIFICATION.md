@@ -445,6 +445,20 @@ Documented ADR-034 and ADR-035 at `30ab6cc` (the push and package branches merge
 
 Not checked: a browser or device pass of the rendered pages, real APNs or FCM delivery, background refresh on a phone, a release build with `[updates]`, or a phone taking an update.
 
+## Sign-in with Apple, Google and OAuth (8 December)
+
+Documented ADR-033 (commit `bd4694a`, merged at `30ab6cc`), checked again at `6c2de3f`. New page: Sign-in with Apple, Google and OAuth, between Secure storage and Time and money. App configuration, Tests, Driving an app, CLI, Standard library, Glossary, Permissions, Secure storage and the Error index (E0221) were updated, with the navigation and previous and next links. The README status line now links the page, and `site.config.json` lists sign-in as working today.
+
+- `standalone/club/club.kn`, with its `kente.toml`, was checked with no errors or warnings, formatted and tested (7 passed) from a copy in an empty folder with a release build at `6c2de3f`. Every other standalone sample still checks and passes, and `kente check examples/`, `kente fmt --check examples/` and Ridge Bank's 84 tests pass, including its five sign-in tests.
+- `e0221.txt` is the exact `kente check` output for the variant listed in `snippets/README.md`. The kente.toml error line is what `kente check` printed for `[auth.google]` with `secret` in place of `client`.
+- The `kente drive willSignIn`, `tap`, `wait` and `handedOff` lines were run against a copy of the club sample.
+- The seven new Ridge Bank excerpts match `6c2de3f` at their recorded lines, with common indentation removed.
+- E0222 to E0225 don't exist at `6c2de3f` (`kente explain` has no entry and no code reports them), so the Error index doesn't list them.
+- On the iOS simulator, tapping Ridge Bank's "Continue with Google" showed the system prompt '"Kente Dev" Wants to Use "accounts.google.com" to Sign In', and Cancel returned quietly to the sign-in screen. This was a hand check reported with the task, not run for this commit.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, a completed sign-in with real client ids, Sign in with Apple's sheet, a Custom Tab on Android, and the web preview's popup.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

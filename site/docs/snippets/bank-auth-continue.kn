@@ -1,0 +1,15 @@
+fn continueWith(provider: String) async {
+  let who = await Auth.signIn(provider) catch e {
+    log("sign-in with {provider} failed: {e.message}")
+    error = "We couldn't sign you in. Try again, or use your PIN."
+    return
+  }
+  // `none`: the person closed the page, so nothing changes.
+  if let w = who {
+    // The bank's server would check `w.idToken` and give back its own
+    // session for the account it belongs to.
+    app.linked = w
+    app.session = crypto.sha256(w.user).hex
+    enter()
+  }
+}

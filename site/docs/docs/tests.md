@@ -66,6 +66,7 @@ kente test --ios --simulator examples/
 | `flags(["newHome": true])` | Sets feature flags as the app's `flags.set(...)` would |
 | `rightToLeft()` | `true` when the screen runs from the right, as in Arabic |
 | `biometrics(.pass)` | Face ID or the fingerprint reader answers as told: `.pass`, `.reject` or `.unavailable`; see [Face ID and fingerprints](#face-id-and-fingerprints) |
+| `willSignIn("google", outcome: .cancel)` | How sign-ins with that provider turn out, without a browser: `.pass` (the default, as `email:` and `name:`), `.cancel`, `.reject` or `.unavailable`; see [Sign-in](#sign-in) |
 | `setPermission(.camera, to: .denied)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
 | `handedOff()` | What the app handed to the phone, oldest first: `["called 0302000000"]`; see [Permissions and hand-offs](#permissions-and-hand-offs) |
 | `setLocation(Location(latitude: 5.556, longitude: -0.182))` | Puts the phone there: `Location.current()` gives it and `on location` hears it; see [Location, pickers and the scanner](#location-pickers-and-the-scanner) |
@@ -243,9 +244,17 @@ Views that ask `Biometrics` draw again at once. Ridge Bank locks and unlocks wit
 
 Each `launch` starts without any `secure stored state`, on a phone too, so the phone's own Keychain is left alone. See [Secure storage and biometrics](/docs/secure-storage#test-it).
 
+## Sign-in
+
+A test never opens a sign-in page. `willSignIn(provider, ...)` says how sign-ins with that provider turn out from then on; a sign-in the test didn't answer is cancelled, on a phone too. Each adds a `handedOff()` line, `sign in with google`. Ridge Bank signs in with Google:
+
+<<< @/snippets/bank-auth-test.kn
+
+See [Sign-in](/docs/sign-in#test-it) for every outcome.
+
 ## Permissions and hand-offs
 
-Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL` and `asked for a review`.
+Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review` and `sign in with google`.
 
 <<< @/snippets/bank-call-test.kn
 
@@ -279,6 +288,6 @@ See [Localization](/docs/localization#test-it).
 
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, location, the camera, the pickers, the scanner, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, sign-in pages, location, the camera, the pickers, the scanner, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

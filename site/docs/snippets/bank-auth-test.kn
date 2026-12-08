@@ -1,0 +1,13 @@
+test "Continue with Google signs in without the PIN" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", email: "efua@example.com")
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "Welcome back, Efua")
+  if bank.handedOff() != ["sign in with google"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  bank.tap("Profile")
+  bank.waitFor(text: "Signed in as efua@example.com")
+  bank.tap("Sign out")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+}

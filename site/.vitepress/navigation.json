@@ -50,6 +50,7 @@
       { "slug": "storage-files", "title": "Storage and files", "description": "Saved state on the device, and text files in the app's folder.", "coming": false },
       { "slug": "local-database", "title": "Local database", "description": "Records kept in SQLite on the phone with stored entity: typed queries, indexes and migrations.", "coming": false },
       { "slug": "secure-storage", "title": "Secure storage and biometrics", "description": "Keep a session token or PIN in the Keychain or Keystore, and unlock with Face ID or a fingerprint.", "coming": false },
+      { "slug": "sign-in", "title": "Sign-in with Apple, Google and OAuth", "description": "Auth.signIn through the phone's browser with PKCE, Sign in with Apple on an iPhone, providers in kente.toml, refresh, and willSignIn in tests.", "coming": false },
       { "slug": "time-money", "title": "Time and money", "description": "Dates, durations and amounts with their currency.", "coming": false }
     ]
   },

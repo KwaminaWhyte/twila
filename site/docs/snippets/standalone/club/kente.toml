@@ -1,0 +1,17 @@
+[app]
+name = "Club"
+scheme = "club"             # Club ID's sign-in comes back to club:/auth
+
+# A client id from Google Cloud's console. Sign-in comes back to it
+# reversed: com.googleusercontent.apps.1234-abcd:/oauthredirect.
+[auth.google]
+client = "1234-abcd.apps.googleusercontent.com"
+
+# On an iPhone, the app's own id: nothing more to give.
+[auth.apple]
+
+# Any OpenID Connect provider: its addresses are read from the issuer.
+[auth.club]
+issuer = "https://id.club.example"
+client = "club-app"
+scopes = "openid email profile offline_access"

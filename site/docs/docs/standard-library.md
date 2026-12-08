@@ -130,6 +130,8 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `Color` | `Color.rgb(red:, green:, blue:)`, or `#RRGGBB` in a theme |
 | `Point` | `x`, `y`, `offset(by:)`; written `(180, 560)` |
 | `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive), `accuracy` (how far off a reading from the phone may be, in metres; 0 for a place the app made), `distance(to: Location) -> Float` (metres over the Earth's surface); `Location(latitude: 5.6037, longitude: -0.187)` is Accra. `Location.current(precise: Bool = true, timeout: Float = 15) async -> Location?` asks the phone; see [Where the phone is](/docs/location-media#where-the-phone-is) |
+| `Credential` | `provider`, `user`, `email: String?`, `name: String?`, `idToken: String?`, `accessToken`, `refreshToken: String?`, `expires: Date?`, `code: String?`; what `Auth.signIn` gives. See [Sign-in](/docs/sign-in#what-comes-back) |
+| `AuthError` | `message`; why a sign-in or refresh failed |
 | `Pin` | `title`, `location: Location`, `subtitle: String?`; `Pin("Osu", location: osu, subtitle: "Oxford Street")` marks a place on a [`Map`](/docs/views#maps) |
 | `ParseError` | `message` |
 
@@ -233,9 +235,9 @@ Built in, with no import (`files.pick` needs `use files`). The phone answers eac
 | `FileKind` | `.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text` (plain text, CSV and JSON) |
 | `CodeKind` | `.qr`, `.ean13`, `.ean8`, `.upcE`, `.code128`, `.code39`, `.pdf417`, `.aztec`, `.dataMatrix` |
 
-## Permissions, hand-offs and biometrics
+## Permissions, hand-offs, biometrics and sign-in
 
-Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions) and [Secure storage and biometrics](/docs/secure-storage).
+Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions), [Secure storage and biometrics](/docs/secure-storage) and [Sign-in](/docs/sign-in).
 
 | Module | Functions |
 | --- | --- |
@@ -245,6 +247,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `Phone` | `call(number: String)`, `text(to: String, body: String = "")` |
 | `Store` | `askForReview()` |
 | `Biometrics` | `kind() -> Biometry?`, `check(reason: String) async -> Bool` |
+| `Auth` | `signIn(provider: String) async -> Credential? ! AuthError` (`none` when the person closed the page), `refresh(credential: Credential) async -> Credential ! AuthError`, `available(provider: String) -> Bool`. A provider is an `[auth.<name>]` in kente.toml |
 
 | Enum | Cases |
 | --- | --- |
@@ -252,6 +255,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `PermissionStatus` | `.granted`, `.denied`, `.notAsked`, `.restricted` |
 | `Biometry` | `.face`, `.fingerprint` |
 | `BiometricOutcome` | `.pass`, `.reject`, `.unavailable`; for a test's `biometrics(...)` |
+| `SignInOutcome` | `.pass`, `.cancel`, `.reject`, `.unavailable`; for a test's `willSignIn(...)` |
 
 ## Global functions
 
@@ -298,6 +302,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `tracked() -> List<String>` | The names the app gave `track(...)` since launch, oldest first |
 | `flags(values: Map<String, Bool>)` | Sets feature flags as the app's `flags.set(...)` would |
 | `biometrics(outcome: BiometricOutcome, kind: Biometry = .face)` | From now on Face ID or the fingerprint reader answers as told. See [Biometrics in tests](/docs/tests#face-id-and-fingerprints) |
+| `willSignIn(provider: String, outcome: SignInOutcome = .pass, email: String = "ama@example.com", name: String = "Ama Mensah")` | From now on sign-ins with `provider` turn out as told, without a browser. See [Sign-in](/docs/sign-in#test-it) |
 | `setPermission(kind: Permission, to: PermissionStatus)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
 | `handedOff() -> List<String>` | What the app handed to the phone, oldest first: `"called 0302000000"`, `"picked 2 images"`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs) |
 | `setLocation(to: Location)` | Puts the phone there: `Location.current()` gives it and each `on location` showing hears it. Until then the phone can't tell where it is |

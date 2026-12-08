@@ -54,6 +54,7 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `locale [code]` | Show the app in another language, as if the phone's changed (`fr`, `ar-EG`); without a code, print the current one. See [Localization](/docs/localization#try-it-in-a-running-app) |
 | `permission <kind> <status>` | Set a permission as if changed in Settings, such as `permission camera denied`; the app's `on resume` runs |
 | `handedOff` | Print what the app handed to the phone, one per line: `called 0302000000` |
+| `willSignIn <provider> [outcome] [email] [name]` | How sign-ins with a provider turn out from now on, without a browser: `pass`, `cancel`, `reject` or `unavailable`; see [Sign-in](/docs/sign-in#drive-it) |
 | `tracked` | Print the names the app gave `track(...)`, one per line; see [Analytics and flags](/docs/analytics-flags#test-it) |
 | `flags <name=on\|off>...` | Set feature flags as the app's server would: `flags newHome=on beta=off` |
 | `location <lat> <lng> [metres]` | Put the phone there, with that accuracy: `Location.current()` gives it and `on location` hears it |
@@ -163,6 +164,16 @@ kente drive backgroundRefresh
 ```
 
 `logs` then shows `push: "You received GHS 50.00" tapped` and the refresh's requests. See [Push and background refresh](/docs/push#drive-it).
+
+`willSignIn` answers sign-ins as `willSignIn(...)` does in a test. Answer before you tap; a sign-in you didn't answer starts for real. On the club sample from [Sign-in](/docs/sign-in):
+
+```sh
+kente drive willSignIn google pass kofi@example.com "Kofi Boateng"
+kente drive tap "Continue with Google"
+kente drive handedOff
+```
+
+`handedOff` then prints `sign in with google`.
 
 `tracked` prints what the app gave `track(...)`, and `flags newHome=on` turns a feature flag on, in a `launch`ed app and in a `kente dev` session alike. A value other than `on` or `off` is an error.
 

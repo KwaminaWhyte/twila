@@ -1,7 +1,7 @@
 ---
 title: "Error index"
 description: "Every diagnostic code and what it means."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Glossary","link":"/docs/glossary"}
 next: {"text":"Using Kente with an agent","link":"/docs/agents"}
 ---
@@ -14,7 +14,7 @@ Every diagnostic Kente reports has a stable code. Find it here, or run `kente ex
 kente explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0231 to E0235 at `30ab6cc`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`.
 
 ## Names and syntax
 
@@ -66,6 +66,7 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0216 | `indexed` is for a simple field of a `stored entity` | [Local database](/docs/local-database#fast-queries-with-indexed) |
 | E0217 | Records kept on phones can't follow this change | [Local database](/docs/local-database#change-the-fields) |
 | E0220 | kente.toml has no such key in `[env]` | [Environments](/docs/environments#mistakes-the-checker-catches) |
+| E0221 | kente.toml has no such sign-in provider | [Sign-in](/docs/sign-in#mistakes-the-checker-catches) |
 
 ## Failure and waiting
 

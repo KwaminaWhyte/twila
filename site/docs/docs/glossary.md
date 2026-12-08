@@ -30,6 +30,10 @@ A named stream of [over-the-air updates](/docs/updates), such as `production` or
 
 A reusable piece of UI you declare with `component`, with typed parameters and, optionally, its own state. Use it like a built-in view: `TodoRow($todo)`. See [Views and layout](/docs/views#your-own-views-components).
 
+### Credential
+
+What `Auth.signIn` gives: who signed in (`provider`, `user`, `email`, `name`) and their tokens (`idToken`, `accessToken`, `refreshToken`, `expires`, `code`). Keep it in `secure stored state` to stay signed in. See [Sign-in](/docs/sign-in#what-comes-back).
+
 ### Derived
 
 A value computed from state with `derived`, recomputed when what it reads changes: `derived left = todos.count { !it.done }`. See [State](/docs/state).
@@ -116,7 +120,7 @@ A view given a name with `shared:`. When a screen goes on, a view on the screen 
 
 ### Stand-in
 
-What answers for the phone in tests, `kente drive` and headless runs: permissions, hand-offs, location, the camera, the pickers, the scanner, audio, push messages and background refreshes. Nothing is asked, opened or recorded for real, and `handedOff()` lists what the app asked for. See [Location, photos, scanning and audio](/docs/location-media#test-it).
+What answers for the phone in tests, `kente drive` and headless runs: permissions, hand-offs, location, the camera, the pickers, the scanner, audio, sign-in pages, push messages and background refreshes. Nothing is asked, opened or recorded for real, and `handedOff()` lists what the app asked for. See [Location, photos, scanning and audio](/docs/location-media#test-it).
 
 ### State
 
