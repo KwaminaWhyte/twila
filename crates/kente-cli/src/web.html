@@ -150,8 +150,13 @@
   .k-Tabs, #root *:has(.k-Tabs) { flex: 1; min-height: 0; }
   /* `Tabs(stacks: true)`: a screen pushed inside a tab shows over the tab's
      content, above its bar (settleTabs sets its bottom): only the top of the
-     tab showing's stack. Something presented over it covers the bar. */
-  .k-App > [data-tab] { display: none; position: absolute; left: 0; right: 0; top: 0; background: var(--phone); }
+     tab showing's stack. Something presented over it covers the bar.
+     Such a screen scrolls inside itself, as a tab's page does: a long list
+     can't spill past it, make the whole preview scroll and carry its rows
+     over the bar. The bar stays on top of the tab's screens and takes its
+     taps; only screens outside the tabs (presented ones) go over it. */
+  .k-App > [data-tab] { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow-y: auto; background: var(--phone); }
+  .k-App > [data-presentation]:not([data-tab]) { z-index: 3; }
   .k-App > .k-tab-base { display: flex; }
   /* Under a pushed screen the tab's own page isn't painted: the phone can
      sit on a half pixel, and the cover's edge would let it show through. */
@@ -160,7 +165,7 @@
   .k-App > [data-tab].k-tab-on:not(.k-enter) { animation: none; }
   .k-App > [data-tab].k-tab-on.k-enter { animation: k-slide .3s ease-out; }
   .tab-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
-  .tabbar { position: sticky; bottom: 0; display: flex; border-top: 1px solid var(--line); background: var(--surface, white); }
+  .tabbar { position: sticky; bottom: 0; z-index: 2; display: flex; border-top: 1px solid var(--line); background: var(--surface, white); }
   .tabbar button { flex: 1; font: inherit; font-size: 14px; border: 0; background: none; padding: 14px 4px; color: var(--muted); }
   .tabbar button.on { color: var(--primary); font-weight: 600; }
   .tabbar button { position: relative; }
