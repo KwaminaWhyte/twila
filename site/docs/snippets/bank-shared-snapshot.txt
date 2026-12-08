@@ -3,4 +3,4 @@ App
   CardDetail depth=2
     Screen title="Card"
       Column gap=14 padding=16
-        CardFace shared="card 9967"
+        TurnCard gestures="tap" shared="card 9967"

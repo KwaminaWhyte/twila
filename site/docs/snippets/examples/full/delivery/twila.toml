@@ -1,0 +1,25 @@
+[app]
+name = "Dispatch"
+id = "dev.twila.examples.delivery"
+version = "1.0.0"
+# `dispatch://order/A-1042` opens that order: a push about it carries the link.
+scheme = "dispatch"
+background = "#12332B"
+
+# `env.apiBase` in the app. `twila dev`, `run` and `test` answer from
+# mocks/ with no server; `twila build` uses production.
+[env]
+apiBase = "https://api.example.com"
+
+[env.staging]
+apiBase = "https://staging.api.example.com"
+
+[permissions]
+location = "To show you on the map beside your courier"
+notifications = "To tell you when your courier is nearly there"
+
+# "Your courier is nearly there" comes by push too. Android's come through
+# Firebase Cloud Messaging: put the app's google-services.json from the
+# Firebase console beside this file and name it here.
+# [push]
+# android = "google-services.json"

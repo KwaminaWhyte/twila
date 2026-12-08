@@ -31,7 +31,7 @@ let poem = """
 - No semicolons. One statement per line.
 - Operators: `+ - * / %`, `== != < > <= >=`, `&& || !`, `??`. Comparisons don't chain.
 - Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. `for i in 0..<items.count { }`. A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`, `(1..100).filter { it % 7 == 0 }`; `contains` works on any range: `(0.0..1.0).contains(x)`.
-- `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between. `+` joins two lists (`stories += page.items`); `q.urlEncoded()` escapes text for a web address.
+- `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between. `+` joins two lists (`stories += page.items`); `q.urlEncoded()` escapes text for a web address; `name.take(2)` is its first two characters.
 - Dates and durations: `later - start` is a `Duration` (`.minutes`, `.days`); `due + time.days(3)` and `due - d` are dates.
 - Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional. `txns.sorted(by: .date).reversed().take(5)` is the five newest; `name.endsWith(".pdf")`.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
@@ -654,7 +654,7 @@ test "help calls the bank" {
 }
 ```
 
-The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review` and `sign in with google`. `twila drive permission camera denied` and `twila drive handedOff` do the same.
+The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review`, `sign in with google` and `notified: Kofi is nearly there` (a `Notifications.schedule`). `twila drive permission camera denied` and `twila drive handedOff` do the same.
 
 **Selling in the app** (ADR-036). `Store` sells what App Store Connect and the Play Console list, through StoreKit 2 and Google Play Billing. The app names product ids in code. `await Store.products(["ridge.premium.monthly"])` gives each `Product` the store knows: `id`, `title`, `description`, `price` as the store shows it in the person's money (`"GH₵25.00"`), and `period` for a subscription (`"month"`, `"year"`, `"3 months"`; `none` for one bought once). `await Store.buy(product)` shows the store's sheet and gives a `Purchase`: its `status` is `.purchased` (with the `transaction`), `.pending` (a parent's approval or a payment that clears later), `.cancelled` or `.failed` (with an `error` to show). `await Store.entitlements()` is what the person owns now, products bought once and subscriptions that haven't run out, as `Transaction`s; `await Store.restore()` asks the store again first, for a "Restore purchases" button. A purchase that completes outside `buy` (approved later, renewed, bought on another phone) runs the app's `on purchase(t)`.
 

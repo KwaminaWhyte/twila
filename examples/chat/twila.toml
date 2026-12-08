@@ -1,0 +1,28 @@
+[app]
+name = "Natter"
+id = "dev.twila.examples.chat"
+version = "1.0.0"
+# `natter://chat/ama` opens that chat: a push about a message carries it.
+scheme = "natter"
+background = "#1F2A44"
+
+# `env.apiBase` and `env.liveBase` in the app. `twila dev`, `run` and
+# `test` answer from mocks/ with no server; `twila build` uses production.
+[env]
+apiBase = "https://api.example.com"
+liveBase = "wss://chat.example.com"
+
+[env.staging]
+apiBase = "https://staging.api.example.com"
+liveBase = "wss://staging.chat.example.com"
+
+[permissions]
+photos = "To send photos in a chat"
+camera = "To take a photo to send"
+notifications = "To tell you about new messages"
+
+# New messages come by push when the app is closed. Android's come through
+# Firebase Cloud Messaging: put the app's google-services.json from the
+# Firebase console beside this file and name it here.
+# [push]
+# android = "google-services.json"

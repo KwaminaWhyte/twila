@@ -1,0 +1,82 @@
+// Pieces the screens share: a person's picture, a conversation in the
+// list, and a message bubble.
+
+use http
+
+use "./model" { ChatMessage, Delivery, Thread, clock, initials }
+
+// The letters of a name on a coloured circle, for people with no photo.
+pub component Avatar(name: String, size: Float = 44) {
+  view {
+    Stack(width: size, height: size, radius: size / 2, background: .accent, role: .decoration) {
+      Text(initials(name), color: .onPrimary, style: .headline, place: .center)
+    }
+  }
+}
+
+pub component ThreadRow(thread: Thread, typing: Bool, open: fn()) {
+  on tap { open() }
+
+  view {
+    Row(gap: 12, padding: 14) {
+      Avatar(name: thread.name)
+      Column(gap: 2, grow: 1) {
+        Text(thread.name, style: .headline)
+        if typing {
+          Text("typing…", style: .caption, color: .accent)
+        } else {
+          Text(thread.preview, style: .caption, lines: 1)
+        }
+      }
+      Column(gap: 4, align: .end) {
+        Text(clock(thread.updated), style: .small)
+        if thread.unread > 0 {
+          Badge("{thread.unread}", says: plural(thread.unread, one: "1 unread message", other: "{thread.unread} unread messages"))
+        } else if thread.muted {
+          Icon("bell.slash", size: 14, color: .muted, says: "Muted")
+        }
+      }
+    }
+  }
+}
+
+// One message. Press and hold for Copy, and Delete on your own.
+pub component Bubble(message: ChatMessage, copy: fn(), remove: fn()) {
+  view {
+    Row(padding: 4) {
+      if message.mine {
+        Spacer()
+      }
+      Column(gap: 4, padding: 10, maxWidth: 280, background: if message.mine { .mine } else { .theirs }, radius: .bubble, menu: {
+        Button("Copy") { copy() }
+        if message.mine {
+          Button("Delete", style: .destructive) { remove() }
+        }
+      }) {
+        if let p = message.photo {
+          Image(p, description: if message.mine { "Your photo" } else { "Photo from {message.from}" }, width: 220, height: 160, radius: 12)
+        }
+        if !message.text.isEmpty {
+          Text(message.text)
+        }
+        Text(stamp(message), style: .small, color: .muted)
+      }
+      if !message.mine {
+        Spacer()
+      }
+    }
+  }
+
+  // When it was sent, and for your own, whether it has gone yet.
+  fn stamp(m: ChatMessage) -> String {
+    if !m.mine {
+      return clock(m.sent)
+    }
+    match m.delivery {
+      .sending => "Sending…"
+      .waiting => if http.queued() > 0 { "Waiting for a connection" } else { "{clock(m.sent)} · Sent" }
+      .sent => "{clock(m.sent)} · Sent"
+      .failed => "Not sent. Press and hold to copy it."
+    }
+  }
+}

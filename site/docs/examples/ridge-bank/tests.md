@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: tests and snapshots"
-description: How Ridge Bank's 97 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
+description: How Ridge Bank's 98 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
 ---
 
 # Tests and snapshots
 
-Ridge Bank has 97 tests. Each screen file ends with the tests for its screens, and `model.twl` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
+Ridge Bank has 98 tests. Each screen file ends with the tests for its screens, and `model.twl` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
 
 **Files:** the `test` blocks at the end of [`model.twl`](%GITHUB%/blob/main/examples/bank/app/model.twl) and of each file in [`screens/`](%GITHUB%/tree/main/examples/bank/app/screens), and the saved screens in [`screens/snapshots/`](%GITHUB%/tree/main/examples/bank/app/screens/snapshots)
 
@@ -15,7 +15,7 @@ Ridge Bank has 97 tests. Each screen file ends with the tests for its screens, a
 twila test examples/bank
 ```
 
-That runs every test, grouped by file, and ends with `✓ 97 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
+That runs every test, grouped by file, and ends with `✓ 98 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
 
 ```sh
 twila test examples/bank --filter "Face ID"
@@ -38,7 +38,7 @@ examples/bank/app/app.twl
 | `screens/home.twl` | 12 | Hide, live feed, offline, flag, the chart and ring, screen reader, languages, the balance widget | [Home](/examples/ridge-bank/home), [Charts](/examples/ridge-bank/charts), [Widgets](/examples/ridge-bank/widgets) |
 | `screens/accounts.twl` | 4 | Numbers, copying, a QR code, a wide window | [Home](/examples/ridge-bank/home#the-accounts-screen) |
 | `screens/send.twl` | 18 | The whole send flow and its outcomes, a receipt shared as a picture, and the transfer's Live Activity | [Sending money](/examples/ridge-bank/send-money), [Widgets](/examples/ridge-bank/widgets) |
-| `screens/cards.twl` | 3 | Limit, freeze, the shared card | [Cards](/examples/ridge-bank/cards) |
+| `screens/cards.twl` | 4 | Turning the card over, limit, freeze, the shared card | [Cards](/examples/ridge-bank/cards) |
 | `screens/payments.twl` | 5 | Airtime, saved recipients | [Payments and activity](/examples/ridge-bank/payments-activity) |
 | `screens/activity.twl` | 2 | Search, filter, refresh, menu | [Payments and activity](/examples/ridge-bank/payments-activity) |
 | `screens/branches.twl` | 6 | Map, nearest branch, reminders | [Branches](/examples/ridge-bank/branches) |

@@ -1,0 +1,25 @@
+  // What the live feed says: the courier moved, the stage changed, or the
+  // order arrived.
+  fn heard(m: Message) {
+    match m.event {
+      "move" => {
+        let s = m.json<Spot>() catch { return }
+        moved(s.location())
+      }
+      "stage" => {
+        let c = m.json<StageChange>() catch { return }
+        current = current.with(stage: c.stage)
+      }
+      "delivered" => {
+        let h = m.json<Handover>() catch { return }
+        animate(.spring) {
+          current = current.with(stage: .delivered, delivered: h.at)
+          courier = current.dropoff.location()
+          open = false
+        }
+        live?.close()
+        Notifications.schedule(title: "Your order is here", body: "{courierName()} handed over your order from {current.shop}.", after: time.seconds(1))
+      }
+      _ => {}
+    }
+  }

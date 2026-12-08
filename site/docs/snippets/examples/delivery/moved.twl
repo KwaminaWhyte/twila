@@ -1,0 +1,13 @@
+  fn moved(to: Location) {
+    animate(.smooth) {
+      courier = to
+      if following {
+        center = to
+      }
+    }
+    if !warned && courierMetres() < nearMetres {
+      warned = true
+      Notifications.schedule(title: "{courierName()} is nearly there", body: "Your order from {current.shop} is about a minute away.", after: time.seconds(1))
+      toast("{courierName()} is nearly there")
+    }
+  }

@@ -1,0 +1,21 @@
+  view {
+    Screen(title: "Natter", bar: .large) {
+      Column(gap: 16, padding: .gutter) {
+        Text("Chat with the people in your phone. We'll text you a code to sign in.", style: .caption)
+        TextField("Phone number", text: $phone, keyboard: .phone, autofill: .phone, mask: "### ### ####", submit: { await sendCode() })
+        if sent {
+          TextField("Code", text: $code, keyboard: .number, autofill: .oneTimeCode, mask: "######", error: if error.isEmpty { none } else { error }, submit: { await signIn() })
+          Button("Sign in", style: .primary, enabled: code.count == 6 && !busy) { await signIn() }
+          Button("Send the code again", style: .plain, enabled: !busy) { await sendCode() }
+        } else {
+          if !error.isEmpty {
+            Text(error, color: .danger)
+          }
+          Button("Text me a code", style: .primary, enabled: phone.count >= 12 && !busy) { await sendCode() }
+        }
+        if busy {
+          Spinner()
+        }
+      }
+    }
+  }

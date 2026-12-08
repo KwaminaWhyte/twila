@@ -1,0 +1,6 @@
+        List(shown, swipeActions: { t in
+          Button(if archived { "Unarchive" } else { "Archive" }) { archive(t, on_: !archived) }
+          Button(if t.muted { "Unmute" } else { "Mute" }) { t.muted = !t.muted }
+        }, refresh: { await load() }) { t in
+          ThreadRow(thread: t, typing: app.typing.contains(t.key)) { go Chat(key: t.key, name: t.name) }
+        }

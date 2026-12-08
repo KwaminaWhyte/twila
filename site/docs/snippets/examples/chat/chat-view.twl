@@ -1,0 +1,18 @@
+  view {
+    Screen(title: name, subtitle: status(), trailing: { Avatar(name: name, size: 32) }) {
+      if !device.online() {
+        Banner("You're offline. What you write waits, and goes when you're back.", kind: .warning)
+      }
+      List(messages, anchor: .bottom) { m in
+        Bubble(message: m, copy: { copy(m) }, remove: { remove(m) })
+      }
+      if let p = uploading {
+        Progress(p, says: "Sending the photo")
+      }
+      Row(gap: 8, padding: 8, align: .center) {
+        Button("Photo", style: .plain, enabled: uploading == none) { await sendPhoto() }
+        TextField("Message", text: $draft, submit: { await send() }, grow: 1)
+        Button("Send", style: .primary, enabled: !draft.trim().isEmpty) { await send() }
+      }
+    }
+  }

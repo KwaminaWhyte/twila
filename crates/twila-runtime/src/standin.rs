@@ -72,6 +72,9 @@ pub enum HandOff {
     Asked(String),
     /// The app's page in Settings.
     Settings,
+    /// A notification the app scheduled (`Notifications.schedule`), by its
+    /// title.
+    Notified(String),
     Copied(String),
     Opened(String),
     Called(String),
@@ -159,6 +162,7 @@ impl fmt::Display for HandOff {
         match self {
             HandOff::Asked(p) => write!(f, "asked for {p}"),
             HandOff::Settings => write!(f, "opened settings"),
+            HandOff::Notified(title) => write!(f, "notified: {title}"),
             HandOff::Copied(t) => write!(f, "copied {t}"),
             HandOff::Opened(u) => write!(f, "opened {u}"),
             HandOff::Called(n) => write!(f, "called {n}"),
@@ -240,6 +244,8 @@ pub struct StandIn {
     pub samples: Option<PathBuf>,
     /// Sample files made so far, for their numbers.
     made: usize,
+    /// Notifications scheduled so far, for their ids.
+    notified: usize,
     /// What's playing, where it is in seconds, and whether it's paused.
     playing: Option<(String, f64, bool)>,
     recording: bool,
@@ -392,6 +398,13 @@ impl StandIn {
             ("permissions", "status") => json(self.status(&arg("kind"))),
             ("permissions", "ask") => self.ask(&arg("kind")).to_string(),
             ("notifications", "ask") => self.ask("notifications").to_string(),
+            // Shown when allowed, as the phone does; either way the test
+            // sees what the app tried to say.
+            ("notifications", "schedule") => {
+                self.handed_off.push(HandOff::Notified(arg("title")));
+                self.notified += 1;
+                json(&format!("notification-{}", self.notified))
+            }
             ("permissions", "openSettings") => {
                 self.handed_off.push(HandOff::Settings);
                 "null".into()
@@ -653,6 +666,21 @@ mod tests {
         assert_eq!(s.handed_off.len(), 1);
         assert!(s.set_permission("bluetooth", "denied").is_err());
         assert!(s.set_permission("camera", "maybe").is_err());
+    }
+
+    #[test]
+    fn a_scheduled_notification_shows_in_what_was_handed_off() {
+        let mut s = StandIn::default();
+        let first = s.answer(
+            "notifications",
+            "schedule",
+            r#"{"title":"Kofi is nearly there","body":"A minute away","after":1}"#,
+        );
+        let second = s.answer("notifications", "schedule", r#"{"title":"Here"}"#);
+        assert_ne!(first, second);
+        let said: Vec<String> = s.handed_off.iter().map(|h| h.to_string()).collect();
+        assert_eq!(said, ["notified: Kofi is nearly there", "notified: Here"]);
+        assert_eq!(s.handed_off[0].url(), None);
     }
 
     #[test]

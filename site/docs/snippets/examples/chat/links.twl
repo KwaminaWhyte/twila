@@ -1,0 +1,30 @@
+  // `natter://chat/ama` opens that chat, from a push or anywhere else.
+  on open(link) {
+    match link.path {
+      "chat/{key}" => openChat(key)
+      _ => {}
+    }
+  }
+
+  on pushToken(token) {
+    if session == none {
+      return
+    }
+    await http.post("{env.apiBase}/devices", json: ["token": token, "os": device.info().os]) catch e {
+      return
+    }
+  }
+
+  // A push while the app is open: the live connection usually has the
+  // message already; this catches one it missed while offline.
+  on push(message) {
+    if let key = message.data["thread"] {
+      if key != reading {
+        if let t = Thread.find { it.key == key } {
+          t.unread += 1
+          t.preview = message.body
+        }
+        toast(message.title)
+      }
+    }
+  }

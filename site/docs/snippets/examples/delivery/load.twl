@@ -1,0 +1,18 @@
+  // Orders seen in the last minute show at once with no request; older
+  // ones show at once too, then the server's. Offline, the last ones seen.
+  fn load() async {
+    failed = false
+    loading = true
+    let res = await api.get("/orders", cache: 60) catch e {
+      loading = false
+      failed = true
+      return
+    }
+    let all = res.json<List<Order>>() catch {
+      loading = false
+      failed = true
+      return
+    }
+    orders = all.filter { active(it) } + all.filter { !active(it) }
+    loading = false
+  }

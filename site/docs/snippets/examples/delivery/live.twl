@@ -1,0 +1,6 @@
+  on appear {
+    if current.stage != .delivered && current.stage != .cancelled {
+      live = api.events("/orders/{order.id}/live", receive: { m in heard(m) })
+      await Notifications.ask()
+    }
+  }

@@ -1,0 +1,31 @@
+test "a code by SMS signs in" {
+  let natter = launch(SignIn())
+  natter.enter("0244801122", into: "Phone number")
+  natter.tap("Text me a code")
+  natter.waitFor(text: "Code sent to 024 480 1122")
+  natter.enter("123456", into: "Code")
+  natter.tap("Sign in")
+  natter.waitFor(text: "Ama Mensah")
+  natter.waitFor(text: "Kojo Asante")
+}
+
+test "return on the code signs in" {
+  let natter = launch(SignIn())
+  natter.enter("0244801122", into: "Phone number")
+  natter.submit("Phone number")
+  natter.waitFor(text: "Code sent to 024 480 1122")
+  natter.enter("123456", into: "Code")
+  natter.submit("Code")
+  natter.waitFor(text: "Ama Mensah")
+}
+
+test "a wrong code says what to do" {
+  let natter = launch(SignIn())
+  natter.enter("0244801122", into: "Phone number")
+  natter.tap("Text me a code")
+  natter.waitFor(text: "Code sent")
+  natter.enter("000000", into: "Code")
+  natter.tap("Sign in")
+  natter.waitFor(text: "That code isn't right. Check the SMS, or send a new one.")
+  expect(!natter.sees("Ama Mensah"))
+}

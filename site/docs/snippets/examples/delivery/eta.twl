@@ -1,0 +1,14 @@
+// A courier on a motorbike in city traffic covers about 250 m a minute.
+pub let metresPerMinute = 250.0
+
+// Close enough to come to the door: the app says so once.
+pub let nearMetres = 300.0
+
+pub fn minutesFor(metres: Float) -> Int {
+  (metres / metresPerMinute).ceil()
+}
+
+pub fn etaText(metres: Float) -> String {
+  let minutes = minutesFor(metres)
+  if minutes <= 1 { "Arriving now" } else { "About {minutes} min away" }
+}

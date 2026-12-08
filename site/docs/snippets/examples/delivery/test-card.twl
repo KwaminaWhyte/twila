@@ -1,0 +1,16 @@
+test "the card drags up for the order, and a flick sends it back down" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "About 11 min away")
+  expect(!dispatch.sees("· Kelewele"))
+  // A short, slow drag up stays where it was.
+  dispatch.drag("About 11 min away", by: (0, -10))
+  expect(!dispatch.sees("· Kelewele"))
+  dispatch.drag("About 11 min away", by: (0, -120))
+  dispatch.waitFor(text: "· Kelewele")
+  dispatch.waitFor(text: "Total GHS 142.00")
+  // Let go while moving fast, it goes all the way down.
+  dispatch.drag("About 11 min away", by: (0, 140))
+  expect(!dispatch.sees("· Kelewele"))
+}

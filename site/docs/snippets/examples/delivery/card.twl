@@ -1,0 +1,49 @@
+// The card under the map. Drag it up for the order's details, down to see
+// more map; a quick flick goes all the way, wherever it's let go.
+pub component DeliveryCard(order: Order, headline: String, detail: String, bind open: Bool) {
+  // How far the finger has moved the card, while it moves.
+  state pull = 0.0
+
+  on drag(d) {
+    pull = d.translation.y
+  }
+
+  on dragEnd(d) {
+    let flick = d.velocity.y
+    animate(.spring) {
+      if flick < -500.0 || pull < -60.0 {
+        open = true
+      } else if flick > 500.0 || pull > 60.0 {
+        open = false
+      }
+      pull = 0.0
+    }
+  }
+
+  on tap {
+    animate(.spring) { open = !open }
+  }
+
+  view {
+    Column(gap: 12, padding: .gutter, background: .surface, radius: .card, shadow: 8, offset: (0, pull.clamp(-80.0..80.0)), says: "{headline}, {detail}", hint: if open { "Drag down for more map" } else { "Drag up for the order" }) {
+      Row(align: .center) {
+        Spacer()
+        Column(width: 40, height: 5, radius: 3, background: .line, role: .decoration) {}
+        Spacer()
+      }
+      Text(headline, style: .eta)
+      Text(detail, style: .caption)
+      Progress(stageProgress(order.stage), color: .primary)
+      if open {
+        Column(gap: 6, transition: .slideUp) {
+          Text("From {order.shop}, ordered at {clock(order.placed)}", style: .headline)
+          for item in order.items {
+            Text("· {item}")
+          }
+          Text("To {order.address}", style: .caption)
+          Text("Total {price(order.total)}", style: .caption)
+        }
+      }
+    }
+  }
+}

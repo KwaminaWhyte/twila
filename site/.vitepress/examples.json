@@ -20,10 +20,18 @@
     ]
   },
   {
+    "title": "Complete apps",
+    "icon": "phone",
+    "items": [
+      { "slug": "chat", "title": "Natter (chat)", "description": "A chat app: sign-in by SMS code, conversations kept on the phone, live messages over a WebSocket, photos, and messages written offline that go later.", "level": "Complete app", "file": "examples/chat/app/app.twl", "features": ["stored entity", "http.socket", "queue: true", "upload", "swipeActions", "push", "26 tests"] },
+      { "slug": "delivery", "title": "Dispatch (delivery)", "description": "A delivery tracker: the courier rides to the door on a map from a live feed, with the time left, a nearly-there notification and a rating.", "level": "Complete app", "file": "examples/delivery/app/app.twl", "features": ["Map", "api.events", "location", "notifications", "push", "drag", "21 tests"] }
+    ]
+  },
+  {
     "title": "Ridge Bank",
     "icon": "landmark",
     "items": [
-      { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 18 Twila files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.twl", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "charts", "eSIM", "widgets", "97 tests"] },
+      { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 18 Twila files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.twl", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "charts", "eSIM", "widgets", "98 tests"] },
       { "slug": "ridge-bank/sign-in", "title": "Sign-in and security", "description": "A PIN, Face ID or a fingerprint, and Continue with Apple or Google." },
       { "slug": "ridge-bank/home", "title": "Home and live updates", "description": "Four tabs, a live feed of money coming in, offline banners and a feature flag." },
       { "slug": "ridge-bank/send-money", "title": "Sending money", "description": "Saved recipients, contacts, a QR scan, a review step, receipts, photos and a calendar reminder." },
@@ -43,7 +51,7 @@
       { "slug": "ridge-bank/push-background", "title": "Push and background refresh", "description": "Payment alerts by push, a tapped alert that opens its receipt, and rates fetched in the background." },
       { "slug": "ridge-bank/packages", "title": "Packages", "description": "How the bank adds the ghphone package and uses it for phone numbers." },
       { "slug": "ridge-bank/localization", "title": "Localization", "description": "French and Arabic translations, plurals, money per language and right-to-left screens." },
-      { "slug": "ridge-bank/tests", "title": "Tests and snapshots", "description": "97 tests across the app: how they tap, fake the phone, check hand-offs and save snapshots." }
+      { "slug": "ridge-bank/tests", "title": "Tests and snapshots", "description": "98 tests across the app: how they tap, fake the phone, check hand-offs and save snapshots." }
     ]
   }
 ]

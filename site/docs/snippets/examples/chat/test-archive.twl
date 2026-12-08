@@ -1,0 +1,12 @@
+test "a swiped chat is archived, and comes back" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Design team")
+  natter.swipe("Design team", action: "Archive")
+  natter.waitFor(text: "Archived Design team")
+  expect(!natter.sees("Lunch at the usual place?"))
+  natter.tap("Archived")
+  natter.waitFor(text: "Lunch at the usual place?")
+  natter.swipe("Design team", action: "Unarchive")
+  natter.waitFor(text: "Design team is back in Chats")
+  natter.waitFor(text: "Nothing archived.")
+}

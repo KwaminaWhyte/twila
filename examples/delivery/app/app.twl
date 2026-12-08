@@ -1,0 +1,72 @@
+// A delivery tracker: your orders, the courier riding to you on a map,
+// how long until they arrive, a notification when they're nearly there,
+// and the order once it's handed over. It runs with no server: mocks/
+// answers every request and plays a courier's ride.
+//
+// This file is the app: its theme, what it remembers, and what the phone
+// hands it (links and pushes). The rest:
+//   model.twl       orders, places, and how far and how long
+//   components.twl  the order row and the card under the map
+//   screens/       the order list and the live map, each with its tests
+
+use device
+
+use "./model" { Order, api }
+use "./screens/orders" { Orders }
+use "./screens/track" { Track }
+
+theme {
+  color primary = #12332B / #6FE3B5
+  color accent = #F2A93B
+  color background = #F7F6F2 / #0F1513
+  color surface = #FFFFFF / #1A2320
+  color line = #E5E2DA / #2A3531
+  color muted = #66706C / #9AA8A2
+  color text = #12332B / #EEF2F0
+  color success = #1E7A46 / #3DDC97
+  color danger = #B3261E / #FF8A80
+  color onPrimary = #FFFFFF / #0F1513
+  text title = 28 bold
+  text headline = 17 semibold
+  text eta = 24 bold
+  text caption = 13
+  radius card = 18
+  space gutter = 20
+}
+
+app Dispatch {
+  // Orders the person has rated, so the question isn't asked twice.
+  stored state rated: List<String> = []
+  start Orders()
+
+  // `dispatch://order/A-1042` opens that order's map: a push about it
+  // carries the link, so tapping the push lands here.
+  on open(link) {
+    match link.path {
+      "order/{id}" => await track(id)
+      _ => {}
+    }
+  }
+
+  // The server sends "nearly there" and "delivered" to this token.
+  on pushToken(token) {
+    await api.post("/devices", json: ["token": token, "os": device.info().os]) catch e {
+      return
+    }
+  }
+
+  // A push while the app is open: the phone shows it too, and the map
+  // already moves by itself, so a short note is enough.
+  on push(message) {
+    toast(message.title)
+  }
+
+  fn track(id: String) async {
+    let res = await api.get("/orders/{id}") catch e {
+      toast("We couldn't open that order. Check your connection.")
+      return
+    }
+    let order = res.json<Order>() catch { return }
+    go Track(order: order)
+  }
+}

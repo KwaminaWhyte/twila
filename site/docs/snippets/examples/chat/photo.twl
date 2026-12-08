@@ -1,0 +1,14 @@
+  fn sendPhoto() async {
+    let picked = await Photos.pick(.images)
+    if let file = picked.first {
+      uploading = 0.0
+      let res = await api.upload("/uploads", files: ["photo": file], progress: { p in uploading = p }) catch e {
+        uploading = none
+        toast("The photo didn't send. Try again when you're online.")
+        return
+      }
+      uploading = none
+      let up = res.json<Uploaded>() catch { return }
+      await post("", photo: up.url)
+    }
+  }

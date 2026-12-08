@@ -1,0 +1,11 @@
+test "a message written offline waits, then goes when back online" {
+  let natter = launch(Chat(key: "ama", name: "Ama Mensah"))
+  natter.waitFor(text: "Okay, we start at 10")
+  natter.goOffline()
+  natter.enter("Running late", into: "Message")
+  natter.submit("Message")
+  natter.waitFor(text: "Running late")
+  natter.waitFor(text: "Waiting for a connection")
+  natter.goOnline()
+  natter.waitFor(text: "· Sent", timeout: 10)
+}

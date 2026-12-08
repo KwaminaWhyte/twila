@@ -3,17 +3,19 @@ App
   CardDetail depth=2
     Screen title="Card"
       Column gap=14 padding=16
-        CardFace shared="card 9967"
-          Column background=#0E1420 gap=18 padding=20 radius=18
-            Row
-              Text color=#FFFFFF value="Visa prepaid"
-              Spacer
-              Badge background=#F5B723 color=#0E1420 fontSize=12 fontWeight="semibold" radius=10 value="Active"
-            Text color=#FFFFFF fontSize=17 fontWeight="semibold" style=.headline value="•••• •••• •••• 9967"
-            Row gap=12
-              Text color=#9AA3B2 value="Expires 09/27"
-              Spacer
-              Text color=#FFFFFF value="GHS 320.50"
+        TurnCard gestures="tap" shared="card 9967"
+          Stack hint="Turns the card over"
+            CardFace transition=.scale
+              Column background=#0E1420 gap=18 padding=20 radius=18
+                Row
+                  Text color=#FFFFFF value="Visa prepaid"
+                  Spacer
+                  Badge background=#F5B723 color=#0E1420 fontSize=12 fontWeight="semibold" radius=10 value="Active"
+                Text color=#FFFFFF fontSize=17 fontWeight="semibold" style=.headline value="•••• •••• •••• 9967"
+                Row gap=12
+                  Text color=#9AA3B2 value="Expires 09/27"
+                  Spacer
+                  Text color=#FFFFFF value="GHS 320.50"
         Toggle label="Freeze card" on=false
         Toggle label="Online payments" on=true
         Stepper label="Daily limit: GHS 1000" max=5000 min=100 step=100 value=1000

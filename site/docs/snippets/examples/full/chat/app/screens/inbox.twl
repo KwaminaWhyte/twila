@@ -1,0 +1,190 @@
+use device
+use http
+
+use "../components" { ThreadRow }
+use "../model" { Thread, ThreadInfo, api }
+use "./chat" { Chat }
+use "./settings" { SettingsTab }
+
+// The tabs: chats, archived chats and settings. The Chats tab's badge is
+// how many messages wait to be read.
+pub screen Inbox {
+  // Signed in: the live connection opens (once) as the chats show.
+  on appear { app.connect() }
+
+  view {
+    Tabs {
+      Tab("Chats", icon: "bubble.left.and.bubble.right", badge: unreadBadge()) {
+        ChatsTab(archived: false)
+      }
+      Tab("Archived", icon: "archivebox") {
+        ChatsTab(archived: true)
+      }
+      Tab("Settings", icon: "gearshape") {
+        SettingsTab()
+      }
+    }
+  }
+
+  fn unreadBadge() -> String? {
+    let n = Thread.filter { !it.archived && !it.muted }.sum { it.unread }
+    if n == 0 { none } else { "{n}" }
+  }
+}
+
+// The conversations, newest first, kept on the phone: they show at once,
+// offline too, and the server's list comes after.
+pub component ChatsTab(archived: Bool) {
+  state query = ""
+  state loading = false
+  state failed = false
+
+  derived shown = Thread
+    .filter { it.archived == archived && (query.isEmpty || it.name.lowercase().contains(query.lowercase())) }
+    .sorted(by: { it.updated })
+    .reversed()
+
+  on appear {
+    if !archived {
+      await load()
+    }
+  }
+
+  view {
+    Screen(title: if archived { "Archived" } else { "Chats" }, search: $query, bar: .large) {
+      if !device.online() {
+        Banner("You're offline. Messages you write wait, and go when you're back.", kind: .warning)
+      } else if app.live?.status == .connecting {
+        Text("Connecting…", style: .caption, padding: 8)
+      }
+      if failed && shown.isEmpty {
+        Column(gap: 12, padding: 24, align: .center) {
+          Text("We couldn't load your chats.", style: .headline)
+          Button("Try again", style: .primary) { await load() }
+        }
+      } else if shown.isEmpty && loading {
+        Column(gap: 24, padding: 16) {
+          Skeleton(lines: 2)
+          Skeleton(lines: 2)
+        }
+      } else if shown.isEmpty {
+        Column(gap: 8, padding: 24, align: .center) {
+          Text(if archived { "Nothing archived." } else if query.isEmpty { "No chats yet." } else { "No chats match \"{query}\"." }, style: .headline)
+          if archived {
+            Text("Swipe a chat to archive it. It comes back here.", style: .caption)
+          }
+        }
+      } else {
+        List(shown, swipeActions: { t in
+          Button(if archived { "Unarchive" } else { "Archive" }) { archive(t, on_: !archived) }
+          Button(if t.muted { "Unmute" } else { "Mute" }) { t.muted = !t.muted }
+        }, refresh: { await load() }) { t in
+          ThreadRow(thread: t, typing: app.typing.contains(t.key)) { go Chat(key: t.key, name: t.name) }
+        }
+      }
+    }
+  }
+
+  fn archive(t: Thread, on_: Bool) {
+    animate(.smooth) { t.archived = on_ }
+    toast(if on_ { "Archived {t.name}" } else { "{t.name} is back in Chats" })
+  }
+
+  // The server's list: new conversations are added, and the ones the phone
+  // has take the server's latest message and unread count.
+  fn load() async {
+    failed = false
+    loading = true
+    let res = await api.get("/threads", cache: 30) catch e {
+      loading = false
+      failed = true
+      return
+    }
+    let list = res.json<List<ThreadInfo>>() catch {
+      loading = false
+      failed = true
+      return
+    }
+    for info in list {
+      if let t = Thread.find { it.key == info.key } {
+        if info.updated.iso > t.updated.iso {
+          t.preview = info.preview
+          t.updated = info.updated
+          t.unread = info.unread
+        }
+      } else {
+        Thread.insert(Thread(key: info.key, name: info.name, preview: info.preview, updated: info.updated, unread: info.unread))
+      }
+    }
+    loading = false
+  }
+}
+
+test "chats load newest first, with what's unread" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Ama Mensah")
+  expect(natter.sees("Okay, we start at 10"))
+  expect(natter.sees("Kojo Asante"))
+  expect(natter.sees("Design team"))
+  expect(natter.spoken().any { it.contains("2 unread messages") })
+  expect(chatsBadge(natter) == "3")
+}
+
+test "search finds a chat by name" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Ama Mensah")
+  natter.enter("kojo", into: "Search")
+  natter.waitFor(text: "Kojo Asante")
+  expect(!natter.sees("Ama Mensah"))
+  natter.enter("zzz", into: "Search")
+  natter.waitFor(text: "No chats match \"zzz\".")
+}
+
+test "a swiped chat is archived, and comes back" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Design team")
+  natter.swipe("Design team", action: "Archive")
+  natter.waitFor(text: "Archived Design team")
+  expect(!natter.sees("Lunch at the usual place?"))
+  natter.tap("Archived")
+  natter.waitFor(text: "Lunch at the usual place?")
+  natter.swipe("Design team", action: "Unarchive")
+  natter.waitFor(text: "Design team is back in Chats")
+  natter.waitFor(text: "Nothing archived.")
+}
+
+test "a muted chat doesn't count on the tab" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Kojo Asante")
+  natter.swipe("Kojo Asante", action: "Mute")
+  expect(chatsBadge(natter) == "1")
+}
+
+test "chats seen before show offline too" {
+  let natter = launch(Inbox())
+  natter.waitFor(text: "Ama Mensah")
+  natter.goOffline()
+  natter.refresh()
+  natter.waitFor(text: "You're offline")
+  expect(natter.sees("Ama Mensah"))
+}
+
+test "no connection on the first launch says so and tries again" {
+  let natter = launch(Inbox())
+  natter.goOffline()
+  natter.waitFor(text: "We couldn't load your chats.")
+  natter.goOnline()
+  natter.tap("Try again")
+  natter.waitFor(text: "Ama Mensah")
+}
+
+// The Chats tab's badge, as a screen reader says it: "Chats, tab,
+// selected, 3" is "3". Nothing when it has none.
+pub fn chatsBadge(natter: TestApp) -> String {
+  if let tab = natter.spoken().find { it.startsWith("Chats, tab") } {
+    let last = tab.split(separator: ", ").last ?? ""
+    if last == "tab" || last == "selected" { "" } else { last }
+  } else {
+    ""
+  }
+}

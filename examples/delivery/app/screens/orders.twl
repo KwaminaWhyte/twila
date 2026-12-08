@@ -1,0 +1,111 @@
+use device
+
+use "../components" { OrderRow }
+use "../model" { Order, active, api }
+use "./track" { Track }
+
+// Every order: the ones on their way first, then the ones that came.
+pub screen Orders {
+  state orders: List<Order> = []
+  state loading = true
+  state failed = false
+
+  on appear { await load() }
+
+  view {
+    Screen(title: "Your orders", bar: .large) {
+      if !device.online() {
+        Banner("You're offline. Orders show as they were; couriers move again when you're back.", kind: .warning)
+      }
+      if loading && orders.isEmpty {
+        Column(gap: 24, padding: 16) {
+          Skeleton(lines: 2)
+          Skeleton(lines: 2)
+          Skeleton(lines: 2)
+        }
+      } else if failed && orders.isEmpty {
+        Column(gap: 12, padding: 24, align: .center) {
+          Icon("wifi.slash", size: 40, color: .muted)
+          Text("We couldn't load your orders.", style: .headline)
+          Text("Check your connection, then try again.", style: .caption)
+          Button("Try again", style: .primary) { await load() }
+        }
+      } else if orders.isEmpty {
+        Column(gap: 12, padding: 24, align: .center) {
+          Icon("bag", size: 40, color: .muted)
+          Text("No orders yet.", style: .headline)
+          Text("When you order, you'll follow the courier here.", style: .caption)
+        }
+      } else {
+        List(orders, refresh: { await load() }, sections: { if active(it) { "On the way to you" } else { "Earlier" } }) { o in
+          OrderRow(order: o) { go Track(order: o) }
+        }
+      }
+    }
+  }
+
+  // Orders seen in the last minute show at once with no request; older
+  // ones show at once too, then the server's. Offline, the last ones seen.
+  fn load() async {
+    failed = false
+    loading = true
+    let res = await api.get("/orders", cache: 60) catch e {
+      loading = false
+      failed = true
+      return
+    }
+    let all = res.json<List<Order>>() catch {
+      loading = false
+      failed = true
+      return
+    }
+    orders = all.filter { active(it) } + all.filter { !active(it) }
+    loading = false
+  }
+}
+
+test "orders on their way come first, then earlier ones" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  expect(dispatch.sees("On the way to you"))
+  expect(dispatch.sees("On the way"))
+  expect(dispatch.sees("Corner Pharmacy"))
+  expect(dispatch.sees("Being prepared"))
+  expect(dispatch.sees("Earlier"))
+  expect(dispatch.sees("Fresh Market"))
+}
+
+test "while orders load, grey lines stand in for them" {
+  let dispatch = launch(Orders())
+  expect(!dispatch.sees("Mama's Kitchen"))
+  dispatch.waitFor(text: "Mama's Kitchen")
+}
+
+test "no connection says so and tries again" {
+  let dispatch = launch(Orders())
+  dispatch.goOffline()
+  dispatch.waitFor(text: "We couldn't load your orders.")
+  dispatch.waitFor(text: "You're offline")
+  dispatch.goOnline()
+  dispatch.tap("Try again")
+  dispatch.waitFor(text: "Mama's Kitchen")
+}
+
+test "orders seen before show offline too" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.goOffline()
+  dispatch.refresh()
+  dispatch.waitFor(text: "You're offline")
+  expect(dispatch.sees("Mama's Kitchen"))
+  expect(!dispatch.sees("We couldn't load your orders."))
+}
+
+test "an order opens its map" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "Kofi is on the way")
+  dispatch.goBack()
+  dispatch.waitFor(text: "Your orders")
+}

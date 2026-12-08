@@ -1,0 +1,4 @@
+  { "socket": "wss://chat.example.com/live", "messages": [
+    { "body": { "kind": "typing", "thread": "ama", "from": "Ama Mensah" }, "delay": 4 },
+    { "body": { "kind": "message", "thread": "ama", "message": { "id": "m-104", "thread": "ama", "from": "Ama Mensah", "text": "Room 3, by the lifts", "sent": "2026-12-08T09:12:00Z" } }, "delay": 2 }
+  ] }

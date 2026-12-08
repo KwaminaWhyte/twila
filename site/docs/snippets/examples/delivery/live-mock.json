@@ -1,0 +1,6 @@
+  { "events": "https://api.example.com/orders/A-1042/live", "messages": [
+    { "event": "move", "body": { "lat": 5.5700, "lng": -0.1840 }, "delay": 3 },
+    { "event": "move", "body": { "lat": 5.5620, "lng": -0.1837 }, "delay": 3 },
+    { "event": "move", "body": { "lat": 5.5590, "lng": -0.1836 }, "delay": 3 },
+    { "event": "delivered", "body": { "at": "2026-12-08T12:41:00Z" }, "delay": 5 }
+  ] },

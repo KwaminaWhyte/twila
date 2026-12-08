@@ -1,0 +1,128 @@
+// What the chat works with: conversations and messages kept on the phone,
+// what the live connection says, and the server.
+
+use env
+use http
+
+// A conversation, kept on the phone so the list shows at once, offline too.
+pub stored entity Thread {
+  id: Id = Id.new()
+  // The server's name for it: `natter://chat/ama`.
+  indexed var key: String
+  var name: String
+  var preview: String = ""
+  var updated: Date = Date.now()
+  var unread: Int = 0
+  indexed var archived: Bool = false
+  var muted: Bool = false
+}
+
+pub enum Delivery {
+  sending
+  // Made offline: it goes when the phone is back online.
+  waiting
+  sent
+  failed
+}
+
+// A message, kept on the phone with its conversation's key.
+pub stored entity ChatMessage {
+  id: Id = Id.new()
+  indexed var thread: String
+  var from: String
+  var text: String
+  var mine: Bool
+  var sent: Date = Date.now()
+  var delivery: Delivery = .sent
+  // A photo's address on the server, once it's up.
+  var photo: String? = none
+}
+
+// A conversation as the server lists it.
+pub type ThreadInfo {
+  key: String
+  name: String
+  preview: String
+  updated: Date
+  unread: Int = 0
+}
+
+// A message as the server sends it, in a history or live.
+pub type Said {
+  id: String
+  thread: String
+  from: String
+  text: String
+  sent: Date
+  photo: String? = none
+}
+
+// What the live connection hears: a message, or someone typing.
+pub type Live {
+  kind: String
+  thread: String
+  from: String = ""
+  message: Said? = none
+}
+
+// What the app sends: the server answers with the message as it keeps it.
+pub type Outgoing {
+  id: String
+  text: String
+  photo: String? = none
+}
+
+pub type Session {
+  token: String
+  name: String
+}
+
+pub type Uploaded {
+  url: String
+}
+
+// The chat server, for the environment built for (twila.toml `[env]`).
+pub let api = http.client(base: env.apiBase, timeout: 10)
+
+// "09:05": when a message was sent.
+pub fn clock(d: Date) -> String {
+  let h = if d.hour < 10 { "0{d.hour}" } else { "{d.hour}" }
+  let m = if d.minute < 10 { "0{d.minute}" } else { "{d.minute}" }
+  "{h}:{m}"
+}
+
+// "AM": the letters on a person's picture.
+pub fn initials(name: String) -> String {
+  let words = name.split(separator: " ").filter { !it.isEmpty }
+  if words.isEmpty {
+    "?"
+  } else {
+    let first = words[0].take(1).uppercase()
+    let last = words[words.count - 1].take(1).uppercase()
+    if words.count == 1 { first } else { first + last }
+  }
+}
+
+// Keep a message the server sent: a new one, or one the phone has already
+// (sent from here) with what the server says now.
+pub fn keep(s: Said, mine: Bool) {
+  let id = Id(s.id)
+  if let m = ChatMessage.get(id) {
+    m.delivery = .sent
+    m.photo = s.photo
+  } else {
+    ChatMessage.insert(ChatMessage(id: id, thread: s.thread, from: s.from, text: s.text, mine: mine, sent: s.sent, photo: s.photo))
+  }
+}
+
+test "initials come from the first and last names" {
+  expect(initials("Ama Mensah") == "AM")
+  expect(initials("Kojo") == "K")
+  expect(initials("efua serwaa boateng") == "EB")
+  expect(initials("") == "?")
+}
+
+test "a clock time has two digits each side" {
+  let d = Date.parse("2026-12-08T09:05:00Z") catch { Date.now() }
+  expect(clock(d).count == 5)
+}

@@ -1,0 +1,137 @@
+// What the tracker works with: orders, where the courier is, and the
+// helpers that say how far away and how long.
+
+use env
+use http
+use money
+
+pub enum Stage {
+  placed
+  preparing
+  onTheWay
+  delivered
+  cancelled
+}
+
+// A place as the server sends it.
+pub type Spot {
+  lat: Float
+  lng: Float
+
+  fn location() -> Location {
+    Location(latitude: lat, longitude: lng)
+  }
+}
+
+pub type Courier {
+  name: String
+  phone: String
+  vehicle: String
+}
+
+pub type Order {
+  id: String
+  shop: String
+  items: List<String>
+  total: Float
+  stage: Stage
+  placed: Date
+  pickup: Spot
+  dropoff: Spot
+  address: String
+  courier: Courier? = none
+  // Where the courier was when the server last said.
+  at: Spot? = none
+  delivered: Date? = none
+}
+
+// A courier's stage changed: the live feed's `stage` event.
+pub type StageChange {
+  stage: Stage
+}
+
+// The order arrived: the live feed's `delivered` event.
+pub type Handover {
+  at: Date
+}
+
+// What the app tells the server about a delivery.
+pub type Rating {
+  order: String
+  score: String
+}
+
+// The delivery service's server, for the environment built for
+// (twila.toml `[env]`). Each request waits up to 10 s for an answer.
+pub let api = http.client(base: env.apiBase, timeout: 10)
+
+// A courier on a motorbike in city traffic covers about 250 m a minute.
+pub let metresPerMinute = 250.0
+
+// Close enough to come to the door: the app says so once.
+pub let nearMetres = 300.0
+
+pub fn minutesFor(metres: Float) -> Int {
+  (metres / metresPerMinute).ceil()
+}
+
+pub fn etaText(metres: Float) -> String {
+  let minutes = minutesFor(metres)
+  if minutes <= 1 { "Arriving now" } else { "About {minutes} min away" }
+}
+
+pub fn distanceText(metres: Float) -> String {
+  if metres < 1000.0 { "{metres.round()} m" } else { "{(metres / 1000.0).format(decimals: 1)} km" }
+}
+
+pub fn stageText(s: Stage) -> String {
+  match s {
+    .placed => "Order placed"
+    .preparing => "Being prepared"
+    .onTheWay => "On the way"
+    .delivered => "Delivered"
+    .cancelled => "Cancelled"
+  }
+}
+
+// How far along the order is, 0 to 1, for the progress bar.
+pub fn stageProgress(s: Stage) -> Float {
+  match s {
+    .placed => 0.15
+    .preparing => 0.4
+    .onTheWay => 0.75
+    .delivered => 1.0
+    .cancelled => 0.0
+  }
+}
+
+pub fn active(o: Order) -> Bool {
+  o.stage != .delivered && o.stage != .cancelled
+}
+
+pub fn price(amount: Float) -> String {
+  GHS(amount).format()
+}
+
+pub fn twoDigits(n: Int) -> String {
+  if n < 10 { "0{n}" } else { "{n}" }
+}
+
+pub fn clock(d: Date) -> String {
+  "{twoDigits(d.hour)}:{twoDigits(d.minute)}"
+}
+
+test "the time left follows the distance" {
+  expect(etaText(2530.0) == "About 11 min away")
+  expect(etaText(543.0) == "About 3 min away")
+  expect(etaText(211.0) == "Arriving now")
+  expect(distanceText(543.4) == "543 m")
+  expect(distanceText(2530.0) == "2.5 km")
+}
+
+test "a spot is a place on the map" {
+  let home = Spot(lat: 5.5571, lng: -0.1835).location()
+  let shop = Spot(lat: 5.5800, lng: -0.1850).location()
+  let metres = home.distance(to: shop)
+  expect(metres > 2500.0 && metres < 2600.0)
+}

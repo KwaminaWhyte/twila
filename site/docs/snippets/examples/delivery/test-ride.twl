@@ -1,0 +1,19 @@
+test "the courier rides to the door, with the time left" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "About 11 min away")
+  dispatch.waitFor(text: "Kofi is on the way, 2.6 km from you.")
+  dispatch.waitFor(text: "About 6 min away")
+  dispatch.waitFor(text: "About 3 min away")
+  dispatch.waitFor(text: "Arriving now")
+}
+
+test "nearly there, the app says so once" {
+  let dispatch = launch(Orders())
+  dispatch.waitFor(text: "Mama's Kitchen")
+  dispatch.tap("Mama's Kitchen")
+  dispatch.waitFor(text: "Kofi is nearly there", timeout: 15)
+  dispatch.waitFor(text: "Arriving now")
+  expect(dispatch.handedOff() == ["asked for notifications", "notified: Kofi is nearly there"])
+}
