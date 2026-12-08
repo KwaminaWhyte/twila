@@ -261,6 +261,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] eSIM install from the app (`ESim.available/install/openSettings`, `ESimInstall`, `app.willInstallESim`; ADR-044)
 - [x] Visits in the background: the city and country the phone arrives in (`Location.watchVisits()`, `stopWatchingVisits`, `watchingVisits`, `on visit(place)`, `app.visit(...)`, `kente drive visit`; ADR-044)
 - [x] Charts and QR codes without native code: `Chart(values, labels:, style: .bar | .line | .area, selection:)`, `Progress(style: .ring, label:)`, `QRCode(value)`, drawn natively on both phones and in the web preview, read by screen readers, seen by tests (ADR-042); Ridge Bank's spending chart is the built-in `Chart`
+- [x] Card payments for real-world goods (P1): ~~Apple Pay and Google Pay~~ (`Pay.available()`, `Pay.request(amount, label:)` giving a token for the app's server, `[pay]` and `[pay.gateway]` in kente.toml), ~~hosted checkout that returns to the app~~ (`Browser.checkout(url, returnsTo:)`), ~~in-app browser~~ (`Browser.open(url)`); `app.willPay`, `app.willCheckout` in tests (ADR-043)
 
 **Demo:** a merchant app that scans a QR to pay, attaches a receipt photo, gets a push when the payment clears and opens its receipt from the push.
 

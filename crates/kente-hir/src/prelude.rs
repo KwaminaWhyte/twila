@@ -88,6 +88,9 @@ builtins! {
     "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
     // ADR-044 eSIMs and visits
     "ESim" Type Everywhere, "ESimInstall" Type Everywhere, "Visit" Type Everywhere,
+    // ADR-043 hosted checkout and wallets
+    "Browser" Type Everywhere, "Pay" Type Everywhere, "WalletPayment" Type Everywhere,
+    "PayError" Type Everywhere, "PayOutcome" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }

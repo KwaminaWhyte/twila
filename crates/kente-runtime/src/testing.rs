@@ -379,6 +379,18 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            // Payment sheets and checkout pages (ADR-043).
+            "willPay" => {
+                h.rt.will_pay(&case(1), &text(2)).map_err(Crash::new)?;
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "willCheckout" => {
+                h.rt.will_checkout(returning(args.get(1)))
+                    .map_err(Crash::new)?;
+                Ok(Value::Unit)
+            }
             "tracked" => Ok(Value::list(
                 h.rt.tracked().iter().map(|s| Value::str(s)).collect(),
             )),
@@ -667,6 +679,37 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        // Payment sheets and checkout pages (ADR-043): `willPay pass tok_1`,
+        // `willCheckout shop://payment/success` (no address: closed).
+        "willPay" => {
+            let outcome = match text(1).trim_start_matches('.') {
+                "" => "pass".to_string(),
+                o => o.to_string(),
+            };
+            if !crate::pay::PAY_OUTCOMES.contains(&outcome.as_str()) {
+                return Err(Crash::new(format!(
+                    "a payment turns out `.pass`, `.cancel`, `.decline` or `.unavailable`, not `{outcome}`"
+                )));
+            }
+            let token = match text(2) {
+                t if t.is_empty() => "tok_test".to_string(),
+                t => t,
+            };
+            match act(d, &["willPay", &outcome, &token]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "willCheckout" => {
+            let reply = match returning(args.get(1)) {
+                Some(url) => d.drive(&["willCheckout", &url]),
+                None => d.drive(&["willCheckout"]),
+            };
+            match reply {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "tracked" => match d.drive(&["tracked"]) {
             Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
             Err(e) => Err(fail(d, e)),
@@ -800,6 +843,14 @@ fn texts(v: Option<&Value>) -> Vec<String> {
             .filter_map(|v| v.as_str().map(str::to_string))
             .collect(),
         _ => Vec::new(),
+    }
+}
+
+/// `app.willCheckout(returning:)`'s address; none closes the page.
+fn returning(v: Option<&Value>) -> Option<String> {
+    match v {
+        Some(Value::Str(s)) => Some(s.to_string()),
+        _ => None,
     }
 }
 

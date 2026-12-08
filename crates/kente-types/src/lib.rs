@@ -11,6 +11,7 @@ mod check;
 pub mod env;
 mod lint;
 pub mod packages;
+pub mod pay;
 pub mod stored;
 mod ty;
 
@@ -61,6 +62,8 @@ pub struct Checked {
     pub env: env::EnvSpec,
     /// kente.toml's `[auth.<name>]` sign-in providers (ADR-033).
     pub auth: auth::AuthSpec,
+    /// kente.toml's `[pay]` table: Apple Pay and Google Pay (ADR-043).
+    pub pay: pay::PaySpec,
 }
 
 /// One `locales/<code>.json`: `fr`, `fr-CA`, `ar`.
@@ -212,6 +215,7 @@ fn check_inner(
         .and_then(|e| read(&e.parent().unwrap_or(Path::new("")).join("kente.toml")));
     let env = toml.as_deref().map(env::parse).unwrap_or_default();
     let auth = toml.as_deref().map(auth::parse).unwrap_or_default();
+    let pay = toml.as_deref().map(pay::parse).unwrap_or_default();
     let mut c = check::Checker::new(&program, std);
     c.env = toml.is_some().then(|| env.keys());
     c.auth = auth.names().iter().map(|n| n.to_string()).collect();
@@ -238,6 +242,7 @@ fn check_inner(
         translations: translations(roots, read, list),
         env,
         auth,
+        pay,
     };
     // E0217: changes to stored entities that kept records can't follow.
     if let Some(lock) = roots.first().and_then(|e| read(&stored::lock_path(e))) {

@@ -700,6 +700,48 @@ In tests `app.visit("Lisbon", country: "Portugal", countryCode: "PT")` says the 
 **Contacts and the calendar.** `await Contacts.pick()` shows the phone's contact picker; the person picks someone's number and the app gets a `Contact` (`name`, `phone`), or `none` if they close it. `await Calendar.add("Pay ECG bill", starts: due, allDay: true, notes: "Meter 0417")` opens the phone's new-event editor filled in (`ends:` too); the person picks the calendar and saves, and it's `true` when they did (Android doesn't say: there it's `true` once the calendar opened). Neither needs a permission: the system shows them, not the app.
 
 In tests the store sells any product at `"$0.99"` and each buy goes through; the contact picker is closed. `app.products(["ridge.premium.monthly"])` limits what the store sells, `app.willBuy(.pending)` (or `.cancelled`, `.failed`) changes how each buy turns out, `app.completePurchase("ridge.premium.monthly")` completes one outside `buy` (the app's `on purchase(t)` runs), and `app.willPickContact("Ama Mensah", phone: "024 412 3456")` is who the next pick gives. `handedOff()` reads `bought ridge.premium.monthly`, `tried to buy ridge.premium.monthly: pending`, `restored purchases`, `picked Ama Mensah` (or `closed the contact picker`) and `added Pay ECG bill to the calendar`. A mock such as `{"native": "store.products", "result": [...]}` gives the web preview and tests real-looking products. `kente drive products`, `willBuy`, `completePurchase` and `willPickContact` do the same.
+
+**Paying for real-world goods** (ADR-043). Digital goods go through `Store.buy`; data bundles, tickets and deliveries are paid by card, and Kente charges nothing itself: the app's server charges through its payment provider (Stripe, Adyen, Paystack...). Two ways in:
+
+- **The provider's hosted checkout page.** The server makes the page; `await Browser.checkout(url, returnsTo: "shop://payment")` shows it in the phone's sign-in browser (ASWebAuthenticationSession, a Custom Tab), and the sheet closes when the page goes to an address in `returnsTo`'s scheme. It gives that address as a `Link` (read `path` and `query`), or `none` when the person closed it. `returnsTo` is in the app's own scheme (`[app] scheme`), never `https:`.
+- **Apple Pay or Google Pay.** `await Pay.available()` says whether the phone has a wallet with a card the app takes; `await Pay.request(total, label: "Ghana 5 GB")` shows the wallet's sheet and gives a `WalletPayment` (`token`, `wallet`, `card`, `network`), `none` when closed, or a `PayError`. Nothing is charged yet: post `token` to the server. Apple Pay's token is its payment data (JSON), which Stripe takes as `pk_token` and most providers take as is; Google Pay's is made by the gateway in `[pay.gateway]` (with Stripe, a Stripe token's JSON).
+
+```kn
+Button("Pay with card") {
+  let page = await api.checkoutPage(order) catch e { return }
+  if let came = await Browser.checkout(page.url, returnsTo: "shop://payment") {
+    if came.path == "payment/success" { status = .paid(ref: came.query["ref"] ?? "") }
+  }
+}
+if wallet {   // state wallet = false; on appear { wallet = await Pay.available() }
+  Button("Pay with Apple Pay or Google Pay") {
+    let paid = await Pay.request(total, label: "Ghana 5 GB") catch e {
+      error = e.message
+      return
+    }
+    if let p = paid { await api.charge(token: p.token, total: total) }
+  }
+}
+```
+
+`await Browser.open(url)` shows any page over the app (SFSafariViewController, a Custom Tab) and finishes when the person closes it; `Link.open` leaves the app for the browser instead. Stripe's PaymentSheet is Stripe's own SDK, not built in: use its hosted Checkout with `Browser.checkout`, or `Pay.request` and Stripe on the server.
+
+```toml
+[pay]
+merchant = "merchant.com.clickesim.mobile"   # Apple Pay's merchant id
+name = "Click Mobile"                        # who's paid; default the app's name
+country = "GH"                               # the merchant's country
+networks = ["visa", "mastercard"]            # default visa, mastercard, amex
+google = "test"                              # Google Pay's environment: test or production
+googleMerchant = "BCR2DN4T..."               # Google Pay's merchant id, for production
+
+[pay.gateway]                                # as the provider's Google Pay docs say
+gateway = "stripe"
+"stripe:version" = "2020-08-27"
+"stripe:publishableKey" = "pk_test_..."
+```
+
+`kente build ios` adds the Apple Pay capability with `merchant` to apps that call `Pay`; `kente build android` adds Play services' wallet library and Google Pay's manifest switch, and warns when an App Bundle still runs in Google Pay's test environment. A build of an app that calls `Pay` without what its platform needs stops and says what to add. In tests no sheet opens: an unanswered sheet or page is closed. `app.willPay(.pass, token: "tok_visa")` (or `.cancel`, `.decline`, `.unavailable`) says how payment sheets turn out, `app.willCheckout(returning: "shop://payment/success?ref=r-1")` where checkout pages come back to (`none` closes them), and `handedOff()` reads `paid GHS 295.00 for Kente shop`, `tried to pay GHS 295.00 for Kente shop: cancel`, `checkout https://...` and `browsed https://...`. `kente drive willPay` and `willCheckout` do the same on a phone. The web preview opens checkout pages in a tab and asks where they came back to, and plays the wallet's sheet with a test card.
 **Photos, files and the camera.** `await Photos.pick(.images, limit: 3)` shows the phone's photo picker (`.videos`, `.any`) and `await files.pick(types: [.pdf, .image])` its document picker (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`); each gives a list of paths, empty when the person cancels. `await Camera.takePhoto()` and `await Camera.recordVideo()` give one path or `none`. The files are copied into the app's folder and keep their names, so the paths work with `Image`, `Video`, `files.read` and `http.upload`. The pickers show only what the person picks and need no permission; the camera needs a `camera` reason, filming a `microphone` one too.
 
 ```kente
@@ -959,7 +1001,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text` / `file` / `image`, `Camera.takePhoto` / `recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan`, `Audio.play` / `pause` / `resume` / `stop` / `seek` / `position` / `duration` / `record` / `stopRecording`, `Location.current` (and `on location`), `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check`, `Auth.signIn`'s browser and Apple's sheet, `Store.products` / `buy` / `entitlements` / `restore`, `Contacts.pick`, `Calendar.add`, `ESim.available` / `install` / `openSettings`, `Location.watchVisits` (and `on visit`) (§12, ADR-025, ADR-032, ADR-033, ADR-036, ADR-044).
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text` / `file` / `image`, `Camera.takePhoto` / `recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan`, `Audio.play` / `pause` / `resume` / `stop` / `seek` / `position` / `duration` / `record` / `stopRecording`, `Location.current` (and `on location`), `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check`, `Auth.signIn`'s browser and Apple's sheet, `Browser.open` / `checkout`, `Pay.available` / `request`, `Store.products` / `buy` / `entitlements` / `restore`, `Contacts.pick`, `Calendar.add`, `ESim.available` / `install` / `openSettings`, `Location.watchVisits` (and `on visit`) (§12, ADR-025, ADR-032, ADR-033, ADR-036, ADR-043, ADR-044).
 - Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard, hand-offs, location, the camera, pickers, scanner, audio, the store, the contact picker and the calendar are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025, ADR-032, ADR-036).
 
 ---

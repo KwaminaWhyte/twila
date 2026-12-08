@@ -587,6 +587,8 @@ Usage: kente drive [--port N] <command>
   completePurchase <id>           Bought outside `Store.buy`: the app's `on purchase(t)` runs
   willPickContact <name> <phone>  Who the person picks in the contact picker next
   willSignIn <provider> [pass|cancel|reject|unavailable] [email] [name]  How sign-ins with a provider turn out, without a browser
+  willPay <pass|cancel|decline|unavailable> [token]  How Apple Pay and Google Pay sheets turn out, without a wallet
+  willCheckout [url]              Where checkout pages come back to (none: the person closes them)
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

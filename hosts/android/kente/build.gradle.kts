@@ -57,4 +57,8 @@ dependencies {
     // which has no other client. Only apps with `on push` or `on
     // pushToken` and a google-services.json carry it: `kente build` adds it.
     compileOnly("com.google.firebase:firebase-messaging:25.1.0")
+    // Pay.request (ADR-043): Google Pay is Play services' wallet library,
+    // the only client of Google Pay's sheet. Only apps that call `Pay`
+    // carry it: `kente build` adds it to theirs.
+    compileOnly("com.google.android.gms:play-services-wallet:20.0.0")
 }

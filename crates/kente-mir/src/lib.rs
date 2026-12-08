@@ -77,6 +77,37 @@ pub struct Program {
     /// kente.toml's sign-in providers (ADR-033): what `Auth.signIn` uses.
     #[serde(default)]
     pub auth: Vec<AuthProvider>,
+    /// kente.toml's `[pay]` (ADR-043): what `Pay.request` asks the
+    /// phone's wallet for. None when it has no `[pay]`.
+    #[serde(default)]
+    pub pay: Option<PayConfig>,
+}
+
+/// Apple Pay and Google Pay as kente.toml's `[pay]` sets them up (see
+/// `kente_types::pay::PayConfig`).
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PayConfig {
+    pub merchant: String,
+    pub name: String,
+    pub country: String,
+    pub networks: Vec<String>,
+    pub google: String,
+    pub google_merchant: String,
+    pub gateway: Vec<(String, String)>,
+}
+
+impl From<&kente_types::pay::PayConfig> for PayConfig {
+    fn from(p: &kente_types::pay::PayConfig) -> PayConfig {
+        PayConfig {
+            merchant: p.merchant.clone(),
+            name: p.name.clone(),
+            country: p.country.clone(),
+            networks: p.networks.clone(),
+            google: p.google.clone(),
+            google_merchant: p.google_merchant.clone(),
+            gateway: p.gateway.clone(),
+        }
+    }
 }
 
 /// A sign-in provider from kente.toml's `[auth.<name>]`, resolved for each

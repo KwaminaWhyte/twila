@@ -95,6 +95,18 @@ pub fn build_env(
                 .join("\n")
         ));
     }
+    if !checked.pay.errors.is_empty() {
+        return Err(format!(
+            "error: kente.toml's `[pay]` isn't right\n{}\n",
+            checked
+                .pay
+                .errors
+                .iter()
+                .map(|e| format!("  {}: {e}", toml.display()))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
     let (env, missing) = kente_types::env::resolve(spec, env, &|var| secret(&dir, env, var))
         .map_err(|e| format!("error: {e}\n"))?;
     if !missing.is_empty() {
@@ -205,6 +217,34 @@ pub fn sells(m: &kente_vm::bytecode::Module) -> bool {
     ["products", "buy", "entitlements", "restore"]
         .iter()
         .any(|f| calls(m, "store", f))
+}
+
+/// Whether the program takes Apple Pay or Google Pay (ADR-043): a release
+/// build adds the wallet's library and entitlement only then.
+pub fn pays(m: &kente_vm::bytecode::Module) -> bool {
+    calls(m, "pay", "request") || calls(m, "pay", "available")
+}
+
+/// What a release build for `platform` ("ios", "android") of a program
+/// that calls `Pay` needs from kente.toml's `[pay]`, or what's missing.
+pub fn pay_ready(m: &kente_vm::bytecode::Module, platform: &str) -> Result<(), String> {
+    if !pays(m) {
+        return Ok(());
+    }
+    let Some(c) = &m.program.pay else {
+        return Err(
+            "the app calls `Pay`, but kente.toml has no `[pay]`: add it with the merchant's `country`, Apple Pay's `merchant` and Google Pay's `[pay.gateway]`".into(),
+        );
+    };
+    match platform {
+        "ios" if c.merchant.is_empty() => Err(
+            "the app calls `Pay`, and Apple Pay needs the app's merchant id: add `merchant = \"merchant.com.example\"` to kente.toml's `[pay]` (Apple Developer > Identifiers > Merchant IDs)".into(),
+        ),
+        "android" if c.gateway.is_empty() => Err(
+            "the app calls `Pay`, and Google Pay needs the gateway that makes its token: add `[pay.gateway]` to kente.toml with `gateway = \"...\"` and the values your payment provider gives".into(),
+        ),
+        _ => Ok(()),
+    }
 }
 
 /// Whether the program's `app` handles `event` (`on push`): a release

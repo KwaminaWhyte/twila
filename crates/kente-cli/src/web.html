@@ -1660,6 +1660,29 @@ function answer(ask) {
     reply(code === null || code === "" ? null : code);
     return;
   }
+  // A checkout page (ADR-043): it opens in a tab, and the person says
+  // where it came back to, since a page can't send a browser to the app.
+  if (ask.what === "browser.checkout") {
+    if (/^https?:/.test(a.url || "")) {
+      const w = window.open(a.url, "_blank");
+      if (w) w.opener = null;
+    }
+    sheet("Checkout opened in a new tab. It came back to:", a.returnsTo || "", [
+      ["Came back", v => reply(v ? v : null)],
+      ["Closed", () => reply(null)],
+    ]);
+    return;
+  }
+  // Apple Pay and Google Pay (ADR-043): a sheet like the wallet's, with a
+  // test card.
+  if (ask.what === "pay.request") {
+    sheet(`Pay ${a.currency} ${a.amount} to ${a.name || "the app"} for ${a.label} (a test card, nothing is charged)`, null, [
+      ["Pay", () => reply({ token: "tok_preview", card: "Visa 4242", network: "visa", wallet: "test" })],
+      ["Decline", () => reply({ error: "The card was declined" })],
+      ["Cancel", () => reply(null)],
+    ]);
+    return;
+  }
   const accept = {
     "camera.takePhoto": "image/*", "camera.recordVideo": "video/*",
     "photos.pick": a.kind === "videos" ? "video/*" : a.kind === "any" ? "image/*,video/*" : "image/*",
@@ -1697,6 +1720,29 @@ function answer(ask) {
     box.append(b);
   }
   document.body.append(box);
+}
+
+// A small sheet at the bottom: `text`, a field holding `value` (none for
+// no field), and buttons, each given the field's text.
+function sheet(text, value, buttons) {
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:auto 0 24px 0;margin:auto;width:max-content;max-width:90vw;display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-radius:12px;background:#222;color:#fff;font:14px system-ui;z-index:99;align-items:center";
+  box.append(text);
+  let field = null;
+  if (value !== null) {
+    field = document.createElement("input");
+    field.value = value;
+    field.style.cssText = "min-width:260px;font:14px ui-monospace,monospace";
+    box.append(field);
+  }
+  for (const [label, act] of buttons) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => { box.remove(); act(field ? field.value.trim() : ""); };
+    box.append(b);
+  }
+  document.body.append(box);
+  if (field) field.focus();
 }
 </script>
 </body>

@@ -1458,6 +1458,64 @@ extern module auth {
   fn available(provider: String) -> Bool
 }
 
+interface Browser {
+}
+
+// Web pages over the app (ADR-043): the phone's own browser sheet, with
+// the person's saved passwords and cards, and the address bar showing
+// whose page it is.
+extern module browser {
+  // Show `url` in the in-app browser (Safari's sheet on an iPhone, a
+  // Custom Tab on Android). Finishes when the person closes it.
+  fn open(url: String) async
+  // A page that sends the person back to the app when it's done: a
+  // payment provider's hosted checkout, a bank's 3-D Secure page, an
+  // identity check. The sheet closes when the page goes to an address in
+  // `returnsTo`'s scheme ("click://payment" ends at any click:// address),
+  // and gives that address: read `path` and `query` for how it went.
+  // `none` when the person closed the sheet.
+  fn checkout(url: String, returnsTo: String) async -> Link?
+}
+
+// What Apple Pay or Google Pay gives for a payment the person approved
+// (ADR-043). Nothing has been charged yet: send `token` to your server,
+// which charges it through its payment provider (Stripe, Adyen, Paystack...).
+interface WalletPayment {
+  // The encrypted card, for your payment provider: Apple Pay's payment
+  // data (JSON), or the token Google Pay made with kente.toml's
+  // `[pay.gateway]` (a Stripe token's JSON for `gateway = "stripe"`).
+  token: String
+  // "applePay", "googlePay", or "test" where the runtime stands in.
+  wallet: String
+  // The card as the wallet shows it: "Visa 4242".
+  card: String
+  // "visa", "mastercard", "amex"...
+  network: String
+}
+
+// The wallet couldn't take the payment: no card set up, kente.toml's
+// `[pay]` doesn't fit this phone, or the card was declined.
+interface PayError {
+  message: String
+}
+
+interface Pay {
+}
+
+// Apple Pay on an iPhone, Google Pay on Android, for real-world goods and
+// services (digital goods go through `Store.buy`). kente.toml's `[pay]`
+// says who's paid: the Apple Pay merchant id, the country, the cards
+// taken, and Google Pay's gateway.
+extern module pay {
+  // The phone has Apple Pay or Google Pay with a card the app takes:
+  // show the pay button only then.
+  fn available() async -> Bool
+  // Show the wallet's sheet for `amount`, with `label` saying what it's
+  // for. The person approves it with Face ID, a fingerprint or their PIN.
+  // `none` when they closed it.
+  fn request(amount: Money, label: String) async -> WalletPayment? ! PayError
+}
+
 interface Touch {
   position: Point
 }
@@ -1525,7 +1583,9 @@ interface TestApp {
   // `"watching osu"`, `"stopped watching osu"`, `"watching visits"`,
   // `"shared receipt.pdf"`, `"shared a picture: Paid GHS 120.00"`,
   // `"installed an eSIM"`, `"opened the eSIM setup"`,
-  // `"opened mobile data settings"`.
+  // `"opened mobile data settings"`, `"browsed https://..."`,
+  // `"checkout https://..."`, `"paid GHS 25.00 for Ghana 5 GB"`,
+  // `"tried to pay GHS 25.00 for Ghana 5 GB: cancel"`.
   // Tests stand in for the phone, so nothing is really called or opened.
   fn handedOff() -> List<String>
   // Put the phone at `to`, as a simulator's location does: `Location.current()`
@@ -1560,6 +1620,16 @@ interface TestApp {
   // error, `.unavailable` is a phone without it. A sign-in a test doesn't
   // answer is cancelled. Views that ask `Auth.available` draw again.
   fn willSignIn(provider: String, outcome: SignInOutcome = .pass, email: String = "ama@example.com", name: String = "Ama Mensah")
+  // How the next `Pay.request` sheets turn out, without a wallet:
+  // `.pass` gives a `WalletPayment` with `token`, `.cancel` closes the
+  // sheet, `.decline` is a `PayError`, `.unavailable` is a phone without
+  // a wallet (`Pay.available()` is false too). A sheet a test doesn't
+  // answer is closed.
+  fn willPay(outcome: PayOutcome = .pass, token: String = "tok_test")
+  // Where the next `Browser.checkout` pages come back to, without a
+  // browser: `"click://payment/success?ref=r-1"`. `none` closes the sheet,
+  // as when a test doesn't say.
+  fn willCheckout(returning: String?)
   // The names the app gave `track(...)` since launch, oldest first.
   fn tracked() -> List<String>
   // Set feature flags as the app's `flags.set(...)` would.
@@ -1610,6 +1680,17 @@ enum SignInOutcome {
   cancel
   // The provider said no, or no answer came: an `AuthError`.
   reject
+  unavailable
+}
+
+// How a test's payment sheet turns out (`app.willPay(.decline)`).
+enum PayOutcome {
+  pass
+  // The person closed the sheet.
+  cancel
+  // The card was declined: a `PayError`.
+  decline
+  // No Apple Pay or Google Pay on the phone.
   unavailable
 }
 

@@ -1,4 +1,5 @@
 import AuthenticationServices
+import SafariServices
 import UIKit
 
 /// Sign-in (ADR-033). The runtime runs OAuth with PKCE and trades the code
@@ -7,6 +8,9 @@ import UIKit
 /// - `auth.browse`: the provider's page in ASWebAuthenticationSession, which
 ///   catches the redirect to the app's scheme itself. Answers the address
 ///   it came back to, or nil when the person closed the sheet.
+/// - `browser.checkout` (ADR-043): a hosted checkout in the same sheet,
+///   ephemeral. `browser.open`: Safari's sheet (SFSafariViewController),
+///   answered when the person taps Done.
 /// - `auth.apple`: Sign in with Apple's own sheet. Answers the credential's
 ///   user, identity token, authorization code, email and name, nil when
 ///   cancelled, or `{error}`. The app needs the Sign in with Apple
@@ -14,24 +18,30 @@ import UIKit
 enum AuthServices {
     private static var session: ASWebAuthenticationSession?
     private static var apple: AppleSignIn?
+    private static var page: PageClosed?
     private static let anchor = Anchor()
 
     static func register() {
         KenteBridge.register("auth", "browse") { args, reply in
-            guard let s = args["url"] as? String, let url = URL(string: s) else { return .now(nil) }
-            let scheme = (args["scheme"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            session?.cancel()
-            let s2 = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { back, _ in
-                AuthServices.session = nil
-                // Cancelled or failed: nil, and the runtime says none.
-                reply(back?.absoluteString)
+            browse(args, ephemeral: false, reply)
+        }
+        // A hosted checkout (ADR-043): the same sheet, coming back to the
+        // app's scheme. Ephemeral, so iOS doesn't ask to "sign in" first
+        // and the page keeps no cookies.
+        KenteBridge.register("browser", "checkout") { args, reply in
+            browse(args, ephemeral: true, reply)
+        }
+        KenteBridge.register("browser", "open") { args, reply in
+            guard let s = args["url"] as? String, let url = URL(string: s),
+                  let top = Pickers.top() else { return .now(nil) }
+            let safari = SFSafariViewController(url: url)
+            let d = PageClosed {
+                AuthServices.page = nil
+                reply(nil)
             }
-            s2.presentationContextProvider = anchor
-            session = s2
-            guard s2.start() else {
-                session = nil
-                return .now(nil)
-            }
+            page = d
+            safari.delegate = d
+            top.present(safari, animated: true)
             return .later
         }
         KenteBridge.register("auth", "apple") { args, reply in
@@ -57,6 +67,38 @@ enum AuthServices {
             return .later
         }
     }
+
+    /// `url` in ASWebAuthenticationSession until it goes to `scheme`:
+    /// answers the address it came back to, or nil when closed.
+    private static func browse(
+        _ args: [String: Any], ephemeral: Bool, _ reply: @escaping (Any?) -> Void
+    ) -> KenteBridge.Answer {
+        guard let s = args["url"] as? String, let url = URL(string: s) else { return .now(nil) }
+        let scheme = (args["scheme"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        session?.cancel()
+        let s2 = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { back, _ in
+            AuthServices.session = nil
+            // Cancelled or failed: nil, and the runtime says none.
+            reply(back?.absoluteString)
+        }
+        s2.presentationContextProvider = anchor
+        s2.prefersEphemeralWebBrowserSession = ephemeral
+        session = s2
+        guard s2.start() else {
+            session = nil
+            return .now(nil)
+        }
+        return .later
+    }
+}
+
+/// Safari's sheet closed: the `Browser.open` waiting on it finishes.
+private final class PageClosed: NSObject, SFSafariViewControllerDelegate {
+    let done: () -> Void
+
+    init(_ done: @escaping () -> Void) { self.done = done }
+
+    func safariViewControllerDidFinish(_ controller: SFSafariViewController) { done() }
 }
 
 /// Where the sheets show: the app's window.
