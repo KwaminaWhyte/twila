@@ -2358,6 +2358,11 @@ impl Runtime {
         if prop == "loadingMore" {
             self.loading_more.remove(&list);
         }
+        // The list may be gone by now (a chip picked while a page loaded
+        // put another in its place): hosts no longer hold its node.
+        if self.mounted_mut(list).is_none() {
+            return;
+        }
         self.ops.push(Op::Set {
             id: list,
             name: prop.into(),

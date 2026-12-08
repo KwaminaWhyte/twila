@@ -244,7 +244,9 @@ impl App {
 
         #[cfg(feature = "dev")]
         if let Err(e) = self.mirror.apply_all(&ops) {
-            self.rt.log.push(format!("host: {}", e.0));
+            for line in e.0.lines() {
+                self.rt.log.push(format!("host: {line}"));
+            }
         }
         self.layout.apply(&ops);
         self.layout.compute(m);
