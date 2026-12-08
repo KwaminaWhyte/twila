@@ -314,7 +314,9 @@ open class KenteViewController: UIViewController {
         }
     }
 
-    override open var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
+    override open var preferredStatusBarStyle: UIStatusBarStyle {
+        dark || renderer?.gameShowing == true ? .lightContent : .darkContent
+    }
 
     func call(_ ops: KenteNative.Ops?) {
         applying = true
