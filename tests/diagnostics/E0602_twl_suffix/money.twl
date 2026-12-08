@@ -1,0 +1,3 @@
+pub fn cedis(amount: Float) -> String {
+  "GHS {amount.format(decimals: 2)}"
+}

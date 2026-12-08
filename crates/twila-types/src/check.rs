@@ -1705,7 +1705,10 @@ impl<'p> Checker<'p> {
             Expr::Try(inner) => {
                 self.pending.try_ = Some(Span::new(span.start, self.span(*inner).start));
                 let t = self.expr(*inner, exp);
-                if let Some(at) = self.pending.try_.take() {
+                // An error already reported there: it may well fail.
+                if let Some(at) = self.pending.try_.take()
+                    && !matches!(self.t.resolve(&t), Ty::Error)
+                {
                     self.report(
                         Diagnostic::error("E0306", "`try` isn't needed: nothing here can fail", at)
                             .with_label("`try` goes before a call that can fail")
@@ -1717,7 +1720,9 @@ impl<'p> Checker<'p> {
             Expr::Await(inner) => {
                 self.pending.await_ = Some(Span::new(span.start, self.span(*inner).start));
                 let t = self.expr(*inner, exp);
-                if let Some(at) = self.pending.await_.take() {
+                if let Some(at) = self.pending.await_.take()
+                    && !matches!(self.t.resolve(&t), Ty::Error)
+                {
                     self.report(
                         Diagnostic::error(
                             "E0306",
@@ -1740,7 +1745,7 @@ impl<'p> Checker<'p> {
                 let t = self.expr(*expr, exp);
                 let pending = std::mem::take(&mut self.pending);
                 let err = self.caught.take();
-                if pending.catch || err.is_none() {
+                if (pending.catch || err.is_none()) && !matches!(self.t.resolve(&t), Ty::Error) {
                     let at = Span::new(self.span(*expr).end, span.end);
                     self.report(
                         Diagnostic::error(

@@ -1,0 +1,8 @@
+screen Edit {
+  state name = ""
+  var phone = ""
+
+  view {
+    Text("{name} {phone}")
+  }
+}

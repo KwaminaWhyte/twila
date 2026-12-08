@@ -1,12 +1,16 @@
 `twila check` fails on my app and I can't see why. Here's what it says:
 
 ```
-error[E0602]: there's no file called `./about.twl.twl`
+error[E0602]: an import names its file without `.twl`
 
    ┌─ app/screens/menu.twl:1:5
    │
  1 │ use "./about.twl" { AboutPage }
-   │     ^^^^^^^^^^^^^ Twila looked for `./about.twl.twl` in this file's folder
+   │     ^^^^^^^^^^^^^ Twila adds `.twl` itself, so this looks for `./about.twl.twl`
+   │
+help: leave off `.twl`
+   │
+ 1 │ use "./about" { AboutPage }
    │
    = more: twila explain E0602
 
@@ -16,6 +20,10 @@ error[E0602]: there's no file called `../versions.twl`
    │
  2 │ use "../versions" { AppVersion }
    │     ^^^^^^^^^^^^^ Twila looked for `../versions.twl` in this file's folder
+   │
+help: use `../version`
+   │
+ 2 │ use "../version" { AppVersion }
    │
    = more: twila explain E0602
 

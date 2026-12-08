@@ -1,6 +1,5 @@
 ---
-source: crates/twila-syntax/tests/diagnostics.rs
-input_file: tests/diagnostics/E0126_keyword_as_name.twl
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0126]: `screen` is a keyword, so it can't be a name
 
@@ -8,6 +7,10 @@ error[E0126]: `screen` is a keyword, so it can't be a name
    │
  2 │   let screen = "Home"
    │       ^^^^^^ pick another name here
+   │
+help: call it `page`
+   │
+ 2 │   let page = "Home"
    │
    = keywords are listed in docs/02 §15
    = more: twila explain E0126

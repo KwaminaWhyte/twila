@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0102]: there's nothing called `http` here
+
+   ┌─ E0102_missing_use_no_cascade.twl:9:21
+   │
+ 9 │     let res = await http.get("https://api.example.com/people") catch { return }
+   │                     ^^^^ this module isn't imported
+   │
+help: add `use http`
+   │
+ 1 │ use http
+ 2 │
+   │
+   = more: twila explain E0102

@@ -169,7 +169,10 @@ Right:
     state total = 1
 
 A `let` inside a block may reuse a name from outside it: the inner one
-hides the outer one until the block ends.",
+hides the outer one until the block ends.
+
+The app can't share a name with a screen it imports either: with a
+screen `Onboarding`, call the app `OnboardingApp`.",
     },
     Entry {
         code: "E0105",
@@ -1328,7 +1331,10 @@ Wrong:
 
 Right:
 
-    use \"./models\" { Todo }",
+    use \"./models\" { Todo }
+
+A path going up a folder starts with `../`: from `app/screens/menu.twl`,
+`app/version.twl` is `use \"../version\"`.",
     },
     Entry {
         code: "E0603",
@@ -1491,7 +1497,10 @@ message says what was expected, in context. Common cases:
     count += 1                // as an app member: put it in `on appear { }` or a `fn`
     Text(\"Hi\" style: .title)  // arguments are separated by commas
     let screen = \"Home\"       // `screen` is a keyword: pick another name
+    let app = launch(Home())  // in a test too: let shop = launch(Home())
     var total = 0             // no global variables: use `let`, or `state` in an app
+    var name = \"\"             // in a screen: state name = \"\"
+    for _ in 0..<3 { }        // a loop names its item: for _i in 0..<3
 
 The full list of keywords is in docs/02 §15.",
     },

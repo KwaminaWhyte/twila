@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0123]: Twila doesn't use semicolons
+
+   ┌─ E0123_two_statements.twl:5:32
+   │
+ 5 │     Button("Reset") { count = 0; log("reset") }
+   │                                ^ a line break ends a statement
+   │
+help: put the next statement on its own line
+   │
+ 5 │     Button("Reset") { count = 0
+ 6 │     log("reset") }
+   │
+   = more: twila explain E0123

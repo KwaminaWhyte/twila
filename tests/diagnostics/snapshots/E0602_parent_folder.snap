@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0602]: there's no file called `../versions.twl`
+
+   ┌─ screens/menu.twl:1:5
+   │
+ 1 │ use "../versions" { AppVersion }
+   │     ^^^^^^^^^^^^^ Twila looked for `../versions.twl` in this file's folder
+   │
+help: use `../version`
+   │
+ 1 │ use "../version" { AppVersion }
+   │
+   = more: twila explain E0602

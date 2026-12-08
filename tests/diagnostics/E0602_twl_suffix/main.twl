@@ -1,0 +1,7 @@
+use "./money.twl" { cedis }
+
+app Shop {
+  view {
+    Text(cedis(5.0))
+  }
+}

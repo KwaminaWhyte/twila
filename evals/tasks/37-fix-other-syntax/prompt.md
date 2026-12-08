@@ -43,16 +43,17 @@ help: use `+= 1`
 
 error[E0123]: Twila doesn't use semicolons
 
-   ┌─ app/screens/counter.twl:9:36
-   │
- 9 │         Button("Reset") { count = 0; print("reset") }
-   │                                    ^ a line break ends a statement
-   │
-help: remove the `;`
-   │
- 9 │         Button("Reset") { count = 0 print("reset") }
-   │
-   = more: twila explain E0123
+    ┌─ app/screens/counter.twl:9:36
+    │
+  9 │         Button("Reset") { count = 0; print("reset") }
+    │                                    ^ a line break ends a statement
+    │
+help: put the next statement on its own line
+    │
+  9 │         Button("Reset") { count = 0
+ 10 │         print("reset") }
+    │
+    = more: twila explain E0123
 
 ✗ 4 errors in 1 file (checked 6 files)
 ```
