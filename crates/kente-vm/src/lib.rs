@@ -101,6 +101,10 @@ pub struct Vm {
     /// returns, so calling a closure on each of a list's items doesn't
     /// allocate (`rows.count { it.done }`).
     stacks: RefCell<Vec<Vec<Value>>>,
+    /// Per field name, the record type it was last read from and where the
+    /// field is in it: `it.done` on each of a list's items finds the field
+    /// once.
+    fields: RefCell<Vec<(mir::TypeId, u32)>>,
 }
 
 /// Room a fresh stack starts with: a small function's slots and stack.
@@ -139,6 +143,7 @@ pub struct Fiber {
 impl Vm {
     pub fn new(module: impl Into<Rc<Module>>) -> Vm {
         let module = module.into();
+        let names = module.names.len();
         let n = module.program.consts.len();
         Vm {
             module,
@@ -148,6 +153,7 @@ impl Vm {
             entered: std::cell::Cell::new(0),
             locale: RefCell::new(Rc::new(locale::Locale::default())),
             stacks: RefCell::new(Vec::new()),
+            fields: RefCell::new(vec![(mir::TypeId(u32::MAX), 0); names]),
         }
     }
 
@@ -653,7 +659,29 @@ impl Vm {
             }
             Op::Field(n) => {
                 let v = pop!();
-                let v = self.field(&v, m.name(n), host)?;
+                let v = match &v {
+                    Value::Record(t, fields) => {
+                        let hit = self.fields.borrow().get(n as usize).copied();
+                        match hit {
+                            Some((u, i)) if u == *t => fields[i as usize].clone(),
+                            _ => {
+                                let name = m.name(n);
+                                match m.program.ty(*t).field(name) {
+                                    Some(i) => {
+                                        if let Some(slot) =
+                                            self.fields.borrow_mut().get_mut(n as usize)
+                                        {
+                                            *slot = (*t, i as u32);
+                                        }
+                                        fields[i].clone()
+                                    }
+                                    None => self.field(&v, name, host)?,
+                                }
+                            }
+                        }
+                    }
+                    _ => self.field(&v, m.name(n), host)?,
+                };
                 s.push(v);
             }
             Op::OptField(n) => {
