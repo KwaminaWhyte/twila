@@ -369,6 +369,29 @@ fn a_map_takes_the_space_left_unless_given_a_height() {
 }
 
 #[test]
+fn a_web_view_fills_unless_given_a_size() {
+    let frame = |props: &[(&str, f64)]| {
+        let mut l = Layout::new(390.0, 844.0);
+        let mut ops = vec![
+            create(1, "Column"),
+            create(2, "WebView"),
+            insert(1, 0, 2),
+            Op::Root { id: 1 },
+        ];
+        for (k, v) in props {
+            ops.insert(2, set(2, k, Prop::Num(*v)));
+        }
+        l.apply(&ops);
+        l.compute(&mut Approx);
+        l.frame(2).unwrap()
+    };
+    assert_eq!(frame(&[]).height, 844.0);
+    assert_eq!(frame(&[("height", 226.0)]).height, 226.0);
+    let f = frame(&[("aspectRatio", 16.0 / 9.0)]);
+    assert!((f.width / f.height - 16.0 / 9.0).abs() < 0.01, "{f:?}");
+}
+
+#[test]
 fn a_lottie_is_square_unless_given_a_height() {
     let frame = |props: &[(&str, f64)]| {
         let mut l = Layout::default();

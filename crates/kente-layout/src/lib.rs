@@ -1501,12 +1501,15 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         }
         _ => {}
     }
-    // A screen, the native `Screen` inside it, and a native list (rows
-    // shown as it scrolls) fill the space they're given.
+    // A screen, the native `Screen` inside it, a native list (rows shown
+    // as it scrolls) and a web view not given a size fill the space
+    // they're given.
     if kind == "Screen"
         || props.contains_key("depth")
         || (kind == "List" && props.contains_key("count"))
-        || kind == "WebView"
+        || (kind == "WebView"
+            && num(props, "height").is_none()
+            && num(props, "aspectRatio").is_none())
     {
         s.flex_grow = 1.0;
     }

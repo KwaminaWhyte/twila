@@ -781,8 +781,13 @@ final class UIKitRenderer {
         // A field's look is its box's, not the error under it.
         let view: UIView = (n.view as? KenteField)?.field ?? n.view
         let r = n.props["radius"] as? Double
-        // An image keeps its surface behind a picture that hasn't come.
-        view.backgroundColor = color(n.props["background"]) ?? (n.kind == "Image" ? Palette.surface : nil)
+        // An image shows its surface until its picture comes, then only
+        // the picture (a logo's clear parts stay clear).
+        if let img = view as? KenteImage {
+            img.placeholder = n.props["background"] == nil
+        }
+        view.backgroundColor = color(n.props["background"])
+            ?? ((view as? KenteImage)?.image == nil && n.kind == "Image" ? Palette.surface : nil)
         // `gradient(...)`: a view under the children, as big as the view.
         let old = view.subviews.first { $0.accessibilityIdentifier == "kente.gradient" } as? GradientView
         if let (toward, cols) = gradient(n.props["background"]) {
@@ -3400,6 +3405,16 @@ final class KenteImage: UIImageView {
     required init?(coder: NSCoder) { fatalError() }
 
     private var sized: ((CGFloat) -> Void)?
+
+    /// No `background:` of its own: the surface shows only while there's
+    /// no picture.
+    var placeholder = true
+
+    override var image: UIImage? {
+        didSet {
+            if placeholder { backgroundColor = image == nil ? Palette.surface : nil }
+        }
+    }
 
     /// Runs `f` with the view's longer side in pixels, once it has a size.
     func whenSized(_ f: @escaping (CGFloat) -> Void) {

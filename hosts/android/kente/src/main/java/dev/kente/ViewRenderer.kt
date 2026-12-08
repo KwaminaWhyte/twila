@@ -1349,8 +1349,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             return
         }
-        // An image keeps its surface behind a picture that hasn't come.
-        val fill = color(n.props["background"]) ?: if (n.kind == "Image") SURFACE else null
+        // An image shows its surface until its picture comes, then only
+        // the picture (a logo's clear parts stay clear).
+        (n.view as? KenteImage)?.placeholder = n.props["background"] == null
+        val fill = color(n.props["background"])
+            ?: if (n.kind == "Image" && (n.view as? KenteImage)?.loaded != true) SURFACE else null
         val r = (n.props["radius"] as? Double)?.toFloat()
         val line = color(n.props["border"])
         val grad = gradient(n.props["background"])
@@ -2776,11 +2779,30 @@ internal class KenteImage(context: android.content.Context) : ImageView(context)
     ) == 0f
 
     fun loading() {
+        loaded = false
+        surface(true)
         setImageDrawable(null)
         if (!still()) pulse.start()
     }
 
+    /** No `background:` of its own: the surface shows only while there's no picture. */
+    var placeholder = true
+    /** A picture is showing. */
+    var loaded = false
+        private set
+
+    private fun surface(on: Boolean) {
+        if (!placeholder) return
+        when (val bg = background) {
+            is GradientDrawable -> bg.setColor(if (on) ViewRenderer.SURFACE else android.graphics.Color.TRANSPARENT)
+            is android.graphics.drawable.ColorDrawable -> bg.color = if (on) ViewRenderer.SURFACE else android.graphics.Color.TRANSPARENT
+            else -> {}
+        }
+    }
+
     fun show(b: android.graphics.Bitmap, fade: Boolean) {
+        loaded = true
+        surface(false)
         pulse.cancel()
         alpha = 1f
         scaleType = mode()
@@ -2789,6 +2811,8 @@ internal class KenteImage(context: android.content.Context) : ImageView(context)
     }
 
     fun failed() {
+        loaded = false
+        surface(true)
         pulse.cancel()
         alpha = 1f
         scaleType = ScaleType.CENTER
