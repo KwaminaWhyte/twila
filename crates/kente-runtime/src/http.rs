@@ -876,6 +876,22 @@ app A {{
         assert!(h.wait_for("failed 0: You're offline", 1.0), "{}", h.dump());
     }
 
+    /// A test's `goOffline()` ends with its app: on a phone each
+    /// `launch(...)` restarts the runtime, and the next app starts online.
+    #[test]
+    fn a_new_launch_starts_online() {
+        let ok = mock("GET", "https://api.example.com/v1/rates", 200, "ok");
+        let mut h = run(&calling(r#"api.get("/rates", retries: 0)"#), vec![ok]);
+        h.rt.set_offline(true);
+        let placeholder = Runtime::new(
+            kente_vm::bytecode::compile(Default::default()),
+            Box::new(MemoryStorage::default()),
+        );
+        let rt = std::mem::replace(&mut h.rt, placeholder);
+        h.rt = rt.restart(Box::new(MemoryStorage::default()), None);
+        assert!(h.wait_for("got 200", 1.0), "{}", h.dump());
+    }
+
     #[test]
     fn a_401_refreshes_once_then_goes_again() {
         let src = r#"use http

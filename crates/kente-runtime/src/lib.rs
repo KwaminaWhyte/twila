@@ -384,7 +384,7 @@ impl Runtime {
         let mut new = Runtime::on(self.vm.clone(), storage);
         new.mocks = self.mocks;
         new.net = self.net;
-        new.offline = self.offline;
+        // A launch starts online: a test's `goOffline()` ends with its app.
         new.dark = self.dark;
         if self.pool.is_some() {
             new.start_workers();
