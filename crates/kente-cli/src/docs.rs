@@ -294,7 +294,7 @@ mod tests {
             "# Standard library",
             "extern module views",
             "# CLI",
-            "kente drive <command>",
+            "kente drive [--port N] <command>",
             "# Error codes",
             "- E0204: ",
             "## Common mistakes",
