@@ -3229,3 +3229,51 @@ app Voice {
     h.tap("Record").unwrap();
     assert!(h.wait_for("no microphone", 1.0), "{}", h.dump());
 }
+
+/// A view an `if` shows before a component doesn't move it: the
+/// component keeps its state.
+#[test]
+fn a_component_keeps_its_state_when_a_sibling_before_it_appears() {
+    let src = r#"component Offer {
+  state status = ""
+  view {
+    Column {
+      Button("Go") { status = "set" }
+      Text("Status {status}")
+    }
+  }
+}
+
+app D {
+  state warn = false
+  view {
+    Screen(title: "D") {
+      Column {
+        Button("Warn") { warn = !warn }
+        if warn {
+          Text("Warning")
+          Text("Read this")
+        }
+        Text("Middle")
+        Offer()
+      }
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Go").unwrap();
+    assert!(h.sees("Status set"), "{}", h.dump());
+    h.tap("Warn").unwrap();
+    assert!(h.sees("Warning"), "{}", h.dump());
+    assert!(h.sees("Status set"), "{}", h.dump());
+    h.tap("Warn").unwrap();
+    assert!(!h.sees("Warning"), "{}", h.dump());
+    assert!(h.sees("Status set"), "{}", h.dump());
+}
