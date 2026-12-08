@@ -176,6 +176,20 @@ pub struct Mock {
     pub messages: Vec<MockMessage>,
 }
 
+/// Of the mocks that match a request, given as (index, length of the
+/// address they match on), the one that answers: the longest address, so
+/// `/recipes/2` beats `/recipes` whatever their order; the first of equals,
+/// so a `times:` answer comes before the one after it.
+pub fn most_specific(matches: impl IntoIterator<Item = (usize, usize)>) -> Option<usize> {
+    let mut best: Option<(usize, usize)> = None;
+    for (i, len) in matches {
+        if best.is_none_or(|(_, l)| len > l) {
+            best = Some((i, len));
+        }
+    }
+    best.map(|(i, _)| i)
+}
+
 /// A message a mocked socket or event stream sends.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MockMessage {

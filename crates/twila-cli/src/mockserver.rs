@@ -115,12 +115,12 @@ fn answer(s: TcpStream, file: &Path, used: &Mutex<Vec<u32>>) {
         let mut used = used.lock().unwrap_or_else(|e| e.into_inner());
         let n = used.len().max(list.len());
         used.resize(n, 0);
-        let i = list.iter().enumerate().position(|(i, m)| {
+        let i = twila_runtime::most_specific(list.iter().enumerate().filter_map(|(i, m)| {
             let p = &m.url[origin(&m.url).len()..];
-            m.method == method
-                && path.starts_with(if p.is_empty() { "/" } else { p })
-                && m.times.is_none_or(|n| used[i] < n)
-        });
+            let p = if p.is_empty() { "/" } else { p };
+            (m.method == method && path.starts_with(p) && m.times.is_none_or(|n| used[i] < n))
+                .then_some((i, p.len()))
+        }));
         if let Some(i) = i {
             used[i] += 1;
         }

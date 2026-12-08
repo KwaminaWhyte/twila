@@ -230,10 +230,13 @@ impl Runtime {
         let method = if st.socket { "SOCKET" } else { "EVENTS" };
         let url = st.url.clone();
         self.log.push(format!("{method} {url}"));
-        let found = self
-            .mocks
-            .iter()
-            .position(|m| m.method == method && url.starts_with(&m.url));
+        let found = crate::most_specific(
+            self.mocks
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| m.method == method && url.starts_with(&m.url))
+                .map(|(i, m)| (i, m.url.len())),
+        );
         if let Some(i) = found {
             let m = &self.mocks[i];
             let step = if m.status == 0 {

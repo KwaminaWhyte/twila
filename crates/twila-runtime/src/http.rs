@@ -838,12 +838,18 @@ impl Runtime {
             );
             return;
         }
-        let found = self.mocks.iter().enumerate().position(|(i, m)| {
-            m.method == method
-                && url.starts_with(&m.url)
-                && m.times
-                    .is_none_or(|n| self.mock_used.get(i).copied().unwrap_or(0) < n)
-        });
+        let found = crate::most_specific(
+            self.mocks
+                .iter()
+                .enumerate()
+                .filter(|(i, m)| {
+                    m.method == method
+                        && url.starts_with(&m.url)
+                        && m.times
+                            .is_none_or(|n| self.mock_used.get(*i).copied().unwrap_or(0) < n)
+                })
+                .map(|(i, m)| (i, m.url.len())),
+        );
         if let Some(i) = found {
             if self.mock_used.len() <= i {
                 self.mock_used.resize(i + 1, 0);
@@ -1312,6 +1318,21 @@ app A {{
   }}
 }}"#
         )
+    }
+
+    #[test]
+    fn the_most_specific_mock_answers_whatever_the_order() {
+        // A list's mock written before an item's doesn't answer the item.
+        let mut h = run(
+            &calling(r#"http.get("https://api.example.com/recipes/2")"#),
+            vec![
+                mock("GET", "https://api.example.com/recipes", 200, "[1]"),
+                mock("GET", "https://api.example.com/recipes/2", 200, "{}"),
+            ],
+        );
+        assert!(h.wait_for("got 200 {}", 2.0), "{}", h.dump());
+        assert_eq!(crate::most_specific([(0, 5), (1, 9), (2, 9)]), Some(1));
+        assert_eq!(crate::most_specific([]), None);
     }
 
     #[test]
