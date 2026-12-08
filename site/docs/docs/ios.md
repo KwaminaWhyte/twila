@@ -3,7 +3,7 @@ title: "Building for iOS"
 description: "Set up Xcode, run on an iPhone and export for the App Store."
 lastUpdated: 1796601600000
 prev: {"text":"Building for Android","link":"/docs/android"}
-next: {"text":"Games","link":"/docs/games"}
+next: {"text":"Over-the-air updates","link":"/docs/updates"}
 ---
 
 # Building for iOS
@@ -76,4 +76,4 @@ View mappings, release builds and the example tests are recorded as working on a
 
 The dev host includes the game canvas and the built-in [device APIs](/docs/device-apis). A release build also packages `assets/`, turns on the game renderer when the program has a `game`, and compiles your [native modules](/docs/native-modules) from `native/ios/*.swift`, registered by the generated `App/KenteNatives.swift` before your program starts.
 
-**Next:** build a game with [Games](/docs/games), or call platform code with [Native modules](/docs/native-modules).
+**Next:** ship a fix to installed apps with [Over-the-air updates](/docs/updates).

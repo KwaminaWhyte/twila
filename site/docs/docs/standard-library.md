@@ -181,14 +181,15 @@ Views that read `status` draw again when it changes.
 | `insert(record)` | Adds it, or replaces the record with its id |
 | `remove(record)`, `removeWhere { test }`, `clear()` | Takes records away |
 
-## Crash reports and analytics
+## App events
 
-What the app's `on crash(report)` and `on track(event)` receive.
+What the app's `on crash(report)`, `on track(event)` and `on push(message)` receive. `on pushToken(token)` gets a `String`, and `on backgroundRefresh` gets nothing.
 
 | Type | Members |
 | --- | --- |
 | `CrashReport` | `message`, `screen`, `trace: List<String>` (innermost first, with `.kn` file and line), `logs: List<String>`, `at: Date`, `text`; see [Crash reports and logs](/docs/crashes#send-a-report) |
 | `Tracked` | `name`, `props: Map<String, String>`; see [Analytics and flags](/docs/analytics-flags#track-events) |
+| `PushMessage` | `title`, `body`, `data: Map<String, String>` (what the server put in the message's data), `link: Link?` (`data["link"]`, which a tap opens through `on open(link)`); see [Push and background refresh](/docs/push#a-message-while-the-app-is-open) |
 
 ## Links
 
@@ -302,6 +303,8 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `setLocation(to: Location)` | Puts the phone there: `Location.current()` gives it and each `on location` showing hears it. Until then the phone can't tell where it is |
 | `willPick(files: List<String>)` | What the next photo or document picker, camera or recorder gives; `[]` cancels. Without it, small sample files |
 | `willScan(code: String?)` | The code the scanner reads from now on; `none`, as when a test doesn't say, closes it unread |
+| `push(title: String, body: String = "", data: Map<String, String> = [:], tap: Bool = false)` | A push message comes while the app is open (its `on push`); with `tap: true` the person taps it, opening `data["link"]` through `on open(link)`. See [Push and background refresh](/docs/push#test-it) |
+| `backgroundRefresh()` | The phone gives the app a moment in the background: its `on backgroundRefresh` runs to the end |
 
 
 **Next:** every command in [The kente CLI](/docs/cli).

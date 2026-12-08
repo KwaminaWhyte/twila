@@ -49,7 +49,7 @@ The person may have haptics turned off, so always show the result on screen too.
 | `Notifications.cancel(id)` | Cancels one |
 | `Notifications.cancelAll()` | Cancels all pending ones |
 
-These are local notifications, not push. The delay is at least one second. Android uses an inexact alarm, so the time is approximate. Ask at a moment when the person can see why notifications help.
+These are local notifications, not push; for push, see [Push and background refresh](/docs/push). The delay is at least one second. Android uses an inexact alarm, so the time is approximate. Ask at a moment when the person can see why notifications help.
 
 ## The window
 

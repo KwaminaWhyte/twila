@@ -1,0 +1,3 @@
+# Packages (ADR-035). `kente add` writes these and kente.lock.
+[dependencies]
+ghphone = { path = "../packages/ghphone" }

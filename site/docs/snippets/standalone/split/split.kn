@@ -1,0 +1,23 @@
+use money
+use "tally" { share }
+use "tally/tips" { tip }
+
+app Split {
+  state people = 2
+  let bill = 240.0
+
+  view {
+    Column(gap: 16, padding: 16) {
+      Text("Bill: {GHS(bill).format()}")
+      Stepper("People: {people}", value: $people, range: 1..10)
+      Text("Each pays {GHS(share(bill + tip(bill, percent: 10), people: people)).format()}")
+    }
+  }
+}
+
+test "each person pays a share of the bill and the tip" {
+  let split = launch(Split())
+  split.waitFor(text: "Each pays GHS 132.00")
+  split.enter("4", into: "People")
+  split.waitFor(text: "Each pays GHS 66.00")
+}

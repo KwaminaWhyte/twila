@@ -2,7 +2,7 @@
 title: "Built-in views"
 description: "Every built-in view, its arguments and their defaults."
 lastUpdated: 1796688000000
-prev: {"text":"Location, photos, scanning and audio","link":"/docs/location-media"}
+prev: {"text":"Push and background refresh","link":"/docs/push"}
 next: {"text":"Standard library","link":"/docs/standard-library"}
 ---
 

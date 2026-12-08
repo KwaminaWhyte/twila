@@ -1,0 +1,5 @@
+error[E0233]: no version of `tally` fits every package that uses it
+  your app wants tally ^2
+  tally has 1.1.0, 1.0.0
+
+help: the packages that use `tally` take 1.1.0: ask for it with `kente add tally@^1.1.0`

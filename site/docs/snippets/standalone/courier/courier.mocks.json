@@ -1,0 +1,6 @@
+[
+  { "method": "POST", "url": "https://api.example.com/devices", "status": 204, "body": {} },
+  { "method": "GET", "url": "https://api.example.com/parcels", "status": 200, "body": [
+    { "id": "P-31", "status": "on its way" }
+  ] }
+]

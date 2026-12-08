@@ -1,6 +1,6 @@
 ---
 title: "App configuration"
-description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions and map style in kente.toml."
+description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, packages, push, background refresh and updates in kente.toml."
 lastUpdated: 1796688000000
 prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
 next: {"text":"Environments and secrets","link":"/docs/environments"}
@@ -8,7 +8,7 @@ next: {"text":"Environments and secrets","link":"/docs/environments"}
 
 # App configuration
 
-A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, and how it turns. It also holds each environment's values and the names of build-time secrets.
+A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, and how it turns. It also holds each environment's values, the names of build-time secrets, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
 
 <<< @/snippets/kente.toml
 
@@ -31,7 +31,7 @@ Both release builders read it. Without a file, they use the defaults below.
 
 `--id` on a build command overrides `id`. Build numbers are made for you from the time, to the minute, separately from `version`.
 
-The file accepts sections, quoted text, numbers, `true` and `false`, lists of quoted text (`["a", "b"]`) and `#` comments. Only the keys on this page work; there is no package table yet.
+The file accepts sections, quoted text, numbers, `true` and `false`, lists of quoted text (`["a", "b"]`) and `#` comments. Only the keys on this page work.
 
 ## Open the app from links
 
@@ -123,6 +123,42 @@ style = "https://tiles.example/style.json"
 ```
 
 `style` is the only key in `[maps]`, and it must start with `https://`. Release builds put it in the app, and the Android dev host gets it from `kente dev`. iOS draws Apple's maps and doesn't use it. OpenFreeMap is a free public service with no guarantees, so an app that depends on its map should set its own style.
+
+## Packages
+
+`[dependencies]` lists the packages the app uses. `kente add` writes it, with kente.lock beside it:
+
+<<< @/snippets/bank-dependencies.toml
+
+`[registry] index` names the git repository, or folder, that `kente add charts` looks names up in. A folder that is a package has `[package]` with its `name` and `version` instead. See [Packages](/docs/packages).
+
+## Push and background refresh
+
+<<< @/snippets/bank-push.toml
+
+| Section | Key | Sets |
+| --- | --- | --- |
+| `[push]` | `android` | The app's `google-services.json` from Firebase, for push on Android. iOS needs nothing here |
+| `[background]` | `refresh` | The least minutes between background refreshes, 15 or more; 30 unless you say |
+
+Without `[push] android`, an Android app that takes push still builds, with a warning, and gets no token. See [Push and background refresh](/docs/push#kente-toml).
+
+## Over-the-air updates
+
+```toml
+[updates]
+key = "cc2645b502c18f52eb7532aa975d66cb581604427adf9a53279dbfee8d95efd6"
+url = "https://updates.example.com/split"
+```
+
+| Key | Sets |
+| --- | --- |
+| `url` | Where the update files live, `https://...` |
+| `key` | The public signing key; `kente publish-update --new-key app.kn` writes it |
+| `signingKey` | The variable, or `.env` line, with the private key; `KENTE_UPDATE_KEY` unless you say |
+| `channel` | The channel builds follow; the environment built unless you say |
+
+See [Over-the-air updates](/docs/updates).
 
 ## Native code and assets
 

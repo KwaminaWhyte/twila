@@ -432,6 +432,19 @@ Documented ADR-031 and ADR-032 at `f4f94a2`, with `a80b049` (`kente drive tracke
 
 Not checked: a browser or device pass of the rendered pages, flights, Lottie, the scanner, pickers, location and audio on iOS or Android, and the web preview's file chooser and location.
 
+## Packages, over-the-air updates, push and background refresh (8 December)
+
+Documented ADR-034 and ADR-035 at `30ab6cc` (the push and package branches merged at `4f5ede1`, then `feat/auth`). New pages: Packages, Over-the-air updates, and Push and background refresh. Modules, App configuration, CLI, Tests, Driving an app, Standard library, Glossary, the Error index (E0231 to E0235), Links and Device APIs were updated, and the navigation and previous and next links follow the new pages. The README status line now says C4 is done, lists push under C5, and lists packages and updates under C6. `site.config.json` lists the three features as working today.
+
+- `standalone/courier/courier.kn` (push and background refresh) and `standalone/split/split.kn` with the package `standalone/tally` were checked with no errors or warnings, formatted and tested from copies in empty folders with a release build at `30ab6cc`. A fresh `kente add tally --path ../tally` writes `split/kente.toml` and `split/kente.lock` byte for byte. Without `on backgroundRefresh`, the courier's refresh test fails.
+- `e0231.txt` and `e0232.txt` are the exact `kente check` output for the variants listed in `snippets/README.md`. `e0233.txt` and the git-registry behaviour were checked with a local index folder and a local git repository tagged `v1.0.0` and `v1.1.0`.
+- The `kente publish-update` and `kente updates` output on the Over-the-air updates page was produced by running those commands on a copy of `split`. E0234 is shown from `kente explain E0234`; no store build record was made, so no real E0234 run was performed.
+- The 15 new Ridge Bank and `ghphone` excerpts match `30ab6cc` at their recorded lines, with common indentation removed. The `kente drive push open`, `push tap`, `wait` and `backgroundRefresh` lines were run against Ridge Bank and the courier sample. Ridge Bank's push, refresh and package tests pass, `kente check examples/` and `kente fmt --check examples/` pass, and every standalone sample still checks and passes.
+- `npm run check` passes, and every `/docs/...#anchor` link in the docs resolves in the built site. No em or en dashes in the changed files.
+- E0226 to E0230 don't exist at `30ab6cc` (`kente explain` has no entry and no code reports them), so the Error index doesn't list them. `on push` on a screen is reported as E0107.
+
+Not checked: a browser or device pass of the rendered pages, real APNs or FCM delivery, background refresh on a phone, a release build with `[updates]`, or a phone taking an update.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

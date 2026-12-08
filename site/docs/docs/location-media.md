@@ -3,7 +3,7 @@ title: "Location, photos, scanning and audio"
 description: "Where the phone is, the photo and document pickers, filming, QR and barcode scanning, and longer sound with recording."
 lastUpdated: 1796688000000
 prev: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
-next: {"text":"Built-in views","link":"/docs/built-in-views"}
+next: {"text":"Push and background refresh","link":"/docs/push"}
 ---
 
 # Location, photos, scanning and audio
@@ -162,4 +162,4 @@ On a phone, move the simulator or emulator instead: `xcrun simctl location boote
 
 A test shows the app asked, picked or scanned, not what the phone did. Check the real prompts, the pickers, the scanner in poor light and a recording on both phones before you ship.
 
-**Next:** look up every view and argument in [Built-in views](/docs/built-in-views).
+**Next:** hear from your server with [Push and background refresh](/docs/push).

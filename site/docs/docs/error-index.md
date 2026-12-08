@@ -14,7 +14,7 @@ Every diagnostic Kente reports has a stable code. Find it here, or run `kente ex
 kente explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0231 to E0235 at `30ab6cc`.
 
 ## Names and syntax
 
@@ -102,6 +102,16 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0601 | There's no module with that name | `kente explain E0601` |
 | E0602 | An imported file doesn't exist | `kente explain E0602` |
 | E0603 | An imported name isn't there, or isn't `pub` | `kente explain E0603` |
+
+## Packages and updates
+
+| Code | Means | More |
+| --- | --- | --- |
+| E0231 | A package is imported in quotes, naming what you use | [Packages](/docs/packages#mistakes-the-checker-catches) |
+| E0232 | A package isn't installed | [Packages](/docs/packages#mistakes-the-checker-catches) |
+| E0233 | No version of a package fits everything that uses it | [Packages](/docs/packages#mistakes-the-checker-catches) |
+| E0234 | An over-the-air update can't change native code | [Over-the-air updates](/docs/updates#store-rules) |
+| E0235 | The update signing key is missing or wrong | [Over-the-air updates](/docs/updates#mistakes-the-tools-catch) |
 
 ## Tools and setup
 

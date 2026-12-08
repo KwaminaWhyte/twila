@@ -59,6 +59,8 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `location <lat> <lng> [metres]` | Put the phone there, with that accuracy: `Location.current()` gives it and `on location` hears it |
 | `pick [file ...]` | What the camera and pickers give from now on; no files cancels |
 | `scan [code]` | The code the scanner reads from now on; no code closes it |
+| `push <open\|tap> <json>` | A push message, as `{"title": ..., "body": ..., "data": {"link": ...}}`: `open` delivers it to the open app (its `on push`), `tap` taps it (its link opens through `on open`) |
+| `backgroundRefresh` | Run the app's `on backgroundRefresh` to the end |
 | `logs` | Print requests, `log(...)` lines, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
 
@@ -149,6 +151,18 @@ kente drive wait "Send to Akua Sarpong"
 ```
 
 See [Location, photos, scanning and audio](/docs/location-media#drive-it).
+
+`push` and `backgroundRefresh` stand in for the phone's push service and scheduler, as `push(...)` and `backgroundRefresh()` do in a test. On Ridge Bank, signed in:
+
+```sh
+kente drive push open '{"title": "You received GHS 50.00", "data": {"kind": "credit", "from": "Kwame Asante", "amount": "50", "reference": "TX-900002"}}'
+kente drive wait "GHS 15,790.55"
+kente drive push tap '{"title": "You received GHS 50.00", "data": {"link": "ridge://receipt/TX-900002"}}'
+kente drive wait "TX-900002"
+kente drive backgroundRefresh
+```
+
+`logs` then shows `push: "You received GHS 50.00" tapped` and the refresh's requests. See [Push and background refresh](/docs/push#drive-it).
 
 `tracked` prints what the app gave `track(...)`, and `flags newHome=on` turns a feature flag on, in a `launch`ed app and in a `kente dev` session alike. A value other than `on` or `off` is an error.
 

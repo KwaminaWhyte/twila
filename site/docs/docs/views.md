@@ -2,7 +2,7 @@
 title: "Views and layout"
 description: "Build a screen from rows, columns and native controls, size and place each view, show badges, links, toasts and maps, and fit tablets and turned phones."
 lastUpdated: 1796688000000
-prev: {"text":"Modules","link":"/docs/modules"}
+prev: {"text":"Packages","link":"/docs/packages"}
 next: {"text":"State and stored state","link":"/docs/state"}
 ---
 

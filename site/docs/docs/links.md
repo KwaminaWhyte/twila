@@ -70,6 +70,8 @@ A test opens the app with a link using `open`, as tapping the link elsewhere wou
 
 `kente drive open "ridge://card/9967"` does the same in a drive session. Both fail with a message if the app has no `on open(link)`.
 
+A tapped push notification opens its `data["link"]` through the same `on open(link)`; see [Push and background refresh](/docs/push#a-tap-opens-a-link).
+
 These check what the app does with a link. They don't check the phone's side: whether tapping a link in another app reaches yours depends on the built app's claims and, for domains, on your website's association files.
 
 **Next:** give the app its look with [Theming and dark mode](/docs/theming).

@@ -71,6 +71,8 @@ kente test --ios --simulator examples/
 | `setLocation(Location(latitude: 5.556, longitude: -0.182))` | Puts the phone there: `Location.current()` gives it and `on location` hears it; see [Location, pickers and the scanner](#location-pickers-and-the-scanner) |
 | `willPick(["/tmp/invoice.jpg"])` | What the next photo or document picker, camera or recorder gives; `[]` cancels |
 | `willScan("ridge://pay?to=0244123456")` | The code the scanner reads; without it, the scanner is closed unread |
+| `push("Delivered", body: "At your door", data: ["link": "courier://parcel/P-31"])` | A push message comes while the app is open: its `on push(message)` runs. With `tap: true` the person taps it instead, and `data["link"]` opens through `on open(link)`; see [Push and background refresh](#push-and-background-refresh) |
+| `backgroundRefresh()` | The app's `on backgroundRefresh` runs to the end |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
@@ -259,6 +261,14 @@ Ridge Bank's QR code payment:
 
 See [Location, photos, scanning and audio](/docs/location-media#test-it) for every line.
 
+## Push and background refresh
+
+A launched app gets the push token `"kente-test-push-token"`, so its `on pushToken` runs as on a phone. `push(...)` delivers a message, or taps it with `tap: true`. `backgroundRefresh()` runs `on backgroundRefresh` to the end on the test's clock, 30 seconds at most. Ridge Bank's payment alert, tapped before sign-in, then one that comes while it's open:
+
+<<< @/snippets/bank-push-test.kn
+
+See [Push and background refresh](/docs/push#test-it).
+
 ## Languages
 
 `launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. `rightToLeft()` says whether the screen runs from the right:
@@ -269,6 +279,6 @@ See [Localization](/docs/localization#test-it).
 
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, location, the camera, the pickers, the scanner and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, location, the camera, the pickers, the scanner, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

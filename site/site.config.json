@@ -30,7 +30,10 @@
       "Environments, build-time secrets, icon and splash from one image",
       "Crash reports with .kn lines, a log, analytics and feature flags",
       "Shared views that fly between screens, and Lottie animations",
-      "Location, photo and document pickers, filming, QR scanning and audio"
+      "Location, photo and document pickers, filming, QR scanning and audio",
+      "Push notifications and background refresh",
+      "Packages from git, a folder or an index, pinned in kente.lock",
+      "Signed over-the-air updates with channels, rollouts and rollback"
     ],
     "comingLater": [
       "Language server and VS Code extension",
