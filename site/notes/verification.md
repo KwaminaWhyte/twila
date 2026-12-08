@@ -608,3 +608,8 @@ Checked against a release build of `c2bf9e2` (`5cc9b00` and `c2bf9e2`).
 - `npm run check` now starts with `scripts/check-excerpts.mjs`: it fails while any row in the two tables doesn't match its file today, and says where lines that only moved are now. 389 excerpts match.
 - The web preview's Image and WebView rules now match the phones; checked in Chrome with Playwright on a scratch app: a loaded asset picture has no background, a failed one keeps the surface, and `WebView`s with `aspectRatio: 1.78` and `height: 100` were 358x201 and 358x100 with `flex: 0 0 auto`. The pages say all three.
 - Relative time and `WebView(headers:)` follow ADR-050. Headers were checked on the iOS simulator and the Android emulator against a local server that logs them: the first page and a same-site page carry `X-Twila`, a page on `127.0.0.1` doesn't. On Android a page a script opens without a tap goes without them; the pages say so.
+
+## Agent evals page (8 December)
+
+- The Agent evals page's scores are the tables in `evals/results/` from the runs on 8 December 2026 (`2026-12-08-claude-haiku-5-5`, `-after`, `-after2` and `2026-12-08-claude-sonnet-5-5`). The fixes it lists are in the snapshot tests in `tests/diagnostics/` and the check test `errors_in_files_the_app_left_behind_say_so`.
+- `npm run check` passes and the changed files have no em or en dashes.

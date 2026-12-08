@@ -290,14 +290,14 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] VS Code extension (syntax highlighting, LSP client, run/debug buttons) (editors/vscode: Run, Test and Check buttons; no debugger yet)
 - [x] `twila mcp` with the tools from 05 (`check`, `fix`, `build`, `run`, `drive_*`, `docs_search`, `explain`, `screenshot`, `bench`; ADR-039)
 - [x] `twila docs --llm` ≤ 25k tokens; `llms.txt` (`--out DIR` writes `llms-full.txt` and `llms.txt`; a test keeps the budget)
-- [ ] Agent eval suite: 50 tasks in Twila + the same tasks in RN, Flutter, Nitro UI, Exact
+- [x] Agent eval suite: 50 tasks in Twila + the same tasks in RN, Flutter, Nitro UI, Exact (`evals/`, `scripts/eval.sh`; the same requests run in Expo and Flutter projects with compile checks only, not run yet; Nitro UI and Exact not wired)
 - [x] `AGENTS.md` template in `twila new` (with `CLAUDE.md` importing it)
 - [x] A project keeps its code in `app/` (entry `app/app.twl`) with twila.toml, `assets/`, `locales/` and `mocks/` beside it; commands find the app with no file named (ADR-046)
 - [x] `twila new` lays a project out as every Twila app is (`screens/`, `components/`, `model.twl`), with a `README.md`, a `.mcp.json` for `twila mcp`, and an `AGENTS.md` that sends agents to `twila docs --llm` first; mocks also come from a `mocks/` folder; `[ios] team` in twila.toml
 
 **Exit criteria**
 - LSP errors appear < 100 ms after a keystroke on a 10k-line project (`twila lsp --bench`: median 15 ms, p95 16 ms on 10,314 lines)
-- Agent evals: ≥ 85 % first-try compile (target 90 % by alpha)
+- Agent evals: ≥ 85 % first-try compile (target 90 % by alpha) (claude-haiku-5-5 on 8 Dec 2026: 62 %, then 74 % and 68 % after the first round of fixes; 100 % of tasks done. Not met yet)
 
 **Website groundwork:** `site/` generates an `llms.txt` index and Markdown exports of the website docs; `twila docs --llm --out site/public` writes the complete reference beside them, which the site build doesn't call yet. Publishing it with each release is Phase 9. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).
 

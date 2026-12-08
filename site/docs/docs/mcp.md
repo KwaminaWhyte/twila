@@ -3,7 +3,7 @@ title: "The MCP server"
 description: "twila mcp: 48 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
 lastUpdated: 1796774400000
 prev: {"text":"Using Twila with an agent","link":"/docs/agents"}
-next: {"text":"Editor support","link":"/docs/editor"}
+next: {"text":"Agent evals","link":"/docs/agent-evals"}
 ---
 
 # The MCP server

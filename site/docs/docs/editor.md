@@ -2,7 +2,7 @@
 title: "Editor support"
 description: "twila lsp, the language server, and the VS Code extension: errors as you type, quick fixes, completion, hover, rename and Run, Test and Check buttons."
 lastUpdated: 1796688000000
-prev: {"text":"The MCP server","link":"/docs/mcp"}
+prev: {"text":"Agent evals","link":"/docs/agent-evals"}
 next: {"text":"Contributing","link":"/docs/contributing"}
 ---
 

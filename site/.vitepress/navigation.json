@@ -116,6 +116,7 @@
     "items": [
       { "slug": "agents", "title": "Using Twila with an agent", "description": "twila new with an AGENTS.md, twila docs --llm, check and fix, driving the app, and the MCP server.", "coming": false },
       { "slug": "mcp", "title": "The MCP server", "description": "twila mcp: 48 tools for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors.", "coming": false },
+      { "slug": "agent-evals", "title": "Agent evals", "description": "50 app-building tasks an AI agent does in Twila from a plain request, graded by driver tests, with first-try compile rates per model.", "coming": false },
       { "slug": "editor", "title": "Editor support", "description": "twila lsp and the VS Code extension: errors as you type, quick fixes, completion, hover, rename and Run, Test and Check buttons.", "coming": false }
     ]
   },
