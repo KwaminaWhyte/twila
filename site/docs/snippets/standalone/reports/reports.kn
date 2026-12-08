@@ -1,0 +1,35 @@
+use http
+
+let api = http.client(base: "https://api.example.com", timeout: 10)
+
+app Wallet {
+  state balance = 120.0
+
+  view {
+    Screen(title: "Wallet") {
+      Text("GHS {balance.format(decimals: 2)}", style: .title, padding: 16)
+      Button("Pay GHS 20") { pay(20.0) }
+    }
+  }
+
+  fn pay(amount: Float) {
+    log("paying {amount}")
+    if amount > balance {
+      fail("paid more than the balance")
+    }
+    balance -= amount
+    log("paid, {balance} left")
+  }
+
+  on crash(report) {
+    await api.post("/crashes", json: ["screen": report.screen, "message": report.message, "report": report.text]) catch e {
+      return
+    }
+  }
+}
+
+test "a payment logs and goes through" {
+  let wallet = launch(Wallet())
+  wallet.tap("Pay GHS 20")
+  wallet.waitFor(text: "GHS 100.00")
+}

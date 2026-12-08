@@ -1,0 +1,9 @@
+test "the savings goals banner shows once its flag is on" {
+  let bank = launch(HomeTab())
+  bank.waitFor(text: "Recent activity")
+  if bank.sees("save toward a goal") {
+    fail("the flag is off until the app turns it on")
+  }
+  bank.flags(["savingsGoals": true])
+  bank.waitFor(text: "New: save toward a goal, a little each week.")
+}

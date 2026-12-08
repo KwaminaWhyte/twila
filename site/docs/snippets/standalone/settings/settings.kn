@@ -1,0 +1,25 @@
+use env
+use http
+
+// The server for the environment this build is for.
+let api = http.client(base: env.apiBase)
+
+app Market {
+  view {
+    Screen(title: "Market") {
+      Text("{env.pageSize} items a page", padding: 16)
+      if env.showDebug {
+        Text("Server: {api.base}", style: .caption, padding: 16)
+      }
+    }
+  }
+}
+
+test "tests run in dev, with dev's values" {
+  if env.apiBase != "https://api.example.com" {
+    fail("env.apiBase is {env.apiBase}")
+  }
+  let market = launch(Market())
+  market.waitFor(text: "20 items a page")
+  market.waitFor(text: "Server: https://api.example.com")
+}

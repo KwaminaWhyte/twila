@@ -1,0 +1,7 @@
+# `env.apiBase` in the app. `kente dev`, `run` and `test` use dev;
+# `kente build` uses production unless `--env staging` says.
+[env]
+apiBase = "https://api.example.com"
+
+[env.staging]
+apiBase = "https://staging.api.example.com"

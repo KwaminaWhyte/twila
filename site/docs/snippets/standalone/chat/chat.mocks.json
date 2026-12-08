@@ -1,0 +1,5 @@
+[
+  { "socket": "wss://chat.example.com/room", "messages": [
+    { "body": "Ama: hello", "delay": 1 }
+  ] }
+]

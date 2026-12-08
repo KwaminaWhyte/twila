@@ -1,0 +1,14 @@
+// Saved recipients are `Payee` records (model.kn); the first launch
+// saves a few to start with.
+stored state seeded = false
+start SignIn()
+
+on appear {
+  if !seeded {
+    for p in samplePayees() {
+      Payee.insert(p)
+    }
+    seeded = true
+  }
+  await checkAlerts()
+}

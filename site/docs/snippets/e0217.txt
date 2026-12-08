@@ -1,0 +1,13 @@
+error[E0217]: records of `Contact` kept on phones have no `email`
+
+    ┌─ contacts.kn:14:7
+    │
+ 14 │   var email: String
+    │       ^^^^^ a new field needs a value for the records saved before it
+    │
+help: default to `""`
+    │
+ 14 │   var email: String = ""
+    │
+    = give it a default (`email: String = ...`), make it optional (`String?`), or if it's an old field renamed, say so: `email: String was oldName`
+    = more: kente explain E0217

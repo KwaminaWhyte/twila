@@ -1,4 +1,12 @@
-on appear { await checkAlerts() }
+on appear {
+  if !seeded {
+    for p in samplePayees() {
+      Payee.insert(p)
+    }
+    seeded = true
+  }
+  await checkAlerts()
+}
 on resume { await checkAlerts() }
 
 fn checkAlerts() async {

@@ -1,0 +1,4 @@
+[
+  { "method": "GET", "url": "https://api.example.com/flags", "status": 200, "delay": 0.5, "body": { "flags": { "newCheckout": false } } },
+  { "method": "POST", "url": "https://api.example.com/events", "status": 202, "body": {} }
+]

@@ -60,6 +60,10 @@ kente test --ios --simulator examples/
 | `open("ridge://card/9967")` | Opens the app with a link, running its `on open(link)` |
 | `resize(width: 1024, height: 768)` | Makes the window that size, like a tablet or a turned phone; see [A wider window](#a-wider-window) |
 | `goOffline()`, `goOnline()` | Cuts the app's connection, then brings it back; see [Offline](#offline) |
+| `wait(30)` | Lets 30 seconds pass at once: sleeps end, retries and reconnects go, cached answers age and the time moves on; see [Time, sockets and events](#time-sockets-and-events) |
+| `receive(text, from: url, event: "credit")` | The server sends `text` on the open socket or event stream whose address starts with `url`; `event:` names an event stream's event, "message" unless given |
+| `tracked()` | The names the app gave `track(...)` since launch, oldest first; see [Analytics and flags](#analytics-and-flags) |
+| `flags(["newHome": true])` | Sets feature flags as the app's `flags.set(...)` would |
 | `rightToLeft()` | `true` when the screen runs from the right, as in Arabic |
 | `biometrics(.pass)` | Face ID or the fingerprint reader answers as told: `.pass`, `.reject` or `.unavailable`; see [Face ID and fingerprints](#face-id-and-fingerprints) |
 | `setPermission(.camera, to: .denied)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
@@ -182,7 +186,7 @@ A `.mocks.json` file beside the app answers its HTTP requests in tests and dev m
 ]
 ```
 
-Each entry can also give `headers` for its answer, `times` to answer only that many requests, and `"offline": true` to give no answer at all. A 503 for `"times": 1` followed by a 200 tests a retry; a `delay` over the call's `timeout` tests a timeout. Retries, backoff and timeouts run on the same clock as on a phone, so a test sees what the phone would. See [HTTP and JSON](/docs/http-json#work-without-a-real-server).
+Each entry can also give `headers` for its answer, `times` to answer only that many requests, and `"offline": true` to give no answer at all. An entry with `"socket"` or `"events"` for the address scripts a socket or an event stream: its `messages` are sent once it's connected, each after its `delay`; see [Mock a socket or an event stream](/docs/realtime#mock-a-socket-or-an-event-stream). A 503 for `"times": 1` followed by a 200 tests a retry; a `delay` over the call's `timeout` tests a timeout. Retries, backoff and timeouts run on the same clock as on a phone, so a test sees what the phone would. See [HTTP and JSON](/docs/http-json#work-without-a-real-server).
 
 `--mocks other.json` picks a different file. The same list can answer [native calls](/docs/native-modules#mock-native-calls): `{"native": "Wallet.balance", "result": 120}`. A matching mock wins over a real implementation, so a test can choose the reply. Without one, a native call gets its type's empty value and a warning, so add mocks when a zero or `none` would hide a missing integration.
 
@@ -192,7 +196,31 @@ Each entry can also give `headers` for its answer, `times` to answer only that m
 
 <<< @/snippets/bank-offline-test.kn
 
-`kente drive offline on` and `off` do the same for a [driven app](/docs/drive).
+`kente drive offline on` and `off` do the same for a [driven app](/docs/drive). Offline, sockets drop and wait, writes made with `queue: true` are kept, and `device.online()` is `false`.
+
+## Time, sockets and events
+
+`wait(seconds)` moves the app's clock on at once, so a test needn't sleep for a reconnect, a retry or a cache to age. `receive(text, from:, event:)` sends a message as the server would. Ridge Bank hears a credit on its live feed:
+
+<<< @/snippets/bank-live-test.kn
+
+And a transfer made offline waits, then goes once the phone is back online:
+
+<<< @/snippets/bank-queued-test.kn
+
+`kente drive pass` and `kente drive receive` do the same for a driven app. See [Realtime and offline](/docs/realtime#test-it).
+
+## Analytics and flags
+
+`tracked()` lists the names given to `track(...)` since launch, so a test can check an event was sent. `flags([...])` turns features on or off, and every view draws again:
+
+<<< @/snippets/bank-flag-test.kn
+
+See [Analytics and flags](/docs/analytics-flags#test-it).
+
+## Stored records
+
+Each `launch` starts with no [stored entity](/docs/local-database) records, as just installed. Add them through the screens, as a person would, then check what shows.
 
 ## Face ID and fingerprints
 

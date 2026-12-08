@@ -1,0 +1,68 @@
+use flags
+use http
+
+let api = http.client(base: "https://api.example.com", timeout: 10)
+
+type Remote {
+  flags: Map<String, Bool>
+}
+
+type Event {
+  name: String
+  props: Map<String, String>
+}
+
+app Market {
+  state cart = 0
+
+  // The server says which features are on for this person. The last
+  // values are kept, so they hold offline and at the next launch.
+  on appear {
+    let res = await api.get("/flags") catch {
+      return
+    }
+    let remote = res.json<Remote>() catch {
+      return
+    }
+    flags.set(remote.flags)
+  }
+
+  // Every `track(...)` comes here; send it to your analytics.
+  on track(event) {
+    await api.post("/events", json: Event(name: event.name, props: event.props)) catch e {
+      return
+    }
+  }
+
+  view {
+    Screen(title: "Market") {
+      if flags.enabled("newCheckout") {
+        Banner("Try the new checkout: one tap to pay.")
+      }
+      Text("{cart} in the cart", padding: 16)
+      Button("Add rice") {
+        cart += 1
+        track("added to cart", props: ["item": "rice"])
+      }
+    }
+  }
+}
+
+test "adding to the cart is tracked" {
+  let market = launch(Market())
+  market.tap("Add rice")
+  market.waitFor(text: "1 in the cart")
+  if market.tracked() != ["added to cart"] {
+    fail("analytics heard {market.tracked()}")
+  }
+}
+
+test "the new checkout shows once its flag is on" {
+  let market = launch(Market())
+  market.waitFor(text: "0 in the cart")
+  if market.sees("Try the new checkout") {
+    fail("a flag never set is off")
+  }
+  market.flags(["newCheckout": true])
+  market.waitFor(text: "Try the new checkout: one tap to pay.")
+}

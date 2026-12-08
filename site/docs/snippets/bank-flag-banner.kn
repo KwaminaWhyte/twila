@@ -1,0 +1,6 @@
+// Turned on from the bank's server, for some customers first.
+if flags.enabled("savingsGoals") {
+  Banner("New: save toward a goal, a little each week.") {
+    Button("Start a goal") { go Accounts() as .fullScreen }
+  }
+}

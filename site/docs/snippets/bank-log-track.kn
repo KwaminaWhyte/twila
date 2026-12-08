@@ -1,0 +1,2 @@
+log("transfer sent: {sent.reference}")
+track("sent money", props: ["network": "{payment.to.network}"])

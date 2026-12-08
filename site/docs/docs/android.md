@@ -2,7 +2,7 @@
 title: "Building for Android"
 description: "Set up the tools, run on a phone and build an APK or AAB."
 lastUpdated: 1796601600000
-prev: {"text":"App configuration","link":"/docs/app-configuration"}
+prev: {"text":"Analytics and flags","link":"/docs/analytics-flags"}
 next: {"text":"Building for iOS","link":"/docs/ios"}
 ---
 

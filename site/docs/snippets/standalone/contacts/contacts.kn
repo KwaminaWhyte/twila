@@ -1,0 +1,76 @@
+enum Network {
+  mtn
+  telecel
+}
+
+// Kept on the phone, in SQLite: `Contact.all`, `Contact.insert(c)`.
+// `name` is indexed, so a query on it is answered by the database.
+stored entity Contact {
+  id: Id = Id.new()
+  indexed var name: String
+  var phone: String
+  var network: Network = .mtn
+  var starred: Bool = false
+}
+
+app Contacts {
+  state query = ""
+  state name = ""
+  state phone = ""
+
+  view {
+    Screen(title: "Contacts", search: $query) {
+      Text("{Contact.count} saved", style: .caption, padding: 16)
+      TextField("Name", text: $name, padding: 16)
+      TextField("Phone", text: $phone, padding: 16)
+      Button("Save") {
+        Contact.insert(Contact(name: name, phone: phone))
+        name = ""
+        phone = ""
+      }
+      List(found(), swipeActions: { c in
+        Button("Star") { c.starred = !c.starred }
+        Button("Delete", style: .destructive) { Contact.remove(c) }
+      }) { c in
+        Text(if c.starred { "★ {c.name}" } else { c.name }, padding: 14)
+      }
+      if Contact.isEmpty {
+        Text("No contacts yet", padding: 16)
+      }
+    }
+  }
+
+  // Any case, A to Z. `lowercase()` is checked record by record.
+  fn found() -> List<Contact> {
+    let q = query.lowercase()
+    Contact.filter { it.name.lowercase().contains(q) }.sorted(by: { it.name })
+  }
+}
+
+test "a saved contact shows, and a search finds it" {
+  let book = launch(Contacts())
+  book.waitFor(text: "No contacts yet")
+  book.enter("Ama Mensah", into: "Name")
+  book.enter("0244 123 456", into: "Phone")
+  book.tap("Save")
+  book.enter("Kofi Boateng", into: "Name")
+  book.enter("0209 876 543", into: "Phone")
+  book.tap("Save")
+  book.waitFor(text: "2 saved")
+  book.enter("kofi", into: "Search")
+  book.waitFor(text: "Kofi Boateng")
+  if book.sees("Ama Mensah") {
+    fail("Ama Mensah doesn't match")
+  }
+}
+
+test "a change to a record shows, and a swipe removes it" {
+  let book = launch(Contacts())
+  book.enter("Ama Mensah", into: "Name")
+  book.enter("0244 123 456", into: "Phone")
+  book.tap("Save")
+  book.swipe("Ama Mensah", action: "Star")
+  book.waitFor(text: "★ Ama Mensah")
+  book.swipe("★ Ama Mensah", action: "Delete")
+  book.waitFor(text: "No contacts yet")
+}

@@ -1,0 +1,7 @@
+[
+  { "method": "GET", "url": "https://api.example.com/prices", "status": 200, "delay": 0.5, "body": [
+    { "item": "rice", "cedis": 42.0 },
+    { "item": "beans", "cedis": 18.5 }
+  ] },
+  { "method": "POST", "url": "https://api.example.com/orders", "status": 201, "delay": 0.5, "body": {} }
+]

@@ -1,14 +1,14 @@
 ---
 title: "App configuration"
-description: "Name, ID, version, icon, links, orientation, tablets, permissions and map style in kente.toml."
+description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions and map style in kente.toml."
 lastUpdated: 1796601600000
-prev: {"text":"Crash reports","link":"/docs/crashes"}
-next: {"text":"Building for Android","link":"/docs/android"}
+prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
+next: {"text":"Environments and secrets","link":"/docs/environments"}
 ---
 
 # App configuration
 
-A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon, the links it opens, and how it turns.
+A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, and how it turns. It also holds each environment's values and the names of build-time secrets.
 
 <<< @/snippets/kente.toml
 
@@ -21,7 +21,9 @@ Both release builders read it. Without a file, they use the defaults below.
 | `name` | The name under the icon | The name after `app` in your code |
 | `id` | The Android application ID and iOS bundle ID, such as `com.example.todos` | `dev.kente.app` plus the file name |
 | `version` | The version people see: one to three numbers, such as `1.2.0` | `1.0.0` |
-| `icon` | A PNG for the app icon, relative to `kente.toml` | None; required for App Store export |
+| `icon` | A 1024 x 1024 PNG for the app icon and the splash screen, relative to `kente.toml` | None; required for App Store export |
+| `background` | The splash screen's color, and what Android's adaptive icon sits on, such as `"#0E1420"` | White |
+| `logo` | A square PNG with a transparent background, at least 432 x 432, shown on the splash screen and in the adaptive icon in place of the icon | None |
 | `scheme` | A link scheme that opens the app, such as `ridge` for `ridge://...` | None |
 | `domains` | Web domains whose links open the app | None |
 | `orientation` | `"portrait"` or `"landscape"` keeps a phone that way; `"any"` turns with it | `"any"` |
@@ -29,7 +31,7 @@ Both release builders read it. Without a file, they use the defaults below.
 
 `--id` on a build command overrides `id`. Build numbers are made for you from the time, to the minute, separately from `version`.
 
-The file accepts sections, quoted text, `true` and `false`, lists of quoted text (`["a", "b"]`) and `#` comments. Only the keys on this page work; there is no package table yet.
+The file accepts sections, quoted text, numbers, `true` and `false`, lists of quoted text (`["a", "b"]`) and `#` comments. Only the keys on this page work; there is no package table yet.
 
 ## Open the app from links
 
@@ -47,9 +49,25 @@ By default the app turns with the phone, and views that read [`device.window()`]
 
 `tablets = true` builds the iOS app for iPhone and iPad. The App Store then asks for iPad screenshots too. Without it, it is an iPhone app, which an iPad shows at iPhone size. Android apps run on tablets either way.
 
-## Icon
+## Icon and splash screen
 
-Use a square 1024 x 1024 PNG. App Store export refuses an icon with an alpha channel or any transparency.
+One image makes the home screen icon, Android's adaptive icon and the splash screen. Ridge Bank's:
+
+<<< @/snippets/bank-app-icon.toml
+
+- `icon` is the home screen icon on both phones. On Android it's also the adaptive icon: it fills the part the launcher shows, on `background`.
+- While the app starts, the splash screen shows the icon in the middle of `background`: iOS's launch screen, and Android 12's splash screen (a window background on older phones).
+- `logo`, if given, takes the icon's place on the splash screen and in the adaptive icon. Use it for a mark with a transparent background that would look cramped as a full icon.
+
+`kente build` makes every size from the one image. Use a square 1024 x 1024 PNG for `icon`; App Store export refuses an icon with an alpha channel or any transparency. `background` is a color written `#RRGGBB`.
+
+## Environments and secrets
+
+`[env]`, `[env.<name>]` and `[secrets]` give the values `env.name` reads, per environment:
+
+<<< @/snippets/bank-env.toml
+
+`[env]` gives every environment's values and `[env.staging]` overrides them for one. `[secrets]` names the environment variable each secret is read from when building, never the value. See [Environments and secrets](/docs/environments).
 
 ## Jetpack Compose
 
@@ -102,4 +120,4 @@ style = "https://tiles.example/style.json"
 
 A program with a `game` turns on the game renderer by itself; there's no setting for it.
 
-**Next:** build for a phone: [Android](/docs/android) or [iOS](/docs/ios).
+**Next:** give each environment its own values in [Environments and secrets](/docs/environments).

@@ -2,7 +2,7 @@
 title: "Secure storage and biometrics"
 description: "Keep a session token or PIN in the Keychain or Keystore, and unlock with Face ID or a fingerprint."
 lastUpdated: 1796688000000
-prev: {"text":"Storage and files","link":"/docs/storage-files"}
+prev: {"text":"Local database","link":"/docs/local-database"}
 next: {"text":"Time and money","link":"/docs/time-money"}
 ---
 

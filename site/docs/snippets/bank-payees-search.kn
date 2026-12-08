@@ -1,0 +1,5 @@
+// By name, any case, in A to Z order.
+fn found() -> List<Payee> {
+  let q = query.lowercase()
+  Payee.filter { it.name.lowercase().contains(q) }.sorted(by: { it.name })
+}

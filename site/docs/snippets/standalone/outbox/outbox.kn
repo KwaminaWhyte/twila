@@ -1,0 +1,75 @@
+use http
+
+type Order {
+  item: String
+  qty: Int
+}
+
+type Price {
+  item: String
+  cedis: Float
+}
+
+let api = http.client(base: "https://api.example.com", timeout: 10)
+
+app Shop {
+  state prices: List<Price> = []
+  state note = ""
+
+  // Prices seen in the last 5 minutes show at once, with no request.
+  // Older ones show at once too, and today's replace them when they come.
+  on appear {
+    let res = await api.get("/prices", cache: 300) catch {
+      note = "No prices yet"
+      return
+    }
+    prices = res.json<List<Price>>() catch {
+      []
+    }
+    if res.cached {
+      note = "Saved prices"
+    }
+  }
+
+  view {
+    Screen(title: "Shop") {
+      if http.queued() > 0 {
+        Banner(plural(http.queued(), one: "1 order waits to send", other: "{http.queued()} orders wait to send"), kind: .info)
+      }
+      Text(note, style: .caption, padding: 16)
+      for p in prices {
+        Text("{p.item}: GHS {p.cedis.format(decimals: 2)}", padding: 8)
+      }
+      Button("Order rice") { await order(Order(item: "rice", qty: 1)) }
+    }
+  }
+
+  // Offline, the order is kept and goes when the phone is back online,
+  // even after a restart. The key lets the server tell a repeat.
+  fn order(o: Order) async {
+    let res = await api.post("/orders", json: o, headers: ["Idempotency-Key": "{Id.new()}"], queue: true) catch e {
+      note = "Not sent: {e.message}"
+      return
+    }
+    note = if res.queued { "Saved: it sends when you're back online" } else { "Ordered" }
+  }
+}
+
+test "an order made offline waits, then goes" {
+  let shop = launch(Shop())
+  shop.waitFor(text: "rice: GHS 42.00")
+  shop.goOffline()
+  shop.tap("Order rice")
+  shop.waitFor(text: "1 order waits to send")
+  shop.goOnline()
+  shop.wait(3)
+  if shop.sees("1 order waits to send") {
+    fail("the order should have gone")
+  }
+}
+
+test "online, an order goes at once" {
+  let shop = launch(Shop())
+  shop.tap("Order rice")
+  shop.waitFor(text: "Ordered")
+}

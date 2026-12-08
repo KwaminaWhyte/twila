@@ -1,0 +1,4 @@
+// Someone new is saved for next time.
+if !Payee.contains(payment.to) {
+  Payee.insert(payment.to)
+}

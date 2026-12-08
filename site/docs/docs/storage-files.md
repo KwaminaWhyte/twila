@@ -2,8 +2,8 @@
 title: "Storage and files"
 description: "Saved state on the device, and text files in the app's folder."
 lastUpdated: 1796601600000
-prev: {"text":"HTTP and JSON","link":"/docs/http-json"}
-next: {"text":"Secure storage and biometrics","link":"/docs/secure-storage"}
+prev: {"text":"Realtime and offline","link":"/docs/realtime"}
+next: {"text":"Local database","link":"/docs/local-database"}
 ---
 
 # Storage and files
@@ -16,7 +16,11 @@ For app data, declare it `stored state` and Kente saves and restores it for you;
 
 That one word, `stored`, is the whole setup: no database to open, no SQL. The list is restored at launch and saved after every change, with atomic writes. On phones it lives in SQLite. See [State and stored state](/docs/state#what-stored-state-promises) for what that does and doesn't promise.
 
-`use storage` gives one function, `storage.clear()`, which erases everything the app has stored. It is `async` and can fail with `StorageError`. Call it only from a deliberate action, such as a sign-out button. It clears `secure stored state` too.
+`use storage` gives one function, `storage.clear()`, which erases everything the app has stored. It is `async` and can fail with `StorageError`. Call it only from a deliberate action, such as a sign-out button. It clears `secure stored state` too, and the [cached answers](/docs/realtime#cached-answers) of `get(..., cache:)`.
+
+## Records
+
+A growing set of records, such as contacts or saved recipients, is better as a `stored entity`: each record is a row in SQLite, with typed queries and indexes. See [Local database](/docs/local-database).
 
 ## Secrets
 
@@ -42,4 +46,4 @@ These functions only reach the app's own folder. They don't open a document pick
 
 Headless tests keep files in memory, so a passing test doesn't prove a file survives a restart. Check that on a phone.
 
-**Next:** work with dates, durations and money in [Time and money](/docs/time-money).
+**Next:** keep records with typed queries in [Local database](/docs/local-database).

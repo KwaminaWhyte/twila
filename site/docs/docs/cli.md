@@ -31,7 +31,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente dev --android app.kn` | Phone or emulator with hot reload |
 | `kente dev --ios app.kn [--simulator]` | iPhone over Wi-Fi, or the simulator, with hot reload |
 | `kente run --headless app.kn [--mocks m.json]` | Runs without a screen and prints what it shows |
-| `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `locale`, `permission` and `handedOff`; see [Driving an app](/docs/drive#commands) |
+| `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `pass`, `receive`, `locale`, `permission` and `handedOff`; see [Driving an app](/docs/drive#commands) |
 
 `run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, a `.mocks.json` beside the app is used when there is one. See [Dev mode](/docs/dev-mode).
 
@@ -57,14 +57,14 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente build ios app.kn --team ID --store` | An App Store export |
 | `kente build ios app.kn --team ID --upload` | Exports and uploads to App Store Connect |
 
-All builds take `--id` to override the app ID and `--out` to pick the output folder, and read [kente.toml](/docs/app-configuration). They generate [native module](/docs/native-modules) bindings, compile your `native/` code, copy `assets/` and include the game renderer when the program has a `game`. They write the reasons in `[permissions]` into Info.plist and the Android manifest. See [Android](/docs/android) and [iOS](/docs/ios).
+All builds take `--id` to override the app ID, `--out` to pick the output folder and `--env staging` to build another environment than `production`, and read [kente.toml](/docs/app-configuration). A release build stops when a [secret](/docs/environments#secrets) has no value. They make the icon and splash screen from one image, generate [native module](/docs/native-modules) bindings, compile your `native/` code, copy `assets/` and include the game renderer when the program has a `game`. They write the reasons in `[permissions]` into Info.plist and the Android manifest. See [Android](/docs/android) and [iOS](/docs/ios).
 
 ## Tools
 
 | Command | Does |
 | --- | --- |
 | `kente doctor [--json]` | Checks the tools for Android and iOS builds, with fixes |
-| `kente crashes [--clear]` | Prints crash reports from the connected Android phone; see [Crash reports](/docs/crashes) |
+| `kente crashes [--clear]` | Prints crash reports from the connected Android phone; see [Crash reports and logs](/docs/crashes) |
 | `kente mock-server mocks.json [--port 7701]` | A real HTTP server that answers from a mock file |
 | `kente --version` | Prints the version |
 

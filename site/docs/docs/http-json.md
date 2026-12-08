@@ -3,7 +3,7 @@ title: "HTTP and JSON"
 description: "Typed requests, clients, retries, uploads, downloads and decoding."
 lastUpdated: 1796601600000
 prev: {"text":"Localization","link":"/docs/localization"}
-next: {"text":"Storage and files","link":"/docs/storage-files"}
+next: {"text":"Realtime and offline","link":"/docs/realtime"}
 ---
 
 # HTTP and JSON
@@ -34,6 +34,10 @@ Each call also takes these options:
 | `headers:` | Sent with the request | `Accept: application/json` |
 | `timeout:` | Seconds to wait for each try | 15 |
 | `retries:` | How many more tries when no answer comes or the server is busy or down | 2 for GET, PUT and DELETE; 0 for POST and PATCH |
+| `cache:` | GET only: keep the answer this many seconds, and answer from it at once; see [Cached answers](/docs/realtime#cached-answers) | 0, no cache |
+| `queue:` | POST, PUT, PATCH and DELETE: `true` keeps a write that can't go and sends it when the phone is back online; see [Writes made offline](/docs/realtime#writes-made-offline) | `false` |
+
+A `Response` also has `cached`, true when the answer came from the cache, and `queued`, true when a write is waiting for the connection.
 
 ## A client for one server
 
@@ -78,7 +82,7 @@ Each way out sets `loading = false`, so the Skeleton never stays up. `return` en
 
 Each try waits 15 seconds for an answer unless the call or its client gives `timeout:`. A request is tried again when no answer comes or the server is busy or down (408, 429, 500, 502, 503 or 504). It waits 0.5 seconds, then 1, then 2, or as long as the server's `Retry-After` header says.
 
-GET, PUT and DELETE try twice more unless the call says otherwise. POST and PATCH only retry when the call gives `retries:`, because sending a payment twice is worse than failing once. To retry a POST safely, make it idempotent: send a key the server can recognise, such as `headers: ["Idempotency-Key": key]`. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. That is a queue in your app, not a sync service.
+GET, PUT and DELETE try twice more unless the call says otherwise. POST and PATCH only retry when the call gives `retries:`, because sending a payment twice is worse than failing once. To retry a POST safely, make it idempotent: send a key the server can recognise, such as `headers: ["Idempotency-Key": key]`. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. That is a queue in your app. For one Kente keeps for you, even across a restart, give the call [`queue: true`](/docs/realtime#writes-made-offline).
 
 Retries, backoff and timeouts run on Kente's own clock, the same on every phone and in tests, so a mock can show a retry or a timeout exactly as a phone would see it.
 
@@ -93,6 +97,10 @@ let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf"
 
 Uploads wait 60 seconds per try and don't retry unless asked; downloads wait 60 seconds and retry like a GET.
 
+## Sockets, events and offline
+
+`http.socket` and `http.events` keep a connection open and connect again by themselves, and `device.online()` says whether the phone has a connection. See [Realtime and offline](/docs/realtime).
+
 ## Cancelled with the screen
 
 A request still out when its screen goes away is stopped on the phone, not just ignored. There is no cancel handle yet: leaving the screen is how a request is cancelled.
@@ -103,7 +111,7 @@ A `.mocks.json` file beside the app answers requests in dev mode and tests; Note
 
 <<< @/snippets/standalone/rates/rates.mocks.json
 
-The first entry answers one request (`"times": 1`) with a 503 and a `Retry-After` header, so the screen's retry gets the 200. `"offline": true` gives no answer at all, and a `delay` longer than the call's `timeout` times out. In a test, `goOffline()` cuts the connection and `goOnline()` brings it back; `kente drive offline on` does the same. See [Tests](/docs/tests#mock-requests-and-native-calls).
+The first entry answers one request (`"times": 1`) with a 503 and a `Retry-After` header, so the screen's retry gets the 200. `"offline": true` gives no answer at all, and a `delay` longer than the call's `timeout` times out. In a test, `goOffline()` cuts the connection and `goOnline()` brings it back; `kente drive offline on` does the same. Mocks can also script a [socket or an event stream](/docs/realtime#mock-a-socket-or-an-event-stream). See [Tests](/docs/tests#mock-requests-and-native-calls).
 
 To try real failures, run Notes against the local demo server. From the repository root, start the server in one terminal:
 
@@ -121,4 +129,4 @@ kente dev --android examples/notes.kn --api https://api.example.com=http://local
 
 The desktop HTTP transport used by headless runs speaks plain HTTP only; use local HTTP servers or mocks there. Android and iOS use their own network stacks, with HTTPS.
 
-**Next:** keep data on the device with [Storage and files](/docs/storage-files).
+**Next:** keep a connection open, and work offline, with [Realtime and offline](/docs/realtime).

@@ -16,7 +16,7 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 ## docs/docs/crashes.md
 
-- Document a verified workflow for collecting iOS crash reports.
+- Document a verified workflow for collecting iOS crash reports outside on crash.
 
 ## docs/docs/games.md
 

@@ -45,7 +45,9 @@
     "title": "Data and network",
     "items": [
       { "slug": "http-json", "title": "HTTP and JSON", "description": "Typed requests, clients, retries, uploads, downloads and decoding.", "coming": false },
+      { "slug": "realtime", "title": "Realtime and offline", "description": "Sockets and server-sent events that reconnect, whether the phone is online, writes kept offline and cached answers.", "coming": false },
       { "slug": "storage-files", "title": "Storage and files", "description": "Saved state on the device, and text files in the app's folder.", "coming": false },
+      { "slug": "local-database", "title": "Local database", "description": "Records kept in SQLite on the phone with stored entity: typed queries, indexes and migrations.", "coming": false },
       { "slug": "secure-storage", "title": "Secure storage and biometrics", "description": "Keep a session token or PIN in the Keychain or Keystore, and unlock with Face ID or a fingerprint.", "coming": false },
       { "slug": "time-money", "title": "Time and money", "description": "Dates, durations and amounts with their currency.", "coming": false }
     ]
@@ -56,13 +58,15 @@
       { "slug": "tests", "title": "Tests", "description": "Tests that tap and type, headless or on a phone.", "coming": false },
       { "slug": "dev-mode", "title": "Dev mode and hot reload", "description": "Edit and see the change on save, in the browser or on a phone.", "coming": false },
       { "slug": "drive", "title": "Driving an app", "description": "Use a running app from the terminal, as a person or an agent would.", "coming": false },
-      { "slug": "crashes", "title": "Crash reports", "description": "Read crash reports from an Android phone.", "coming": false }
+      { "slug": "crashes", "title": "Crash reports and logs", "description": "log() lines, a crash report with its .kn lines, on crash(report) to send it anywhere, and kente crashes.", "coming": false }
     ]
   },
   {
     "title": "Ship",
     "items": [
-      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon, links, orientation, tablets, permissions and map style in kente.toml.", "coming": false },
+      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions and map style in kente.toml.", "coming": false },
+      { "slug": "environments", "title": "Environments and secrets", "description": "Dev, staging and production values in kente.toml, read as env.name and checked when you build; build-time secrets.", "coming": false },
+      { "slug": "analytics-flags", "title": "Analytics and flags", "description": "track() events sent by the app's on track(event), and feature flags with flags.enabled and flags.set.", "coming": false },
       { "slug": "android", "title": "Building for Android", "description": "Set up the tools, run on a phone and build an APK or AAB.", "coming": false },
       { "slug": "ios", "title": "Building for iOS", "description": "Set up Xcode, run on an iPhone and export for the App Store.", "coming": false }
     ]

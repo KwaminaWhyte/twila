@@ -137,18 +137,58 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 
 | Module | Functions | Errors and types |
 | --- | --- | --- |
-| `http` | `get(url)`, `post(url, json:)`, `put(url, json:)`, `patch(url, json:)`, `delete(url)`, each taking `query:`, `headers:`, `timeout:` and `retries:`; `upload(url, files:, fields:, progress:)`, `download(url, to:, progress:)`; all `async`. `client(base:, headers:, timeout:, retries:, refresh:)` | `HttpError` (`message`, `status`, 0 when no answer came); `Response` (`status`, `headers` with lowercase names, `text()`, `json<T>()`); `HttpClient` (`base`, `headers`, and the same calls with paths after `base`) |
+| `http` | `get(url)`, `post(url, json:)`, `put(url, json:)`, `patch(url, json:)`, `delete(url)`, each taking `query:`, `headers:`, `timeout:` and `retries:`, with `cache:` on `get` and `queue:` on the writes; `upload(url, files:, fields:, progress:)`, `download(url, to:, progress:)`; all `async`. `client(base:, headers:, timeout:, retries:, refresh:)`. `socket(url, headers:, receive:) -> Socket`, `events(url, headers:, receive:) -> EventStream`, `queued() -> Int` | `HttpError` (`message`, `status`, 0 when no answer came); `Response` (`status`, `headers` with lowercase names, `cached`, `queued`, `text()`, `json<T>()`); `HttpClient` (`base`, `headers`, the same calls with paths after `base`, and `events(path)`); `Socket`, `EventStream`, `Message` and `Connection`, below |
 | `json` | `encode(value) -> String`, `decode<T>(text) -> T` | `JsonError` (`message`) |
 | `files` | `read(path) async -> String`, `write(path, text:) async` | `FileError` (`message`) |
 | `storage` | `clear() async` | `StorageError` (`message`) |
 | `time` | `sleep(seconds) async`, `seconds(n)`, `minutes(n)`, `hours(n)`, `days(n)` | Durations |
 | `money` | `GHS`, `NGN`, `KES`, `ZAR`, `XOF`, `USD`, `EUR`, `GBP`, each `(amount) -> Money` | |
-| `device` | `info()`, `window()`, `locale()` | `DeviceInfo` (`model`, `os`); `Window` (`width`, `height`, `wide`, `landscape`), see [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones); `Locale` (`code` such as "fr-FR", `language` such as "fr", `rightToLeft`), see [Localization](/docs/localization#language-and-region) |
+| `device` | `info()`, `window()`, `locale()`, `online() -> Bool` (views that ask draw again when it changes) | `DeviceInfo` (`model`, `os`); `Window` (`width`, `height`, `wide`, `landscape`), see [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones); `Locale` (`code` such as "fr-FR", `language` such as "fr", `rightToLeft`), see [Localization](/docs/localization#language-and-region) |
 | `crypto` | `sha256(text)` | `Hash` (`hex`) |
+| `env` | No functions: `env.name` reads a key from kente.toml's `[env]` tables, typed from its value; see [Environments and secrets](/docs/environments) | |
+| `flags` | `enabled(name) -> Bool`, `set(values: Map<String, Bool>)`; see [Analytics and flags](/docs/analytics-flags#feature-flags) | |
 
-Guides: [HTTP and JSON](/docs/http-json), [Storage and files](/docs/storage-files), [Secure storage](/docs/secure-storage), [Time and money](/docs/time-money).
+Guides: [HTTP and JSON](/docs/http-json), [Realtime and offline](/docs/realtime), [Storage and files](/docs/storage-files), [Local database](/docs/local-database), [Environments and secrets](/docs/environments), [Secure storage](/docs/secure-storage), [Time and money](/docs/time-money).
 
 `use crypto`, then `crypto.sha256("abc").hex` is the hash as lowercase hex: `ba7816bf...`.
+
+## Sockets and event streams
+
+What `http.socket` and `http.events` give; see [Realtime and offline](/docs/realtime).
+
+| Type | Members |
+| --- | --- |
+| `Socket` | `url`, `status: Connection`, `send(text)` (now, or once it's open again), `close()` |
+| `EventStream` | `url`, `status: Connection`, `close()` |
+| `Message` | `event` (an event stream's event name, else "message"), `text()`, `json<T>()` (fails with `JsonError`) |
+| `Connection` | `.connecting` (also while waiting to connect again), `.open`, `.closed` |
+
+Views that read `status` draw again when it changes.
+
+## Tables
+
+`Table<T>` is the records of a `stored entity`, reached by the entity's name: `Payee.all`. See [Local database](/docs/local-database).
+
+| Member | Gives |
+| --- | --- |
+| `all` | `List<T>` |
+| `count`, `isEmpty` | `Int`, `Bool` |
+| `get(id)` | `T?` |
+| `filter { keep }` | `List<T>` |
+| `find { test }` | `T?` |
+| `count { test }` | `Int` |
+| `contains(record)` | `Bool` |
+| `insert(record)` | Adds it, or replaces the record with its id |
+| `remove(record)`, `removeWhere { test }`, `clear()` | Takes records away |
+
+## Crash reports and analytics
+
+What the app's `on crash(report)` and `on track(event)` receive.
+
+| Type | Members |
+| --- | --- |
+| `CrashReport` | `message`, `screen`, `trace: List<String>` (innermost first, with `.kn` file and line), `logs: List<String>`, `at: Date`, `text`; see [Crash reports and logs](/docs/crashes#send-a-report) |
+| `Tracked` | `name`, `props: Map<String, String>`; see [Analytics and flags](/docs/analytics-flags#track-events) |
 
 ## Links
 
@@ -203,6 +243,8 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `gradient(from: Color, to: Color, toward: Place = .bottom) -> Color` | A color that runs from one color to another: `background: gradient(.primary, to: .gold)`; see [Gradients and material](/docs/theming#gradients-and-material) |
 | `plural(count: Int, one: String, other: String, zero: String? = none) -> String` | Words for a count, in the forms the app's language has: `plural(n, one: "{n} account", other: "{n} accounts")`. See [Plurals](/docs/localization#plurals) |
 | `toast(message: String)` | A short message near the bottom of the screen that goes away by itself; a newer one replaces it. See [Toasts](/docs/views#toasts) |
+| `log(message: String)` | A line for the app's log: `kente dev` shows it, every build keeps the last 100, and a crash report carries them. See [Crash reports and logs](/docs/crashes) |
+| `track(event: String, props: Map<String, String> = [:])` | Hands an event to the app's `on track(event)`. See [Analytics and flags](/docs/analytics-flags) |
 | `launch(screen, locale: String? = none)` | Starts an app in a test and gives a `TestApp`; only inside `test`. `locale: "fr"` starts it in that language, else English |
 | `fail("reason")` | Stops the program: for bugs and impossible states |
 
@@ -232,6 +274,10 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `open(url)` | Opens the app with a link |
 | `resize(width: Float, height: Float)` | Makes the window that size; skipped on a phone |
 | `goOffline()`, `goOnline()` | Cuts the app's connection, so requests fail with status 0, then brings it back. See [Offline](/docs/tests#offline) |
+| `wait(seconds: Float)` | Lets that much time pass at once: sleeps end, retries and reconnects go, cached answers age |
+| `receive(text: String, from: String, event: String = "message")` | The server sends `text` on the open socket or event stream whose address starts with `from` |
+| `tracked() -> List<String>` | The names the app gave `track(...)` since launch, oldest first |
+| `flags(values: Map<String, Bool>)` | Sets feature flags as the app's `flags.set(...)` would |
 | `biometrics(outcome: BiometricOutcome, kind: Biometry = .face)` | From now on Face ID or the fingerprint reader answers as told. See [Biometrics in tests](/docs/tests#face-id-and-fingerprints) |
 | `setPermission(kind: Permission, to: PermissionStatus)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
 | `handedOff() -> List<String>` | What the app handed to the phone, oldest first: `"called 0302000000"`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs) |

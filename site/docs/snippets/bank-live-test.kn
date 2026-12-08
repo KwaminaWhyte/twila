@@ -1,0 +1,8 @@
+test "money sent to you shows as it arrives" {
+  let bank = launch(Main())
+  bank.waitFor(text: "Live")
+  let credit = Credit(from: "Kwame Asante", amount: 50.0, reference: "TX-900001")
+  bank.receive(json.encode(credit), from: "https://api.example.com/live", event: "credit")
+  bank.waitFor(text: "Kwame Asante sent you GHS 50.00")
+  bank.waitFor(text: "GHS 15,790.55")
+}

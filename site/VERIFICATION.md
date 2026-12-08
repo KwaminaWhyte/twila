@@ -408,6 +408,18 @@ Documented commits `43a55e6`, `ffad10a` and `3fc26a3`: `Tabs(stacks: true)`. Tab
 
 Not checked: a browser or device pass of the rendered pages, and the tab stacks on iOS, Android or the web preview.
 
+## Realtime, local database and release tooling (8 December)
+
+New pages: Realtime and offline, Local database, Environments and secrets, Analytics and flags; Crash reports became Crash reports and logs. HTTP and JSON, Storage and files, State, App configuration (`icon`, `background`, `logo`, `[env]`, `[secrets]`), Tests, Driving an app (`pass`, `receive`), CLI (`build --env`), Standard library, Glossary and the Error index (E0214-E0217, E0220) were updated. `bank-check-alerts.kn` now matches `examples/bank/bank.kn` lines 68-81 at `605f8f5`.
+
+- `standalone/chat`, `outbox`, `contacts`, `settings`, `reports` and `flags` were each checked with no errors or warnings, formatted and tested from their own empty folders with a release build at `605f8f5`. The chat tests fail without `chat.mocks.json`.
+- `e0217.txt` and `e0220.txt` are what `kente check` prints for the changes recorded in the snippet manifest. The `kente drive` output on the Crash reports and Realtime pages was taken from runs of `reports.kn` and `chat.kn`.
+- The new Ridge Bank excerpts match their recorded `605f8f5` lines, with common indentation removed.
+- `kente drive flags` isn't accepted by the headless driver at `605f8f5`, so the pages don't mention it.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, sockets, the queue and the cache on iOS or Android, and the splash screen and adaptive icon on a phone.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

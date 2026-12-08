@@ -3,7 +3,7 @@ title: "Driving an app"
 description: "Use a running app from the terminal, as a person or an agent would."
 lastUpdated: 1796601600000
 prev: {"text":"Dev mode and hot reload","link":"/docs/dev-mode"}
-next: {"text":"Crash reports","link":"/docs/crashes"}
+next: {"text":"Crash reports and logs","link":"/docs/crashes"}
 ---
 
 # Driving an app
@@ -49,10 +49,12 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `spoken` | Print what a screen reader says on the screen, one item per line; see [Accessibility](/docs/accessibility#check-it-in-a-test) |
 | `state` | Print the current screen's state |
 | `offline <on\|off>` | Give the app's requests no answer, as with no connection, or end that; see [Offline](/docs/tests#offline) |
+| `pass <seconds>` | Move the clock on: sleeps end, retries and reconnects go, cached answers age |
+| `receive <url> <text> [event]` | The server sends `text` on the open socket or event stream whose address starts with `url`; see [Realtime and offline](/docs/realtime#test-it) |
 | `locale [code]` | Show the app in another language, as if the phone's changed (`fr`, `ar-EG`); without a code, print the current one. See [Localization](/docs/localization#try-it-in-a-running-app) |
 | `permission <kind> <status>` | Set a permission as if changed in Settings, such as `permission camera denied`; the app's `on resume` runs |
 | `handedOff` | Print what the app handed to the phone, one per line: `called 0302000000` |
-| `logs` | Print requests, native calls, crashes and reloads since the last call |
+| `logs` | Print requests, `log(...)` lines, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
 
 `kente drive help` prints the list for your build.
@@ -105,7 +107,11 @@ Before sign-in, Ridge Bank keeps the card link and opens it once the PIN is in. 
 
 ## Read what happened
 
-`kente drive offline on` cuts the connection: requests already out fail, and new ones get no answer until `kente drive offline off`. Use it to check what a screen shows offline, then that it recovers.
+`kente drive offline on` cuts the connection: requests already out fail, sockets drop, and new requests get no answer until `kente drive offline off`. Use it to check what a screen shows offline, then that it recovers. `kente drive pass 30` lets 30 seconds go by at once, so a socket connects again or a cached answer ages without waiting. `kente drive receive` sends a message on an open socket or event stream, as the server would:
+
+```sh
+kente drive receive wss://chat.example.com/room "Kofi: on my way"
+```
 
 `kente drive locale ar` shows the app in Arabic, from the right; `kente drive locale` prints the language, with `(right to left)` when it is:
 
@@ -129,8 +135,8 @@ kente drive handedOff
 
 `handedOff` prints what has been handed off so far; an `async` handler may still be waiting when `tap` returns, so `wait` for what the screen shows next before you read it.
 
-`state` shows the screen's state, which helps tell an input problem from a display problem. `logs` shows requests, crashes, reloads and [native calls](/docs/native-modules) with their arguments. A logged native call shows the call reached the bridge, not that the phone finished the action.
+`state` shows the screen's state, which helps tell an input problem from a display problem. `logs` shows requests, the app's `log(...)` lines, crashes, reloads and [native calls](/docs/native-modules) with their arguments; see [Crash reports and logs](/docs/crashes). A logged native call shows the call reached the bridge, not that the phone finished the action.
 
 Tests use the same operations through `TestApp`: see [Tests](/docs/tests).
 
-**Next:** read Android crash reports with [Crash reports](/docs/crashes).
+**Next:** read the log and crash reports in [Crash reports and logs](/docs/crashes).

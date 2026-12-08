@@ -90,6 +90,10 @@ Data an app, screen or component owns and shows, declared with `state`. Changing
 
 State saved on the device and restored at launch, declared with `stored state`. See [State](/docs/state).
 
+### Stored entity
+
+An `entity` whose records are kept in SQLite on the device, declared with `stored entity`. Its name is its table: `Payee.all`, `Payee.insert(p)`. See [Local database](/docs/local-database).
+
 ### Task
 
 Work started by an `async` handler or function. A task belongs to the screen that started it and stops when that screen goes away. See [Async](/docs/async).

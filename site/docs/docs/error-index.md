@@ -14,7 +14,7 @@ Every diagnostic Kente reports has a stable code. Find it here, or run `kente ex
 kente explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`.
 
 ## Names and syntax
 
@@ -61,6 +61,11 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0211 | This type doesn't have what the interface needs | `kente explain E0211` |
 | E0212 | This should give a value but doesn't | `kente explain E0212` |
 | E0213 | `secure stored state` keeps plain data, not an entity or a function | [Secure storage](/docs/secure-storage#mistakes-the-checker-catches) |
+| E0214 | A `stored entity` needs an `id: Id` that never changes | [Local database](/docs/local-database#declare-a-stored-entity) |
+| E0215 | A stored record keeps plain data | [Local database](/docs/local-database#declare-a-stored-entity) |
+| E0216 | `indexed` is for a simple field of a `stored entity` | [Local database](/docs/local-database#fast-queries-with-indexed) |
+| E0217 | Records kept on phones can't follow this change | [Local database](/docs/local-database#change-the-fields) |
+| E0220 | kente.toml has no such key in `[env]` | [Environments](/docs/environments#mistakes-the-checker-catches) |
 
 ## Failure and waiting
 

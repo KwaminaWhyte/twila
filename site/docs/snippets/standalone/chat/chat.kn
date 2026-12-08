@@ -1,0 +1,58 @@
+use device
+use http
+
+app Chat {
+  state messages: List<String> = []
+  state draft = ""
+  // The room's socket: open while the app runs.
+  state room: Socket? = none
+
+  on appear {
+    room = http.socket("wss://chat.example.com/room", receive: { m in messages.append(m.text()) })
+  }
+
+  view {
+    Screen(title: "Room") {
+      if !device.online() {
+        Banner("You're offline. Messages send when you're back.", kind: .warning)
+      }
+      Text(status(), style: .caption, padding: 16)
+      for m in messages {
+        Text(m, padding: 8)
+      }
+      TextField("Message", text: $draft, padding: 16)
+      Button("Send") {
+        room?.send(draft)
+        messages.append("me: {draft}")
+        draft = ""
+      }
+    }
+  }
+
+  fn status() -> String {
+    if room?.status == .open {
+      "Connected"
+    } else {
+      "Connecting…"
+    }
+  }
+}
+
+test "messages from the server show as they come" {
+  let chat = launch(Chat())
+  chat.waitFor(text: "Connected")
+  chat.waitFor(text: "Ama: hello", timeout: 3)
+  chat.receive("Kofi: are we still on?", from: "wss://chat.example.com/room")
+  chat.waitFor(text: "Kofi: are we still on?")
+}
+
+test "offline, the room says so and connects again after" {
+  let chat = launch(Chat())
+  chat.waitFor(text: "Connected")
+  chat.goOffline()
+  chat.waitFor(text: "You're offline")
+  chat.waitFor(text: "Connecting…")
+  chat.goOnline()
+  chat.wait(2)
+  chat.waitFor(text: "Connected")
+}

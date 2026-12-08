@@ -1,0 +1,22 @@
+// The key tells the server a repeat from a new payment, so a transfer
+// queued offline and sent later can't go twice.
+let key = Id.new()
+
+fn send() async {
+  status = .sending
+  let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)], headers: ["Idempotency-Key": "{key}"], queue: true) catch e {
+    // No answer, or the server broke mid-way: it may have gone through,
+    // so don't invite a second send. A 4xx says no: nothing moved.
+    log("transfer failed: status {e.status}")
+    if e.status == 0 || e.status >= 500 {
+      status = .unknown
+    } else {
+      status = .failed(message: "Not sent: the network turned it down. No money left your account.")
+      Haptics.notify(kind: .error)
+    }
+    return
+  }
+  if res.queued {
+    status = .queued
+    return
+  }
