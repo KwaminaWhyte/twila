@@ -47,7 +47,7 @@
     "url": "https://news.example.com/api/search?q=cocoa%20farm",
     "body": {
       "data": [
-        { "id": 9, "slug": "cocoa-price", "title": "Cocoa farmers get a better price", "excerpt": "The board raises the farm-gate price for the new season." }
+        { "id": 31, "slug": "cocoa-farms-dry-season", "title": "Cocoa farms brace for a dry season", "excerpt": "Growers in the west water seedlings by hand." }
       ],
       "meta": { "current_page": 1, "last_page": 1 }
     }
