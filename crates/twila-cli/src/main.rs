@@ -69,6 +69,21 @@ Commands:
   --version         Print the version";
 
 fn main() -> ExitCode {
+    // `twila docs --llm | head` closes the pipe early: stop quietly, as a
+    // tool killed by SIGPIPE would, instead of a panic message.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let text = info
+            .payload()
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| info.payload().downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        if text.contains("failed printing to stdout") && text.contains("os error 32") {
+            std::process::exit(141);
+        }
+        default_hook(info)
+    }));
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
