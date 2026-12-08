@@ -168,6 +168,8 @@ internal object BuiltIns {
 
     fun register() {
         DeviceServices.register()
+        Purchases.register()
+        Pickers.register()
         KenteBridge.register("sound", "play") { args, _ ->
             play(args.optString("file"), args.optDouble("volume", 1.0).toFloat())
             KenteBridge.Answer.Now(null)

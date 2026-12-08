@@ -79,6 +79,10 @@ builtins! {
     "Notifications" Type Everywhere, "Biometrics" Type Everywhere, "Biometry" Type Everywhere,
     "Permissions" Type Everywhere, "Clipboard" Type Everywhere, "Phone" Type Everywhere,
     "Store" Type Everywhere,
+    // ADR-036 purchases, contacts and calendar
+    "Product" Type Everywhere, "Purchase" Type Everywhere, "PurchaseStatus" Type Everywhere,
+    "Transaction" Type Everywhere, "Contacts" Type Everywhere, "Contact" Type Everywhere,
+    "Calendar" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }
@@ -166,6 +170,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("open", 1),
             ("crash", 1),
             ("track", 1),
+            ("purchase", 1),
         ],
         Screen => &[
             ("appear", 0),

@@ -361,6 +361,25 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            // In-app purchases and the contact picker (ADR-036).
+            "products" => {
+                h.rt.set_products(string_list(args.get(1)));
+                Ok(Value::Unit)
+            }
+            "willBuy" => {
+                h.rt.set_will_buy(&case(1)).map_err(Crash::new)?;
+                Ok(Value::Unit)
+            }
+            "completePurchase" => {
+                h.rt.complete_purchase(&text(1)).map_err(|e| shown(h, e))?;
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "willPick" => {
+                h.rt.set_will_pick(&text(1), &text(2));
+                Ok(Value::Unit)
+            }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
             "rightToLeft" => {
                 h.sync();
@@ -391,6 +410,17 @@ fn gesture_words(name: &str, args: &[Value]) -> Vec<String> {
     match (name, args.get(2)) {
         ("drag", Some(Value::Point(x, y))) => vec![x.to_string(), y.to_string()],
         ("pinch", Some(v)) => vec![v.as_f64().unwrap_or(1.0).to_string()],
+        _ => Vec::new(),
+    }
+}
+
+/// A `List<String>` argument's items (`app.products(["gold"])`).
+fn string_list(v: Option<&Value>) -> Vec<String> {
+    match v {
+        Some(Value::List(l)) => l
+            .iter()
+            .filter_map(|x| x.as_str().map(str::to_string))
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -559,6 +589,28 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        // In-app purchases and the contact picker (ADR-036).
+        "products" => {
+            let mut cmd = vec!["products".to_string()];
+            cmd.extend(string_list(args.get(1)));
+            let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
+            match d.drive(&cmd) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "willBuy" => match d.drive(&["willBuy", text(1).trim_start_matches('.')]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "completePurchase" => match d.drive(&["completePurchase", &text(1)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "willPick" => match d.drive(&["willPick", &text(1), &text(2)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
         "rightToLeft" => match d.drive(&["locale"]) {
             Ok(text) => Ok(Value::Bool(text.contains("right to left"))),
             Err(e) => Err(fail(d, e)),

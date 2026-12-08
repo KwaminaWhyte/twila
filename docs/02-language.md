@@ -346,7 +346,7 @@ use "./models" { User, Order } // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below), and `on purchase(t)` when a purchase completes outside `Store.buy` |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -500,6 +500,32 @@ test "help calls the bank" {
 ```
 
 The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL` and `asked for a review`. `kente drive permission camera denied` and `kente drive handedOff` do the same.
+
+**Selling in the app** (ADR-036). `Store` sells what App Store Connect and the Play Console list, through StoreKit 2 and Google Play Billing. The app names product ids in code. `await Store.products(["ridge.premium.monthly"])` gives each `Product` the store knows: `id`, `title`, `description`, `price` as the store shows it in the person's money (`"GH₵25.00"`), and `period` for a subscription (`"month"`, `"year"`, `"3 months"`; `none` for one bought once). `await Store.buy(product)` shows the store's sheet and gives a `Purchase`: its `status` is `.purchased` (with the `transaction`), `.pending` (a parent's approval or a payment that clears later), `.cancelled` or `.failed` (with an `error` to show). `await Store.entitlements()` is what the person owns now, products bought once and subscriptions that haven't run out, as `Transaction`s; `await Store.restore()` asks the store again first, for a "Restore purchases" button. A purchase that completes outside `buy` (approved later, renewed, bought on another phone) runs the app's `on purchase(t)`.
+
+```kente
+on purchase(t) {
+  if t.product == premiumId {
+    premium = true
+  }
+}
+
+fn subscribe(p: Product) async {
+  let r = await Store.buy(p)
+  match r.status {
+    .purchased => premium = true
+    .pending => status = "Waiting for approval"
+    .cancelled => {}
+    .failed => status = r.error ?? "Nothing was charged"
+  }
+}
+```
+
+A `Transaction` has `id`, `product`, `at`, `expires` (a subscription's end; `none` on Android, where only the server can ask), `store` (`"appStore"`, `"googlePlay"`) and `receipt`: the signed transaction (a JWS) from Apple, the purchase token from Google. Checking it with the store is the server's job; send it with `http`. Kente finishes (iOS) and acknowledges (Android) each transaction once the app has it. Consumable products (bought again and again) aren't covered yet.
+
+**Contacts and the calendar.** `await Contacts.pick()` shows the phone's contact picker; the person picks someone's number and the app gets a `Contact` (`name`, `phone`), or `none` if they close it. `await Calendar.add("Pay ECG bill", starts: due, allDay: true, notes: "Meter 0417")` opens the phone's new-event editor filled in (`ends:` too); the person picks the calendar and saves, and it's `true` when they did (Android doesn't say: there it's `true` once the calendar opened). Neither needs a permission: the system shows them, not the app.
+
+In tests the store sells any product at `"$0.99"` and each buy goes through; the contact picker is closed. `app.products(["ridge.premium.monthly"])` limits what the store sells, `app.willBuy(.pending)` (or `.cancelled`, `.failed`) changes how each buy turns out, `app.completePurchase("ridge.premium.monthly")` completes one outside `buy` (the app's `on purchase(t)` runs), and `app.willPick("Ama Mensah", phone: "024 412 3456")` is who the next pick gives. `handedOff()` reads `bought ridge.premium.monthly`, `tried to buy ridge.premium.monthly: pending`, `restored purchases`, `picked Ama Mensah` (or `closed the contact picker`) and `added Pay ECG bill to the calendar`. A mock such as `{"native": "store.products", "result": [...]}` gives the web preview and tests real-looking products. `kente drive products`, `willBuy`, `completePurchase` and `willPick` do the same.
 
 **Room on screen.** `device.window()` (with `use device`) is the app's window: `width` and `height` in points, `wide` when it's 600 or more across (a tablet, or a phone on its side) and `landscape` when it's wider than tall. A view that reads it shows again when the phone turns, so a two-pane layout is one `if`:
 
@@ -746,7 +772,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check` (§12, ADR-025).
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check` (§12, ADR-025); `Store.products` / `buy` / `entitlements` / `restore`, `Contacts.pick`, `Calendar.add` (§12, ADR-036).
 - Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard and hand-offs are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025).
 
 ---

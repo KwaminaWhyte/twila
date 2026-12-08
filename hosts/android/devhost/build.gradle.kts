@@ -32,4 +32,8 @@ dependencies {
     implementation("com.google.android.play:review:2.0.1")
     // The `Lottie` view works in any app the dev host runs (ADR-031).
     implementation("com.airbnb.android:lottie:6.7.1")
+    // Store.products, buy and restore work in any app the dev host runs
+    // (ADR-036); Play answers only for an app it sells, so the dev host
+    // shows no products.
+    implementation("com.android.billingclient:billing:8.3.0")
 }

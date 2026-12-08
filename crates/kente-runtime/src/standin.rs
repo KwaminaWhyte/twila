@@ -19,6 +19,8 @@ pub const MODULES: &[&str] = &[
     "phone",
     "store",
     "link",
+    "contacts",
+    "calendar",
 ];
 
 /// The permissions, as `Permission`'s cases.
@@ -49,6 +51,14 @@ pub enum HandOff {
         body: String,
     },
     Review,
+    // In-app purchases, contacts and calendar (ADR-036).
+    Bought(String),
+    /// A buy that didn't go through: the product and how it turned out.
+    NotBought(String, String),
+    Restored,
+    /// The contact picker showed: who was picked, or none.
+    Picked(Option<String>),
+    AddedEvent(String),
 }
 
 impl HandOff {
@@ -75,6 +85,12 @@ impl fmt::Display for HandOff {
             HandOff::Texted { to, body } if body.is_empty() => write!(f, "texted {to}"),
             HandOff::Texted { to, body } => write!(f, "texted {to}: {body}"),
             HandOff::Review => write!(f, "asked for a review"),
+            HandOff::Bought(p) => write!(f, "bought {p}"),
+            HandOff::NotBought(p, how) => write!(f, "tried to buy {p}: {how}"),
+            HandOff::Restored => write!(f, "restored purchases"),
+            HandOff::Picked(Some(name)) => write!(f, "picked {name}"),
+            HandOff::Picked(None) => write!(f, "closed the contact picker"),
+            HandOff::AddedEvent(title) => write!(f, "added {title} to the calendar"),
         }
     }
 }
@@ -106,6 +122,8 @@ pub struct StandIn {
     permissions: HashMap<String, String>,
     pub handed_off: Vec<HandOff>,
     clipboard: Option<String>,
+    /// The store, contact picker and calendar (ADR-036).
+    pub store: crate::purchases::StoreStandIn,
 }
 
 impl StandIn {
@@ -194,6 +212,11 @@ impl StandIn {
             ("store", "askForReview") => {
                 self.handed_off.push(HandOff::Review);
                 "null".into()
+            }
+            ("store" | "contacts" | "calendar", _) => {
+                return self
+                    .store
+                    .answer(module, name, parsed.as_ref(), &mut self.handed_off);
             }
             _ => return None,
         })

@@ -804,6 +804,28 @@ impl Session {
                 self.h.pass(0.0);
                 Ok(format!("{kind} is {status}\n"))
             }
+            // The store, as a test's `app.products`, `willBuy` and
+            // `completePurchase` set it, and the contact picker's next
+            // pick (ADR-036).
+            ["products", ids @ ..] => {
+                self.h
+                    .rt
+                    .set_products(ids.iter().map(|s| s.to_string()).collect());
+                Ok(format!("the store sells {}\n", ids.join(", ")))
+            }
+            ["willBuy", outcome] => {
+                self.h.rt.set_will_buy(outcome)?;
+                Ok(format!("buying is {outcome}\n"))
+            }
+            ["completePurchase", product] => {
+                self.h.rt.complete_purchase(product)?;
+                self.h.pass(0.0);
+                Ok(format!("bought {product}\n"))
+            }
+            ["willPick", name, phone] => {
+                self.h.rt.set_will_pick(name, phone);
+                Ok(format!("picks {name}\n"))
+            }
             ["wait", text] => self.wait(text, 5.0),
             ["wait", text, secs] => {
                 let s: f64 = secs
@@ -1105,6 +1127,35 @@ mod drive_tests {
         assert_eq!(drive(&mut s, "flags beta=on").unwrap(), "flags 1\n");
         assert!(s.h.dump().contains("Beta on"), "{}", s.h.dump());
         assert!(drive(&mut s, "flags beta=yes").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn drive_plays_the_store_and_the_contact_picker() {
+        let dir = std::env::temp_dir().join(format!("kente-drive-store-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = dir.join("app.kn");
+        std::fs::write(
+            &app,
+            "app Shop {\n  state said = \"\"\n\n  on purchase(t) {\n    said = \"Later {t.product}\"\n  }\n\n  view {\n    Screen(title: \"Shop\") {\n      Text(said)\n    }\n  }\n}\n",
+        )
+        .unwrap();
+        let mut s = Session::start(app, Vec::new(), "[]".into(), Vec::new()).unwrap();
+        assert_eq!(
+            drive(&mut s, "willBuy pending").unwrap(),
+            "buying is pending\n"
+        );
+        assert!(drive(&mut s, "willBuy maybe").is_err());
+        assert_eq!(
+            drive(&mut s, "products gold silver").unwrap(),
+            "the store sells gold, silver\n"
+        );
+        assert_eq!(
+            drive(&mut s, "completePurchase gold").unwrap(),
+            "bought gold\n"
+        );
+        assert!(s.h.dump().contains("Later gold"), "{}", s.h.dump());
+        assert_eq!(drive(&mut s, "handedOff").unwrap(), "bought gold\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

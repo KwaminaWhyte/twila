@@ -336,6 +336,24 @@ impl App {
                 .rt
                 .set_permission(kind, status)
                 .map(|()| format!("{kind} is {status}\n")),
+            // The store and the contact picker in `kente test` (ADR-036).
+            ["products", ids @ ..] => {
+                self.rt
+                    .set_products(ids.iter().map(|s| s.to_string()).collect());
+                Ok(format!("the store sells {}\n", ids.join(", ")))
+            }
+            ["willBuy", outcome] => self
+                .rt
+                .set_will_buy(outcome)
+                .map(|()| format!("buying is {outcome}\n")),
+            ["completePurchase", product] => self
+                .rt
+                .complete_purchase(product)
+                .map(|()| format!("bought {product}\n")),
+            ["willPick", name, phone] => {
+                self.rt.set_will_pick(name, phone);
+                Ok(format!("picks {name}\n"))
+            }
             // What a screen reader says, a line per stop.
             ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
             // Requests get no answer, as with no connection, until `off`.

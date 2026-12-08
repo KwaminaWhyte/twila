@@ -32,6 +32,8 @@ use kente_host::FILES;
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
     static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// What the phone told the app before it started (`app_event`).
+    static EVENTS: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     /// The last ops given to Kotlin; Kotlin reads them before calling again.
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     /// A build error or crash for Kotlin to show.
@@ -573,6 +575,34 @@ fn follow_link(app: &mut App) {
     if let Some(url) = LINK.take() {
         let _ = app.rt.open(&url);
     }
+    for (event, json) in EVENTS.take() {
+        if let Err(e) = app.rt.app_event(&event, &json) {
+            app.rt.log.push(e);
+        }
+    }
+}
+
+/// `appEvent(event, json)`: something happened outside a call the app
+/// made: `purchase` with a transaction runs its `on purchase(t)`
+/// (ADR-036). Before the app starts, it waits for it.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_appEvent<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    event: JString<'l>,
+    json: JString<'l>,
+) -> jobject {
+    let event = string(&mut env, &event);
+    let json = string(&mut env, &json);
+    if APP.with_borrow(|a| a.is_none()) {
+        EVENTS.with_borrow_mut(|e| e.push((event, json)));
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| {
+        if let Err(e) = app.rt.app_event(&event, &json) {
+            app.rt.log.push(e);
+        }
+    })
 }
 
 /// `back()`: null when there's nothing to go back to, so Android leaves.

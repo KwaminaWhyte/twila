@@ -206,6 +206,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         assets: crate::build::assets_dir(&file),
         game: crate::build::has_game(&b.module),
         lottie: crate::build::makes_view(&b.module, "Lottie"),
+        picks_contacts: crate::build::calls(&b.module, "contacts", "pick"),
+        adds_events: crate::build::calls(&b.module, "calendar", "add"),
         natives,
     };
     let place = if simulator {
@@ -270,6 +272,10 @@ struct Project {
     game: bool,
     /// The app shows a `Lottie`: lottie-ios goes in (ADR-031).
     lottie: bool,
+    /// `Contacts.pick` and `Calendar.add` (ADR-036): the host's picker and
+    /// event editor go in.
+    picks_contacts: bool,
+    adds_events: bool,
     /// The app's own native code (native/ios), ADR-017.
     natives: Vec<PathBuf>,
 }
@@ -361,6 +367,33 @@ fn left_out(permissions: &[(String, String)], lottie: bool) -> Vec<&'static str>
     // An app that never shows a `Lottie` leaves lottie-ios out (ADR-031).
     if !lottie {
         out.push("KENTE_NO_LOTTIE");
+    }
+    out
+}
+
+/// The contact picker and the event editor ask for no permission, but
+/// App Store checks want a reason in Info.plist for code that touches
+/// contacts or the calendar (ADR-036): these say what the person does.
+fn picker_usage(permissions: &[(String, String)], contacts: bool, events: bool) -> String {
+    let mut out = String::new();
+    if contacts && !permissions.iter().any(|p| p.0 == "contacts") {
+        out += "    <key>NSContactsUsageDescription</key><string>To fill in a contact you pick.</string>\n";
+    }
+    if events {
+        out += "    <key>NSCalendarsWriteOnlyAccessUsageDescription</key><string>To add an event you choose to your calendar.</string>\n";
+    }
+    out
+}
+
+/// The compilation conditions that leave out the contact picker and the
+/// event editor in apps that don't use them (ADR-036).
+fn pickers_left_out(contacts: bool, events: bool) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    if !contacts {
+        out.push("KENTE_NO_CONTACT_PICKER");
+    }
+    if !events {
+        out.push("KENTE_NO_CALENDAR");
     }
     out
 }
@@ -553,7 +586,8 @@ opt-level = "s"
 </dict>
 </plist>
 "#,
-                usage = usage_strings(&self.permissions),
+                usage = usage_strings(&self.permissions)
+                    + &picker_usage(&self.permissions, self.picks_contacts, self.adds_events),
                 phone = match self.orientation.as_deref() {
                     Some("portrait") => "<string>UIInterfaceOrientationPortrait</string>",
                     Some("landscape") =>
@@ -800,7 +834,11 @@ opt-level = "s"
                  \t\t\t\tDEAD_CODE_STRIPPING = YES;\n\
                  \t\t\t\tTARGETED_DEVICE_FAMILY = {family};\n\
                  \t\t\t\tSWIFT_ACTIVE_COMPILATION_CONDITIONS = \"{left_out}\";\n{icon_setting}{entitlements}",
-                left_out = left_out(&self.permissions, self.lottie).join(" "),
+                left_out = left_out(&self.permissions, self.lottie)
+                    .into_iter()
+                    .chain(pickers_left_out(self.picks_contacts, self.adds_events))
+                    .collect::<Vec<_>>()
+                    .join(" "),
                 team = pbx(self.team.as_deref().unwrap_or("")),
                 id = pbx(&self.id),
                 opt = if release { "\"-O\"" } else { "\"-Onone\"" },
@@ -1125,5 +1163,14 @@ mod tests {
         let plist = usage_strings(&camera);
         assert_eq!(plist.matches("NSCameraUsageDescription").count(), 1);
         assert!(plist.contains("To scan a QR code &amp; pay"));
+        // The picker and editor (ADR-036): a reason only for what's used.
+        assert_eq!(picker_usage(&p, true, false), "");
+        assert!(picker_usage(&camera, true, true).contains("NSContactsUsageDescription"));
+        assert!(picker_usage(&camera, false, true).contains("NSCalendarsWriteOnly"));
+        assert_eq!(
+            pickers_left_out(false, false),
+            ["KENTE_NO_CONTACT_PICKER", "KENTE_NO_CALENDAR"]
+        );
+        assert!(pickers_left_out(true, true).is_empty());
     }
 }

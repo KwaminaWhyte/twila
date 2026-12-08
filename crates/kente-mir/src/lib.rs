@@ -183,6 +183,8 @@ pub const NATIVE_STD: &[&str] = &[
     "store",
     "link",
     "biometrics",
+    "contacts",
+    "calendar",
 ];
 
 impl Program {
@@ -256,6 +258,10 @@ pub enum Shape {
     Type(TypeId),
     /// A built-in `enum` (`PermissionStatus`): a case's name, as text.
     Token,
+    /// A built-in interface a native reply fills in (`Product`,
+    /// `Transaction`): an object, made a map of these fields, each fitted
+    /// to its shape (ADR-036).
+    Fields(Vec<(String, Shape)>),
 }
 
 impl Program {

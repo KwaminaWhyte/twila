@@ -533,6 +533,10 @@ Usage: kente drive <command>
   tracked                         What the app gave `track(...)`
   flags <name=on|off>...          Set feature flags as the app's server would
   biometrics <pass|reject|unavailable> [face|fingerprint]  On a phone: how Face ID or the fingerprint reader answers
+  products <id>...                The store sells only these products (a test's stand-in)
+  willBuy <purchased|pending|cancelled|failed>  How each `Store.buy` turns out
+  completePurchase <id>           Bought outside `Store.buy`: the app's `on purchase(t)` runs
+  willPick <name> <phone>         Who the person picks in the contact picker next
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

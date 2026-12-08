@@ -253,8 +253,8 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [ ] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links)
 - [x] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt (`Clipboard`, `Link.open`, `Phone.call/text`, `Store.askForReview`, `app.handedOff()`)
 - [ ] Audio and video playback outside games; recording audio
-- [ ] In-app purchases and subscriptions (P1)
-- [ ] Contacts and calendar (P2)
+- [x] In-app purchases and subscriptions (P1) (`Store.products/buy/entitlements/restore`, `on purchase(t)`, `app.willBuy`, `app.completePurchase`, ADR-036)
+- [x] Contacts and calendar (P2) (`Contacts.pick` and `Calendar.add` through the system's picker and editor, no permission; `app.willPick`, ADR-036)
 
 **Demo:** a merchant app that scans a QR to pay, attaches a receipt photo, gets a push when the payment clears and opens its receipt from the push.
 

@@ -18,6 +18,7 @@ mod native;
 pub mod net;
 mod persist;
 pub mod pool;
+mod purchases;
 mod render;
 pub mod standin;
 mod stored;

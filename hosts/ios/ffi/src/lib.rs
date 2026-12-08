@@ -75,6 +75,8 @@ pub type NativeFn = extern "C" fn(u64, *const c_char, *const c_char, *const c_ch
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
     static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// What the phone told the app before it started (`app_event`).
+    static EVENTS: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
     static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
@@ -691,6 +693,28 @@ fn follow_link(app: &mut App) {
     if let Some(url) = LINK.take() {
         let _ = app.rt.open(&url);
     }
+    for (event, json) in EVENTS.take() {
+        if let Err(e) = app.rt.app_event(&event, &json) {
+            app.rt.log.push(e);
+        }
+    }
+}
+
+/// Something happened outside a call the app made: `purchase` with a
+/// transaction runs its `on purchase(t)` (ADR-036). Before the app
+/// starts, it waits for it.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_app_event(event: *const c_char, json: *const c_char) -> KenteBytes {
+    let (event, json) = (text(event), text(json));
+    if APP.with_borrow(|a| a.is_none()) {
+        EVENTS.with_borrow_mut(|e| e.push((event, json)));
+        return NONE;
+    }
+    frame(|app| {
+        if let Err(e) = app.rt.app_event(&event, &json) {
+            app.rt.log.push(e);
+        }
+    })
 }
 
 /// Null bytes when there's no screen to go back to.

@@ -91,6 +91,9 @@ KenteBytes kente_back(void);
 KenteBytes kente_open(const char *url);
 /// The app came to the front ("resume") or went behind ("background").
 KenteBytes kente_lifecycle(const char *event);
+/// Something happened outside a call the app made: "purchase" with a
+/// transaction (JSON) runs its `on purchase(t)`. Waits if the app hasn't started.
+KenteBytes kente_app_event(const char *event, const char *json);
 KenteBytes kente_tick(double seconds);
 KenteBytes kente_resize(float width, float height);
 /// The phone's text size setting: 1 as designed. Before or after start.

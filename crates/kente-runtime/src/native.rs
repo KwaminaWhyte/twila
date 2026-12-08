@@ -50,6 +50,10 @@ impl Runtime {
             .iter()
             .find(|m| m.method == "NATIVE" && m.url == what)
             .cloned();
+        let now = self.now_secs();
+        if let Some(s) = self.stand_in.as_mut() {
+            s.store.now = now;
+        }
         let stood_in = match (&mock, self.stand_in.as_mut()) {
             (None, Some(s)) if def.std => s.answer(&def.module, &def.name, &json),
             _ => None,
@@ -220,6 +224,12 @@ pub(crate) fn empty(shape: Option<&Shape>) -> Value {
         Some(Shape::Str | Shape::Id) => Value::str(""),
         Some(Shape::List(_)) => Value::List(Default::default()),
         Some(Shape::Map(_)) => Value::Map(Default::default()),
+        Some(Shape::Fields(fields)) => Value::Map(std::rc::Rc::new(
+            fields
+                .iter()
+                .map(|(n, s)| (Value::str(n), empty(Some(s))))
+                .collect(),
+        )),
         _ => Value::None,
     }
 }
