@@ -27,6 +27,12 @@ kente drive stop
 
 With `kente dev --web`, `--android` or `--ios` running, run `kente drive` commands from another terminal in the same folder. They go to the app that session started: the browser preview, the phone or the simulator. Starting a new session, or `launch`, replaces the one that folder had.
 
+A command run where no app is running says how to start one:
+
+```text
+Error: no app is running here: start one with `kente drive launch` in the project folder
+```
+
 On a phone, a command waits up to 60 seconds for a dev host that hasn't connected yet, and 10 seconds for one that was connected and went quiet. `kente drive` refuses a dev host built from other Kente sources than your `kente`, and prints the command that rebuilds it; see [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
 
 ## Commands

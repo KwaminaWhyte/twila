@@ -592,3 +592,12 @@ Checked against a release build of `0155d61` (the examples' move to the `app/` l
 - Not run: phone tests and the dev host stamp (the unit test files rule is from `hosts/build_stamp.rs`). The MCP page's iOS simulator record still names `bank.kn`, the file it ran then.
 - `npm run check` passes and the changed files have no em or en dashes.
 
+
+## Image surface, WebView size, drive's no-session hint (8 December)
+
+Checked against a release build of `c2bf9e2` (`5cc9b00` and `c2bf9e2`).
+
+- The Views and layout video embed (a `WebView` with `headers:` and `aspectRatio: 1.78` above a `Scroll`) was checked with no errors, formatted and tested (1 passed) in a scratch folder; `kente drive tree` showed `WebView #4 aspectRatio=1.78`. The size it keeps is from `style()` in `kente-layout` and its tests; not seen on a phone.
+- The Driving an app hint is `kente drive tree` run in a scratch folder with no session.
+- The Image surface rule is from `UIKitRenderer.swift` and `ViewRenderer.kt`; not seen on a phone. The web preview's `.k-Image` keeps `var(--surface)` behind a loaded picture, and its `.k-WebView` has `flex: 1`, so there a `WebView` with `height:` or `aspectRatio:` may still grow. The pages say iOS and Android.
+- `npm run check` passes and the changed files have no em or en dashes.
