@@ -391,8 +391,9 @@ impl Runtime {
     /// same build and settings (mocks, network, rewrites, dark mode), new
     /// state, at `at` or the first screen. Node ids and request numbers
     /// carry on, so nothing left over from before is taken for new.
-    /// (`kente test` on a device: each `launch(...)`.)
-    pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>) -> Runtime {
+    /// (`kente test` on a device: each `launch(...)`, in `locale`.)
+    pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>, locale: &str) -> Runtime {
+        self.vm.set_locale(locale);
         let mut new = Runtime::on(self.vm.clone(), storage);
         // A test's app starts with nothing kept, and leaves the phone's
         // keystore as it was. No Face ID either, as in a headless test,
@@ -843,6 +844,7 @@ impl Runtime {
         new.secure = self.secure;
         new.secure_native = self.secure_native;
         new.fake_biometrics = self.fake_biometrics;
+        new.vm.set_locale(&self.vm.locale().code);
         new.mocks = self.mocks;
         new.net = self.net;
         new.offline = self.offline;
@@ -1007,9 +1009,13 @@ impl Runtime {
         };
         // A picker answers with an index; a date picker with seconds.
         if let (Some(Value::List(options)), Value::Str(s)) = (self.handler(node, "options"), &v) {
+            let locale = self.vm.locale();
             let i = options
                 .iter()
-                .position(|o| o.to_string() == **s)
+                .position(|o| {
+                    let t = o.to_string();
+                    t == **s || locale.translate(&t) == Some(&**s)
+                })
                 .ok_or_else(|| format!("there's no option \"{s}\""))?;
             v = Value::Float(i as f64);
         }
@@ -1339,6 +1345,30 @@ impl Runtime {
         self.end_event();
     }
 
+    /// The language the app shows changed (the phone's setting, or a
+    /// test's `launch(..., locale:)`): views show their words in it, a
+    /// right-to-left language lays out from the right, and the whole tree
+    /// is sent fresh (ADR-024).
+    pub fn set_locale(&mut self, code: &str) {
+        let before = self.vm.locale();
+        self.vm.set_locale(code);
+        let now = self.vm.locale();
+        if let Some(p) = &now.problem {
+            self.log.push(p.clone());
+        }
+        if before.code == now.code && before.file == now.file {
+            return;
+        }
+        invalidate(&mut self.instances);
+        self.full = true;
+        self.remount();
+    }
+
+    /// The language the app shows.
+    pub fn locale(&self) -> Rc<kente_vm::locale::Locale> {
+        self.vm.locale()
+    }
+
     pub fn set_dark(&mut self, dark: bool) {
         if self.dark != dark {
             self.dark = dark;
@@ -1440,6 +1470,10 @@ impl Runtime {
     /// tab, a scroll position).
     fn build(&mut self) -> RNode {
         let mut root = RNode::new("App", "app".into());
+        // Hosts and layout mirror the screen for a right-to-left language.
+        if self.vm.locale().rtl {
+            root.props.insert("rtl".into(), Prop::Bool(true));
+        }
         self.crash_shown = false;
         if let Some(c) = self.crash.clone() {
             let n = self.crash_node(&c);
@@ -2019,9 +2053,14 @@ impl Runtime {
         let index = current
             .and_then(|c| options.iter().position(|o| *o == c))
             .map_or(-1.0, |i| i as f64);
+        // Shown in the app's language; the value stays the option.
+        let locale = vm.locale();
         let text: Vec<String> = options
             .iter()
-            .map(|o| o.to_string().replace('\n', " "))
+            .map(|o| {
+                let t = o.to_string();
+                locale.translate(&t).unwrap_or(&t).replace('\n', " ")
+            })
             .collect();
         n.props.insert("options".into(), Prop::Str(text.join("\n")));
         n.props.remove("selection");

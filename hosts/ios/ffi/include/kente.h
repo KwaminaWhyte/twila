@@ -52,6 +52,8 @@ void kente_set_files_dir(const char *path);
 void kente_set_utc_offset(int64_t seconds);
 void kente_set_rewrites(const char *lines);
 KenteBytes kente_set_dark(bool dark);
+/// The phone's language ("fr-FR"): before start, the one to start in.
+KenteBytes kente_set_locale(const char *code);
 char *kente_palette(void);
 KenteBytes kente_remount(void);
 

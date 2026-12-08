@@ -54,6 +54,7 @@ open class KenteViewController: UIViewController {
         KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
         dark = traitCollection.userInterfaceStyle == .dark
         _ = KenteNative.setDark(dark)
+        _ = KenteNative.setLocale(Self.phoneLocale())
         Palette.textScale = textScale()
         _ = KenteNative.setTextScale(Palette.textScale)
         Palette.apply(dark: dark, theme: "")
@@ -62,12 +63,19 @@ open class KenteViewController: UIViewController {
         renderer = UIKitRenderer(host: root, controller: self)
         renderer.send = { [weak self] call in self?.event(call) }
         KenteBridge.send = { [weak self] call in self?.event(call) }
-        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
-        edge.edges = .left
-        view.addGestureRecognizer(edge)
+        // Back is a swipe from the left, or the right in a right-to-left
+        // language: the renderer takes the one that fits.
+        for side in [UIRectEdge.left, .right] {
+            let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
+            edge.edges = side
+            view.addGestureRecognizer(edge)
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(keyboardChanged(_:)),
             name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(localeChanged),
+            name: NSLocale.currentLocaleDidChangeNotification, object: nil)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.styleChanged() }
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in self.textSizeChanged() }
     }
@@ -259,6 +267,21 @@ open class KenteViewController: UIViewController {
         Palette.apply(dark: dark, theme: p)
         view.backgroundColor = Palette.bg
         return changed
+    }
+
+    /// The language the person reads, as "fr-FR".
+    static func phoneLocale() -> String {
+        Locale.preferredLanguages.first ?? Locale.current.identifier
+    }
+
+    /// The person changed the phone's language or region: the app shows
+    /// itself in the new one, its tree sent fresh.
+    @objc private func localeChanged() {
+        let ops = KenteNative.setLocale(Self.phoneLocale())
+        if started, let ops {
+            renderer.reset()
+            call(ops)
+        }
     }
 
     private func styleChanged() {

@@ -525,6 +525,7 @@ Usage: kente drive <command>
   pinch <text> <scale>            Pinch to this scale (its `on pinch`)
   state                           The showing screen's state
   offline <on|off>                Requests get no answer, as with no connection
+  locale [code]                   The app's language, or show it in another (fr, ar-EG)
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

@@ -888,7 +888,7 @@ app A {{
             Box::new(MemoryStorage::default()),
         );
         let rt = std::mem::replace(&mut h.rt, placeholder);
-        h.rt = rt.restart(Box::new(MemoryStorage::default()), None);
+        h.rt = rt.restart(Box::new(MemoryStorage::default()), None, "en");
         assert!(h.wait_for("got 200", 1.0), "{}", h.dump());
     }
 

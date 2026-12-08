@@ -59,9 +59,13 @@ pub fn run_tests_on(
 
 /// The command that starts the app on a phone at `at`: `["launch"]` for
 /// its first screen, else `["launch", "Checkout", <each argument as
-/// tagged JSON>]`.
-pub fn launch_command(p: &Program, at: Option<&Value>) -> Vec<String> {
+/// tagged JSON>]`. In a language other than the phone's, `--locale fr`
+/// comes first.
+pub fn launch_command(p: &Program, at: Option<&Value>, locale: Option<&str>) -> Vec<String> {
     let mut cmd = vec!["launch".to_string()];
+    if let Some(l) = locale {
+        cmd.extend(["--locale".to_string(), l.to_string()]);
+    }
     if let Some(Value::Ui(r)) = at
         && Some(r.ui) != p.app
     {
@@ -71,9 +75,18 @@ pub fn launch_command(p: &Program, at: Option<&Value>) -> Vec<String> {
     cmd
 }
 
+/// The locale a `["launch", ...]` command asks for, and the rest of it.
+pub fn launch_locale<'a, 'b>(args: &'a [&'b str]) -> (Option<&'b str>, &'a [&'b str]) {
+    match args {
+        ["--locale", l, rest @ ..] => (Some(*l), rest),
+        _ => (None, args),
+    }
+}
+
 /// Where a `["launch", ...]` command starts the app (see
 /// [`launch_command`]): `None` for its first screen.
 pub fn launch_target(p: &Program, args: &[&str]) -> Result<Option<Value>, String> {
+    let (_, args) = launch_locale(args);
     let Some((name, rest)) = args.split_first() else {
         return Ok(None);
     };
@@ -305,6 +318,10 @@ impl TestHost<'_> {
                 Ok(Value::Unit)
             }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
+            "rightToLeft" => {
+                h.sync();
+                Ok(Value::Bool(h.layout.rtl()))
+            }
             "spoken" => Ok(Value::list(
                 h.spoken().iter().map(|s| Value::str(s)).collect(),
             )),
@@ -455,6 +472,10 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        "rightToLeft" => match d.drive(&["locale"]) {
+            Ok(text) => Ok(Value::Bool(text.contains("right to left"))),
+            Err(e) => Err(fail(d, e)),
+        },
         "spoken" => match d.drive(&["spoken"]) {
             Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
             Err(e) => Err(fail(d, e)),
@@ -544,7 +565,11 @@ impl Host for TestHost<'_> {
         match (module, name) {
             ("global", "launch") if self.device.is_some() => {
                 let p = &self.module.program;
-                let cmd = launch_command(p, args.first());
+                let locale = match args.get(1) {
+                    Some(Value::Str(l)) => Some(l.to_string()),
+                    _ => None,
+                };
+                let cmd = launch_command(p, args.first(), locale.as_deref());
                 let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
                 let d = self.device.as_deref_mut()?;
                 if let Err(e) = d.drive(&cmd) {
@@ -568,6 +593,9 @@ impl Host for TestHost<'_> {
                     Some(v @ Value::Ui(_)) => Some(v.clone()),
                     _ => None,
                 };
+                if let Some(Value::Str(l)) = args.get(1) {
+                    h.rt.set_locale(l);
+                }
                 h.launch_at(at);
                 let crash = h.rt.crash.as_ref().map(|c| c.to_string());
                 self.apps.push(h);

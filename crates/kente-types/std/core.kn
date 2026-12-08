@@ -14,7 +14,11 @@
 
 // ------------------------------------------------------------ docs/02 §1
 
+// `format()` writes a value as the app's language does (ADR-024);
+// `"{x}"` always writes it the same way, for code to read.
+
 interface Int {
+  // "1,175", or "1 175" in French.
   fn format() -> String
   fn toFloat() -> Float
   fn clamp(range: Range<Int>) -> Int
@@ -28,7 +32,8 @@ extern module int {
 }
 
 interface Float {
-  // "1,175.5"; `decimals: 2` keeps that many places: "1,175.50".
+  // "1,175.5"; `decimals: 2` keeps that many places: "1,175.50"
+  // ("1 175,50" in French).
   fn format(decimals: Int? = none) -> String
   fn floor() -> Int
   fn ceil() -> Int
@@ -74,6 +79,7 @@ interface Date {
   minute: Int
   weekday: Int
   iso: String
+  // "4 Dec 2026", "Dec 4, 2026" in the US, "4 déc. 2026" in French.
   fn format() -> String
   fn adding(duration: Duration) -> Date
 }
@@ -93,6 +99,7 @@ interface Duration {
 interface Money {
   amount: Float
   currency: String
+  // "GHS 1,295.50", or "1 295,50 GHS" in French.
   fn format() -> String
 }
 
@@ -340,10 +347,24 @@ interface Window {
   landscape: Bool
 }
 
+// The language and region the app shows: the phone's, or a test's
+// `launch(..., locale: "fr")`.
+interface Locale {
+  // "fr-FR", "ar", "en-GH": as the phone gives it.
+  code: String
+  // "fr", "ar", "en".
+  language: String
+  // Arabic, Hebrew, Persian and Urdu read from the right: rows run
+  // the other way, and leading is on the right.
+  rightToLeft: Bool
+}
+
 extern module device {
   fn info() -> DeviceInfo
   // `if device.window().wide { Row { list; detail } } else { list }`
   fn window() -> Window
+  // Views that ask draw again when the person changes language.
+  fn locale() -> Locale
 }
 
 // ------------------------------------------------------------ docs/02 §12 views
@@ -867,6 +888,8 @@ interface TestApp {
   // app's `on open(link)`.
   fn open(url: String)
   fn sees(text: String) -> Bool
+  // The screen runs from the right, as it does in Arabic or Hebrew.
+  fn rightToLeft() -> Bool
   // What a screen reader says on the screen showing, one item per swipe:
   // `["Welcome back, heading", "Sign in, button"]`.
   fn spoken() -> List<String>
@@ -905,5 +928,10 @@ extern module global {
   // A short message near the bottom of the screen that goes away by
   // itself: `toast("Copied")`. A newer one takes its place.
   fn toast(message: String)
-  fn launch<S>(screen_: S) -> TestApp
+  // Words for a count, in the forms the language has:
+  // `plural(n, one: "{n} account", other: "{n} accounts")`. `zero:`, if
+  // given, is for none. A translation gives a form per category (ADR-024).
+  fn plural(count: Int, one: String, other: String, zero: String? = none) -> String
+  // `locale: "fr"` starts the app in that language (else English).
+  fn launch<S>(screen_: S, locale: String? = none) -> TestApp
 }

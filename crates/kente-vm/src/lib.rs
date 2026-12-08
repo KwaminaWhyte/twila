@@ -10,6 +10,7 @@
 mod builtins;
 
 pub use builtins::{json, seed};
+pub mod locale;
 pub mod value;
 
 #[cfg(test)]
@@ -89,6 +90,8 @@ pub struct Vm {
     /// How deep native calls are nested, for the "calls itself too
     /// deeply" crash.
     depth: std::cell::Cell<u32>,
+    /// The language the app shows (ADR-024).
+    locale: RefCell<Rc<locale::Locale>>,
 }
 
 /// A function compiled to Rust by `kente-codegen-rust`: its arguments and
@@ -126,7 +129,19 @@ impl Vm {
             consts: RefCell::new(vec![None; n]),
             natives: Vec::new(),
             depth: std::cell::Cell::new(0),
+            locale: RefCell::new(Rc::new(locale::Locale::default())),
         }
+    }
+
+    /// Show the app in the locale `code` ("fr-FR", "ar"): its translation,
+    /// plural forms and how it writes numbers and dates.
+    pub fn set_locale(&self, code: &str) {
+        let l = locale::Locale::new(code, &self.module.program.translations);
+        *self.locale.borrow_mut() = Rc::new(l);
+    }
+
+    pub fn locale(&self) -> Rc<locale::Locale> {
+        self.locale.borrow().clone()
     }
 
     /// A VM that runs `natives` in place of the functions' bytecode. They

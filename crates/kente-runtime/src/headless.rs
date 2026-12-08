@@ -700,7 +700,11 @@ impl Screen<'_> {
                 } else {
                     s
                 };
-                if exact { s == text } else { s.contains(text) }
+                // A no-break space (as French puts in "1 295,50 GHS") is
+                // a space to a test.
+                let s = spaced(s);
+                let text = spaced(text);
+                if exact { s == text } else { s.contains(&*text) }
             }
             _ => false,
         })
@@ -1183,5 +1187,14 @@ fn role_word(role: Option<&str>) -> Option<&'static str> {
         "link" => Some("link"),
         "image" => Some("image"),
         _ => None,
+    }
+}
+
+/// `s` with no-break spaces as plain ones.
+fn spaced(s: &str) -> std::borrow::Cow<'_, str> {
+    if s.contains(['\u{a0}', '\u{202f}']) {
+        s.replace(['\u{a0}', '\u{202f}'], " ").into()
+    } else {
+        s.into()
     }
 }

@@ -787,3 +787,44 @@ fn a_field_makes_room_for_its_error() {
     assert!(plain >= 40.0, "{plain}");
     assert!(wrong > plain + crate::FIELD_ERROR_GAP, "{plain} {wrong}");
 }
+
+/// A right-to-left language: the root says `rtl`, and every frame is
+/// mirrored in its parent, so a row runs from the right.
+#[test]
+fn right_to_left_mirrors_rows() {
+    let mut ops = vec![create(9, "App"), set(9, "rtl", Prop::Bool(true))];
+    ops.extend(
+        screen()
+            .into_iter()
+            .filter(|o| !matches!(o, Op::Root { .. })),
+    );
+    ops.extend([insert(9, 0, 1), Op::Root { id: 9 }]);
+    let mut l = Layout::new(360.0, 640.0);
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    assert!(l.rtl());
+    let (total, amount) = (l.frame(4).unwrap(), l.frame(6).unwrap());
+    // "Total" ends at the right padding; "GHS 5" starts at the left one.
+    assert!(
+        (total.x + total.width - (360.0 - 16.0)).abs() < 0.5,
+        "{total:?}"
+    );
+    assert!((amount.x - 16.0).abs() < 0.5, "{amount:?}");
+    // The frames hosts get are mirrored too, relative to the parent.
+    let frames = l.frame_ops();
+    let x_of = |id: u32| {
+        frames.iter().find_map(|o| match o {
+            Op::Frame { id: i, x, .. } if *i == id => Some(*x),
+            _ => None,
+        })
+    };
+    assert!(x_of(4).unwrap() > x_of(6).unwrap());
+    // Back to a left-to-right language.
+    l.apply(&[Op::Unset {
+        id: 9,
+        name: "rtl".into(),
+    }]);
+    l.compute(&mut Approx);
+    assert!(!l.rtl());
+    assert!((l.frame(4).unwrap().x - 16.0).abs() < 0.5);
+}
