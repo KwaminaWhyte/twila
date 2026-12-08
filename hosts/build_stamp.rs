@@ -74,6 +74,11 @@ fn stamp(repo: &std::path::Path, platform: &str) -> String {
         if name.starts_with('.') {
             return;
         }
+        // A crate's unit tests (`src/tests.rs`, `src/tests_rich.rs`) aren't
+        // in a host either.
+        if p.is_file() && (name == "tests.rs" || name.starts_with("tests_")) {
+            return;
+        }
         if p.is_dir() {
             if STAMP_SKIP.contains(&name) {
                 return;

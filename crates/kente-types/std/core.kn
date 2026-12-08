@@ -117,7 +117,7 @@ interface Duration {
   minutes: Float
   hours: Float
   days: Float
-  // "1 h 5 min", "45 s", "2 days".
+  // "1 h 5 min", "45 s", "2 days"; in the phone's language ("2 jours").
   fn format() -> String
 }
 

@@ -159,7 +159,7 @@ impl Vm {
                 };
                 Value::Str(self.locale().date_as(*t, &style, now).into())
             }
-            (Value::Duration(_), "format") => Value::Str(recv.to_string().into()),
+            (Value::Duration(d), "format") => Value::Str(self.locale().duration(*d).into()),
             (Value::Date(t), "adding") => match arg(a, 0) {
                 Value::Duration(d) => Value::Date(t + d),
                 v => Value::Date(t + v.as_f64().unwrap_or(0.0)),

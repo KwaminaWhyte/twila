@@ -331,6 +331,65 @@ impl Locale {
     }
 }
 
+impl Locale {
+    /// `d.format()`: "1 h 5 min", "45 s", "2 days" in English, the same
+    /// units in the phone's language ("2 jours", "siku 2").
+    pub fn duration(&self, s: f64) -> String {
+        let (day, days, h, min, sec, before) = match self.language.as_str() {
+            "fr" => ("jour", "jours", "h", "min", "s", false),
+            "es" => ("día", "días", "h", "min", "s", false),
+            "pt" => ("dia", "dias", "h", "min", "s", false),
+            "de" => ("Tag", "Tage", "Std.", "Min.", "Sek.", false),
+            "it" => ("giorno", "giorni", "h", "min", "s", false),
+            "nl" => ("dag", "dagen", "uur", "min", "s", false),
+            "sw" => ("siku", "siku", "saa", "dakika", "sekunde", true),
+            "ar" => ("يوم", "أيام", "ساعة", "دقيقة", "ثانية", false),
+            _ => return crate::value::duration_text(s),
+        };
+        // A number and its unit: "2 jours", or "siku 2" where the unit leads.
+        let part = |n: String, unit: &str| {
+            if before {
+                format!("{unit} {n}")
+            } else {
+                format!("{n} {unit}")
+            }
+        };
+        let neg = if s < 0.0 { "-" } else { "" };
+        let s = s.abs();
+        let (d, hh, m) = (
+            (s / 86_400.0).floor(),
+            (s % 86_400.0 / 3600.0).floor(),
+            (s % 3600.0 / 60.0).floor(),
+        );
+        let n = |x: f64| self.int(x as i64);
+        let text = if d >= 1.0 {
+            let unit = if d == 1.0 { day } else { days };
+            if hh >= 1.0 {
+                format!("{} {}", part(n(d), unit), part(n(hh), h))
+            } else {
+                part(n(d), unit)
+            }
+        } else if hh >= 1.0 {
+            if m >= 1.0 {
+                format!("{} {}", part(n(hh), h), part(n(m), min))
+            } else {
+                part(n(hh), h)
+            }
+        } else if m >= 1.0 {
+            part(n(m), min)
+        } else {
+            let tenths = (s * 10.0).round() / 10.0;
+            let x = if tenths.fract() == 0.0 {
+                n(tenths)
+            } else {
+                self.places(tenths, 1)
+            };
+            part(x, sec)
+        };
+        format!("{neg}{text}")
+    }
+}
+
 /// The day `t` falls on where the phone is, counted from 1970-01-01.
 fn local_day(t: f64) -> i64 {
     let (y, m, d, ..) = date_parts(t);
@@ -904,6 +963,25 @@ mod tests {
         assert_eq!(rel(&en, -86_400.0), "tomorrow");
         assert_eq!(rel(&fr, 5.0 * 60.0), "il y a 5 min");
         assert_eq!(rel(&fr, 86_400.0), "hier");
+    }
+
+    #[test]
+    fn durations_in_the_phones_language() {
+        let en = Locale::default();
+        let fr = fr();
+        let sw = Locale::new("sw", &[]);
+        let de = Locale::new("de-DE", &[]);
+        // English stays as it always was.
+        assert_eq!(en.duration(2.0 * 86_400.0), "2 days");
+        assert_eq!(en.duration(3900.0), "1 h 5 min");
+        assert_eq!(en.duration(45.0), "45 s");
+        assert_eq!(en.duration(2.5), "2.5 s");
+        assert_eq!(fr.duration(2.0 * 86_400.0), "2 jours");
+        assert_eq!(fr.duration(86_400.0 + 7200.0), "1 jour 2 h");
+        assert_eq!(fr.duration(2.5), "2,5 s");
+        assert_eq!(de.duration(3900.0), "1 Std. 5 Min.");
+        assert_eq!(sw.duration(2.0 * 86_400.0), "siku 2");
+        assert_eq!(sw.duration(-300.0), "-dakika 5");
     }
 
     #[test]
