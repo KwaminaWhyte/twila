@@ -766,6 +766,29 @@ impl Session {
                 .iter()
                 .map(|s| format!("{s}\n"))
                 .collect()),
+            // What the app gave `track(...)`, and flags as if its server
+            // had set them (ADR-030): `name=on` or `name=off` each.
+            ["tracked"] => Ok(self
+                .h
+                .rt
+                .tracked()
+                .iter()
+                .map(|s| format!("{s}\n"))
+                .collect()),
+            ["flags", values @ ..] if !values.is_empty() => {
+                let mut set = Vec::new();
+                for v in values {
+                    match v.rsplit_once('=') {
+                        Some((k, on @ ("on" | "off"))) if !k.is_empty() => {
+                            set.push((k.to_string(), on == "on"));
+                        }
+                        _ => return Err(format!("`{v}` isn't `name=on` or `name=off`")),
+                    }
+                }
+                self.h.rt.set_flags(&set);
+                self.h.pass(0.0);
+                Ok(format!("flags {}\n", set.len()))
+            }
             ["permission", kind, status] => {
                 self.h.rt.set_permission(kind, status)?;
                 self.h.pass(0.0);
@@ -1044,5 +1067,34 @@ mod unescape_tests {
         assert_eq!(super::unescape("ship%20big.png"), "ship big.png");
         assert_eq!(super::unescape("a%2"), "a%2");
         assert_eq!(super::unescape("plain.png"), "plain.png");
+    }
+}
+
+#[cfg(test)]
+mod drive_tests {
+    use super::Session;
+
+    fn drive(s: &mut Session, line: &str) -> Result<String, String> {
+        let args: Vec<String> = line.split(' ').map(String::from).collect();
+        s.drive(&args)
+    }
+
+    #[test]
+    fn drive_sets_flags_and_reads_tracked() {
+        let dir = std::env::temp_dir().join(format!("kente-drive-flags-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = dir.join("app.kn");
+        std::fs::write(
+            &app,
+            "use flags\n\napp Flagged {\n  on appear {\n    track(\"opened\")\n  }\n\n  view {\n    Screen(title: \"Home\") {\n      if flags.enabled(\"beta\") {\n        Text(\"Beta on\")\n      } else {\n        Text(\"Beta off\")\n      }\n    }\n  }\n}\n",
+        )
+        .unwrap();
+        let mut s = Session::start(app, Vec::new(), "[]".into(), Vec::new()).unwrap();
+        assert_eq!(drive(&mut s, "tracked").unwrap(), "opened\n");
+        assert!(s.h.dump().contains("Beta off"));
+        assert_eq!(drive(&mut s, "flags beta=on").unwrap(), "flags 1\n");
+        assert!(s.h.dump().contains("Beta on"), "{}", s.h.dump());
+        assert!(drive(&mut s, "flags beta=yes").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
