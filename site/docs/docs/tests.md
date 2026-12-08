@@ -39,7 +39,7 @@ kente test --ios --simulator examples/
 | Call | Does |
 | --- | --- |
 | `launch(Main())` | Starts the app at that app or screen, with empty storage |
-| `tap("Save")` | Taps the button, row, checkbox or tab showing that text |
+| `tap("Save")` | Taps the button, row, checkbox, tab or [map pin](/docs/views#maps) showing that text |
 | `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
 | `submit("PIN")` | Presses return on the field with that placeholder: on the last field it runs its [`submit:`](/docs/platform-interactions#forms) |
 | `enter("5", into: "Guests")` | Sets the [stepper](/docs/views#steppers-and-sliders) whose label starts with that text to 5 |
@@ -58,6 +58,7 @@ kente test --ios --simulator examples/
 | `dismiss()` | Closes the modal or sheet showing, like its close mark |
 | `open("ridge://card/9967")` | Opens the app with a link, running its `on open(link)` |
 | `resize(width: 1024, height: 768)` | Makes the window that size, like a tablet or a turned phone; see [A wider window](#a-wider-window) |
+| `goOffline()`, `goOnline()` | Cuts the app's connection, then brings it back; see [Offline](#offline) |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
@@ -172,7 +173,17 @@ A `.mocks.json` file beside the app answers its HTTP requests in tests and dev m
 ]
 ```
 
+Each entry can also give `headers` for its answer, `times` to answer only that many requests, and `"offline": true` to give no answer at all. A 503 for `"times": 1` followed by a 200 tests a retry; a `delay` over the call's `timeout` tests a timeout. Retries, backoff and timeouts run on the same clock as on a phone, so a test sees what the phone would. See [HTTP and JSON](/docs/http-json#work-without-a-real-server).
+
 `--mocks other.json` picks a different file. The same list can answer [native calls](/docs/native-modules#mock-native-calls): `{"native": "Wallet.balance", "result": 120}`. A matching mock wins over a real implementation, so a test can choose the reply. Without one, a native call gets its type's empty value and a warning, so add mocks when a zero or `none` would hide a missing integration.
+
+## Offline
+
+`goOffline()` makes the app's requests get no answer, as with no connection: each fails with status 0. Requests already out fail too. `goOnline()` ends it. Ridge Bank's Forex screen shows the rates it shipped with when offline:
+
+<<< @/snippets/bank-offline-test.kn
+
+`kente drive offline on` and `off` do the same for a [driven app](/docs/drive).
 
 ## What tests don't prove
 

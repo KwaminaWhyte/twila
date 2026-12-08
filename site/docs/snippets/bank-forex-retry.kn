@@ -1,0 +1,14 @@
+// Today's rates; offline, the last ones the app shipped with. Rates are
+// safe to ask for again, so a busy server gets three more tries.
+on appear {
+  let res = await api.get("/rates", retries: 3) catch {
+    rates = sampleRates
+    offline = true
+    loading = false
+    return
+  }
+  rates = res.json<List<Rate>>() catch {
+    sampleRates
+  }
+  loading = false
+}

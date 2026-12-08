@@ -127,13 +127,15 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `Money` | `amount: Float`, `currency: String`, `format()` |
 | `Color` | `Color.rgb(red:, green:, blue:)`, or `#RRGGBB` in a theme |
 | `Point` | `x`, `y`, `offset(by:)`; written `(180, 560)` |
+| `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive); `Location(latitude: 5.6037, longitude: -0.187)` is Accra |
+| `Pin` | `title`, `location: Location`, `subtitle: String?`; `Pin("Osu", location: osu, subtitle: "Oxford Street")` marks a place on a [`Map`](/docs/views#maps) |
 | `ParseError` | `message` |
 
 ## Modules
 
 | Module | Functions | Errors and types |
 | --- | --- | --- |
-| `http` | `get(url)`, `post(url, json:)`, `put(url, json:)`, `delete(url)`, all `async` | `HttpError` (`message`, `status`); `Response` (`status`, `text()`, `json<T>()`) |
+| `http` | `get(url)`, `post(url, json:)`, `put(url, json:)`, `patch(url, json:)`, `delete(url)`, each taking `query:`, `headers:`, `timeout:` and `retries:`; `upload(url, files:, fields:, progress:)`, `download(url, to:, progress:)`; all `async`. `client(base:, headers:, timeout:, retries:, refresh:)` | `HttpError` (`message`, `status`, 0 when no answer came); `Response` (`status`, `headers` with lowercase names, `text()`, `json<T>()`); `HttpClient` (`base`, `headers`, and the same calls with paths after `base`) |
 | `json` | `encode(value) -> String`, `decode<T>(text) -> T` | `JsonError` (`message`) |
 | `files` | `read(path) async -> String`, `write(path, text:) async` | `FileError` (`message`) |
 | `storage` | `clear() async` | `StorageError` (`message`) |
@@ -205,6 +207,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `goBack()`, `dismiss()` | Leaves the screen as the person would |
 | `open(url)` | Opens the app with a link |
 | `resize(width: Float, height: Float)` | Makes the window that size; skipped on a phone |
+| `goOffline()`, `goOnline()` | Cuts the app's connection, so requests fail with status 0, then brings it back. See [Offline](/docs/tests#offline) |
 
 
 **Next:** every command in [The kente CLI](/docs/cli).

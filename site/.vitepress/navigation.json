@@ -26,7 +26,7 @@
   {
     "title": "Building UI",
     "items": [
-      { "slug": "views", "title": "Views and layout", "description": "Build a screen from rows, columns and native controls, size and place each view, show badges, links and toasts, and fit tablets and turned phones.", "coming": false },
+      { "slug": "views", "title": "Views and layout", "description": "Build a screen from rows, columns and native controls, size and place each view, show badges, links, toasts and maps, and fit tablets and turned phones.", "coming": false },
       { "slug": "state", "title": "State and stored state", "description": "Values the UI shows, kept in memory or on the device.", "coming": false },
       { "slug": "reactivity", "title": "Reactivity", "description": "How a change reaches the views that read it.", "coming": false },
       { "slug": "bindings", "title": "Bindings", "description": "Let a control or component edit a value it doesn't own.", "coming": false },
@@ -43,7 +43,7 @@
   {
     "title": "Data and network",
     "items": [
-      { "slug": "http-json", "title": "HTTP and JSON", "description": "Typed requests, responses and decoding.", "coming": false },
+      { "slug": "http-json", "title": "HTTP and JSON", "description": "Typed requests, clients, retries, uploads, downloads and decoding.", "coming": false },
       { "slug": "storage-files", "title": "Storage and files", "description": "Saved state on the device, and text files in the app's folder.", "coming": false },
       { "slug": "time-money", "title": "Time and money", "description": "Dates, durations and amounts with their currency.", "coming": false }
     ]
@@ -60,7 +60,7 @@
   {
     "title": "Ship",
     "items": [
-      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon, links, orientation and tablets in kente.toml.", "coming": false },
+      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon, links, orientation, tablets and map style in kente.toml.", "coming": false },
       { "slug": "android", "title": "Building for Android", "description": "Set up the tools, run on a phone and build an APK or AAB.", "coming": false },
       { "slug": "ios", "title": "Building for iOS", "description": "Set up Xcode, run on an iPhone and export for the App Store.", "coming": false }
     ]

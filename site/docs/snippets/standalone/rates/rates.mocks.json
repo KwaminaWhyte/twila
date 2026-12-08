@@ -1,0 +1,7 @@
+[
+  { "method": "GET", "url": "https://api.example.com/rates?base=GHS", "status": 503, "times": 1, "headers": { "Retry-After": "0.5" }, "delay": 0.3 },
+  { "method": "GET", "url": "https://api.example.com/rates?base=GHS", "status": 200, "headers": { "X-Updated": "9am" }, "delay": 0.5, "body": [
+    { "currency": "USD", "selling": 11.75 },
+    { "currency": "EUR", "selling": 13.46 }
+  ] }
+]

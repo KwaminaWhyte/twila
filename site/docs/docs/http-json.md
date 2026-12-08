@@ -1,6 +1,6 @@
 ---
 title: "HTTP and JSON"
-description: "Typed requests, responses and decoding."
+description: "Typed requests, clients, retries, uploads, downloads and decoding."
 lastUpdated: 1796601600000
 prev: {"text":"Accessibility","link":"/docs/accessibility"}
 next: {"text":"Storage and files","link":"/docs/storage-files"}
@@ -21,9 +21,39 @@ next: {"text":"Storage and files","link":"/docs/storage-files"}
 | `http.get(url)` | A GET |
 | `http.post(url, json: value)` | A POST with a JSON body |
 | `http.put(url, json: value)` | A PUT with a JSON body |
+| `http.patch(url, json: value)` | A PATCH with a JSON body |
 | `http.delete(url)` | A DELETE |
 
-All four are `async` and fail with `HttpError`, which has a `message` and a `status`. A `Response` has `status`, `text()` and `json<T>()`. Check `status` when your endpoint signals success with a particular code: Notes requires 200 before it marks a note as synced.
+All five are `async` and fail with `HttpError`, which has a `message` and a `status`. The status is the server's (404, 500, ...), or 0 when no answer came at all: offline, timed out, or the server can't be reached. A `Response` has `status`, `headers`, `text()` and `json<T>()`. Header names are lowercase: `res.headers["etag"]`. Check `status` when your endpoint signals success with a particular code: Notes requires 200 before it marks a note as synced.
+
+Each call also takes these options:
+
+| Option | Does | Default |
+| --- | --- | --- |
+| `query:` | Added to the address, escaped: `query: ["q": "rice & beans"]` | `[:]` |
+| `headers:` | Sent with the request | `Accept: application/json` |
+| `timeout:` | Seconds to wait for each try | 15 |
+| `retries:` | How many more tries when no answer comes or the server is busy or down | 2 for GET, PUT and DELETE; 0 for POST and PATCH |
+
+## A client for one server
+
+`http.client(base:)` keeps a server's address and the options every call to it shares. Ridge Bank has one:
+
+<<< @/snippets/bank-api-client.kn
+
+Calls through a client take a path after `base`, like `api.get("/rates")`; a full address is used as it is. `headers:`, `timeout:` and `retries:` given to the client apply to each call, and a call's own options win. A client also has `patch`, `upload` and `download`.
+
+This whole program loads rates through a client, with `query:` and three retries, and reads a header from the reply. Offline, it says so:
+
+<<< @/snippets/standalone/rates/rates.kn
+
+### Refresh a token
+
+`refresh:` is an `async` function that gives new headers. On a 401, it runs once, and other requests that get a 401 meanwhile wait for the same run. Its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the person out. From the [language reference](%GITHUB%/blob/main/docs/02-language.md):
+
+```kn
+let api = http.client(base: "https://api.ridge.bank", headers: ["Authorization": "Bearer {token}"], timeout: 10, refresh: renew)
+```
 
 ## Decoding
 
@@ -40,19 +70,40 @@ For JSON that doesn't come from a request, `use json`: `json.decode<T>(text)` ca
 
 Load in `on appear`, and show a [`Skeleton`](/docs/views#loading-states) until the reply comes in. The Bank example's Forex screen starts with `loading = true` and fetches today's rates. Offline, or when the body doesn't decode, it falls back to the rates the app shipped with:
 
-<<< @/snippets/bank-forex-load.kn
+<<< @/snippets/bank-forex-retry.kn
 
-Each way out sets `loading = false`, so the Skeleton never stays up. `return` ends the handler early after the fallback.
+Each way out sets `loading = false`, so the Skeleton never stays up. `return` ends the handler early after the fallback, and `offline = true` shows a line saying these are earlier rates.
 
 ## Timeouts and retries
 
-A request times out after 15 seconds. GET, PUT and DELETE retry up to twice on a network failure or a 502, 503 or 504, waiting 400 ms and then twice as long. POST never retries by itself, because sending it twice could pay twice.
+Each try waits 15 seconds for an answer unless the call or its client gives `timeout:`. A request is tried again when no answer comes or the server is busy or down (408, 429, 500, 502, 503 or 504). It waits 0.5 seconds, then 1, then 2, or as long as the server's `Retry-After` header says.
 
-To retry a POST safely, do it yourself and make it idempotent. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. That is a queue in your app, not a sync service.
+GET, PUT and DELETE try twice more unless the call says otherwise. POST and PATCH only retry when the call gives `retries:`, because sending a payment twice is worse than failing once. To retry a POST safely, make it idempotent: send a key the server can recognise, such as `headers: ["Idempotency-Key": key]`. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. That is a queue in your app, not a sync service.
+
+Retries, backoff and timeouts run on Kente's own clock, the same on every phone and in tests, so a mock can show a retry or a timeout exactly as a phone would see it.
+
+## Uploads and downloads
+
+`http.upload(url, files:, fields:)` sends a multipart form: `files` maps each field to a file in the app's folder, or one the camera gave, and `fields` are plain text. `http.download(url, to:)` saves the body to a file in the app's folder. Both take `progress:`, a function that hears how far it has got, from 0 to 1. From the language reference:
+
+```kn
+let up = try await http.upload("https://files.ridge.bank/receipts", files: ["receipt": photo], fields: ["note": "lunch"], progress: { p in uploaded = p })
+let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf", progress: { p in got = p })
+```
+
+Uploads wait 60 seconds per try and don't retry unless asked; downloads wait 60 seconds and retry like a GET.
+
+## Cancelled with the screen
+
+A request still out when its screen goes away is stopped on the phone, not just ignored. There is no cancel handle yet: leaving the screen is how a request is cancelled.
 
 ## Work without a real server
 
-A `.mocks.json` file beside the app answers requests in dev mode and tests; Notes has one. See [Tests](/docs/tests#mock-requests-and-native-calls).
+A `.mocks.json` file beside the app answers requests in dev mode and tests; Notes has one. The rates program above has this one:
+
+<<< @/snippets/standalone/rates/rates.mocks.json
+
+The first entry answers one request (`"times": 1`) with a 503 and a `Retry-After` header, so the screen's retry gets the 200. `"offline": true` gives no answer at all, and a `delay` longer than the call's `timeout` times out. In a test, `goOffline()` cuts the connection and `goOnline()` brings it back; `kente drive offline on` does the same. See [Tests](/docs/tests#mock-requests-and-native-calls).
 
 To try real failures, run Notes against the local demo server. From the repository root, start the server in one terminal:
 
