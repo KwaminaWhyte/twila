@@ -591,7 +591,8 @@ extern module views {
   // `shows: .time` picks the time of day, `.dateAndTime` both.
   fn DatePicker(label: String, date: Binding<Date>, shows: DateParts = .date) -> View
   fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, expands: Bool = false, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View
-  fn Tabs(selection: Binding<Int>? = none, content: fn() -> View) -> View
+  // `stacks: true`: each tab keeps its own navigation stack, under the bar.
+  fn Tabs(selection: Binding<Int>? = none, stacks: Bool = false, content: fn() -> View) -> View
   fn Tab(title: String, icon: String? = none, badge: String? = none, content: fn() -> View) -> View
   fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
   fn Alert(title: String, message: String = "", isPresented: Binding<Bool>) -> View

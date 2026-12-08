@@ -95,5 +95,8 @@ object KenteNative {
     external fun nativeEvent(node: Int, event: String, args: String): ByteBuffer?
 
     /** A person chose tab [index] of the `Tabs` node [tabs]: the driver sees only that tab. */
-    external fun tabShown(tabs: Int, index: Int)
+    external fun tabShown(tabs: Int, index: Int): ByteBuffer?
+
+    /** The tab already showing, tapped again. */
+    external fun tabAgain(tabs: Int): ByteBuffer?
 }

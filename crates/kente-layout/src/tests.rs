@@ -526,6 +526,23 @@ fn a_long_screen_in_a_tab_stays_above_the_bar() {
         assert_eq!((f.y, f.height), (0.0, 600.0), "node {id}");
     }
 
+    // Pushed inside a tab (`Tabs(stacks: true)`): above the tab bar, or
+    // down to the edge under a bar that floats over it.
+    l.apply(&[set(5, "tab", Prop::Num(0.0))]);
+    l.compute(&mut Approx);
+    let f = l.frame(5).unwrap();
+    assert_eq!((f.y, f.height), (0.0, 600.0 - TAB_BAR));
+    l.set_tab_bar(-34.0);
+    l.compute(&mut Approx);
+    assert_eq!(l.frame(5).unwrap().height, 634.0);
+    l.set_tab_bar(TAB_BAR);
+    l.apply(&[Op::Unset {
+        id: 5,
+        name: "tab".into(),
+    }]);
+    l.compute(&mut Approx);
+    assert_eq!(l.frame(5).unwrap().height, 600.0);
+
     // Shown as a modal it's a card a little below the top; as a sheet it
     // covers the lower part.
     l.apply(&[set(5, "presentation", Prop::Token("modal".into()))]);

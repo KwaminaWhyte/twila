@@ -16,6 +16,7 @@ pub mod net;
 mod persist;
 pub mod pool;
 mod render;
+mod tabs;
 pub mod testing;
 pub mod theme;
 
@@ -97,6 +98,9 @@ struct Instance {
 /// A `state` kept across a reload: name, type, value as tagged JSON.
 type Saved = (String, String, String);
 
+/// A screen kept across a reload: its id, name, arguments and `state`.
+type SavedScreen = (InstanceId, String, Vec<String>, Vec<Saved>);
+
 struct Task {
     fiber: Fiber,
     screen: InstanceId,
@@ -121,8 +125,20 @@ pub struct Runtime {
     /// Screens opened with `go ... as`: how, instead of as they say.
     shown_as: HashMap<InstanceId, String>,
     app: Option<InstanceId>,
-    /// The navigation stack; the last one is showing.
+    /// The navigation stack; the last one is showing. With
+    /// `Tabs(stacks: true)` in the first screen it holds the first screen,
+    /// the stack of the tab showing, then what covers the tab bar
+    /// (ADR-020; see `tabs.rs`).
     screens: Vec<InstanceId>,
+    /// Screens pushed inside a tab: the tab showing's (on `screens`) and
+    /// the other tabs' (`parked`).
+    tabbed: HashSet<InstanceId>,
+    /// Opened since the last render: they go with the tab showing then.
+    fresh: HashSet<InstanceId>,
+    /// The stacks of the tabs not showing, by tab.
+    parked: BTreeMap<usize, Vec<InstanceId>>,
+    /// The tab showing, of the first screen's `Tabs(stacks: true)`.
+    tab: usize,
     /// `stored state` and their keys, saved at the end of each event.
     storage: Box<dyn Storage>,
     unsaved: HashSet<(InstanceId, u32)>,
@@ -138,6 +154,9 @@ pub struct Runtime {
     next_pending: u64,
     /// Asking whether to leave the top screen (`Screen(confirmLeave:)`).
     confirming: Option<String>,
+    /// What leaving does once confirmed: back to the first screen of the
+    /// tab (its tab tapped again), not one screen back.
+    leave_tab: bool,
     /// Screens opened by `await go`, and the pending result each fills.
     waits: HashMap<InstanceId, u64>,
     /// Results of screens that closed, for [`Runtime::end_event`] to hand on.
@@ -235,6 +254,10 @@ impl Runtime {
             shown_as: HashMap::new(),
             app: None,
             screens: Vec::new(),
+            tabbed: HashSet::new(),
+            fresh: HashSet::new(),
+            parked: BTreeMap::new(),
+            tab: 0,
             storage,
             unsaved: HashSet::new(),
             mocks: Vec::new(),
@@ -244,6 +267,7 @@ impl Runtime {
             now: 0.0,
             next_pending: 0,
             confirming: None,
+            leave_tab: false,
             waits: HashMap::new(),
             results: Vec::new(),
             timers: BTreeMap::new(),
@@ -339,9 +363,13 @@ impl Runtime {
                 let i = &self.instances[&top];
                 (i.ui, i.params.clone())
             };
+            let tabbed = self.tabbed.contains(&top);
             self.leave(top);
             let id = self.create(ui, params, None);
             self.screens.push(id);
+            if tabbed {
+                self.tabbed.insert(id);
+            }
             self.appear(id);
         }
         self.dirty = true;
@@ -646,6 +674,12 @@ impl Runtime {
             } else {
                 self.update();
             }
+            // Code set `Tabs(selection:)`: each tab's stack goes with it.
+            if self.follow_tab() {
+                self.render();
+                self.dirty = false;
+            }
+            self.fresh.clear();
             if self.check_plans {
                 self.check();
             }
@@ -691,19 +725,27 @@ impl Runtime {
         };
         let app_state = self.app.map(|a| states(&self, a)).unwrap_or_default();
         let app_id = self.app;
-        let screens: Vec<(InstanceId, String, Vec<String>, Vec<Saved>)> = self
-            .screens
+        let saved = |ids: &[InstanceId]| -> Vec<SavedScreen> {
+            ids.iter()
+                .filter_map(|s| {
+                    let i = self.instances.get(s)?;
+                    Some((
+                        *s,
+                        old.ui(i.ui).name.clone(),
+                        i.params.iter().map(|p| persist::encode(old, p)).collect(),
+                        states(&self, *s),
+                    ))
+                })
+                .collect()
+        };
+        let screens = saved(&self.screens);
+        // Each tab's stack too (`Tabs(stacks: true)`).
+        let parked: Vec<(usize, Vec<SavedScreen>)> = self
+            .parked
             .iter()
-            .filter_map(|s| {
-                let i = self.instances.get(s)?;
-                Some((
-                    *s,
-                    old.ui(i.ui).name.clone(),
-                    i.params.iter().map(|p| persist::encode(old, p)).collect(),
-                    states(&self, *s),
-                ))
-            })
+            .map(|(t, ids)| (*t, saved(ids)))
             .collect();
+        let (tabbed, tab) = (self.tabbed.clone(), self.tab);
 
         let mut new = Runtime::new(module, self.storage);
         new.mocks = self.mocks;
@@ -753,23 +795,39 @@ impl Runtime {
         }
         // Each screen keeps its id, so its node keeps its key and the host
         // keeps what it holds there: a tab bar's chosen tab, a scroll spot.
-        for (old_id, name, params, saved) in &screens {
-            let Some(ui) = program.ui_named(name) else {
-                break;
-            };
-            if program.ui(ui).params.len() != params.len() {
-                break;
+        // A stack stops at the first screen that changed too much.
+        let carry = |new: &mut Runtime, stack: &[SavedScreen]| -> Vec<InstanceId> {
+            let mut out = Vec::new();
+            for (old_id, name, params, saved) in stack {
+                let Some(ui) = program.ui_named(name) else {
+                    break;
+                };
+                if program.ui(ui).params.len() != params.len() {
+                    break;
+                }
+                let Some(args) = params
+                    .iter()
+                    .map(|p| persist::decode(program, p))
+                    .collect::<Option<Vec<Value>>>()
+                else {
+                    break;
+                };
+                let id = new.create_as(*old_id, ui, args, None);
+                out.push(id);
+                restore(new, id, saved);
             }
-            let Some(args) = params
-                .iter()
-                .map(|p| persist::decode(program, p))
-                .collect::<Option<Vec<Value>>>()
-            else {
-                break;
-            };
-            let id = new.create_as(*old_id, ui, args, None);
-            new.screens.push(id);
-            restore(&mut new, id, saved);
+            out
+        };
+        new.screens = carry(&mut new, &screens);
+        if !new.screens.is_empty() {
+            for (t, stack) in &parked {
+                let ids = carry(&mut new, stack);
+                if !ids.is_empty() {
+                    new.parked.insert(*t, ids);
+                }
+            }
+            new.tabbed = tabbed;
+            new.tab = tab;
         }
         if new.screens.is_empty() {
             // No screen carried over (the screens changed too much, or the
@@ -794,9 +852,13 @@ impl Runtime {
         if let Some(Value::Token(t)) = self.handler(node, "tap") {
             let leave = &*t == "leave";
             self.confirming = None;
+            let whole_tab = std::mem::take(&mut self.leave_tab);
             self.full = true;
             self.dirty = true;
-            if leave {
+            if leave && whole_tab {
+                self.crash = None;
+                self.pop_tab(false);
+            } else if leave {
                 self.crash = None;
                 if let Err(c) = self.nav(Nav::Back, Vec::new()) {
                     self.report(&c);
@@ -947,6 +1009,7 @@ impl Runtime {
             && let Some(text) = self.leave_guard()
         {
             self.confirming = Some(text);
+            self.leave_tab = false;
             // The dialog is a child of the app: draw it all again.
             self.full = true;
             self.dirty = true;
@@ -954,6 +1017,7 @@ impl Runtime {
             return;
         }
         self.confirming = None;
+        self.leave_tab = false;
         if let Err(c) = self.nav(Nav::Back, Vec::new()) {
             self.report(&c);
             self.crash = Some(c);
@@ -1282,42 +1346,108 @@ impl Runtime {
         } else {
             self.screens.clone()
         };
-        for (i, screen) in stack.into_iter().enumerate() {
-            let name = self.ui_name(screen).unwrap_or("Screen");
-            let mut n = RNode::new(kente_ui_proto::ui_kind(name), format!("screen{}", screen.0));
-            // 1 for the first screen.
-            n.props.insert("depth".into(), Prop::Num((i + 1) as f64));
-            n.subs.region = Some(Region {
-                owner: screen,
-                parts: vec![Part::View(screen)],
-            });
-            self.render_instance(screen, &mut n);
-            // How it comes onto the stack, for the host: `go ... as`, else
-            // what its `Screen(presentation:, transition:)` says.
-            let (shown, moves, expands) = screen_style(&n);
-            let shown = self.shown_as.get(&screen).cloned().or(shown);
-            // `Screen(expands: true)`: a sheet the person can drag up.
-            if expands && shown.as_deref() == Some("sheet") {
-                n.props.insert("expands".into(), Prop::Bool(true));
+        let mut nodes: Vec<(InstanceId, RNode, bool)> = Vec::new();
+        for screen in stack {
+            let (n, pushed) = self.screen_node(screen);
+            nodes.push((screen, n, pushed));
+        }
+        // `Tabs(stacks: true)` in the first screen: screens pushed inside
+        // the tab showing stay over its content, under its bar; the other
+        // tabs' stacks stay mounted, out of sight (ADR-020).
+        let stacks = nodes.first().is_some_and(|n| tabs::has_stacks(&n.1));
+        let mut in_tab = 0;
+        if stacks {
+            for (screen, _, pushed) in nodes.iter().skip(1) {
+                if !(*pushed && self.tabbed.contains(screen)) {
+                    break;
+                }
+                in_tab += 1;
             }
-            for (name, v) in [("presentation", shown), ("transition", moves)] {
-                if let Some(v) = v {
-                    n.props.insert(name.into(), Prop::Token(v));
+            // What comes after covers the bar, now and when uncovered.
+            for (screen, _, _) in nodes.iter().skip(1 + in_tab) {
+                self.tabbed.remove(screen);
+            }
+        }
+        let top = nodes.last().map(|n| n.0);
+        let mut nodes = nodes.into_iter().map(|(s, n, _)| (s, n));
+        let first = nodes.next();
+        let current: Vec<(InstanceId, RNode)> = nodes.by_ref().take(in_tab).collect();
+        let covers: Vec<(InstanceId, RNode)> = nodes.collect();
+        let mut tabs: BTreeMap<usize, Vec<(InstanceId, RNode)>> = BTreeMap::new();
+        if stacks {
+            for (t, ids) in self.parked.clone() {
+                let shown = ids
+                    .into_iter()
+                    .map(|s| (s, self.screen_node(s).0))
+                    .collect();
+                tabs.insert(t, shown);
+            }
+            tabs.insert(self.tab, current);
+        }
+        let mut depth = 1;
+        if let Some((_, mut n)) = first {
+            n.props.insert("depth".into(), Prop::Num(1.0));
+            root.children.push(n);
+        }
+        for (t, screens) in tabs {
+            for (i, (_, mut n)) in screens.into_iter().enumerate() {
+                // 2 for the first screen over the tab's own.
+                n.props.insert("depth".into(), Prop::Num((i + 2) as f64));
+                n.props.insert("tab".into(), Prop::Num(t as f64));
+                root.children.push(n);
+                if t == self.tab {
+                    depth = i + 2;
                 }
             }
+        }
+        for (_, mut n) in covers {
+            depth += 1;
+            n.props.insert("depth".into(), Prop::Num(depth as f64));
             root.children.push(n);
         }
         // Over the screen showing, so it goes along when another opens.
-        if let (Some((message, _)), Some(top)) = (&self.toast, root.children.last_mut()) {
+        if let Some((message, _)) = &self.toast
+            && let Some(top) = top
+            && let Some(n) = root
+                .children
+                .iter_mut()
+                .find(|c| c.key == format!("screen{}", top.0))
+        {
             let mut t = RNode::new("Toast", "toast".into());
             t.props.insert("message".into(), Prop::Str(message.clone()));
-            top.children.push(t);
+            n.children.push(t);
         }
         // Asking before the person leaves a screen (`confirmLeave:`).
         if let Some(text) = &self.confirming {
             root.children.push(confirm_node(text));
         }
         root
+    }
+
+    /// A screen of the navigation stack, drawn, with how it comes on
+    /// (`go ... as`, else its `Screen(presentation:, transition:)`); and
+    /// whether that's a push.
+    fn screen_node(&mut self, screen: InstanceId) -> (RNode, bool) {
+        let name = self.ui_name(screen).unwrap_or("Screen");
+        let mut n = RNode::new(kente_ui_proto::ui_kind(name), format!("screen{}", screen.0));
+        n.subs.region = Some(Region {
+            owner: screen,
+            parts: vec![Part::View(screen)],
+        });
+        self.render_instance(screen, &mut n);
+        let (shown, moves, expands) = screen_style(&n);
+        let shown = self.shown_as.get(&screen).cloned().or(shown);
+        // `Screen(expands: true)`: a sheet the person can drag up.
+        if expands && shown.as_deref() == Some("sheet") {
+            n.props.insert("expands".into(), Prop::Bool(true));
+        }
+        let pushed = shown.as_deref().is_none_or(|s| s == "push");
+        for (name, v) in [("presentation", shown), ("transition", moves)] {
+            if let Some(v) = v {
+                n.props.insert(name.into(), Prop::Token(v));
+            }
+        }
+        (n, pushed)
     }
 
     /// A `Bar` holding what `f` makes, at one end of a screen's bar.
@@ -1349,13 +1479,13 @@ impl Runtime {
             }
             m.children.iter().find_map(find)
         }
+        let key = format!("screen{}", self.screen()?.0);
         let top = self
             .mounted
             .as_ref()?
             .children
             .iter()
-            .rev()
-            .find(|c| c.kind != "Confirm")?;
+            .find(|c| c.key == key)?;
         find(top)
     }
 
@@ -2348,6 +2478,8 @@ impl Runtime {
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
         self.shown_as.remove(&screen);
+        self.tabbed.remove(&screen);
+        self.fresh.remove(&screen);
         // Closed without `back with`: the `await go` that opened it gets `none`.
         if let Some(wait) = self.waits.remove(&screen) {
             self.results.push((wait, Value::None));
@@ -2724,17 +2856,34 @@ impl Host for Runtime {
                     self.waits.insert(id, wait);
                     answer = Value::Pending(wait);
                 }
+                // Inside the tab showing, unless something covers its bar
+                // (or it turns out not to be pushed: see `build`).
+                let pushed = self.shown_as.get(&id).is_none_or(|h| h == "push");
+                if pushed && self.joins_tab() {
+                    self.tabbed.insert(id);
+                    self.fresh.insert(id);
+                }
                 self.screens.push(id);
                 self.appear(id);
             }
             Nav::Replace => {
                 let r = target(ops.next(), "replace")?;
-                if let Some(old) = self.screens.pop()
-                    && Some(old) != self.app
-                {
-                    self.leave(old);
+                let mut tabbed = false;
+                if let Some(old) = self.screens.pop() {
+                    tabbed = self.tabbed.contains(&old);
+                    if Some(old) != self.app {
+                        self.leave(old);
+                    }
+                }
+                // A new first screen: the old one's tabs and their stacks go.
+                if self.screens.is_empty() {
+                    self.drop_tabs();
                 }
                 let id = self.create(r.ui, r.args.clone(), None);
+                if tabbed {
+                    self.tabbed.insert(id);
+                    self.fresh.insert(id);
+                }
                 self.screens.push(id);
                 self.appear(id);
             }

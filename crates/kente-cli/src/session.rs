@@ -394,17 +394,11 @@ impl Session {
                 };
                 let id = get("id").unwrap_or(-1) as u32;
                 let index = get("index").unwrap_or(0).max(0) as usize;
-                kente_runtime::headless::show_tab(&mut self.h.tree, id, index);
-                // `Tabs(selection: $tab)` hears of it.
-                if self
-                    .h
-                    .tree
-                    .nodes
-                    .get(&id)
-                    .is_some_and(|n| n.props.contains_key("selection"))
-                {
-                    let _ = self.h.rt.change(id, Prop::Num(index as f64));
-                    self.h.sync();
+                // `Tabs(selection: $tab)` hears of it; with `stacks: true`
+                // the tab's stack shows, and the tab showing tapped again
+                // goes back to its first screen.
+                if let Err(e) = self.h.tap_tab(id, index) {
+                    self.h.rt.log.push(format!("event: {e}"));
                 }
                 reply(&mut stream, "200 OK", "text/plain", "ok");
             }

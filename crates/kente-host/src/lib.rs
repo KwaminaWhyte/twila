@@ -170,12 +170,18 @@ impl App {
     }
 
     /// The person (or `kente drive`) chose tab `index` of the `Tabs` node
-    /// `tabs`: dev builds note it, so the driver sees only that tab.
+    /// `tabs`: with `Tabs(stacks: true)` that tab's stack shows. Dev builds
+    /// note it, so the driver sees only that tab.
     pub fn tab_shown(&mut self, tabs: u32, index: usize) {
         #[cfg(feature = "dev")]
         kente_runtime::headless::show_tab(&mut self.mirror, tabs, index);
-        #[cfg(not(feature = "dev"))]
-        let _ = (tabs, index);
+        self.event(|rt| rt.tab_shown(tabs, index));
+    }
+
+    /// The person tapped the tab already showing: with `Tabs(stacks:
+    /// true)`, that tab goes back to its first screen.
+    pub fn tab_again(&mut self, tabs: u32) {
+        self.event(|rt| rt.tab_again(tabs));
     }
 
     /// A user event. Its failure (a stale node) is logged, not fatal.
@@ -291,7 +297,16 @@ impl App {
             ["tap", q] => match screen.tap_target(q) {
                 Ok(Tap::Flip(id, _)) => return Drive::Toggle(id),
                 Ok(Tap::Tab(id, i)) => {
-                    kente_runtime::headless::show_tab(&mut self.mirror, id, i);
+                    let again = self
+                        .mirror
+                        .nodes
+                        .get(&id)
+                        .is_some_and(|n| kente_runtime::headless::shown_tab(n) == i);
+                    if again {
+                        self.tab_again(id);
+                    } else {
+                        self.tab_shown(id, i);
+                    }
                     return Drive::SelectTab(id, i);
                 }
                 Ok(Tap::Tap(id)) => {

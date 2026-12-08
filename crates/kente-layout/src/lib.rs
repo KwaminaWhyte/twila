@@ -257,7 +257,7 @@ impl Layout {
         let ids: Vec<NodeId> = self
             .nodes
             .iter()
-            .filter(|(_, n)| n.tab || n.kind == "Tabs")
+            .filter(|(_, n)| n.tab || n.kind == "Tabs" || n.props.contains_key("tab"))
             .map(|(id, _)| *id)
             .collect();
         for id in ids {
@@ -460,7 +460,14 @@ impl Layout {
         // A screen of the navigation stack fills the root, on top of the
         // ones under it (the runtime keeps them mounted; hosts show the top).
         if n.props.contains_key("depth") {
-            st = tab_style(st, 0.0);
+            // Pushed inside a tab (`Tabs(stacks: true)`): over the tab's
+            // content, above its bar.
+            let bar = if n.props.contains_key("tab") {
+                self.tab_bar
+            } else {
+                0.0
+            };
+            st = tab_style(st, bar);
             // A modal is a card a little below the top, over the screen
             // below; a sheet covers the lower part of it.
             match n.props.get("presentation") {
