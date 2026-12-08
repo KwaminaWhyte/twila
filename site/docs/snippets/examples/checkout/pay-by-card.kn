@@ -1,0 +1,18 @@
+  // The provider's page takes the card and sends the person back to
+  // shop://payment/success?ref=... or shop://payment/cancel.
+  fn payByCard() async {
+    status = .confirming
+    let page = await checkoutPage(cart) catch e {
+      status = .failed(message: e.message)
+      return
+    }
+    let came = await Browser.checkout(page.url, returnsTo: "shop://payment")
+    if let link = came {
+      if link.path == "payment/success" {
+        status = .paid(receipt: Receipt(id: link.query["ref"] ?? "", total: total))
+        return
+      }
+    }
+    // Closed, or cancelled on the page: back to the cart, no error.
+    status = .idle
+  }

@@ -1,0 +1,25 @@
+test "travel data installs an eSIM" {
+  let bank = launch(Travel())
+  bank.tap("Get travel data")
+  bank.waitFor(text: "Travel data is on this phone")
+  bank.tap("Mobile data settings")
+  if bank.handedOff() != ["installed an eSIM", "opened mobile data settings"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "an eSIM the phone's setup takes over says where to finish" {
+  let bank = launch(Travel())
+  bank.willInstallESim(outcome: .handedOff)
+  bank.tap("Get travel data")
+  bank.waitFor(text: "Finish installing in your phone's settings")
+}
+
+test "a phone without an eSIM isn't offered travel data" {
+  let bank = launch(Travel())
+  bank.willInstallESim(outcome: .unsupported)
+  bank.waitFor(text: "This phone can't take an eSIM")
+  if bank.sees("Get travel data") {
+    fail("offered travel data on a phone without an eSIM")
+  }
+}

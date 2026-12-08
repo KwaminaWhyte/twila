@@ -1,0 +1,1 @@
+        ServiceRow(icon: "airplane", title: "Travel", detail: "Your trips, and data abroad as an eSIM") { go Travel() }

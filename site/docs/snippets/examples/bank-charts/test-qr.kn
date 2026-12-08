@@ -1,0 +1,12 @@
+test "an account shows a QR code to be paid into" {
+  let bank = launch(Accounts())
+  bank.tap("Receive")
+  bank.waitFor(text: "ridge://pay/102044710063")
+  if !bank.spoken().contains("QR code to pay into Savings, image") {
+    fail("it says {bank.spoken().join(" | ")}")
+  }
+  bank.tap("Hide QR code")
+  if bank.sees("ridge://pay/102044710063") {
+    fail("the code stays after Hide")
+  }
+}

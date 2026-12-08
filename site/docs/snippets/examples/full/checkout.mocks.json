@@ -5,5 +5,19 @@
     "status": 200,
     "body": { "id": "r-123", "total": "GHS 295.00" },
     "delay": 1.5
+  },
+  {
+    "method": "POST",
+    "url": "https://api.example.com/checkout",
+    "status": 200,
+    "body": { "url": "https://pay.example.com/c/abc" },
+    "delay": 0.5
+  },
+  {
+    "method": "POST",
+    "url": "https://api.example.com/charge",
+    "status": 200,
+    "body": { "id": "r-789", "total": "GHS 295.00" },
+    "delay": 0.5
   }
 ]

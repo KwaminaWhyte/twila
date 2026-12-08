@@ -27,4 +27,7 @@ app Bank {
   // Ridge Premium (screens/premium.kn): the store says whether the
   // person has it, at launch and when a purchase completes later.
   state premium = false
+  // Countries the person's trips took them to (screens/travel.kn), noted
+  // as the phone arrives in each.
+  stored state visited: List<String> = []
   start SignIn()

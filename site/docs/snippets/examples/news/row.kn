@@ -1,0 +1,10 @@
+component StoryRow(story: Story) {
+  on tap { go Reader(slug: story.slug) }
+
+  view {
+    Column(gap: 4, padding: 12) {
+      Text(story.title, style: .headline)
+      Text(story.excerpt, style: .muted, lines: 2)
+    }
+  }
+}

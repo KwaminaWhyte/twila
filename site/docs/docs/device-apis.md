@@ -1,6 +1,6 @@
 ---
 title: "Device APIs"
-description: "Sound, haptics, sharing, the camera and notifications; where to find location, pickers, scanning, audio, purchases, contacts and calendar."
+description: "Sound, haptics, sharing text, files and pictures of views, the camera and notifications; where to find location, pickers, scanning, audio, purchases, contacts and calendar."
 lastUpdated: 1796688000000
 prev: {"text":"Native modules","link":"/docs/native-modules"}
 next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
@@ -8,7 +8,7 @@ next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
 
 # Device APIs
 
-`Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint); selling in the app, the contact picker and the calendar editor in [In-app purchases, contacts and calendar](/docs/purchases).
+`Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint); selling in the app, the contact picker and the calendar editor in [In-app purchases, contacts and calendar](/docs/purchases); card payments, Apple Pay, Google Pay and the in-app browser in [Card payments and the in-app browser](/docs/payments); installing an eSIM in [Travel eSIMs](/docs/esim).
 
 <<< @/snippets/standalone/device.kn
 
@@ -34,7 +34,21 @@ The person may have haptics turned off, so always show the result on screen too.
 
 ## Share
 
-`Share.text` opens the share sheet with your text and an optional link. On iOS the result is `true` when the person shared. Android gives `true` once its chooser opens, because it can't tell whether they shared, so don't treat `true` as delivered.
+<<< @/snippets/share-api.kn
+
+`Share.text` opens the share sheet with your text and an optional link, `Share.file` with a file the app saved (a photo, a PDF, a CSV), and `Share.image` with a picture of a view (ADR-044). On iOS the result is `true` when the person shared. Android gives `true` once its chooser opens, because it can't tell whether they shared, so don't treat `true` as delivered. `false` means no sheet showed, or there was no such file.
+
+`Share.image(text:) { view }` lays the view out off the screen, at most the screen's width (give it a `width:` to make it narrower), has the phone draw it into a PNG, and shares that with `text`. It never shows on the screen. Because the phone draws it, the picture is the real thing, in the app's fonts and theme, and differs a little between iOS and Android. Pictures inside it that haven't loaded within 150 ms are left out. Ridge Bank shares a receipt this way:
+
+<<< @/snippets/examples/bank-send/share-receipt.kn
+
+<<< @/snippets/examples/bank-send/receipt-card.kn
+
+In tests nothing opens. `handedOff()` has `shared statement.csv` for a file, and `shared a picture: ` with the picture's words for a view, so a test can check what it shows:
+
+<<< @/snippets/examples/bank-send/test-share.kn
+
+[`help.kn`](/docs/payments#show-a-page-over-the-app) shares a file it saved with `files.write`.
 
 ## Camera
 

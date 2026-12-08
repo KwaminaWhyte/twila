@@ -1,6 +1,7 @@
 enum PayStatus {
   idle
   paying
+  confirming
   paid(receipt: Receipt)
   failed(message: String)
 }

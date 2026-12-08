@@ -1,0 +1,17 @@
+// How `Progress` shows how far along it is.
+enum ProgressStyle {
+  // A thin line that fills from the leading edge.
+  bar
+  // A ring that fills clockwise from the top, its `label:` in the middle.
+  ring
+}
+
+// How a `Chart` draws its values.
+enum ChartStyle {
+  // A bar per value.
+  bar
+  // A line through the values.
+  line
+  // A line with the space under it filled.
+  area
+}

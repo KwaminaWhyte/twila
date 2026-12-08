@@ -1,0 +1,16 @@
+  {
+    "url": "https://news.example.com/api/articles?page=1",
+    "body": {
+      "data": [
+        { "id": 1, "slug": "court-upholds-election-result", "title": "Court upholds election result", "excerpt": "The Supreme Court dismissed the petition in a unanimous ruling on Tuesday." },
+        { "id": 2, "slug": "commission-publishes-final-count", "title": "Commission publishes the final count", "excerpt": "Constituency results are now online for anyone to check." },
+        { "id": 3, "slug": "cedi-steadies", "title": "Cedi steadies against the dollar", "excerpt": "Traders say demand for dollars eased after the central bank's auction." },
+        { "id": 4, "slug": "rains-return-north", "title": "Rains return to the north", "excerpt": "Farmers in the Upper East welcome the first heavy showers of the season." },
+        { "id": 5, "slug": "new-ferry-volta", "title": "New ferry starts on the Volta", "excerpt": "The crossing at Yeji now takes forty minutes, down from two hours." },
+        { "id": 6, "slug": "teachers-pay-deal", "title": "Teachers agree a pay deal", "excerpt": "Unions call off the planned strike after talks ran late into the night." },
+        { "id": 7, "slug": "kumasi-market-rebuild", "title": "Kumasi market rebuild reaches phase two", "excerpt": "Traders move into the first finished blocks next month." },
+        { "id": 8, "slug": "fuel-prices-fall", "title": "Fuel prices fall for a second window", "excerpt": "Diesel drops by 40 pesewas a litre at most pumps." }
+      ],
+      "meta": { "current_page": 1, "last_page": 3 }
+    }
+  },

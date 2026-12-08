@@ -1,0 +1,27 @@
+  // The next page, unless that was the last.
+  fn next() async {
+    if page >= last {
+      return
+    }
+    let res = await http.get("{api}/articles?page={page + 1}") catch e {
+      problem = "Couldn't load stories: {e.message}"
+      return
+    }
+    let p = res.json<Page>() catch {
+      problem = "The stories came back in a shape we don't know"
+      return
+    }
+    problem = none
+    for s in p.data {
+      stories.append(s)
+    }
+    page = p.meta.current_page
+    last = p.meta.last_page
+  }
+
+  fn reload() async {
+    stories = []
+    page = 0
+    last = 1
+    await next()
+  }

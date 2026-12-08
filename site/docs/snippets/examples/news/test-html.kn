@@ -1,0 +1,12 @@
+test "a story shows its HTML as the app's own views" {
+  let news = launch(Reader(slug: "court-upholds-election-result"))
+  news.waitFor(text: "Background")
+  news.waitFor(text: "The parties have 21 days to apply for review.")
+  if news.sees("<p>") {
+    fail("tags showed as words")
+  }
+  if !news.spoken().contains("Background, heading") {
+    fail("a heading isn't read as one")
+  }
+}
+

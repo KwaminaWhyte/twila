@@ -1,9 +1,9 @@
 ---
 title: "Lists"
 description: "Long collections as native, recycled rows."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Bindings","link":"/docs/bindings"}
-next: {"text":"Navigation and screens","link":"/docs/navigation"}
+next: {"text":"Articles from HTML","link":"/docs/rich-text"}
 ---
 
 # Lists
@@ -43,6 +43,25 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 
 `refresh:` adds pull to refresh, and `swipeActions:` gives each row its own buttons. Both are covered, with the Payees example, in [Search, refresh and input](/docs/platform-interactions#refresh-and-act-on-a-row).
 
+## Load more at the end
+
+`more:` loads the next page when the person nears the end of the list (ADR-041). Paged APIs, such as Laravel's `{data, meta: {current_page, last_page}}`, need nothing more:
+
+<<< @/snippets/examples/news/stories.kn
+
+<<< @/snippets/examples/news/next.kn
+
+- The phone runs `more` when one of the last three rows shows (the web preview, when the end comes within 300 pixels). A spinner shows under the rows while it runs, and a screen reader hears "Loading more".
+- It never runs twice at once, so a fast scroll doesn't load a page twice.
+- The app decides when there's no next page. `next()` returns at once once `page` reaches `last`, so reaching the end again does nothing.
+- It works with `refresh:`, `sections:` and `columns:`. `reload()` above starts again from the first page.
+
+A test reaches the end with `scrollToEnd()`, which runs the showing list's `more`, and fails if no list on the screen has one:
+
+<<< @/snippets/examples/news/test-more.kn
+
+`kente drive scrollToEnd` does the same in a [driven app](/docs/drive); on a phone it scrolls the real list to its last row, so the phone's own trigger runs. There's no "load earlier" at the top yet. The whole app is the [News example](/examples/news).
+
 ## Sections
 
 `sections:` groups rows under titles. It takes a function from an item to a `String` title. Each run of consecutive rows with the same title is one section. The title shows above its rows and stays pinned at the top while they scroll under it, on iOS, Android and the web preview.
@@ -78,4 +97,4 @@ Bank's Activity screen groups payments by month the same way, with `monthOf` in 
 
 `anchor:` only says where the list rests; it can't jump to an item.
 
-**Next:** move between screens with [Navigation and screens](/docs/navigation).
+**Next:** show an article's HTML with [Articles from HTML](/docs/rich-text).

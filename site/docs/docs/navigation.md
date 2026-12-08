@@ -2,7 +2,7 @@
 title: "Navigation and screens"
 description: "Move between screens, show sheets and hand values back."
 lastUpdated: 1796688000000
-prev: {"text":"Lists","link":"/docs/lists"}
+prev: {"text":"Charts, rings and QR codes","link":"/docs/charts"}
 next: {"text":"Tabs and icons","link":"/docs/tabs-icons"}
 ---
 

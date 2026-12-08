@@ -1,6 +1,6 @@
 ---
 title: "App configuration"
-description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, sign-in providers, packages, push, background refresh and updates in kente.toml."
+description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, sign-in providers, card payments, packages, push, background refresh and updates in kente.toml."
 lastUpdated: 1796688000000
 prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
 next: {"text":"Environments and secrets","link":"/docs/environments"}
@@ -141,6 +141,23 @@ Each `[auth.<name>]` table is a provider for [`Auth.signIn`](/docs/sign-in). Rid
 
 Every table also takes `ios`, `android` and `web` client ids, `scopes` and `redirect`. Sign-in comes back to `<scheme>:/auth`, from `[app] scheme`; Google's to its client id reversed. Release builds register each redirect scheme, and the iOS build adds the Sign in with Apple capability for `[auth.apple]`. A mistake in a table stops `kente check` and builds, naming the line. See [Sign-in](/docs/sign-in#name-the-providers-in-kente-toml).
 
+## Card payments
+
+`[pay]` says who Apple Pay and Google Pay pay, and `[pay.gateway]` how Google Pay makes its token for your provider. Only apps that call `Pay` need them:
+
+<<< @/snippets/standalone/shop/kente.toml{toml}
+
+| Key | Sets |
+| --- | --- |
+| `merchant` | Apple Pay's merchant id. Needed for iOS |
+| `name` | Who the sheet says is paid; the app's name unless given |
+| `country` | The merchant's two-letter country code. Needed |
+| `networks` | The cards taken; `visa`, `mastercard` and `amex` unless given |
+| `google` | Google Pay's environment, `test` or `production` |
+| `googleMerchant` | Google Pay's merchant id, for `production` |
+
+`[pay.gateway]` is passed to Google Pay as written, and needs `gateway`. A mistake stops `kente check` and builds, naming the line. See [Card payments](/docs/payments#say-who-s-paid-in-kente-toml).
+
 ## Packages
 
 `[dependencies]` lists the packages the app uses. `kente add` writes it, with kente.lock beside it:
@@ -186,6 +203,6 @@ See [Over-the-air updates](/docs/updates).
 | `native/android/*.kt` | Kotlin for native modules, in package `kente.app` |
 | `assets/` | Images, sounds, videos and [Lottie](/docs/animation#play-a-lottie-animation) `.json` files; release builds copy every non-hidden file and folder |
 
-A program with a `game` turns on the game renderer by itself; there's no setting for it. In the same way, `kente build android` adds lottie-android only to an app that shows a `Lottie`, and ZXing only to one that calls `Scanner.scan`; `kente build ios` leaves the Lottie framework out of an app without one.
+A program with a `game` turns on the game renderer by itself; there's no setting for it. In the same way, `kente build android` adds lottie-android only to an app that shows a `Lottie`, and ZXing only to one that calls `Scanner.scan`, and Google Pay's wallet library only to one that calls `Pay`; `kente build ios` leaves the Lottie framework out of an app without one.
 
 **Next:** give each environment its own values in [Environments and secrets](/docs/environments).

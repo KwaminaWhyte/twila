@@ -1,0 +1,29 @@
+// A small news reader: a paged list of stories that loads the next page as
+// the reader nears the end (`List(more:)`), and a story screen that shows
+// the newsroom's HTML in the app's own fonts and colors (`RichText`).
+
+use http
+
+type Story {
+  id: Int
+  slug: String
+  title: String
+  excerpt: String
+}
+
+type Meta {
+  current_page: Int
+  last_page: Int
+}
+
+// One page of stories, as a Laravel API sends it.
+type Page {
+  data: List<Story>
+  meta: Meta
+}
+
+type Article {
+  title: String
+  author: String
+  body: String
+}

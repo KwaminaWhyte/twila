@@ -1,12 +1,19 @@
 match status {
-  .idle => Button("Pay {total.format()} with MoMo", style: .primary) { await submit() }
+  .idle => Column(gap: 8) {
+    Button("Pay {total.format()} with MoMo", style: .primary) { await submit() }
+    Button("Pay with card") { await payByCard() }
+    if wallet {
+      Button("Pay with Apple Pay or Google Pay") { await payWithWallet() }
+    }
+  }
   .paying => Spinner(label: "Approve the payment on your phone…")
+  .confirming => Spinner(label: "Confirming your payment…")
   .paid(receipt) => Column(gap: 8, align: .center) {
     Icon("checkmark.circle", color: .success, size: 48)
     Text("Paid ✓  Receipt {receipt.id}")
     Button("Done") { back }
   }
   .failed(message) => Banner(message, kind: .error) {
-    Button("Try again") { await submit() }
+    Button("Try again") { status = .idle }
   }
 }

@@ -1,0 +1,18 @@
+screen Stories {
+  state stories: List<Story> = []
+  state page = 0
+  state last = 1
+  state problem: String? = none
+
+  view {
+    Screen(title: "Top stories") {
+      if let p = problem {
+        Banner(p, kind: .error) {
+          Button("Try again") { await next() }
+        }
+      }
+      List(stories, refresh: { await reload() }, more: { await next() }) { s in
+        StoryRow(story: s)
+      }
+    }
+  }

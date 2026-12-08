@@ -1,0 +1,15 @@
+// Where the phone arrived, for the app's `on visit(place)`: the city and
+// the country, named by the phone in the person's language.
+interface Visit {
+  // None out at sea, or where the phone can't name one.
+  city: String?
+  // "Ghana", "Portugal".
+  country: String
+  // The country's ISO code: "GH", "PT".
+  countryCode: String
+  // Where the phone was, within a few hundred metres. Keep only the city
+  // and country if that's all the app needs.
+  location: Location
+  // When the phone was there.
+  at: Date
+}

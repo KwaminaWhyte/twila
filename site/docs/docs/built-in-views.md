@@ -2,7 +2,7 @@
 title: "Built-in views"
 description: "Every built-in view, its arguments and their defaults."
 lastUpdated: 1796688000000
-prev: {"text":"Push and background refresh","link":"/docs/push"}
+prev: {"text":"Travel eSIMs","link":"/docs/esim"}
 next: {"text":"Standard library","link":"/docs/standard-library"}
 ---
 
@@ -21,7 +21,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Stack` | `content` | Children on top of each other, later ones in front; `place:` puts each one |
 | `Grid` | `columns: Int = 2`, `content` | A few views written out in a grid, filled row by row. For many items, use [`List(items, columns: 3)`](/docs/lists#grids) |
 | `Scroll` | `axis: Axis = .vertical`, `paging: Bool = false`, `content` | Scrolling content; `Scroll(.horizontal, paging: true)` for pages |
-| `List` | `items: List<T>`, `swipeToDelete: Bool = false`, `swipeActions: (fn(T) -> View)? = none`, `refresh: (fn() async)? = none`, `anchor: ListAnchor = .top`, `sections: (fn(T) -> String)? = none`, `columns: Int = 1`, `row` | Long data as native recycled rows; `sections:` titles each run of rows and pins it while they scroll. See [Lists](/docs/lists#sections). `columns:` lays rows side by side as a lazy grid. See [Grids](/docs/lists#grids) |
+| `List` | `items: List<T>`, `swipeToDelete: Bool = false`, `swipeActions: (fn(T) -> View)? = none`, `refresh: (fn() async)? = none`, `more: (fn() async)? = none`, `anchor: ListAnchor = .top`, `sections: (fn(T) -> String)? = none`, `columns: Int = 1`, `row` | Long data as native recycled rows; `sections:` titles each run of rows and pins it while they scroll. See [Lists](/docs/lists#sections). `columns:` lays rows side by side as a lazy grid. See [Grids](/docs/lists#grids). `more:` loads the next page near the end. See [Load more](/docs/lists#load-more-at-the-end) |
 | `Spacer` | none | The free space in a row or column |
 | `Divider` | none | A thin line between sections |
 
@@ -38,7 +38,10 @@ How to read the tables: the first argument may be written without its name, as i
 | `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names). A screen reader says nothing for it unless you give it `says:` |
 | `Spinner` | `label: String? = none` | Work of unknown length |
 | `Skeleton` | `lines: Int = 1` | Grey lines that pulse where text will be while it loads; screen readers say "Loading". See [Loading states](/docs/views#loading-states) |
-| `Progress` | `value: Float` | Work you can measure, from 0 to 1 |
+| `Progress` | `value: Float`, `style: ProgressStyle = .bar`, `label: String? = none` | Work you can measure, from 0 to 1. `style: .ring` is a ring with `label:` in the middle, 120 points square. See [Rings](/docs/charts#rings) |
+| `Chart` | `values: List<Float>`, `labels: List<String> = []`, `style: ChartStyle = .bar`, `selection: Binding<Int?>? = none` | Values as bars, a line or an area, scaled from 0; 180 points tall. `selection:` picks a bar or point on tap. See [Charts](/docs/charts#charts) |
+| `QRCode` | `value: String` | A QR code of the text, 200 points square, black on white. See [QR codes](/docs/charts#qr-codes) |
+| `RichText` | `html: String`, `base: String? = none`, `open: (fn(Link) async)? = none` | An article's HTML as the app's own views, in the theme's fonts. `open:` gets each tapped link. See [Articles from HTML](/docs/rich-text) |
 | `Banner` | `message: String`, `kind: BannerKind = .info`, `actions: (fn() -> View)? = none` | A message in the page, with optional buttons in its block. For news that needs no answer, use [`toast`](/docs/views#toasts) |
 | `Badge` | `value: String` | A small pill for a count or a word like "New", in the theme's `primary` color; `background:` and `color:` change it. See [Badges and links](/docs/views#badges-and-links) |
 | `Link` | `value: String`, `to: String` | Underlined text in the theme's `primary` color; a tap opens a web address, `mailto:` or `tel:` link in the phone's own app |
@@ -130,6 +133,8 @@ A component takes these arguments too, where it's used: `Trash(says: "Delete", p
 | `ScreenBar` | `.standard`, `.large`, `.hidden`, `.transparent` |
 | `Animation` | `.smooth`, `.spring`, `.bouncy`, `.quick` |
 | `Fit` | `.contain`, `.cover`, `.fill`; for `Image(fit:)` and a game's canvas |
+| `ProgressStyle` | `.bar`, `.ring` |
+| `ChartStyle` | `.bar`, `.line`, `.area` |
 
 `Screen(transition: .scale)` checks, but screens only animate with the other five; use `.scale` on views.
 

@@ -1,0 +1,11 @@
+// The countries visited, as a card: on the screen and in the picture
+// "Share my trips" sends.
+component TripsCard(countries: List<String>) {
+  view {
+    Column(gap: 6, padding: 16, background: .primary, radius: .card) {
+      Text("Ridge trips", style: .caption, color: .onInkMuted)
+      Text(plural(countries.count, one: "{countries.count} country", other: "{countries.count} countries"), style: .title, color: .onInk)
+      Text(countries.join(" · "), color: .onInk)
+    }
+  }
+}

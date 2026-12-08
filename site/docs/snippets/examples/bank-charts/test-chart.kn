@@ -1,0 +1,29 @@
+test "picking a bar on the spending chart shows that day" {
+  let bank = launch(HomeTab())
+  bank.waitFor(text: "GHS 1,035.50 this week")
+  bank.tap("W")
+  bank.waitFor(text: "W: GHS 20.00")
+  // Tapped again, it lets go.
+  bank.tap("W")
+  bank.waitFor(text: "GHS 1,035.50 this week")
+}
+
+test "a screen reader hears the spending chart, then each day" {
+  let bank = launch(HomeTab())
+  bank.waitFor(text: "Recent activity")
+  let heard = bank.spoken()
+  for said in ["Spending chart, 7 bars, lowest 16, highest 600, Pick a bar to see what went out that day", "M, 120, button", "W, 20, button"] {
+    if !heard.contains(said) {
+      fail("a screen reader doesn't say \"{said}\": it says {heard.join(" | ")}")
+    }
+  }
+}
+
+test "the month shows how much of the budget is spent" {
+  let bank = launch(HomeTab())
+  bank.enter("Month", into: "Period")
+  bank.waitFor(text: "Of your GHS 10,000.00 monthly budget")
+  if !bank.spoken().contains("80%, progress, 80%") {
+    fail("the ring says {bank.spoken().join(" | ")}")
+  }
+}

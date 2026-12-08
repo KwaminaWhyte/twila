@@ -1,0 +1,24 @@
+test "a trip abroad is noted and shared as a picture" {
+  let bank = launch(Travel())
+  bank.tap("Follow my trips")
+  bank.waitFor(text: "Countries you visit")
+  bank.visit(city: "Lisbon", country: "Portugal", countryCode: "PT")
+  bank.waitFor(text: "Welcome to Portugal")
+  bank.visit(city: "Porto", country: "Portugal", countryCode: "PT")
+  bank.tap("Share my trips")
+  let want = ["asked for location", "asked for locationAlways", "watching visits", "shared a picture: Ridge trips, 1 country, Portugal"]
+  if bank.handedOff() != want {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "without location all the time, trips aren't followed" {
+  let bank = launch(Travel())
+  bank.setPermission(.locationAlways, to: .denied)
+  bank.tap("Follow my trips")
+  bank.waitFor(text: "let Ridge use your location all the time")
+  bank.visit(city: "Lisbon", country: "Portugal", countryCode: "PT")
+  if bank.sees("Welcome to Portugal") || bank.handedOff().contains("watching visits") {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}

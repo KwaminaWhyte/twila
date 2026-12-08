@@ -1,0 +1,10 @@
+// The provider's checkout page for this order, from the shop's server.
+type CheckoutPage {
+  url: String
+}
+
+// Apple Pay's or Google Pay's token, for the server to charge.
+type WalletCharge {
+  token: String
+  total: Money
+}

@@ -1,0 +1,26 @@
+  fn spending() -> List<Float> {
+    if period == "Week" { [120.0, 64.5, 20.0, 600.0, 170.0, 16.0, 45.0] } else { [1840.0, 2210.0, 1395.0, 2520.5] }
+  }
+
+  // What the month's spending is held against.
+  let budget = 10000.0
+
+  fn budgetUsed() -> Float {
+    spending().sum { it } / budget
+  }
+
+  fn spendingLabels() -> List<String> {
+    if period == "Week" { ["M", "T", "W", "T", "F", "S", "S"] } else { ["W1", "W2", "W3", "W4"] }
+  }
+
+  fn spentLabel() -> String {
+    let values = spending()
+    let i = picked ?? -1
+    if i >= 0 && i < values.count {
+      "{spendingLabels()[i]}: {cedis(values[i])}"
+    } else if period == "Week" {
+      "{cedis(values.sum { it })} this week"
+    } else {
+      "{cedis(values.sum { it })} this month"
+    }
+  }

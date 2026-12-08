@@ -1,0 +1,14 @@
+  let news = launch(Reader(slug: "court-upholds-election-result"))
+  news.waitFor(text: "Background")
+  news.tap("the electoral commission's statement")
+  news.waitFor(text: "Commission publishes the final count")
+}
+
+test "a link to another site opens in the browser" {
+  let news = launch(Reader(slug: "court-upholds-election-result"))
+  news.waitFor(text: "Background")
+  news.tap("full judgment")
+  if !news.handedOff().contains("opened https://judiciary.example.gov/judgments/2026-14") {
+    fail("the link didn't open: {news.handedOff()}")
+  }
+}

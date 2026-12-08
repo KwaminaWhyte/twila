@@ -3,12 +3,14 @@ title: "In-app purchases, contacts and calendar"
 description: "Sell subscriptions and products with Store.buy, hear late purchases in on purchase, pick a contact's number and add an event to the calendar, all testable without a store account."
 lastUpdated: 1796688000000
 prev: {"text":"Push and background refresh","link":"/docs/push"}
-next: {"text":"Built-in views","link":"/docs/built-in-views"}
+next: {"text":"Card payments and the in-app browser","link":"/docs/payments"}
 ---
 
 # In-app purchases, contacts and calendar
 
 `Store`, `Contacts` and `Calendar` are built-in modules: call them from a handler, with no import and no native code of your own (ADR-036). The phone answers each call. Tests, `kente drive`, headless runs and the web preview stand in for it, so a test of "subscribe", "pick a recipient" or "remind me" never needs a store account, a contact or a calendar.
+
+The stores only allow `Store` for digital goods: subscriptions, levels, features. For real-world goods and services, such as data bundles, tickets or deliveries, take cards with [Card payments and the in-app browser](/docs/payments).
 
 | Call | Gives |
 | --- | --- |
@@ -223,4 +225,4 @@ A test shows the app's logic for each outcome, not that the store sells anything
 
 Check the store's sheet, a pending purchase, a restore and a renewal on both phones before you ship. Check the contact picker and the event editor on both phones too: on Android they're whichever contacts and calendar apps the phone has.
 
-**Next:** look up every view and argument in [Built-in views](/docs/built-in-views).
+**Next:** take cards for real-world goods with [Card payments and the in-app browser](/docs/payments).

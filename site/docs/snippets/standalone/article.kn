@@ -1,0 +1,36 @@
+// An article's HTML shown as the app's own views, in the theme's fonts.
+
+let body = "<p>Ghana's cocoa board raised the farm-gate price by <strong>20%</strong> for the new season.</p><h2>What farmers get</h2><ul><li>More per bag, paid on delivery.</li><li>Free seedlings from March.</li></ul><p>Read the <a href='https://cocobod.example.gh/prices'>board's notice</a>.</p><script>track()</script>"
+
+theme {
+  text h2 = 20 semibold
+}
+
+app Reader {
+  view {
+    Screen(title: "Cocoa") {
+      Scroll {
+        Column(padding: 16) {
+          RichText(body)
+        }
+      }
+    }
+  }
+}
+
+test "the article shows as text, not tags" {
+  let reader = launch(Reader())
+  reader.waitFor(text: "What farmers get")
+  reader.waitFor(text: "Free seedlings from March.")
+  if reader.sees("track()") {
+    fail("a script showed")
+  }
+}
+
+test "a link opens in the phone's browser" {
+  let reader = launch(Reader())
+  reader.tap("board's notice")
+  if reader.handedOff() != ["opened https://cocobod.example.gh/prices"] {
+    fail("handed off: {reader.handedOff().join(" | ")}")
+  }
+}

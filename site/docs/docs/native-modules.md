@@ -14,7 +14,7 @@ When you need a platform API Kente doesn't wrap, declare it in Kente and write i
 
 `Wallet` is a module of three functions; `pay` is `async`, so callers `await` it. `Stars` is a native view that takes a count and some marks, and calls `onPick` when the person picks one. From the Kente side they look like any other function and view, and the checker checks every call.
 
-Check the [built-in device APIs](/docs/device-apis) first: sound, haptics, sharing, the camera and notifications need no native code of your own.
+Check the [built-in device APIs](/docs/device-apis) and [views](/docs/built-in-views) first: sound, haptics, sharing, the camera, notifications, card payments, eSIMs, [charts](/docs/charts) and [articles from HTML](/docs/rich-text) need no native code of your own.
 
 ## How values cross
 
@@ -84,16 +84,8 @@ Mocks go in the same `.mocks.json` list as HTTP mocks, or a file passed with `--
 
 A matching mock wins over a real implementation. Without one, a call gets its type's empty value and a warning, once per function. A test that passes with an empty balance or a mocked payment doesn't prove the native code works.
 
-## A full example: the Ridge Bank chart
+## Before you write a native view
 
-Ridge Bank draws its spending chart natively, with Swift Charts on iOS and Compose on Android:
-
-<<< @/snippets/bank-chart.kn
-
-The Home tab passes computed lists and stores the bar the person picks:
-
-<<< @/snippets/bank-chart-use.kn
-
-Switching Week to Month sends new values and labels to the view. Read the [Swift](%GITHUB%/blob/main/examples/bank/native/ios/SpendingChart.swift) and [Kotlin](%GITHUB%/blob/main/examples/bank/native/android/SpendingChart.kt) side by side. The example's `kente.toml` turns on Compose. The design is [ADR-017](%GITHUB%/blob/main/docs/08-decisions.md#adr-017-native-modules-and-components-cross-one-json-bridge).
+Check the built-in views first. Charts, rings and QR codes are built in and drawn natively, with nothing to compile: see [Charts, rings and QR codes](/docs/charts). Ridge Bank's spending chart was an `extern component` in Swift Charts and Compose until it moved to the built-in `Chart` (ADR-042); its [charts guide](/examples/ridge-bank/charts) shows the result. The `Stars` view above is the pattern to follow for a view Kente doesn't have.
 
 **Next:** use the phone's built-in features with [Device APIs](/docs/device-apis).

@@ -68,7 +68,7 @@ Connect the repository. Set the root directory to `site`, build command to `npm 
 
 Connect the repository with base directory `site`. The included `netlify.toml` sets the build command and output directory. Use Node 22 and configure the public URL before deploying. For a manual deployment, upload the contents of `.vitepress/dist`.
 
-`public/_headers` supplies basic response headers on both hosts. Preserve extensionless page routing and `.md` files so the AI documentation links work.
+`public/_headers` supplies basic response headers on both hosts, and `public/_redirects` sends moved pages to their new addresses. Preserve extensionless page routing and `.md` files so the AI documentation links work.
 
 ## Dependencies
 

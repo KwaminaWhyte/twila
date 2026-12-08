@@ -1,0 +1,15 @@
+  fn payWithWallet() async {
+    let paid = await Pay.request(total, label: "Kente shop") catch e {
+      status = .failed(message: e.message)
+      return
+    }
+    // `none`: the person closed the sheet.
+    if let p = paid {
+      status = .confirming
+      let receipt = await charge(token: p.token, total: total) catch e {
+        status = .failed(message: e.message)
+        return
+      }
+      status = .paid(receipt: receipt)
+    }
+  }

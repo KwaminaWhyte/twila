@@ -1,7 +1,7 @@
 ---
 title: "Enums"
 description: "A value that is one of several cases, each with its own data."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Types","link":"/docs/types"}
 next: {"text":"Match","link":"/docs/match"}
 ---
@@ -26,7 +26,7 @@ Separate flags such as `isLoading`, `hasError` and `errorMessage` can disagree: 
 
 <<< @/snippets/pay-status.kn
 
-Submitting sets `.paying`; the result sets `.paid(receipt: receipt)` or `.failed(message: e.message)`. The receipt only exists when the payment went through.
+Paying by mobile money sets `.paying`, and waiting on the card or wallet sets `.confirming`; the result sets `.paid(receipt: receipt)` or `.failed(message: e.message)`. The receipt only exists when the payment went through.
 
 ## When to use an enum
 

@@ -49,6 +49,7 @@ kente test --ios --simulator examples/
 | `spoken()` | What a screen reader says on the screen showing, one item per swipe: `["Home, heading", "Send, button", "Home, tab, selected"]`. See [Accessibility](/docs/accessibility#check-it-in-a-test) |
 | `snapshot("short PIN")` | Compares the screen with the one saved under that name; the first run saves it. See [Snapshots](#snapshots) |
 | `refresh()` | Pulls the list showing down |
+| `scrollToEnd()` | Scrolls the list showing to its end, so its [`more:`](/docs/lists#load-more-at-the-end) loads the next page; fails if no list showing has one |
 | `swipe("Kofi", action: "Star")` | Taps one of a row's swipe actions |
 | `menu("Mobile money", action: "Send again")` | Opens the [`menu:`](/docs/platform-interactions#context-menus) of what shows that text and taps one of its buttons |
 | `doubleTap("Pull me")`, `longPress("Pull me")` | Runs the component's `on doubleTap` or `on longPress` |
@@ -78,6 +79,10 @@ kente test --ios --simulator examples/
 | `willBuy(.pending)` | How each `Store.buy` turns out: `.purchased` (the default), `.pending`, `.cancelled` or `.failed` |
 | `completePurchase("ridge.premium.monthly")` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
 | `willPickContact("Akua Sarpong", phone: "+233 24 498 7654")` | Who the next contact picker gives; without it, the person closes the picker |
+| `willPay(.decline)` | How each Apple Pay or Google Pay sheet turns out: `.pass` (with `token:`), `.cancel`, `.decline` or `.unavailable`. See [Payments, eSIMs and visits](#payments-esims-and-visits) |
+| `willCheckout(returning: "shop://payment/success?ref=r-1")` | Where each checkout page comes back to; `none` (as without it) closes it |
+| `willInstallESim(outcome: .handedOff)` | How each `ESim.install` turns out: `.installed` (the default), `.handedOff`, `.cancelled`, `.failed` or `.unsupported` |
+| `visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` | The phone arrives there: the app's `on visit(place)` runs, once it watches visits and `.locationAlways` is allowed |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
@@ -292,6 +297,14 @@ A test never shows the store's sheet, the contact picker or the calendar editor.
 
 See [In-app purchases, contacts and calendar](/docs/purchases#test-it) for every outcome.
 
+## Payments, eSIMs and visits
+
+A test never shows a wallet's sheet or a checkout page, and never installs an eSIM. A sheet or page the test didn't answer is closed; each eSIM install goes through. `willPay`, `willCheckout` and `willInstallESim` change that, and `visit` moves the phone to a new city. Each adds a `handedOff()` line, such as `paid GHS 295.00 for Kente shop`, `checkout https://pay.example.com/c/abc`, `browsed https://...`, `installed an eSIM` or `watching visits`. Sharing adds `shared statement.csv`, or `shared a picture: ` and the picture's words. The Checkout example pays with a wallet:
+
+<<< @/snippets/examples/checkout/test-wallet.kn
+
+See [Card payments](/docs/payments#test-it), [Travel eSIMs](/docs/esim#test-it), [Watching places](/docs/geofencing#test-it) and [Share](/docs/device-apis#share).
+
 ## Languages
 
 `launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. `rightToLeft()` says whether the screen runs from the right:
@@ -302,6 +315,6 @@ See [Localization](/docs/localization#test-it).
 
 ## What tests don't prove
 
-Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, sign-in pages, the store's sheet, the contact picker, the calendar editor, location, the camera, the pickers, the scanner, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
+Each `launch` starts with empty storage, so tests are repeatable, but they don't show that yesterday's data loads or that an old saved format still works. Mocks show how the app reacts to known replies, not that the server behaves. Snapshots catch a changed view or argument, not how the screen looks in pixels. Headless tests don't measure scrolling, accessibility or launch time, and the platform interactions they trigger, such as a swipe, a drag or a context menu, run the handler rather than the physical gesture. Permission prompts, Face ID, sign-in pages, the store's sheet, payment sheets and checkout pages, eSIM installs, share sheets, the contact picker, the calendar editor, location, the camera, the pickers, the scanner, visits, push delivery, background scheduling and the apps a hand-off opens are stood in for, so a test shows the app asked, not what the phone did. A [shared view's](/docs/animation#fly-a-view-between-screens) flight and a `Lottie` only play on a phone and in the web preview; a snapshot shows the `shared=` name. Check those on a phone.
 
 **Next:** see your changes as you type with [Dev mode and hot reload](/docs/dev-mode).

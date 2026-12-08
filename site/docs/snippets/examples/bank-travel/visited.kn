@@ -1,0 +1,3 @@
+  // Countries the person's trips took them to (screens/travel.kn), noted
+  // as the phone arrives in each.
+  stored state visited: List<String> = []

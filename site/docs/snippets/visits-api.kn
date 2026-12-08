@@ -1,0 +1,11 @@
+// Follow the places the phone goes, for a travel journal (ADR-044): the
+// app's `on visit(place)` runs each time it arrives in another city or
+// country, the app open, behind or closed. The phone notices moves of a
+// kilometre or so, a few times an hour at most, and names the place on
+// the phone itself. It keeps on after a restart, until
+// `stopWatchingVisits()`. Visits come once the person allows
+// `.locationAlways`.
+fn watchVisits()
+fn stopWatchingVisits()
+// `watchVisits()` is on.
+fn watchingVisits() -> Bool

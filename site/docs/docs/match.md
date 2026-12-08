@@ -1,7 +1,7 @@
 ---
 title: "Match"
 description: "Handle every case of an enum, or take text apart."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Enums","link":"/docs/enums"}
 next: {"text":"Optionals","link":"/docs/optionals"}
 ---
@@ -12,7 +12,7 @@ next: {"text":"Optionals","link":"/docs/optionals"}
 
 <<< @/snippets/pay-match.kn
 
-Each arm is a pattern, `=>`, and what to do. `.idle` shows the pay button and `.paying` a spinner. `.paid(receipt)` takes the receipt out of the case so the arm can show `receipt.id`; `.failed(message)` does the same with the message.
+Each arm is a pattern, `=>`, and what to do. `.idle` shows the three ways to pay, and `.paying` and `.confirming` a spinner each. An arm can be a whole view, like the `Column` of buttons. `.paid(receipt)` takes the receipt out of the case so the arm can show `receipt.id`; `.failed(message)` does the same with the message.
 
 ## Cover every case
 

@@ -1,6 +1,7 @@
 pub component HomeTab {
   state period = "Week"
-  state picked = -1
+  // The bar picked on the spending chart, if any.
+  state picked: Int? = none
   // Money coming in, as it arrives: the bank's server sends each credit.
   state live: EventStream? = none
   derived total = app.accounts.sum(.balance)

@@ -1,0 +1,3 @@
+pub screen Accounts {
+  // The account showing a QR code to be paid into, if any.
+  state receiving = ""

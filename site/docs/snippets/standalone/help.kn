@@ -1,0 +1,37 @@
+// The bank's fee page over the app, and a statement shared as a file.
+
+use files
+
+app Help {
+  state said = ""
+
+  view {
+    Screen(title: "Help") {
+      Column(gap: 12, padding: 16) {
+        Button("Our fees") { await Browser.open("https://ridge.example/fees") }
+        Button("Share statement") { await share() }
+        Text(said)
+      }
+    }
+  }
+
+  fn share() async {
+    let path = "statement.csv"
+    await files.write(path, text: "date,amount\n2026-12-01,120.00\n") catch e {
+      said = "Couldn't save it: {e.message}"
+      return
+    }
+    if !(await Share.file(path, text: "December statement")) {
+      said = "Nothing to share with on this phone"
+    }
+  }
+}
+
+test "fees open over the app, and the statement shares as a file" {
+  let help = launch(Help())
+  help.tap("Our fees")
+  help.tap("Share statement")
+  if help.handedOff() != ["browsed https://ridge.example/fees", "shared statement.csv"] {
+    fail("handed off: {help.handedOff().join(" | ")}")
+  }
+}

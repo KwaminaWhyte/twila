@@ -1,0 +1,9 @@
+  // Visits need location all the time: the phone notes arrivals with the
+  // app closed.
+  fn follow() async {
+    if await Permissions.ask(.locationAlways) {
+      Location.watchVisits()
+    } else {
+      said = "To follow your trips, let Ridge use your location all the time in Settings."
+    }
+  }

@@ -1,0 +1,39 @@
+// A week of data use as a line, a ring for what's left, and a QR code.
+
+app Data {
+  state day: Int? = none
+
+  view {
+    Screen(title: "Data") {
+      Column(gap: 16, padding: 16) {
+        Chart([0.4, 1.2, 0.2, 1.4], labels: ["Mon", "Tue", "Wed", "Thu"], style: .line, selection: $day, says: "Data used")
+        if let d = day {
+          Text("Picked day {d + 1}")
+        }
+        Progress(0.62, style: .ring, label: "3.1 GB left")
+        QRCode("LPA:1$smdp.example.com$ABC123", width: 160)
+      }
+    }
+  }
+}
+
+test "tapping a point picks its day" {
+  let data = launch(Data())
+  data.tap("Tue")
+  data.waitFor(text: "Picked day 2")
+  data.tap("Tue")
+  if data.sees("Picked day") {
+    fail("a second tap should let go")
+  }
+}
+
+test "a screen reader hears the chart, the ring and the code" {
+  let data = launch(Data())
+  let heard = data.spoken()
+  for said in ["Data used, 4 points, lowest 0.2, highest 1.4", "3.1 GB left, progress, 62%", "QR code, image"] {
+    if !heard.contains(said) {
+      fail("it says {heard.join(" | ")}")
+    }
+  }
+  data.waitFor(text: "LPA:1$smdp.example.com$ABC123")
+}

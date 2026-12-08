@@ -39,9 +39,9 @@ There's nothing to mark in the code. Every piece of text in a view is looked up 
 
 <<< @/snippets/examples/bank-l10n/fr-signin.json
 
-Text with `{...}` keeps the same placeholders in the translation, as in `"Welcome back, {app.customer}": "Bon retour, {app.customer}"`. An empty translation means "not translated yet", and the English shows:
+Text with `{...}` keeps the same placeholders in the translation, as in `"Welcome back, {app.customer}": "Bon retour, {app.customer}"`. An empty translation means "not translated yet", and the English shows. The Arabic file still has many, such as:
 
-<<< @/snippets/examples/bank-l10n/fr-empty.json
+<<< @/snippets/examples/bank-l10n/ar-empty.json
 
 That's why some labels on the Arabic screenshot are in English.
 

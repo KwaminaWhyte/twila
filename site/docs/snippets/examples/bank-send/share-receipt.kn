@@ -1,0 +1,5 @@
+        // A picture of the receipt, with the same words for apps that
+        // take text only (ADR-044).
+        Button("Share receipt") {
+          await Share.image(text: if txn.kind == .received { "Received {cedis(txn.amount)} from {txn.party}. Reference {txn.reference}." } else { "Sent {cedis(txn.amount)} to {txn.party}. Reference {txn.reference}." }) { ReceiptCard(txn: txn) }
+        }

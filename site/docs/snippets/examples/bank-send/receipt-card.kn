@@ -1,0 +1,15 @@
+// The receipt as a picture to share: drawn off the screen, never shown.
+component ReceiptCard(txn: Txn) {
+  view {
+    Column(gap: 8, padding: 20, width: 320, background: .surface, radius: 18) {
+      Text("Ridge Bank", style: .caption)
+      Text(cedis(txn.amount), style: .amount)
+      Text(if txn.kind == .received { "Received from {txn.party}" } else { "{txn.title} to {txn.party}" }, style: .muted)
+      Divider()
+      Line(label: "Reference", value: txn.reference)
+      Line(label: "Date", value: txn.date.format())
+      Line(label: "Total", value: cedis(txn.amount + txn.fee))
+    }
+  }
+}
+

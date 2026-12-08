@@ -1,0 +1,171 @@
+// A small news reader: a paged list of stories that loads the next page as
+// the reader nears the end (`List(more:)`), and a story screen that shows
+// the newsroom's HTML in the app's own fonts and colors (`RichText`).
+
+use http
+
+type Story {
+  id: Int
+  slug: String
+  title: String
+  excerpt: String
+}
+
+type Meta {
+  current_page: Int
+  last_page: Int
+}
+
+// One page of stories, as a Laravel API sends it.
+type Page {
+  data: List<Story>
+  meta: Meta
+}
+
+type Article {
+  title: String
+  author: String
+  body: String
+}
+
+let api = "https://news.example.com/api"
+
+app News {
+  start Stories()
+}
+
+screen Stories {
+  state stories: List<Story> = []
+  state page = 0
+  state last = 1
+  state problem: String? = none
+
+  view {
+    Screen(title: "Top stories") {
+      if let p = problem {
+        Banner(p, kind: .error) {
+          Button("Try again") { await next() }
+        }
+      }
+      List(stories, refresh: { await reload() }, more: { await next() }) { s in
+        StoryRow(story: s)
+      }
+    }
+  }
+
+  on appear {
+    if stories.isEmpty {
+      await next()
+    }
+  }
+
+  // The next page, unless that was the last.
+  fn next() async {
+    if page >= last {
+      return
+    }
+    let res = await http.get("{api}/articles?page={page + 1}") catch e {
+      problem = "Couldn't load stories: {e.message}"
+      return
+    }
+    let p = res.json<Page>() catch {
+      problem = "The stories came back in a shape we don't know"
+      return
+    }
+    problem = none
+    for s in p.data {
+      stories.append(s)
+    }
+    page = p.meta.current_page
+    last = p.meta.last_page
+  }
+
+  fn reload() async {
+    stories = []
+    page = 0
+    last = 1
+    await next()
+  }
+}
+
+component StoryRow(story: Story) {
+  on tap { go Reader(slug: story.slug) }
+
+  view {
+    Column(gap: 4, padding: 12) {
+      Text(story.title, style: .headline)
+      Text(story.excerpt, style: .muted, lines: 2)
+    }
+  }
+}
+
+screen Reader(slug: String) {
+  state article: Article? = none
+
+  view {
+    Screen(title: "Story") {
+      if let a = article {
+        Scroll {
+          Column(gap: 12, padding: 16) {
+            Text(a.title, style: .title)
+            Text("By {a.author}", style: .muted)
+            RichText(a.body, base: "https://news.example.com/{slug}", open: { target in
+              // The newsroom's own stories open here; the rest in the browser.
+              match target.path {
+                "articles/{other}" => go Reader(slug: other)
+                _ => Link.open(target.url)
+              }
+            })
+          }
+        }
+      } else {
+        Spinner(label: "Loading the story")
+      }
+    }
+  }
+
+  on appear {
+    let res = await http.get("{api}/articles/{slug}") catch { return }
+    article = res.json<Article>() catch { return }
+  }
+}
+
+test "the list loads the next page at its end" {
+  let news = launch(Stories())
+  news.waitFor(text: "Court upholds election result")
+  if news.sees("Cocoa farmers") {
+    fail("page 2 came before the end")
+  }
+  news.scrollToEnd()
+  news.waitFor(text: "Cocoa farmers get a better price")
+  news.scrollToEnd()
+  news.waitFor(text: "Black Stars name squad")
+}
+
+test "a story shows its HTML as the app's own views" {
+  let news = launch(Reader(slug: "court-upholds-election-result"))
+  news.waitFor(text: "Background")
+  news.waitFor(text: "The parties have 21 days to apply for review.")
+  if news.sees("<p>") {
+    fail("tags showed as words")
+  }
+  if !news.spoken().contains("Background, heading") {
+    fail("a heading isn't read as one")
+  }
+}
+
+test "a link in a story opens the newsroom's own story in the app" {
+  let news = launch(Reader(slug: "court-upholds-election-result"))
+  news.waitFor(text: "Background")
+  news.tap("the electoral commission's statement")
+  news.waitFor(text: "Commission publishes the final count")
+}
+
+test "a link to another site opens in the browser" {
+  let news = launch(Reader(slug: "court-upholds-election-result"))
+  news.waitFor(text: "Background")
+  news.tap("full judgment")
+  if !news.handedOff().contains("opened https://judiciary.example.gov/judgments/2026-14") {
+    fail("the link didn't open: {news.handedOff()}")
+  }
+}

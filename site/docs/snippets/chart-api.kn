@@ -1,0 +1,14 @@
+// How far along, from 0 to 1. `style: .ring` is a ring with `label:`
+// in the middle, like data left on a plan:
+// `Progress(0.62, style: .ring, label: "3.1 GB left")`.
+// `color:` fills it (the theme's primary color by default).
+fn Progress(value: Float, style: ProgressStyle = .bar, label: String? = none) -> View
+// Values as bars, a line or an area, each over its label. Scaled from 0
+// to the largest value. `selection: $day` picks a bar or point when it's
+// tapped (none: nothing picked). `color:` draws it (the theme's primary
+// color by default). A screen reader says a summary, then each value.
+fn Chart(values: List<Float>, labels: List<String> = [], style: ChartStyle = .bar, selection: Binding<Int?>? = none) -> View
+// A QR code of `value`, with the quiet zone round it that scanners need.
+// 200 points square unless given a `width:`; black on white unless
+// given `color:` and `background:`.
+fn QRCode(value: String) -> View

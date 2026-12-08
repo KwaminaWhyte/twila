@@ -6,10 +6,11 @@ These programs define what Kente v0 must accept **exactly as written**. They're 
 |---|---|
 | `counter.kn` | `app`, `state`, `view`, string interpolation, `if` in views, buttons |
 | `todos.kn` | `type` with defaults, `stored state`, `derived`, bindings (`$`), `component` with `bind`, native recycled `List`, methods |
-| `checkout.kn` | `use`, `enum` with payloads, typed errors (`!`, `try`, `catch`), `async` handlers, `match` in views, `screen` params, `start`, `back` |
+| `checkout.kn` | `use`, `enum` with payloads, typed errors (`!`, `try`, `catch`), `async` handlers, `match` in views, `screen` params, `start`, `back`, a hosted card page (`Browser.checkout`), Apple Pay and Google Pay (`Pay.available`, `Pay.request`), `willCheckout` and `willPay` in tests |
+| `news.kn` | a paged `List` that loads more at the end (`more:`), `RichText` from an article's HTML with links opened in the app, `http` with mocks, `scrollToEnd` in tests |
 | `notes.kn` | offline-first sync: `stored state` as a queue, `http.post` with `catch`, a retry loop in `on appear`, `if let` |
 | `dodge.kn` | `game`, `canvas`, `on tick`, entities (`Sprite`), `Timer`, `input.tilt`, `Sound`, app-wide `stored state`, `go`, `replace`, mixing native screens with a game |
-| [bank/](bank/README.md) | an app folder (`bank.kn`, `kente.toml`, mocks, `native/`): labelled `Tab` wrappers around components with mapped icons, pushed and replaced screens, `List` with search, refresh and swipe actions, segmented pickers, `$app` bindings, `http` with mocks, a built-in `Chart` with a picked bar, a budget ring and QR codes |
+| [bank/](bank/README.md) | an app folder (`bank.kn`, `kente.toml`, mocks): labelled `Tab` wrappers around components with mapped icons, pushed and replaced screens, `List` with search, refresh and swipe actions, segmented pickers, `$app` bindings, `http` with mocks, a built-in `Chart` with a picked bar, a budget ring and QR codes, receipts shared as pictures (`Share.image`), trips followed with `on visit` and travel data as an eSIM (`ESim.install`) |
 
 ## Offline-first Notes
 

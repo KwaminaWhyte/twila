@@ -1,0 +1,21 @@
+test "a card paid on the checkout page comes back with its receipt" {
+  let shop = launch(Checkout(cart: sampleCart))
+  shop.willCheckout(returning: "shop://payment/success?ref=r-456")
+  shop.tap("Pay with card")
+  shop.waitFor(text: "Receipt r-456")
+  if !shop.handedOff().contains("checkout https://pay.example.com/c/abc") {
+    fail("handed off: {shop.handedOff().join(" | ")}")
+  }
+}
+
+test "closing or cancelling the checkout page goes back to the cart" {
+  let shop = launch(Checkout(cart: sampleCart))
+  shop.tap("Pay with card")
+  shop.waitFor(text: "Pay with card")
+  shop.willCheckout(returning: "shop://payment/cancel")
+  shop.tap("Pay with card")
+  shop.waitFor(text: "Pay with card")
+  if shop.handedOff().count != 2 || shop.sees("Paid ✓") {
+    fail("handed off: {shop.handedOff().join(" | ")}")
+  }
+}

@@ -5,12 +5,12 @@ description: Ridge Bank's four tabs, and the Home tab with a live feed of money 
 
 # Home and live updates
 
-After sign-in, Ridge Bank shows four tabs: Home, Payments, Cards and Profile. Home shows the total balance, which updates the moment money comes in, four shortcuts, a spending chart and the latest activity. It says so when the phone is offline, or when transfers are waiting to send.
+After sign-in, Ridge Bank shows four tabs: Home, Payments, Cards and Profile. Home shows the total balance, which updates the moment money comes in, four shortcuts, a spending chart and the latest activity. The accounts screen shows each account's number, its balance and a QR code to be paid into. It says so when the phone is offline, or when transfers are waiting to send.
 
 **Files:** [`screens/main.kn`](%GITHUB%/blob/main/examples/bank/screens/main.kn), [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/screens/home.kn), [`screens/accounts.kn`](%GITHUB%/blob/main/examples/bank/screens/accounts.kn)
 
 <div class="example-shots">
-<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Home: Welcome back, Efua; a dark balance card with GHS 15,740.55, Hide, 2 accounts and Live; Send, Airtime, Accounts and Forex; Spending with Week and Month; a chart placeholder; and the tab bar." width="390" height="848" loading="lazy"><figcaption>Home. "Live" means the feed is connected.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Home: Welcome back, Efua; a dark balance card with GHS 15,740.55, Hide, 2 accounts and Live; Send, Airtime, Accounts and Forex; Spending with Week and Month; a chart placeholder; and the tab bar." width="390" height="848" loading="lazy"><figcaption>Home. "Live" means the feed is connected. Taken before the chart was built in, so a placeholder stands where it now draws.</figcaption></figure>
 </div>
 
 ## The tabs
@@ -33,7 +33,7 @@ The icon names are SF Symbols; Android and the web show the matching Material ic
 
 <<< @/snippets/examples/bank-home/state.kn
 
-`HomeTab` is a `component` (a tab's content), with its own state. `derived total` adds up every account's balance.
+`HomeTab` is a `component` (a tab's content), with its own state. `picked` is the bar picked on the spending chart, if any. `derived total` adds up every account's balance.
 
 In `on appear`, `api.events("/live", receive: ...)` opens a server-sent event stream. Each message runs the block. A `credit` event is decoded as a `Credit` and added. The stream reconnects by itself, and it closes when the screen that opened it goes away. See [Realtime and offline](/docs/realtime).
 
@@ -65,7 +65,7 @@ The Hide button flips `app.hideBalance`, which is `stored state`, so the choice 
 
 `QuickAction` is a small component in `components.kn` that runs its block on tap. `go Accounts() as .fullScreen` opens Accounts over everything, tab bar included. See [Choose how a screen is shown](/docs/navigation#choose-how-a-screen-is-shown).
 
-The spending chart below them is a native view; see [Native chart](/examples/ridge-bank/native-chart).
+The spending chart below them, with its budget ring, has a page of its own: [Spending chart, budget ring and QR codes](/examples/ridge-bank/charts).
 
 ## A frozen card, and a feature flag
 
@@ -77,7 +77,7 @@ The first banner shows while any card is frozen, and its button switches to the 
 
 <<< @/snippets/examples/bank-home/accounts.kn
 
-On a tablet or a phone turned on its side, `device.window().wide` is true and the grid shows two columns. **Copy** puts the number on the clipboard and says so with a toast. `says:` gives a screen reader a clearer label than "Copy". See [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones) and [Accessibility](/docs/accessibility).
+On a tablet or a phone turned on its side, `device.window().wide` is true and the grid shows two columns. **Copy** puts the number on the clipboard and says so with a toast. `says:` gives a screen reader a clearer label than "Copy". **Receive** shows a QR code to pay into that account; see [QR codes](/examples/ridge-bank/charts#a-qr-code-to-be-paid-into). See [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones) and [Accessibility](/docs/accessibility).
 
 ## The tests
 
@@ -91,6 +91,8 @@ On a tablet or a phone turned on its side, `device.window().wide` is true and th
 
 <<< @/snippets/examples/bank-home/test-copy.kn
 
+<<< @/snippets/examples/bank-home/test-wide.kn
+
 `resize(width:, height:)` makes the window wide. Run them:
 
 ```sh
@@ -103,15 +105,18 @@ examples/bank/bank.kn
     ✓ the savings goals banner shows once its flag is on (0 ms)
     ✓ balances hide on Home (0 ms)
     ✓ money sent to you shows as it arrives (1 ms)
-    ✓ offline, Home says so and the feed waits (2 ms)
+    ✓ offline, Home says so and the feed waits (1 ms)
+    ✓ picking a bar on the spending chart shows that day (0 ms)
+    ✓ a screen reader hears the spending chart, then each day (0 ms)
+    ✓ the month shows how much of the budget is spent (0 ms)
     ✓ a screen reader hears each shortcut as a button (0 ms)
     ✓ Home in French: its words, a plural and money as the French write it (1 ms)
     ✓ Home in Arabic reads from the right (0 ms)
     ✓ English reads from the left (0 ms)
-✓ 8 passed
+✓ 11 passed
 ```
 
-`screens/main.kn` has 4 more tests for the tabs, and `screens/accounts.kn` 3.
+`screens/main.kn` has 4 more tests for the tabs, and `screens/accounts.kn` 4. The chart's tests are on [their own page](/examples/ridge-bank/charts#the-tests).
 
 ## Kente features it uses
 
@@ -126,6 +131,7 @@ examples/bank/bank.kn
 | `flags.enabled` | Savings goals | [Analytics and flags](/docs/analytics-flags) |
 | `device.window().wide`, `Grid` | Accounts | [Views and layout](/docs/views#fit-the-screen-tablets-and-turned-phones) |
 | `Clipboard.copy` | Copy | [Permissions and hand-offs](/docs/permissions) |
+| `Chart`, `Progress(style: .ring)`, `QRCode` | Spending, the budget, Receive | [Charts, rings and QR codes](/docs/charts) |
 
 ## Things to try
 

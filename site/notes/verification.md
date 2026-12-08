@@ -525,3 +525,18 @@ Documented `ba962d4` (Ridge Bank drops `Tabs(stacks: true)`) and re-synced the b
 - `npm run check` passes. No em or en dashes in the changed files.
 
 Not checked: the detail screenshots (`bank-send.webp`, `bank-amount.webp`, `bank-review.webp`, `bank-receipt.webp`, `bank-card-detail.webp`, `bank-activity.webp`, `bank-branches.webp`) were taken with the tab bar under them and need retaking. The receipt shot also predates "Choose a photo" filling its row, and the card shot's alt text mentions the Cards tab badge.
+
+## Articles, paging, charts, payments, eSIMs and visits (8 December)
+
+Documented ADR-040 to ADR-044 at `8e13c72`: `RichText`, `List(items, more:)` with `scrollToEnd`, `Chart`, `Progress(style: .ring)`, `QRCode`, `Browser.open` and `Browser.checkout`, `Pay.available` and `Pay.request` with `[pay]`, `Share.image` and `Share.file`, `ESim`, and `Location.watchVisits` with `on visit`.
+
+- New pages: `/docs/rich-text`, `/docs/charts`, `/docs/payments`, `/docs/esim`, `/examples/news`, `/examples/ridge-bank/charts` (replaces `native-chart`; `public/_redirects` sends the old address there on Cloudflare Pages and Netlify) and `/examples/ridge-bank/travel`. Checkout's page covers its three ways to pay.
+- Every excerpt row in `docs/snippets/README.md` was re-checked by script: bank and checkout rows were moved to `8e13c72` and match it byte for byte; the older root excerpts still match their recorded revisions. The chart, native view and `fr-empty.json` excerpts were removed.
+- At `8e13c72` with a release build: `kente check examples/` (25 files, no errors), `kente test examples/bank/` 95 passed (home 11, accounts 4, send 17, travel 5), `examples/checkout.kn` 6, `examples/news.kn` 4. Each page's "Things to try" was run on a scratch copy and its output pasted.
+- The `kente drive` sequences on the News, Payments, Charts and Travel pages were run headless from scratch copies. A headless `drive visit` is only heard after `kente drive permission locationAlways granted`; the pages say so.
+- `kente mcp` lists 46 tools.
+- `npm run check` passes, links and anchors in the build resolve, and the changed files have no em or en dashes.
+
+Not checked: nothing ran on a phone or simulator (in use). Screenshots still needed: News, Ridge Bank Charts (chart, ring, QR) and Travel, Home (shows the old chart placeholder), the receipt, and Checkout (shot predates the card and wallet buttons).
+
+Found along the way: `docs/02-language.md` says the ring is spoken "3.1 GB left, 62%", but it's "3.1 GB left, progress, 62%". `kente drive help` doesn't list `visit` or `willInstallESim`, though both work. `docs/02` shows `app.visit("Lisbon", ...)` positionally, while the test API is `visit(city:, country:, countryCode:)`.

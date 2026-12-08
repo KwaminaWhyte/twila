@@ -1,0 +1,11 @@
+  // The phone arrived in another city or country, the app open, behind or
+  // closed (ADR-044). Only the country is kept.
+  on visit(place) {
+    if !visited.contains(place.country) {
+      visited.append(place.country)
+    }
+    if place.countryCode != "GH" {
+      Notifications.schedule(title: "Welcome to {place.country}", body: "Your Ridge card works here. Get travel data in Profile.", after: time.seconds(1))
+      toast("Welcome to {place.country}")
+    }
+  }

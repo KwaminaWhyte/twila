@@ -1,13 +1,12 @@
 // A mobile bank: sign in, tabs, a send-money flow with a review step and a
 // receipt, searchable and refreshable lists, swipe actions, cards you can
-// freeze, forex, and a native spending chart (Swift Charts on iOS, Compose
-// on Android) through `extern component`.
+// freeze, forex, a spending chart (the built-in `Chart`) and QR codes to
+// be paid into.
 //
 // This file is the app: its theme and its shared state. The rest:
 //   model.kn       the types, and helpers that format and price them
 //   sample.kn      the made-up data it starts with
 //   components.kn  rows and cards the screens share
-//   chart.kn       the native spending chart
 //   screens/       one file per tab, plus the send-money flow and the lists,
 //                  each with the tests for its screens
 //   assets/        success.json, the Lottie tick on a fresh receipt
@@ -74,6 +73,9 @@ app Bank {
   // Ridge Premium (screens/premium.kn): the store says whether the
   // person has it, at launch and when a purchase completes later.
   state premium = false
+  // Countries the person's trips took them to (screens/travel.kn), noted
+  // as the phone arrives in each.
+  stored state visited: List<String> = []
   start SignIn()
 
   on appear {
@@ -144,6 +146,18 @@ app Bank {
     if crossing.entered {
       Notifications.schedule(title: "You're near {crossing.id}", body: "Start a transfer or a card request now, and skip the queue inside.", after: time.seconds(1))
       toast("You're near {crossing.id}")
+    }
+  }
+
+  // The phone arrived in another city or country, the app open, behind or
+  // closed (ADR-044). Only the country is kept.
+  on visit(place) {
+    if !visited.contains(place.country) {
+      visited.append(place.country)
+    }
+    if place.countryCode != "GH" {
+      Notifications.schedule(title: "Welcome to {place.country}", body: "Your Ridge card works here. Get travel data in Profile.", after: time.seconds(1))
+      toast("Welcome to {place.country}")
     }
   }
 

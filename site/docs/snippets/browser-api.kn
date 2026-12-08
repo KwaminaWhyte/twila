@@ -1,0 +1,16 @@
+// Web pages over the app (ADR-043): the phone's own browser sheet, with
+// the person's saved passwords and cards, and the address bar showing
+// whose page it is.
+extern module browser {
+  // Show `url` in the in-app browser (Safari's sheet on an iPhone, a
+  // Custom Tab on Android). Finishes when the person closes it.
+  fn open(url: String) async
+  // A page that sends the person back to the app when it's done: a
+  // payment provider's hosted checkout, a bank's 3-D Secure page, an
+  // identity check. The sheet closes when the page goes to an address in
+  // `returnsTo`'s scheme ("click://payment" ends at any click:// address),
+  // and gives that address: read `path` and `query` for how it went.
+  // `none` when the person closed the sheet.
+  fn checkout(url: String, returnsTo: String) async -> Link?
+}
+

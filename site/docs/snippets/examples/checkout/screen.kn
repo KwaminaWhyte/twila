@@ -1,3 +1,8 @@
 screen Checkout(cart: List<Product>) {
   state status: PayStatus = .idle
+  state wallet = false
   derived total = cart.sum(.price)
+
+  on appear {
+    wallet = await Pay.available()
+  }

@@ -1,0 +1,4 @@
+// The phone arrives somewhere, named as the phone names it: the app's
+// `on visit(place)` runs, once it watches visits and `.locationAlways`
+// is allowed. `city: ""` is a place with no city.
+fn visit(city: String, country: String, countryCode: String = "")

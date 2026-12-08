@@ -41,6 +41,7 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `dismiss` | Close the modal or sheet showing |
 | `open <url>` | Open the app with a link, running its `on open(link)` |
 | `refresh` | Pull the list showing down |
+| `scrollToEnd` | Scroll the list showing to its end, so its [`more:`](/docs/lists#load-more-at-the-end) loads the next page. On a phone, the real list scrolls to its last row |
 | `swipe <row> <action>` | Tap one of a row's swipe actions |
 | `swipe <text> <left\|right\|up\|down>` | Swipe what shows this text that way, running its `on swipe` |
 | `longPress <text>` | Press and hold, running its `on longPress` |
@@ -61,6 +62,10 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `willBuy <purchased\|pending\|cancelled\|failed>` | How each `Store.buy` turns out from now on |
 | `completePurchase <id>` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
 | `willPickContact <name> <phone>` | Who the person picks the next time the app shows the contact picker |
+| `willPay <pass\|cancel\|decline\|unavailable> [token]` | How Apple Pay and Google Pay sheets turn out from now on, without a wallet; see [Card payments](/docs/payments#drive-it) |
+| `willCheckout [url]` | Where checkout pages come back to from now on; no address closes them |
+| `willInstallESim <installed\|handedOff\|cancelled\|failed\|unsupported>` | How each `ESim.install` turns out from now on; see [Travel eSIMs](/docs/esim#test-it) |
+| `visit <city> <country> [code]` | The phone arrives there: the app's `on visit` runs; see [Follow trips](/docs/geofencing#follow-trips-visits) |
 | `tracked` | Print the names the app gave `track(...)`, one per line; see [Analytics and flags](/docs/analytics-flags#test-it) |
 | `flags <name=on\|off>...` | Set feature flags as the app's server would: `flags newHome=on beta=off` |
 | `location <lat> <lng> [metres]` | Put the phone there, with that accuracy: `Location.current()` gives it, `on location` hears it, and `on region` runs for each watched region it goes into or out of |
@@ -72,7 +77,7 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `logs` | Print requests, `log(...)` lines, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
 
-`kente drive help` prints the list for your build.
+`kente drive help` prints the list for your build. It doesn't list `willInstallESim` and `visit` yet, but both work.
 
 ## How matching works
 

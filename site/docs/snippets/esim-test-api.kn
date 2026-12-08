@@ -1,0 +1,4 @@
+// How the next `ESim.install` turns out, and every one after:
+// `.installed` (as when a test doesn't say), `.handedOff`, `.cancelled`,
+// `.failed`, or `.unsupported` (`ESim.available()` is false then too).
+fn willInstallESim(outcome: ESimInstall)

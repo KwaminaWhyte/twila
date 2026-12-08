@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: tests and snapshots"
-description: How Ridge Bank's 85 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
+description: How Ridge Bank's 95 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
 ---
 
 # Tests and snapshots
 
-Ridge Bank has 85 tests. Each screen file ends with the tests for its screens, and `model.kn` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
+Ridge Bank has 95 tests. Each screen file ends with the tests for its screens, and `model.kn` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
 
 **Files:** the `test` blocks at the end of [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn) and of each file in [`screens/`](%GITHUB%/tree/main/examples/bank/screens), and the saved screens in [`screens/snapshots/`](%GITHUB%/tree/main/examples/bank/screens/snapshots)
 
@@ -15,7 +15,7 @@ Ridge Bank has 85 tests. Each screen file ends with the tests for its screens, a
 kente test examples/bank/bank.kn
 ```
 
-That runs every test, grouped by file, and ends with `✓ 85 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
+That runs every test, grouped by file, and ends with `✓ 95 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
 
 ```sh
 kente test examples/bank/bank.kn --filter "Face ID"
@@ -35,15 +35,16 @@ examples/bank/bank.kn
 | `model.kn` | 5 | Helpers, `with`, optionals, the package, `env` | [Packages](/examples/ridge-bank/packages) |
 | `screens/signin.kn` | 19 | PIN, Face ID, Apple and Google, French, push, a refresh | [Sign-in](/examples/ridge-bank/sign-in) |
 | `screens/main.kn` | 4 | Tabs, the badge, a receipt and a sheet over the tab bar | [Home](/examples/ridge-bank/home) |
-| `screens/home.kn` | 8 | Hide, live feed, offline, flag, screen reader, languages | [Home](/examples/ridge-bank/home) |
-| `screens/accounts.kn` | 3 | Numbers, copying, a wide window | [Home](/examples/ridge-bank/home#the-accounts-screen) |
-| `screens/send.kn` | 16 | The whole send flow and its outcomes | [Sending money](/examples/ridge-bank/send-money) |
+| `screens/home.kn` | 11 | Hide, live feed, offline, flag, the chart and ring, screen reader, languages | [Home](/examples/ridge-bank/home), [Charts](/examples/ridge-bank/charts) |
+| `screens/accounts.kn` | 4 | Numbers, copying, a QR code, a wide window | [Home](/examples/ridge-bank/home#the-accounts-screen) |
+| `screens/send.kn` | 17 | The whole send flow and its outcomes, and a receipt shared as a picture | [Sending money](/examples/ridge-bank/send-money) |
 | `screens/cards.kn` | 3 | Limit, freeze, the shared card | [Cards](/examples/ridge-bank/cards) |
 | `screens/payments.kn` | 5 | Airtime, saved recipients | [Payments and activity](/examples/ridge-bank/payments-activity) |
 | `screens/activity.kn` | 2 | Search, filter, refresh, menu | [Payments and activity](/examples/ridge-bank/payments-activity) |
 | `screens/branches.kn` | 6 | Map, nearest branch, reminders | [Branches](/examples/ridge-bank/branches) |
 | `screens/profile.kn` | 10 | Hand-offs, notifications, Premium | [Premium](/examples/ridge-bank/premium) |
 | `screens/forex.kn` | 4 | Rates, cache, background refresh | [Push and background](/examples/ridge-bank/push-background) |
+| `screens/travel.kn` | 5 | Visits, a shared trips card, eSIM outcomes | [Travel](/examples/ridge-bank/travel) |
 
 To run them on a phone, see [Run tests](/docs/tests#run-tests).
 
@@ -72,9 +73,10 @@ Tests answer for the phone and the outside world, so each outcome can be tested 
 | `receive(...)`, `push(...)`, `backgroundRefresh()`, `open(...)` | The server and the phone | Home, Sign-in, Forex |
 | `biometrics(.pass)` | Face ID or a fingerprint | Sign-in |
 | `willSignIn(...)` | Apple or Google | Sign-in |
-| `setPermission(...)`, `setLocation(...)` | Settings and GPS | Profile, Branches |
+| `setPermission(...)`, `setLocation(...)`, `visit(...)` | Settings, GPS and arriving abroad | Profile, Branches, Travel |
 | `willPick(...)`, `willPickContact(...)`, `willScan(...)` | Pickers and the scanner | Send |
 | `willBuy(...)`, `completePurchase(...)` | The store | Premium |
+| `willInstallESim(...)` | Installing an eSIM | Travel |
 | `flags([...])` | The flag server | Home |
 | `resize(...)`, `locale:` | A tablet, a language | Accounts, Home, Sign-in |
 | `wait(3)` | Time passing, at once | Send |
@@ -87,7 +89,7 @@ When the app hands something to the phone (a call, a link, the clipboard, a perm
 
 <<< @/snippets/examples/bank-tests/handed-off.kn
 
-Other tests check `"copied 1020 4471 0063"`, `"asked for camera"`, `"scanned ..."`, `"bought ridge.premium.monthly"` and more. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
+Other tests check `"copied 1020 4471 0063"`, `"asked for camera"`, `"scanned ..."`, `"bought ridge.premium.monthly"`, `"shared a picture: ..."`, `"installed an eSIM"` and more. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
 
 ## What a screen reader hears
 

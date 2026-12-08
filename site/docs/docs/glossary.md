@@ -78,6 +78,10 @@ Code that runs when something happens: a button's block, `on appear`, `on open(l
 
 Running an app with no window and no phone, for tests, `kente run --headless` and `kente drive launch`. Native calls are logged and answered from mocks.
 
+### Hosted checkout
+
+A payment provider's own page that takes the card, then sends the person back to the app. `Browser.checkout` shows it and gives the address it came back to. See [Card payments](/docs/payments#pay-on-the-provider-s-page).
+
 ### Hot reload
 
 Loading your saved code into the running app without restarting it, keeping state that still fits. See [Dev mode](/docs/dev-mode).
@@ -173,6 +177,10 @@ A named record with fields, declared with `type`. Types are values: assigning on
 ### View
 
 A description of what's on screen: a built-in view such as `Text` or `Button`, a component, or a `view` block that holds them. Views read state; they never change it. See [Views and layout](/docs/views).
+
+### Wallet token
+
+What Apple Pay or Google Pay gives for a payment the person approved: the card, encrypted for your payment provider. The app sends it to its server, which charges it. See [Card payments](/docs/payments#pay-with-apple-pay-or-google-pay).
 
 ### Web preview
 

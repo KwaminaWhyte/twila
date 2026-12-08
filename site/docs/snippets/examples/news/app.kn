@@ -1,0 +1,5 @@
+let api = "https://news.example.com/api"
+
+app News {
+  start Stories()
+}

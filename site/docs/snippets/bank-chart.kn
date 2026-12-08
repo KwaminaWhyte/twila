@@ -1,3 +1,0 @@
-extern component SpendingChart {
-  fn init(values: List<Float>, labels: List<String>, onPick: fn(Int))
-}

@@ -1,0 +1,8 @@
+// An article's HTML in the app's own fonts and colors, not a web page:
+// paragraphs, headings, bold, italic and underlined words, links, quotes,
+// lists, images, figures, tables and YouTube or Vimeo videos (a card that
+// opens the video). Scripts and styles are left out; other tags show
+// their words. `base:` is the page it came from, for relative addresses.
+// A tapped link runs `open` with it (route the app's own pages, and
+// `Link.open(link.url)` the rest); without `open`, the phone opens it.
+fn RichText(html: String, base: String? = none, open: (fn(Link) async)? = none) -> View

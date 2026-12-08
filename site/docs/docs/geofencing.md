@@ -1,6 +1,6 @@
 ---
 title: "Watching places"
-description: "Geofencing with Location.watch, Region and on region, location all the time, location with the app behind, and how to test crossings in tests, with kente drive and on both phones."
+description: "Geofencing with Location.watch, Region and on region, the cities and countries a trip reaches with Location.watchVisits and on visit, location all the time, location with the app behind, and how to test both."
 lastUpdated: 1796688000000
 prev: {"text":"Location, photos, scanning and audio","link":"/docs/location-media"}
 next: {"text":"Push and background refresh","link":"/docs/push"}
@@ -16,7 +16,9 @@ An app can ask the phone to watch a place, such as a circle around a bank branch
 | `Location.stopWatching("osu")` | It stops watching that region |
 | `Location.watching()` | The regions watched now, oldest first |
 | `on region(crossing)` | Runs on the `app` each time the phone goes in or out of one |
-| `Permissions.ask(.locationAlways)` | Asks for location all the time, which watching needs |
+| `Location.watchVisits()` | The phone notes each city and country it arrives in; see [Follow trips](#follow-trips-visits) |
+| `on visit(place)` | Runs on the `app` each time it arrives somewhere new |
+| `Permissions.ask(.locationAlways)` | Asks for location all the time, which both need |
 
 For where the phone is right now, and `on location` while a screen shows, see [Where the phone is](/docs/location-media#where-the-phone-is).
 
@@ -73,6 +75,33 @@ The app's `on region` turns a crossing into a notification and a toast:
 
 The notification is what the person sees with the app closed. The toast is for when it's open.
 
+## Follow trips: visits
+
+For a travel journal, or a welcome when someone lands abroad, the phone can note the city and country it arrives in, with the app open, behind or closed (ADR-044). This is the same machinery as regions, so it also needs `.locationAlways`.
+
+<<< @/snippets/visits-api.kn
+
+Each new place runs the app's `on visit(place)`. A place the same as the last one doesn't run it again, so the handler hears arrivals, not every fix. The place is a `Visit`:
+
+<<< @/snippets/visit-type.kn
+
+Ridge Bank keeps the countries in `stored state` and welcomes the person abroad:
+
+<<< @/snippets/examples/bank-travel/on-visit.kn
+
+Its Travel screen asks for location all the time from a button, then starts watching:
+
+<<< @/snippets/examples/bank-travel/follow.kn
+
+A few things to know:
+
+- **It's rough and late.** The phone notices a move of a kilometre or so, a few times an hour at most. It's for a journal or a welcome message, not directions.
+- **The place is named on the phone,** by Apple's and Android's geocoders, so nothing goes to a server of yours. Naming needs a connection; a fix the phone can't name is dropped.
+- **It keeps on** after the app closes and after a restart, until `stopWatchingVisits()`.
+- **Keep what you need.** The phone keeps no history of visits for you. Store the city or country in `stored state`, and leave out `location` if you don't need it.
+
+On iOS it uses significant location changes, which wake a closed app as region crossings do. On Android it asks for a rough fix every 15 minutes and 1 km, with no Play services, and starts again after the phone restarts.
+
 ## Location with the app behind
 
 `on location(at)` hears the phone only while the screen or app that has it shows. To keep hearing it with the app behind, as a run tracker or a delivery app would, add one line to kente.toml:
@@ -95,6 +124,13 @@ Tests stand in for the phone. Move it with `setLocation`: crossing a watched reg
 | `setLocation(Location(latitude:, longitude:))` | Puts the phone there. Into or out of a watched region runs `on region` |
 | `setPermission(.locationAlways, to: .denied)` | The person says no to "always" |
 | `handedOff()` | Has `asked for locationAlways`, `watching Osu branch` and `stopped watching Osu branch` |
+| `visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` | The phone arrives there: `on visit` runs, once the app watches visits and `.locationAlways` is allowed. `handedOff()` has `watching visits` |
+
+<<< @/snippets/visit-test-api.kn
+
+Ridge Bank's trip test arrives in Lisbon, then Porto, and shares the trips card:
+
+<<< @/snippets/examples/bank-travel/test-trips.kn
 
 ```sh
 kente test examples/bank/screens/branches.kn
@@ -146,6 +182,8 @@ A region the app doesn't watch is an error:
 ```text
 error: the app watches no region `Nowhere`: it watches Osu branch
 ```
+
+`kente drive visit Lisbon Portugal PT` says the phone arrived there, and answers `at Lisbon, Portugal`. In a headless session, allow location all the time first with `kente drive permission locationAlways granted`, or the visit isn't heard.
 
 See [Driving an app](/docs/drive).
 

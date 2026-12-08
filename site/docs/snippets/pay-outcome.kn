@@ -1,0 +1,10 @@
+// How a test's payment sheet turns out (`app.willPay(.decline)`).
+enum PayOutcome {
+  pass
+  // The person closed the sheet.
+  cancel
+  // The card was declined: a `PayError`.
+  decline
+  // No Apple Pay or Google Pay on the phone.
+  unavailable
+}

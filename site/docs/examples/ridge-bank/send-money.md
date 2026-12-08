@@ -1,6 +1,6 @@
 ---
 title: "Ridge Bank: sending money"
-description: The send-money flow, screen by screen. Saved recipients in a local database, a contact or a QR code, a name check, an amount with a fee, a review step, four outcomes, and a receipt with a photo and a calendar reminder.
+description: The send-money flow, screen by screen. Saved recipients in a local database, a contact or a QR code, a name check, an amount with a fee, a review step, four outcomes, and a receipt shared as a picture, with a photo and a calendar reminder.
 ---
 
 # Sending money
@@ -107,6 +107,14 @@ The `Idempotency-Key` header carries the same `key` for every try of this paymen
 
 The receipt screen shows the amount, the reference and the status. A fresh one plays a tick: `Lottie("success.json", ...)` plays `assets/success.json`, and `says: "Payment sent"` is what a screen reader hears. See [Play a Lottie animation](/docs/animation#play-a-lottie-animation).
 
+### Share a receipt as a picture
+
+<<< @/snippets/examples/bank-send/share-receipt.kn
+
+<<< @/snippets/examples/bank-send/receipt-card.kn
+
+**Share receipt** shares a picture of the receipt, not only words. `Share.image` lays `ReceiptCard` out off the screen, 320 points wide, has the phone draw it into a PNG in the app's theme, and opens the share sheet with it and the text, for apps that only take text. The card never shows on the screen. See [Share](/docs/device-apis#share).
+
 ### A photo of the paper receipt
 
 <<< @/snippets/examples/bank-send/receipt-photo.kn
@@ -143,6 +151,10 @@ The phone's pickers and scanner are answered by the test. With nothing set, a pi
 
 <<< @/snippets/examples/bank-send/test-photo.kn
 
+A shared picture shows in `handedOff()` with its words, so a test can check what it shows, and that it never showed on the screen:
+
+<<< @/snippets/examples/bank-send/test-share.kn
+
 Run them:
 
 ```sh
@@ -159,16 +171,17 @@ examples/bank/bank.kn
     ✓ no answer from the network means don't send it again (0 ms)
     ✓ a transfer made offline waits, then goes when back online (4 ms)
     ✓ more than the balance can't be reviewed (0 ms)
-    ✓ leaving a half-typed payment asks first (3 ms)
+    ✓ leaving a half-typed payment asks first (4 ms)
     ✓ a recipient can come from the phone's contacts (0 ms)
     ✓ a bill's receipt adds the next one to the calendar (0 ms)
+    ✓ a receipt shares as a picture (1 ms)
     ✓ a merchant's QR code fills in the shop and confirms the name (0 ms)
     ✓ a QR code that isn't a merchant's says so (0 ms)
     ✓ closing the scanner changes nothing (0 ms)
     ✓ a receipt photo is kept with the payment (1 ms)
     ✓ a receipt photo that can't be sent stays on the phone (0 ms)
     ✓ cancelling the photo picker keeps the receipt as it was (0 ms)
-✓ 16 passed
+✓ 17 passed
 ```
 
 ## Kente features it uses
@@ -183,7 +196,7 @@ examples/bank/bank.kn
 | `derived`, `error:`, `confirmLeave:` | Amount | [Navigation and screens](/docs/navigation#ask-before-leaving) |
 | `enum` and `match` | `SendStatus` | [Match](/docs/match) |
 | `queue: true`, idempotency key | Sending | [Realtime and offline](/docs/realtime#writes-made-offline) |
-| `Haptics`, `Share.text` | Feedback and sharing | [Device APIs](/docs/device-apis) |
+| `Haptics`, `Share.text`, `Share.image` | Feedback, and sharing a receipt as a picture | [Device APIs](/docs/device-apis#share) |
 | `Store.askForReview` | The rating prompt | [Permissions and hand-offs](/docs/permissions) |
 | `track` | Analytics | [Analytics and flags](/docs/analytics-flags) |
 | `Lottie` | The tick | [Animation](/docs/animation#play-a-lottie-animation) |

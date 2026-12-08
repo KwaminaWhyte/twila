@@ -1,11 +1,11 @@
 ---
 title: "Ridge Bank: overview"
-description: A full mobile bank written in Kente, split into 17 files. What it does, how the files fit together, and how to run it and its 85 tests.
+description: A full mobile bank written in Kente, split into 17 files. What it does, how the files fit together, and how to run it and its 95 tests.
 ---
 
 # Ridge Bank
 
-Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push. It's in French and Arabic too, draws one chart with native code, and has 85 tests.
+Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push; follow a trip abroad and install travel data as an eSIM. It charts spending with a budget ring, shows a QR code to be paid into, shares receipts as pictures, is in French and Arabic too, and has 95 tests.
 
 It's a demonstration. The accounts are made up, the PIN is checked on the phone, and a mock file answers every request. No bank, mobile money network or payment provider is connected.
 
@@ -17,7 +17,7 @@ It's a demonstration. The accounts are made up, the PIN is checked on the phone,
 <figure class="example-shot"><img src="/examples/bank-review.webp" alt="The Review screen: GHS 200.00 to Ama Mensah, the account, amount, fee, total and note, and a Send GHS 200.00 button." width="390" height="848" loading="lazy"><figcaption>Reviewing a transfer.</figcaption></figure>
 </div>
 
-All screenshots in this guide come from the iOS simulator, with the app running in Kente's dev host. The dev host doesn't carry the app's own Swift code, so the spending chart shows a placeholder there; a built app draws it with Swift Charts, or Compose on Android.
+All screenshots in this guide come from the iOS simulator, with the app running in Kente's dev host. They were taken before the spending chart became the built-in `Chart`, so Home still shows a placeholder where the chart now is.
 
 ## Run it
 
@@ -40,32 +40,31 @@ Run every test:
 kente test examples/bank/bank.kn
 ```
 
-The output lists 85 tests, grouped by file, and ends with `✓ 85 passed`. To run one screen's tests, name its file: `kente test examples/bank/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
+The output lists 95 tests, grouped by file, and ends with `✓ 95 passed`. To run one screen's tests, name its file: `kente test examples/bank/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
 
-To run it on a phone, install the Android or iOS dev host first ([Android](/docs/android), [iOS](/docs/ios)). The native chart needs a release build; see [Native chart](/examples/ridge-bank/native-chart).
+To run it on a phone, install the Android or iOS dev host first ([Android](/docs/android), [iOS](/docs/ios)). Everything in it, the chart included, runs in the dev hosts: it has no Swift or Kotlin of its own.
 
 ## The files
 
 | File | What it holds | Guide |
 | --- | --- | --- |
-| `bank.kn` | The app: theme, shared state, and the handlers for links, push, purchases, crashes and the background | This page, [Push and background](/examples/ridge-bank/push-background) |
+| `bank.kn` | The app: theme, shared state, and the handlers for links, push, purchases, visits, crashes and the background | This page, [Push and background](/examples/ridge-bank/push-background), [Travel](/examples/ridge-bank/travel) |
 | `model.kn` | Types (accounts, payments, cards, branches) and helpers that format and price them | Throughout |
 | `sample.kn` | The made-up accounts, recipients, cards, rates and branches it starts with | This page |
 | `components.kn` | Rows and the card face the screens share | [Cards](/examples/ridge-bank/cards), [Payments](/examples/ridge-bank/payments-activity) |
-| `chart.kn` | The native `SpendingChart` declaration | [Native chart](/examples/ridge-bank/native-chart) |
 | `screens/signin.kn` | Sign-in | [Sign-in and security](/examples/ridge-bank/sign-in) |
 | `screens/main.kn` | The four tabs | [Home](/examples/ridge-bank/home) |
-| `screens/home.kn`, `accounts.kn` | Home and the accounts screen | [Home](/examples/ridge-bank/home) |
+| `screens/home.kn`, `accounts.kn` | Home, with the spending chart, and the accounts screen with QR codes | [Home](/examples/ridge-bank/home), [Charts](/examples/ridge-bank/charts) |
 | `screens/send.kn` | Recipients, amount, review and receipt | [Sending money](/examples/ridge-bank/send-money) |
 | `screens/cards.kn` | Cards and one card | [Cards](/examples/ridge-bank/cards) |
 | `screens/payments.kn`, `activity.kn` | Payments, airtime, saved recipients, activity | [Payments and activity](/examples/ridge-bank/payments-activity) |
 | `screens/branches.kn` | The branches map | [Branches](/examples/ridge-bank/branches) |
 | `screens/premium.kn`, `profile.kn` | Ridge Premium and the Profile tab | [Premium](/examples/ridge-bank/premium) |
 | `screens/forex.kn` | Exchange rates | [Push and background](/examples/ridge-bank/push-background) |
+| `screens/travel.kn` | Trips, a shareable trips card and travel data | [Travel](/examples/ridge-bank/travel) |
 | `kente.toml`, `kente.lock`, `stored.lock` | App settings, the pinned package, the saved record layout | Throughout |
 | `bank.mocks.json` | Answers to every request, for dev and tests | Throughout |
 | `locales/fr.json`, `ar.json` | French and Arabic | [Localization](/examples/ridge-bank/localization) |
-| `native/ios/`, `native/android/` | The chart in Swift and Kotlin | [Native chart](/examples/ridge-bank/native-chart) |
 | `assets/success.json` | The tick animation on a fresh receipt | [Sending money](/examples/ridge-bank/send-money) |
 
 Each screen file ends with the tests for its screens.
@@ -91,7 +90,7 @@ One `theme` block names the app's colors, text styles, corner radius and spacing
 State on the `app` is shared by every screen, read and written as `app.accounts`, `app.tab` and so on. Four kinds are in use:
 
 - `state`: kept in memory while the app runs (the accounts, which tab shows).
-- `stored state`: saved on the phone (hide balances, alerts on, whether the sample recipients were saved).
+- `stored state`: saved on the phone (hide balances, alerts on, whether the sample recipients were saved, the countries visited).
 - `secure stored state`: saved in the Keychain or Keystore (the session, the linked account). See [Sign-in and security](/examples/ridge-bank/sign-in).
 - Records in a local database: saved recipients are a `stored entity`, `Payee`. See [Sending money](/examples/ridge-bank/send-money#saved-recipients-are-records).
 

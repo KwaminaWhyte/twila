@@ -1,0 +1,29 @@
+  // The bank's server sells the eSIM and gives its activation code.
+  fn getData() async {
+    said = ""
+    installing = true
+    let res = await api.post("/esims", json: ["plan": "travel-5gb"]) catch e {
+      installing = false
+      said = "We couldn't get your eSIM. Try again in a moment."
+      return
+    }
+    let code = res.json<EsimCode>() catch {
+      installing = false
+      said = "We couldn't get your eSIM. Try again in a moment."
+      return
+    }
+    let how = await ESim.install(code.code)
+    installing = false
+    said = match how {
+      .installed => "Travel data is on this phone. Turn it on for data in Mobile data settings when you land."
+      .handedOff => "Finish installing in your phone's settings."
+      .cancelled => "Nothing was installed. Tap Get travel data to try again."
+      .failed => "Your phone couldn't install the eSIM. Check your connection and try again."
+      .unsupported => "This phone can't take an eSIM."
+    }
+  }
+}
+
+type EsimCode {
+  code: String
+}

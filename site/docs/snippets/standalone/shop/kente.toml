@@ -1,0 +1,15 @@
+[app]
+name = "Kente Shop"
+id = "com.example.shop"
+scheme = "shop"                       # checkout pages come back to shop://...
+
+[pay]
+merchant = "merchant.com.example.shop" # Apple Pay's merchant id
+country = "GH"                        # where the merchant is
+networks = ["visa", "mastercard"]     # cards taken: default visa, mastercard, amex
+google = "test"                       # Google Pay's environment: test or production
+
+[pay.gateway]                         # as your provider's Google Pay docs say
+gateway = "stripe"
+"stripe:version" = "2020-08-27"
+"stripe:publishableKey" = "pk_test_123"

@@ -1,0 +1,10 @@
+// How the next `Pay.request` sheets turn out, without a wallet:
+// `.pass` gives a `WalletPayment` with `token`, `.cancel` closes the
+// sheet, `.decline` is a `PayError`, `.unavailable` is a phone without
+// a wallet (`Pay.available()` is false too). A sheet a test doesn't
+// answer is closed.
+fn willPay(outcome: PayOutcome = .pass, token: String = "tok_test")
+// Where the next `Browser.checkout` pages come back to, without a
+// browser: `"click://payment/success?ref=r-1"`. `none` closes the sheet,
+// as when a test doesn't say.
+fn willCheckout(returning: String?)

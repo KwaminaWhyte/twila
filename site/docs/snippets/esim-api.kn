@@ -1,0 +1,32 @@
+// How an `ESim.install` turned out (ADR-044).
+enum ESimInstall {
+  // The eSIM is on the phone.
+  installed
+  // The phone's own eSIM setup took over (Apple's, or Android's settings):
+  // the person finishes there, and the app can't tell how it ended.
+  handedOff
+  // The person said no on the phone's screen.
+  cancelled
+  // The phone tried and couldn't: a used or wrong code, no connection, or
+  // a phone locked to a carrier.
+  failed
+  // This phone has no eSIM, or can't install one from an app (iPhones
+  // before iOS 17.4).
+  unsupported
+}
+
+interface ESim {
+}
+
+// Installing an eSIM a traveller bought in the app (ADR-044).
+extern module esim {
+  // The phone has an eSIM and an app can start installing one on it.
+  fn available() -> Bool
+  // Install the eSIM with this activation code, as its QR code reads:
+  // "LPA:1$smdp.example.com$MATCHING-ID". The phone asks the person
+  // first.
+  fn install(code: String) async -> ESimInstall
+  // The phone's mobile data settings: lines, roaming and which one
+  // carries data.
+  fn openSettings()
+}

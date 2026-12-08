@@ -1,6 +1,6 @@
 ---
 title: "The MCP server"
-description: "kente mcp: 41 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
+description: "kente mcp: 46 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
 lastUpdated: 1796688000000
 prev: {"text":"Using Kente with an agent","link":"/docs/agents"}
 next: {"text":"Editor support","link":"/docs/editor"}
@@ -53,6 +53,7 @@ Each has its own arguments, so a wrong one is caught before it reaches the app. 
 | `drive_dismiss` | | Closes the modal or sheet |
 | `drive_open` | `url` | Opens the app with a link, through `on open(link)` |
 | `drive_refresh` | | Pulls the list down to refresh |
+| `drive_scroll_to_end` | | Scrolls the list to its end, so its `more:` loads the next page |
 | `drive_swipe` | `target`, `action` | A row's swipe action, or a swipe on a view with `on swipe` |
 | `drive_long_press`, `drive_double_tap` | `target` | Press and hold, or tap twice |
 | `drive_menu` | `target`, `action` | Taps a button in a context menu |
@@ -72,6 +73,10 @@ Each has its own arguments, so a wrong one is caught before it reaches the app. 
 | `drive_background_refresh` | | Runs `on backgroundRefresh` |
 | `drive_biometrics` | `result`, `kind` | How Face ID or the fingerprint answers, on a phone |
 | `drive_will_sign_in` | `provider`, `result`, `email`, `name` | How the next sign-in turns out |
+| `drive_will_pay` | `result`, `token` | How Apple Pay and Google Pay sheets turn out |
+| `drive_will_checkout` | `url` | Where checkout pages come back to; no address closes them |
+| `drive_will_install_esim` | `outcome` | How `ESim.install` turns out |
+| `drive_visit` | `city`, `country`, `code` | The phone arrives in a city and country: `on visit` runs |
 | `drive_logs` | | Requests, crashes, prints and reloads since the last call |
 | `drive_stop` | | Stops the app |
 

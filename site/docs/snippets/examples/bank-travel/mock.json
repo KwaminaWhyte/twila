@@ -1,0 +1,1 @@
+  { "method": "POST", "url": "https://api.example.com/esims", "status": 200, "delay": 0.6, "body": { "code": "LPA:1$smdp.example.com$RIDGE-TRAVEL-5GB" } },

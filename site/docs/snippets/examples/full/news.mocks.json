@@ -1,0 +1,62 @@
+[
+  {
+    "url": "https://news.example.com/api/articles?page=1",
+    "body": {
+      "data": [
+        { "id": 1, "slug": "court-upholds-election-result", "title": "Court upholds election result", "excerpt": "The Supreme Court dismissed the petition in a unanimous ruling on Tuesday." },
+        { "id": 2, "slug": "commission-publishes-final-count", "title": "Commission publishes the final count", "excerpt": "Constituency results are now online for anyone to check." },
+        { "id": 3, "slug": "cedi-steadies", "title": "Cedi steadies against the dollar", "excerpt": "Traders say demand for dollars eased after the central bank's auction." },
+        { "id": 4, "slug": "rains-return-north", "title": "Rains return to the north", "excerpt": "Farmers in the Upper East welcome the first heavy showers of the season." },
+        { "id": 5, "slug": "new-ferry-volta", "title": "New ferry starts on the Volta", "excerpt": "The crossing at Yeji now takes forty minutes, down from two hours." },
+        { "id": 6, "slug": "teachers-pay-deal", "title": "Teachers agree a pay deal", "excerpt": "Unions call off the planned strike after talks ran late into the night." },
+        { "id": 7, "slug": "kumasi-market-rebuild", "title": "Kumasi market rebuild reaches phase two", "excerpt": "Traders move into the first finished blocks next month." },
+        { "id": 8, "slug": "fuel-prices-fall", "title": "Fuel prices fall for a second window", "excerpt": "Diesel drops by 40 pesewas a litre at most pumps." }
+      ],
+      "meta": { "current_page": 1, "last_page": 3 }
+    }
+  },
+  {
+    "url": "https://news.example.com/api/articles?page=2",
+    "delay": 0.5,
+    "body": {
+      "data": [
+        { "id": 9, "slug": "cocoa-price", "title": "Cocoa farmers get a better price", "excerpt": "The board raises the farm-gate price for the new season." },
+        { "id": 10, "slug": "tema-port-queue", "title": "Queues ease at Tema port", "excerpt": "A new scanning lane clears containers in half the time." },
+        { "id": 11, "slug": "malaria-vaccine-rollout", "title": "Malaria vaccine reaches more districts", "excerpt": "Health workers expect to reach 200,000 more children this year." },
+        { "id": 12, "slug": "accra-floods-plan", "title": "Accra unveils a plan for the floods", "excerpt": "Drains along the Odaw will be widened before the next rains." },
+        { "id": 13, "slug": "startup-fund", "title": "Startups win a new fund", "excerpt": "Twenty young companies will share the first round." },
+        { "id": 14, "slug": "rail-line-test", "title": "Trains run a test on the new line", "excerpt": "The first passengers could ride by the end of the year." },
+        { "id": 15, "slug": "library-reopens", "title": "Library reopens after repairs", "excerpt": "The reading room is open late on weekdays again." },
+        { "id": 16, "slug": "fishing-season", "title": "Closed season for fishing ends", "excerpt": "Canoes head out again from Elmina and Winneba." }
+      ],
+      "meta": { "current_page": 2, "last_page": 3 }
+    }
+  },
+  {
+    "url": "https://news.example.com/api/articles?page=3",
+    "delay": 0.5,
+    "body": {
+      "data": [
+        { "id": 17, "slug": "black-stars-squad", "title": "Black Stars name squad for the qualifiers", "excerpt": "Three new faces join the team for the trip to Bamako." },
+        { "id": 18, "slug": "film-festival", "title": "Film festival opens in Cape Coast", "excerpt": "Forty films from across the continent show over a week." }
+      ],
+      "meta": { "current_page": 3, "last_page": 3 }
+    }
+  },
+  {
+    "url": "https://news.example.com/api/articles/court-upholds-election-result",
+    "body": {
+      "title": "Court upholds election result",
+      "author": "Akosua Mensah",
+      "body": "<p>The Supreme Court on Tuesday dismissed the petition challenging the presidential election result, in a <strong>unanimous</strong> ruling read by the Chief Justice.</p><blockquote><p>The petitioner has not shown that the irregularities he points to changed the outcome.</p></blockquote><h2>Background</h2><p>The petition, filed in January, asked the court to annul the result in 14 constituencies. It relied on <em>pink sheets</em> that the petitioner said had been altered after counting.</p><p>The commission answered with its own records; see <a href=\"/articles/commission-publishes-final-count\">the electoral commission's statement</a> for the full count.</p><figure><img src=\"https://news.example.com/media/court.jpg\" alt=\"The Supreme Court building in Accra\" width=\"1200\" height=\"675\"><figcaption>The Supreme Court in Accra. Photo: Kwame Asante</figcaption></figure><h2>Reaction</h2><p>Supporters gathered outside the court on Tuesday afternoon. The petitioner's lawyer said they would study the <a href=\"https://judiciary.example.gov/judgments/2026-14\">full judgment</a> before deciding on a next step.</p><table><caption>Votes in the disputed constituencies</caption><thead><tr><th>Constituency</th><th>Declared</th><th>Petition</th></tr></thead><tbody><tr><td>Ayawaso</td><td>41,220</td><td>39,870</td></tr><tr><td>Techiman South</td><td>58,104</td><td>57,212</td></tr></tbody></table><h2>What happens next</h2><ul><li>The parties have 21 days to apply for review.</li><li>The court publishes its full reasons within a month.</li><li>The commission keeps the sealed ballots until both are done.</li></ul><p>Watch the ruling as it was read:</p><iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ\" title=\"The ruling, read in court\"></iframe><script>track('article')</script><p><small>Updated 14:05 GMT.</small></p>"
+    }
+  },
+  {
+    "url": "https://news.example.com/api/articles/commission-publishes-final-count",
+    "body": {
+      "title": "Commission publishes the final count",
+      "author": "Yaw Boateng",
+      "body": "<p>The electoral commission has published the final count for every constituency. Anyone can check a polling station's numbers against its <strong>pink sheet</strong>.</p><h2>How to check</h2><ol><li>Find your polling station's code on your voter card.</li><li>Search for it on the commission's site.</li></ol>"
+    }
+  }
+]

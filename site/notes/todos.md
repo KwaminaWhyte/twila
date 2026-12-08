@@ -22,6 +22,18 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 - Record the required Phase 6 low-end native game performance run.
 
+## docs/examples/news.md
+
+- Add a screenshot of Top stories and of a story once the simulators are free.
+
+## docs/examples/ridge-bank/charts.md
+
+- Add screenshots of the chart with a picked bar, the month's ring and an account's QR code once the simulators are free.
+
+## docs/examples/ridge-bank/travel.md
+
+- Add screenshots of the Travel screen, with a trip followed and after Get travel data, once the simulators are free.
+
 ## site.config.json
 
 - Choose the public domain and replace the reserved siteUrl placeholder.

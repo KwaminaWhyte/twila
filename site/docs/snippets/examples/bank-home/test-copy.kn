@@ -6,9 +6,3 @@ test "an account number copies, and says so" {
     fail("copied: {bank.handedOff().join(" | ")}")
   }
 }
-
-test "accounts sit side by side on a wide window" {
-  let bank = launch(Accounts())
-  bank.resize(width: 1024, height: 768)
-  bank.waitFor(text: "GHS 3,260.00")
-}

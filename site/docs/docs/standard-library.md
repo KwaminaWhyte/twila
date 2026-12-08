@@ -134,6 +134,7 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `AuthError` | `message`; why a sign-in or refresh failed |
 | `Pin` | `title`, `location: Location`, `subtitle: String?`; `Pin("Osu", location: osu, subtitle: "Oxford Street")` marks a place on a [`Map`](/docs/views#maps) |
 | `Region` | `id`, `center: Location`, `radius: Float` (metres, 150 unless you say); `Region("osu", center: osu, radius: 200)` is a circle the phone can watch with `Location.watch(region)`, `Location.stopWatching(id)` and `Location.watching() -> List<Region>`. The app's `on region(crossing)` hears a `RegionCrossing` (`id`, `entered: Bool`, `region`). See [Watching places](/docs/geofencing) |
+| `Visit` | `city: String?`, `country`, `countryCode` (`"PT"`), `location: Location`, `at: Date`: where the phone arrived, for the app's `on visit(place)`. `Location.watchVisits()`, `stopWatchingVisits()` and `watchingVisits() -> Bool` turn it on and off. See [Follow trips](/docs/geofencing#follow-trips-visits) |
 | `ParseError` | `message` |
 
 ## Modules
@@ -186,7 +187,7 @@ Views that read `status` draw again when it changes.
 
 ## App events
 
-What the app's `on crash(report)`, `on track(event)`, `on push(message)` and `on purchase(t)` receive. `on purchase(t)` gets a [`Transaction`](#permissions-hand-offs-biometrics-sign-in-and-purchases) that completed outside `Store.buy`; see [In-app purchases](/docs/purchases#purchases-that-complete-later). `on pushToken(token)` gets a `String`, and `on backgroundRefresh` gets nothing.
+What the app's `on crash(report)`, `on track(event)`, `on push(message)` and `on purchase(t)` receive; `on visit(place)` gets a [`Visit`](#other-values). `on purchase(t)` gets a [`Transaction`](#permissions-hand-offs-biometrics-sign-in-and-purchases) that completed outside `Store.buy`; see [In-app purchases](/docs/purchases#purchases-that-complete-later). `on pushToken(token)` gets a `String`, and `on backgroundRefresh` gets nothing.
 
 | Type | Members |
 | --- | --- |
@@ -238,7 +239,7 @@ Built in, with no import (`files.pick` needs `use files`). The phone answers eac
 
 ## Permissions, hand-offs, biometrics, sign-in and purchases
 
-Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions), [Secure storage and biometrics](/docs/secure-storage), [Sign-in](/docs/sign-in) and [In-app purchases, contacts and calendar](/docs/purchases).
+Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions), [Secure storage and biometrics](/docs/secure-storage), [Sign-in](/docs/sign-in), [In-app purchases, contacts and calendar](/docs/purchases), [Card payments](/docs/payments) and [Travel eSIMs](/docs/esim).
 
 | Module | Functions |
 | --- | --- |
@@ -251,6 +252,10 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `Calendar` | `add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool` (`true` when saved; on Android, once the editor opened) |
 | `Biometrics` | `kind() -> Biometry?`, `check(reason: String) async -> Bool` |
 | `Auth` | `signIn(provider: String) async -> Credential? ! AuthError` (`none` when the person closed the page), `refresh(credential: Credential) async -> Credential ! AuthError`, `available(provider: String) -> Bool`. A provider is an `[auth.<name>]` in kente.toml |
+| `Browser` | `open(url: String) async`, `checkout(url: String, returnsTo: String) async -> Link?` (`none` when the person closed it). See [Card payments and the in-app browser](/docs/payments) |
+| `Pay` | `available() async -> Bool`, `request(amount: Money, label: String) async -> WalletPayment? ! PayError` (`none` when the person closed the sheet) |
+| `ESim` | `available() -> Bool`, `install(code: String) async -> ESimInstall`, `openSettings()`. See [Travel eSIMs](/docs/esim) |
+| `Share` | `text(text: String, url: String? = none) async -> Bool`, `file(path: String, text: String = "") async -> Bool`, `image(text: String = "", content: fn() -> View) async -> Bool` (`Share.image(text: "...") { view }`). See [Share](/docs/device-apis#share) |
 
 | Enum | Cases |
 | --- | --- |
@@ -260,6 +265,8 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `BiometricOutcome` | `.pass`, `.reject`, `.unavailable`; for a test's `biometrics(...)` |
 | `SignInOutcome` | `.pass`, `.cancel`, `.reject`, `.unavailable`; for a test's `willSignIn(...)` |
 | `PurchaseStatus` | `.purchased`, `.pending`, `.cancelled`, `.failed`; a `Purchase`'s status, and a test's `willBuy(...)` |
+| `PayOutcome` | `.pass`, `.cancel`, `.decline`, `.unavailable`; for a test's `willPay(...)` |
+| `ESimInstall` | `.installed`, `.handedOff`, `.cancelled`, `.failed`, `.unsupported`; what `ESim.install` gives, and a test's `willInstallESim(...)` |
 
 | Type | Members |
 | --- | --- |
@@ -267,6 +274,8 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `Purchase` | `status: PurchaseStatus`, `transaction: Transaction?`, `error: String?` |
 | `Transaction` | `id`, `product`, `at: Date`, `expires: Date?` (always `none` on Android), `receipt` (a JWS from Apple, a purchase token from Google), `store` (`"appStore"`, `"googlePlay"` or `"test"`) |
 | `Contact` | `name`, `phone` (the number picked) |
+| `WalletPayment` | `token` (for your server to charge), `wallet` (`"applePay"`, `"googlePay"` or `"test"`), `card` (`"Visa 4242"`), `network` |
+| `PayError` | `message` |
 
 ## Global functions
 
@@ -325,6 +334,11 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `willBuy(outcome: PurchaseStatus)` | How each `Store.buy` turns out from now on; `.purchased` until a test says |
 | `completePurchase(product: String)` | Bought outside `Store.buy`: the person owns it, and the app's `on purchase(t)` runs. See [In-app purchases](/docs/purchases#test-it) |
 | `willPickContact(name: String, phone: String)` | Who the person picks the next time the app shows the contact picker; until then, they close it |
+| `scrollToEnd()` | Scrolls the list showing to its end: its `more:` loads the next page. See [Load more](/docs/lists#load-more-at-the-end) |
+| `willPay(outcome: PayOutcome = .pass, token: String = "tok_test")` | How each `Pay.request` sheet turns out from now on; a sheet a test doesn't answer is closed. See [Card payments](/docs/payments#test-it) |
+| `willCheckout(returning: String?)` | Where each `Browser.checkout` page comes back to from now on; `none`, as when a test doesn't say, closes it |
+| `willInstallESim(outcome: ESimInstall)` | How each `ESim.install` turns out from now on; `.installed` until a test says |
+| `visit(city: String, country: String, countryCode: String = "")` | The phone arrives there: the app's `on visit(place)` runs, once it watches visits and `.locationAlways` is allowed |
 
 
 **Next:** every command in [The kente CLI](/docs/cli).

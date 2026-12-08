@@ -1,0 +1,30 @@
+screen Reader(slug: String) {
+  state article: Article? = none
+
+  view {
+    Screen(title: "Story") {
+      if let a = article {
+        Scroll {
+          Column(gap: 12, padding: 16) {
+            Text(a.title, style: .title)
+            Text("By {a.author}", style: .muted)
+            RichText(a.body, base: "https://news.example.com/{slug}", open: { target in
+              // The newsroom's own stories open here; the rest in the browser.
+              match target.path {
+                "articles/{other}" => go Reader(slug: other)
+                _ => Link.open(target.url)
+              }
+            })
+          }
+        }
+      } else {
+        Spinner(label: "Loading the story")
+      }
+    }
+  }
+
+  on appear {
+    let res = await http.get("{api}/articles/{slug}") catch { return }
+    article = res.json<Article>() catch { return }
+  }
+}

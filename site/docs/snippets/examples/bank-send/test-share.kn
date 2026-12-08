@@ -1,0 +1,13 @@
+test "a receipt shares as a picture" {
+  let bank = launch(Activity())
+  bank.tap("Electricity")
+  bank.tap("Share receipt")
+  let shared = bank.handedOff().first ?? ""
+  if !shared.startsWith("shared a picture: Ridge Bank, GHS 150.00, Electricity to Prepaid meter 0417") {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  // The picture is drawn off the screen, and gone once shared.
+  if bank.sees("Ridge Bank") {
+    fail("the picture showed on the screen")
+  }
+}

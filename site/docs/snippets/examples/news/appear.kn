@@ -1,0 +1,5 @@
+  on appear {
+    if stories.isEmpty {
+      await next()
+    }
+  }
