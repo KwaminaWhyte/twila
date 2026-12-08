@@ -1,0 +1,6 @@
+{
+  "Welcome back, {name}": "مرحبًا بعودتك، {name}",
+  "{count} accounts": {"zero": "لا حسابات", "one": "حساب واحد", "two": "حسابان", "few": "{count} حسابات", "many": "{count} حسابًا", "other": "{count} حساب"},
+  "Add an account": "إضافة حساب",
+  "Language: {device.locale().language}": "اللغة: {device.locale().language}"
+}

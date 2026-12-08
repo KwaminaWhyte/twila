@@ -22,6 +22,7 @@ next: {"text":"Reactivity","link":"/docs/reactivity"}
 | --- | --- | --- |
 | `state` | Data the UI shows | As long as its app, screen or component |
 | `stored state` | Data the UI shows that must survive a restart | On the device, restored at launch |
+| `secure stored state` | A secret, such as a session token or a PIN | In the Keychain on iOS, encrypted with the Keystore on Android; see [Secure storage](/docs/secure-storage) |
 | `derived` | A value computed from other state | Recomputed when what it reads changes |
 | `let`, `var` | Local values in a function or handler | Until the block ends |
 

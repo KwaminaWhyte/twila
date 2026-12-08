@@ -1128,6 +1128,13 @@ impl<'c> Lower<'c> {
                     "Money" => Shape::Money,
                     "List" => Shape::List(arg(0)),
                     "Map" => Shape::Map(arg(1)),
+                    _ if matches!(
+                        &self.item(*d).kind,
+                        ItemKind::Adt(a) if a.kind == hir::AdtKind::Enum
+                    ) =>
+                    {
+                        Shape::Token
+                    }
                     _ => Shape::Any,
                 }
             }
@@ -1510,7 +1517,9 @@ impl<'c> Lower<'c> {
                         if self.has_method(base, &name.text) {
                             args.insert(0, Some(recv));
                             if name.text == "json"
-                                && self.ty(base).is_some_and(|t| self.is_std(t, "Response"))
+                                && self.ty(base).is_some_and(|t| {
+                                    self.is_std(t, "Response") || self.is_std(t, "Message")
+                                })
                             {
                                 args.push(Some(self.decode_shape(e)));
                             }

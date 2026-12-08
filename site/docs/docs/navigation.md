@@ -1,7 +1,7 @@
 ---
 title: "Navigation and screens"
 description: "Move between screens, show sheets and hand values back."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Lists","link":"/docs/lists"}
 next: {"text":"Tabs and icons","link":"/docs/tabs-icons"}
 ---
@@ -34,7 +34,7 @@ An app can have its own `view`, as Counter does, and `go` from it opens a screen
 
 Use `go` when the person should be able to come back, and `replace` when the current step is finished. The screen underneath stays as it was: its state, its chosen tab and its scroll position.
 
-Every screen above the first gets a back button without you writing one: a chevron on iOS, which also goes back on a swipe from the leading edge, and Material's up arrow on Android, beside the system back gesture. A screen above the first also covers the tab bar.
+Every screen above the first gets a back button without you writing one: a chevron on iOS, which also goes back on a swipe from the leading edge, and Material's up arrow on Android, beside the system back gesture. A screen above the first also covers the tab bar, unless the tabs keep [a stack each](/docs/tabs-icons#a-stack-per-tab): then a pushed screen opens inside the tab showing, with the bar under it, and `back`, `back to`, `replace` and `await go` work on that tab's stack.
 
 ## Choose how a screen is shown
 
@@ -104,7 +104,7 @@ Ridge Bank's Payments tab uses `Screen(title: "Payments", bar: .large)`. Tests t
 
 ## More ways in
 
-- **Tabs** hold the top-level screens: see [Tabs and icons](/docs/tabs-icons).
+- **Tabs** hold the top-level screens, and can keep a stack each: see [Tabs and icons](/docs/tabs-icons).
 - **Links** such as `ridge://card/9967` can open a screen: see [Links](/docs/links).
 - **Search** in the title bar: see [Search, refresh and input](/docs/platform-interactions#search).
 

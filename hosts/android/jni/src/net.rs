@@ -1,17 +1,21 @@
 //! Requests over `HttpURLConnection` (`dev.kente.KenteHttp`), on the
 //! `kente-std` worker's threads: Android's own TLS, nothing added to the APK.
+//! Sockets and server-sent events go to `dev.kente.KenteStreams` (OkHttp),
+//! on the main thread.
 
 use std::sync::{Arc, OnceLock};
 
 use jni::objects::{GlobalRef, JClass, JObject, JString, JValue};
 use jni::sys::{jboolean, jdouble, jlong};
 use jni::{JNIEnv, JavaVM};
-use kente_runtime::{HttpReply, HttpRequest};
-use kente_std::http::Worker;
+use kente_runtime::{HttpReply, HttpRequest, StreamRequest};
+use kente_std::http::{Streams, Worker};
 
 /// The JVM and `KenteHttp`, found on the main thread: a thread Rust starts
 /// can't look up the app's classes itself.
 static JAVA: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
+/// `KenteStreams`, found the same way.
+static STREAMS: OnceLock<GlobalRef> = OnceLock::new();
 
 /// The network for the runtime, or `None` if `KenteHttp` isn't there.
 pub fn worker(env: &mut JNIEnv) -> Option<Worker> {
@@ -21,7 +25,91 @@ pub fn worker(env: &mut JNIEnv) -> Option<Worker> {
         let class = env.new_global_ref(class).ok()?;
         let _ = JAVA.set((vm, class));
     }
-    Some(Worker::new(Arc::new(fetch)))
+    if STREAMS.get().is_none() {
+        match env.find_class("dev/kente/KenteStreams") {
+            Ok(c) => {
+                if let Ok(g) = env.new_global_ref(c) {
+                    let _ = STREAMS.set(g);
+                }
+            }
+            Err(_) => {
+                let _ = env.exception_clear();
+            }
+        }
+    }
+    let w = Worker::new(Arc::new(fetch));
+    Some(match STREAMS.get() {
+        Some(_) => w.with_streams(Box::new(Phone)),
+        None => w,
+    })
+}
+
+/// Sockets and event streams through `KenteStreams`, on the main thread.
+struct Phone;
+
+impl Streams for Phone {
+    fn open(&mut self, id: u64, req: &StreamRequest) -> bool {
+        let headers: String = req
+            .headers
+            .iter()
+            .map(|(k, v)| format!("{k}: {v}\n"))
+            .collect();
+        with_streams(|env, class| {
+            let url = env.new_string(&req.url)?;
+            let headers = env.new_string(&headers)?;
+            env.call_static_method(
+                class,
+                "open",
+                "(JZLjava/lang/String;Ljava/lang/String;)V",
+                &[
+                    JValue::Long(id as i64),
+                    JValue::Bool(u8::from(req.socket)),
+                    JValue::Object(&url),
+                    JValue::Object(&headers),
+                ],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn send(&mut self, id: u64, text: &str) {
+        with_streams(|env, class| {
+            let text = env.new_string(text)?;
+            env.call_static_method(
+                class,
+                "send",
+                "(JLjava/lang/String;)V",
+                &[JValue::Long(id as i64), JValue::Object(&text)],
+            )?;
+            Ok(())
+        });
+    }
+
+    fn close(&mut self, id: u64) {
+        with_streams(|env, class| {
+            env.call_static_method(class, "close", "(J)V", &[JValue::Long(id as i64)])?;
+            Ok(())
+        });
+    }
+}
+
+/// Run `f` with the main thread's JNI env and `KenteStreams`; false when
+/// it couldn't (a Java exception, cleared).
+fn with_streams(f: impl FnOnce(&mut JNIEnv, &JClass) -> jni::errors::Result<()>) -> bool {
+    let (Some((vm, _)), Some(class)) = (JAVA.get(), STREAMS.get()) else {
+        return false;
+    };
+    let Ok(mut env) = vm.attach_current_thread() else {
+        return false;
+    };
+    let class: &JClass = class.as_obj().into();
+    match env.with_local_frame(8, |env| f(env, class)) {
+        Ok(()) => true,
+        Err(_) => {
+            let _ = env.exception_clear();
+            false
+        }
+    }
 }
 
 fn fetch(wire: u64, req: &HttpRequest) -> HttpReply {

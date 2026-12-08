@@ -168,6 +168,18 @@ pub fn has_game(m: &kente_vm::bytecode::Module) -> bool {
         .any(|u| u.kind == kente_vm::mir::UiKind::Game)
 }
 
+/// Whether the program calls the built-in `module.name` anywhere
+/// (`Store.askForReview`): a release build leaves out what it doesn't use.
+pub fn calls(m: &kente_vm::bytecode::Module, module: &str, name: &str) -> bool {
+    use kente_vm::bytecode::Op;
+    m.code.iter().flat_map(|c| &c.ops).any(|op| match op {
+        Op::CallBuiltin(a, b, _) | Op::BuiltinFn(a, b) => {
+            m.name(*a) == module && m.name(*b) == name
+        }
+        _ => false,
+    })
+}
+
 /// Copy the files of `from` (not hidden ones) into `to`, folders too.
 pub fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
     std::fs::create_dir_all(to).map_err(|e| format!("can't create `{}`: {e}", to.display()))?;
@@ -246,5 +258,14 @@ mod tests {
         assert_eq!(super::dotenv(text, "OTHER").as_deref(), Some("two words"));
         assert_eq!(super::dotenv(text, "Q").as_deref(), Some("x"));
         assert_eq!(super::dotenv(text, "keys"), None);
+    }
+
+    #[test]
+    fn finds_the_built_ins_a_program_calls() {
+        let src = "app A {\n  view {\n    Button(\"Rate\") { Store.askForReview() }\n  }\n}\n";
+        let c = kente_types::check_single(src);
+        let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        assert!(super::calls(&m, "store", "askForReview"));
+        assert!(!super::calls(&m, "phone", "call"));
     }
 }

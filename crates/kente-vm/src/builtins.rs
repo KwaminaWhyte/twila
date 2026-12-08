@@ -280,7 +280,29 @@ impl Vm {
     ) -> Result<Value> {
         let kind = o.borrow().kind;
         match (kind, name) {
-            ("Response", "text") => Ok(o.borrow().get("body").cloned().unwrap_or_default()),
+            ("Response" | "Message", "text") => {
+                Ok(o.borrow().get("body").cloned().unwrap_or_default())
+            }
+            ("Message", "json") => {
+                let body = o.borrow().get("body").cloned().unwrap_or_default();
+                let fail = |message: String| {
+                    Value::Err(Rc::new(Object::value(
+                        "JsonError",
+                        vec![("message", Value::str(&message))],
+                    )))
+                };
+                let parsed = match &body {
+                    Value::Str(s) => match json::parse(s) {
+                        Some(v) => v,
+                        None => return Ok(fail("the message isn't valid JSON".into())),
+                    },
+                    v => v.clone(),
+                };
+                Ok(match self.decode(arg(a, 0), parsed, host) {
+                    Ok(v) => v,
+                    Err(m) => fail(format!("the message doesn't fit: {m}")),
+                })
+            }
             ("Response", "json") => {
                 let body = o.borrow().get("body").cloned().unwrap_or_default();
                 let status = o.borrow().get("status").cloned().unwrap_or(Value::Int(0));
@@ -964,6 +986,8 @@ pub mod json {
         };
         Ok(match (shape, v) {
             (Shape::Any, v) => v,
+            (Shape::Token, Value::Str(s) | Value::Token(s)) => Value::Token(s),
+            (Shape::Token, v) => return wrong("a case's name (text)", &v),
             (Shape::Optional(_), Value::None) => Value::None,
             (Shape::Optional(s), v) => fit(vm, host, s, v, path)?,
             (Shape::Int, Value::Int(n)) => Value::Int(n),

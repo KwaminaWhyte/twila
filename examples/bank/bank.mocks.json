@@ -11,6 +11,9 @@
     { "currency": "GBP", "buying": 15.30, "selling": 15.76 },
     { "currency": "CAD", "buying": 8.15, "selling": 8.47 }
   ] },
+  { "events": "https://api.example.com/live", "messages": [
+    { "event": "credit", "delay": 45, "body": { "from": "Kwame Asante", "amount": 50.0, "reference": "TX-900001" } }
+  ] },
   { "method": "GET", "url": "https://api.example.com/transactions", "status": 200, "delay": 0.8, "body": [
     { "title": "Internet", "party": "Fibre account 0021", "amount": 299.0, "date": "2026-08-02T09:15:00", "kind": "bill", "reference": "TX-830250" }
   ] }

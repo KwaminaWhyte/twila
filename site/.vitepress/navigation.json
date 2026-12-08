@@ -32,12 +32,13 @@
       { "slug": "bindings", "title": "Bindings", "description": "Let a control or component edit a value it doesn't own.", "coming": false },
       { "slug": "lists", "title": "Lists", "description": "Long collections as native, recycled rows.", "coming": false },
       { "slug": "navigation", "title": "Navigation and screens", "description": "Move between screens, show sheets and hand values back.", "coming": false },
-      { "slug": "tabs-icons", "title": "Tabs and icons", "description": "Top-level tabs, badges and icon names on every platform.", "coming": false },
+      { "slug": "tabs-icons", "title": "Tabs and icons", "description": "Top-level tabs, a stack per tab, badges and icon names on every platform.", "coming": false },
       { "slug": "platform-interactions", "title": "Search, refresh and input", "description": "Search fields, pull to refresh, swipe actions, context menus, paging and keyboards.", "coming": false },
       { "slug": "links", "title": "Links", "description": "Open the app from a link and route it with a text pattern.", "coming": false },
       { "slug": "theming", "title": "Theming and dark mode", "description": "Colors, text styles and spacing in one theme; your own fonts, gradients, material, markdown text and text size.", "coming": false },
       { "slug": "animation", "title": "Animation", "description": "Animate a change, choose how views come and go, move views and respond to gestures.", "coming": false },
-      { "slug": "accessibility", "title": "Accessibility", "description": "What a screen reader says for each view, says:, hint: and role:, checking it in a test, and the check warnings.", "coming": false }
+      { "slug": "accessibility", "title": "Accessibility", "description": "What a screen reader says for each view, says:, hint: and role:, checking it in a test, and the check warnings.", "coming": false },
+      { "slug": "localization", "title": "Localization", "description": "Translations keyed by the text as written, plurals, numbers and money per language, and right-to-left screens.", "coming": false }
     ]
   },
   {
@@ -45,6 +46,7 @@
     "items": [
       { "slug": "http-json", "title": "HTTP and JSON", "description": "Typed requests, clients, retries, uploads, downloads and decoding.", "coming": false },
       { "slug": "storage-files", "title": "Storage and files", "description": "Saved state on the device, and text files in the app's folder.", "coming": false },
+      { "slug": "secure-storage", "title": "Secure storage and biometrics", "description": "Keep a session token or PIN in the Keychain or Keystore, and unlock with Face ID or a fingerprint.", "coming": false },
       { "slug": "time-money", "title": "Time and money", "description": "Dates, durations and amounts with their currency.", "coming": false }
     ]
   },
@@ -60,7 +62,7 @@
   {
     "title": "Ship",
     "items": [
-      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon, links, orientation, tablets and map style in kente.toml.", "coming": false },
+      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon, links, orientation, tablets, permissions and map style in kente.toml.", "coming": false },
       { "slug": "android", "title": "Building for Android", "description": "Set up the tools, run on a phone and build an APK or AAB.", "coming": false },
       { "slug": "ios", "title": "Building for iOS", "description": "Set up Xcode, run on an iPhone and export for the App Store.", "coming": false }
     ]
@@ -70,7 +72,8 @@
     "items": [
       { "slug": "games", "title": "Games", "description": "A canvas, a tick loop, sprites and sound. In development.", "coming": false },
       { "slug": "native-modules", "title": "Native modules", "description": "Call your own Swift and Kotlin, and show native views.", "coming": false },
-      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications.", "coming": false }
+      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications.", "coming": false },
+      { "slug": "permissions", "title": "Permissions and hand-offs", "description": "Ask for the camera, notifications and more; copy, open links, call, text and ask for a rating.", "coming": false }
     ]
   },
   {

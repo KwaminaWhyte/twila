@@ -1,7 +1,9 @@
+use device
 use http
 
 use "../model" { Rate, api, cedis }
 use "../sample" { sampleRates }
+use "./main" { Main }
 
 pub screen Forex {
   state amount = "100"
@@ -42,10 +44,12 @@ pub screen Forex {
     }
   }
 
-  // Today's rates; offline, the last ones the app shipped with. Rates are
-  // safe to ask for again, so a busy server gets three more tries.
+  // Today's rates. Ones seen in the last 5 minutes show at once; older
+  // ones show at once too, then today's when they come. Offline, the last
+  // ones seen, or the ones the app shipped with. Rates are safe to ask for
+  // again, so a busy server gets three more tries.
   on appear {
-    let res = await api.get("/rates", retries: 3) catch {
+    let res = await api.get("/rates", retries: 3, cache: 300) catch {
       rates = sampleRates
       offline = true
       loading = false
@@ -54,6 +58,7 @@ pub screen Forex {
     rates = res.json<List<Rate>>() catch {
       sampleRates
     }
+    offline = res.cached && !device.online()
     loading = false
   }
 
@@ -71,6 +76,17 @@ test "rates convert at the selling rate" {
   bank.waitFor(text: "Buy 11.40")
   bank.enter("EUR", into: "Currency")
   bank.waitFor(text: "EUR 100 costs GHS 1,346.00")
+}
+
+test "rates seen before show at once, offline too" {
+  let bank = launch(Main())
+  bank.tap("Forex")
+  bank.waitFor(text: "Buy 11.40")
+  bank.dismiss()
+  bank.goOffline()
+  bank.tap("Forex")
+  bank.waitFor(text: "Offline: these are earlier rates", timeout: 1)
+  bank.waitFor(text: "Buy 11.40", timeout: 1)
 }
 
 test "offline, the rates shown are the earlier ones" {

@@ -57,6 +57,15 @@ pub type FetchFn = extern "C" fn(
     i32,
 ) -> *mut c_char;
 
+/// `open(id, socket, url, headers)`: connect a WebSocket (`socket`) or
+/// server-sent events, on the main thread; `headers` are "name: value"
+/// lines. What it says comes back through `kente_stream_event(id, ...)`.
+pub type StreamOpenFn = extern "C" fn(u64, bool, *const c_char, *const c_char);
+/// `send(id, text)`: a socket's text message.
+pub type StreamSendFn = extern "C" fn(u64, *const c_char);
+/// `close(id)`: nothing more is wanted from it.
+pub type StreamCloseFn = extern "C" fn(u64);
+
 /// `native(id, module, name, args)`: native code runs `module.name` with
 /// `args` (a JSON object) on the main thread. It gives a `malloc`ed string,
 /// freed here: `=` and the reply as JSON, or `~` when it will answer later
@@ -81,6 +90,37 @@ static MEASURE: OnceLock<MeasureFn> = OnceLock::new();
 /// Where a game's images and sounds are (`kente_set_assets_dir`).
 static ASSETS: OnceLock<std::path::PathBuf> = OnceLock::new();
 static FETCH: OnceLock<FetchFn> = OnceLock::new();
+static STREAMS: OnceLock<(StreamOpenFn, StreamSendFn, StreamCloseFn)> = OnceLock::new();
+/// The phone has a connection (NWPathMonitor), for apps started later too.
+static ONLINE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// The host's sockets and event streams, through [`StreamOpenFn`] and the rest.
+struct PhoneStreams(StreamOpenFn, StreamSendFn, StreamCloseFn);
+
+impl kente_std::http::Streams for PhoneStreams {
+    fn open(&mut self, id: u64, req: &kente_runtime::StreamRequest) -> bool {
+        let headers: String = req
+            .headers
+            .iter()
+            .map(|(k, v)| format!("{k}: {v}\n"))
+            .collect();
+        let (Ok(url), Ok(headers)) = (CString::new(req.url.as_str()), CString::new(headers)) else {
+            return false;
+        };
+        (self.0)(id, req.socket, url.as_ptr(), headers.as_ptr());
+        true
+    }
+
+    fn send(&mut self, id: u64, text: &str) {
+        if let Ok(t) = CString::new(text) {
+            (self.1)(id, t.as_ptr());
+        }
+    }
+
+    fn close(&mut self, id: u64) {
+        (self.2)(id);
+    }
+}
 static NATIVE: OnceLock<NativeFn> = OnceLock::new();
 
 /// The host's native code, through [`NativeFn`] (ADR-017).
@@ -284,9 +324,14 @@ fn prepare(app: &mut App) {
         TEXT_SCALE.load(std::sync::atomic::Ordering::Relaxed),
     ));
     if FETCH.get().is_some() {
-        app.rt
-            .set_net(Box::new(kente_std::http::Worker::new(Arc::new(fetch))));
+        let mut worker = kente_std::http::Worker::new(Arc::new(fetch));
+        if let Some((open, send, close)) = STREAMS.get() {
+            worker = worker.with_streams(Box::new(PhoneStreams(*open, *send, *close)));
+        }
+        app.rt.set_net(Box::new(worker));
     }
+    app.rt
+        .set_connected(ONLINE.load(std::sync::atomic::Ordering::Relaxed));
     app.rt
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
     LOCALE.with_borrow(|l| {
@@ -314,6 +359,50 @@ pub extern "C" fn kente_set_measure(f: MeasureFn) {
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_set_fetch(f: FetchFn) {
     let _ = FETCH.set(f);
+}
+
+/// Sockets and server-sent events: once, before anything starts.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_streams(open: StreamOpenFn, send: StreamSendFn, close: StreamCloseFn) {
+    let _ = STREAMS.set((open, send, close));
+}
+
+/// What stream `id` said, on the main thread: `kind` 0 it opened, 1 a
+/// message (`event` an event stream's name or null, `text` the message,
+/// `event_id` its `id:` or null), 2 it closed or couldn't connect (`text`
+/// says why).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_stream_event(
+    id: u64,
+    kind: i32,
+    event: *const c_char,
+    message: *const c_char,
+    event_id: *const c_char,
+) -> KenteBytes {
+    use kente_runtime::StreamEvent;
+    let e = match kind {
+        0 => StreamEvent::Opened,
+        1 => StreamEvent::Message {
+            event: Some(text(event))
+                .filter(|e| !e.is_empty())
+                .unwrap_or_else(|| "message".into()),
+            data: text(message),
+            id: (!event_id.is_null()).then(|| text(event_id)),
+        },
+        _ => StreamEvent::Closed(text(message)),
+    };
+    frame(|app| app.rt.stream_event(id, e))
+}
+
+/// The phone's connection came or went (NWPathMonitor). Before start,
+/// how the app starts.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_online(online: bool) -> KenteBytes {
+    ONLINE.store(online, std::sync::atomic::Ordering::Relaxed);
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.rt.set_connected(online))
 }
 
 /// Native code (ADR-017): once, before anything starts.
@@ -585,6 +674,17 @@ pub extern "C" fn kente_open(url: *const c_char) -> KenteBytes {
     })
 }
 
+/// The app came to the front (`resume`) or went behind (`background`):
+/// its `on resume` or `on background`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_lifecycle(event: *const c_char) -> KenteBytes {
+    let event = text(event);
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.rt.lifecycle(&event))
+}
+
 /// A link that came before the app started (it launched the app): opened
 /// once it has.
 fn follow_link(app: &mut App) {
@@ -723,12 +823,14 @@ pub extern "C" fn kente_drive_reply() -> *mut c_char {
 
 /// A person chose tab `index` of the `Tabs` node `tabs`.
 #[unsafe(no_mangle)]
-pub extern "C" fn kente_tab_shown(tabs: u32, index: u32) {
-    APP.with_borrow_mut(|app| {
-        if let Some(app) = app.as_mut() {
-            app.tab_shown(tabs, index as usize);
-        }
-    });
+pub extern "C" fn kente_tab_shown(tabs: u32, index: u32) -> KenteBytes {
+    frame(|app| app.tab_shown(tabs, index as usize))
+}
+
+/// A person tapped the tab already showing of the `Tabs` node `tabs`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_tab_again(tabs: u32) -> KenteBytes {
+    frame(|app| app.tab_again(tabs))
 }
 
 /// After a `relaunch` reply, once the host has cleared its views: the app

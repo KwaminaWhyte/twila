@@ -177,6 +177,11 @@ pub const NATIVE_STD: &[&str] = &[
     "share",
     "camera",
     "notifications",
+    "permissions",
+    "clipboard",
+    "phone",
+    "store",
+    "link",
     "biometrics",
 ];
 
@@ -246,6 +251,8 @@ pub enum Shape {
     /// object with `case` and the case's fields). Field shapes are on its
     /// `TypeDef`, so a type can contain itself.
     Type(TypeId),
+    /// A built-in `enum` (`PermissionStatus`): a case's name, as text.
+    Token,
 }
 
 impl Program {

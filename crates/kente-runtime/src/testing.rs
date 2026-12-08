@@ -201,6 +201,8 @@ impl TestHost<'_> {
             "" => "left".to_string(),
             d => d.to_string(),
         };
+        // An enum argument's case: `.camera` is `camera`.
+        let case = |i: usize| text(i).trim_start_matches('.').to_string();
         // The screen as text, to compare with the saved one after the test.
         if name == "snapshot" {
             let shot = text(1);
@@ -306,8 +308,40 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "setPermission" => {
+                let (kind, to) = (case(1), case(2));
+                h.rt.set_permission(&kind, &to).map_err(Crash::new)?;
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            // What's due now has run first, as on a phone by the time a
+            // test looks: an `await Permissions.ask(...)` answered at once.
+            "handedOff" => {
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::list(
+                    h.rt.handed_off().iter().map(|s| Value::str(s)).collect(),
+                ))
+            }
             "goOffline" | "goOnline" => {
                 h.rt.set_offline(name == "goOffline");
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "wait" => {
+                let secs = args.get(1).and_then(Value::as_f64).unwrap_or(0.0).max(0.0);
+                h.rt.skip(secs);
+                h.pass(secs);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "receive" => {
+                h.rt.receive(&text(1), &text(2), &text(3))
+                    .map_err(|e| shown(h, e))?;
+                h.sync();
+                crashed(h)?;
                 Ok(Value::Unit)
             }
             "biometrics" => {
@@ -461,6 +495,13 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
+        "setPermission" => {
+            let case = |i: usize| text(i).trim_start_matches('.').to_string();
+            match d.drive(&["permission", &case(1), &case(2)]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "goOffline" | "goOnline" => {
             let on = if name == "goOffline" { "on" } else { "off" };
             match d.drive(&["offline", on]) {
@@ -468,6 +509,27 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        "wait" => {
+            let secs = args.get(1).and_then(Value::as_f64).unwrap_or(0.0).max(0.0);
+            match d.drive(&["pass", &secs.to_string()]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "receive" => {
+            let event = match text(3) {
+                e if e.is_empty() => "message".to_string(),
+                e => e,
+            };
+            match d.drive(&["receive", &text(2), &text(1), &event]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "handedOff" => match d.drive(&["handedOff"]) {
+            Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
+            Err(e) => Err(fail(d, e)),
+        },
         "biometrics" => {
             let outcome = text(1);
             let kind = text(2);

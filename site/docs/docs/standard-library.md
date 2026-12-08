@@ -18,7 +18,7 @@ Built-in types need no import. Modules need `use`, such as `use http`. A static 
 
 | Member | Gives |
 | --- | --- |
-| `format()` | `String` |
+| `format()` | `String`, as the app's language writes it: "1,175", or "1 175" in French |
 | `toFloat()` | `Float` |
 | `clamp(range)` | `Int`, kept inside `range`: `n.clamp(0..130)` |
 | `abs()`, `min(other)`, `max(other)` | `Int` |
@@ -28,12 +28,14 @@ Built-in types need no import. Modules need `use`, such as `use http`. A static 
 
 | Member | Gives |
 | --- | --- |
-| `format(decimals: Int? = none)` | `String`: `x.format()` gives "1,175.5"; `x.format(decimals: 2)` keeps two places, "1,175.50" |
+| `format(decimals: Int? = none)` | `String`: `x.format()` gives "1,175.5"; `x.format(decimals: 2)` keeps two places, "1,175.50" ("1 175,50" in French) |
 | `floor()`, `ceil()`, `round()` | `Int` |
 | `clamp(range)`, `abs()`, `min(other)`, `max(other)` | `Float` |
 | `Float.parse(text)` | `Float`, or fails with `ParseError` |
 
 `random(range)` gives a random number in a range: `random(20..340)`.
+
+`format()` follows the app's language; `"{x}"` writes a number the same way everywhere, for code to read. See [Localization](/docs/localization#numbers-money-and-dates).
 
 ## Text
 
@@ -122,9 +124,9 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | Type | Members |
 | --- | --- |
 | `Id` | `Id.new()` makes a fresh one; `Id("kente-01")` wraps text |
-| `Date` | `year`, `month`, `day`, `hour`, `minute`, `weekday`, `iso`, `format()`, `adding(duration)`; `Date.now()`, `Date.parse(text)` (fails with `ParseError`) |
+| `Date` | `year`, `month`, `day`, `hour`, `minute`, `weekday`, `iso`, `format()` ("4 Dec 2026", "4 déc. 2026" in French), `adding(duration)`; `Date.now()`, `Date.parse(text)` (fails with `ParseError`) |
 | `Duration` | `seconds`, `minutes`, `hours` (each a `Float`), `format()` |
-| `Money` | `amount: Float`, `currency: String`, `format()` |
+| `Money` | `amount: Float`, `currency: String`, `format()` ("GHS 1,295.50", "1 295,50 GHS" in French) |
 | `Color` | `Color.rgb(red:, green:, blue:)`, or `#RRGGBB` in a theme |
 | `Point` | `x`, `y`, `offset(by:)`; written `(180, 560)` |
 | `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive); `Location(latitude: 5.6037, longitude: -0.187)` is Accra |
@@ -141,10 +143,10 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `storage` | `clear() async` | `StorageError` (`message`) |
 | `time` | `sleep(seconds) async`, `seconds(n)`, `minutes(n)`, `hours(n)`, `days(n)` | Durations |
 | `money` | `GHS`, `NGN`, `KES`, `ZAR`, `XOF`, `USD`, `EUR`, `GBP`, each `(amount) -> Money` | |
-| `device` | `info()`, `window()` | `DeviceInfo` (`model`, `os`); `Window` (`width`, `height`, `wide`, `landscape`); see [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones) |
+| `device` | `info()`, `window()`, `locale()` | `DeviceInfo` (`model`, `os`); `Window` (`width`, `height`, `wide`, `landscape`), see [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones); `Locale` (`code` such as "fr-FR", `language` such as "fr", `rightToLeft`), see [Localization](/docs/localization#language-and-region) |
 | `crypto` | `sha256(text)` | `Hash` (`hex`) |
 
-Guides: [HTTP and JSON](/docs/http-json), [Storage and files](/docs/storage-files), [Time and money](/docs/time-money).
+Guides: [HTTP and JSON](/docs/http-json), [Storage and files](/docs/storage-files), [Secure storage](/docs/secure-storage), [Time and money](/docs/time-money).
 
 `use crypto`, then `crypto.sha256("abc").hex` is the hash as lowercase hex: `ba7816bf...`.
 
@@ -172,6 +174,26 @@ What a component's gesture handlers receive; see [Gestures](/docs/animation#gest
 
 `Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are listed in [Device APIs](/docs/device-apis). `Sprite`, `Shape`, `Particles`, `Timer` and `input` are in [Games](/docs/games).
 
+## Permissions, hand-offs and biometrics
+
+Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions) and [Secure storage and biometrics](/docs/secure-storage).
+
+| Module | Functions |
+| --- | --- |
+| `Permissions` | `status(kind: Permission) async -> PermissionStatus`, `ask(kind: Permission) async -> Bool`, `openSettings()` |
+| `Clipboard` | `copy(text: String)`, `text() async -> String?` |
+| `Link` | `open(url: String)` |
+| `Phone` | `call(number: String)`, `text(to: String, body: String = "")` |
+| `Store` | `askForReview()` |
+| `Biometrics` | `kind() -> Biometry?`, `check(reason: String) async -> Bool` |
+
+| Enum | Cases |
+| --- | --- |
+| `Permission` | `.camera`, `.photos`, `.notifications`, `.microphone`, `.location`, `.contacts` |
+| `PermissionStatus` | `.granted`, `.denied`, `.notAsked`, `.restricted` |
+| `Biometry` | `.face`, `.fingerprint` |
+| `BiometricOutcome` | `.pass`, `.reject`, `.unavailable`; for a test's `biometrics(...)` |
+
 ## Global functions
 
 | Function | Does |
@@ -179,8 +201,9 @@ What a component's gesture handlers receive; see [Gestures](/docs/animation#gest
 | `animate(style: Animation = .smooth, duration: Float = 0) { change }` | Animates the update the block makes; see [Animation](/docs/animation) |
 | `random(range)` | A random value in the range |
 | `gradient(from: Color, to: Color, toward: Place = .bottom) -> Color` | A color that runs from one color to another: `background: gradient(.primary, to: .gold)`; see [Gradients and material](/docs/theming#gradients-and-material) |
+| `plural(count: Int, one: String, other: String, zero: String? = none) -> String` | Words for a count, in the forms the app's language has: `plural(n, one: "{n} account", other: "{n} accounts")`. See [Plurals](/docs/localization#plurals) |
 | `toast(message: String)` | A short message near the bottom of the screen that goes away by itself; a newer one replaces it. See [Toasts](/docs/views#toasts) |
-| `launch(screen)` | Starts an app in a test and gives a `TestApp`; only inside `test` |
+| `launch(screen, locale: String? = none)` | Starts an app in a test and gives a `TestApp`; only inside `test`. `locale: "fr"` starts it in that language, else English |
 | `fail("reason")` | Stops the program: for bugs and impossible states |
 
 ## TestApp
@@ -194,6 +217,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `submit(field)` | Presses return on the field with that placeholder (its `submit:`) |
 | `waitFor(text:, timeout: Float = 5)` | Waits for the text |
 | `sees(text) -> Bool` | Whether the text shows now |
+| `rightToLeft() -> Bool` | Whether the screen runs from the right, as in Arabic or Hebrew |
 | `spoken() -> List<String>` | What a screen reader says on the screen showing, one item per swipe |
 | `snapshot(name: String)` | Compares the screen with the one saved as `name` beside the test file in `snapshots/`; the first run saves it, `kente test --update` saves it again. See [Snapshots](/docs/tests#snapshots) |
 | `refresh()` | Pulls the list showing down |
@@ -208,6 +232,9 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `open(url)` | Opens the app with a link |
 | `resize(width: Float, height: Float)` | Makes the window that size; skipped on a phone |
 | `goOffline()`, `goOnline()` | Cuts the app's connection, so requests fail with status 0, then brings it back. See [Offline](/docs/tests#offline) |
+| `biometrics(outcome: BiometricOutcome, kind: Biometry = .face)` | From now on Face ID or the fingerprint reader answers as told. See [Biometrics in tests](/docs/tests#face-id-and-fingerprints) |
+| `setPermission(kind: Permission, to: PermissionStatus)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
+| `handedOff() -> List<String>` | What the app handed to the phone, oldest first: `"called 0302000000"`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs) |
 
 
 **Next:** every command in [The kente CLI](/docs/cli).

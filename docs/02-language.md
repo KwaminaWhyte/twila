@@ -213,7 +213,28 @@ let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf"
 - **`http.client(base:)`** keeps a server's address, `headers`, `timeout` and `retries` for every call through it; a call's own options win. `refresh:` is an `async` function giving new headers: on a 401 it runs once (requests hitting a 401 meanwhile wait for the same one), its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the person out.
 - **`http.upload(url, files:, fields:)`** sends a multipart form: `files` maps each field to a file in the app's folder or one the camera gave. **`http.download(url, to:)`** saves the body to a file in the app's folder. Both take `progress:`, a function that hears how far it has got, 0 to 1.
 - **Cancelled with the screen.** A request still out when its screen goes away is stopped on the phone, not just ignored.
-- **Mocks** (`app.mocks.json`) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same.
+- **Cached answers.** `api.get("/rates", cache: 300)` keeps the answer for 300 seconds, in storage. A call within them gets it at once, with no request. After them it still comes at once, and the request goes too: if the server's answer differs, the lines after `await` run again with it, so the screen shows it (stale while revalidate). Offline, the kept answer comes instead of an error. `res.cached` says it came from the cache. Keep the lines after a cached `await` to showing what came, since they may run twice. `storage.clear()` clears the cache.
+- **Writes made offline.** `api.post("/transfers", json: t, queue: true)` (also `put`, `patch`, `delete`) sends as usual when it can. When it can't (offline, or the server can't be reached) it's kept, in storage, and the call gives a `Response` with `queued` true at once. Kept writes go in order when the phone is back online, even after a restart; one the server turns down (a 4xx) is dropped, one with no answer or a busy server waits for the next try. A write that timed out may have arrived, so it fails as usual. `http.queued()` is how many wait; views that ask draw again. Give each write an `Idempotency-Key` header so the server can tell a repeat.
+- **Online or not.** `device.online()` is whether the phone has a connection (NWPathMonitor on iOS, ConnectivityManager on Android, `navigator.onLine` in the web preview). Views that ask draw again when it changes.
+- **Sockets and server-sent events** stay open and hear what the server sends:
+
+```kn
+screen Chat {
+  state messages: List<String> = []
+  state socket: Socket? = none
+  view {
+    if socket?.status != .open { Text("Connecting…") }
+    for m in messages { Text(m) }
+    Button("Say hi") { socket?.send("hi") }
+  }
+  on appear {
+    socket = http.socket("wss://chat.ridge.bank/room", receive: { m in messages.append(m.text()) })
+  }
+}
+```
+
+  `http.socket(url, headers:, receive:)` is a WebSocket; `http.events(url, headers:, receive:)` (or a client's `api.events(path)`, with its headers) reads `text/event-stream`. `receive` hears a `Message`: `event` (an event stream's event name, else "message"), `text()` and `json<T>()`. `status` is `.connecting`, `.open` or `.closed`; views that read it draw again. A socket's `send(text)` goes now, or once it's open again. When the connection drops it connects again by itself after 0.5 s, then 1 s, 2 s, up to 30 s, and at once when the phone is back online; an event stream says the last event's id (`Last-Event-ID`). It closes with the screen that opened it (an app's stays open), or with `close()`.
+- **Mocks** (`app.mocks.json`) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer, sockets drop) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same. A socket or event stream is mocked as `{"socket": "wss://chat.ridge.bank", "messages": [{"body": "hi", "delay": 1}]}` or `{"events": "https://api.ridge.bank/live", "messages": [{"event": "credit", "body": {...}, "delay": 2}]}`: once connected it sends each message after its `delay`, once (connecting again carries on where it was). A test sends one itself with `bank.receive(json.encode(credit), from: "https://api.ridge.bank/live", event: "credit")`. `bank.wait(30)` lets 30 seconds pass at once: sleeps end, retries and reconnects go, cached answers age and `date.now()` moves (`kente drive pass 30`).
 
 ## 9. Interfaces and generics
 
@@ -299,7 +320,7 @@ use "./models" { User, Order } // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume`, `on background`, `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -418,6 +439,40 @@ app Bank {
 
 The app's own `fn`s are called from screens as `app.showCard(last4)`. A test opens a link with `app.open("ridge://card/9967")`; `kente drive open URL` does the same.
 
+**Permissions.** One model for everything the person must allow: `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location` or `.contacts`. `await Permissions.status(.camera)` is a `PermissionStatus` (`.granted`, `.denied`, `.notAsked`, `.restricted`) without asking. `await Permissions.ask(.camera)` shows the phone's prompt the first time and gives the answer after that: true when it's allowed. After a no, only Settings can change it: `Permissions.openSettings()` opens the app's page there, and the app's `on resume` runs when the person comes back. `Notifications.ask()` is `Permissions.ask(.notifications)`. Location asks for while the app is in use.
+
+```kente
+if await Permissions.ask(.camera) {
+  go ScanToPay()
+} else if await Permissions.status(.camera) == .denied {
+  Permissions.openSettings()
+}
+```
+
+kente.toml says why the app asks, in words the phone shows in its prompt; the build writes them into Info.plist on iOS and the matching `<uses-permission>` into the Android manifest. iOS leaves out the code for photos, contacts and location an app doesn't name, as the App Store wants; asking for one that isn't named is a no, and the log says what to add.
+
+```toml
+[permissions]
+camera = "To scan a merchant's QR code to pay"
+contacts = "To pick who to send money to"
+```
+
+**Handing off to the phone.** `Clipboard.copy(number)` puts text on the clipboard and `await Clipboard.text()` reads it (`none` when empty). `Link.open("https://wa.me/233500000000")` opens a web page or another app by its link, as a `Link` view does when tapped. `Phone.call("0302 000 000")` opens the phone app with the number in, and `Phone.text(to: "1515", body: "BAL")` a new text message; the person taps to call or send. `Store.askForReview()` shows the App Store's or Google Play's rating prompt without leaving the app; the store decides if it shows, so ask once something went well, not from a button. The web preview copies, and opens links, calls and texts in the browser.
+
+Tests stand in for the phone, so nothing is dialled or opened: each permission starts `.notAsked` and the person allows it when asked. `bank.setPermission(.notifications, to: .denied)` changes it as if in Settings (the app's `on resume` runs), and `bank.handedOff()` lists what the app handed to the phone, oldest first:
+
+```kente
+test "help calls the bank" {
+  let bank = launch(ProfileTab())
+  bank.tap("Call us")
+  if bank.handedOff() != ["called 0302000000"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+```
+
+The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL` and `asked for a review`. `kente drive permission camera denied` and `kente drive handedOff` do the same.
+
 **Room on screen.** `device.window()` (with `use device`) is the app's window: `width` and `height` in points, `wide` when it's 600 or more across (a tablet, or a phone on its side) and `landscape` when it's wider than tall. A view that reads it shows again when the phone turns, so a two-pane layout is one `if`:
 
 ```kente
@@ -485,6 +540,15 @@ Screen(title: "Payments", bar: .large) { ... }
 ```
 
 **Tabs.** `Tabs(selection: $app.tab)` binds the tab showing to an `Int` (0 is the first): the person picking a tab sets it, and setting it in code switches tab (`Button("Manage cards") { app.tab = 2 }`). `Tab("Cards", icon: "creditcard", badge: "1")` shows a small count on the tab; `none` hides it. Tapping the tab already showing scrolls it back to the top, as on every phone.
+
+**A stack per tab.** By default a screen pushed from a tab covers the tab bar. With `Tabs(stacks: true)` in the app's first screen, each tab keeps its own navigation stack instead: a `go` while a tab shows pushes inside that tab, and the tab bar stays under it. Switching tabs shows the other tab's stack as it was left; switching back finds this one as it was. Tapping the tab already showing goes back to its first screen (a `confirmLeave:` screen on top asks first), and at its first screen scrolls it to the top. A `.modal`, `.fullScreen` or `.sheet` still covers everything, tab bar included, and so does anything opened over it. `back`, `back with`, `await go`, `back to`, `replace` and the platform's back all work on the stack of the tab showing. Setting `selection:` in code brings that tab's stack along: `app.tab = 2` then `go CardDetail(cardId: id)` opens the card on the Cards tab, as a link does.
+
+```kn
+Tabs(selection: $app.tab, stacks: true) {
+  Tab("Home", icon: "house") { HomeTab() }        // a receipt opened here keeps the bar
+  Tab("Cards", icon: "creditcard") { CardsTab() }
+}
+```
 
 **A screen can hand a value back.** It says what in its header, `screen PickPayee returns Payee`, and closes with `back with payee`. The screen that opened it waits with `await go`, and gets `Payee?`: `none` if the person closed it any other way (`back`, the close mark, a drag down, the system back). Waiting on a person isn't work in progress: tests and the dev loop don't wait for it.
 
@@ -642,8 +706,8 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Biometrics.kind` / `check` (§12).
-- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder.
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check` (§12, ADR-025).
+- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard and hand-offs are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025).
 
 ---
 

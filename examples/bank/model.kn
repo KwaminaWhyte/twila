@@ -93,6 +93,15 @@ pub enum SendStatus {
   sending
   failed(message: String)
   unknown
+  // Offline: it goes when the phone is back online.
+  queued
+}
+
+// Money that came in, as the live feed says it.
+pub type Credit {
+  from: String
+  amount: Float
+  reference: String
 }
 
 // The bank's server, for the environment built for (kente.toml `[env]`).

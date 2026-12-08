@@ -2,7 +2,7 @@
 title: "HTTP and JSON"
 description: "Typed requests, clients, retries, uploads, downloads and decoding."
 lastUpdated: 1796601600000
-prev: {"text":"Accessibility","link":"/docs/accessibility"}
+prev: {"text":"Localization","link":"/docs/localization"}
 next: {"text":"Storage and files","link":"/docs/storage-files"}
 ---
 

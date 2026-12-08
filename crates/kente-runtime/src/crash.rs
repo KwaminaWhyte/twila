@@ -214,7 +214,9 @@ impl Runtime {
             list[i].tries += 1;
             self.save_crashes(&list);
             self.delivering = true;
+            let before = self.acting.replace(app);
             let r = vm.start_fn(f, vec![Value::Instance(app), p.value()], self);
+            self.acting = before;
             self.delivering = false;
             match r {
                 Ok(kente_vm::Outcome::Done(_)) => {

@@ -32,6 +32,21 @@ void kente_http_progress(uint64_t id, double fraction);
 /// True when request `id` isn't wanted any more (its screen went): stop it.
 bool kente_http_cancelled(uint64_t id);
 
+/// Sockets and server-sent events, all on the main thread. `open` connects
+/// a WebSocket (`socket` true) or an event stream; `headers` are
+/// "name: value" lines. Each says what happens with kente_stream_event.
+typedef void (*KenteStreamOpenFn)(uint64_t id, bool socket, const char *url, const char *headers);
+typedef void (*KenteStreamSendFn)(uint64_t id, const char *text);
+typedef void (*KenteStreamCloseFn)(uint64_t id);
+void kente_set_streams(KenteStreamOpenFn open, KenteStreamSendFn send, KenteStreamCloseFn close);
+/// On the main thread. kind 0: it opened. 1: a message (`event` an event
+/// stream's name or NULL, `event_id` its id or NULL). 2: it closed or
+/// couldn't connect (`text` says why). Nothing after `close` is wanted.
+KenteBytes kente_stream_event(uint64_t id, int32_t kind, const char *event, const char *text,
+                              const char *event_id);
+/// The phone has a connection (NWPathMonitor). Before start too.
+KenteBytes kente_set_online(bool online);
+
 /// Native code (ADR-017): runs `module.name` with `args` (JSON) on the main
 /// thread. Returns a malloc'ed string: "=" + the reply as JSON, or "~" to
 /// answer later with kente_native_reply; NULL when there's no such function.
@@ -74,6 +89,8 @@ KenteBytes kente_bind_row(uint32_t list, int32_t index, int32_t recycled);
 KenteBytes kente_back(void);
 /// A link opened the app: its `on open(link)`. Waits if the app hasn't started.
 KenteBytes kente_open(const char *url);
+/// The app came to the front ("resume") or went behind ("background").
+KenteBytes kente_lifecycle(const char *event);
 KenteBytes kente_tick(double seconds);
 KenteBytes kente_resize(float width, float height);
 /// The phone's text size setting: 1 as designed. Before or after start.
@@ -90,7 +107,8 @@ char *kente_drive_reply(void);
 /* After a `relaunch` reply, once the host has cleared its views: start the app over. */
 KenteBytes kente_relaunch(void);
 /* A person chose tab `index` of the `Tabs` node `tabs` (the driver sees only that tab). */
-void kente_tab_shown(uint32_t tabs, uint32_t index);
+KenteBytes kente_tab_shown(uint32_t tabs, uint32_t index);
+KenteBytes kente_tab_again(uint32_t tabs);
 
 /* Games. A `Canvas` node's `game` prop names the game; its view's layer is a CAMetalLayer. */
 void kente_set_assets_dir(const char *path);

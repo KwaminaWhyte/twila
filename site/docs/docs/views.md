@@ -73,7 +73,7 @@ A card with a count in its corner, tags that wrap, and a banner that keeps its s
 
 - `Badge("3")` uses the theme's `primary` color. `background:` and `color:` change it.
 - In a `Column`, a badge is only as wide as its words. In a `Stack` over an icon, `place: .topTrailing` puts it on the corner.
-- `Link(..., to:)` takes a web address, a `mailto:` link or a `tel:` link. A tap opens it in the phone's own app: the browser, mail or the dialer. The web preview only follows `http`, `https`, `mailto` and `tel` links.
+- `Link(..., to:)` takes a web address, a `mailto:` link or a `tel:` link. A tap opens it in the phone's own app: the browser, mail or the dialer. The web preview only follows `http`, `https`, `mailto` and `tel` links. From a handler, `Link.open(url)` does the same; see [Permissions and hand-offs](/docs/permissions#hand-off-to-the-phone).
 
 In the Bank example, each card face shows its status as a badge:
 
@@ -235,6 +235,8 @@ An app turns with the phone unless [`orientation`](/docs/app-configuration#turni
 ## Handlers
 
 The block after a `Button` is a [handler](/docs/glossary#handler): it runs when the person taps, not while the view is drawn. Change state in handlers, never in the view itself; a view that changes state is E0411. Expressions in arguments, such as `enabled: !draft.trim().isEmpty`, are read each time the view updates.
+
+An `app` or screen can also handle its own events: `on appear` and `on disappear` as it shows and goes, and `on resume` and `on background` when the app comes back to the front or goes behind. Those two run on the `app` and the screen showing, on iOS and Android, so an app can check a permission again after the person visits Settings; see [Permissions and hand-offs](/docs/permissions#check-again-when-the-person-comes-back).
 
 ## Your own views: components
 

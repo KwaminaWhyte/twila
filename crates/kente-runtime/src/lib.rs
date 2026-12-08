@@ -19,6 +19,9 @@ pub mod net;
 mod persist;
 pub mod pool;
 mod render;
+pub mod standin;
+mod stream;
+mod tabs;
 pub mod testing;
 pub mod theme;
 
@@ -36,7 +39,7 @@ use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Root, Seg, UiRef
 pub use game::{GameState, Touch};
 pub use kente_canvas as canvas;
 pub use native::{Answer as NativeAnswer, Native};
-pub use net::{HttpReply, HttpRequest, Net, NetEvent};
+pub use net::{HttpReply, HttpRequest, Net, NetEvent, StreamEvent, StreamRequest};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
 
@@ -81,6 +84,20 @@ pub struct Mock {
     /// Answers only this many requests, then lets the next match answer:
     /// a 503 `times: 1` before a 200 tests a retry.
     pub times: Option<u32>,
+    /// A socket's or event stream's (`method` "SOCKET" or "EVENTS"): what
+    /// the server sends once connected, in order. Each is sent once, so a
+    /// stream that connects again carries on where it was.
+    pub messages: Vec<MockMessage>,
+}
+
+/// A message a mocked socket or event stream sends.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MockMessage {
+    /// Seconds after the one before (or after connecting).
+    pub delay: f64,
+    /// An event stream's event name.
+    pub event: String,
+    pub body: String,
 }
 
 #[derive(Debug)]
@@ -106,6 +123,9 @@ struct Instance {
 /// A `state` kept across a reload: name, type, value as tagged JSON.
 type Saved = (String, String, String);
 
+/// A screen kept across a reload: its id, name, arguments and `state`.
+type SavedScreen = (InstanceId, String, Vec<String>, Vec<Saved>);
+
 struct Task {
     fiber: Fiber,
     screen: InstanceId,
@@ -130,6 +150,15 @@ enum Timer {
     Sleep,
     /// A native call's answer (mocked, or given at once to an `async` fn).
     Native(Result<Value, String>),
+    /// An answer known now: a cached response, or a queued write's.
+    Ready(Value),
+    /// A stale cached response, while call `.1` asks the server again: the
+    /// waiting task is kept to hear the fresh answer too.
+    Stale(Value, u64),
+    /// A socket or event stream: a mock's step, or the wait to connect again.
+    Stream(u64, stream::Step),
+    /// Send the oldest queued write again.
+    Replay,
 }
 
 pub struct Runtime {
@@ -139,8 +168,20 @@ pub struct Runtime {
     /// Screens opened with `go ... as`: how, instead of as they say.
     shown_as: HashMap<InstanceId, String>,
     app: Option<InstanceId>,
-    /// The navigation stack; the last one is showing.
+    /// The navigation stack; the last one is showing. With
+    /// `Tabs(stacks: true)` in the first screen it holds the first screen,
+    /// the stack of the tab showing, then what covers the tab bar
+    /// (ADR-020; see `tabs.rs`).
     screens: Vec<InstanceId>,
+    /// Screens pushed inside a tab: the tab showing's (on `screens`) and
+    /// the other tabs' (`parked`).
+    tabbed: HashSet<InstanceId>,
+    /// Opened since the last render: they go with the tab showing then.
+    fresh: HashSet<InstanceId>,
+    /// The stacks of the tabs not showing, by tab.
+    parked: BTreeMap<usize, Vec<InstanceId>>,
+    /// The tab showing, of the first screen's `Tabs(stacks: true)`.
+    tab: usize,
     /// `stored state` and their keys, saved at the end of each event.
     storage: Box<dyn Storage>,
     /// `secure stored state` when the host's keystore isn't used: tests,
@@ -165,6 +206,26 @@ pub struct Runtime {
     /// No requests get an answer, as with no connection (tests'
     /// `goOffline()`, `kente drive offline on`): see `set_offline`.
     offline: bool,
+    /// The phone has a connection, as its host says (`set_connected`).
+    connected: bool,
+    /// Sockets and event streams the app keeps open, by id.
+    streams: HashMap<u64, stream::Stream>,
+    /// Each try to connect one (a wire's id) and its stream.
+    wires: HashMap<u64, u64>,
+    /// `queue: true` writes waiting for the connection, oldest first.
+    queue: Vec<http::Queued>,
+    /// The queued write going now, and the wait before the next try.
+    replaying: Option<u64>,
+    replay_backoff: f64,
+    /// Seconds a test moved the clock on (`app.wait(30)`): `date.now()`
+    /// and cached answers' ages count them.
+    skipped: f64,
+    /// The screen whose code is running (a handler, a resumed task), for
+    /// what it opens (a socket belongs to it).
+    acting: Option<InstanceId>,
+    /// A cached answer asked again that came before its stale one was
+    /// handed on: the task gets this instead.
+    early: HashMap<u64, Value>,
     /// Workers for `background { }`; without them it runs inline.
     pool: Option<pool::Pool>,
     /// URL prefixes to send elsewhere (dev builds against a local server).
@@ -174,6 +235,9 @@ pub struct Runtime {
     next_pending: u64,
     /// Asking whether to leave the top screen (`Screen(confirmLeave:)`).
     confirming: Option<String>,
+    /// What leaving does once confirmed: back to the first screen of the
+    /// tab (its tab tapped again), not one screen back.
+    leave_tab: bool,
     /// Screens opened by `await go`, and the pending result each fills.
     waits: HashMap<InstanceId, u64>,
     /// Results of screens that closed, for [`Runtime::end_event`] to hand on.
@@ -261,6 +325,10 @@ pub struct Runtime {
     native_waits: HashMap<u64, Option<kente_vm::mir::Shape>>,
     /// Native functions already warned about (nothing answers them).
     native_warned: HashSet<String>,
+    /// Plays the phone's permissions and hand-offs where no phone does
+    /// (ADR-025). A phone's host sets it to `None`; `kente test` on a
+    /// phone puts it back for each `launch(...)`.
+    pub stand_in: Option<standin::StandIn>,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
 }
 
@@ -285,6 +353,10 @@ impl Runtime {
             shown_as: HashMap::new(),
             app: None,
             screens: Vec::new(),
+            tabbed: HashSet::new(),
+            fresh: HashSet::new(),
+            parked: BTreeMap::new(),
+            tab: 0,
             storage,
             secure: MemoryStorage::default(),
             secure_native: true,
@@ -296,11 +368,21 @@ impl Runtime {
             calls: HashMap::new(),
             refreshing: HashMap::new(),
             offline: false,
+            connected: true,
+            streams: HashMap::new(),
+            wires: HashMap::new(),
+            queue: Vec::new(),
+            replaying: None,
+            replay_backoff: http::REPLAY_BACKOFF,
+            skipped: 0.0,
+            acting: None,
+            early: HashMap::new(),
             pool: None,
             rewrites: Vec::new(),
             now: 0.0,
             next_pending: 0,
             confirming: None,
+            leave_tab: false,
             waits: HashMap::new(),
             results: Vec::new(),
             timers: BTreeMap::new(),
@@ -345,6 +427,7 @@ impl Runtime {
             native: None,
             native_waits: HashMap::new(),
             native_warned: HashSet::new(),
+            stand_in: Some(standin::StandIn::default()),
             image_sizes: HashMap::new(),
         }
     }
@@ -376,9 +459,13 @@ impl Runtime {
                 let i = &self.instances[&top];
                 (i.ui, i.params.clone())
             };
+            let tabbed = self.tabbed.contains(&top);
             self.leave(top);
             let id = self.create(ui, params, None);
             self.screens.push(id);
+            if tabbed {
+                self.tabbed.insert(id);
+            }
             self.appear(id);
         }
         self.dirty = true;
@@ -390,7 +477,13 @@ impl Runtime {
     /// state, at `at` or the first screen. Node ids and request numbers
     /// carry on, so nothing left over from before is taken for new.
     /// (`kente test` on a device: each `launch(...)`, in `locale`.)
-    pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>, locale: &str) -> Runtime {
+    pub fn restart(
+        mut self,
+        storage: Box<dyn Storage>,
+        at: Option<Value>,
+        locale: &str,
+    ) -> Runtime {
+        self.close_streams();
         self.vm.set_locale(locale);
         let mut new = Runtime::on(self.vm.clone(), storage);
         // A test's app starts with nothing kept, and leaves the phone's
@@ -401,6 +494,8 @@ impl Runtime {
         new.mocks = self.mocks;
         new.net = self.net;
         // A launch starts online: a test's `goOffline()` ends with its app.
+        // The phone's own connection is as it was.
+        new.connected = self.connected;
         new.dark = self.dark;
         if self.pool.is_some() {
             new.start_workers();
@@ -415,6 +510,8 @@ impl Runtime {
         new.release = self.release;
         new.assets = self.assets;
         new.native = self.native;
+        // A test: the stand-in answers, not the phone, from the start.
+        new.stand_in = Some(standin::StandIn::default());
         new.launch(at);
         new
     }
@@ -427,7 +524,7 @@ impl Runtime {
     /// A copy of what's in storage (for tests that restart the app).
     pub fn storage_snapshot(&self) -> MemoryStorage {
         let mut m = MemoryStorage::default();
-        for key in self.stored_keys() {
+        for key in self.stored_keys().into_iter().chain(self.http_keys()) {
             if let Some(v) = self.storage.get(&key) {
                 m.set(&key, v);
             }
@@ -482,6 +579,9 @@ impl Runtime {
     /// Start the app: its own view, or the screen its `start` names. With
     /// `at`, start at that screen instead (`launch(Checkout(cart: c))`).
     pub fn launch(&mut self, at: Option<Value>) {
+        // Writes a run before left waiting go when the phone is online.
+        self.load_queue();
+        self.replay();
         let vm = self.vm.clone();
         let program = &vm.module.program;
         let app_ui = program.app;
@@ -636,7 +736,10 @@ impl Runtime {
                 let mut all = vec![Value::Instance(inst)];
                 all.extend(args);
                 let vm = self.vm.clone();
-                match vm.start_fn(f, all, self) {
+                let before = self.acting.replace(self.instances[&inst].screen);
+                let started = vm.start_fn(f, all, self);
+                self.acting = before;
+                match started {
                     Ok(Outcome::Done(_)) => {}
                     Ok(Outcome::Waiting(fiber, id)) => {
                         let screen = self.instances[&inst].screen;
@@ -704,6 +807,12 @@ impl Runtime {
             } else {
                 self.update();
             }
+            // Code set `Tabs(selection:)`: each tab's stack goes with it.
+            if self.follow_tab() {
+                self.render();
+                self.dirty = false;
+            }
+            self.fresh.clear();
             if self.check_plans {
                 self.check();
             }
@@ -807,7 +916,9 @@ impl Runtime {
     /// app's and each screen's `state` stay when they keep their name and
     /// type, the navigation stack is rebuilt by screen name, and the host
     /// gets only the ops for what the new code draws differently.
-    pub fn reload(self, module: Module) -> Runtime {
+    pub fn reload(mut self, module: Module) -> Runtime {
+        // Screens start over with their state: what they opened opens again.
+        self.close_streams();
         let old = &self.vm.module.program;
         // Values move between builds as tagged JSON, so types are matched
         // by name, not by their (changed) numbers.
@@ -820,6 +931,9 @@ impl Runtime {
                 .iter()
                 .zip(&i.slots)
                 .filter_map(|(m, s)| match (m, s) {
+                    // A socket or client isn't data: it starts again from
+                    // its declaration (its socket closed with the old build).
+                    (UiMember::State { .. }, Slot::Value(Value::Object(_))) => None,
                     (UiMember::State { name, ty, .. }, Slot::Value(v)) => {
                         Some((name.clone(), ty.clone(), persist::encode(old, v)))
                     }
@@ -829,19 +943,27 @@ impl Runtime {
         };
         let app_state = self.app.map(|a| states(&self, a)).unwrap_or_default();
         let app_id = self.app;
-        let screens: Vec<(InstanceId, String, Vec<String>, Vec<Saved>)> = self
-            .screens
+        let saved = |ids: &[InstanceId]| -> Vec<SavedScreen> {
+            ids.iter()
+                .filter_map(|s| {
+                    let i = self.instances.get(s)?;
+                    Some((
+                        *s,
+                        old.ui(i.ui).name.clone(),
+                        i.params.iter().map(|p| persist::encode(old, p)).collect(),
+                        states(&self, *s),
+                    ))
+                })
+                .collect()
+        };
+        let screens = saved(&self.screens);
+        // Each tab's stack too (`Tabs(stacks: true)`).
+        let parked: Vec<(usize, Vec<SavedScreen>)> = self
+            .parked
             .iter()
-            .filter_map(|s| {
-                let i = self.instances.get(s)?;
-                Some((
-                    *s,
-                    old.ui(i.ui).name.clone(),
-                    i.params.iter().map(|p| persist::encode(old, p)).collect(),
-                    states(&self, *s),
-                ))
-            })
+            .map(|(t, ids)| (*t, saved(ids)))
             .collect();
+        let (tabbed, tab) = (self.tabbed.clone(), self.tab);
 
         let mut new = Runtime::new(module, self.storage);
         new.secure = self.secure;
@@ -851,6 +973,9 @@ impl Runtime {
         new.mocks = self.mocks;
         new.net = self.net;
         new.offline = self.offline;
+        new.connected = self.connected;
+        new.queue = self.queue;
+        new.skipped = self.skipped;
         new.files_dir = self.files_dir;
         new.dark = self.dark;
         new.mem_files = self.mem_files;
@@ -871,6 +996,7 @@ impl Runtime {
         new.check_plans = self.check_plans;
         new.assets = self.assets.clone();
         new.native = self.native;
+        new.stand_in = self.stand_in;
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -896,23 +1022,39 @@ impl Runtime {
         }
         // Each screen keeps its id, so its node keeps its key and the host
         // keeps what it holds there: a tab bar's chosen tab, a scroll spot.
-        for (old_id, name, params, saved) in &screens {
-            let Some(ui) = program.ui_named(name) else {
-                break;
-            };
-            if program.ui(ui).params.len() != params.len() {
-                break;
+        // A stack stops at the first screen that changed too much.
+        let carry = |new: &mut Runtime, stack: &[SavedScreen]| -> Vec<InstanceId> {
+            let mut out = Vec::new();
+            for (old_id, name, params, saved) in stack {
+                let Some(ui) = program.ui_named(name) else {
+                    break;
+                };
+                if program.ui(ui).params.len() != params.len() {
+                    break;
+                }
+                let Some(args) = params
+                    .iter()
+                    .map(|p| persist::decode(program, p))
+                    .collect::<Option<Vec<Value>>>()
+                else {
+                    break;
+                };
+                let id = new.create_as(*old_id, ui, args, None);
+                out.push(id);
+                restore(new, id, saved);
             }
-            let Some(args) = params
-                .iter()
-                .map(|p| persist::decode(program, p))
-                .collect::<Option<Vec<Value>>>()
-            else {
-                break;
-            };
-            let id = new.create_as(*old_id, ui, args, None);
-            new.screens.push(id);
-            restore(&mut new, id, saved);
+            out
+        };
+        new.screens = carry(&mut new, &screens);
+        if !new.screens.is_empty() {
+            for (t, stack) in &parked {
+                let ids = carry(&mut new, stack);
+                if !ids.is_empty() {
+                    new.parked.insert(*t, ids);
+                }
+            }
+            new.tabbed = tabbed;
+            new.tab = tab;
         }
         if new.screens.is_empty() {
             // No screen carried over (the screens changed too much, or the
@@ -937,9 +1079,13 @@ impl Runtime {
         if let Some(Value::Token(t)) = self.handler(node, "tap") {
             let leave = &*t == "leave";
             self.confirming = None;
+            let whole_tab = std::mem::take(&mut self.leave_tab);
             self.full = true;
             self.dirty = true;
-            if leave {
+            if leave && whole_tab {
+                self.crash = None;
+                self.pop_tab(false);
+            } else if leave {
                 self.crash = None;
                 if let Err(c) = self.nav(Nav::Back, Vec::new()) {
                     self.report(&c);
@@ -959,6 +1105,33 @@ impl Runtime {
         self.crash = None;
         self.run_handler(f, Vec::new());
         self.end_event();
+        Ok(())
+    }
+
+    /// A `Link` view was tapped: the phone opens it. Where the runtime
+    /// stands in for the phone, it's noted with the app's other hand-offs.
+    pub fn link_tapped(&mut self, url: &str) {
+        self.log.push(format!("link {url}"));
+        if let Some(s) = self.stand_in.as_mut() {
+            s.handed_off.push(standin::HandOff::Opened(url.to_string()));
+        }
+    }
+
+    /// What the app handed to the phone so far (tests: `app.handedOff()`).
+    pub fn handed_off(&self) -> Vec<String> {
+        self.stand_in
+            .as_ref()
+            .map(|s| s.handed_off.iter().map(|h| h.to_string()).collect())
+            .unwrap_or_default()
+    }
+
+    /// A test sets where the person stands on a permission, as if they
+    /// changed it in Settings and came back: the app's `on resume` runs.
+    pub fn set_permission(&mut self, kind: &str, status: &str) -> Result<(), String> {
+        self.stand_in
+            .get_or_insert_with(Default::default)
+            .set_permission(kind, status)?;
+        self.lifecycle("resume");
         Ok(())
     }
 
@@ -1085,6 +1258,25 @@ impl Runtime {
         Ok(())
     }
 
+    /// The app came back to the front (`"resume"`: from Settings, another
+    /// app, the lock screen) or went behind (`"background"`): the app's and
+    /// the top screen's `on resume` or `on background`.
+    pub fn lifecycle(&mut self, event: &str) {
+        let ids: Vec<InstanceId> = self
+            .app
+            .into_iter()
+            .chain(self.screens.last().copied())
+            .collect();
+        for id in ids {
+            let ui = self.instances[&id].ui;
+            if let Some(h) = self.vm.module.program.ui(ui).handler(event) {
+                self.queued.push((id, h, Vec::new()));
+            }
+        }
+        self.crash = None;
+        self.end_event();
+    }
+
     /// The platform's back gesture or button.
     pub fn back(&mut self) {
         self.crash = None;
@@ -1094,6 +1286,7 @@ impl Runtime {
             && let Some(text) = self.leave_guard()
         {
             self.confirming = Some(text);
+            self.leave_tab = false;
             // The dialog is a child of the app: draw it all again.
             self.full = true;
             self.dirty = true;
@@ -1101,6 +1294,7 @@ impl Runtime {
             return;
         }
         self.confirming = None;
+        self.leave_tab = false;
         if let Err(c) = self.nav(Nav::Back, Vec::new()) {
             self.report(&c);
             self.crash = Some(c);
@@ -1173,6 +1367,19 @@ impl Runtime {
                     self.fail_task(id, Crash::new(e));
                     continue;
                 }
+                Timer::Ready(v) => v,
+                Timer::Stale(v, fresh) => {
+                    self.stale(id, v, fresh);
+                    continue;
+                }
+                Timer::Stream(wire, step) => {
+                    self.stream_step(wire, step);
+                    continue;
+                }
+                Timer::Replay => {
+                    self.replay();
+                    continue;
+                }
             };
             self.complete(id, result);
         }
@@ -1185,10 +1392,38 @@ impl Runtime {
         self.end_event();
     }
 
-    /// Something is still waiting (a request, a sleep).
+    /// A test moved the clock on by `seconds` (`app.wait(30)`): sleeps,
+    /// retries and reconnects due by then run, cached answers age, and
+    /// `date.now()` moves with it.
+    pub fn pass_time(&mut self, seconds: f64) {
+        self.skip(seconds);
+        self.advance(seconds);
+    }
+
+    /// `date.now()` and cached answers' ages count `seconds` more; the
+    /// caller lets them pass on the clock (a headless host's `pass`).
+    pub fn skip(&mut self, seconds: f64) {
+        self.skipped += seconds.max(0.0);
+    }
+
+    /// Work the app started is still out (a request, a sleep), not counting
+    /// sockets that stay open: what a run waits for before it shows the
+    /// screen.
+    pub fn settling(&self) -> bool {
+        self.toast.is_some()
+            || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+            || self.background_calls()
+    }
+
+    /// Something is still waiting (a request, a sleep, a socket's next
+    /// try), so the host must keep time.
     /// A task waiting on a screen to close isn't: the person decides when.
     pub fn busy(&self) -> bool {
-        self.toast.is_some() || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+        self.toast.is_some()
+            || self.tasks.keys().any(|id| !self.waits_on_screen(*id))
+            || self.background_calls()
+            || self.streams_waiting()
+            || self.timers.values().any(|t| matches!(t.1, Timer::Replay))
     }
 
     fn waits_on_screen(&self, id: u64) -> bool {
@@ -1209,6 +1444,7 @@ impl Runtime {
             .keys()
             .filter(|id| !self.waits_on_screen(**id))
             .any(|id| !self.timers.contains_key(id) && !self.native_waits.contains_key(id))
+            || self.background_calls_out()
         {
             return Some(0.0);
         }
@@ -1233,16 +1469,18 @@ impl Runtime {
         let vm = self.vm.clone();
         let refresh = task.refresh;
         self.delivering = task.crash.is_some();
-        let r = vm.resume(task.fiber, result, self);
+        let before = self.acting.replace(task.screen);
+        let resumed = vm.resume(task.fiber, result, self);
+        self.acting = before;
         self.delivering = false;
         // The app's `on crash` sending a report: done, or crashed quietly.
         if let Some(report) = task.crash
-            && !matches!(r, Ok(Outcome::Waiting(..)))
+            && !matches!(resumed, Ok(Outcome::Waiting(..)))
         {
-            self.delivered(report, r.as_ref().err());
+            self.delivered(report, resumed.as_ref().err());
             return;
         }
-        match r {
+        match resumed {
             Ok(Outcome::Done(v)) => {
                 if let Some(list) = refresh {
                     self.refreshed(list);
@@ -1503,42 +1741,108 @@ impl Runtime {
         } else {
             self.screens.clone()
         };
-        for (i, screen) in stack.into_iter().enumerate() {
-            let name = self.ui_name(screen).unwrap_or("Screen");
-            let mut n = RNode::new(kente_ui_proto::ui_kind(name), format!("screen{}", screen.0));
-            // 1 for the first screen.
-            n.props.insert("depth".into(), Prop::Num((i + 1) as f64));
-            n.subs.region = Some(Region {
-                owner: screen,
-                parts: vec![Part::View(screen)],
-            });
-            self.render_instance(screen, &mut n);
-            // How it comes onto the stack, for the host: `go ... as`, else
-            // what its `Screen(presentation:, transition:)` says.
-            let (shown, moves, expands) = screen_style(&n);
-            let shown = self.shown_as.get(&screen).cloned().or(shown);
-            // `Screen(expands: true)`: a sheet the person can drag up.
-            if expands && shown.as_deref() == Some("sheet") {
-                n.props.insert("expands".into(), Prop::Bool(true));
+        let mut nodes: Vec<(InstanceId, RNode, bool)> = Vec::new();
+        for screen in stack {
+            let (n, pushed) = self.screen_node(screen);
+            nodes.push((screen, n, pushed));
+        }
+        // `Tabs(stacks: true)` in the first screen: screens pushed inside
+        // the tab showing stay over its content, under its bar; the other
+        // tabs' stacks stay mounted, out of sight (ADR-020).
+        let stacks = nodes.first().is_some_and(|n| tabs::has_stacks(&n.1));
+        let mut in_tab = 0;
+        if stacks {
+            for (screen, _, pushed) in nodes.iter().skip(1) {
+                if !(*pushed && self.tabbed.contains(screen)) {
+                    break;
+                }
+                in_tab += 1;
             }
-            for (name, v) in [("presentation", shown), ("transition", moves)] {
-                if let Some(v) = v {
-                    n.props.insert(name.into(), Prop::Token(v));
+            // What comes after covers the bar, now and when uncovered.
+            for (screen, _, _) in nodes.iter().skip(1 + in_tab) {
+                self.tabbed.remove(screen);
+            }
+        }
+        let top = nodes.last().map(|n| n.0);
+        let mut nodes = nodes.into_iter().map(|(s, n, _)| (s, n));
+        let first = nodes.next();
+        let current: Vec<(InstanceId, RNode)> = nodes.by_ref().take(in_tab).collect();
+        let covers: Vec<(InstanceId, RNode)> = nodes.collect();
+        let mut tabs: BTreeMap<usize, Vec<(InstanceId, RNode)>> = BTreeMap::new();
+        if stacks {
+            for (t, ids) in self.parked.clone() {
+                let shown = ids
+                    .into_iter()
+                    .map(|s| (s, self.screen_node(s).0))
+                    .collect();
+                tabs.insert(t, shown);
+            }
+            tabs.insert(self.tab, current);
+        }
+        let mut depth = 1;
+        if let Some((_, mut n)) = first {
+            n.props.insert("depth".into(), Prop::Num(1.0));
+            root.children.push(n);
+        }
+        for (t, screens) in tabs {
+            for (i, (_, mut n)) in screens.into_iter().enumerate() {
+                // 2 for the first screen over the tab's own.
+                n.props.insert("depth".into(), Prop::Num((i + 2) as f64));
+                n.props.insert("tab".into(), Prop::Num(t as f64));
+                root.children.push(n);
+                if t == self.tab {
+                    depth = i + 2;
                 }
             }
+        }
+        for (_, mut n) in covers {
+            depth += 1;
+            n.props.insert("depth".into(), Prop::Num(depth as f64));
             root.children.push(n);
         }
         // Over the screen showing, so it goes along when another opens.
-        if let (Some((message, _)), Some(top)) = (&self.toast, root.children.last_mut()) {
+        if let Some((message, _)) = &self.toast
+            && let Some(top) = top
+            && let Some(n) = root
+                .children
+                .iter_mut()
+                .find(|c| c.key == format!("screen{}", top.0))
+        {
             let mut t = RNode::new("Toast", "toast".into());
             t.props.insert("message".into(), Prop::Str(message.clone()));
-            top.children.push(t);
+            n.children.push(t);
         }
         // Asking before the person leaves a screen (`confirmLeave:`).
         if let Some(text) = &self.confirming {
             root.children.push(confirm_node(text));
         }
         root
+    }
+
+    /// A screen of the navigation stack, drawn, with how it comes on
+    /// (`go ... as`, else its `Screen(presentation:, transition:)`); and
+    /// whether that's a push.
+    fn screen_node(&mut self, screen: InstanceId) -> (RNode, bool) {
+        let name = self.ui_name(screen).unwrap_or("Screen");
+        let mut n = RNode::new(kente_ui_proto::ui_kind(name), format!("screen{}", screen.0));
+        n.subs.region = Some(Region {
+            owner: screen,
+            parts: vec![Part::View(screen)],
+        });
+        self.render_instance(screen, &mut n);
+        let (shown, moves, expands) = screen_style(&n);
+        let shown = self.shown_as.get(&screen).cloned().or(shown);
+        // `Screen(expands: true)`: a sheet the person can drag up.
+        if expands && shown.as_deref() == Some("sheet") {
+            n.props.insert("expands".into(), Prop::Bool(true));
+        }
+        let pushed = shown.as_deref().is_none_or(|s| s == "push");
+        for (name, v) in [("presentation", shown), ("transition", moves)] {
+            if let Some(v) = v {
+                n.props.insert(name.into(), Prop::Token(v));
+            }
+        }
+        (n, pushed)
     }
 
     /// A `Bar` holding what `f` makes, at one end of a screen's bar.
@@ -1570,13 +1874,13 @@ impl Runtime {
             }
             m.children.iter().find_map(find)
         }
+        let key = format!("screen{}", self.screen()?.0);
         let top = self
             .mounted
             .as_ref()?
             .children
             .iter()
-            .rev()
-            .find(|c| c.kind != "Confirm")?;
+            .find(|c| c.key == key)?;
         find(top)
     }
 
@@ -2696,7 +3000,10 @@ impl Runtime {
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
         self.drop_calls();
+        self.drop_streams();
         self.shown_as.remove(&screen);
+        self.tabbed.remove(&screen);
+        self.fresh.remove(&screen);
         // Closed without `back with`: the `await go` that opened it gets `none`.
         if let Some(wait) = self.waits.remove(&screen) {
             self.results.push((wait, Value::None));
@@ -3083,17 +3390,34 @@ impl Host for Runtime {
                     self.waits.insert(id, wait);
                     answer = Value::Pending(wait);
                 }
+                // Inside the tab showing, unless something covers its bar
+                // (or it turns out not to be pushed: see `build`).
+                let pushed = self.shown_as.get(&id).is_none_or(|h| h == "push");
+                if pushed && self.joins_tab() {
+                    self.tabbed.insert(id);
+                    self.fresh.insert(id);
+                }
                 self.screens.push(id);
                 self.appear(id);
             }
             Nav::Replace => {
                 let r = target(ops.next(), "replace")?;
-                if let Some(old) = self.screens.pop()
-                    && Some(old) != self.app
-                {
-                    self.leave(old);
+                let mut tabbed = false;
+                if let Some(old) = self.screens.pop() {
+                    tabbed = self.tabbed.contains(&old);
+                    if Some(old) != self.app {
+                        self.leave(old);
+                    }
+                }
+                // A new first screen: the old one's tabs and their stacks go.
+                if self.screens.is_empty() {
+                    self.drop_tabs();
                 }
                 let id = self.create(r.ui, r.args.clone(), None);
+                if tabbed {
+                    self.tabbed.insert(id);
+                    self.fresh.insert(id);
+                }
                 self.screens.push(id);
                 self.appear(id);
             }
@@ -3153,7 +3477,30 @@ impl Host for Runtime {
         }
         match (module, name) {
             ("http", "client") => Some(Ok(self.http_client(args))),
+            ("http", "socket") => Some(Ok(self.open_stream(true, None, args))),
+            ("http", "events") => Some(Ok(self.open_stream(false, None, args))),
+            ("http", "queued") => Some(Ok(Value::Int(self.queue.len() as i64))),
             ("http", name) => Some(self.http_call(vm, None, name, args)),
+            ("HttpClient", "events") => match args.first() {
+                Some(Value::Object(c)) => {
+                    Some(Ok(self.open_stream(false, Some(c.clone()), &args[1..])))
+                }
+                _ => None,
+            },
+            ("Socket" | "EventStream", name) => match args.first() {
+                Some(Value::Object(o)) => Some(self.stream_method(&o.clone(), name, &args[1..])),
+                _ => None,
+            },
+            // The phone has a connection; views that ask draw again when
+            // it comes or goes.
+            ("device", "online") => Some(Ok(Value::Bool(!self.is_offline()))),
+            // A test that moved the clock on moves the date with it.
+            ("date", "now") if self.skipped > 0.0 => {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0.0, |d| d.as_secs_f64());
+                Some(Ok(Value::Date(now + self.skipped)))
+            }
             ("HttpClient", name) => match args.first() {
                 Some(Value::Object(c)) => {
                     Some(self.http_call(vm, Some(c.clone()), name, &args[1..]))
@@ -3240,6 +3587,11 @@ impl Host for Runtime {
             }
             ("storage", "clear") => {
                 self.storage.clear();
+                // Cached answers and queued writes were in it too.
+                if !self.queue.is_empty() {
+                    self.queue.clear();
+                    self.redraw();
+                }
                 self.storage.commit();
                 for key in self.secure_keys() {
                     self.secure_set(&key, None);

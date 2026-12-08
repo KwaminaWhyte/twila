@@ -60,7 +60,7 @@ builtins! {
     "Grid" View Everywhere, "Scroll" View Everywhere, "Spacer" View Everywhere,
     "Divider" View Everywhere, "Text" View Everywhere, "Image" View Everywhere,
     "Icon" View Everywhere, "Spinner" View Everywhere, "Progress" View Everywhere,
-    "Badge" View Everywhere, "Link" View Everywhere, "Skeleton" View Everywhere, "WebView" View Everywhere, "Video" View Everywhere,
+    "Badge" View Everywhere, "Link" TypeAndView Everywhere, "Skeleton" View Everywhere, "WebView" View Everywhere, "Video" View Everywhere,
     "Banner" View Everywhere, "Button" View Everywhere, "TextField" View Everywhere,
     "TextArea" View Everywhere, "Toggle" View Everywhere, "Checkbox" View Everywhere,
     "Slider" View Everywhere, "Stepper" View Everywhere, "Picker" View Everywhere, "DatePicker" View Everywhere,
@@ -77,6 +77,8 @@ builtins! {
     // docs/02 §14 native modules the phone answers (ADR-017)
     "Haptics" Type Everywhere, "Share" Type Everywhere, "Camera" Type Everywhere,
     "Notifications" Type Everywhere, "Biometrics" Type Everywhere, "Biometry" Type Everywhere,
+    "Permissions" Type Everywhere, "Clipboard" Type Everywhere, "Phone" Type Everywhere,
+    "Store" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }
@@ -98,7 +100,16 @@ macro_rules! types {
 pub static STD: &[StdModule] = &[
     StdModule {
         name: "http",
-        types: types!["HttpError", "Response", "Request", "HttpClient"],
+        types: types![
+            "HttpError",
+            "Response",
+            "Request",
+            "HttpClient",
+            "Socket",
+            "EventStream",
+            "Message",
+            "Connection"
+        ],
     },
     StdModule {
         name: "json",

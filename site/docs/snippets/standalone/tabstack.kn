@@ -1,0 +1,87 @@
+app Shop {
+  // The tab showing: 0 is Orders.
+  state tab = 0
+
+  start Main()
+}
+
+screen Main {
+  view {
+    Tabs(selection: $app.tab, stacks: true) {
+      Tab("Orders", icon: "doc") {
+        Screen(title: "Orders") {
+          Button("Order 12") { go Order(n: 12) }
+        }
+      }
+      Tab("Account", icon: "person") {
+        Screen(title: "Account") {
+          Button("Settings") { go Settings() }
+          Button("Last order") {
+            app.tab = 0
+            go Order(n: 12)
+          }
+        }
+      }
+    }
+  }
+}
+
+screen Order(n: Int) {
+  view {
+    Screen(title: "Order {n}") {
+      Text("Shipped")
+      Button("Track") { go Order(n: n + 1) }
+    }
+  }
+}
+
+screen Settings {
+  view {
+    Screen(title: "Settings") {
+      Text("Notifications")
+    }
+  }
+}
+
+test "an order opens under the tab bar" {
+  let shop = launch(Main())
+  shop.tap("Order 12")
+  shop.waitFor(text: "Shipped")
+  if !shop.spoken().contains("Account, tab") {
+    fail("the tab bar should stay under the order")
+  }
+}
+
+test "each tab keeps its own stack" {
+  let shop = launch(Main())
+  shop.tap("Order 12")
+  shop.waitFor(text: "Shipped")
+  shop.tap("Account")
+  shop.tap("Settings")
+  shop.waitFor(text: "Notifications")
+  shop.tap("Orders")
+  shop.waitFor(text: "Shipped")
+  shop.tap("Account")
+  shop.waitFor(text: "Notifications")
+}
+
+test "tapping the tab showing goes back to its first screen" {
+  let shop = launch(Main())
+  shop.tap("Order 12")
+  shop.tap("Track")
+  shop.waitFor(text: "Order 13")
+  shop.tap("Orders")
+  shop.waitFor(text: "Order 12")
+  if shop.sees("Shipped") {
+    fail("Orders should be back at its first screen")
+  }
+}
+
+test "setting the tab in code opens the order on Orders" {
+  let shop = launch(Main())
+  shop.tap("Account")
+  shop.tap("Last order")
+  shop.waitFor(text: "Shipped")
+  shop.tap("Account")
+  shop.waitFor(text: "Last order")
+}

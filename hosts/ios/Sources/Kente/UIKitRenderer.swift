@@ -124,6 +124,8 @@ final class UIKitRenderer {
     private var stack: [Int] = []
     private var leaving: UIView?
     private var leavingStyle: (present: String, move: String)?
+    /// The tab `leaving` was pushed inside, if it was.
+    private var leavingTab: Int?
     private var swiped = false
     /// The app is in a right-to-left language (its `App` says `rtl`): the
     /// layout mirrors the frames; UIKit mirrors its own bars, chevrons and
@@ -318,6 +320,10 @@ final class UIKitRenderer {
             n.view.frame = CGRect(x: 0, y: 0, width: f.width, height: f.height)
         } else if n.kind == "Tabs" {
             n.laidOut = f
+        } else if n.parent == rootId, n.parent != 0, tabOf(n) != nil {
+            // Pushed inside a tab: in its page (see `placeInTab`).
+            n.laidOut = f
+            placeInTab(n)
         } else if n.parent != 0, n.parent == rootId, style(n).present != "push",
                   let slot = nodes[rootId]?.slot, let w = slot.window {
             // A presented screen runs down past the home indicator, as the
@@ -537,9 +543,20 @@ final class UIKitRenderer {
                 guard let self, let n else { return }
                 n.selected = i
                 self.tabBar(n)
-                KenteNative.tabShown(n.id, i)
+                // With `stacks: true`, the runtime shows that tab's stack.
+                self.send { KenteNative.tabShown(n.id, i) }
+                self.settleStack()
                 // `Tabs(selection: $tab)` hears of it.
                 if n.props["selection"] != nil { self.send { KenteNative.changeNumber(n.id, Double(i)) } }
+            } again: { [weak self, weak n] in
+                // The tab showing, tapped again: with `stacks: true` and a
+                // screen pushed inside it, back to its first screen (true);
+                // else it scrolls to the top.
+                guard let self, let n, n === self.stackTabs(),
+                      self.stack.contains(where: { self.nodes[$0].flatMap { self.tabOf($0) } == n.selected })
+                else { return false }
+                self.send { KenteNative.tabAgain(n.id) }
+                return true
             }
             tc.delegate = handler
             n.barHandler = handler
@@ -1370,6 +1387,11 @@ final class UIKitRenderer {
         guard let n = nodes[id], n.kind == "Tabs" else { return }
         n.selected = index
         tabBar(n)
+        // As a finger's pick: `Tabs(selection: $tab)` hears of it, and with
+        // `stacks: true` the runtime shows that tab's stack.
+        send { KenteNative.tabShown(n.id, index) }
+        if n.props["selection"] != nil { send { KenteNative.changeNumber(n.id, Double(index)) } }
+        settleStack()
     }
 
     /// A tab's label: its `Tab("Home")` title, else the title of the first
@@ -1543,11 +1565,15 @@ final class UIKitRenderer {
 
     private func remove(parent: Int, child: Int) {
         guard let p = nodes[parent], let c = nodes[child] else { return }
-        if parent == rootId, child == stack.last, c.view.superview === p.slot {
-            // The screen showing: it slides away once the batch is in.
+        if parent == rootId, child == stack.last, c.view.superview != nil {
+            // The screen showing: it slides away once the batch is in (from
+            // its tab's page, if it was pushed inside a tab).
             leaving?.removeFromSuperview()
             leaving = c.view
             leavingStyle = style(c)
+            leavingTab = tabOf(c)
+        } else if parent == rootId, tabOf(c) != nil {
+            c.view.removeFromSuperview()
         } else if let t = (c.props["transition"] as? Tok)?.name, t != "instant",
                   c.view.superview === p.slot, c.view.window != nil, !UIAccessibility.isReduceMotionEnabled {
             // `transition:`: it goes the way it came, then goes.
@@ -1711,6 +1737,12 @@ final class UIKitRenderer {
             return
         }
         guard let p = nodes[parent], let c = nodes[child], let slot = p.slot else { return }
+        if parent == rootId, tabOf(c) != nil {
+            // Pushed inside a tab: it stays in its tab's page.
+            p.children.removeAll { $0 == child }
+            p.children.insert(child, at: min(index, p.children.count))
+            return
+        }
         c.view.removeFromSuperview()
         let offset = (p.kind == "Banner" ? 1 : 0) + decor(slot)
         slot.insertSubview(c.view, at: min(index + offset, slot.subviews.count))
@@ -1783,14 +1815,24 @@ final class UIKitRenderer {
     /// as they were, hidden unless a modal or sheet leaves one in sight.
     private func settleStack() {
         guard let app = nodes[rootId], let slot = app.slot else { return }
-        let ids = app.children.filter { nodes[$0] != nil && nodes[$0]?.kind != "Confirm" }
+        let all = app.children.filter { nodes[$0] != nil && nodes[$0]?.kind != "Confirm" }
         showConfirm(app)
+        // `Tabs(stacks: true)`: screens pushed inside a tab live in that
+        // tab's page, under the bar; only the tab showing's stack is on the
+        // stack (ADR-020). A tab switch shows its stack as it was.
+        let tabs = stackTabs()
+        for id in all { if let n = nodes[id], tabOf(n) != nil { placeInTab(n) } }
+        let ids = all.filter { id in nodes[id].map { tabOf($0) == nil || tabOf($0) == tabs?.selected } ?? false }
+        let switched = tabs?.selected != lastTab
+        lastTab = tabs?.selected
         let old = stack
         stack = ids
         let gone = leaving
         let goneStyle = leavingStyle
+        let goneTab = leavingTab
         leaving = nil
         leavingStyle = nil
+        leavingTab = nil
         guard let topId = ids.last, let top = nodes[topId] else {
             gone?.removeFromSuperview()
             return
@@ -1804,25 +1846,35 @@ final class UIKitRenderer {
             seen.insert(ids[i - 1])
             i -= 1
         }
-        for id in ids.dropLast() where id != old.last && !seen.contains(id) { nodes[id]?.view.isHidden = true }
+        // Screens pushed inside a tab are in the first screen's view: it
+        // stays in sight while any of them is on the stack.
+        if let first = ids.first, ids.contains(where: { nodes[$0].map { tabOf($0) != nil } ?? false }) {
+            seen.insert(first)
+        }
+        for id in ids.dropLast() where id != old.last && !seen.contains(id) {
+            if let n = nodes[id] { backdrop(n, under: top).isHidden = true }
+        }
         for id in seen { nodes[id]?.view.isHidden = false }
         top.view.isHidden = false
         dressUp(top)
         backButtons()
         let w = slot.bounds.width, h = slot.bounds.height
-        let animate = UIView.areAnimationsEnabled && w > 0 && !old.isEmpty
+        let animate = UIView.areAnimationsEnabled && w > 0 && !old.isEmpty && !switched
         if old.last == topId {
             gone?.removeFromSuperview()
-        } else if let below = old.last.flatMap({ nodes[$0] }), ids.contains(below.id) {
+            coverTabs()
+        } else if !switched, let below = old.last.flatMap({ nodes[$0] }), ids.contains(below.id) {
             // On top of `below`.
-            slot.bringSubviewToFront(top.view)
+            let belowView = backdrop(below, under: top)
+            top.view.superview?.bringSubviewToFront(top.view)
             let s = style(top)
             showScrim(under: top, in: slot, on: overlays(top))
             let keepBelow = overlays(top)
             guard animate, s.move != "instant" else {
-                below.view.isHidden = !keepBelow
+                belowView.isHidden = !keepBelow
                 scrim?.alpha = keepBelow ? 1 : 0
                 swiped = false
+                coverTabs()
                 return
             }
             switch s.move {
@@ -1836,17 +1888,22 @@ final class UIKitRenderer {
                 top.view.alpha = 1
                 top.view.transform = self.rest(top)
                 self.scrim?.alpha = 1
-                if s.move == "slide" { below.view.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
+                if s.move == "slide" { belowView.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
             } completion: { _ in
-                below.view.transform = .identity
-                below.view.isHidden = self.stack.last != below.id && !(keepBelow && self.stack.last == top.id)
+                belowView.transform = .identity
+                belowView.isHidden = self.stack.last != below.id && !(keepBelow && self.stack.last == top.id)
                 self.shadow(top.view, false)
+                self.coverTabs()
             }
         } else if let gone, old.contains(topId) {
             // Back to `top`: the screen that was showing goes the way it came.
+            // Back from a screen inside a tab: the tab's content comes back,
+            // not the whole first screen with its bar.
+            let topView = tabOf(top) == nil ? goneTab.flatMap { content(ofTab: $0) } ?? top.view : top.view
+            topView.isHidden = false
             let s = goneStyle ?? (present: "push", move: "slide")
             let wasOver = s.present == "modal" || s.present == "sheet"
-            slot.bringSubviewToFront(gone)
+            gone.superview?.bringSubviewToFront(gone)
             // Back to a modal or sheet: the scrim goes under it. Else it
             // fades with the screen leaving.
             let topOver = overlays(top)
@@ -1859,12 +1916,13 @@ final class UIKitRenderer {
             }
             guard animate, !swiped, s.move != "instant" else {
                 gone.removeFromSuperview()
-                top.view.transform = rest(top)
+                topView.transform = topView === top.view ? rest(top) : .identity
                 if !topOver { scrim?.removeFromSuperview(); scrim = nil }
                 swiped = false
+                coverTabs()
                 return
             }
-            if s.move == "slide" { top.view.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
+            if s.move == "slide" { topView.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
             shadow(gone, s.move == "slide")
             UIView.animate(withDuration: s.move == "fade" ? 0.2 : 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
                 switch s.move {
@@ -1872,7 +1930,7 @@ final class UIKitRenderer {
                 case "slideUp": gone.transform = CGAffineTransform(translationX: 0, y: h)
                 default: gone.transform = CGAffineTransform(translationX: lead * w, y: 0)
                 }
-                top.view.transform = self.rest(top)
+                topView.transform = topView === top.view ? self.rest(top) : .identity
                 if wasOver && !topOver { self.scrim?.alpha = 0 }
             } completion: { _ in
                 gone.removeFromSuperview()
@@ -1880,15 +1938,82 @@ final class UIKitRenderer {
                     self.scrim?.removeFromSuperview()
                     self.scrim = nil
                 }
+                self.coverTabs()
             }
         } else {
             gone?.removeFromSuperview()
             top.view.transform = rest(top)
-            if let o = old.last, o != topId { nodes[o]?.view.isHidden = ids.last != o }
+            if let o = old.last.flatMap({ nodes[$0] }), o.id != topId, !seen.contains(o.id) {
+                backdrop(o, under: top).isHidden = ids.last != o.id
+            }
             showScrim(under: top, in: slot, on: overlays(top))
-            under?.view.isHidden = !overlays(top)
+            if let under { backdrop(under, under: top).isHidden = !overlays(top) }
+            coverTabs()
         }
         swiped = false
+    }
+
+    // ------------------------------------------------- a stack per tab
+
+    /// The tab showing when the stack last settled (`Tabs(stacks: true)`).
+    private var lastTab: Int?
+
+    /// The first screen's `Tabs(stacks: true)`, if it has one (ADR-020).
+    private func stackTabs() -> Node? {
+        func find(_ id: Int) -> Node? {
+            guard let n = nodes[id] else { return nil }
+            if n.kind == "Tabs" { return n.props["stacks"] as? Bool == true ? n : nil }
+            for c in n.children { if let t = find(c) { return t } }
+            return nil
+        }
+        return nodes[rootId]?.children.first.flatMap(find)
+    }
+
+    /// The tab whose stack a screen was pushed on, if it was pushed inside one.
+    private func tabOf(_ n: Node) -> Int? {
+        (n.props["tab"] as? Double).map { Int($0) }
+    }
+
+    /// Tab `k`'s own content (its `Tab`), in its page.
+    private func content(ofTab k: Int) -> UIView? {
+        guard let t = stackTabs(), k >= 0, k < t.children.count else { return nil }
+        return nodes[t.children[k]]?.view
+    }
+
+    /// What shows of `n` under `top`: a screen pushed inside a tab covers
+    /// that tab's content, not the first screen with its tab bar.
+    private func backdrop(_ n: Node, under top: Node) -> UIView {
+        if tabOf(n) == nil, let k = tabOf(top), let v = content(ofTab: k) { return v }
+        return n.view
+    }
+
+    /// A screen pushed inside tab `k` goes in that tab's page, over its
+    /// content and under its bar, where layout put it (`laidOut`, in the
+    /// app's space).
+    private func placeInTab(_ n: Node) {
+        guard let k = tabOf(n), let t = stackTabs(), k < t.children.count,
+              let page = t.tabPages[t.children[k]], let tc = t.tabs, let slot = nodes[rootId]?.slot
+        else { return }
+        if n.view.superview !== page.view {
+            n.view.removeFromSuperview()
+            page.view.addSubview(n.view)
+        }
+        let o = tc.view.superview?.convert(tc.view.frame.origin, to: slot) ?? .zero
+        let f = n.laidOut.offsetBy(dx: -o.x, dy: -o.y)
+        if n.view.transform.isIdentity {
+            if n.view.frame != f { n.view.frame = f }
+        } else {
+            n.view.bounds.size = f.size
+            n.view.center = CGPoint(x: f.midX, y: f.midY)
+        }
+    }
+
+    /// Each tab's content hides while a screen pushed inside it covers it
+    /// (so VoiceOver doesn't read it), and shows again when uncovered.
+    private func coverTabs() {
+        guard let t = stackTabs(), let app = nodes[rootId] else { return }
+        let covered = Set(app.children.compactMap { nodes[$0].flatMap { tabOf($0) } })
+        for (k, c) in t.children.enumerated() { nodes[c]?.view.isHidden = covered.contains(k) }
     }
 
     /// The dim layer between a modal or sheet and the screen it covers;
@@ -2056,11 +2181,14 @@ final class UIKitRenderer {
     func edgeSwipe(_ g: UIScreenEdgePanGestureRecognizer) {
         guard stack.count > 1, let top = nodes[stack[stack.count - 1]],
               style(top).present == "push",
-              let below = nodes[stack[stack.count - 2]], let slot = nodes[rootId]?.slot
+              let under = nodes[stack[stack.count - 2]], let slot = nodes[rootId]?.slot
         else { return }
         // Back is a swipe from the leading edge: the right one in a
         // right-to-left language.
         guard g.edges.contains(.right) == rtl else { return }
+        // Inside a tab: the tab's content shows under it, not the whole
+        // first screen with its bar.
+        let below = (id: under.id, view: backdrop(under, under: top))
         let w = max(slot.bounds.width, 1)
         let x = max(0, min(w, lead * g.translation(in: slot).x))
         let fling = lead * g.velocity(in: slot).x > 500
@@ -3005,15 +3133,28 @@ enum Palette {
 /// A `Tabs` controller's delegate: reports the picked tab's index.
 final class TabBarHandler: NSObject, UITabBarControllerDelegate {
     let picked: (Int) -> Void
-    init(_ picked: @escaping (Int) -> Void) { self.picked = picked }
-    func tabBarController(_ tc: UITabBarController, didSelect vc: UIViewController) {
-        if let i = tc.viewControllers?.firstIndex(of: vc) { picked(i) }
+    /// The tab showing, tapped again: true when that went back to the
+    /// tab's first screen (`Tabs(stacks: true)`).
+    let again: () -> Bool
+    init(_ picked: @escaping (Int) -> Void, again: @escaping () -> Bool) {
+        self.picked = picked
+        self.again = again
     }
+    func tabBarController(_ tc: UITabBarController, didSelect vc: UIViewController) {
+        guard let i = tc.viewControllers?.firstIndex(of: vc) else { return }
+        if !reselected { picked(i) }
+        reselected = false
+    }
+    private var reselected = false
 
-    /// The tab showing, tapped again: its content scrolls back to the top.
+    /// The tab showing, tapped again: back to its first screen, or its
+    /// content scrolls back to the top.
     func tabBarController(_ tc: UITabBarController, shouldSelect vc: UIViewController) -> Bool {
-        if vc === tc.selectedViewController, let s = firstScroll(in: vc.view) {
-            s.setContentOffset(CGPoint(x: 0, y: -s.adjustedContentInset.top), animated: true)
+        if vc === tc.selectedViewController {
+            reselected = true
+            if !again(), let s = firstScroll(in: vc.view) {
+                s.setContentOffset(CGPoint(x: 0, y: -s.adjustedContentInset.top), animated: true)
+            }
         }
         return true
     }

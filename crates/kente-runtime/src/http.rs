@@ -4,12 +4,17 @@
 //! (crate::Net), and its reply comes back to [`Runtime::answered`]. The
 //! waiting is on the runtime's clock, so tests see retries, timeouts and
 //! offline exactly as a phone does.
+//!
+//! Two more things live here: `get(cache:)` keeps answers in storage and
+//! answers from them (stale while revalidate), and `queue: true` keeps
+//! writes made offline, in storage, sending them in order when the phone
+//! is back online.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use kente_vm::{Crash, Object, Outcome, Value, Vm};
+use kente_vm::{Crash, Fiber, InstanceId, Object, Outcome, Value, Vm};
 
 use crate::net::{HttpReply, HttpRequest, OFFLINE, TIMED_OUT};
 use crate::{Runtime, Task, Timer};
@@ -35,7 +40,46 @@ pub(crate) struct Call {
     heard: f64,
     /// The 401 a refresh is for, to fail with if the refresh fails.
     unauthorized: Option<HttpReply>,
+    /// No task waits on it: a cached answer asked again, or a queued write.
+    background: bool,
+    /// `queue: true`: if no answer comes, it waits for the connection.
+    queue: bool,
+    /// The queued write going now.
+    replay: bool,
+    /// `cache:`: a good answer is kept under this key.
+    cache_key: Option<String>,
+    /// Asking again for a stale cached answer: its body, and the task that
+    /// got it, to run again with a different fresh one.
+    stale_body: Option<String>,
+    revalidate: Option<(Fiber, InstanceId)>,
 }
+
+/// A `queue: true` write waiting for the connection.
+pub(crate) struct Queued {
+    method: String,
+    url: String,
+    /// The call's own headers, and its client's when it was made: used
+    /// after a restart, when the client isn't there to ask.
+    headers: Vec<(String, String)>,
+    client_headers: Vec<(String, String)>,
+    body: Option<String>,
+    timeout: f64,
+    /// The client, while the app runs: its headers then (a refreshed
+    /// token) and its `refresh`.
+    client: Option<Rc<RefCell<Object>>>,
+}
+
+/// The first wait before a queued write is tried again; it doubles.
+pub(crate) const REPLAY_BACKOFF: f64 = 1.0;
+const MAX_REPLAY_BACKOFF: f64 = 60.0;
+/// Where queued writes are kept, as JSON.
+const QUEUE_KEY: &str = "http:queue";
+/// Cached answers are kept under this and their address; this key lists
+/// them, oldest first, so the oldest go past [`CACHE_ENTRIES`].
+const CACHE_KEY: &str = "http:cache";
+const CACHE_ENTRIES: usize = 100;
+/// Bigger answers aren't kept.
+const CACHE_MAX_BODY: usize = 512 * 1024;
 
 /// The first wait before a retry, in seconds.
 const BACKOFF: f64 = 0.5;
@@ -203,6 +247,24 @@ fn retryable(status: i64) -> bool {
 
 /// A `Response`, or an `HttpError` for a failure status (0: no response).
 pub fn result(r: &HttpReply) -> Value {
+    answer(r, false)
+}
+
+/// A queued write's answer, at once.
+fn queued_response() -> Value {
+    Object::value(
+        "Response",
+        vec![
+            ("status", Value::Int(202)),
+            ("headers", Value::Map(Rc::new(Vec::new()))),
+            ("body", Value::str("")),
+            ("cached", Value::Bool(false)),
+            ("queued", Value::Bool(true)),
+        ],
+    )
+}
+
+fn answer(r: &HttpReply, cached: bool) -> Value {
     if (200..400).contains(&r.status) {
         let headers = r
             .headers
@@ -215,6 +277,8 @@ pub fn result(r: &HttpReply) -> Value {
                 ("status", Value::Int(r.status)),
                 ("headers", Value::Map(Rc::new(headers))),
                 ("body", Value::str(&r.body)),
+                ("cached", Value::Bool(cached)),
+                ("queued", Value::Bool(false)),
             ],
         );
     }
@@ -302,6 +366,13 @@ impl Runtime {
             _ if has_body => (Some(2), 3, 4, 5, None),
             _ => (Some(1), 2, 3, 4, None),
         };
+        // `get(cache:)` and the writes' `queue:` come after `retries`.
+        let cache = match name {
+            "get" => number(a(retries + 1)).unwrap_or(0.0),
+            _ => 0.0,
+        };
+        let queue = matches!(name, "post" | "put" | "patch" | "delete")
+            && matches!(a(retries + 1), Some(Value::Bool(true)));
         let mut url = text(a(0)).unwrap_or_default();
         let from_client =
             |field: &str| client.as_ref().and_then(|c| c.borrow().get(field).cloned());
@@ -367,6 +438,33 @@ impl Runtime {
                 None
             }
         });
+        // Writes queued before this one go first: it waits behind them.
+        if queue && (self.is_offline() || !self.queue.is_empty()) {
+            self.enqueue(Queued {
+                method,
+                url,
+                client_headers: client
+                    .as_ref()
+                    .map(|c| pairs(c.borrow().get("headers")))
+                    .unwrap_or_default(),
+                headers: own,
+                body: body.map(|b| String::from_utf8_lossy(&b).into_owned()),
+                timeout,
+                client,
+            });
+            return Ok(self.pending(0.0, Timer::Ready(queued_response())));
+        }
+        let cache_key = (cache > 0.0).then(|| format!("{CACHE_KEY} {url}"));
+        let mut stale = None;
+        if let Some(key) = &cache_key
+            && let Some((at, reply)) = self.cached(key)
+        {
+            let value = answer(&reply, true);
+            if self.wall() - at <= cache {
+                return Ok(self.pending(0.0, Timer::Ready(value)));
+            }
+            stale = Some((value, reply.body));
+        }
         self.next_pending += 1;
         let id = self.next_pending;
         self.calls.insert(
@@ -385,10 +483,275 @@ impl Runtime {
                 progress: progress.and_then(|i| function(a(i))),
                 heard: 0.0,
                 unauthorized: None,
+                background: stale.is_some(),
+                queue,
+                replay: false,
+                cache_key,
+                stale_body: None,
+                revalidate: None,
             },
         );
         self.try_call(id);
+        // Stale: the kept answer now, and this one asks the server again.
+        if let Some((value, body)) = stale {
+            if let Some(c) = self.calls.get_mut(&id) {
+                c.stale_body = Some(body);
+            }
+            return Ok(self.pending(0.0, Timer::Stale(value, id)));
+        }
         Ok(Value::Pending(id))
+    }
+
+    /// Seconds since 1970, as `date.now()` gives them: a test's
+    /// `app.wait(...)` counts.
+    pub(crate) fn wall(&self) -> f64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0.0, |d| d.as_secs_f64())
+            + self.skipped
+    }
+
+    /// A cached answer: when it was kept, and what it was.
+    fn cached(&self, key: &str) -> Option<(f64, HttpReply)> {
+        let text = self.storage.get(key).filter(|t| !t.is_empty())?;
+        let (at, wire) = text.split_once('\n')?;
+        Some((at.parse().ok()?, HttpReply::parse(wire)))
+    }
+
+    /// Keep a good answer for `get(cache:)`.
+    fn keep(&mut self, key: &str, reply: &HttpReply) {
+        if reply.body.len() > CACHE_MAX_BODY {
+            return;
+        }
+        let mut keys: Vec<String> = self
+            .storage
+            .get(CACHE_KEY)
+            .unwrap_or_default()
+            .lines()
+            .filter(|k| !k.is_empty() && *k != key)
+            .map(String::from)
+            .collect();
+        keys.push(key.to_string());
+        while keys.len() > CACHE_ENTRIES {
+            let old = keys.remove(0);
+            self.storage.set(&old, String::new());
+        }
+        self.storage.set(CACHE_KEY, keys.join("\n"));
+        let at = self.wall();
+        self.storage.set(key, format!("{at}\n{}", reply.wire()));
+        self.storage.commit();
+    }
+
+    /// Storage keys `http` uses (cache and queue), for a copy of storage.
+    pub(crate) fn http_keys(&self) -> Vec<String> {
+        let mut keys = vec![QUEUE_KEY.to_string(), CACHE_KEY.to_string()];
+        keys.extend(
+            self.storage
+                .get(CACHE_KEY)
+                .unwrap_or_default()
+                .lines()
+                .filter(|k| !k.is_empty())
+                .map(String::from),
+        );
+        keys
+    }
+
+    /// A stale cached answer's timer fired for task `id`: it gets the
+    /// answer, and is kept to hear the fresh one (call `fresh`) too. If the
+    /// fresh one came first, it gets that instead.
+    pub(crate) fn stale(&mut self, id: u64, v: Value, fresh: u64) {
+        if let Some(early) = self.early.remove(&fresh) {
+            return self.complete(id, early);
+        }
+        if let Some(call) = self.calls.get_mut(&fresh)
+            && let Some(task) = self.tasks.get(&id)
+        {
+            call.revalidate = Some((task.fiber.clone(), task.screen));
+        }
+        self.complete(id, v);
+    }
+
+    /// A write for when the phone is back online.
+    fn enqueue(&mut self, q: Queued) {
+        self.log.push(format!("queued {} {}", q.method, q.url));
+        self.queue.push(q);
+        self.save_queue();
+        self.redraw();
+        self.replay();
+    }
+
+    fn save_queue(&mut self) {
+        let quote = kente_vm::json::quote;
+        let pairs = |h: &[(String, String)]| {
+            let items: Vec<String> = h
+                .iter()
+                .map(|(k, v)| format!("[{},{}]", quote(k), quote(v)))
+                .collect();
+            format!("[{}]", items.join(","))
+        };
+        let items: Vec<String> = self
+            .queue
+            .iter()
+            .map(|q| {
+                format!(
+                    "{{\"method\":{},\"url\":{},\"headers\":{},\"client\":{},\"body\":{},\"timeout\":{}}}",
+                    quote(&q.method),
+                    quote(&q.url),
+                    pairs(&q.headers),
+                    pairs(&q.client_headers),
+                    q.body.as_deref().map_or("null".into(), quote),
+                    q.timeout
+                )
+            })
+            .collect();
+        self.storage
+            .set(QUEUE_KEY, format!("[{}]", items.join(",")));
+        self.storage.commit();
+    }
+
+    /// The writes a run before this one left waiting.
+    pub(crate) fn load_queue(&mut self) {
+        let Some(Value::List(items)) = self
+            .storage
+            .get(QUEUE_KEY)
+            .and_then(|t| kente_vm::json::parse(&t))
+        else {
+            return;
+        };
+        let pairs = |v: Option<&Value>| -> Vec<(String, String)> {
+            let Some(Value::List(l)) = v else {
+                return Vec::new();
+            };
+            l.iter()
+                .filter_map(|p| match p {
+                    Value::List(kv) if kv.len() == 2 => {
+                        Some((kv[0].as_str()?.to_string(), kv[1].as_str()?.to_string()))
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+        self.queue = items
+            .iter()
+            .filter_map(|item| {
+                let Value::Map(kv) = item else {
+                    return None;
+                };
+                let get = |k: &str| kv.iter().find(|e| e.0.as_str() == Some(k)).map(|e| &e.1);
+                Some(Queued {
+                    method: get("method")?.as_str()?.to_string(),
+                    url: get("url")?.as_str()?.to_string(),
+                    headers: pairs(get("headers")),
+                    client_headers: pairs(get("client")),
+                    body: get("body").and_then(Value::as_str).map(String::from),
+                    timeout: get("timeout").and_then(Value::as_f64).unwrap_or(15.0),
+                    client: None,
+                })
+            })
+            .collect();
+    }
+
+    /// Send the oldest queued write, if the phone is online and none is
+    /// going already.
+    pub(crate) fn replay(&mut self) {
+        if self.replaying.is_some() || self.is_offline() || self.queue.is_empty() {
+            return;
+        }
+        let q = &self.queue[0];
+        // Its client's headers now, if it's there; else as they were.
+        let (headers, client) = match &q.client {
+            Some(c) => (q.headers.clone(), Some(c.clone())),
+            None => {
+                let mut all = q.client_headers.clone();
+                for (k, v) in &q.headers {
+                    all.retain(|h| !h.0.eq_ignore_ascii_case(k));
+                    all.push((k.clone(), v.clone()));
+                }
+                (all, None)
+            }
+        };
+        let call = Call {
+            method: q.method.clone(),
+            url: q.url.clone(),
+            headers,
+            client,
+            body: q.body.as_ref().map(|b| b.clone().into_bytes()),
+            to: None,
+            timeout: q.timeout,
+            retries: 0,
+            backoff: BACKOFF,
+            refreshed: false,
+            progress: None,
+            heard: 0.0,
+            unauthorized: None,
+            background: true,
+            queue: false,
+            replay: true,
+            cache_key: None,
+            stale_body: None,
+            revalidate: None,
+        };
+        self.next_pending += 1;
+        let id = self.next_pending;
+        self.calls.insert(id, call);
+        self.replaying = Some(id);
+        self.try_call(id);
+    }
+
+    /// The queued write going now answered.
+    fn replayed(&mut self, reply: &HttpReply) {
+        self.replaying = None;
+        // No answer, or the server is busy: it stays first, for later.
+        if retryable(reply.status) {
+            self.log
+                .push(format!("queued write waits: {}", reply.status));
+            if !self.is_offline() {
+                let wait = self.replay_backoff;
+                self.replay_backoff = (wait * 2.0).min(MAX_REPLAY_BACKOFF);
+                self.next_pending += 1;
+                let t = self.next_pending;
+                self.timers.insert(t, (self.now + wait, Timer::Replay));
+            }
+            return;
+        }
+        let q = self.queue.remove(0);
+        self.save_queue();
+        self.replay_backoff = REPLAY_BACKOFF;
+        if (200..400).contains(&reply.status) {
+            self.log.push(format!(
+                "queued {} {} sent: {}",
+                q.method, q.url, reply.status
+            ));
+        } else {
+            // The server said no: sending it again won't change that.
+            self.log.push(format!(
+                "queued {} {} refused: {}",
+                q.method,
+                q.url,
+                message(reply.status, &reply.body)
+            ));
+        }
+        self.redraw();
+        self.replay();
+    }
+
+    /// Calls with no task waiting (a cached answer asked again, a queued
+    /// write): the host must keep time while they're out.
+    pub(crate) fn background_calls(&self) -> bool {
+        self.calls.values().any(|c| c.background)
+    }
+
+    /// Such a call is out on the network, with nothing on the clock.
+    pub(crate) fn background_calls_out(&self) -> bool {
+        self.calls
+            .iter()
+            .any(|(id, c)| c.background && !self.timers.contains_key(id))
+    }
+
+    /// No requests get an answer: a test's or the driver's `offline`, or
+    /// the phone has no connection.
+    pub(crate) fn is_offline(&self) -> bool {
+        self.offline || !self.connected
     }
 
     /// Send call `id` (again): to a mock if one matches, else the network.
@@ -402,7 +765,7 @@ impl Runtime {
         let watched = call.progress.is_some();
         let download = call.to.is_some();
         self.log.push(format!("{method} {url}"));
-        if self.offline {
+        if self.is_offline() {
             self.timers.insert(
                 id,
                 (
@@ -504,14 +867,14 @@ impl Runtime {
 
     /// Call `id`'s try answered: retry, refresh, or hand the result on.
     pub(crate) fn answered(&mut self, id: u64, reply: HttpReply) {
-        // Its screen went away: nothing waits for it.
-        if !self.tasks.contains_key(&id) {
-            self.calls.remove(&id);
-            return;
-        }
         let Some(call) = self.calls.get_mut(&id) else {
             return;
         };
+        // Its screen went away: nothing waits for it.
+        if !call.background && !self.tasks.contains_key(&id) {
+            self.calls.remove(&id);
+            return;
+        }
         self.log.push(format!("reply {}", reply.status));
         let refresh = call
             .client
@@ -537,10 +900,68 @@ impl Runtime {
         }
         let call = self.calls.remove(&id).expect("found above");
         if (200..400).contains(&reply.status)
-            && let Some(f) = call.progress
+            && let Some(f) = call.progress.clone()
             && call.heard < 1.0
         {
             self.hear(&f, 1.0);
+        }
+        if let Some(key) = &call.cache_key
+            && (200..300).contains(&reply.status)
+        {
+            self.keep(key, &reply);
+        }
+        if call.replay {
+            return self.replayed(&reply);
+        }
+        if call.background {
+            // A stale answer asked again: the task that got it runs on
+            // again from its `await` if the server's answer differs.
+            if !(200..300).contains(&reply.status) || call.stale_body.as_ref() == Some(&reply.body)
+            {
+                return;
+            }
+            match call.revalidate {
+                Some((fiber, screen)) if self.instances.contains_key(&screen) => {
+                    self.next_pending += 1;
+                    let again = self.next_pending;
+                    self.tasks.insert(
+                        again,
+                        Task {
+                            fiber,
+                            screen,
+                            refresh: None,
+                            then: None,
+                            crash: None,
+                        },
+                    );
+                    self.complete(again, result(&reply));
+                }
+                Some(_) => {}
+                // Its task hasn't had the stale one yet: it gets this.
+                None => {
+                    self.early.insert(id, result(&reply));
+                }
+            }
+            return;
+        }
+        // It couldn't be sent: a `queue: true` write waits for the
+        // connection. One that timed out may have arrived, so it fails as
+        // usual and the app decides.
+        if call.queue && reply.status == 0 && reply.body != TIMED_OUT {
+            self.enqueue(Queued {
+                method: call.method,
+                url: call.url,
+                client_headers: call
+                    .client
+                    .as_ref()
+                    .map(|c| pairs(c.borrow().get("headers")))
+                    .unwrap_or_default(),
+                headers: call.headers,
+                body: call.body.map(|b| String::from_utf8_lossy(&b).into_owned()),
+                timeout: call.timeout,
+                client: call.client,
+            });
+            return self.complete(id, queued_response());
         }
         self.complete(id, result(&reply));
     }
@@ -661,13 +1082,48 @@ impl Runtime {
         }
     }
 
-    /// The connection goes (or comes back). Going, requests in flight
-    /// fail as they would on a phone, and new ones get no answer.
+    /// A test's `goOffline()` / `goOnline()`, `kente drive offline on`:
+    /// the connection goes (or comes back) whatever the phone has.
     pub fn set_offline(&mut self, offline: bool) {
+        let was = self.is_offline();
         self.offline = offline;
-        if !offline {
+        self.went(was);
+    }
+
+    /// The phone's connection came or went, as its host says (NWPathMonitor,
+    /// ConnectivityManager, `navigator.onLine`).
+    pub fn set_connected(&mut self, connected: bool) {
+        let was = self.is_offline();
+        self.connected = connected;
+        self.went(was);
+    }
+
+    /// Going offline, requests in flight fail as they would on a phone,
+    /// new ones get no answer, and sockets drop. Coming back, sockets
+    /// connect again and queued writes go. Views that ask draw again.
+    fn went(&mut self, was: bool) {
+        let offline = self.is_offline();
+        if offline == was {
             return;
         }
+        self.log
+            .push(if offline { "offline" } else { "online" }.into());
+        self.redraw();
+        if offline {
+            self.fail_out();
+            self.streams_offline();
+        } else {
+            self.streams_online();
+            self.replay_backoff = REPLAY_BACKOFF;
+            self.replay();
+        }
+        if self.mounted.is_some() {
+            self.end_event();
+        }
+    }
+
+    /// Requests in flight fail, as with no connection.
+    fn fail_out(&mut self) {
         let out: Vec<u64> = self
             .calls
             .keys()
@@ -697,9 +1153,9 @@ impl Runtime {
     pub(crate) fn drop_calls(&mut self) {
         let gone: Vec<u64> = self
             .calls
-            .keys()
-            .filter(|id| !self.tasks.contains_key(id))
-            .copied()
+            .iter()
+            .filter(|(id, c)| !c.background && !self.tasks.contains_key(id))
+            .map(|(id, _)| *id)
             .collect();
         for id in gone {
             self.calls.remove(&id);
@@ -1031,6 +1487,168 @@ screen Rates {
             seen.borrow()
         );
         assert!(h.rt.calls.is_empty());
+    }
+
+    const RATES: &str = r#"use http
+app A {
+  state shown = "waiting"
+  state runs = 0
+  view { Button("Open") { go Rates() } }
+}
+screen Rates {
+  state shown = "waiting"
+  view { Text(shown) }
+  on appear {
+    let res = await http.get("https://api.example.com/rates", cache: 60) catch e {
+      shown = "failed {e.status}"
+      return
+    }
+    app.runs += 1
+    shown = "{res.text()} {res.cached} run {app.runs}"
+  }
+}"#;
+
+    #[test]
+    fn a_cached_answer_comes_at_once_then_fresh_when_it_differs() {
+        let mut first = mock("GET", "https://api.example.com/rates", 200, "11.75");
+        first.times = Some(1);
+        let mut h = run(
+            RATES,
+            vec![
+                first,
+                mock("GET", "https://api.example.com/rates", 200, "11.80"),
+            ],
+        );
+        h.tap("Open").unwrap();
+        assert!(h.wait_for("11.75 false run 1", 1.0), "{}", h.dump());
+        // Within a minute: from the cache, no request.
+        h.back().unwrap();
+        h.tap("Open").unwrap();
+        h.pass(0.0);
+        assert!(h.sees("11.75 true run 2"), "{}", h.dump());
+        let asked = |h: &Headless| h.rt.log.iter().filter(|l| l.starts_with("GET ")).count();
+        assert_eq!(asked(&h), 1);
+        // Stale: at once, then again with the server's new answer.
+        h.back().unwrap();
+        h.rt.skipped += 61.0;
+        h.tap("Open").unwrap();
+        h.pass(0.0);
+        assert!(h.sees("11.75 true run 3"), "{}", h.dump());
+        assert!(h.wait_for("11.80 false run 4", 1.0), "{}", h.dump());
+        assert_eq!(asked(&h), 2);
+        // Offline, the kept answer comes, and nothing runs twice.
+        h.back().unwrap();
+        h.rt.skipped += 61.0;
+        h.rt.set_offline(true);
+        h.tap("Open").unwrap();
+        h.pass(2.0);
+        assert!(h.sees("11.80 true run 5"), "{}", h.dump());
+    }
+
+    const PAY: &str = r#"use http
+let api = http.client(base: "https://api.example.com", headers: ["Authorization": "Bearer t"])
+app A {
+  state shown = "waiting"
+  view {
+    Column {
+      Text(shown)
+      Text("{http.queued()} waiting")
+      Text(if device.online() { "Online" } else { "Offline" })
+      Button("Pay") {
+        let res = await api.post("/pay", json: 5, queue: true) catch e {
+          shown = "failed {e.status}"
+          return
+        }
+        shown = if res.queued { "queued" } else { "sent {res.status}" }
+      }
+    }
+  }
+}"#;
+
+    #[test]
+    fn writes_made_offline_go_in_order_when_back_online() {
+        let mut h = run(
+            &PAY.replace("app A {", "use device\napp A {"),
+            vec![mock("POST", "https://api.example.com/pay", 201, "")],
+        );
+        h.tap("Pay").unwrap();
+        assert!(h.wait_for("sent 201", 1.0), "{}", h.dump());
+        h.rt.set_offline(true);
+        h.sync();
+        assert!(h.sees("Offline"), "{}", h.dump());
+        h.tap("Pay").unwrap();
+        h.pass(0.0);
+        assert!(h.sees("queued"), "{}", h.dump());
+        h.tap("Pay").unwrap();
+        h.pass(0.0);
+        assert!(h.sees("2 waiting"), "{}", h.dump());
+        h.rt.set_offline(false);
+        assert!(h.wait_for("0 waiting", 2.0), "{}", h.dump());
+        let sent: Vec<&String> = h.rt.log.iter().filter(|l| l.contains(" sent: ")).collect();
+        assert_eq!(sent.len(), 2, "{:?}", h.rt.log);
+        assert!(h.sees("Online"));
+    }
+
+    #[test]
+    fn queued_writes_survive_a_restart() {
+        let src = PAY.replace("app A {", "use device\napp A {");
+        let mut h = run(
+            &src,
+            vec![mock("POST", "https://api.example.com/pay", 201, "")],
+        );
+        h.rt.set_offline(true);
+        h.tap("Pay").unwrap();
+        h.pass(0.0);
+        assert!(h.sees("1 waiting"), "{}", h.dump());
+        let kept = h.rt.storage_snapshot();
+        let c = kente_types::check_single(&src);
+        let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        let mut h = Headless::new(
+            m,
+            Box::new(kept),
+            vec![mock("POST", "https://api.example.com/pay", 201, "")],
+        );
+        h.launch();
+        assert!(h.sees("1 waiting") || h.sees("0 waiting"), "{}", h.dump());
+        assert!(h.wait_for("0 waiting", 2.0), "{}", h.dump());
+        assert!(
+            h.rt.log
+                .iter()
+                .any(|l| l == "queued POST https://api.example.com/pay sent: 201"),
+            "{:?}",
+            h.rt.log
+        );
+    }
+
+    #[test]
+    fn a_queued_write_the_server_refuses_is_dropped_and_the_next_goes() {
+        let mut refused = mock("POST", "https://api.example.com/pay", 422, "declined");
+        refused.times = Some(1);
+        let mut h = run(
+            &PAY.replace("app A {", "use device\napp A {"),
+            vec![
+                refused,
+                mock("POST", "https://api.example.com/pay", 201, ""),
+            ],
+        );
+        h.rt.set_offline(true);
+        h.tap("Pay").unwrap();
+        h.tap("Pay").unwrap();
+        h.pass(0.0);
+        h.rt.set_offline(false);
+        assert!(h.wait_for("0 waiting", 2.0), "{}", h.dump());
+        assert!(
+            h.rt.log
+                .iter()
+                .any(|l| l.ends_with("refused: HTTP 422: declined")),
+            "{:?}",
+            h.rt.log
+        );
+        assert!(
+            h.rt.log.iter().any(|l| l.ends_with("sent: 201")),
+            "{:?}",
+            h.rt.log
+        );
     }
 
     #[test]

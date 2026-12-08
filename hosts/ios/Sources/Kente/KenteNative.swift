@@ -25,6 +25,7 @@ enum KenteNative {
     static func setUp() {
         kente_set_measure(measureText)
         kente_set_fetch(fetch)
+        KenteStreams.setUp()
         KenteBridge.setUp()
     }
 
@@ -72,6 +73,8 @@ enum KenteNative {
     static func back() -> Ops? { ops(kente_back()) }
     /// A link opened the app (`ridge://card/9967`).
     static func open(_ url: String) -> Ops? { ops(kente_open(url)) }
+    /// `resume` or `background`: the app's `on resume` / `on background`.
+    static func lifecycle(_ event: String) -> Ops? { ops(kente_lifecycle(event)) }
     static func tick(_ seconds: Double) -> Ops? { ops(kente_tick(seconds)) }
     static func resize(width: Float, height: Float) -> Ops? { ops(kente_resize(width, height)) }
     /// Room the tab bar takes under a tab's content; less than none reaches
@@ -86,12 +89,24 @@ enum KenteNative {
     static func drive(_ command: String) -> Ops? { ops(kente_drive(command)) }
     static func driveReply() -> String { string(kente_drive_reply()) ?? "err\nno answer" }
     static func relaunch() -> Ops? { ops(kente_relaunch()) }
-    static func tabShown(_ tabs: Int, _ index: Int) { kente_tab_shown(UInt32(tabs), UInt32(index)) }
+    static func tabShown(_ tabs: Int, _ index: Int) -> Ops? { ops(kente_tab_shown(UInt32(tabs), UInt32(index))) }
+    /// The tab already showing, tapped again.
+    static func tabAgain(_ tabs: Int) -> Ops? { ops(kente_tab_again(UInt32(tabs))) }
     static func setAssetsDir(_ path: String) {
         KenteBridge.assetsDir = path
         kente_set_assets_dir(path)
     }
     static func nativeReply(_ id: UInt64, _ json: String) -> Ops? { ops(kente_native_reply(id, json)) }
+    /// What a socket or event stream said: `kind` 0 opened, 1 a message, 2 closed.
+    static func streamEvent(_ id: UInt64, _ kind: Int32, event: String?, text: String, eventId: String?) -> Ops? {
+        func c<R>(_ s: String?, _ f: (UnsafePointer<CChar>?) -> R) -> R {
+            guard let s else { return f(nil) }
+            return s.withCString { f($0) }
+        }
+        return c(event) { e in c(eventId) { i in ops(kente_stream_event(id, kind, e, text, i)) } }
+    }
+    /// The phone's connection came or went.
+    static func setOnline(_ online: Bool) -> Ops? { ops(kente_set_online(online)) }
     static func nativeEvent(_ node: Int, _ event: String, _ args: String) -> Ops? {
         ops(kente_native_event(UInt32(node), event, args))
     }

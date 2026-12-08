@@ -29,6 +29,8 @@ pub struct Session {
     clients: Vec<TcpStream>,
     /// Log lines already given to `kente drive logs`.
     log_seen: usize,
+    /// Hand-offs (ADR-025) already sent to the previews.
+    handed_seen: usize,
     stop: bool,
     /// Bumped on each successful rebuild; device hosts poll it. It starts
     /// from the clock, so a phone can say which session's code it runs.
@@ -98,6 +100,7 @@ impl Session {
             error: None,
             clients: Vec::new(),
             log_seen: 0,
+            handed_seen: 0,
             stop: false,
             version,
             first_version: version,
@@ -199,6 +202,26 @@ impl Session {
         let ops = self.h.take_applied();
         if !ops.is_empty() {
             let msg = format!("{{\"ops\":{}}}", ops_json(&ops));
+            self.broadcast(&msg);
+        }
+        self.push_hand_offs();
+    }
+
+    /// What the app handed to the phone since last time, for the browser
+    /// to do: copy the text, or open the address (a page, `tel:`, `sms:`).
+    fn push_hand_offs(&mut self) {
+        use kente_runtime::standin::HandOff;
+        let Some(s) = &self.h.rt.stand_in else {
+            return;
+        };
+        let new: Vec<HandOff> = s.handed_off[self.handed_seen.min(s.handed_off.len())..].to_vec();
+        self.handed_seen = s.handed_off.len();
+        for h in new {
+            let msg = match (&h, h.url()) {
+                (HandOff::Copied(t), _) => format!("{{\"copy\":{}}}", quote(t)),
+                (_, Some(url)) => format!("{{\"open\":{}}}", quote(&url)),
+                _ => format!("{{\"note\":{}}}", quote(&h.to_string())),
+            };
             self.broadcast(&msg);
         }
     }
@@ -348,6 +371,14 @@ impl Session {
                 }
                 reply(&mut stream, "200 OK", "text/plain", "ok")
             }
+            // The browser's connection came or went (`navigator.onLine`).
+            ("POST", "/online") => {
+                if let Some(Value::Bool(on)) = kente_vm::json::parse(&body) {
+                    self.h.rt.set_connected(on);
+                    self.h.sync();
+                }
+                reply(&mut stream, "200 OK", "text/plain", "ok")
+            }
             // The preview's window changed: `{"width": 760, "height": 390}`.
             ("POST", "/resize") => {
                 let v = kente_vm::json::parse(&body);
@@ -435,17 +466,11 @@ impl Session {
                 };
                 let id = get("id").unwrap_or(-1) as u32;
                 let index = get("index").unwrap_or(0).max(0) as usize;
-                kente_runtime::headless::show_tab(&mut self.h.tree, id, index);
-                // `Tabs(selection: $tab)` hears of it.
-                if self
-                    .h
-                    .tree
-                    .nodes
-                    .get(&id)
-                    .is_some_and(|n| n.props.contains_key("selection"))
-                {
-                    let _ = self.h.rt.change(id, Prop::Num(index as f64));
-                    self.h.sync();
+                // `Tabs(selection: $tab)` hears of it; with `stacks: true`
+                // the tab's stack shows, and the tab showing tapped again
+                // goes back to its first screen.
+                if let Err(e) = self.h.tap_tab(id, index) {
+                    self.h.rt.log.push(format!("event: {e}"));
                 }
                 reply(&mut stream, "200 OK", "text/plain", "ok");
             }
@@ -684,6 +709,7 @@ impl Session {
                 let what = match target {
                     Tap::Tap(id) | Tap::Flip(id, _) => self.h.describe(id),
                     Tap::Tab(..) => format!("the tab \"{q}\""),
+                    Tap::Link(ref url) => return self.h.tap(q).map(|()| format!("opened {url}\n")),
                     Tap::Pin(..) => format!("the pin \"{q}\""),
                 };
                 self.h.tap(q)?;
@@ -731,6 +757,20 @@ impl Session {
                 .map(|()| format!("{verb} \"{q}\"\n")),
             ["dismiss"] => self.h.dismiss().map(|()| "dismissed\n".into()),
             ["open", url] => self.h.open(url).map(|()| format!("opened {url}\n")),
+            // What the app handed to the phone, and a permission's status
+            // as if the person had answered (ADR-025).
+            ["handedOff"] => Ok(self
+                .h
+                .rt
+                .handed_off()
+                .iter()
+                .map(|s| format!("{s}\n"))
+                .collect()),
+            ["permission", kind, status] => {
+                self.h.rt.set_permission(kind, status)?;
+                self.h.pass(0.0);
+                Ok(format!("{kind} is {status}\n"))
+            }
             ["wait", text] => self.wait(text, 5.0),
             ["wait", text, secs] => {
                 let s: f64 = secs
@@ -743,7 +783,27 @@ impl Session {
             // Requests get no answer, as with no connection, until `off`.
             ["offline", on @ ("on" | "off")] => {
                 self.h.rt.set_offline(*on == "on");
+                self.h.sync();
                 Ok(format!("offline {on}\n"))
+            }
+            // Move the clock on, as if this long went by (a test's `wait`).
+            ["pass", secs] => {
+                let s: f64 = secs
+                    .trim_end_matches('s')
+                    .parse()
+                    .ok()
+                    .filter(|s: &f64| *s >= 0.0)
+                    .ok_or_else(|| format!("`{secs}` isn't a number of seconds"))?;
+                self.h.rt.skip(s);
+                self.h.pass(s);
+                Ok(format!("passed {s} s\n"))
+            }
+            // The server sends a message on an open socket or event stream.
+            ["receive", from, text, event @ ..] => {
+                let event = event.first().copied().unwrap_or("message");
+                self.h.rt.receive(text, from, event)?;
+                self.h.sync();
+                Ok(format!("{from} sent {text}\n"))
             }
             // Show the app in another language, as if the phone's changed.
             ["locale"] => Ok(format!(
