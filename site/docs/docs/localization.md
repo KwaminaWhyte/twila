@@ -60,7 +60,7 @@ The files are built into the program, so dev mode, hot reload, tests and release
 
 ## Numbers, money and dates
 
-`x.format()`, `money.format()` and `date.format()` write a value as the app's language does:
+`x.format()`, `money.format()`, `date.format()` and a `Duration`'s `format()` write a value as the app's language does:
 
 | Value | English | French |
 | --- | --- | --- |
@@ -70,8 +70,10 @@ The files are built into the program, so dev mode, hot reload, tests and release
 | `date.format(.long)` | Tuesday, 8 December 2026 | mardi 8 décembre 2026 |
 | `date.format(.time)` | 2:30 PM | 14:30 |
 | `date.format(.relative)` | 5 min ago, yesterday, in 3 days | il y a 5 min, hier, dans 3 jours |
+| `time.days(2.0).format()` | 2 days | 2 jours |
+| `time.hours(26.0).format()` | 1 day 2 h | 1 jour 2 h |
 
-`"{x}"` writes a value the same way in every language, for code to read: build text for a server or a file with holes, and text for people with `format()`. Digits are Latin in every language. Every date style is in [Time and money](/docs/time-money#write-a-date-for-people).
+`"{x}"` writes a value the same way in every language, for code to read: build text for a server or a file with holes, and text for people with `format()`. Digits are Latin in every language. Every date style is in [Time and money](/docs/time-money#write-a-date-for-people). Durations have their units in French, Spanish, Portuguese, German, Italian, Dutch, Swahili and Arabic ("siku 2" in Swahili, "1 Std. 5 Min." in German), and English in other languages.
 
 ## Language and region
 
@@ -110,6 +112,6 @@ kente drive locale
 
 ## What it doesn't do
 
-Translations are built in, without ICU: plural rules cover the common languages' whole numbers, numbers use Latin digits everywhere, dates come in the [styles `DateStyle` names](/docs/time-money#write-a-date-for-people) rather than any pattern, and `Duration.format()` is English in every language. Check a right-to-left screen on a phone before you ship, especially custom components and native views.
+Translations are built in, without ICU: plural rules cover the common languages' whole numbers, numbers use Latin digits everywhere, and dates come in the [styles `DateStyle` names](/docs/time-money#write-a-date-for-people) rather than any pattern. Check a right-to-left screen on a phone before you ship, especially custom components and native views.
 
 **Next:** load data from a server in [HTTP and JSON](/docs/http-json).

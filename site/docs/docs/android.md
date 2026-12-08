@@ -36,7 +36,7 @@ It needs Android 7.0 (API 24) or newer. It contains ARM libraries only, so an x8
 
 ### A dev host that matches your kente
 
-Each dev host carries a stamp of the sources it was built from: the runtime and the host's own code. When it connects, `kente` compares the stamp with its own. A host built from an older checkout or another branch may run your code differently, so `kente dev` warns and names the command that rebuilds it:
+Each dev host carries a stamp of the sources it was built from: the runtime and the host's own code, without the crates' unit test files (`tests.rs`, `tests_*.rs`), so a change to a test doesn't ask for a rebuild. When it connects, `kente` compares the stamp with its own. A host built from an older checkout or another branch may run your code differently, so `kente dev` warns and names the command that rebuilds it:
 
 ```text
 warning: the Kente dev host on the device was built from other Kente sources (build <stamp>, this `kente` wants <stamp>), so it may not run this code as `kente` does. Rebuild and reinstall it:

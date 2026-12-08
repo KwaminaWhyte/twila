@@ -47,7 +47,7 @@ The preview follows the browser's light or dark setting, as a phone follows its 
 
 ## Keep the phone dev hosts current
 
-The Android and iOS dev hosts carry a stamp of the sources they were built from. When one connects, `kente dev` compares it with its own, and warns about a host built from an older checkout or another branch, naming the command that rebuilds it: `bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`, or `KENTE_TEAM=<team ID> bash hosts/ios/devhost/build.sh --device` for an iPhone. `kente drive` and `kente test` refuse to drive a stale host. See [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
+The Android and iOS dev hosts carry a stamp of the sources they were built from (unit test files aside). When one connects, `kente dev` compares it with its own, and warns about a host built from an older checkout or another branch, naming the command that rebuilds it: `bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`, or `KENTE_TEAM=<team ID> bash hosts/ios/devhost/build.sh --device` for an iPhone. `kente drive` and `kente test` refuse to drive a stale host. See [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
 
 ## Use a local API
 
