@@ -1312,10 +1312,16 @@ pub mod json {
         out
     }
 
+    /// How deep arrays and objects may nest. Text from a server is
+    /// untrusted: `[[[[...` a million deep would overflow the stack and
+    /// stop the app, so deeper text doesn't parse.
+    pub const MAX_DEPTH: usize = 256;
+
     pub fn parse(s: &str) -> Option<Value> {
         let mut p = Parser {
             s: s.as_bytes(),
             i: 0,
+            depth: 0,
         };
         let v = p.value()?;
         p.ws();
@@ -1325,6 +1331,7 @@ pub mod json {
     struct Parser<'a> {
         s: &'a [u8],
         i: usize,
+        depth: usize,
     }
 
     impl Parser<'_> {
@@ -1344,6 +1351,18 @@ pub mod json {
         }
         fn value(&mut self) -> Option<Value> {
             self.ws();
+            if matches!(self.s.get(self.i), Some(b'{' | b'[')) {
+                if self.depth >= MAX_DEPTH {
+                    return None;
+                }
+                self.depth += 1;
+                let v = self.nested();
+                self.depth -= 1;
+                return v;
+            }
+            self.scalar()
+        }
+        fn nested(&mut self) -> Option<Value> {
             match *self.s.get(self.i)? {
                 b'{' => {
                     self.i += 1;
@@ -1385,6 +1404,11 @@ pub mod json {
                     }
                     Some(Value::list(items))
                 }
+                _ => None,
+            }
+        }
+        fn scalar(&mut self) -> Option<Value> {
+            match *self.s.get(self.i)? {
                 b'"' => self.string(),
                 b't' => self.word("true", Value::Bool(true)),
                 b'f' => self.word("false", Value::Bool(false)),
@@ -1434,11 +1458,23 @@ pub mod json {
                             b'n' => out.push(b'\n'),
                             b't' => out.push(b'\t'),
                             b'r' => out.push(b'\r'),
+                            b'b' => out.push(0x08),
+                            b'f' => out.push(0x0c),
                             b'u' => {
-                                let hex =
-                                    std::str::from_utf8(self.s.get(self.i..self.i + 4)?).ok()?;
-                                self.i += 4;
-                                let ch = char::from_u32(u32::from_str_radix(hex, 16).ok()?)?;
+                                let mut code = self.hex4()?;
+                                // An emoji outside the first plane comes as
+                                // two escapes, a surrogate pair.
+                                if (0xD800..0xDC00).contains(&code)
+                                    && self.s.get(self.i..self.i + 2) == Some(b"\\u")
+                                {
+                                    self.i += 2;
+                                    let low = self.hex4()?;
+                                    if !(0xDC00..0xE000).contains(&low) {
+                                        return None;
+                                    }
+                                    code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                                }
+                                let ch = char::from_u32(code)?;
                                 let mut buf = [0; 4];
                                 out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
                             }
@@ -1449,6 +1485,35 @@ pub mod json {
                 }
             }
             Some(Value::Str(String::from_utf8(out).ok()?.into()))
+        }
+        fn hex4(&mut self) -> Option<u32> {
+            let hex = std::str::from_utf8(self.s.get(self.i..self.i + 4)?).ok()?;
+            self.i += 4;
+            u32::from_str_radix(hex, 16).ok()
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn deep_nesting_is_refused_not_a_stack_overflow() {
+            let ok = format!("{}{}", "[".repeat(MAX_DEPTH), "]".repeat(MAX_DEPTH));
+            assert!(parse(&ok).is_some());
+            let deep = format!("{}{}", "[".repeat(MAX_DEPTH + 1), "]".repeat(MAX_DEPTH + 1));
+            assert!(parse(&deep).is_none());
+            // A hostile server's reply: far deeper than any stack.
+            let hostile = "[{\"a\":".repeat(1_000_000);
+            assert!(parse(&hostile).is_none());
+        }
+
+        #[test]
+        fn escapes_and_surrogate_pairs() {
+            let v = parse(r#""\ud83d\ude00 \u00e9\b\f""#).expect("parses");
+            assert_eq!(v.to_string(), "\u{1F600} \u{e9}\u{8}\u{c}");
+            // A high surrogate followed by something else isn't text.
+            assert!(parse(r#""\ud83d\u0041""#).is_none());
         }
     }
 }

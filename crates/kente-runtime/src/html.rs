@@ -150,6 +150,9 @@ const CLOSES_P: &[&str] = &[
     "ul",
 ];
 
+/// How deep elements nest before more start tags are read as text's.
+const MAX_DEPTH: usize = 128;
+
 fn tree(html: &str) -> El {
     let s = html;
     let b = s.as_bytes();
@@ -288,6 +291,10 @@ fn tree(html: &str) -> El {
         }
         if VOID.contains(&el.name.as_str()) || self_closing {
             stack.last_mut().expect("the root").kids.push(Node::El(el));
+        } else if stack.len() > MAX_DEPTH {
+            // Nested deeper than any article: its words go to the element
+            // it's in. Unbounded, a hostile page would overflow the stack
+            // walking (and dropping) the tree.
         } else {
             stack.push(el);
         }
@@ -986,6 +993,18 @@ mod tests {
             Block::Para(r) | Block::Heading(_, r) => kente_ui_proto::runs::plain(r),
             other => format!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn deep_nesting_keeps_the_words_and_the_stack() {
+        let html = format!(
+            "{}deep{}",
+            "<div><b>".repeat(200_000),
+            "</b></div>".repeat(200_000)
+        );
+        let blocks = parse(&html);
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(words(&blocks[0]), "deep");
     }
 
     #[test]
