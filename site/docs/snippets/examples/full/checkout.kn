@@ -172,9 +172,7 @@ test "a card paid on the checkout page comes back with its receipt" {
   shop.willCheckout(returning: "shop://payment/success?ref=r-456")
   shop.tap("Pay with card")
   shop.waitFor(text: "Receipt r-456")
-  if !shop.handedOff().contains("checkout https://pay.example.com/c/abc") {
-    fail("handed off: {shop.handedOff().join(" | ")}")
-  }
+  expect(shop.handedOff().contains("checkout https://pay.example.com/c/abc"))
 }
 
 test "closing or cancelling the checkout page goes back to the cart" {
@@ -184,9 +182,8 @@ test "closing or cancelling the checkout page goes back to the cart" {
   shop.willCheckout(returning: "shop://payment/cancel")
   shop.tap("Pay with card")
   shop.waitFor(text: "Pay with card")
-  if shop.handedOff().count != 2 || shop.sees("Paid ✓") {
-    fail("handed off: {shop.handedOff().join(" | ")}")
-  }
+  expect(shop.handedOff().count == 2)
+  expect(!shop.sees("Paid ✓"))
 }
 
 test "Apple Pay or Google Pay pays with the wallet's token" {
@@ -195,9 +192,7 @@ test "Apple Pay or Google Pay pays with the wallet's token" {
   shop.waitFor(text: "Pay with Apple Pay or Google Pay")
   shop.tap("Pay with Apple Pay or Google Pay")
   shop.waitFor(text: "Receipt r-789")
-  if !shop.handedOff().contains("paid GHS 295.00 for Kente shop") {
-    fail("handed off: {shop.handedOff().join(" | ")}")
-  }
+  expect(shop.handedOff().contains("paid GHS 295.00 for Kente shop"))
 }
 
 test "a declined card says so, and a closed sheet changes nothing" {

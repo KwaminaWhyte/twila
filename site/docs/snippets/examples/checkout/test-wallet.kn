@@ -4,9 +4,7 @@ test "Apple Pay or Google Pay pays with the wallet's token" {
   shop.waitFor(text: "Pay with Apple Pay or Google Pay")
   shop.tap("Pay with Apple Pay or Google Pay")
   shop.waitFor(text: "Receipt r-789")
-  if !shop.handedOff().contains("paid GHS 295.00 for Kente shop") {
-    fail("handed off: {shop.handedOff().join(" | ")}")
-  }
+  expect(shop.handedOff().contains("paid GHS 295.00 for Kente shop"))
 }
 
 test "a declined card says so, and a closed sheet changes nothing" {

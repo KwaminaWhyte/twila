@@ -19,14 +19,14 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `themed-app.kn` | `crates/kente-runtime/tests/apps/theme.kn` | `c577a06` | 1-20 |
 | `background-app.kn` | `crates/kente-runtime/tests/apps/bg.kn` | `c577a06` | 1-32 |
 | `file-save.kn` | `crates/kente-runtime/tests/apps/files.kn` | `c577a06` | 13-21 |
-| `file-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 484-492 |
-| `time-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 497-503 |
+| `file-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 489-497 |
+| `time-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 502-508 |
 | `payees-controls.kn` | `crates/kente-runtime/fixtures/viewargs.kn` | `c577a06` | 21-31 |
 | `payees-actions.kn` | `crates/kente-runtime/fixtures/viewargs.kn` | `c577a06` | 34-38 |
 | `native-demo.kn` | `crates/kente-runtime/fixtures/natives.kn` | `1fe045d` | 1-35 |
-| `sound-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 1091-1094 |
-| `device-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 1111-1150 |
-| `notifications-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 1224-1232 |
+| `sound-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1098-1101 |
+| `device-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1118-1157 |
+| `notifications-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1231-1239 |
 | `bank-app-bindings.kn` | `examples/bank/app/screens/profile.kn` | `70f0598` | 16-17 |
 | `bank-card-bindings.kn` | `examples/bank/app/screens/cards.kn` | `0155d61` | 39-40 |
 | `bank-go-as.kn` | `examples/bank/app/screens/home.kn` | `0155d61` | 61 |
@@ -46,17 +46,17 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-link-signin.kn` | `examples/bank/app/screens/main.kn` | `70f0598` | 7-14 |
 | `bank-link-test.kn` | `examples/bank/app/screens/signin.kn` | `0155d61` | 114-120 |
 | `bank-kente.toml` | `examples/bank/kente.toml` | `0155d61` | 1-5 |
-| `link-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 524-535 |
+| `link-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 529-540 |
 | `bank-animate.kn` | `examples/bank/app/screens/cards.kn` | `0155d61` | 45-50 |
-| `animation-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 767-777 |
-| `animate-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 1802-1805 |
-| `transition-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 751-765 |
+| `animation-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 774-784 |
+| `animate-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1809-1812 |
+| `transition-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 758-772 |
 | `counter-full.kn` | `examples/counter.kn` | `22e2d84` | 3-24 |
 | `bank-uses.kn` | `examples/bank/app/app.kn` | `70f0598` | 17-24 |
 | `bank-model-pub.kn` | `examples/bank/app/model.kn` | `0155d61` | 124-130 |
 | `dodge-play.kn` | `examples/dodge.kn` | `22e2d84` | 21-54 |
-| `gesture-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 628-653 |
-| `move-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 878-887 |
+| `gesture-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 635-660 |
+| `move-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 885-894 |
 | `bank-txn-menu.kn` | `examples/bank/app/components.kn` | `70f0598` | 32-54 |
 | `bank-menu-test.kn` | `examples/bank/app/screens/activity.kn` | `0155d61` | 76-82 |
 | `bank-resize-test.kn` | `examples/bank/app/screens/accounts.kn` | `0155d61` | 68-72 |
@@ -152,11 +152,11 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-contacts-test.kn` | `examples/bank/app/screens/send.kn` | `0155d61` | 451-461 |
 | `bank-calendar.kn` | `examples/bank/app/screens/send.kn` | `0155d61` | 285-293 |
 | `bank-calendar-test.kn` | `examples/bank/app/screens/send.kn` | `0155d61` | 463-471 |
-| `widget-root-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 995-999 |
-| `widget-size-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 1503-1517 |
-| `widgets-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 1522-1533 |
-| `live-activity-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 1535-1553 |
-| `widget-test-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 1762-1768 |
+| `widget-root-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1002-1006 |
+| `widget-size-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1510-1524 |
+| `widgets-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1529-1540 |
+| `live-activity-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1542-1560 |
+| `widget-test-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 1769-1775 |
 
 ## Example guides
 
@@ -168,7 +168,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | --- | --- | --- | --- |
 | `examples/full/counter.kn` | `examples/counter.kn` | `8e13c72` | 1-24 |
 | `examples/full/todos.kn` | `examples/todos.kn` | `8e13c72` | 1-54 |
-| `examples/full/checkout.kn` | `examples/checkout.kn` | `8e13c72` | 1-221 |
+| `examples/full/checkout.kn` | `examples/checkout.kn` | `9ee791f` | 1-216 |
 | `examples/full/checkout.mocks.json` | `examples/checkout.mocks.json` | `8e13c72` | 1-23 |
 | `examples/full/notes.kn` | `examples/notes.kn` | `8e13c72` | 1-110 |
 | `examples/full/notes.mocks.json` | `examples/notes.mocks.json` | `8e13c72` | 1-9 |
@@ -221,8 +221,8 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/checkout/server.kn` | `examples/checkout.kn` | `8e13c72` | 49-58 |
 | `examples/checkout/pay-by-card.kn` | `examples/checkout.kn` | `8e13c72` | 127-144 |
 | `examples/checkout/pay-with-wallet.kn` | `examples/checkout.kn` | `8e13c72` | 146-160 |
-| `examples/checkout/test-card.kn` | `examples/checkout.kn` | `8e13c72` | 170-190 |
-| `examples/checkout/test-wallet.kn` | `examples/checkout.kn` | `8e13c72` | 192-221 |
+| `examples/checkout/test-card.kn` | `examples/checkout.kn` | `9ee791f` | 170-187 |
+| `examples/checkout/test-wallet.kn` | `examples/checkout.kn` | `9ee791f` | 189-216 |
 | `examples/notes/types.kn` | `examples/notes.kn` | `7f54ec4` | 8-17 |
 | `examples/notes/state.kn` | `examples/notes.kn` | `7f54ec4` | 19-23 |
 | `examples/notes/view.kn` | `examples/notes.kn` | `7f54ec4` | 25-44 |
@@ -413,8 +413,8 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-widgets/live-end.kn` | `examples/bank/app/screens/send.kn` | `0155d61` | 219-221 |
 | `examples/bank-widgets/test-balance.kn` | `examples/bank/app/screens/home.kn` | `0155d61` | 262-278 |
 | `examples/bank-widgets/test-transfer.kn` | `examples/bank/app/screens/send.kn` | `0155d61` | 556-574 |
-| `location-watch/watch-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 169-179 |
-| `location-watch/region-api.kn` | `crates/kente-types/std/core.kn` | `70f0598` | 209-228 |
+| `location-watch/watch-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 170-180 |
+| `location-watch/region-api.kn` | `crates/kente-types/std/core.kn` | `9ee791f` | 210-229 |
 | `location-watch/reminding.kn` | `examples/bank/app/screens/branches.kn` | `0155d61` | 16-19 |
 | `location-watch/stop-button.kn` | `examples/bank/app/screens/branches.kn` | `0155d61` | 43-50 |
 
