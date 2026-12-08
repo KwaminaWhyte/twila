@@ -166,6 +166,17 @@ let user = await loadUser(id) catch e {
 - The name after `catch` is optional, and the block can give a fallback value instead of leaving: `let n = Int.parse(text) catch { 0 }`
 - Decoding is typed: `res.json<User>()` and `json.decode(text)` build a real `User` (the type comes from `<User>` or from where the value goes). Missing fields take their defaults, or `none` if optional; anything else that doesn't fit fails with where it is: "`.lines[0].qty` should be a whole number, but it's text". An enum case is its name (`"open"`), or `{"case": "shipped", "carrier": "DHL"}` when it has fields. A `Date` is ISO 8601 text or seconds since 1970; `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`. A `Duration` is a number of seconds. `json.encode` writes the same forms, so encode then decode gives the value back.
 - Bugs and impossible states use `fail("reason")`. In release builds, a crash boundary around each screen shows a recovery UI instead of killing the app.
+- **Crash reports and the log** (ADR-029). Every crash leaves a report: when, which screen, the message, the functions it went through with the `.kn` file and line each starts on (`Send.pay (send.kn:29)`), and the app's last `log(...)` lines. `log("transfer failed: status {e.status}")` writes a line: `kente dev` shows it, and every build keeps the last 100 for reports. Phones keep reports in the app's files (`kente crashes` reads Android's). The app's `on crash(report)` gets each one to send where it likes, your own server or a service such as Sentry; a report it didn't finish with (the app closed, or the handler crashed) comes again at the next launch, three times at most. A crash inside `on crash` isn't handed to it again.
+
+  ```kn
+  app Bank {
+    on crash(report) {
+      await api.post("/crashes", json: ["screen": report.screen, "report": report.text]) catch e {
+        return
+      }
+    }
+  }
+  ```
 
 ## 8. Async and threads, safe by construction
 
@@ -202,7 +213,28 @@ let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf"
 - **`http.client(base:)`** keeps a server's address, `headers`, `timeout` and `retries` for every call through it; a call's own options win. `refresh:` is an `async` function giving new headers: on a 401 it runs once (requests hitting a 401 meanwhile wait for the same one), its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the person out.
 - **`http.upload(url, files:, fields:)`** sends a multipart form: `files` maps each field to a file in the app's folder or one the camera gave. **`http.download(url, to:)`** saves the body to a file in the app's folder. Both take `progress:`, a function that hears how far it has got, 0 to 1.
 - **Cancelled with the screen.** A request still out when its screen goes away is stopped on the phone, not just ignored.
-- **Mocks** (`app.mocks.json`) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same.
+- **Cached answers.** `api.get("/rates", cache: 300)` keeps the answer for 300 seconds, in storage. A call within them gets it at once, with no request. After them it still comes at once, and the request goes too: if the server's answer differs, the lines after `await` run again with it, so the screen shows it (stale while revalidate). Offline, the kept answer comes instead of an error. `res.cached` says it came from the cache. Keep the lines after a cached `await` to showing what came, since they may run twice. `storage.clear()` clears the cache.
+- **Writes made offline.** `api.post("/transfers", json: t, queue: true)` (also `put`, `patch`, `delete`) sends as usual when it can. When it can't (offline, or the server can't be reached) it's kept, in storage, and the call gives a `Response` with `queued` true at once. Kept writes go in order when the phone is back online, even after a restart; one the server turns down (a 4xx) is dropped, one with no answer or a busy server waits for the next try. A write that timed out may have arrived, so it fails as usual. `http.queued()` is how many wait; views that ask draw again. Give each write an `Idempotency-Key` header so the server can tell a repeat.
+- **Online or not.** `device.online()` is whether the phone has a connection (NWPathMonitor on iOS, ConnectivityManager on Android, `navigator.onLine` in the web preview). Views that ask draw again when it changes.
+- **Sockets and server-sent events** stay open and hear what the server sends:
+
+```kn
+screen Chat {
+  state messages: List<String> = []
+  state socket: Socket? = none
+  view {
+    if socket?.status != .open { Text("Connecting…") }
+    for m in messages { Text(m) }
+    Button("Say hi") { socket?.send("hi") }
+  }
+  on appear {
+    socket = http.socket("wss://chat.ridge.bank/room", receive: { m in messages.append(m.text()) })
+  }
+}
+```
+
+  `http.socket(url, headers:, receive:)` is a WebSocket; `http.events(url, headers:, receive:)` (or a client's `api.events(path)`, with its headers) reads `text/event-stream`. `receive` hears a `Message`: `event` (an event stream's event name, else "message"), `text()` and `json<T>()`. `status` is `.connecting`, `.open` or `.closed`; views that read it draw again. A socket's `send(text)` goes now, or once it's open again. When the connection drops it connects again by itself after 0.5 s, then 1 s, 2 s, up to 30 s, and at once when the phone is back online; an event stream says the last event's id (`Last-Event-ID`). It closes with the screen that opened it (an app's stays open), or with `close()`.
+- **Mocks** (`app.mocks.json`) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer, sockets drop) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same. A socket or event stream is mocked as `{"socket": "wss://chat.ridge.bank", "messages": [{"body": "hi", "delay": 1}]}` or `{"events": "https://api.ridge.bank/live", "messages": [{"event": "credit", "body": {...}, "delay": 2}]}`: once connected it sends each message after its `delay`, once (connecting again carries on where it was). A test sends one itself with `bank.receive(json.encode(credit), from: "https://api.ridge.bank/live", event: "credit")`. `bank.wait(30)` lets 30 seconds pass at once: sleeps end, retries and reconnects go, cached answers age and `date.now()` moves (`kente drive pass 30`).
 
 ## 9. Interfaces and generics
 
@@ -230,6 +262,32 @@ entity Player {
 
 An `entity` has identity and shared mutation. Use one for game objects and live shared models. Default to `type`.
 
+### Stored entities: records kept on the phone
+
+`stored entity` keeps its records in SQLite on the phone, beside stored state (ADR-027). The entity's name is its table:
+
+```kn
+stored entity Payee {
+  id: Id = Id.new()
+  indexed var name: String
+  var phone: String
+  var starred: Bool = false
+}
+
+Payee.insert(Payee(name: "Ama Mensah", phone: "0244 123 456"))
+let found = Payee.filter { it.name.contains(query) }.sorted(by: { it.name })
+if let ama = Payee.find { it.name == "Ama Mensah" } {
+  ama.starred = true          // saved at the end of the event
+}
+```
+
+- A table works like a list of its records: `Payee.all`, `Payee.count`, `Payee.isEmpty`, `Payee.get(id)`, `Payee.filter { }`, `Payee.find { }`, `Payee.count { }`, `Payee.contains(p)`. `Payee.insert(p)` adds a record, or replaces the one with its id; `Payee.remove(p)`, `Payee.removeWhere { }` and `Payee.clear()` take them away. A `Payee(...)` that isn't inserted is a draft and isn't kept.
+- Changing a field of a record the table holds saves it. Views and `derived` values that read a table show the change.
+- Every stored entity has `id: Id`, which never changes (E0214), and fields of plain data: text, numbers, dates, ids, enums, records and lists of them, not other entities (keep their id, E0215).
+- `indexed` makes queries on a field fast: in `Payee.filter { it.name == q }`, comparisons of an indexed field with a value (`==`, `!=`, `<`, `>`, `<=`, `>=`, `contains`, `startsWith`, joined with `&&`) are answered by SQLite. The rest of a test (`it.name.lowercase()`, `||`, fields that aren't indexed) is checked record by record, so the answer is the same either way. Index text, numbers, `Bool`, `Id`, `Date`, `Duration` or enum cases without values (E0216).
+- Changing the fields moves the records over on the next launch: a removed field goes, a new one takes its default, and a renamed one says what it `was`: `var mobile: String was phone`. `kente check` writes `stored.lock` beside the app (commit it) and stops changes saved records can't follow: a new field with no default that isn't optional, or a field whose type changed (E0217).
+- Records live on the main thread, so `background { }` can't read them (E0503): read them first and send the values. Tests reach them through the app they `launch`, which starts with no records, as just installed.
+
 ## 11. Modules and packages
 
 ```kn
@@ -243,6 +301,31 @@ use "./models" { User, Order } // local file
 - `use http` brings in the module's name for its functions (`http.get(...)`) and its types by name (`HttpError`). `use money` brings `GHS` and the other currencies.
 - `use "./models" { User }` reads `models.kn` next to this file. Files may import each other.
 - An app split into files is one program: the file with the `app` is its entry, and the rest are the files it imports, directly or through others. Every file of the program sees the app's `theme`, and `app.x` means that app (see [examples/bank](../examples/bank/README.md)). `kente dev` sends the phones every file and reloads on a save to any of them. `kente check` given a folder checks each entry with its own files; given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` goes in the file of the screen it tests and runs in its app: `kente test bank.kn` runs every test of the app, file by file, and `kente test screens/send.kn` runs only that file's.
+- **Environments** (ADR-028). `use env` and `env.apiBase` read a value from the `[env]` tables in the `kente.toml` beside the app. Each environment can give its own: `kente dev`, `run` and `test` use `dev`; `kente build android` and `ios` use `production` unless `--env staging` says. The checker knows every key and its type (text, whole number, number, `true`/`false`), so `env.apiBse` is E0220 with a fix. A secret (an API key) goes under `[secrets]` and names the environment variable the build reads it from, or a line in `.env` (or `.env.staging`) beside kente.toml; keep those files out of git. A release build refuses to go without one; a dev build gives `""`.
+
+  ```toml
+  [env]                          # every environment
+  apiBase = "https://api.ridge.example"
+
+  [env.dev]
+  apiBase = "https://api.example.com"
+
+  [env.staging]
+  apiBase = "https://staging.ridge.example"
+
+  [secrets]
+  mapsKey = "RIDGE_MAPS_KEY"     # read when building, never written here
+  ```
+
+  ```kn
+  use env
+  use http
+
+  let api = http.client(base: env.apiBase)
+  ```
+
+  Values go into the app sealed, not as plain text, so a scan of the APK or IPA doesn't find them. That stops casual extraction and secret scanners, not a person who takes the app apart: anything an app can read, its user can. Keys that must stay secret belong on your server.
+- **Analytics and feature flags** (ADR-030). `track("sent money", props: ["network": "mtn"])` hands an event to the app's `on track(event)` (`event.name`, `event.props`), which sends it to whatever analytics the app uses; a test sees the names with `app.tracked()`. `use flags`, then `flags.enabled("newHome")` is a flag the app set with `flags.set(["newHome": true])`, often from its server at launch. Flags are kept between launches, a flag never set is off, and setting them draws every view again. A test sets them with `app.flags(["newHome": true])`.
 - **Where names come from**, nearest first: locals (from the line that declares them to the end of their block), the fields and methods of the type you're in, the state, parameters and functions of the app/screen/component/game you're in, the file's own declarations, imports, then built-ins (docs/02 §1, §12, §13). Declarations, members and fields can be used above the line that declares them; locals can't.
 - Built-ins with a narrower home: `input` only inside a `game`, `launch` only inside a `test`.
 - A `let` inside a block may reuse an outer name until the block ends. Anything else declared twice in one place is an error (E0104).
@@ -427,6 +510,8 @@ if device.window().wide {
   List(...)
 }
 ```
+
+**Icon and splash screen.** `icon = "icon.png"` (a 1024 x 1024 PNG) in kente.toml's `[app]` is the home screen icon on both phones, and Android's adaptive icon: the icon fills the part the launcher shows, on `background`. While the app starts, the splash screen shows the icon in the middle of `background = "#0E1420"` (white if not given): iOS's launch screen, and Android 12's splash screen (a window background on older phones). `logo = "logo.png"`, a square PNG with a transparent background, takes the icon's place on the splash screen and in the adaptive icon. `kente build` makes every size from the one image.
 
 An app turns with the phone unless `orientation = "portrait"` (or `"landscape"`) in kente.toml keeps it one way; `tablets = true` builds the iOS app for iPad too. A test makes the window any size with `app.resize(width: 1024, height: 768)`; on a phone (`kente test --ios`, `--android`) the window is the screen, so that test is skipped, not failed. The web preview's Turn button turns its phone.
 
@@ -670,7 +755,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 `app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
 
-**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
+**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
 ## 16. Deliberately left out
 

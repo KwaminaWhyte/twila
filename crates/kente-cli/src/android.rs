@@ -10,18 +10,21 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::Instant;
 
-use crate::build::build;
+use crate::build::build_env;
 
 const USAGE: &str = "\
-Usage: kente build android <app.kn> [--aab] [--id com.example.app] [--out dir]
+Usage: kente build android <app.kn> [--aab] [--env staging] [--id com.example.app] [--out dir]
 
   Builds a release APK per ABI (arm64-v8a, armeabi-v7a), shrunk with R8, and
   reports its size. `--aab` builds an App Bundle for Google Play instead.
   It's signed with the debug key so it installs; sign with your own key
   before publishing.
 
-  `kente.toml` beside the app sets its name, id, version and icon
-  (`[app]`, see `kente build ios --help`).";
+  `--env` picks the environment from kente.toml's `[env]` tables
+  (default: production); secrets come from environment variables or .env.
+
+  `kente.toml` beside the app sets its name, id, version, icon and splash
+  screen (`[app]`, see `kente build ios --help`).";
 
 /// Where the Kente sources are: the Android host library and the runtime.
 pub(crate) fn kente_home() -> PathBuf {
@@ -41,6 +44,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut aab = false;
     let mut id = None;
     let mut out = None;
+    let mut env = "production".to_string();
     let mut i = 0;
     while i < args.len() {
         match args[i] {
@@ -49,14 +53,14 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 return ExitCode::SUCCESS;
             }
             "--aab" => aab = true,
-            "--id" | "--out" => {
+            "--id" | "--out" | "--env" => {
                 let Some(v) = args.get(i + 1) else {
                     return fail(&format!("`{}` needs a value\n\n{USAGE}", args[i]));
                 };
-                if args[i] == "--id" {
-                    id = Some(v.to_string());
-                } else {
-                    out = Some(PathBuf::from(v));
+                match args[i] {
+                    "--id" => id = Some(v.to_string()),
+                    "--env" => env = v.to_string(),
+                    _ => out = Some(PathBuf::from(v)),
                 }
                 i += 1;
             }
@@ -78,7 +82,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         return fail(&format!("`{}` doesn't exist", file.display()));
     }
     let start = Instant::now();
-    let b = match build(&file, color) {
+    let b = match build_env(std::slice::from_ref(&file), color, &env, true) {
         Ok(b) => b,
         Err(e) => {
             eprint!("{e}");
@@ -105,6 +109,11 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     };
     if let Some(icon) = &config.icon
         && let Err(e) = crate::config::check_icon(icon)
+    {
+        return fail(&e);
+    }
+    if let Some(logo) = &config.logo
+        && let Err(e) = crate::config::check_logo(logo)
     {
         return fail(&e);
     }
@@ -137,6 +146,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         id,
         version: config.version.clone().unwrap_or_else(|| "1.0.0".into()),
         icon: config.icon.clone(),
+        mark: config.mark(),
+        background: config.background().to_string(),
         assets: crate::build::assets_dir(&file),
         game: crate::build::has_game(&b.module),
         natives,
@@ -149,7 +160,11 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         lottie: crate::build::makes_view(&b.module, "Lottie"),
         map_style: config.map_style().to_string(),
     };
-    println!("Building {} for Android in {}", p.app, dir.display());
+    println!(
+        "Building {} ({env}) for Android in {}",
+        p.app,
+        dir.display()
+    );
     if let Err(e) = p.write(&b.module) {
         return fail(&e);
     }
@@ -185,6 +200,10 @@ struct Project {
     version: String,
     /// A checked 1024 x 1024 PNG.
     icon: Option<PathBuf>,
+    /// What the splash screen and adaptive icon show (the logo or icon).
+    mark: Option<crate::config::Mark>,
+    /// The splash screen's colour and the adaptive icon's background.
+    background: String,
     /// The `assets` folder beside the app (a game's images and sounds).
     assets: Option<PathBuf>,
     /// The app has a game: the runtime carries the wgpu canvas.
@@ -288,6 +307,8 @@ class MainActivity : dev.kente.KenteActivity(), LifecycleOwner, SavedStateRegist
     override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
 
     override fun onCreate(savedInstanceState: Bundle?) {{
+        // The launch theme showed the splash screen; the app draws on the plain one.
+        setTheme(android.R.style.Theme_Material_Light_NoActionBar)
         {pkg}.KenteNatives.register()
         saved.performRestore(savedInstanceState)
         window.decorView.setViewTreeLifecycleOwner(this)
@@ -418,6 +439,7 @@ impl Project {
         for (density, _) in ICON_SIZES {
             let _ = std::fs::remove_file(res.join(format!("mipmap-{density}/ic_launcher.png")));
         }
+        self.write_splash(&res)?;
         let Some(icon) = &self.icon else {
             return Ok(());
         };
@@ -435,6 +457,74 @@ impl Project {
             }
         }
         Ok(())
+    }
+
+    /// The adaptive icon (API 26+) and the splash screen, from the logo or
+    /// icon on `background`: `@style/KenteLaunch` shows it while the app
+    /// starts (Android 12's splash screen API, a window background before
+    /// that), and `MainActivity` puts the plain theme back once it runs.
+    fn write_splash(&self, res: &Path) -> Result<(), String> {
+        const FILES: [&str; 6] = [
+            "drawable-nodpi/kente_logo.png",
+            "drawable/kente_splash.xml",
+            "drawable-v31/kente_splash_icon.xml",
+            "mipmap-anydpi-v26/ic_launcher.xml",
+            "values/kente_launch.xml",
+            "values-v31/kente_launch.xml",
+        ];
+        for f in FILES {
+            let _ = std::fs::remove_file(res.join(f));
+        }
+        let Some(mark) = &self.mark else {
+            return Ok(());
+        };
+        let logo = res.join(FILES[0]);
+        if crate::config::resize(&mark.path, &logo, 432).is_err() {
+            std::fs::copy(&mark.path, &logo).map_err(|e| format!("can't copy the logo: {e}"))?;
+        }
+        // A full-bleed icon fills the 72 dp the launcher shows of the
+        // adaptive icon's 108 (its shape trims the corners); a logo sits
+        // inside the 66 dp circle that every shape keeps. Android 12's
+        // splash shows the middle two thirds of its icon, in a circle.
+        let (inset, splash_inset, size) = if mark.logo {
+            ("30dp", "26%", "160dp")
+        } else {
+            ("18dp", "16.7%", "120dp")
+        };
+        let xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated by `kente build android` from kente.toml. -->\n";
+        let ns = "xmlns:android=\"http://schemas.android.com/apk/res/android\"";
+        write(
+            &res.join(FILES[3]),
+            &format!(
+                "{xml}<adaptive-icon {ns}>\n    <background android:drawable=\"@color/kente_background\" />\n    <foreground>\n        <inset android:drawable=\"@drawable/kente_logo\" android:inset=\"{inset}\" />\n    </foreground>\n</adaptive-icon>\n"
+            ),
+        )?;
+        write(
+            &res.join(FILES[1]),
+            &format!(
+                "{xml}<layer-list {ns}>\n    <item android:drawable=\"@color/kente_background\" />\n    <item android:width=\"{size}\" android:height=\"{size}\" android:gravity=\"center\" android:drawable=\"@drawable/kente_logo\" />\n</layer-list>\n"
+            ),
+        )?;
+        write(
+            &res.join(FILES[2]),
+            &format!(
+                "{xml}<inset {ns} android:drawable=\"@drawable/kente_logo\" android:inset=\"{splash_inset}\" />\n"
+            ),
+        )?;
+        let theme = "@android:style/Theme.Material.Light.NoActionBar";
+        write(
+            &res.join(FILES[4]),
+            &format!(
+                "{xml}<resources>\n    <color name=\"kente_background\">{bg}</color>\n    <style name=\"KenteLaunch\" parent=\"{theme}\">\n        <item name=\"android:windowBackground\">@drawable/kente_splash</item>\n    </style>\n</resources>\n",
+                bg = self.background
+            ),
+        )?;
+        write(
+            &res.join(FILES[5]),
+            &format!(
+                "{xml}<resources>\n    <style name=\"KenteLaunch\" parent=\"{theme}\">\n        <item name=\"android:windowSplashScreenBackground\">@color/kente_background</item>\n        <item name=\"android:windowSplashScreenAnimatedIcon\">@drawable/kente_splash_icon</item>\n        <item name=\"android:windowBackground\">@color/kente_background</item>\n    </style>\n</resources>\n"
+            ),
+        )
     }
 
     fn rust(&self) -> PathBuf {
@@ -635,7 +725,7 @@ dependencies {{
         android:label="{name}"{icon}
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="{theme}">
         <!-- What a `Map` draws with (kente.toml `[maps] style`). -->
         <meta-data android:name="dev.kente.maps.style" android:value="{map_style}" />
         <activity
@@ -652,6 +742,12 @@ dependencies {{
     </application>
 </manifest>
 "#,
+                // The splash screen while the app starts (`write_splash`).
+                theme = if self.mark.is_some() {
+                    "@style/KenteLaunch"
+                } else {
+                    "@android:style/Theme.Material.Light.NoActionBar"
+                },
                 name = xml_escape(&self.name),
                 permissions = uses_permissions(&self.permissions),
                 map_style = xml_escape(&self.map_style),
@@ -684,6 +780,8 @@ dependencies {{
                      /** Runs the program built into `libkente_app.so`. */\n\
                      class MainActivity : dev.kente.KenteActivity() {{\n\
                      \x20   override fun onCreate(savedInstanceState: android.os.Bundle?) {{\n\
+                     \x20       // The launch theme showed the splash screen; the app draws on the plain one.\n\
+                     \x20       setTheme(android.R.style.Theme_Material_Light_NoActionBar)\n\
                      \x20       {pkg}.KenteNatives.register()\n\
                      \x20       super.onCreate(savedInstanceState)\n\
                      \x20   }}\n\

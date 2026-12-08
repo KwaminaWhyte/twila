@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0503]: `Payee` records can't be used on a background thread
+
+    ┌─ E0503_table.kn:11:7
+    │
+ 11 │       Payee.all.map { it.name.count }.sum { it }
+    │       ^^^^^^^^^ they're kept and changed on the main thread
+    │
+    = read them before `background { }`, and send it the values you need: `let names = Payee.all.map(.name)`
+    = more: kente explain E0503

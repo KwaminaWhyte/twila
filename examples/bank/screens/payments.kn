@@ -11,7 +11,7 @@ pub component PaymentsTab {
         ServiceRow(icon: "arrow.up.right", title: "Mobile money", detail: "To any MTN, Telecel or AirtelTigo wallet") { go Recipients() }
         ServiceRow(icon: "phone", title: "Airtime", detail: "Top up any network") { go Airtime() }
         Text("Manage", style: .headline)
-        ServiceRow(icon: "person.2", title: "Saved recipients", detail: "{app.payees.count} saved") { go Payees() }
+        ServiceRow(icon: "person.2", title: "Saved recipients", detail: "{Payee.count} saved") { go Payees() }
         ServiceRow(icon: "list.bullet", title: "All activity", detail: "Search, filter and share receipts") { go Activity() }
       }
     }
@@ -62,7 +62,7 @@ pub screen Airtime {
 pub screen PickPayee returns Payee {
   view {
     Screen(title: "Choose a recipient", presentation: .sheet, expands: true) {
-      List(app.payees) { p in
+      List(Payee.all) { p in
         PayeeRow(payee: p, picked: { back with p })
       }
     }
@@ -75,12 +75,19 @@ pub screen Payees {
   view {
     Screen(title: "Saved recipients", search: $query, trailing: { Button("Add", style: .plain) { go Recipients() } }) {
       Text("Swipe a recipient to send or remove.", style: .caption, padding: 16)
-      List($app.payees, swipeToDelete: true, swipeActions: { p in
+      List(found(), swipeActions: { p in
         Button("Send") { go Amount(payee: p) }
-      }) { $p in
+        Button("Delete", style: .destructive) { Payee.remove(p) }
+      }) { p in
         PayeeRow(payee: p)
       }
     }
+  }
+
+  // By name, any case, in A to Z order.
+  fn found() -> List<Payee> {
+    let q = query.lowercase()
+    Payee.filter { it.name.lowercase().contains(q) }.sorted(by: { it.name })
   }
 }
 
@@ -108,6 +115,15 @@ test "airtime takes a saved recipient's number" {
   bank.waitFor(text: "Buy GHS 10.00 airtime")
   bank.tap("Buy GHS 10.00 airtime")
   bank.waitFor(text: "GHS 10.00 of Telecel airtime is on 0209 876 543.")
+}
+
+test "saved recipients search by name" {
+  let bank = launch(Payees())
+  bank.enter("kofi", into: "Search")
+  bank.waitFor(text: "Kofi Boateng")
+  if bank.sees("Ama Mensah") {
+    fail("Ama Mensah doesn't match")
+  }
 }
 
 test "the bar's Add starts a new recipient" {

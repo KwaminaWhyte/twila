@@ -233,14 +233,14 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C4: Data, network and auth (5 weeks)
 
 - [x] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh) (`query:`, `headers:`, `timeout:`, `retries:`, `http.client(base:, refresh:)`, `http.upload`, `http.download(progress:)`)
-- [ ] WebSocket and server-sent events, reconnecting
-- [ ] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations
+- [x] WebSocket and server-sent events, reconnecting (`http.socket(url, receive:)`, `http.events`, `status`, backoff to 30 s, mocks and `app.receive(...)` in tests)
+- [x] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations (`stored entity`, `indexed`, `was`, `stored.lock`, E0214-E0217; ADR-027)
 - [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
-- [ ] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read
-- [ ] Response caching with stale-while-revalidate
+- [x] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read (`post(..., queue: true)`, `http.queued()`, `device.online()`)
+- [x] Response caching with stale-while-revalidate (`get(..., cache: 300)`, `res.cached`)
 - [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
 - [ ] Background work: background fetch and tasks that run after the app leaves the screen
-- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), clock control
+- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), ~~clock control~~ (`app.wait(30)`, `kente drive pass 30`)
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
 
@@ -261,11 +261,11 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C6: Packages, release and operations (3 weeks)
 
 - [ ] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin
-- [ ] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text)
+- [x] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text) (`[env]`, `[env.staging]`, `[secrets]` in kente.toml, `env.apiBase`, `--env`, E0220, ADR-028)
 - [ ] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules
-- [ ] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar
-- [ ] Analytics and feature-flag hooks
-- [ ] App icon, splash screen and adaptive icon generated from one image in `kente.toml`
+- [x] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar (`on crash(report)`, `log(...)`, ADR-029)
+- [x] Analytics and feature-flag hooks (`track(...)` and `on track(event)`, `flags.enabled`/`flags.set`, `app.tracked()`, `app.flags([...])`, ADR-030)
+- [x] App icon, splash screen and adaptive icon generated from one image in `kente.toml` (`icon`, `background`, optional `logo`)
 
 **Demo:** ship a fix to an installed release build over the air; a crash in it shows up with its `.kn` line.
 

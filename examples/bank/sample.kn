@@ -18,12 +18,16 @@ pub let sampleTxns = [
   Txn(title: "Mobile money", party: "Esi Owusu", amount: 1000.0, fee: 10.0, date: day("2026-07-26T20:00:12"), kind: .transfer, reference: "TX-826981"),
 ]
 
-pub let samplePayees = [
-  Payee(name: "Ama Mensah", phone: "0244 123 456", network: .mtn),
-  Payee(name: "Kofi Boateng", phone: "0209 876 543", network: .telecel),
-  Payee(name: "Esi Owusu", phone: "0277 222 333", network: .airteltigo),
-  Payee(name: "Yaw Darko", phone: "0541 000 777", network: .mtn),
-]
+// Recipients saved on the first launch. A function, not a constant: each
+// call makes new records.
+pub fn samplePayees() -> List<Payee> {
+  [
+    Payee(name: "Ama Mensah", phone: "0244 123 456", network: .mtn),
+    Payee(name: "Kofi Boateng", phone: "0209 876 543", network: .telecel),
+    Payee(name: "Esi Owusu", phone: "0277 222 333", network: .airteltigo),
+    Payee(name: "Yaw Darko", phone: "0541 000 777", network: .mtn),
+  ]
+}
 
 pub let sampleCards = [
   Card(label: "Visa prepaid", last4: "9967", expiry: "09/27", balance: 320.5),

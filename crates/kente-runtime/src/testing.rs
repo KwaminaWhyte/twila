@@ -326,11 +326,37 @@ impl TestHost<'_> {
             }
             "goOffline" | "goOnline" => {
                 h.rt.set_offline(name == "goOffline");
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "wait" => {
+                let secs = args.get(1).and_then(Value::as_f64).unwrap_or(0.0).max(0.0);
+                h.rt.skip(secs);
+                h.pass(secs);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "receive" => {
+                h.rt.receive(&text(1), &text(2), &text(3))
+                    .map_err(|e| shown(h, e))?;
+                h.sync();
+                crashed(h)?;
                 Ok(Value::Unit)
             }
             "biometrics" => {
                 let (passes, kind) = biometrics(&text(1), &text(2))?;
                 h.rt.set_biometrics(passes, kind);
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "tracked" => Ok(Value::list(
+                h.rt.tracked().iter().map(|s| Value::str(s)).collect(),
+            )),
+            "flags" => {
+                let values = crate::hooks::flag_pairs(args.get(1).unwrap_or(&Value::Unit));
+                h.rt.set_flags(&values);
                 h.sync();
                 crashed(h)?;
                 Ok(Value::Unit)
@@ -483,6 +509,23 @@ fn on_device(
                 Err(e) => Err(fail(d, e)),
             }
         }
+        "wait" => {
+            let secs = args.get(1).and_then(Value::as_f64).unwrap_or(0.0).max(0.0);
+            match d.drive(&["pass", &secs.to_string()]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "receive" => {
+            let event = match text(3) {
+                e if e.is_empty() => "message".to_string(),
+                e => e,
+            };
+            match d.drive(&["receive", &text(2), &text(1), &event]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "handedOff" => match d.drive(&["handedOff"]) {
             Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
             Err(e) => Err(fail(d, e)),
@@ -497,6 +540,21 @@ fn on_device(
                 k => k,
             };
             match act(d, &["biometrics", outcome, kind]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "tracked" => match d.drive(&["tracked"]) {
+            Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
+            Err(e) => Err(fail(d, e)),
+        },
+        "flags" => {
+            let mut cmd = vec!["flags".to_string()];
+            for (k, v) in crate::hooks::flag_pairs(args.get(1).unwrap_or(&Value::Unit)) {
+                cmd.push(format!("{k}={}", if v { "on" } else { "off" }));
+            }
+            let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
+            match act(d, &cmd) {
                 Ok(_) => Ok(Value::Unit),
                 Err(e) => Err(fail(d, e)),
             }
@@ -637,6 +695,10 @@ impl Host for TestHost<'_> {
                 )))
             }
             ("TestApp", _) => Some(self.test_app(name, args)),
+            // Records live in an app's storage, and each launch has its own.
+            ("table", _) => Some(Err(Crash::new(
+                "a test reaches stored records through an app: `launch(...)` it and use its screens",
+            ))),
             _ => None,
         }
     }

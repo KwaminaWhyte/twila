@@ -185,6 +185,25 @@ interface Set<T> {
   fn remove(item: T)
 }
 
+// The records of a `stored entity`, kept on the phone (ADR-027). The
+// entity's name is its table: `Payee.all`, `Payee.filter { it.name == q }`,
+// `Payee.insert(p)`. A change to a record it holds is saved at the end of
+// the event, and views that read the table show it.
+interface Table<T> {
+  all: List<T>
+  count: Int
+  isEmpty: Bool
+  fn get(id: Id) -> T?
+  fn filter(keep: fn(T) -> Bool) -> List<T>
+  fn find(test_: fn(T) -> Bool) -> T?
+  fn count(test_: fn(T) -> Bool) -> Int
+  fn contains(record: T) -> Bool
+  fn insert(record: T)
+  fn remove(record: T)
+  fn removeWhere(test_: fn(T) -> Bool)
+  fn clear()
+}
+
 interface ParseError {
   message: String
 }
@@ -203,6 +222,12 @@ interface Response {
   status: Int
   // Header names are lowercase: `res.headers["etag"]`.
   headers: Map<String, String>
+  // It came from the phone's cache (`get(..., cache:)`), not the server
+  // just now.
+  cached: Bool
+  // A write made with `queue: true` that waits for the connection: it goes
+  // when the phone is back online.
+  queued: Bool
   fn json<T>() -> T ! HttpError
   fn text() -> String
 }
@@ -219,13 +244,24 @@ interface Request {
 //   busy or down (408, 429, 500, 502-504), waiting 0.5 s, then 1 s, 2 s...
 //   GET, PUT and DELETE try twice more unless said; POST and PATCH only
 //   when the call gives `retries:`, as they may not be safe to repeat.
+// - `cache:` (GET) keeps the answer for that many seconds: a call within
+//   them gets it at once, with no request. After them it still comes at
+//   once, and the request goes too; if the server's answer differs, the
+//   lines after `await` run again with it (stale while revalidate).
+//   Offline, the kept answer comes. `res.cached` says which.
+// - `queue: true` (POST, PUT, PATCH, DELETE) keeps a write that can't go
+//   (offline, or the server can't be reached) and sends it when the phone
+//   is back online, in order, even after a restart. The call gives a
+//   `Response` with `queued` true at once. One that timed out may have
+//   arrived, so it fails as usual. Give it an `Idempotency-Key` header
+//   so the server can tell a repeat.
 // A request in flight when its screen goes away is cancelled.
 extern module http {
-  fn get(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
-  fn post<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0) async -> Response ! HttpError
-  fn put<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
-  fn patch<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0) async -> Response ! HttpError
-  fn delete(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2) async -> Response ! HttpError
+  fn get(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, cache: Float = 0) async -> Response ! HttpError
+  fn post<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn put<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, queue: Bool = false) async -> Response ! HttpError
+  fn patch<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn delete(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, queue: Bool = false) async -> Response ! HttpError
   // A multipart form: `files` maps each field to a file's path (in the
   // app's folder, or one the camera gave), `fields` are plain text.
   // `progress` hears how much has gone, 0 to 1.
@@ -239,6 +275,53 @@ extern module http {
   // one already running), its headers replace those of the same name, and
   // the request goes again. If it fails, the request fails with the 401.
   fn client(base: String, headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, refresh: (fn() async -> Map<String, String> ! HttpError)? = none) -> HttpClient
+  // A WebSocket (`wss://...`): `receive` hears each message. When the
+  // connection drops it connects again by itself, after 0.5 s, then 1 s,
+  // 2 s... up to 30 s, and at once when the phone is back online. It
+  // closes with the screen that opened it (an app's stays open).
+  fn socket(url: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> Socket
+  // Server-sent events (`text/event-stream`): `receive` hears each event.
+  // It connects again as a socket does, saying the last event's id.
+  fn events(url: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> EventStream
+  // How many `queue: true` writes wait for the connection. Views that ask
+  // draw again when it changes.
+  fn queued() -> Int
+}
+
+// Where a socket or an event stream is.
+enum Connection {
+  // Connecting, or waiting to connect again after the connection dropped.
+  connecting
+  open
+  // `close()` was called.
+  closed
+}
+
+// A message from a socket or an event stream.
+interface Message {
+  // An event stream's event name ("message" unless the server names one);
+  // always "message" from a socket.
+  event: String
+  fn text() -> String
+  fn json<T>() -> T ! JsonError
+}
+
+// `http.socket(url, receive:)`. Views that read `status` draw again when
+// it changes.
+interface Socket {
+  url: String
+  status: Connection
+  // Sends now, or as soon as the socket is open again.
+  fn send(text: String)
+  fn close()
+}
+
+// `http.events(url, receive:)`. Views that read `status` draw again when
+// it changes.
+interface EventStream {
+  url: String
+  status: Connection
+  fn close()
 }
 
 // `http.client(base:)`: the same calls as `http`, with paths after `base`
@@ -246,13 +329,15 @@ extern module http {
 interface HttpClient {
   base: String
   headers: Map<String, String>
-  fn get(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
-  fn post<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0) async -> Response ! HttpError
-  fn put<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
-  fn patch<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0) async -> Response ! HttpError
-  fn delete(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none) async -> Response ! HttpError
+  fn get(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, cache: Float = 0) async -> Response ! HttpError
+  fn post<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn put<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, queue: Bool = false) async -> Response ! HttpError
+  fn patch<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn delete(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, queue: Bool = false) async -> Response ! HttpError
   fn upload(path: String, files: Map<String, String>, fields: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int = 0, progress: (fn(Float))? = none) async -> Response ! HttpError
   fn download(path: String, to: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int? = none, progress: (fn(Float))? = none) async -> Response ! HttpError
+  // Server-sent events from `path`, with the client's headers.
+  fn events(path: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> EventStream
 }
 
 interface Json {
@@ -359,15 +444,56 @@ interface Locale {
   rightToLeft: Bool
 }
 
+// The app's settings for the environment it was built for: dev, staging
+// or production. `[env]` tables in kente.toml give the keys
+// (`env.apiBase`); the checker knows each one's type (ADR-028).
+extern module env {
+}
+
+// Feature flags (ADR-030): the app sets them, often from its server, and
+// views read them. They're kept between launches; one never set is off.
+extern module flags {
+  fn enabled(name: String) -> Bool
+  // These flags take these values (others stay as they were), and every
+  // view draws again with them: `flags.set(["newHome": true])`.
+  fn set(values: Map<String, Bool>)
+}
+
 extern module device {
   fn info() -> DeviceInfo
   // `if device.window().wide { Row { list; detail } } else { list }`
   fn window() -> Window
   // Views that ask draw again when the person changes language.
   fn locale() -> Locale
+  // The phone has a connection. Views that ask draw again when it comes
+  // or goes: `if !device.online() { Banner("You're offline") }`.
+  fn online() -> Bool
 }
 
 // ------------------------------------------------------------ docs/02 §12 views
+
+// What the app's `on crash(report)` gets when its code crashes: send it
+// where you keep crash reports (ADR-029). A report the handler didn't
+// finish with comes again at the next launch.
+interface CrashReport {
+  message: String
+  // The screen showing when it crashed.
+  screen_: String
+  // The functions it went through, innermost first, with the `.kn` file
+  // and line each starts on: `Send.pay (send.kn:29)`.
+  trace: List<String>
+  // The app's last `log(...)` lines, oldest first, each with its time.
+  logs: List<String>
+  at: Date
+  // All of it as text, as `kente crashes` shows it.
+  text: String
+}
+
+// What the app's `on track(event)` gets from `track(...)` (ADR-030).
+interface Tracked {
+  name: String
+  props: Map<String, String>
+}
 
 // A drag on a component: `on drag(d)` as the finger moves, `on dragEnd(d)`
 // when it lifts. In points, from the component's top left.
@@ -996,10 +1122,20 @@ interface TestApp {
   // each fails with status 0 ("You're offline"). `goOnline()` ends it.
   fn goOffline()
   fn goOnline()
+  // Let `seconds` pass at once, as if the test waited: sleeps end,
+  // retries and reconnects go, cached answers age and `date.now()` moves.
+  fn wait(seconds: Float)
+  // The server sends `text` on the open socket or event stream whose
+  // address starts with `from`; `event` names an event stream's event.
+  fn receive(text: String, from: String, event: String = "message")
   // From now on Face ID or the fingerprint reader answers as told, without
   // asking anyone: `.pass`, `.reject`, or `.unavailable` (nothing set up,
   // as when a test doesn't say). Views that ask `Biometrics` draw again.
   fn biometrics(outcome: BiometricOutcome, kind: Biometry = .face)
+  // The names the app gave `track(...)` since launch, oldest first.
+  fn tracked() -> List<String>
+  // Set feature flags as the app's `flags.set(...)` would.
+  fn flags(values: Map<String, Bool>)
 }
 
 // How a test's biometric check turns out (`app.biometrics(.pass)`).
@@ -1026,6 +1162,14 @@ extern module global {
   // `plural(n, one: "{n} account", other: "{n} accounts")`. `zero:`, if
   // given, is for none. A translation gives a form per category (ADR-024).
   fn plural(count: Int, one: String, other: String, zero: String? = none) -> String
+  // A line for the app's log: `log("sent {amount} to {payee.name}")`.
+  // `kente dev` shows it; every build keeps the last 100 lines, and a
+  // crash report carries them (`on crash(report)`, `report.logs`).
+  fn log(message: String)
+  // Something happened that analytics should hear of:
+  // `track("sent money", props: ["network": "mtn"])`. The app's `on track(event)`
+  // sends it where it likes; a test sees it with `app.tracked()`.
+  fn track(event: String, props: Map<String, String> = [:])
   // `locale: "fr"` starts the app in that language (else English).
   fn launch<S>(screen_: S, locale: String? = none) -> TestApp
 }

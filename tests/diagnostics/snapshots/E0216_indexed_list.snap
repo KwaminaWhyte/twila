@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0216]: an `indexed` field can't be `List<String>`
+
+   ┌─ E0216_indexed_list.kn:4:3
+   │
+ 4 │   indexed var tags: List<String> = []
+   │   ^^^^^^^ an index holds one simple value per record
+   │
+help: remove `indexed`
+   │
+ 4 │   var tags: List<String> = []
+   │
+   = index text, numbers, `Bool`, `Id`, `Date`, `Duration` or an `enum` without values
+   = more: kente explain E0216

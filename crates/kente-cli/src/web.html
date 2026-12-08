@@ -45,7 +45,7 @@
   .k-Lottie > svg { display: block; }
   /* A shared view's flight (`shared:`): it grows or shrinks into place. */
   ::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.2,.9,.3,1); }
-  .k-flying .k-App > :last-child { animation: none !important; }
+  .k-flying .k-App > * { animation: none !important; }
   /* A map takes the space left, unless given a height (ADR-021). */
   .k-Map { flex: 1; min-height: 200px; position: relative; overflow: hidden; background: var(--surface); }
   .k-Map > .box { position: absolute; inset: 0; }
@@ -719,6 +719,30 @@ function placed(n) {
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // `shared: "card 1"` as a view transition name: letters and digits kept,
 // anything else as its code, so different names stay different.
+// The screen showing: the top of the stack, or with a stack per tab, the
+// tab's top screen, or the first screen when none is pushed in the tab.
+function shownScreen() {
+  const kids = stackEls();
+  for (let i = kids.length - 1; i >= 0; i--) {
+    const c = kids[i];
+    if (!("tab" in c.dataset) || c.classList.contains("k-tab-on")) return c;
+  }
+  return kids[0];
+}
+// Give the shared views on the screen showing their names (the first in
+// sight of each), and take every other's away, so each name is drawn once.
+function nameShared(on) {
+  for (const e of root.querySelectorAll("[data-shared]")) e.style.viewTransitionName = "";
+  const top = on && shownScreen();
+  if (!top) return;
+  const seen = new Set();
+  for (const e of top.querySelectorAll("[data-shared]")) {
+    const k = e.dataset.shared;
+    if (seen.has(k) || !e.getClientRects().length) continue;
+    seen.add(k);
+    e.style.viewTransitionName = k;
+  }
+}
 const sharedName = v => "k-" + [...String(v)].map(c => /[a-zA-Z0-9]/.test(c) ? c : "_" + c.codePointAt(0).toString(16) + "_").join("");
 // Where a view with `transition:` comes from and goes to.
 const offstage = t => ({ opacity: 0, transform: ({ slide: "translateX(32px)", slideUp: "translateY(24px)",
@@ -829,7 +853,9 @@ function set(n, name, v) {
     case "wrap": s.flexWrap = v === true ? "wrap" : ""; return;
     case "place": placed(n); return;
     // The browser's own view transitions carry it between screens.
-    case "shared": s.viewTransitionName = v ? sharedName(v) : ""; return;
+    // Named for the browser's view transitions only while one runs
+    // (`nameShared`): a screen under the top, with a tab bar, stays drawn.
+    case "shared": if (v) el.dataset.shared = sharedName(v); else delete el.dataset.shared; return;
     case "lines":
       if (n.kind === "Skeleton") break;  // its bars, not a text clamp
       s.display = typeof v === "number" && v > 0 ? "-webkit-box" : "";
@@ -1084,9 +1110,16 @@ function settleTabs() {
     if (tabs && Number(c.dataset.tab) === tabs.selected) top = c;
     if (tabs) c.style.bottom = tabs.bar.offsetHeight + "px";
   }
-  const shows = top && !covered;
-  kids[0].classList.toggle("k-tab-base", !!shows);
-  if (!shows) return;
+  // The bar's height isn't known until it's laid out (a page loaded with a
+  // detail open), and changes when the phone turns: place them again then.
+  if (tabs && !tabs.bar.k_watched) {
+    tabs.bar.k_watched = true;
+    new ResizeObserver(() => settleTabs()).observe(tabs.bar);
+  }
+  // The tabs show (with the top of the tab's stack, if it has one) unless
+  // something presented over them covers the bar.
+  kids[0].classList.toggle("k-tab-base", !!tabs && !covered);
+  if (!top || covered) return;
   top.classList.add("k-tab-on");
   if (!top.k_seen) {
     top.k_seen = true;
@@ -1320,6 +1353,10 @@ new ResizeObserver(() => {
 // The app shows itself in the browser's language.
 send("/locale", navigator.language || "en");
 addEventListener("languagechange", () => send("/locale", navigator.language || "en"));
+// The browser's connection, for `device.online()`.
+send("/online", navigator.onLine);
+addEventListener("online", () => send("/online", true));
+addEventListener("offline", () => send("/online", false));
 
 const error = document.getElementById("error");
 const status = document.getElementById("status");
@@ -1340,17 +1377,19 @@ function connect() {
       // browser flies it across (View Transitions), the screen fading
       // under it unless it says how it moves.
       const screens = msg.ops.some(o => (o.op === "insert" || o.op === "remove") && nodes.get(o.parent)?.kind === "App");
-      if (screens && document.startViewTransition && !calm() && root.querySelector("[style*='view-transition-name']")) {
+      if (screens && document.startViewTransition && !calm() && root.querySelector("[data-shared]")) {
         // Its own `transition:` (not the platform's) still plays.
         const own = n => !!n && !!tok(n.props.transition) && tok(n.props.transition) !== "platform";
         const at = op => msg.ops.find(o => o.op === op && nodes.get(o.parent)?.kind === "App");
         const gone = at("remove"), goneOwn = gone && own(nodes.get(gone.child));
+        nameShared(true);
         const t = document.startViewTransition(() => {
           const come = at("insert");
           update();
+          nameShared(true);
           root.classList.toggle("k-flying", !(come ? own(nodes.get(come.child)) : goneOwn));
         });
-        t.finished.finally(() => root.classList.remove("k-flying"));
+        t.finished.finally(() => { nameShared(false); root.classList.remove("k-flying"); });
         done = t.updateCallbackDone.catch(() => {});
       } else update();
     }

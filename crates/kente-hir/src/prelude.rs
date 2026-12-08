@@ -71,7 +71,8 @@ builtins! {
     "Sprite" Type Everywhere, "Shape" Type Everywhere, "Particles" Type Everywhere,
     "Timer" Type Everywhere, "Sound" Type Everywhere, "Background" View Everywhere,
     "random" Function Everywhere, "animate" Function Everywhere, "gradient" Function Everywhere,
-    "toast" Function Everywhere, "plural" Function Everywhere,
+    "toast" Function Everywhere, "plural" Function Everywhere, "log" Function Everywhere,
+    "track" Function Everywhere,
     "input" Value Games,
     // docs/02 §14 native modules the phone answers (ADR-017)
     "Haptics" Type Everywhere, "Share" Type Everywhere, "Camera" Type Everywhere,
@@ -99,7 +100,16 @@ macro_rules! types {
 pub static STD: &[StdModule] = &[
     StdModule {
         name: "http",
-        types: types!["HttpError", "Response", "Request", "HttpClient"],
+        types: types![
+            "HttpError",
+            "Response",
+            "Request",
+            "HttpClient",
+            "Socket",
+            "EventStream",
+            "Message",
+            "Connection"
+        ],
     },
     StdModule {
         name: "json",
@@ -126,6 +136,14 @@ pub static STD: &[StdModule] = &[
         types: types!["Hash"],
     },
     StdModule {
+        name: "env",
+        types: types![],
+    },
+    StdModule {
+        name: "flags",
+        types: types![],
+    },
+    StdModule {
         name: "device",
         types: types!["DeviceInfo", "Locale"],
     },
@@ -146,6 +164,8 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("resume", 0),
             ("background", 0),
             ("open", 1),
+            ("crash", 1),
+            ("track", 1),
         ],
         Screen => &[
             ("appear", 0),

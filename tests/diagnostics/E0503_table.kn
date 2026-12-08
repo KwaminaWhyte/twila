@@ -1,0 +1,18 @@
+stored entity Payee {
+  id: Id = Id.new()
+  var name: String
+}
+
+screen Payees {
+  state longest = 0
+
+  on appear {
+    longest = await background {
+      Payee.all.map { it.name.count }.sum { it }
+    }
+  }
+
+  view {
+    Text("{longest}")
+  }
+}

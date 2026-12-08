@@ -32,7 +32,12 @@ fn main() {
             let stem = p.file_stem().unwrap().to_str().unwrap().to_string();
             // With the files it imports (`bank/screens/...`).
             let checked = kente_types::check_files(std::slice::from_ref(&p));
-            let m = kente_bytecode::compile(kente_mir::lower(&checked));
+            let mut program = kente_mir::lower(&checked);
+            // `env.<name>` as `kente test` has it: dev, without secrets.
+            if let Ok((env, _)) = kente_types::env::resolve(&checked.env, "dev", &|_| None) {
+                program.set_env(&env);
+            }
+            let m = kente_bytecode::compile(program);
             std::fs::write(format!("{out}/{stem}.bin"), m.to_bytes()).unwrap();
             std::fs::write(format!("{out}/{stem}.rs"), kente_codegen_rust::generate(&m)).unwrap();
             let _ = writeln!(

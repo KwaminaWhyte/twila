@@ -2,6 +2,7 @@
 // that format and price them.
 
 use crypto
+use env
 use http
 use money
 
@@ -36,11 +37,13 @@ pub type Txn {
   reference: String
 }
 
-pub type Payee {
+// A saved recipient, kept on the phone: `Payee.all`, `Payee.insert(p)`.
+// Looking one up by name runs in SQLite, since `name` is indexed.
+pub stored entity Payee {
   id: Id = Id.new()
-  name: String
-  phone: String
-  network: Network
+  indexed var name: String
+  var phone: String
+  var network: Network
 }
 
 pub type Card {
@@ -92,11 +95,21 @@ pub enum SendStatus {
   sending
   failed(message: String)
   unknown
+  // Offline: it goes when the phone is back online.
+  queued
 }
 
-// The bank's server. Each request waits up to 10 s for an answer; reads
-// get two more tries when there's none.
-pub let api = http.client(base: "https://api.example.com", timeout: 10)
+// Money that came in, as the live feed says it.
+pub type Credit {
+  from: String
+  amount: Float
+  reference: String
+}
+
+// The bank's server, for the environment built for (kente.toml `[env]`).
+// Each request waits up to 10 s for an answer; reads get two more tries
+// when there's none.
+pub let api = http.client(base: env.apiBase, timeout: 10)
 
 // "July 2026": what Activity groups payments under.
 pub fn monthOf(d: Date) -> String {
@@ -159,6 +172,12 @@ test "optional calls, none checks, maps and hashes" {
   }
   if crypto.sha256("abc").hex != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
     fail("sha256")
+  }
+}
+
+test "tests run against the dev server from kente.toml" {
+  if env.apiBase != "https://api.example.com" {
+    fail("env.apiBase is {env.apiBase}")
   }
 }
 

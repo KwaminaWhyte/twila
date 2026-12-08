@@ -46,7 +46,40 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     }
     let mut n = 0;
     let mut seen = std::collections::HashSet::new();
-    for checked in programs(&files).iter().map(|r| kente_types::check_files(r)) {
+    for roots in programs(&files) {
+        let checked = kente_types::check_files(&roots);
+        let clean = checked.env.errors.is_empty()
+            && checked
+                .user_files()
+                .all(|(id, _)| checked.diagnostics(id).is_empty());
+        if clean {
+            write_lock(&checked, &roots);
+        }
+        // kente.toml's `[env]` tables (ADR-028), once per folder.
+        if let Some((_, entry)) = checked.user_files().next()
+            && !checked.env.errors.is_empty()
+        {
+            let toml = entry
+                .path
+                .parent()
+                .unwrap_or(Path::new(""))
+                .join("kente.toml");
+            if seen.insert(normalize(&toml)) {
+                bad_files += 1;
+                for e in &checked.env.errors {
+                    errors += 1;
+                    if json {
+                        items.push(format!(
+                            "{{\"severity\":\"error\",\"file\":{},\"message\":{}}}",
+                            crate::build::quote(&toml.to_string_lossy()),
+                            crate::build::quote(e)
+                        ));
+                    } else {
+                        human.push_str(&format!("error: {}: {e}\n\n", toml.display()));
+                    }
+                }
+            }
+        }
         for (id, file) in checked.user_files() {
             if !seen.insert(normalize(&file.path)) {
                 continue;
@@ -96,6 +129,22 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+/// Keep the app's `stored.lock` (ADR-027) up to date with its stored
+/// entities, once they check: what phones will keep from now on.
+fn write_lock(checked: &kente_types::Checked, roots: &[PathBuf]) {
+    let Some(entry) = roots.first() else {
+        return;
+    };
+    let path = kente_types::stored::lock_path(entry);
+    let old = std::fs::read_to_string(&path).ok();
+    if let Some(text) = kente_types::stored::lock_text(checked, old.as_deref())
+        && old.as_deref() != Some(text.as_str())
+        && let Err(e) = std::fs::write(&path, text)
+    {
+        eprintln!("warning: couldn't write `{}`: {e}", path.display());
     }
 }
 

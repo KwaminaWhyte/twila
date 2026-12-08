@@ -248,6 +248,7 @@ impl<'c> Lower<'c> {
                             })
                             .collect(),
                         methods: Vec::new(),
+                        stored: a.stored,
                     });
                     for (k, m) in a.methods.iter().enumerate() {
                         let f = self.reserve(format!("{name}.{}", m.name.text));
@@ -416,6 +417,8 @@ impl<'c> Lower<'c> {
                 name: f.name.text.clone(),
                 default,
                 shape: self.declared_shape(d.file, f.ty),
+                indexed: f.indexed.is_some(),
+                was: f.was.as_ref().map(|w| w.text.clone()),
             });
         }
         for (k, c) in a.cases.iter().enumerate() {
@@ -1226,10 +1229,28 @@ impl<'c> Lower<'c> {
                     None => Expr::Trap(format!("the app has no `{name}`")),
                 }
             }
+            // `env.apiBase`: the value for the environment built for.
+            hir::Expr::Name {
+                res: Res::Module("env"),
+                ..
+            } => Expr::Call {
+                callee: Callee::Builtin("env".into(), name.into()),
+                args: Vec::new(),
+                extra: Vec::new(),
+            },
             hir::Expr::Name {
                 res: Res::Module(md),
                 ..
             } => Expr::BuiltinFn(md.to_string(), name.into()),
+            // `Payee.all`, `Payee.count`, `Payee.isEmpty` (ADR-027).
+            _ if self.stored_table(base).is_some() => {
+                let t = self.stored_table(base).expect("checked above");
+                Expr::Call {
+                    callee: Callee::Builtin("table".into(), name.into()),
+                    args: vec![Some(Expr::Lit(Lit::Int(t.0 as i64)))],
+                    extra: Vec::new(),
+                }
+            }
             hir::Expr::Name {
                 res: Res::Builtin(b),
                 ..
@@ -1252,6 +1273,211 @@ impl<'c> Lower<'c> {
                 name: name.into(),
                 optional,
             },
+        }
+    }
+
+    /// The table `e` names, if it's a `stored entity`'s name (ADR-027).
+    fn stored_table(&self, e: ExprId) -> Option<TypeId> {
+        let hir::Expr::Name {
+            res: Res::Item(f, i),
+            ..
+        } = self.m().expr(e)
+        else {
+            return None;
+        };
+        let d = Def { file: *f, item: *i };
+        match &self.item(d).kind {
+            ItemKind::Adt(a) if a.stored => self.types.get(&d).copied(),
+            _ => None,
+        }
+    }
+
+    /// `Payee.filter { ... }`: a `table` built-in with the table first.
+    /// A test of a record (`filter`, `find`, `count`, `removeWhere`) also
+    /// gets the conditions SQLite can check first (see [`Lower::plan`]).
+    fn table_call(
+        &mut self,
+        e: ExprId,
+        t: TypeId,
+        name: &str,
+        mut args: Vec<Option<Expr>>,
+        extra: Vec<(String, Expr)>,
+    ) -> Expr {
+        args.insert(0, Some(Expr::Lit(Lit::Int(t.0 as i64))));
+        if matches!(name, "filter" | "find" | "count" | "removeWhere") {
+            let test = self
+                .c
+                .call_args
+                .get(&(self.file, e))
+                .and_then(|ca| ca.given.first().copied().flatten());
+            let conds = test.map(|x| self.plan(t, x)).unwrap_or_default();
+            args.push(Some(Expr::List(conds)));
+        }
+        Expr::Call {
+            callee: Callee::Builtin("table".into(), name.into()),
+            args,
+            extra,
+        }
+    }
+
+    /// The parts of a test like `{ it.name == q && it.age > 3 }` that
+    /// compare an `indexed` field with a value that doesn't depend on the
+    /// record: `[field, op, value]` each, the value worked out here, where
+    /// the query is made. SQLite narrows the rows with them; the test
+    /// itself still decides, so what isn't here is checked in memory.
+    fn plan(&mut self, t: TypeId, test: ExprId) -> Vec<Expr> {
+        let m = self.m();
+        let hir::Expr::Closure { params, body, .. } = m.expr(test) else {
+            return Vec::new();
+        };
+        let [it] = params[..] else {
+            return Vec::new();
+        };
+        let mut body = *body;
+        while let hir::Expr::Block(stmts) = m.expr(body)
+            && let [one] = stmts[..]
+        {
+            body = one;
+        }
+        let mut out = Vec::new();
+        self.conds(t, it, body, &mut out);
+        out
+    }
+
+    fn conds(&mut self, t: TypeId, it: LocalId, e: ExprId, out: &mut Vec<Expr>) {
+        let m = self.m();
+        let cond = |field: String, op: &str, value: Expr| {
+            Expr::List(vec![
+                Expr::Lit(Lit::Str(field)),
+                Expr::Lit(Lit::Str(op.into())),
+                value,
+            ])
+        };
+        match m.expr(e) {
+            hir::Expr::Binary {
+                op: hir::BinOp::And,
+                lhs,
+                rhs,
+            } => {
+                self.conds(t, it, *lhs, out);
+                self.conds(t, it, *rhs, out);
+            }
+            hir::Expr::Binary { op, lhs, rhs } => {
+                let ops = match op {
+                    hir::BinOp::Eq => ("==", "=="),
+                    hir::BinOp::Ne => ("!=", "!="),
+                    hir::BinOp::Lt => ("<", ">"),
+                    hir::BinOp::Le => ("<=", ">="),
+                    hir::BinOp::Gt => (">", "<"),
+                    hir::BinOp::Ge => (">=", "<="),
+                    _ => return,
+                };
+                let (field, value, op) =
+                    match (self.key_field(t, it, *lhs), self.key_field(t, it, *rhs)) {
+                        (Some(f), None) => (f, *rhs, ops.0),
+                        (None, Some(f)) => (f, *lhs, ops.1),
+                        _ => return,
+                    };
+                if self.pure(it, value) {
+                    let v = self.with_builder(false, |l| l.expr(value));
+                    out.push(cond(field, op, v));
+                }
+            }
+            // `it.name.contains(q)`, `it.name.startsWith(q)`
+            hir::Expr::Call {
+                callee,
+                args,
+                trailing: None,
+                ..
+            } if args.len() == 1 => {
+                let hir::Expr::Field {
+                    base,
+                    name,
+                    optional: false,
+                } = m.expr(*callee)
+                else {
+                    return;
+                };
+                let op = name.text.as_str();
+                if !matches!(op, "contains" | "startsWith")
+                    || !self.ty(*base).is_some_and(|b| self.is_std(b, "String"))
+                {
+                    return;
+                }
+                if let Some(f) = self.key_field(t, it, *base)
+                    && self.pure(it, args[0].value)
+                {
+                    let v = self.with_builder(false, |l| l.expr(args[0].value));
+                    out.push(cond(f, op, v));
+                }
+            }
+            // `it.favourite`, `!it.favourite`
+            hir::Expr::Unary {
+                op: hir::UnOp::Not,
+                expr,
+            } => {
+                if let Some(f) = self.key_field(t, it, *expr) {
+                    out.push(cond(f, "==", Expr::Lit(Lit::Bool(false))));
+                }
+            }
+            hir::Expr::Field { .. } => {
+                if let Some(f) = self.key_field(t, it, e)
+                    && self.ty(e).is_some_and(|b| self.is_std(b, "Bool"))
+                {
+                    out.push(cond(f, "==", Expr::Lit(Lit::Bool(true))));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// `it.name`, where `name` is an `indexed` field of table `t`.
+    fn key_field(&self, t: TypeId, it: LocalId, e: ExprId) -> Option<String> {
+        let hir::Expr::Field {
+            base,
+            name,
+            optional: false,
+        } = self.m().expr(e)
+        else {
+            return None;
+        };
+        let hir::Expr::Name {
+            res: Res::Local(l), ..
+        } = self.m().expr(*base)
+        else {
+            return None;
+        };
+        let f = self.out.ty(t).fields.iter().find(|f| f.name == name.text)?;
+        (*l == it && f.indexed).then(|| f.name.clone())
+    }
+
+    /// `e` gives the same value wherever it's worked out, and doesn't
+    /// read the record: a literal, a name, a field, a case.
+    fn pure(&self, it: LocalId, e: ExprId) -> bool {
+        let m = self.m();
+        match m.expr(e) {
+            hir::Expr::Literal(_) | hir::Expr::ImplicitMember(_) => true,
+            hir::Expr::Str(parts) => parts.iter().all(|p| match p {
+                hir::StrPart::Text(_) => true,
+                hir::StrPart::Expr(x) => self.pure(it, *x),
+            }),
+            hir::Expr::Name { res, .. } => match res {
+                Res::Local(l) => *l != it,
+                Res::UiMember(_, _, MemberRef::Param(_)) => true,
+                Res::UiMember(f, i, MemberRef::Member(k)) => {
+                    !self.fns.contains_key(&(Def { file: *f, item: *i }, *k))
+                }
+                Res::Item(..) => true,
+                _ => false,
+            },
+            hir::Expr::Field { base, .. } => {
+                matches!(m.expr(*base), hir::Expr::AppRef) || self.pure(it, *base)
+            }
+            hir::Expr::Unary {
+                op: hir::UnOp::Neg,
+                expr,
+            } => self.pure(it, *expr),
+            _ => false,
         }
     }
 
@@ -1415,6 +1641,9 @@ impl<'c> Lower<'c> {
                 optional,
             } => {
                 let base = *base;
+                if let Some(t) = self.stored_table(base) {
+                    return self.table_call(e, t, &name.text, args, extra);
+                }
                 match m.expr(base) {
                     hir::Expr::AppRef if self.app_fn(&name.text).is_some() => {
                         args.insert(0, Some(Expr::App));
@@ -1508,7 +1737,9 @@ impl<'c> Lower<'c> {
                         if self.has_method(base, &name.text) {
                             args.insert(0, Some(recv));
                             if name.text == "json"
-                                && self.ty(base).is_some_and(|t| self.is_std(t, "Response"))
+                                && self.ty(base).is_some_and(|t| {
+                                    self.is_std(t, "Response") || self.is_std(t, "Message")
+                                })
                             {
                                 args.push(Some(self.decode_shape(e)));
                             }
