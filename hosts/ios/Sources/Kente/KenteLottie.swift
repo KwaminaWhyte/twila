@@ -1,5 +1,5 @@
 import UIKit
-// lottie-ios plays the `Lottie` view (ADR-026). `kente build` leaves it out
+// lottie-ios plays the `Lottie` view (ADR-031). `kente build` leaves it out
 // of apps that never show one.
 #if !KENTE_NO_LOTTIE
 import Lottie

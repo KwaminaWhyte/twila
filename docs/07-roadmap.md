@@ -211,8 +211,8 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Gestures on any view: long press, double tap, swipe, drag (pan) with position and velocity, pinch, rotate (`on longPress`, `on doubleTap`, `on swipe(dir)`, `on drag(d)`, `on dragEnd(d)`, `on pinch(p)` on components; rotate later)
 - [x] Context menus on long press (native on both platforms) (`menu: { Button(...) }`)
 - [x] Reduce-motion respected by default
-- [x] Shared element transition between a list row and its detail screen (P1) (`shared: "card {c.last4}"`, ADR-026)
-- [x] Lottie playback through a built-in view (P1) (`Lottie("success.json", loops:, playing:)`, ADR-026)
+- [x] Shared element transition between a list row and its detail screen (P1) (`shared: "card {c.last4}"`, ADR-031)
+- [x] Lottie playback through a built-in view (P1) (`Lottie("success.json", loops:, playing:)`, ADR-031)
 - [x] Budget: animations run on the platform's animation system, 60 fps on the low-end phone, no VM work per frame (`animations_cost_no_vm_work_per_frame` checks no VM work; 60 fps is checked on the phone)
 
 **Demo:** a card that flips on tap, a draggable bottom card with velocity snap, swipe-to-archive, all at 60 fps on the low-end phone.

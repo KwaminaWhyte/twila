@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fetches Airbnb's lottie-ios as a static xcframework, once, into
-# hosts/ios/vendor (ADR-026): the iOS host's `Lottie` view plays through it.
+# hosts/ios/vendor (ADR-031): the iOS host's `Lottie` view plays through it.
 # Static, so apps link it into their binary with nothing to embed or sign.
 # Pinned to a release and checked against its checksum. Prints the path.
 set -eu

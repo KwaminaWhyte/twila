@@ -203,7 +203,7 @@ struct Project {
     permissions: Vec<(String, String)>,
     /// The app asks for a review: Play's review library goes in.
     review: bool,
-    /// The app shows a `Lottie`: Airbnb's lottie-android goes in (ADR-026).
+    /// The app shows a `Lottie`: Airbnb's lottie-android goes in (ADR-031).
     lottie: bool,
     /// kente.toml `[maps] style`, or OpenFreeMap's: what a `Map` draws.
     map_style: String,
@@ -342,7 +342,7 @@ const COMPOSE_DEPS: &str = "
 const REVIEW_DEPS: &str = "
     implementation(\"com.google.android.play:review:2.0.1\")";
 
-/// `Lottie`: Airbnb's player (ADR-026).
+/// `Lottie`: Airbnb's player (ADR-031).
 const LOTTIE_DEPS: &str = "
     implementation(\"com.airbnb.android:lottie:6.7.1\")";
 

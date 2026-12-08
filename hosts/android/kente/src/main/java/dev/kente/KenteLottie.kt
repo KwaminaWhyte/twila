@@ -7,7 +7,7 @@ import com.airbnb.lottie.LottieAnimationView
 import com.airbnb.lottie.LottieCompositionFactory
 import com.airbnb.lottie.LottieDrawable
 
-/** `Lottie(source, loops:, playing:)` (ADR-026): an animation from the app's
+/** `Lottie(source, loops:, playing:)` (ADR-031): an animation from the app's
  *  assets or the web, played by Airbnb's lottie-android, fitted inside the
  *  frame. Its own animator draws each frame: no Kente work per frame. It
  *  plays once when it shows (or again and again with `loops`); with

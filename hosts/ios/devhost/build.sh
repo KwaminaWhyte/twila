@@ -8,7 +8,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
-# The `Lottie` view plays through lottie-ios (ADR-026): fetched once.
+# The `Lottie` view plays through lottie-ios (ADR-031): fetched once.
 lottie=$("$here/../lottie.sh")
 
 if [ "${1:-}" = "--device" ]; then

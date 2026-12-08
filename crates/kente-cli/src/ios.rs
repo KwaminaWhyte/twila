@@ -251,7 +251,7 @@ struct Project {
     assets: Option<PathBuf>,
     /// The app has a game: the runtime carries the wgpu canvas.
     game: bool,
-    /// The app shows a `Lottie`: lottie-ios goes in (ADR-026).
+    /// The app shows a `Lottie`: lottie-ios goes in (ADR-031).
     lottie: bool,
     /// The app's own native code (native/ios), ADR-017.
     natives: Vec<PathBuf>,
@@ -341,7 +341,7 @@ fn left_out(permissions: &[(String, String)], lottie: bool) -> Vec<&'static str>
     .filter(|(kind, _)| !permissions.iter().any(|p| p.0 == *kind))
     .map(|(_, flag)| flag)
     .collect();
-    // An app that never shows a `Lottie` leaves lottie-ios out (ADR-026).
+    // An app that never shows a `Lottie` leaves lottie-ios out (ADR-031).
     if !lottie {
         out.push("KENTE_NO_LOTTIE");
     }
@@ -654,7 +654,7 @@ opt-level = "s"
         build_files += &format!("\t\t{xcf_build} = {{isa = PBXBuildFile; fileRef = {xcf}; }};\n");
         group.push(xcf.clone());
         let mut frameworks = vec![xcf_build.clone()];
-        // `Lottie`: lottie-ios, static, so nothing to embed (ADR-026).
+        // `Lottie`: lottie-ios, static, so nothing to embed (ADR-031).
         if self.lottie {
             let fetched = Command::new(self.home.join("hosts/ios/lottie.sh"))
                 .output()

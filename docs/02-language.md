@@ -310,7 +310,7 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `Map(center: $here, zoom: 12, pins: branches.map { Pin(it.name, location: it.location, subtitle: it.hours) }, pick: { pin in picked = pin.title })` shows the phone's map around `center`, with a pin at each `Pin`. `$here` (a `state` holding a `Location`) follows the person as they pan, and setting it moves the map there. `zoom` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street. Tapping a pin shows its title and runs `pick:` with it. Like a `List`, a map takes the space left unless given a `height:`. A pin's title is what a screen reader says and what a test finds: `app.sees("Osu branch")`, and `app.tap("Osu branch")` taps the pin. iOS draws Apple's maps; Android and the web preview draw MapLibre with OpenFreeMap's tiles, which need no key; `[maps] style = "https://..."` in kente.toml picks another MapLibre style (ADR-021).
 
-`Lottie("success.json")` plays a Lottie animation from the app's assets or the web, with Airbnb's player on each platform (ADR-026). It plays once when it shows; `loops: true` plays it again and again, and `playing: false` holds it still. It's square unless given a `height:`, with the picture fitted inside. With reduced motion it shows its last frame. A screen reader skips it unless it has `says:`.
+`Lottie("success.json")` plays a Lottie animation from the app's assets or the web, with Airbnb's player on each platform (ADR-031). It plays once when it shows; `loops: true` plays it again and again, and `playing: false` holds it still. It's square unless given a `height:`, with the picture fitted inside. With reduced motion it shows its last frame. A screen reader skips it unless it has `says:`.
 
 `WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List`. Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load.
 
@@ -432,7 +432,7 @@ An app turns with the phone unless `orientation = "portrait"` (or `"landscape"`)
 
 **Animation.** Wrap a change in `animate` and what it moves, resizes or recolours animates on the phone's own animation system: `animate(.spring) { showNumber = !showNumber }`. The style is `.smooth` (the default), `.spring`, `.bouncy` or `.quick`; `duration:` sets the seconds. Views the change brings in fade in where they belong. A view an `if` or `for` shows or hides can say how it comes and goes: `Text("Saved", transition: .slideUp)`, with `.fade`, `.slide`, `.slideUp`, `.scale` or `.instant`; it animates whether or not the change was in `animate`. Nothing runs in Kente per frame, and with Reduce Motion on (iOS) or animations off (Android) the change just happens.
 
-**Shared views.** A view on one screen and a view on the next can share a name with `shared:`; when the screen goes on, the first grows or shrinks into the second, its corners and picture changing as it goes, and it flies back on the way back (ADR-026). A card on a list becomes the card on its detail screen:
+**Shared views.** A view on one screen and a view on the next can share a name with `shared:`; when the screen goes on, the first grows or shrinks into the second, its corners and picture changing as it goes, and it flies back on the way back (ADR-031). A card on a list becomes the card on its detail screen:
 
 ```kente
 for c in app.cards {

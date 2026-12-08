@@ -30,6 +30,6 @@ dependencies {
     implementation(project(":kente"))
     // Store.askForReview works in any app the dev host runs.
     implementation("com.google.android.play:review:2.0.1")
-    // The `Lottie` view works in any app the dev host runs (ADR-026).
+    // The `Lottie` view works in any app the dev host runs (ADR-031).
     implementation("com.airbnb.android:lottie:6.7.1")
 }
