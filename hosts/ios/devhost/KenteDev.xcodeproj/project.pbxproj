@@ -16,6 +16,7 @@
 		A10000000000000000000009 /* KenteCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009; };
 		A1000000000000000000000A /* KenteBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A; };
 		A1000000000000000000000B /* KenteDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B; };
+		A1000000000000000000000C /* KenteMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +31,7 @@
 		A20000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KenteCanvas.swift; path = ../Sources/Kente/KenteCanvas.swift; sourceTree = SOURCE_ROOT; };
 		A2000000000000000000000A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KenteBridge.swift; path = ../Sources/Kente/KenteBridge.swift; sourceTree = SOURCE_ROOT; };
 		A2000000000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KenteDevice.swift; path = ../Sources/Kente/KenteDevice.swift; sourceTree = SOURCE_ROOT; };
+		A2000000000000000000000C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KenteMedia.swift; path = ../Sources/Kente/KenteMedia.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -37,7 +39,7 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A40000000000000000000001 = {isa = PBXGroup; children = (A2000000000000000000000A, A2000000000000000000000B, A20000000000000000000009, A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A40000000000000000000002); sourceTree = "<group>"; };
+		A40000000000000000000001 = {isa = PBXGroup; children = (A2000000000000000000000A, A2000000000000000000000B, A2000000000000000000000C, A20000000000000000000009, A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A40000000000000000000002); sourceTree = "<group>"; };
 		A40000000000000000000002 /* Products */ = {isa = PBXGroup; children = (A20000000000000000000008); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
@@ -92,7 +94,7 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A60000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000A, A1000000000000000000000B, A10000000000000000000009, A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005); runOnlyForDeploymentPostprocessing = 0; };
+		A60000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000A, A1000000000000000000000B, A1000000000000000000000C, A10000000000000000000009, A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
