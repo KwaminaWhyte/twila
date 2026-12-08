@@ -333,7 +333,7 @@ class KenteAlarm : BroadcastReceiver() {
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else android.app.Notification.Builder(context)
         val n = b.setContentTitle(intent.getStringExtra("title"))
             .setContentText(intent.getStringExtra("body"))
-            .setSmallIcon(context.applicationInfo.icon)
+            .setSmallIcon(R.drawable.kente_notification)
             .setContentIntent(tap)
             .setAutoCancel(true)
             .build()

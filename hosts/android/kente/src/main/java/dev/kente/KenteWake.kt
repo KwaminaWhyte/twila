@@ -113,7 +113,7 @@ internal object KenteWake {
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, CHANNEL) else android.app.Notification.Builder(c)
         val n = b.setContentTitle(title)
             .setContentText(body)
-            .setSmallIcon(c.applicationInfo.icon)
+            .setSmallIcon(R.drawable.kente_notification)
             .setContentIntent(tap)
             .setAutoCancel(true)
             .build()

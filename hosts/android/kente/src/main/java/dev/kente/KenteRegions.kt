@@ -254,7 +254,7 @@ class KenteLocationService : Service() {
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
         val n = b.setContentTitle(applicationInfo.loadLabel(packageManager))
             .setContentText("Using your location")
-            .setSmallIcon(applicationInfo.icon)
+            .setSmallIcon(R.drawable.kente_notification)
             .setContentIntent(tap)
             .setOngoing(true)
             .build()

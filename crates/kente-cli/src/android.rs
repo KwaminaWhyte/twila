@@ -310,7 +310,7 @@ impl Project {
             out += "\n        <!-- `[background] location`: `on location` goes on with the app behind (ADR-037). -->\n        <meta-data android:name=\"dev.kente.background_location\" android:value=\"true\" />\n        <service android:name=\"dev.kente.KenteLocationService\" android:foregroundServiceType=\"location\" android:exported=\"false\" />";
         }
         if self.push.is_some() {
-            out += "\n        <!-- `on push` and `on pushToken`: Firebase Cloud Messaging. -->\n        <service android:name=\"dev.kente.KentePushService\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"com.google.firebase.MESSAGING_EVENT\" />\n            </intent-filter>\n        </service>";
+            out += "\n        <!-- `on push` and `on pushToken`: Firebase Cloud Messaging. -->\n        <service android:name=\"dev.kente.KentePushService\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"com.google.firebase.MESSAGING_EVENT\" />\n            </intent-filter>\n        </service>\n        <!-- What Firebase shows while the app is closed uses Kente's bell, as the app's own notifications do. -->\n        <meta-data android:name=\"com.google.firebase.messaging.default_notification_icon\" android:resource=\"@drawable/kente_notification\" />";
         }
         out
     }
