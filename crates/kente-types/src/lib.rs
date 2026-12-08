@@ -5,6 +5,7 @@
 //! body. Type errors are E02xx (types), E03xx (errors and `async`) and E04xx
 //! (views).
 
+pub mod auth;
 pub mod bundle;
 mod check;
 pub mod env;
@@ -52,6 +53,8 @@ pub struct Checked {
     /// kente.toml's `[env]` and `[secrets]` tables (ADR-028); empty when
     /// there's no kente.toml beside the entry file.
     pub env: env::EnvSpec,
+    /// kente.toml's `[auth.<name>]` sign-in providers (ADR-033).
+    pub auth: auth::AuthSpec,
 }
 
 /// One `locales/<code>.json`: `fr`, `fr-CA`, `ar`.
@@ -170,8 +173,10 @@ pub fn check_parsed(
         .first()
         .and_then(|e| read(&e.parent().unwrap_or(Path::new("")).join("kente.toml")));
     let env = toml.as_deref().map(env::parse).unwrap_or_default();
+    let auth = toml.as_deref().map(auth::parse).unwrap_or_default();
     let mut c = check::Checker::new(&program, std);
     c.env = toml.is_some().then(|| env.keys());
+    c.auth = auth.names().iter().map(|n| n.to_string()).collect();
     c.run();
     let type_tys = c.field_types();
     let mut errors = std::mem::take(&mut c.diags);
@@ -190,6 +195,7 @@ pub fn check_parsed(
         type_tys,
         translations: translations(roots, read, list),
         env,
+        auth,
     };
     // E0217: changes to stored entities that kept records can't follow.
     if let Some(lock) = roots.first().and_then(|e| read(&stored::lock_path(e))) {

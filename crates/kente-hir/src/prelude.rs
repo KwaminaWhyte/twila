@@ -78,7 +78,7 @@ builtins! {
     "Haptics" Type Everywhere, "Share" Type Everywhere, "Camera" Type Everywhere,
     "Notifications" Type Everywhere, "Biometrics" Type Everywhere, "Biometry" Type Everywhere,
     "Permissions" Type Everywhere, "Clipboard" Type Everywhere, "Phone" Type Everywhere,
-    "Store" Type Everywhere,
+    "Store" Type Everywhere, "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }

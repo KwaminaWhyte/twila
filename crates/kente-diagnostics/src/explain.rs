@@ -772,6 +772,37 @@ A secret (an API key) goes under `[secrets]`, naming the environment
 variable the build reads it from: `mapsKey = \"RIDGE_MAPS_KEY\"`.",
     },
     Entry {
+        code: "E0221",
+        title: "kente.toml has no such sign-in provider",
+        body: "\
+`Auth.signIn(\"google\")` signs the person in with a provider that a
+`[auth.<name>]` table in the kente.toml beside the app sets up: its client
+id, and for providers other than Google and Apple, its `issuer`. Kente
+checks each provider named in quotes against those tables.
+
+Wrong:
+
+    let who = await Auth.signIn(\"gogle\") catch { return }
+
+Right:
+
+    let who = await Auth.signIn(\"google\") catch { return }
+
+with, in kente.toml:
+
+    [app]
+    scheme = \"ridge\"          # sign-in comes back to ridge:/auth
+
+    [auth.google]
+    client = \"1234-abcd.apps.googleusercontent.com\"
+
+    [auth.apple]                # an iPhone needs nothing more
+
+    [auth.ridge]                # any OpenID Connect provider
+    issuer = \"https://login.ridge.example\"
+    client = \"ridge-app\"",
+    },
+    Entry {
         code: "E0301",
         title: "this takes time, so it needs `await`",
         body: "\

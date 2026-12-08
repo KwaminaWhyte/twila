@@ -533,6 +533,7 @@ Usage: kente drive <command>
   tracked                         What the app gave `track(...)`
   flags <name=on|off>...          Set feature flags as the app's server would
   biometrics <pass|reject|unavailable> [face|fingerprint]  On a phone: how Face ID or the fingerprint reader answers
+  willSignIn <provider> [pass|cancel|reject|unavailable] [email] [name]  How sign-ins with a provider turn out, without a browser
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

@@ -9,7 +9,7 @@
 
 mod builtins;
 
-pub use builtins::{json, seed};
+pub use builtins::{json, seed, sha256_hex};
 pub mod locale;
 pub mod value;
 

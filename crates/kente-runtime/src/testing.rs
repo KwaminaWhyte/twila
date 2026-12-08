@@ -351,6 +351,13 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "willSignIn" => {
+                h.rt.will_sign_in(&text(1), &case(2), &text(3), &text(4))
+                    .map_err(Crash::new)?;
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "tracked" => Ok(Value::list(
                 h.rt.tracked().iter().map(|s| Value::str(s)).collect(),
             )),
@@ -540,6 +547,16 @@ fn on_device(
                 k => k,
             };
             match act(d, &["biometrics", outcome, kind]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "willSignIn" => {
+            let outcome = text(2).trim_start_matches('.').to_string();
+            crate::standin::StandIn::default()
+                .will_sign_in("", &outcome, "", "")
+                .map_err(Crash::new)?;
+            match act(d, &["willSignIn", &text(1), &outcome, &text(3), &text(4)]) {
                 Ok(_) => Ok(Value::Unit),
                 Err(e) => Err(fail(d, e)),
             }

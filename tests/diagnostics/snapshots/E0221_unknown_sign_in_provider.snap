@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0221]: kente.toml has no sign-in provider `gogle`
+
+   ┌─ main.kn:7:35
+   │
+ 7 │       let who = await Auth.signIn("gogle") catch {
+   │                                   ^^^^^^^ did you mean `google`?
+   │
+help: use "google"
+   │
+ 7 │       let who = await Auth.signIn("google") catch {
+   │
+   = add `[auth.gogle]` to kente.toml with its `issuer` and `client`
+   = more: kente explain E0221

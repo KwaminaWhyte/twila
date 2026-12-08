@@ -135,6 +135,8 @@ abstract class KenteActivity : Activity() {
     private fun openLink(intent: android.content.Intent?) {
         if (intent?.action != android.content.Intent.ACTION_VIEW) return
         val url = intent.dataString ?: return
+        // Sign-in coming back from its Custom Tab (ADR-033).
+        if (KenteAuth.redirect(url)) return
         KenteBridge.send { KenteNative.open(url) }
     }
 
@@ -150,8 +152,14 @@ abstract class KenteActivity : Activity() {
         if (started) KenteBridge.send { KenteNative.lifecycle("background") }
     }
 
+    override fun onResume() {
+        super.onResume()
+        KenteAuth.resumed()
+    }
+
     override fun onPause() {
         super.onPause()
+        KenteAuth.paused()
         android.util.Log.i("Kente", "main thread per event or row: " + renderer.timingReport())
         android.util.Log.i("Kente", "main thread CPU per event: " + renderer.cpuReport())
     }

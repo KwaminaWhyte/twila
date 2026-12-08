@@ -186,6 +186,7 @@ private enum BuiltIns {
 
     static func register() {
         DeviceServices.register()
+        AuthServices.register()
         Keychain.forgetAfterReinstall()
         KenteBridge.register("sound", "play") { args, _ in
             play(args["file"] as? String ?? "", volume: args["volume"] as? Double ?? 1)

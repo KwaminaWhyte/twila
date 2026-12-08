@@ -154,6 +154,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         compose: config.compose,
         scheme: config.scheme.clone(),
         domains: config.domains.clone(),
+        auth_schemes: auth_schemes(&b.module.program, |p| &p.redirect_android),
         orientation: config.orientation.clone(),
         permissions: config.permissions.clone(),
         review: crate::build::calls(&b.module, "store", "askForReview"),
@@ -218,6 +219,9 @@ struct Project {
     orientation: Option<String>,
     /// kente.toml `domains`: verified app links.
     domains: Vec<String>,
+    /// Where sign-in comes back to (`[auth.<name>]`, ADR-033): each scheme
+    /// opens the app, so the Custom Tab's redirect reaches it.
+    auth_schemes: Vec<String>,
     /// kente.toml `[permissions]`: what the app asks for, and why.
     permissions: Vec<(String, String)>,
     /// The app asks for a review: Play's review library goes in.
@@ -253,6 +257,17 @@ impl Project {
                 ),
             );
         }
+        for s in &self.auth_schemes {
+            if self.scheme.as_ref() != Some(s) {
+                out += &filter(
+                    false,
+                    format!(
+                        "                <data android:scheme=\"{}\" />\n",
+                        xml_escape(s)
+                    ),
+                );
+            }
+        }
         if !self.domains.is_empty() {
             let mut data = "                <data android:scheme=\"https\" />\n".to_string();
             for d in &self.domains {
@@ -265,6 +280,23 @@ impl Project {
         }
         out
     }
+}
+
+/// The schemes sign-in comes back to on a platform (ADR-033), once each.
+pub fn auth_schemes(
+    program: &kente_vm::mir::Program,
+    redirect: impl Fn(&kente_vm::mir::AuthProvider) -> &String,
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for p in &program.auth {
+        if let Some((s, _)) = redirect(p).split_once(':')
+            && !s.is_empty()
+            && !out.iter().any(|o| o == s)
+        {
+            out.push(s.to_ascii_lowercase());
+        }
+    }
+    out
 }
 
 /// The launcher icon's size at each screen density.
@@ -1019,5 +1051,24 @@ mod permission_tests {
         assert!(m.contains("READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\""));
         assert!(!m.contains("NOTIFICATIONS"));
         assert_eq!(uses_permissions(&[]), "");
+    }
+}
+
+#[cfg(test)]
+mod auth_tests {
+    #[test]
+    fn each_redirect_scheme_is_registered_once() {
+        let spec = kente_types::auth::parse(
+            "[app]\nscheme = \"ridge\"\n[auth.google]\nclient = \"1-a.apps.googleusercontent.com\"\n[auth.apple]\n[auth.okta]\nissuer = \"https://o.example\"\nclient = \"x\"\n[auth.other]\nissuer = \"https://p.example\"\nclient = \"y\"\n",
+        );
+        assert!(spec.errors.is_empty(), "{:?}", spec.errors);
+        let program = kente_vm::mir::Program {
+            auth: spec.providers.iter().map(Into::into).collect(),
+            ..Default::default()
+        };
+        assert_eq!(
+            super::auth_schemes(&program, |p| &p.redirect_android),
+            ["com.googleusercontent.apps.1-a", "ridge"]
+        );
     }
 }

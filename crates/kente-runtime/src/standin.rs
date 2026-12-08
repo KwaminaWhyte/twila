@@ -4,7 +4,8 @@
 //! also `kente test` on a phone, so a test never dials a number or waits
 //! on a system prompt. Each permission starts not asked; asked, the person
 //! allows it. A test sets them with `app.setPermission(...)` and reads what
-//! the app handed off with `app.handedOff()`.
+//! the app handed off with `app.handedOff()`. A test also says how a
+//! sign-in turns out (`app.willSignIn(...)`, ADR-033).
 
 use std::collections::HashMap;
 use std::fmt;
@@ -49,6 +50,19 @@ pub enum HandOff {
         body: String,
     },
     Review,
+    /// A sign-in page opened (`Auth.signIn`).
+    SignIn(String),
+}
+
+/// How a test says a sign-in turns out (`SignInOutcome`'s cases).
+pub const SIGN_IN_OUTCOMES: &[&str] = &["pass", "cancel", "reject", "unavailable"];
+
+/// A test's `willSignIn(...)`: the outcome, and who signs in on `pass`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SignInAnswer {
+    pub outcome: String,
+    pub email: String,
+    pub name: String,
 }
 
 impl HandOff {
@@ -75,6 +89,7 @@ impl fmt::Display for HandOff {
             HandOff::Texted { to, body } if body.is_empty() => write!(f, "texted {to}"),
             HandOff::Texted { to, body } => write!(f, "texted {to}: {body}"),
             HandOff::Review => write!(f, "asked for a review"),
+            HandOff::SignIn(p) => write!(f, "sign in with {p}"),
         }
     }
 }
@@ -106,6 +121,8 @@ pub struct StandIn {
     permissions: HashMap<String, String>,
     pub handed_off: Vec<HandOff>,
     clipboard: Option<String>,
+    /// How sign-ins turn out, by provider.
+    sign_ins: HashMap<String, SignInAnswer>,
 }
 
 impl StandIn {
@@ -130,6 +147,41 @@ impl StandIn {
             ));
         }
         self.permissions.insert(kind.into(), status.into());
+        Ok(())
+    }
+
+    /// What a sign-in with `provider` gives, if a test said.
+    pub fn sign_in(&self, provider: &str) -> Option<&SignInAnswer> {
+        self.sign_ins.get(provider)
+    }
+
+    /// A test says how sign-ins with `provider` turn out: `outcome` is
+    /// `pass` (the default), `cancel`, `reject` or `unavailable`.
+    pub fn will_sign_in(
+        &mut self,
+        provider: &str,
+        outcome: &str,
+        email: &str,
+        name: &str,
+    ) -> Result<(), String> {
+        let outcome = match outcome.trim_start_matches('.') {
+            "" => "pass",
+            o if SIGN_IN_OUTCOMES.contains(&o) => o,
+            o => {
+                return Err(format!(
+                    "a sign-in turns out `.pass`, `.cancel`, `.reject` or `.unavailable`, not `{o}`"
+                ));
+            }
+        };
+        let or = |s: &str, d: &str| if s.is_empty() { d } else { s }.to_string();
+        self.sign_ins.insert(
+            provider.to_string(),
+            SignInAnswer {
+                outcome: outcome.into(),
+                email: or(email, "ama@example.com"),
+                name: or(name, "Ama Mensah"),
+            },
+        );
         Ok(())
     }
 

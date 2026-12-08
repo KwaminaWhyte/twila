@@ -8,6 +8,7 @@
 //! ([`Runtime::take_ops`]). Async work (`http`, `time.sleep`) runs on a
 //! virtual clock, so headless runs and tests are repeatable.
 
+pub mod auth;
 mod crash;
 mod game;
 pub mod headless;
@@ -409,6 +410,8 @@ pub struct Runtime {
     /// (ADR-025). A phone's host sets it to `None`; `kente test` on a
     /// phone puts it back for each `launch(...)`.
     pub stand_in: Option<standin::StandIn>,
+    /// Sign-ins under way, and where they may go (ADR-033).
+    pub auth: auth::AuthState,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
 }
 
@@ -513,6 +516,7 @@ impl Runtime {
             native_waits: HashMap::new(),
             native_warned: HashSet::new(),
             stand_in: Some(standin::StandIn::default()),
+            auth: auth::AuthState::default(),
             image_sizes: HashMap::new(),
         }
     }
@@ -597,6 +601,8 @@ impl Runtime {
         new.native = self.native;
         // A test: the stand-in answers, not the phone, from the start.
         new.stand_in = Some(standin::StandIn::default());
+        // A sign-in the test didn't answer is cancelled, not opened.
+        new.auth.browser = false;
         new.launch(at);
         new
     }
@@ -1097,6 +1103,7 @@ impl Runtime {
         new.assets = self.assets.clone();
         new.native = self.native;
         new.stand_in = self.stand_in;
+        new.auth = self.auth.carried();
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -1550,7 +1557,11 @@ impl Runtime {
             .tasks
             .keys()
             .filter(|id| !self.waits_on_screen(**id))
-            .any(|id| !self.timers.contains_key(id) && !self.native_waits.contains_key(id))
+            .any(|id| {
+                !self.timers.contains_key(id)
+                    && !self.native_waits.contains_key(id)
+                    && !self.auth.waits_on_person(*id)
+            })
             || self.background_calls_out()
         {
             return Some(0.0);
@@ -3586,6 +3597,7 @@ impl Host for Runtime {
             return Some(self.native_call(vm, &def, args));
         }
         match (module, name) {
+            ("auth", name) => Some(self.auth_call(name, args)),
             ("http", "client") => Some(Ok(self.http_client(args))),
             ("http", "socket") => Some(Ok(self.open_stream(true, None, args))),
             ("http", "events") => Some(Ok(self.open_stream(false, None, args))),

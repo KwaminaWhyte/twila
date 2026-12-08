@@ -1,0 +1,6 @@
+[app]
+name = "Ridge"
+scheme = "ridge"
+
+[auth.google]
+client = "1234-abcd.apps.googleusercontent.com"
