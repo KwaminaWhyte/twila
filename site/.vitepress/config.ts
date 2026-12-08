@@ -61,7 +61,8 @@ export default defineConfig({
       '/docs/': [
         { text: 'Documentation', link: '/docs/' },
         ...groups.map(group => ({
-          text: group.title,
+          // VitePress shows a group's text as HTML: the icon goes before it.
+          text: group.icon ? `<span class="sb-icon sb-${group.icon}" aria-hidden="true"></span>${group.title}` : group.title,
           items: group.items.map(page => ({ text: page.title + (page.coming ? ' · Coming later' : ''), link: `/docs/${page.slug}` }))
         }))
       ]
