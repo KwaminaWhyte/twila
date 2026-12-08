@@ -43,6 +43,9 @@
   .k-Video { background: #000; width: 100%; aspect-ratio: 16 / 9; display: block; }
   .k-Lottie { aspect-ratio: 1 / 1; display: block; }
   .k-Lottie > svg { display: block; }
+  .k-extern:empty { min-height: 44px; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--surface);
+                    align-items: center; justify-content: center; text-align: center; padding: 8px; color: var(--muted); font-size: 13px; }
+  .k-extern:empty::after { content: attr(data-name) "\A native view, shown on a phone"; white-space: pre-line; }
   /* A shared view's flight (`shared:`): it grows or shrinks into place. */
   ::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.2,.9,.3,1); }
   .k-flying .k-App > * { animation: none !important; }
@@ -120,7 +123,7 @@
   .k-App > :has(+ :is([data-presentation="modal"], [data-presentation="sheet"]):last-child),
   .k-App > :has(+ :is([data-presentation="modal"], [data-presentation="sheet"]) + :is([data-presentation="modal"], [data-presentation="sheet"]):last-child),
   .k-App > :has(+ :is([data-presentation="modal"], [data-presentation="sheet"]) + :is([data-presentation="modal"], [data-presentation="sheet"]) + :is([data-presentation="modal"], [data-presentation="sheet"]):last-child) { display: flex; filter: brightness(.65); }
-  .k-App > [data-presentation] { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: var(--bg); }
+  .k-App > [data-presentation] { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: var(--phone); }
   .k-App > [data-presentation="modal"] { top: 12px; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 18px rgba(0,0,0,.18); }
   .k-App > [data-presentation="sheet"] { top: 45%; border-radius: 14px 14px 0 0; box-shadow: 0 -2px 18px rgba(0,0,0,.18); }
   /* `Screen(expands: true)`: drag the grabber up to full height. */
@@ -148,8 +151,11 @@
   /* `Tabs(stacks: true)`: a screen pushed inside a tab shows over the tab's
      content, above its bar (settleTabs sets its bottom): only the top of the
      tab showing's stack. Something presented over it covers the bar. */
-  .k-App > [data-tab] { display: none; position: absolute; left: 0; right: 0; top: 0; background: var(--bg); }
+  .k-App > [data-tab] { display: none; position: absolute; left: 0; right: 0; top: 0; background: var(--phone); }
   .k-App > .k-tab-base { display: flex; }
+  /* Under a pushed screen the tab's own page isn't painted: the phone can
+     sit on a half pixel, and the cover's edge would let it show through. */
+  .k-App > .k-tab-under .tab-body { visibility: hidden; }
   .k-App > [data-tab].k-tab-on { display: flex; }
   .k-App > [data-tab].k-tab-on:not(.k-enter) { animation: none; }
   .k-App > [data-tab].k-tab-on.k-enter { animation: k-slide .3s ease-out; }
@@ -612,6 +618,8 @@ function make(id, kind) {
     default: el = document.createElement("div"); el.className = "col";
   }
   el.classList.add("k-" + kind);
+  // An `extern component` is the app's own native code: a stand-in here.
+  if (kind.startsWith("+")) { el.classList.add("k-extern"); el.dataset.name = kind.slice(1); }
   el.dataset.id = id;
   n.el = el; n.slot = slot || el;
   nodes.set(id, n);
@@ -1098,6 +1106,22 @@ function tabStack(n, i) {
 // Show the top of the tab showing's stack over the tab's content, the tab
 // bar in sight; the other tabs' stacks wait, out of sight. A screen that
 // just came shows with its slide; one shown again by a tab switch doesn't.
+// The app's theme ("name #hex" per line): its tokens become the page's
+// colors, as the phones' palettes do. Names the page knows by another
+// name are set under both.
+const ALSO = { background: ["phone"], success: ["ok"], warning: ["warn"], error: ["danger"],
+               text: ["ink"], secondary: ["muted"], border: ["line"] };
+let themed = [];
+function palette(text) {
+  const st = document.documentElement.style;
+  themed.forEach(n => st.removeProperty(n));
+  themed = [];
+  for (const line of text.split("\n")) {
+    const [name, hex] = line.trim().split(/\s+/);
+    if (!name || !/^#[0-9a-fA-F]{3,8}$/.test(hex || "")) continue;
+    for (const n of [name, ...(ALSO[name] || [])]) { st.setProperty("--" + n, hex); themed.push("--" + n); }
+  }
+}
 function settleTabs() {
   const kids = stackEls();
   if (!kids.length) return;
@@ -1119,12 +1143,29 @@ function settleTabs() {
   // The tabs show (with the top of the tab's stack, if it has one) unless
   // something presented over them covers the bar.
   kids[0].classList.toggle("k-tab-base", !!tabs && !covered);
-  if (!top || covered) return;
+  if (!top || covered) { kids[0].classList.remove("k-tab-under"); return; }
   top.classList.add("k-tab-on");
+  // Once the pushed screen has slid in, the page under it stops painting.
+  const under = () => {
+    if (top.isConnected && top.classList.contains("k-tab-on")) kids[0].classList.add("k-tab-under");
+  };
   if (!top.k_seen) {
     top.k_seen = true;
     top.classList.add("k-enter");
-    top.addEventListener("animationend", () => top.classList.remove("k-enter"), { once: true });
+    kids[0].classList.remove("k-tab-under");
+    // Ends, is cut short (a shared view's flight), or never runs (less motion).
+    const settled = () => {
+      if (!top.classList.contains("k-enter")) return;
+      top.classList.remove("k-enter");
+      under();
+    };
+    top.addEventListener("animationend", settled, { once: true });
+    top.addEventListener("animationcancel", settled, { once: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!top.getAnimations().length) settled();
+    }));
+  } else if (!top.classList.contains("k-enter")) {
+    under();
   }
 }
 // A sheet the person can drag up to full height, and down again or away.
@@ -1370,6 +1411,7 @@ function connect() {
   es.onmessage = e => { queue = queue.then(() => receive(JSON.parse(e.data))); };
   const receive = msg => {
     if (msg.reset) { nodes.clear(); root.replaceChildren(); }
+    if (msg.palette !== undefined) palette(msg.palette);
     let done;
     if (msg.ops) {
       const update = () => { msg.ops.forEach(apply); settleTabs(); };

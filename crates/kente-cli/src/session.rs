@@ -31,6 +31,8 @@ pub struct Session {
     log_seen: usize,
     /// Hand-offs (ADR-025) already sent to the previews.
     handed_seen: usize,
+    /// The theme's colors last sent to the previews (`name #hex` per line).
+    palette_sent: String,
     stop: bool,
     /// Bumped on each successful rebuild; device hosts poll it. It starts
     /// from the clock, so a phone can say which session's code it runs.
@@ -101,6 +103,7 @@ impl Session {
             clients: Vec::new(),
             log_seen: 0,
             handed_seen: 0,
+            palette_sent: String::new(),
             stop: false,
             version,
             first_version: version,
@@ -204,6 +207,12 @@ impl Session {
             let msg = format!("{{\"ops\":{}}}", ops_json(&ops));
             self.broadcast(&msg);
         }
+        // The theme's colors, when they change (an edit, dark mode).
+        let palette = self.h.rt.palette();
+        if palette != self.palette_sent {
+            self.broadcast(&format!("{{\"palette\":{}}}", quote(&palette)));
+            self.palette_sent = palette;
+        }
         self.push_hand_offs();
     }
 
@@ -302,7 +311,8 @@ impl Session {
             ("GET", "/events") => {
                 let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: keep-alive\r\n\r\n";
                 let mut first = format!(
-                    "data: {{\"reset\":true,\"ops\":{}}}\n\n",
+                    "data: {{\"reset\":true,\"palette\":{},\"ops\":{}}}\n\n",
+                    quote(&self.h.rt.palette()),
                     ops_json(&self.h.snapshot())
                 );
                 if let Some(e) = &self.error {
