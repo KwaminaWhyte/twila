@@ -257,3 +257,21 @@ test "a payment alert adds the money, and tapping it opens the receipt" {
   bank.push("You received GHS 50.00", body: "From Kwame Asante", data: alert, tap: true)
   bank.waitFor(text: "TX-900002")
 }
+
+test "a refresh puts older payments under newer ones" {
+  let bank = launch(SignIn())
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "Recent activity")
+  bank.push("You received GHS 50.00", body: "From Kwame Asante", data: ["kind": "credit", "from": "Kwame Asante", "amount": "50", "reference": "TX-900002"])
+  bank.waitFor(text: "+GHS 50.00")
+  bank.tap("View all")
+  bank.refresh()
+  bank.waitFor(text: "1 new payment")
+  // The August payment the server sent sits under today's, so each month
+  // heads the list once, newest first.
+  let months = bank.spoken().filter { it.contains("2026, heading") }
+  if months != ["December 2026, heading", "August 2026, heading", "July 2026, heading"] {
+    fail("{months}")
+  }
+}
