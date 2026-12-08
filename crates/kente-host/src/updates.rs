@@ -308,9 +308,10 @@ pub fn unpack(mut bytes: &[u8]) -> Option<Vec<Entry>> {
         if name.split('/').any(|p| p == ".." || p.is_empty()) {
             return None;
         }
-        let body = bytes.get(nl + 1..nl + 1 + len)?;
+        let end = (nl + 1).checked_add(len)?;
+        let body = bytes.get(nl + 1..end)?;
         out.push((name.to_string(), body.to_vec()));
-        bytes = &bytes[nl + 1 + len..];
+        bytes = &bytes[end..];
     }
     Some(out)
 }
@@ -803,6 +804,12 @@ mod tests {
         assert_eq!(verify(&cfg(), &lie, &b), Err(Refusal::Signature));
         assert_eq!(unpack(&b).unwrap()[0], ("program".into(), b"v1".to_vec()));
         assert!(unpack(&pack(&[("../x".into(), vec![])])).is_none());
+        assert!(unpack(&pack(&[("/etc/x".into(), vec![])])).is_none());
+        assert!(unpack(&pack(&[("assets/a/../../x".into(), vec![])])).is_none());
+        // A length that runs past the end, or past what a number holds.
+        assert!(unpack(b"kente-update 1\nprogram 5\nab").is_none());
+        let huge = format!("kente-update 1\nprogram {}\nab", usize::MAX);
+        assert!(unpack(huge.as_bytes()).is_none());
     }
 
     #[test]
