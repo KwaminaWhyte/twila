@@ -445,6 +445,10 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List`. Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load.
 
+`RichText(article.body, base: "https://news.example.com/", open: { l in Link.open(l.url) })` shows an article's HTML as the app's own views, not a web page (ADR-040): paragraphs, headings, bold, italic, underlined and struck words, links, quotes, lists, images, figures, tables, and YouTube or Vimeo cards. Scripts and styles are dropped; other tags show their words. A tapped link runs `open:`; without it, the phone opens it. Tests see the words and tap a link by its words.
+
+`List(stories, more: { await next() }) { s in ... }` loads the next page when the last rows near the screen, never twice at once, with a spinner under the rows meanwhile (ADR-041). A test reaches the end with `app.scrollToEnd()`.
+
 `Skeleton(lines: 3)` stands where text will be while it loads: grey lines that pulse (still, when the phone asks for less motion), the last one shorter. Screen readers say "Loading".
 
 `x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50". It writes it as the app's language does ("1 175,50" in French), as do `money.format()` and `date.format()` (see Languages below).
