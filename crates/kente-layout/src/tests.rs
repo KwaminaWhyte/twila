@@ -551,6 +551,23 @@ fn a_long_screen_in_a_tab_stays_above_the_bar() {
         assert_eq!((f.y, f.height), (0.0, 600.0), "node {id}");
     }
 
+    // Pushed inside a tab (`Tabs(stacks: true)`): above the tab bar, or
+    // down to the edge under a bar that floats over it.
+    l.apply(&[set(5, "tab", Prop::Num(0.0))]);
+    l.compute(&mut Approx);
+    let f = l.frame(5).unwrap();
+    assert_eq!((f.y, f.height), (0.0, 600.0 - TAB_BAR));
+    l.set_tab_bar(-34.0);
+    l.compute(&mut Approx);
+    assert_eq!(l.frame(5).unwrap().height, 634.0);
+    l.set_tab_bar(TAB_BAR);
+    l.apply(&[Op::Unset {
+        id: 5,
+        name: "tab".into(),
+    }]);
+    l.compute(&mut Approx);
+    assert_eq!(l.frame(5).unwrap().height, 600.0);
+
     // Shown as a modal it's a card a little below the top; as a sheet it
     // covers the lower part.
     l.apply(&[set(5, "presentation", Prop::Token("modal".into()))]);
@@ -827,4 +844,42 @@ fn right_to_left_mirrors_rows() {
     l.compute(&mut Approx);
     assert!(!l.rtl());
     assert!((l.frame(4).unwrap().x - 16.0).abs() < 0.5);
+}
+
+/// A screen pushed inside a tab (`Tabs(stacks: true)`) sits above the tab
+/// bar in a right-to-left language too, filling the width.
+#[test]
+fn a_screen_in_a_tab_stays_above_the_bar_right_to_left() {
+    let mut l = Layout::new(360.0, 640.0);
+    l.apply(&[
+        create(1, "App"),
+        set(1, "rtl", Prop::Bool(true)),
+        create(2, "Main"),
+        set(2, "depth", Prop::Num(1.0)),
+        create(3, "Tabs"),
+        create(4, "Screen"),
+        insert(3, 0, 4),
+        insert(2, 0, 3),
+        insert(1, 0, 2),
+        create(5, "Detail"),
+        set(5, "depth", Prop::Num(2.0)),
+        set(5, "tab", Prop::Num(0.0)),
+        create(6, "Screen"),
+        insert(5, 0, 6),
+        insert(1, 1, 5),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    assert!(l.rtl());
+    let f = l.frame(5).unwrap();
+    assert_eq!(
+        (f.x, f.y, f.width, f.height),
+        (0.0, 0.0, 360.0, 640.0 - TAB_BAR)
+    );
+    let frames = l.frame_ops();
+    let x = frames.iter().find_map(|o| match o {
+        Op::Frame { id: 5, x, .. } => Some(*x),
+        _ => None,
+    });
+    assert_eq!(x, Some(0.0));
 }

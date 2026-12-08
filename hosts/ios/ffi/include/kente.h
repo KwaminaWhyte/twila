@@ -92,7 +92,8 @@ char *kente_drive_reply(void);
 /* After a `relaunch` reply, once the host has cleared its views: start the app over. */
 KenteBytes kente_relaunch(void);
 /* A person chose tab `index` of the `Tabs` node `tabs` (the driver sees only that tab). */
-void kente_tab_shown(uint32_t tabs, uint32_t index);
+KenteBytes kente_tab_shown(uint32_t tabs, uint32_t index);
+KenteBytes kente_tab_again(uint32_t tabs);
 
 /* Games. A `Canvas` node's `game` prop names the game; its view's layer is a CAMetalLayer. */
 void kente_set_assets_dir(const char *path);

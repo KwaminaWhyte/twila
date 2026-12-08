@@ -1794,6 +1794,88 @@ app Bank {
     );
 }
 
+/// `Tabs(stacks: true)` (ADR-020): each tab keeps its own stack, under
+/// the tab bar; a modal or sheet still covers the bar.
+const TAB_STACKS: &str = r#"screen Main {
+  view {
+    Tabs(selection: $app.tab, stacks: true) {
+      Tab("Home", icon: "house") {
+        Screen(title: "Home") {
+          Button("Open txn") { go Txn(name: "Coffee") }
+          Button("Open sheet") { go Txn(name: "Sheet") as .sheet }
+        }
+      }
+      Tab("Cards", icon: "creditcard") {
+        Screen(title: "Cards") {
+          Button("Open card") { go Card(n: 1) }
+        }
+      }
+    }
+  }
+}
+
+screen Txn(name: String) {
+  state note = ""
+  view {
+    Screen(title: "Txn {name}") {
+      Text("note: {note}")
+      TextField("Note", text: $note)
+      Button("More") { go Txn(name: "{name}+") }
+      Button("Done") { back }
+    }
+  }
+}
+
+screen Card(n: Int) {
+  view {
+    Screen(title: "Card {n}", confirmLeave: if n == 2 { "Leave card?" } else { none }) {
+      Button("Next card") { go Card(n: n + 1) }
+      Button("Pick") {
+        let p = await go Pick()
+        app.picked = p ?? "nobody"
+      }
+      Text("picked {app.picked}")
+    }
+  }
+}
+
+screen Pick returns String {
+  view {
+    Screen(title: "Pick one") {
+      Button("Ama") { back with "Ama" }
+    }
+  }
+}
+
+app Demo {
+  state tab = 0
+  state picked = ""
+  start Main()
+
+  on open(link) {
+    tab = 1
+    go Card(n: 7)
+  }
+}
+"#;
+
+fn tab_stacks(src: &str) -> Headless {
+    let c = kente_types::check_single(src);
+    let errors: Vec<String> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .map(|d| format!("{}: {}", d.code, d.message))
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h
+}
+
 fn map_app() -> Headless {
     let src = r#"
 app Branches {
@@ -1830,6 +1912,156 @@ app Branches {
     );
     h.launch();
     h
+}
+
+#[test]
+fn a_screen_pushed_in_a_tab_keeps_the_tab_bar() {
+    let mut h = tab_stacks(TAB_STACKS);
+    h.tap("Open txn").unwrap();
+    assert!(h.sees("Txn Coffee"), "{}", h.dump());
+    assert_eq!(h.rt.depth(), 2);
+    assert_eq!(h.rt.tab_stacks(), (0, vec![(0, 1)]));
+    // The bar shows; the tab's own content is under the detail.
+    assert!(h.screen().tap_target("Cards").is_ok(), "{}", h.dump());
+    assert!(!h.sees("Open txn"), "{}", h.dump());
+    let spoken = h.spoken();
+    assert!(spoken.contains(&"Cards, tab".to_string()), "{spoken:?}");
+    // The stack node says which tab it's on.
+    let app = h.tree.root.unwrap();
+    let detail = h.tree.nodes[&app].children[1];
+    assert_eq!(
+        h.tree.nodes[&detail].props.get("tab"),
+        Some(&Prop::Num(0.0))
+    );
+    assert_eq!(
+        h.tree.nodes[&detail].props.get("depth"),
+        Some(&Prop::Num(2.0))
+    );
+    h.back().unwrap();
+    assert!(h.sees("Open txn"));
+    assert_eq!(h.rt.depth(), 1);
+}
+
+#[test]
+fn each_tab_keeps_its_own_stack() {
+    let mut h = tab_stacks(TAB_STACKS);
+    h.tap("Open txn").unwrap();
+    h.set("Note", Prop::Str("for Ama".into())).unwrap();
+    h.tap("Cards").unwrap();
+    assert!(h.sees("Open card"), "{}", h.dump());
+    assert!(!h.sees("Txn Coffee"), "{}", h.dump());
+    assert_eq!(h.rt.depth(), 1);
+    h.tap("Open card").unwrap();
+    h.tap("Next card").unwrap();
+    assert!(h.sees("Card 2"));
+    assert_eq!(h.rt.tab_stacks(), (1, vec![(0, 1), (1, 2)]));
+    // Back on Home: the detail, as it was.
+    h.tap("Home").unwrap();
+    assert!(h.sees("note: for Ama"), "{}", h.dump());
+    assert_eq!(h.rt.depth(), 2);
+    // `back` works on the tab showing.
+    h.back().unwrap();
+    assert!(h.sees("Open txn"));
+    h.tap("Cards").unwrap();
+    assert!(h.sees("Card 2"), "{}", h.dump());
+    assert_eq!(h.rt.depth(), 3);
+}
+
+#[test]
+fn tapping_the_tab_showing_pops_its_stack() {
+    let mut h = tab_stacks(TAB_STACKS);
+    h.tap("Open txn").unwrap();
+    h.tap("More").unwrap();
+    assert!(h.sees("Txn Coffee+"));
+    h.tap("Home").unwrap();
+    assert!(h.sees("Open txn"), "{}", h.dump());
+    assert_eq!(h.rt.depth(), 1);
+    // At the first screen already: nothing more happens.
+    h.tap("Home").unwrap();
+    assert!(h.sees("Open txn"));
+}
+
+#[test]
+fn popping_a_tab_asks_a_guarded_screen_first() {
+    let mut h = tab_stacks(TAB_STACKS);
+    h.tap("Cards").unwrap();
+    h.tap("Open card").unwrap();
+    h.tap("Next card").unwrap();
+    h.tap("Cards").unwrap();
+    assert!(h.sees("Leave card?"), "{}", h.dump());
+    h.tap("Discard").unwrap();
+    assert!(h.sees("Open card"), "{}", h.dump());
+    assert_eq!(h.rt.depth(), 1);
+}
+
+#[test]
+fn a_sheet_covers_the_tab_bar() {
+    let mut h = tab_stacks(TAB_STACKS);
+    h.tap("Open sheet").unwrap();
+    assert!(h.sees("Txn Sheet"));
+    assert!(!h.spoken().contains(&"Cards, tab".to_string()));
+    assert!(h.tap("Cards").is_err());
+    // Pushed from the sheet: over it, not in the tab.
+    h.tap("More").unwrap();
+    assert!(h.sees("Txn Sheet+"));
+    assert_eq!(h.rt.tab_stacks(), (0, vec![]));
+    h.back().unwrap();
+    h.back().unwrap();
+    assert!(h.sees("Open txn"));
+}
+
+#[test]
+fn code_and_links_switch_tab_with_its_stack() {
+    let mut h = tab_stacks(TAB_STACKS);
+    h.tap("Open txn").unwrap();
+    // `tab = 1` then `go Card(n: 7)`: the card opens on Cards.
+    h.open("demo://card").unwrap();
+    assert!(h.sees("Card 7"), "{}", h.dump());
+    assert_eq!(h.rt.tab_stacks(), (1, vec![(0, 1), (1, 1)]));
+    h.back().unwrap();
+    assert!(h.sees("Open card"), "{}", h.dump());
+    h.tap("Home").unwrap();
+    assert!(h.sees("Txn Coffee"), "{}", h.dump());
+}
+
+#[test]
+fn await_go_and_back_with_work_inside_a_tab() {
+    let mut h = tab_stacks(TAB_STACKS);
+    h.tap("Cards").unwrap();
+    h.tap("Open card").unwrap();
+    h.tap("Pick").unwrap();
+    assert!(h.sees("Pick one"));
+    assert_eq!(h.rt.tab_stacks(), (1, vec![(1, 2)]));
+    h.tap("Ama").unwrap();
+    assert!(h.sees("picked Ama"), "{}", h.dump());
+    // Backed out: `none`.
+    h.tap("Pick").unwrap();
+    h.back().unwrap();
+    assert!(h.sees("picked nobody"), "{}", h.dump());
+}
+
+#[test]
+fn hot_reload_keeps_each_tabs_stack() {
+    let mut h = tab_stacks(TAB_STACKS);
+    h.tap("Open txn").unwrap();
+    h.set("Note", Prop::Str("kept".into())).unwrap();
+    h.tap("Cards").unwrap();
+    h.tap("Open card").unwrap();
+    let c = kente_types::check_single(&TAB_STACKS.replace("Next card", "Another card"));
+    h.reload(kente_vm::bytecode::compile(kente_mir::lower(&c)));
+    assert!(h.sees("Another card"), "{}", h.dump());
+    assert_eq!(h.rt.tab_stacks(), (1, vec![(0, 1), (1, 1)]));
+    h.tap("Home").unwrap();
+    assert!(h.sees("note: kept"), "{}", h.dump());
+}
+
+#[test]
+fn without_stacks_a_pushed_screen_covers_the_bar() {
+    let mut h = tab_stacks(&TAB_STACKS.replace(", stacks: true", ""));
+    h.tap("Open txn").unwrap();
+    assert!(h.screen().tap_target("Cards").is_err(), "{}", h.dump());
+    assert!(!h.dump().contains("tab="), "{}", h.dump());
+    assert_eq!(h.rt.tab_stacks(), (0, vec![]));
 }
 
 fn map_node(h: &Headless) -> kente_ui_proto::NodeId {

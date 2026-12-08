@@ -350,6 +350,24 @@ pub fn is_ui_kind(kind: &str) -> bool {
     kind.starts_with('@')
 }
 
+/// The prop a host's tab bar keeps on a `Tabs` node in a tree: which tab
+/// shows (0 when unset). The runtime doesn't send it; hosts and the
+/// headless host write it so the driver sees what a person sees.
+pub const SHOWN_TAB: &str = "shownTab";
+
+/// The prop of a screen pushed inside a tab (`Tabs(stacks: true)`): which
+/// tab's stack it's on.
+pub const SCREEN_TAB: &str = "tab";
+
+/// The tab a `Tabs` shows: what `selection:` says when it's bound, else
+/// the one last picked.
+pub fn shown_tab(tabs: &Node) -> usize {
+    match tabs.props.get("selection").or(tabs.props.get(SHOWN_TAB)) {
+        Some(Prop::Num(i)) => i.max(0.0) as usize,
+        _ => 0,
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Node {
     pub kind: String,
@@ -574,22 +592,106 @@ impl Tree {
         }
     }
 
-    /// A screen the runtime keeps mounted under the one showing: a child of
-    /// the `App` root other than its last.
+    /// The screens of the navigation stack that show, bottom first: the
+    /// `App` root's children but the leave guard's dialog; with a stack
+    /// per tab (`Tabs(stacks: true)`, ADR-020), only the tab showing's
+    /// screens of those pushed inside a tab (they carry `tab`).
+    pub fn stack(&self) -> Vec<NodeId> {
+        let Some(app) = self.root.and_then(|r| self.nodes.get(&r)) else {
+            return Vec::new();
+        };
+        if app.kind != "App" {
+            return Vec::new();
+        }
+        let tabbed = app.children.iter().any(|c| {
+            self.nodes
+                .get(c)
+                .is_some_and(|n| n.props.contains_key(SCREEN_TAB))
+        });
+        let shown = if tabbed {
+            self.stack_tabs().map(|t| shown_tab(&self.nodes[&t]))
+        } else {
+            None
+        };
+        app.children
+            .iter()
+            .copied()
+            .filter(|c| {
+                self.nodes.get(c).is_some_and(|n| {
+                    n.kind != "Confirm"
+                        && match n.props.get(SCREEN_TAB) {
+                            Some(Prop::Num(t)) => shown == Some(*t as usize),
+                            _ => true,
+                        }
+                })
+            })
+            .collect()
+    }
+
+    /// The first screen's `Tabs(stacks: true)`, if it has one.
+    pub fn stack_tabs(&self) -> Option<NodeId> {
+        let app = self.root.and_then(|r| self.nodes.get(&r))?;
+        // Depth first, as the runtime looks; tabs aren't looked inside.
+        let mut todo = vec![*app.children.first()?];
+        while let Some(id) = todo.pop() {
+            let Some(n) = self.nodes.get(&id) else {
+                continue;
+            };
+            if n.kind == "Tabs" {
+                if n.props.get("stacks") == Some(&Prop::Bool(true)) {
+                    return Some(id);
+                }
+                continue;
+            }
+            todo.extend(n.children.iter().rev());
+        }
+        None
+    }
+
+    /// Under the screen showing, so out of sight: a screen the runtime
+    /// keeps mounted (a child of the `App` root not on top, or on another
+    /// tab's stack); or, while a screen pushed inside a tab shows, that
+    /// tab's own content (its bar still shows).
     pub fn under_top(&self, id: NodeId) -> bool {
         let Some(app) = self.root.and_then(|r| self.nodes.get(&r)) else {
             return false;
         };
-        // The leave guard's dialog sits over the stack, not on it.
-        let top = app
-            .children
-            .iter()
-            .rev()
-            .find(|c| self.nodes.get(c).is_some_and(|n| n.kind != "Confirm"));
-        app.kind == "App"
-            && app.children.contains(&id)
-            && top != Some(&id)
-            && self.nodes.get(&id).is_some_and(|n| n.kind != "Confirm")
+        if app.kind != "App" {
+            return false;
+        }
+        // Only the app's screens and a tab bar's tabs can be under it.
+        let Some(parent) = self.nodes.get(&id).and_then(|n| n.parent) else {
+            return false;
+        };
+        let by_tabs = self.nodes.get(&parent).is_some_and(|p| p.kind == "Tabs");
+        if Some(parent) != self.root && !by_tabs {
+            return false;
+        }
+        let stack = self.stack();
+        let top = stack.last().copied();
+        let in_tab = |s: Option<NodeId>| {
+            s.and_then(|s| self.nodes.get(&s))
+                .is_some_and(|n| n.props.contains_key(SCREEN_TAB))
+        };
+        if app.children.contains(&id) {
+            let Some(n) = self.nodes.get(&id) else {
+                return false;
+            };
+            // The first screen shows its tab bar under a tab's screen.
+            let first = app.children.first() == Some(&id);
+            return n.kind != "Confirm" && top != Some(id) && !(first && in_tab(top));
+        }
+        if in_tab(top)
+            && let Some(tabs) = self.stack_tabs()
+            && let Some(p) = self.nodes.get(&id).and_then(|n| n.parent)
+            && p == tabs
+        {
+            return self.nodes[&tabs]
+                .children
+                .get(shown_tab(&self.nodes[&tabs]))
+                == Some(&id);
+        }
+        false
     }
 
     /// Nodes in depth-first order from the root.

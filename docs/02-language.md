@@ -482,6 +482,15 @@ Screen(title: "Payments", bar: .large) { ... }
 
 **Tabs.** `Tabs(selection: $app.tab)` binds the tab showing to an `Int` (0 is the first): the person picking a tab sets it, and setting it in code switches tab (`Button("Manage cards") { app.tab = 2 }`). `Tab("Cards", icon: "creditcard", badge: "1")` shows a small count on the tab; `none` hides it. Tapping the tab already showing scrolls it back to the top, as on every phone.
 
+**A stack per tab.** By default a screen pushed from a tab covers the tab bar. With `Tabs(stacks: true)` in the app's first screen, each tab keeps its own navigation stack instead: a `go` while a tab shows pushes inside that tab, and the tab bar stays under it. Switching tabs shows the other tab's stack as it was left; switching back finds this one as it was. Tapping the tab already showing goes back to its first screen (a `confirmLeave:` screen on top asks first), and at its first screen scrolls it to the top. A `.modal`, `.fullScreen` or `.sheet` still covers everything, tab bar included, and so does anything opened over it. `back`, `back with`, `await go`, `back to`, `replace` and the platform's back all work on the stack of the tab showing. Setting `selection:` in code brings that tab's stack along: `app.tab = 2` then `go CardDetail(cardId: id)` opens the card on the Cards tab, as a link does.
+
+```kn
+Tabs(selection: $app.tab, stacks: true) {
+  Tab("Home", icon: "house") { HomeTab() }        // a receipt opened here keeps the bar
+  Tab("Cards", icon: "creditcard") { CardsTab() }
+}
+```
+
 **A screen can hand a value back.** It says what in its header, `screen PickPayee returns Payee`, and closes with `back with payee`. The screen that opened it waits with `await go`, and gets `Payee?`: `none` if the person closed it any other way (`back`, the close mark, a drag down, the system back). Waiting on a person isn't work in progress: tests and the dev loop don't wait for it.
 
 ```kn
