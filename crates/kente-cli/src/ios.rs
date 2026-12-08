@@ -472,6 +472,7 @@ opt-level = "s"
     <key>CFBundleVersion</key><string>{build}</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>NSCameraUsageDescription</key><string>To take a photo when you ask.</string>
+    <key>NSFaceIDUsageDescription</key><string>To unlock the app with Face ID.</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>UILaunchScreen</key><dict/>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>

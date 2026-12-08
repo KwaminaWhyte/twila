@@ -21,7 +21,17 @@ pub component ProfileTab {
           Link("Fees and charges", to: "https://ridge.example/fees")
           Link("Call 0302 000 000", to: "tel:0302000000")
         }
-        Button("Sign out", style: .destructive) { replace SignIn() }
+        // Lock keeps the session, so Face ID can open the app again;
+        // signing out forgets it.
+        Button("Lock") {
+          app.signedIn = false
+          replace SignIn()
+        }
+        Button("Sign out", style: .destructive) {
+          app.signedIn = false
+          app.session = none
+          replace SignIn()
+        }
       }
     }
   }

@@ -91,7 +91,14 @@ pub struct NativeParam {
 
 /// The built-in modules whose functions native code answers: they go
 /// through the same bridge as an app's own (ADR-017).
-pub const NATIVE_STD: &[&str] = &["sound", "haptics", "share", "camera", "notifications"];
+pub const NATIVE_STD: &[&str] = &[
+    "sound",
+    "haptics",
+    "share",
+    "camera",
+    "notifications",
+    "biometrics",
+];
 
 impl Program {
     /// The native function `module.name`, if it is one.
@@ -313,6 +320,10 @@ pub enum UiMember {
         /// only if this stays the same.
         ty: String,
         stored: bool,
+        /// `secure stored state`: kept in the platform's keystore, not with
+        /// the rest of stored state.
+        #[serde(default)]
+        secure: bool,
         init: Option<FnId>,
     },
     Derived {

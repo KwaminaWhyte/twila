@@ -406,6 +406,7 @@ impl<'c> Lower<'c> {
             let member = match &mem.kind {
                 hir::MemberKind::State {
                     stored,
+                    secure,
                     name: n,
                     value,
                     ..
@@ -423,6 +424,7 @@ impl<'c> Lower<'c> {
                         name: n.text.clone(),
                         ty,
                         stored: *stored,
+                        secure: *secure,
                         init,
                     }
                 }

@@ -297,6 +297,13 @@ impl TestHost<'_> {
                 h.rt.set_offline(name == "goOffline");
                 Ok(Value::Unit)
             }
+            "biometrics" => {
+                let (passes, kind) = biometrics(&text(1), &text(2))?;
+                h.rt.set_biometrics(passes, kind);
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
             "spoken" => Ok(Value::list(
                 h.spoken().iter().map(|s| Value::str(s)).collect(),
@@ -324,6 +331,28 @@ fn gesture_words(name: &str, args: &[Value]) -> Vec<String> {
         ("drag", Some(Value::Point(x, y))) => vec![x.to_string(), y.to_string()],
         ("pinch", Some(v)) => vec![v.as_f64().unwrap_or(1.0).to_string()],
         _ => Vec::new(),
+    }
+}
+
+/// `app.biometrics(outcome, kind:)` as what `biometrics` answers: whether
+/// the check passes, and the kind set up (`None` for `.unavailable`).
+pub fn biometrics(outcome: &str, kind: &str) -> kente_vm::Result<(bool, Option<String>)> {
+    let kind = match kind.trim_start_matches('.') {
+        "" => "face",
+        k @ ("face" | "fingerprint") => k,
+        k => {
+            return Err(Crash::new(format!(
+                "biometrics are `.face` or `.fingerprint`, not `{k}`"
+            )));
+        }
+    };
+    match outcome.trim_start_matches('.') {
+        "pass" => Ok((true, Some(kind.into()))),
+        "reject" => Ok((false, Some(kind.into()))),
+        "unavailable" => Ok((false, None)),
+        o => Err(Crash::new(format!(
+            "a biometric check is `.pass`, `.reject` or `.unavailable`, not `{o}`"
+        ))),
     }
 }
 
@@ -408,6 +437,20 @@ fn on_device(
         "goOffline" | "goOnline" => {
             let on = if name == "goOffline" { "on" } else { "off" };
             match d.drive(&["offline", on]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "biometrics" => {
+            let outcome = text(1);
+            let kind = text(2);
+            biometrics(&outcome, &kind)?;
+            let outcome = outcome.trim_start_matches('.');
+            let kind = match kind.trim_start_matches('.') {
+                "" => "face",
+                k => k,
+            };
+            match act(d, &["biometrics", outcome, kind]) {
                 Ok(_) => Ok(Value::Unit),
                 Err(e) => Err(fail(d, e)),
             }

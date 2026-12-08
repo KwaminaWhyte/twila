@@ -261,11 +261,34 @@ use "./models" { User, Order } // local file
 | `game` | A canvas scene with a tick loop |
 | `state` | Reactive value owned by this screen/component |
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
+| `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
 | `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume`, `on background`, `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
+
+**Secrets.** `secure stored state` reads and changes like any state, survives restarts like stored state, and is kept apart from it, in the phone's keystore:
+
+```kn
+app Bank {
+  secure stored state session: String? = none   // set at sign-in, `none` at sign-out
+}
+```
+
+It holds plain data: text, numbers, records, enums and lists of them, not entities or functions (E0213). Setting it to `none` removes it; `storage.clear()` clears it too. Deleting the app deletes it, on iOS as well (the first launch after an install clears the app's Keychain items). Tests, previews and `kente dev --web` keep it in memory, so every `launch(...)` starts without it, on a phone too; the phone's own Keychain is left alone.
+
+**Biometric unlock.** `Biometrics.kind()` is `.face`, `.fingerprint`, or `none` when the phone has nothing set up. `await Biometrics.check(reason: "Unlock Ridge Bank")` asks for Face ID, Touch ID or a fingerprint and gives `true` when it's the person; `false` when it isn't, they cancel, or nothing is set up (the app's own PIN is the fallback). A test says how it turns out: `bank.biometrics(.pass)`, `.reject` or `.unavailable` (the default, as in a preview), and `kind: .fingerprint` for a fingerprint reader. Views that ask draw again.
+
+```kn
+if app.session != none {
+  if let kind = Biometrics.kind() {
+    Button(if kind == .face { "Unlock with Face ID" } else { "Unlock with fingerprint" }) {
+      if await Biometrics.check(reason: "Unlock Ridge Bank") { enter() }
+    }
+  }
+}
+```
 
 ### Built-in views (all map to real native controls)
 
@@ -555,7 +578,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`.
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto`, `Notifications.ask` / `schedule` / `cancel`, `Biometrics.kind` / `check` (§12).
 - Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder.
 
 ---
@@ -564,7 +587,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 `app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
 
-**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
+**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
 ## 16. Deliberately left out
 

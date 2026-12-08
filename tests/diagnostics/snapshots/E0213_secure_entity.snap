@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0213]: `secure stored state` can't keep `Session?`
+
+   ┌─ E0213_secure_entity.kn:6:23
+   │
+ 6 │   secure stored state session: Session? = none
+   │                       ^^^^^^^ `Session` is an entity; keep the fields you need, or its id
+   │
+   = the Keychain and Keystore keep small secrets: text, numbers, records and lists of them
+   = more: kente explain E0213

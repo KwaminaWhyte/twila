@@ -147,10 +147,10 @@ const rows = [
   ["File upload (multipart) and download progress","have","http.upload(files:, fields:) and http.download(to:), each with progress:","fetch FormData, expo-file-system","dio","C4","P0"],
   ["WebSocket, server-sent events","miss","No","WebSocket","web_socket_channel","C4","P0"],
   ["Local database with queries and migrations","part","stored state (key-value), files","expo-sqlite, WatermelonDB","sqflite, drift","C4","P0"],
-  ["Secure storage for tokens","miss","No","expo-secure-store","flutter_secure_storage","C4","P0"],
+  ["Secure storage for tokens","have","secure stored state: Keychain on iOS, Keystore-encrypted on Android; in memory in tests and previews","expo-secure-store","flutter_secure_storage","C4","P0"],
   ["Offline write queue, connectivity state","part","Offline-first example; no built-in queue","NetInfo, TanStack Query","connectivity_plus","C4","P0"],
   ["OAuth / OIDC, Apple and Google sign-in","miss","No","expo-auth-session, expo-apple-authentication","flutter_appauth, google_sign_in","C4","P0"],
-  ["Biometric unlock","miss","No","expo-local-authentication","local_auth","C4","P0"],
+  ["Biometric unlock","have","Biometrics.kind() and await Biometrics.check(reason:): LocalAuthentication, BiometricPrompt; app.biometrics(.pass / .reject / .unavailable) in tests","expo-local-authentication","local_auth","C4","P0"],
   ["Background fetch and tasks","part","background work on threads; not after the app leaves","expo-background-task","workmanager","C4","P1"],
  ]],
  ["Device and platform services", [

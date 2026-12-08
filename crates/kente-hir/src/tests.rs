@@ -195,3 +195,22 @@ fn text_escapes_become_characters() {
     // Unknown escapes were reported by the lexer; they stay as written.
     assert_eq!(u(r"\q"), r"\q");
 }
+
+#[test]
+fn secure_marks_stored_state_and_stays_a_name() {
+    let p = no_errors(
+        "app Bank {\n  secure stored state token: String? = none\n  stored state secure = false\n  state plain = 1\n\n  view {\n    Text(\"hi\")\n  }\n}\n",
+    );
+    let ItemKind::Ui(app) = &p.files[0].module.items[0].kind else {
+        panic!()
+    };
+    let flags: Vec<(bool, bool)> = app
+        .members
+        .iter()
+        .filter_map(|m| match &m.kind {
+            MemberKind::State { stored, secure, .. } => Some((*stored, *secure)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(flags, vec![(true, true), (true, false), (false, false)]);
+}

@@ -979,6 +979,12 @@ impl<'p> Checker<'p> {
         }
         for (i, m) in ui.members.iter().enumerate() {
             match &m.kind {
+                MemberKind::State {
+                    secure: true, name, ..
+                } => {
+                    let t = self.member_ty(d, i as u32);
+                    self.secure_state(d, name, &t);
+                }
                 MemberKind::State { .. } | MemberKind::Derived { .. } | MemberKind::Let { .. } => {
                     self.member_ty(d, i as u32);
                 }
@@ -1124,6 +1130,41 @@ impl<'p> Checker<'p> {
         self.in_progress.remove(&(ui, index));
         self.members.insert((ui, index), t.clone());
         t
+    }
+
+    /// E0213: `secure stored state` holds plain data (a token, a PIN), the
+    /// way a background thread takes it: no functions, views or entities.
+    fn secure_state(&mut self, ui: Def, name: &Name, t: &Ty) {
+        if t.is_error() || self.sendable(t) {
+            return;
+        }
+        let shown = self.show(t);
+        let inner = match self.t.shallow(t) {
+            Ty::Optional(inner) => *inner,
+            t => t,
+        };
+        let label = match &inner {
+            Ty::Fn(_) => "a function can't be saved".to_string(),
+            _ if self.is_entity(&inner) => format!(
+                "`{}` is an entity; keep the fields you need, or its id",
+                self.show(&inner)
+            ),
+            _ => format!("`{shown}` isn't plain data"),
+        };
+        let ctx = self.item_ctx(ui);
+        self.with_ctx(ctx, |this| {
+            this.report(
+                Diagnostic::error(
+                    "E0213",
+                    format!("`secure stored state` can't keep `{shown}`"),
+                    name.span,
+                )
+                .with_label(label)
+                .with_note(
+                    "the Keychain and Keystore keep small secrets: text, numbers, records and lists of them",
+                ),
+            )
+        });
     }
 
     fn const_ty(&mut self, d: Def) -> Ty {
