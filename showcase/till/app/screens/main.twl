@@ -1,0 +1,27 @@
+// The tabs. The Cart tab shows how many items wait in it.
+
+use "../model" { itemCount }
+use "./cart" { CartTab }
+use "./orders" { OrdersTab }
+use "./shop" { ShopTab }
+
+pub screen Main {
+  view {
+    Tabs(selection: $app.tab) {
+      Tab("Shop", icon: "square.grid.2x2") {
+        ShopTab()
+      }
+      Tab("Cart", icon: "cart", badge: cartBadge()) {
+        CartTab()
+      }
+      Tab("Orders", icon: "list.bullet") {
+        OrdersTab()
+      }
+    }
+  }
+
+  fn cartBadge() -> String? {
+    let n = itemCount(app.cart)
+    if n == 0 { none } else { "{n}" }
+  }
+}

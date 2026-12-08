@@ -17,6 +17,8 @@
 //!
 //! [android]
 //! compose = true              # native views in native/android use Jetpack Compose
+//! keystore = "~/.twila-keys/todos/upload.jks"   # the upload key: signs release builds
+//! keyAlias = "upload"         # the key's name in it (default: upload)
 //!
 //! [permissions]               # why the app asks; the phone shows it (ADR-025)
 //! camera = "To scan a QR code to pay"
@@ -50,6 +52,12 @@ pub struct AppConfig {
     pub logo: Option<PathBuf>,
     /// `[android] compose`: build Jetpack Compose in (ADR-017).
     pub compose: bool,
+    /// `[android] keystore`: the upload key that signs release builds for
+    /// Google Play, kept outside the project (`~` is the home folder). Its
+    /// password never goes in twila.toml: see `twila build android --help`.
+    pub keystore: Option<PathBuf>,
+    /// `[android] keyAlias`: the key's name in the keystore (`upload`).
+    pub key_alias: Option<String>,
     /// `[ios] team`: the Apple Developer team that signs iPhone builds.
     pub team: Option<String>,
     /// Links with this scheme (`ridge://card/9967`) open the app.
@@ -116,6 +124,15 @@ impl AppConfig {
 const KEYS: &str =
     "name, id, version, icon, background, logo, scheme, domains, orientation and tablets";
 
+/// A path from twila.toml: `~/...` is in the home folder, a relative one
+/// is from the project folder.
+pub fn home_path(v: &str, dir: &Path) -> PathBuf {
+    match (v.strip_prefix("~/"), std::env::var_os("HOME")) {
+        (Some(rest), Some(home)) => PathBuf::from(home).join(rest),
+        _ => dir.join(v),
+    }
+}
+
 /// The `[app]` table of the `twila.toml` beside `app`, if there is one.
 pub fn load(app: &Path) -> Result<AppConfig, String> {
     let dir = twila_types::project_dir(app);
@@ -176,9 +193,25 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
                         "line {at}: write `compose = true` or `compose = false`"
                     ));
                 }
+                ("keystore" | "keyAlias", _) => {
+                    let Some(v) = value
+                        .strip_prefix('"')
+                        .and_then(|v| v.strip_suffix('"'))
+                        .filter(|v| !v.trim().is_empty() && !v.contains('"'))
+                    else {
+                        return Err(format!(
+                            "line {at}: `{key}` needs text in quotes, like `keystore = \"~/.twila-keys/app/upload.jks\"`"
+                        ));
+                    };
+                    if key == "keyAlias" {
+                        c.key_alias = Some(v.to_string());
+                    } else {
+                        c.keystore = Some(home_path(v, dir));
+                    }
+                }
                 _ => {
                     return Err(format!(
-                        "line {at}: `[android]` has no `{key}`: it takes compose"
+                        "line {at}: `[android]` has no `{key}`: it takes compose, keystore and keyAlias"
                     ));
                 }
             }
@@ -570,6 +603,26 @@ mod tests {
         assert!(e.contains("compose = true"), "{e}");
         let e = parse("[android]\nkotlin = true", Path::new(".")).unwrap_err();
         assert!(e.contains("has no `kotlin`"), "{e}");
+    }
+
+    #[test]
+    fn reads_the_upload_key() {
+        let c = parse(
+            "[android]\nkeystore = \"keys/upload.jks\"\nkeyAlias = \"upload\"\n",
+            Path::new("/p"),
+        )
+        .unwrap();
+        assert_eq!(c.keystore, Some(PathBuf::from("/p/keys/upload.jks")));
+        assert_eq!(c.key_alias.as_deref(), Some("upload"));
+        let c = parse(
+            "[android]\nkeystore = \"~/.twila-keys/a/upload.jks\"\n",
+            Path::new("/p"),
+        )
+        .unwrap();
+        let home = PathBuf::from(std::env::var_os("HOME").unwrap());
+        assert_eq!(c.keystore, Some(home.join(".twila-keys/a/upload.jks")));
+        let e = parse("[android]\nkeystore = upload.jks", Path::new(".")).unwrap_err();
+        assert!(e.contains("needs text in quotes"), "{e}");
     }
 
     #[test]

@@ -1,0 +1,51 @@
+// The receipt: straight after paying, and again from Orders.
+
+use "../model" { Line, Order, lineTotal, methodName }
+use "./cart" { Amount }
+
+pub screen Receipt(order: Order, fresh: Bool) {
+  view {
+    Screen(title: "Receipt") {
+      Scroll {
+        Column(gap: 16, padding: 20) {
+          Column(gap: 8, align: .center, padding: 16) {
+            if fresh {
+              Icon("checkmark.circle", size: 56, color: .success)
+              Text("Payment received", style: .title)
+            }
+            Text(order.total.format(), style: .amount)
+            Text("Paid with {methodName(order.method)}", color: .muted)
+          }
+          Column(gap: 8, padding: 16, background: .surface, radius: .card) {
+            for l in order.lines {
+              Amount(label: "{l.qty} x {l.product.name}", value: lineTotal(l).format())
+            }
+            Divider()
+            Amount(label: "Subtotal", value: order.subtotal.format())
+            Amount(label: "Delivery", value: order.delivery.format())
+            Amount(label: "Total", value: order.total.format(), strong: true)
+          }
+          Column(gap: 4, padding: 16, background: .surface, radius: .card) {
+            Amount(label: "Reference", value: order.ref)
+            Amount(label: "Date", value: order.paid.format(.dateAndTime))
+          }
+          Text("A demo order: no money moved and nothing will ship.", style: .caption, color: .muted)
+          Button("Share receipt") {
+            await Share.text(receiptText())
+          }
+          if fresh {
+            Button("Done", style: .primary) {
+              app.tab = 2
+              back
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fn receiptText() -> String {
+    let items = order.lines.map { "{it.qty} x {it.product.name}  {lineTotal(it).format()}" }.join("\n")
+    "Till demo receipt {order.ref}\n{items}\nTotal {order.total.format()}\nPaid with {methodName(order.method)}"
+  }
+}

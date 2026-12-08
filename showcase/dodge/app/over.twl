@@ -1,0 +1,64 @@
+// The result: how long the run lasted, the best so far, and what next.
+
+use "./app" { buzz }
+use "./menu" { Home }
+use "./play" { Play }
+
+pub screen GameOver(score: Int) {
+  // Not `derived`: it would flip back to false once app.best updates.
+  state isRecord = false
+
+  on appear {
+    app.games += 1
+    isRecord = score > app.best
+    if isRecord {
+      app.best = score
+      buzz(.success)
+    }
+  }
+
+  view {
+    Screen(title: "Game over", bar: .hidden) {
+      Column(gap: 20, align: .center, padding: 32) {
+        Text("Game over", style: .display)
+        Text("You lasted {score}s", style: .title)
+        if isRecord {
+          Badge("New best!", background: .success)
+        } else {
+          Text("Best: {app.best}s", color: .muted)
+        }
+        Button("Play again", style: .primary) { replace Play }
+        Button("Share my time") {
+          await Share.text("I lasted {score}s in Rock Dodge. Can you beat it?")
+        }
+        Button("Menu") { back }
+        Text("Games played: {app.games}", style: .caption, color: .muted)
+      }
+    }
+  }
+}
+
+test "the first game is always a new best, and the menu shows it" {
+  let rd = launch(Home())
+  rd.tap("Play")
+  rd.waitFor(text: "New best!", timeout: 300)
+  rd.tap("Menu")
+  rd.waitFor(text: "ROCK DODGE")
+  expect(!rd.sees("No games yet"))
+}
+
+test "a time is shared as text" {
+  let rd = launch(Home())
+  rd.tap("Play")
+  rd.waitFor(text: "Game over", timeout: 300)
+  rd.tap("Share my time")
+  expect(rd.handedOff().any { it.contains("in Rock Dodge. Can you beat it?") })
+}
+
+test "play again starts a new run" {
+  let rd = launch(Home())
+  rd.tap("Play")
+  rd.waitFor(text: "Game over", timeout: 300)
+  rd.tap("Play again")
+  rd.waitFor(text: "Games played: 2", timeout: 300)
+}

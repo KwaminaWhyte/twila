@@ -1,0 +1,92 @@
+// About: what Jotter does with your notes (nothing but keep them), a way
+// to take them all with you, and a way to start over.
+
+use "./list" { Notes }
+use "../model" { Note, search }
+
+pub screen About {
+  // Deleting every note takes a second tap, so one slip can't do it.
+  state confirming = false
+
+  view {
+    Screen(title: "About Jotter") {
+      Scroll {
+        Column(gap: 20, padding: 20) {
+          Column(gap: 12, align: .center, padding: 12) {
+            Image("logo.png", description: "Jotter", width: 96, height: 96, fit: .contain)
+            Text("Jotter", style: .title)
+            Text("Quick notes that stay on your phone.", style: .muted)
+          }
+
+          Column(gap: 8, padding: 16, background: .surface, radius: .card) {
+            Text("Your notes are yours", style: .headline)
+            Text("Jotter keeps your notes on this phone and nowhere else. It has no account, no ads and no tracking, and it never goes online.", style: .muted)
+            Link("Privacy policy", to: "https://twila.dev/showcase/jotter/privacy")
+          }
+
+          Column(gap: 8, padding: 16, background: .surface, radius: .card) {
+            Text("Take them with you", style: .headline)
+            Text(plural(Note.all.count, one: "{Note.all.count} note", other: "{Note.all.count} notes"), style: .muted)
+            Button("Export all notes", enabled: !Note.isEmpty) {
+              await Share.text(everything())
+            }
+          }
+
+          Column(gap: 8, padding: 16, background: .surface, radius: .card) {
+            Text("Start over", style: .headline)
+            if confirming {
+              Text("This deletes every note on this phone. It can't be undone.", color: .danger)
+              Button("Delete every note", style: .destructive) { deleteAll() }
+              Button("Keep my notes") { confirming = false }
+            } else {
+              Button("Delete all notes", style: .destructive, enabled: !Note.isEmpty) { confirming = true }
+            }
+          }
+
+          Text("Made with Twila, a language for native apps. twila.dev", style: .caption, color: .muted)
+        }
+      }
+    }
+  }
+
+  // Every note as plain text, pinned first, for the share sheet.
+  fn everything() -> String {
+    search("")
+      .map { if it.title.trim().isEmpty { it.body.trim() } else { "{it.title.trim()}\n{it.body.trim()}" } }
+      .join("\n\n---\n\n")
+  }
+
+  fn deleteAll() {
+    Note.clear()
+    app.lastRemoved = none
+    confirming = false
+    toast("Every note was deleted")
+  }
+}
+
+test "export shares every note as text" {
+  let jot = launch(Notes())
+  jot.tap("New")
+  jot.enter("Plumber", into: "Title")
+  jot.enter("Tuesday at 10", into: "Start writing")
+  jot.goBack()
+  jot.tap("About")
+  jot.waitFor(text: "2 notes")
+  jot.tap("Export all notes")
+  expect(jot.handedOff().count == 1)
+  expect(jot.handedOff()[0].contains("Plumber\nTuesday at 10"))
+}
+
+test "deleting every note asks twice, and Keep my notes backs out" {
+  let jot = launch(Notes())
+  jot.tap("About")
+  jot.tap("Delete all notes")
+  jot.waitFor(text: "It can't be undone")
+  jot.tap("Keep my notes")
+  jot.waitFor(text: "1 note")
+  jot.tap("Delete all notes")
+  jot.tap("Delete every note")
+  jot.waitFor(text: "0 notes")
+  jot.goBack()
+  jot.waitFor(text: "No notes yet")
+}

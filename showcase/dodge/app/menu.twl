@@ -1,0 +1,58 @@
+// The title screen: the best time, Play, settings, and how to play.
+
+use "./play" { Play }
+
+pub screen Home {
+  view {
+    Screen(title: "Rock Dodge", bar: .hidden) {
+      Scroll {
+        Column(gap: 24, align: .center, padding: 32) {
+          Image("logo.png", description: "Rock Dodge", width: 120, height: 120, fit: .contain)
+          Text("ROCK DODGE", style: .display)
+          Column(gap: 4, align: .center) {
+            Text("Best", style: .caption, color: .muted)
+            Text(if app.best == 0 { "No games yet" } else { "{app.best}s" }, style: .title)
+          }
+          Button("Play", style: .primary) { go Play }
+          Button("How to play") { go HowTo() }
+          Column(gap: 8, padding: 16, background: .surface, radius: .card) {
+            Toggle("Sound", on: $app.sound)
+            Toggle("Vibration", on: $app.vibration)
+          }
+          Text("No ads, no accounts, no tracking. Your best time stays on this phone.", style: .caption, color: .muted)
+        }
+      }
+    }
+  }
+}
+
+screen HowTo {
+  view {
+    Screen(title: "How to play", presentation: .sheet) {
+      Column(gap: 16, padding: 24) {
+        Text("Tilt your phone, or hold a finger where you want the ship to go.")
+        Text("Rocks fall faster the longer you last. One hit and the run is over.")
+        Text("Leave the app and the game pauses. Tap to carry on.")
+        Text("Your best time is kept on this phone.", color: .muted)
+        Button("Got it", style: .primary) { back }
+      }
+    }
+  }
+}
+
+test "the menu starts with no best time, and How to play opens and closes" {
+  let rd = launch(Home())
+  rd.waitFor(text: "No games yet")
+  rd.tap("How to play")
+  rd.waitFor(text: "Tilt your phone")
+  rd.tap("Got it")
+  rd.waitFor(text: "ROCK DODGE")
+}
+
+test "with sound and vibration off, a game still plays to the end" {
+  let rd = launch(Home())
+  rd.tap("Sound")
+  rd.tap("Vibration")
+  rd.tap("Play")
+  rd.waitFor(text: "Game over", timeout: 300)
+}

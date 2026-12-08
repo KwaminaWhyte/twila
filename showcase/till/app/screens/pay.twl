@@ -1,0 +1,312 @@
+// Checkout: pay by mobile money or by card, and every way it can go wrong.
+// Nothing here is charged; the sheets at the bottom stand in for the
+// phone's mobile money prompt and the card provider's page.
+
+use device
+use time
+use "../model" { Method, Order, deliveryFor, itemCount, masked, numberProblem, subtotalOf, totalOf }
+use "../sandbox" { Approval, CardOutcome, approvalSeconds, confirm, reference, requestMobileMoney }
+use "./cart" { Amount }
+use "./main" { Main }
+use "./receipt" { Receipt }
+
+enum PayStatus {
+  idle
+  sending(label: String)
+  waiting(secondsLeft: Int)
+  confirming
+  failed(title: String, message: String)
+}
+
+pub screen Checkout {
+  state way = "Mobile money"
+  state number = ""
+  // The number's problem shows once Pay was tapped, not while typing.
+  state tried = false
+  state status: PayStatus = .idle
+  state cancelled = false
+  derived total = totalOf(app.cart)
+
+  view {
+    Screen(title: "Checkout", confirmLeave: if busy() { "Leave while the payment is going through?" } else { none }) {
+      Scroll {
+        Column(gap: 16, padding: 20) {
+          Column(gap: 8, padding: 16, background: .surface, radius: .card) {
+            Text(plural(itemCount(app.cart), one: "{itemCount(app.cart)} item", other: "{itemCount(app.cart)} items"), style: .caption, color: .muted)
+            Amount(label: "Subtotal", value: subtotalOf(app.cart).format())
+            Amount(label: "Delivery", value: deliveryFor(app.cart).format())
+            Divider()
+            Amount(label: "To pay", value: total.format(), strong: true)
+          }
+
+          match status {
+            .idle => Column(gap: 12) {
+              Picker("Pay with", selection: $way, options: ["Mobile money", "Card"], style: .segmented)
+              if way == "Mobile money" {
+                TextField("Wallet number", text: $number, keyboard: .phone, error: if tried { numberProblem(number) } else { none }, autofill: .phone, submit: { await payMobileMoney() })
+                Text("Your phone will ask you to approve the payment.", style: .caption, color: .muted)
+                Button("Pay {total.format()}", style: .primary) { await payMobileMoney() }
+              } else {
+                Text("You'll pay on the card provider's secure page. Till never sees your card.", style: .caption, color: .muted)
+                Button("Continue to card payment", style: .primary) { await payByCard() }
+              }
+            }
+            .sending(label) => Spinner(label: label)
+            .waiting(left) => Column(gap: 12, align: .center) {
+              Spinner(label: "Approve the payment on your phone")
+              Text("Check your phone for a prompt from your mobile money provider. {left}s left.", color: .muted)
+              Button("Cancel payment") { cancel() }
+            }
+            .confirming => Spinner(label: "Confirming your payment")
+            .failed(title, message) => Column(gap: 12) {
+              Banner(title, kind: .error)
+              Text(message)
+              Button("Try again", style: .primary) { status = .idle }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fn busy() -> Bool {
+    match status {
+      .idle, .failed => false
+      _ => true
+    }
+  }
+
+  fn offline() -> Bool {
+    if device.online() {
+      return false
+    }
+    status = .failed(title: "You're offline", message: "Nothing was charged. Connect to the internet and try again.")
+    true
+  }
+
+  fn payMobileMoney() async {
+    tried = true
+    if numberProblem(number) != none || offline() {
+      return
+    }
+    cancelled = false
+    status = .sending(label: "Sending the payment request")
+    await requestMobileMoney()
+    status = .waiting(secondsLeft: approvalSeconds)
+    let answer = (await go PhonePrompt(total: total.format(), number: number)) ?? .ignore
+    match answer {
+      .approve => await finish(.mobileMoney(number: number))
+      .decline => status = .failed(title: "Payment declined", message: "The payment was declined on your phone. Nothing was charged.")
+      .lowBalance => status = .failed(title: "Not enough money in the wallet", message: "Nothing was charged. Top up your wallet, or pay by card.")
+      .ignore => await waitForApproval()
+    }
+  }
+
+  // No answer yet: count down, then give up. The person can cancel meanwhile.
+  fn waitForApproval() async {
+    var left = approvalSeconds
+    while left > 0 {
+      await time.sleep(1.0)
+      if cancelled {
+        return
+      }
+      left -= 1
+      status = .waiting(secondsLeft: left)
+    }
+    status = .failed(title: "The payment timed out", message: "No approval came within {approvalSeconds} seconds. If your wallet was charged anyway, the money comes back by itself. Try again when you're ready.")
+  }
+
+  fn cancel() {
+    cancelled = true
+    status = .idle
+    toast("Payment cancelled. Nothing was charged.")
+  }
+
+  fn payByCard() async {
+    if offline() {
+      return
+    }
+    status = .sending(label: "Opening the secure payment page")
+    let outcome = await go CardPage(total: total.format())
+    if let o = outcome {
+      match o {
+        .paid => await finish(.card)
+        .declined => status = .failed(title: "Card declined", message: "The card's bank said no. Nothing was charged. Try another card, or mobile money.")
+      }
+    } else {
+      // The page was closed: back to the form, nothing to say.
+      status = .idle
+    }
+  }
+
+  fn finish(method: Method) async {
+    status = .confirming
+    await confirm()
+    let order = Order(
+      ref: reference(),
+      lines: app.cart,
+      subtotal: subtotalOf(app.cart),
+      delivery: deliveryFor(app.cart),
+      total: total,
+      method: method,
+    )
+    app.orders.insert(order, at: 0)
+    app.cart = []
+    Haptics.notify(.success)
+    replace Receipt(order: order, fresh: true)
+  }
+}
+
+// What the phone of a mobile money user shows. On a real phone this comes
+// from the network, outside the app; here it's a sheet so you can answer.
+screen PhonePrompt(total: String, number: String) returns Approval {
+  view {
+    Screen(title: "Your phone's prompt", presentation: .modal) {
+      Column(gap: 12, padding: 24) {
+        Text("Demo: this is what your phone would show.", style: .caption, color: .muted)
+        Text("Pay {total} to Till demo shop from wallet {masked(number)}?", style: .headline)
+        Button("Approve", style: .primary) { back with .approve }
+        Button("Decline") { back with .decline }
+        Button("Not enough money") { back with .lowBalance }
+        Button("Ignore it") { back with .ignore }
+      }
+    }
+  }
+}
+
+// The card provider's hosted page. A real app opens it with
+// `Browser.checkout(url, returnsTo:)`; Till never asks for card details.
+screen CardPage(total: String) returns CardOutcome {
+  view {
+    Screen(title: "Card payment", presentation: .modal) {
+      Column(gap: 12, padding: 24) {
+        Text("Demo: in a real app, your payment provider's secure page opens here, and the card is entered there.", style: .caption, color: .muted)
+        Text("Pay {total} to Till demo shop", style: .headline)
+        Button("Pay {total}", style: .primary) { back with .paid }
+        Button("Decline the card") { back with .declined }
+      }
+    }
+  }
+}
+
+// From a fresh launch to the checkout form, one mug in the cart.
+fn toCheckout(till: TestApp, with: String) {
+  till.tap("Add Stoneware mug")
+  till.tap("Cart")
+  till.tap("Checkout")
+  if with == "Card" {
+    till.enter("Card", into: "Pay with")
+  }
+  till.waitFor(text: "To pay")
+}
+
+test "mobile money: approved on the phone, then a receipt" {
+  let till = launch(Main())
+  toCheckout(till, with: "Mobile money")
+  till.enter("024 412 3456", into: "Wallet number")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Pay USD 16.00 to Till demo shop from wallet •••• 3456?")
+  till.tap("Approve")
+  till.waitFor(text: "Confirming your payment")
+  till.waitFor(text: "Payment received")
+  till.waitFor(text: "Mobile money •••• 3456")
+}
+
+test "mobile money: a missing or wrong number is caught before paying" {
+  let till = launch(Main())
+  toCheckout(till, with: "Mobile money")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Enter the number of your mobile money wallet.")
+  till.enter("12345", into: "Wallet number")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "That number doesn't look right")
+  expect(!till.sees("Approve the payment on your phone"))
+}
+
+test "mobile money: declined on the phone, then tried again" {
+  let till = launch(Main())
+  toCheckout(till, with: "Mobile money")
+  till.enter("+1 415 555 0100", into: "Wallet number")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Your phone's prompt")
+  till.tap("Decline")
+  till.waitFor(text: "Payment declined")
+  till.tap("Try again")
+  till.waitFor(text: "Pay USD 16.00")
+}
+
+test "mobile money: not enough money in the wallet" {
+  let till = launch(Main())
+  toCheckout(till, with: "Mobile money")
+  till.enter("0244123456", into: "Wallet number")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Your phone's prompt")
+  till.tap("Not enough money")
+  till.waitFor(text: "Not enough money in the wallet")
+}
+
+test "mobile money: no approval within a minute times out" {
+  let till = launch(Main())
+  toCheckout(till, with: "Mobile money")
+  till.enter("0244123456", into: "Wallet number")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Your phone's prompt")
+  till.tap("Ignore it")
+  till.waitFor(text: "60s left")
+  till.wait(30)
+  till.waitFor(text: "Approve the payment on your phone")
+  till.wait(31)
+  till.waitFor(text: "The payment timed out")
+}
+
+test "mobile money: cancelling while waiting charges nothing" {
+  let till = launch(Main())
+  toCheckout(till, with: "Mobile money")
+  till.enter("0244123456", into: "Wallet number")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Your phone's prompt")
+  till.tap("Ignore it")
+  till.tap("Cancel payment")
+  till.waitFor(text: "Payment cancelled. Nothing was charged.")
+  till.wait(61)
+  expect(!till.sees("The payment timed out"))
+  expect(till.sees("Pay USD 16.00"))
+}
+
+test "offline, nothing is sent" {
+  let till = launch(Main())
+  toCheckout(till, with: "Mobile money")
+  till.goOffline()
+  till.enter("0244123456", into: "Wallet number")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "You're offline")
+  till.goOnline()
+  till.tap("Try again")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Approve")
+}
+
+test "card: paid on the provider's page" {
+  let till = launch(Main())
+  toCheckout(till, with: "Card")
+  till.tap("Continue to card payment")
+  till.waitFor(text: "Pay USD 16.00 to Till demo shop")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Payment received")
+  till.waitFor(text: "Paid with Card")
+}
+
+test "card: declined, or the page closed" {
+  let till = launch(Main())
+  toCheckout(till, with: "Card")
+  till.tap("Continue to card payment")
+  till.waitFor(text: "Card payment")
+  till.tap("Decline the card")
+  till.waitFor(text: "Card declined")
+  till.tap("Try again")
+  till.tap("Continue to card payment")
+  till.waitFor(text: "Card payment")
+  till.dismiss()
+  till.waitFor(text: "Continue to card payment")
+  expect(!till.sees("Card declined"))
+}

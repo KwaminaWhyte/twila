@@ -1,0 +1,154 @@
+// The notes: search, pinned ones on top, swipe to pin or delete, and Undo
+// for a note just deleted.
+
+use "../model" { Note, removed, search }
+use "./about" { About }
+use "./editor" { Editor }
+
+pub screen Notes {
+  state query = ""
+  derived found = search(query)
+
+  view {
+    Screen(
+      title: "Jotter",
+      search: $query,
+      leading: {
+        Button("About", style: .plain) { go About() }
+      },
+      trailing: {
+        Button("New", style: .plain) { write() }
+      },
+    ) {
+      if let r = app.lastRemoved {
+        Banner("Deleted \"{shortTitle(r.title)}\"", kind: .info) {
+          Button("Undo") { app.undo() }
+        }
+      }
+
+      if Note.isEmpty {
+        Column(gap: 12, align: .center, padding: 40) {
+          Icon("doc", size: 48, color: .muted)
+          Text("No notes yet", style: .headline)
+          Text("Notes stay on this phone. No account, no connection needed.", style: .muted)
+          Button("Write a note", style: .primary) { write() }
+        }
+      } else if found.isEmpty {
+        Column(gap: 8, align: .center, padding: 40) {
+          Icon("magnifyingglass", size: 40, color: .muted)
+          Text("No notes match \"{query.trim()}\"", style: .muted)
+        }
+      } else {
+        List(
+          found,
+          sections: { if it.pinned { "Pinned" } else { "Notes" } },
+          swipeActions: { n in
+            Button(if n.pinned { "Unpin" } else { "Pin" }) { n.pinned = !n.pinned }
+            Button("Delete", style: .destructive) { remove(n) }
+          },
+        ) { n in
+          NoteRow(note: n)
+        }
+      }
+    }
+  }
+
+  fn write() {
+    app.lastRemoved = none
+    let n = Note()
+    Note.insert(n)
+    go Editor(noteId: n.id)
+  }
+
+  fn remove(n: Note) {
+    app.lastRemoved = removed(n)
+    Note.remove(n)
+  }
+
+  fn shortTitle(title: String) -> String {
+    if title.trim().isEmpty { "Untitled note" } else { title.trim() }
+  }
+}
+
+component NoteRow(note: Note) {
+  on tap {
+    app.lastRemoved = none
+    go Editor(noteId: note.id)
+  }
+
+  view {
+    Column(gap: 4, padding: 16) {
+      Row(gap: 8) {
+        if note.pinned {
+          Icon("bookmark", size: 14, color: .pin)
+        }
+        Text(note.heading(), style: .headline, lines: 1, grow: 1)
+        Text(note.edited.format(.relative), style: .caption, color: .muted)
+      }
+      if !note.preview().isEmpty {
+        Text(note.preview(), style: .muted, lines: 2)
+      }
+    }
+  }
+}
+
+test "the first launch shows the welcome note, pinned" {
+  let jot = launch(Notes())
+  jot.waitFor(text: "Welcome to Jotter")
+  jot.waitFor(text: "Pinned")
+}
+
+test "a new note saves as you type and shows in the list" {
+  let jot = launch(Notes())
+  jot.tap("New")
+  jot.enter("Shopping", into: "Title")
+  jot.enter("Rice\nTomatoes\nEggs", into: "Start writing")
+  jot.waitFor(text: "4 words")
+  jot.goBack()
+  jot.waitFor(text: "Shopping")
+  jot.waitFor(text: "Rice Tomatoes Eggs")
+}
+
+test "a note left empty isn't kept" {
+  let jot = launch(Notes())
+  jot.tap("New")
+  jot.waitFor(text: "New note")
+  jot.goBack()
+  jot.waitFor(text: "Welcome to Jotter")
+  expect(!jot.sees("Untitled note"))
+}
+
+test "search finds notes by their words, and says when nothing matches" {
+  let jot = launch(Notes())
+  jot.tap("New")
+  jot.enter("Gate code", into: "Title")
+  jot.enter("4417 then the green button", into: "Start writing")
+  jot.goBack()
+  jot.enter("green", into: "Search")
+  jot.waitFor(text: "Gate code")
+  expect(!jot.sees("Welcome to Jotter"))
+  jot.enter("zebra", into: "Search")
+  jot.waitFor(text: "No notes match \"zebra\"")
+}
+
+test "a swipe pins a note, and deleting one can be undone" {
+  let jot = launch(Notes())
+  jot.tap("New")
+  jot.enter("Plumber", into: "Title")
+  jot.goBack()
+  jot.swipe("Plumber", action: "Pin")
+  jot.swipe("Welcome to Jotter", action: "Delete")
+  jot.waitFor(text: "Deleted \"Welcome to Jotter\"")
+  expect(!jot.sees("Notes stay on this phone"))
+  jot.tap("Undo")
+  jot.waitFor(text: "Welcome to Jotter")
+  expect(!jot.sees("Undo"))
+}
+
+test "with every note deleted, the list says how to start" {
+  let jot = launch(Notes())
+  jot.swipe("Welcome to Jotter", action: "Delete")
+  jot.waitFor(text: "No notes yet")
+  jot.tap("Write a note")
+  jot.waitFor(text: "New note")
+}

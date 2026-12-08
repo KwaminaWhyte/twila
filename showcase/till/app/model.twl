@@ -1,0 +1,105 @@
+// What the shop sells, what's in the cart, and the orders paid for.
+
+use money
+
+pub type Product {
+  id: String
+  name: String
+  detail: String
+  price: Money
+}
+
+pub type Line {
+  product: Product
+  qty: Int
+}
+
+pub enum Method {
+  mobileMoney(number: String)
+  card
+}
+
+pub type Order {
+  ref: String
+  lines: List<Line>
+  subtotal: Money
+  delivery: Money
+  total: Money
+  method: Method
+  paid: Date = Date.now()
+}
+
+pub let catalogue = [
+  Product(id: "mug", name: "Stoneware mug", detail: "350 ml, dishwasher safe", price: USD(12.00)),
+  Product(id: "notebook", name: "Dot grid notebook", detail: "A5, 120 pages", price: USD(6.50)),
+  Product(id: "tote", name: "Canvas tote", detail: "Heavy cotton, long handles", price: USD(18.00)),
+  Product(id: "beans", name: "Coffee beans", detail: "250 g, medium roast", price: USD(14.00)),
+  Product(id: "plant", name: "Desk plant", detail: "Pothos in a 12 cm pot", price: USD(22.00)),
+  Product(id: "bottle", name: "Steel water bottle", detail: "750 ml, keeps cold 24 h", price: USD(16.00)),
+]
+
+// Orders of this much or more ship free.
+pub let freeDeliveryFrom = 50.0
+pub let deliveryFee = 4.0
+
+pub fn lineTotal(l: Line) -> Money {
+  USD(l.product.price.amount * l.qty.toFloat())
+}
+
+pub fn subtotalOf(cart: List<Line>) -> Money {
+  var sum = 0.0
+  for l in cart {
+    sum += l.product.price.amount * l.qty.toFloat()
+  }
+  USD(sum)
+}
+
+pub fn deliveryFor(cart: List<Line>) -> Money {
+  if cart.isEmpty || subtotalOf(cart).amount >= freeDeliveryFrom { USD(0.0) } else { USD(deliveryFee) }
+}
+
+pub fn totalOf(cart: List<Line>) -> Money {
+  USD(subtotalOf(cart).amount + deliveryFor(cart).amount)
+}
+
+pub fn itemCount(cart: List<Line>) -> Int {
+  var n = 0
+  for l in cart {
+    n += l.qty
+  }
+  n
+}
+
+// A wallet number with spaces, dashes or a leading + taken out.
+pub fn digitsOf(number: String) -> String {
+  number.replacing(" ", with: "").replacing("-", with: "").replacing("+", with: "")
+}
+
+// Why a mobile money number can't be used, or `none` when it can: 9 to 15
+// digits, as numbers are written around the world.
+pub fn numberProblem(number: String) -> String? {
+  let d = digitsOf(number)
+  if d.isEmpty {
+    return "Enter the number of your mobile money wallet."
+  }
+  let n = Int.parse(d) catch { -1 }
+  if n < 0 || d.count < 9 || d.count > 15 {
+    return "That number doesn't look right. Use 9 to 15 digits."
+  }
+  none
+}
+
+// "•••• 4567": the end of a number, as receipts show it.
+pub fn masked(number: String) -> String {
+  let n = Int.parse(digitsOf(number)) catch { 0 }
+  let last = n % 10000
+  let four = if last < 10 { "000{last}" } else if last < 100 { "00{last}" } else if last < 1000 { "0{last}" } else { "{last}" }
+  "•••• {four}"
+}
+
+pub fn methodName(m: Method) -> String {
+  match m {
+    .mobileMoney(number) => "Mobile money {masked(number)}"
+    .card => "Card"
+  }
+}

@@ -320,7 +320,8 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat` (`twila new NAME --template T`, `--list`; in `templates/`, built into the binary; a test runs check, fmt and test on each)
 - [ ] Capability track C1–C6 done (no thin alpha)
 - [x] Install script (`curl … | sh`) and Homebrew formula: `install.sh` (served as twila.dev/install.sh), `packaging/homebrew/twila.rb` for the `KwaminaWhyte/homebrew-twila` tap, tarballs from `scripts/release.sh` and `.github/workflows/release.yml` on a `v*` tag. The first release needs the tap repository and a `v0.1.0-alpha.1` tag
-- [ ] 3 showcase apps on the Play Store (one offline-first app for patchy, expensive networks, one game, one mobile-money style checkout flow)
+- [x] 3 showcase apps ready to upload to Google Play ([showcase/](../showcase/README.md)): Jotter (offline-first notes), Rock Dodge (a game) and Till (a mobile money and card checkout demo), each with tests, a signed `twila build android --release` App Bundle, a store listing and a privacy page
+- [ ] The 3 showcase apps live on the Play Store (needs the owner's Play Console account, screenshots from `store/screenshots.sh`, and review)
 - [x] Launch material drafted in the repo: [CHANGELOG.md](../CHANGELOG.md), the [launch post](../site/docs/blog/alpha.md) linking the scorecard, [release notes](launch/github-release.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), issue and discussion forms
 - [ ] Launch: publish the post with the scorecard, a demo video, the GitHub release, and turn on GitHub Discussions as the community channel ([checklist](launch/github-release.md#before-publishing))
 - [ ] Invite 10 developers ([message](launch/invite.md)); collect feedback in the structured form ([alpha-feedback.yml](../.github/ISSUE_TEMPLATE/alpha-feedback.yml), ready)

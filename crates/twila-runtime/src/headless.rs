@@ -628,7 +628,14 @@ impl Screen<'_> {
                     if let Some(p) = parent
                         && self.tree.nodes[&p].kind == "List"
                     {
-                        let i = self.tree.nodes[&p].children.iter().position(|c| *c == a);
+                        // A row's index counts rows only: the section
+                        // titles between them aren't items (the phones
+                        // draw them as decorations).
+                        let i = self.tree.nodes[&p]
+                            .children
+                            .iter()
+                            .filter(|c| self.tree.nodes[c].kind != "SectionHeader")
+                            .position(|c| *c == a);
                         return Ok((p, i.unwrap_or(0)));
                     }
                     at = parent;

@@ -1,0 +1,44 @@
+// The products. Add puts one in the cart.
+
+use "../model" { Product, catalogue }
+use "./main" { Main }
+
+pub component ShopTab {
+  view {
+    Screen(title: "Shop") {
+      Banner("A demo shop: no real money moves and nothing ships.", kind: .info)
+      List(catalogue) { p in
+        ProductRow(product: p)
+      }
+    }
+  }
+}
+
+component ProductRow(product: Product) {
+  view {
+    Row(gap: 12, padding: 16, align: .center) {
+      Column(gap: 2, grow: 1) {
+        Text(product.name, style: .headline)
+        Text(product.detail, style: .caption, color: .muted)
+        Text(product.price.format())
+      }
+      Button("Add", says: "Add {product.name}") {
+        app.add(product)
+        Haptics.selection()
+        toast("{product.name} added")
+      }
+    }
+  }
+}
+
+test "adding products fills the cart and its badge" {
+  let till = launch(Main())
+  till.waitFor(text: "A demo shop")
+  till.tap("Add Stoneware mug")
+  till.waitFor(text: "Stoneware mug added")
+  till.tap("Add Coffee beans")
+  till.tap("Add Coffee beans")
+  till.tap("Cart")
+  till.waitFor(text: "3 items")
+  till.waitFor(text: "USD 40.00")
+}

@@ -1,0 +1,41 @@
+// The pretend payment provider. Each function here is one call a real app
+// makes to its own server, which then talks to the provider; the server
+// keeps the keys, the app never does (ADR-043). Here the answers come from
+// the person, through the sheets in screens/pay.twl, so every outcome can
+// be tried.
+
+use time
+
+// What the person does with the approval prompt their phone shows for a
+// mobile money payment.
+pub enum Approval {
+  approve
+  decline
+  lowBalance
+  ignore
+}
+
+// What the card provider's page says.
+pub enum CardOutcome {
+  paid
+  declined
+}
+
+// How long a mobile money prompt waits for the person before it gives up.
+pub let approvalSeconds = 60
+
+// Send the payment request to the wallet's network. A real one is an HTTP
+// POST to your server, with an Idempotency-Key so a retry can't charge twice.
+pub fn requestMobileMoney() async {
+  await time.sleep(1.0)
+}
+
+// The provider confirms the payment went through.
+pub fn confirm() async {
+  await time.sleep(1.5)
+}
+
+// The order's reference, as the provider would give it.
+pub fn reference() -> String {
+  "TL-{random(100000..999999)}"
+}

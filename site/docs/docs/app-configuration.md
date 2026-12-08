@@ -97,7 +97,19 @@ If an Android [native view](/docs/native-modules#show-a-native-view) uses `Compo
 compose = true
 ```
 
-The default is `false`, and it's the only key in `[android]`. It adds the Compose plugin and libraries to the build; Twila's built-in controls stay native Android views.
+The default is `false`. It adds the Compose plugin and libraries to the build; Twila's built-in controls stay native Android views.
+
+## The upload key
+
+Google Play takes App Bundles signed with your upload key. Name it in `[android]`:
+
+```toml
+[android]
+keystore = "~/.twila-keys/jotter/upload.jks"   # ~ is your home folder
+keyAlias = "upload"                           # the default
+```
+
+Keep the keystore outside the project: a build stops if it's inside, where it could be committed. Its password never goes in twila.toml. It comes from `TWILA_KEYSTORE_PASSWORD` (a variable, or a line in `.env` beside twila.toml), else from a file called `password` beside the keystore. `TWILA_KEYSTORE` and `TWILA_KEY_ALIAS` override the other two, for CI. See [Android](/docs/android#sign-for-google-play).
 
 ## Permissions
 

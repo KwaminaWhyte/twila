@@ -1,0 +1,117 @@
+// Writing a note. It saves as you type, and a note left empty when you go
+// back isn't kept.
+
+use "./list" { Notes }
+use "../model" { Note, removed, wordCount }
+
+pub screen Editor(noteId: Id) {
+  state title = ""
+  state body = ""
+  state pinned = false
+
+  on appear {
+    if let n = Note.get(noteId) {
+      title = n.title
+      body = n.body
+      pinned = n.pinned
+    }
+  }
+
+  on change(title, body) {
+    save()
+  }
+
+  on disappear {
+    if let n = Note.get(noteId) {
+      if n.isBlank() {
+        Note.remove(n)
+      }
+    }
+  }
+
+  view {
+    Screen(
+      title: if title.trim().isEmpty { "New note" } else { "Note" },
+      trailing: {
+        Button("Share", style: .plain, enabled: !body.trim().isEmpty || !title.trim().isEmpty) {
+          await Share.text(shared())
+        }
+      },
+    ) {
+      Column(gap: 12, padding: 20, grow: 1) {
+        TextField("Title", text: $title, style: .headline)
+        TextArea("Start writing", text: $body, grow: 1)
+        Row(gap: 8, align: .center) {
+          Text(plural(words(), one: "{words()} word", other: "{words()} words"), style: .caption, color: .muted, grow: 1)
+          Button(if pinned { "Unpin" } else { "Pin" }, style: .plain) { togglePin() }
+          Button("Delete", style: .destructive) { remove() }
+        }
+      }
+    }
+  }
+
+  fn words() -> Int {
+    wordCount("{title} {body}")
+  }
+
+  fn save() {
+    if let n = Note.get(noteId) {
+      if n.title != title || n.body != body {
+        n.title = title
+        n.body = body
+        n.edited = Date.now()
+      }
+    }
+  }
+
+  fn togglePin() {
+    pinned = !pinned
+    if let n = Note.get(noteId) {
+      n.pinned = pinned
+    }
+  }
+
+  fn remove() {
+    if let n = Note.get(noteId) {
+      if !n.isBlank() {
+        app.lastRemoved = removed(n)
+      }
+      Note.remove(n)
+    }
+    back
+  }
+
+  fn shared() -> String {
+    if title.trim().isEmpty { body.trim() } else { "{title.trim()}\n\n{body.trim()}" }
+  }
+}
+
+test "a note opened again shows what was written, and shares it" {
+  let jot = launch(Notes())
+  jot.tap("Welcome to Jotter")
+  jot.waitFor(text: "Note")
+  jot.tap("Share")
+  expect(jot.handedOff().count == 1)
+  expect(jot.handedOff()[0].startsWith("shared text: Welcome to Jotter"))
+}
+
+test "deleting from the editor goes back with Undo" {
+  let jot = launch(Notes())
+  jot.tap("Welcome to Jotter")
+  jot.tap("Delete")
+  jot.waitFor(text: "Deleted \"Welcome to Jotter\"")
+  jot.tap("Undo")
+  jot.waitFor(text: "Welcome to Jotter")
+}
+
+test "pinning from the editor moves the note to Pinned" {
+  let jot = launch(Notes())
+  jot.tap("New")
+  jot.enter("Bike lock", into: "Title")
+  jot.tap("Pin")
+  jot.waitFor(text: "Unpin")
+  jot.goBack()
+  jot.swipe("Welcome to Jotter", action: "Unpin")
+  jot.waitFor(text: "Bike lock")
+  jot.waitFor(text: "Pinned")
+}

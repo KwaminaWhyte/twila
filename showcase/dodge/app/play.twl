@@ -1,0 +1,108 @@
+// The game. Tilt the phone or hold a finger where the ship should go. Rocks
+// come faster as time goes on, and a new level every 15 seconds says so.
+
+use "./app" { buzz, effect }
+use "./menu" { Home }
+use "./over" { GameOver }
+
+pub game Play {
+  canvas(width: 360, height: 640, fit: .contain)
+
+  state ship = Sprite("ship.png", at: (180, 560))
+  state rocks: List<Sprite> = []
+  state spawn = Timer(every: 0.6)
+  state blast = Particles(at: (180, 560), color: .primary)
+  state time = 0.0
+  state level = 1
+  // Seconds since the hit, while the blast plays; -1 before it.
+  state crashed = -1.0
+  state paused = false
+
+  on background {
+    paused = true
+  }
+
+  on tick(dt) {
+    if paused {
+      if !input.touches.isEmpty {
+        paused = false
+      }
+      return
+    }
+    if crashed >= 0 {
+      crashed += dt
+      for rock in rocks {
+        rock.y += 60 * dt
+      }
+      if crashed > 0.9 {
+        replace GameOver(score: time.floor())
+      }
+      return
+    }
+
+    time += dt
+    steer(dt)
+
+    // A short "get ready" before the first rock.
+    if time > 1.2 && spawn.fire(dt) {
+      rocks.append(Sprite("rock.png", at: (random(20..340), -20)))
+    }
+    for rock in rocks {
+      rock.y += (220 + time * 6) * dt
+      rock.rotation += 90 * dt
+    }
+    rocks.removeWhere { it.y > 680 }
+
+    let now = (time / 15).floor() + 1
+    if now > level {
+      level = now
+      effect("level.wav")
+    }
+
+    if rocks.any { it.hits(ship) } {
+      crash()
+    }
+  }
+
+  view {
+    Background("space.png")
+    draw rocks
+    draw ship
+    draw blast
+    Text("{time.floor()}s", at: (16, 16), style: .score)
+    Text("Level {level}", at: (260, 16), style: .caption)
+    if time < 1.2 {
+      Text("Get ready", at: (130, 300), style: .score)
+    }
+    if paused {
+      Text("Paused. Tap to carry on", at: (70, 300), style: .score)
+    }
+  }
+
+  // Tilt moves the ship; a finger on the screen pulls it there.
+  fn steer(dt: Float) {
+    var x = ship.x + input.tilt.x * 400 * dt
+    if let finger = input.touches.first {
+      let gap = finger.position.x - ship.x
+      x = ship.x + gap.clamp(-600 * dt..600 * dt)
+    }
+    ship.x = x.clamp(20..340)
+  }
+
+  fn crash() {
+    crashed = 0
+    blast.x = ship.x
+    blast.y = ship.y
+    blast.burst(count: 40)
+    ship.visible = false
+    effect("crash.wav")
+    buzz(.error)
+  }
+}
+
+test "a run ends in a hit and counts as a game" {
+  let rd = launch(Home())
+  rd.tap("Play")
+  rd.waitFor(text: "Game over", timeout: 300)
+  rd.waitFor(text: "Games played: 1")
+}

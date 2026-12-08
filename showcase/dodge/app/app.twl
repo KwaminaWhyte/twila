@@ -1,0 +1,50 @@
+// Rock Dodge: steer a ship through falling rocks for as long as you can.
+// Native menu and results screens around a GPU canvas game; the best time,
+// sound and vibration settings are stored state, kept on the phone.
+//
+//   menu.twl    the title screen, settings and how to play
+//   play.twl    the game: tilt or touch to steer, rocks speed up
+//   over.twl    the result, the best time, play again
+
+use "./menu" { Home }
+
+theme {
+  color primary = #FF8A3D
+  color background = #0B1020
+  color surface = #161D33
+  color line = #26304D
+  color text = #F2F4FA
+  color muted = #9AA5C4
+  color success = #5BE49B
+  color onPrimary = #1A0E05
+  color danger = #FF8A80
+  text display = 44 bold
+  text title = 28 bold
+  text headline = 17 semibold
+  text score = 22 bold
+  text caption = 13
+  radius card = 16
+}
+
+app RockDodge {
+  // Seconds lasted in the best game so far.
+  stored state best = 0
+  stored state games = 0
+  stored state sound = true
+  stored state vibration = true
+  start Home
+}
+
+// A sound effect, when sound is on.
+pub fn effect(file: String) {
+  if app.sound {
+    Sound.play(file)
+  }
+}
+
+// A buzz in the hand, when vibration is on.
+pub fn buzz(kind: Feedback) {
+  if app.vibration {
+    Haptics.notify(kind)
+  }
+}

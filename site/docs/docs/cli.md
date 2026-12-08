@@ -68,6 +68,7 @@ On a phone, `test` waits up to 3 minutes for the dev host to connect, and refuse
 | --- | --- |
 | `twila build android [app]` | An APK per ABI, with a size report |
 | `twila build android [app] --aab` | An Android App Bundle |
+| `twila build android [app] --release` | The App Bundle for Google Play, signed with your [upload key](/docs/android#sign-for-google-play) |
 | `twila build ios [app] --simulator` | Builds and installs on the booted simulator |
 | `twila build ios [app] --team ID` | A development-signed `.ipa`; `team` under `[ios]` in twila.toml saves `--team` |
 | `twila build ios [app] --team ID --store` | An App Store export |
