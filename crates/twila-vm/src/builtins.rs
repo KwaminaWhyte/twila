@@ -185,6 +185,11 @@ impl Vm {
                 Value::list(s.split(sep.as_str()).map(Value::str).collect())
             }
             (Value::Str(s), "replacing") => Value::str(&s.replace(&str_arg(a, 0), &str_arg(a, 1))),
+            // The first `count` characters: "Ama".take(1) is "A".
+            (Value::Str(s), "take") => {
+                let n = usize::try_from(arg(a, 0).as_int().unwrap_or(0)).unwrap_or(0);
+                Value::str(&s.chars().take(n).collect::<String>())
+            }
             // ------------------------------------------------ lists
             (Value::List(l), "get") => {
                 let i = arg(a, 0).as_int().unwrap_or(-1);

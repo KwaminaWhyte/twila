@@ -64,6 +64,8 @@ interface String {
   fn replacing(text: String, with: String) -> String
   // Escaped for a web address: "a&b c" is "a%26b%20c".
   fn urlEncoded() -> String
+  // The first `count` characters: "Ama".take(1) is "A".
+  fn take(count: Int) -> String
 }
 
 interface Id {
