@@ -500,7 +500,7 @@ final class UIKitRenderer {
             }
             node = Node(id, kind, m, nil)
         case "WebView":
-            let w = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+            let w = KenteWebView(frame: .zero, configuration: WKWebViewConfiguration())
             w.isOpaque = false
             w.backgroundColor = Palette.bg
             w.allowsBackForwardNavigationGestures = true
@@ -1038,18 +1038,15 @@ final class UIKitRenderer {
             }
         case "WebView":
             // Only web pages: not files on the phone, not other schemes.
+            guard let w = v as? KenteWebView else { break }
+            // `headers:` go with every page it opens on the url's own site
+            // (a YouTube embed needs a `Referer`). They come before `url`.
+            if name == "headers" { w.headers = KenteWebView.headers(value as? String) }
             if name == "url", let s = value as? String, let url = URL(string: s),
                ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
-               let w = v as? WKWebView, w.url?.absoluteString != s {
-                var request = URLRequest(url: url)
-                // `headers:` go with the first page's request: a YouTube
-                // embed needs a `Referer`. They come before `url`.
-                for line in ((n.props["headers"] as? String) ?? "").split(separator: "\n") {
-                    guard let colon = line.firstIndex(of: ":") else { continue }
-                    let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-                    request.setValue(value, forHTTPHeaderField: String(line[..<colon]))
-                }
-                w.load(request)
+               w.url?.absoluteString != s {
+                w.site = KenteWebView.origin(url)
+                w.load(w.withHeaders(URLRequest(url: url)))
             }
         case "Skeleton":
             if name == "lines" { (v as! KenteSkeleton).lines = max(1, Int((value as? Double) ?? 1)) }
@@ -3224,6 +3221,65 @@ enum ImageLoader {
 
     private static func hash(_ s: String) -> String {
         SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// `WebView`: links open inside it, other schemes (`tel:`, `mailto:`) in
+/// their apps. `headers:` go with every page it opens on the site of its
+/// `url` (same scheme, host and port), not only the first, and never to
+/// another site (ADR-049).
+final class KenteWebView: WKWebView, WKNavigationDelegate {
+    var headers: [(String, String)] = []
+    /// The `url`'s origin: "https://www.youtube.com:443".
+    var site: String?
+
+    override init(frame: CGRect, configuration: WKWebViewConfiguration) {
+        super.init(frame: frame, configuration: configuration)
+        navigationDelegate = self
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    static func headers(_ text: String?) -> [(String, String)] {
+        (text ?? "").split(separator: "\n").compactMap { line in
+            guard let colon = line.firstIndex(of: ":") else { return nil }
+            let name = line[..<colon].trimmingCharacters(in: .whitespaces)
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            return name.isEmpty ? nil : (name, value)
+        }
+    }
+
+    static func origin(_ url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return nil }
+        let port = url.port ?? (scheme == "https" ? 443 : 80)
+        return "\(scheme)://\(host):\(port)"
+    }
+
+    func withHeaders(_ r: URLRequest) -> URLRequest {
+        var r = r
+        for (name, value) in headers { r.setValue(value, forHTTPHeaderField: name) }
+        return r
+    }
+
+    /// A page of its own site loaded without them: load it again with them.
+    /// Only a GET: a form's POST would lose its body.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let r = action.request
+        let main = action.targetFrame?.isMainFrame ?? true
+        guard main, let url = r.url, let scheme = url.scheme?.lowercased() else { return decisionHandler(.allow) }
+        if !["http", "https", "about", "blob", "data"].contains(scheme) {
+            UIApplication.shared.open(url)
+            return decisionHandler(.cancel)
+        }
+        if !headers.isEmpty, site != nil, KenteWebView.origin(url) == site,
+           (r.httpMethod ?? "GET") == "GET",
+           headers.contains(where: { r.value(forHTTPHeaderField: $0.0) != $0.1 }) {
+            decisionHandler(.cancel)
+            load(withHeaders(r))
+            return
+        }
+        decisionHandler(.allow)
     }
 }
 

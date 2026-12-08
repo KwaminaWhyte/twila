@@ -1079,7 +1079,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 moved = { lat, lng -> send { KenteNative.nativeEvent(id, "move", "[$lat,$lng]") } }
                 picked = { i -> send { KenteNative.nativeEvent(id, "pick", "[$i]") } }
             }, null)
-            "WebView" -> Node(id, kind, android.webkit.WebView(c).apply {
+            "WebView" -> Node(id, kind, KenteWebView(c).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 // Files on the phone stay out of reach.
@@ -1092,7 +1092,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         view: android.webkit.WebView, request: android.webkit.WebResourceRequest,
                     ): Boolean {
                         val scheme = request.url.scheme?.lowercase()
-                        if (scheme == "http" || scheme == "https") return false
+                        if (scheme == "http" || scheme == "https") {
+                            // A page of its own site: open it with `headers:`.
+                            // Only a GET: a form's POST would lose its body.
+                            val w = view as KenteWebView
+                            if (!request.isForMainFrame || request.method != "GET" || !w.ownSite(request.url)) return false
+                            w.loadUrl(request.url.toString(), w.headers)
+                            return true
+                        }
                         try {
                             context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url))
                         } catch (_: Exception) {}
@@ -1578,18 +1585,20 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "picks" -> m.picks = value == true
                 }
             }
-            "WebView" -> if (name == "url") {
-                val s = value as? String ?: ""
-                val w = v as android.webkit.WebView
-                val scheme = android.net.Uri.parse(s).scheme?.lowercase()
-                // `headers:` go with the first page's request: a YouTube embed
-                // needs a `Referer`. They come before `url`.
-                val headers = HashMap<String, String>()
-                (n.props["headers"] as? String)?.split("\n")?.forEach { line ->
-                    val colon = line.indexOf(':')
-                    if (colon > 0) headers[line.substring(0, colon).trim()] = line.substring(colon + 1).trim()
+            "WebView" -> {
+                val w = v as KenteWebView
+                // `headers:` go with every page it opens on the url's own
+                // site (a YouTube embed needs a `Referer`). They come before `url`.
+                if (name == "headers") w.headers = KenteWebView.headers(value as? String)
+                if (name == "url") {
+                    val s = value as? String ?: ""
+                    val uri = android.net.Uri.parse(s)
+                    val scheme = uri.scheme?.lowercase()
+                    if ((scheme == "http" || scheme == "https") && w.url != s) {
+                        w.site = KenteWebView.origin(uri)
+                        w.loadUrl(s, w.headers)
+                    }
                 }
-                if ((scheme == "http" || scheme == "https") && w.url != s) w.loadUrl(s, headers)
             }
             "Skeleton" -> if (name == "lines") (v as SkeletonView).lines = ((value as? Double) ?: 1.0).toInt().coerceAtLeast(1)
             "Stepper" -> {
@@ -2884,5 +2893,34 @@ internal class Flight(
         paint.alpha = (t * 255).toInt()
         canvas.drawBitmap(to, null, box, paint)
         canvas.restore()
+    }
+}
+
+/** `WebView`: `headers:` go with every page it opens on the site of its
+ *  `url` (same scheme, host and port), not only the first, and never to
+ *  another site (ADR-049). */
+class KenteWebView(c: android.content.Context) : android.webkit.WebView(c) {
+    var headers: Map<String, String> = emptyMap()
+    /** The `url`'s origin: "https://www.youtube.com:443". */
+    var site: String? = null
+
+    fun ownSite(u: android.net.Uri): Boolean = headers.isNotEmpty() && site != null && origin(u) == site
+
+    companion object {
+        fun headers(text: String?): Map<String, String> {
+            val out = LinkedHashMap<String, String>()
+            text?.split("\n")?.forEach { line ->
+                val colon = line.indexOf(':')
+                if (colon > 0) out[line.substring(0, colon).trim()] = line.substring(colon + 1).trim()
+            }
+            return out
+        }
+
+        fun origin(u: android.net.Uri): String? {
+            val scheme = u.scheme?.lowercase() ?: return null
+            val host = u.host?.lowercase() ?: return null
+            val port = if (u.port != -1) u.port else if (scheme == "https") 443 else 80
+            return "$scheme://$host:$port"
+        }
     }
 }
