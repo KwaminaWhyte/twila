@@ -122,11 +122,11 @@ Production had run nothing but update 1, so it goes back to the program built in
 
 | Command | Does |
 | --- | --- |
-| `kente updates list [app.kn]` | Every update, and what each channel runs |
-| `kente updates promote <version> --to <channel> [app.kn] [--rollout PCT]` | Points a channel at an update, such as one tried on staging |
-| `kente updates rollout <pct> [app.kn] [--channel C]` | Changes how many phones take the channel's update; `production` unless you say |
-| `kente updates rollback [app.kn] [--channel C]` | Goes back to the update the channel ran before |
-| `kente updates rollback [app.kn] --to 0` | Goes back to the program built into the app |
+| `kente updates list [app]` | Every update, and what each channel runs |
+| `kente updates promote <version> --to <channel> [app] [--rollout PCT]` | Points a channel at an update, such as one tried on staging |
+| `kente updates rollout <pct> [app] [--channel C]` | Changes how many phones take the channel's update; `production` unless you say |
+| `kente updates rollback [app] [--channel C]` | Goes back to the update the channel ran before |
+| `kente updates rollback [app] --to 0` | Goes back to the program built into the app |
 
 The examples here use `split.kn`, a lone app file. In a [project folder](/docs/glossary#project-folder), leave the file out of `publish-update` and `updates`: they find `app/app.kn`, and kente.toml, `.env` and `assets/` beside `app/`.
 

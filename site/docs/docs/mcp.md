@@ -151,7 +151,7 @@ The drive tools reach the session that `.kente/drive-port` names in the folder. 
 A headless app and the browser preview draw nothing the server can capture, and a connected iPhone has no command-line capture. For those, `screenshot` says what to do instead:
 
 ```text
-the app runs headless, which draws nothing: `drive_tree` shows the screen as views. For pixels, run it on a phone or simulator. Start one with `run` {"file": "app.kn", "headless": false, "platform": "ios", "simulator": true} (or platform "android" with an emulator or phone connected), or `kente dev --ios --simulator app.kn` in a terminal.
+the app runs headless, which draws nothing: `drive_tree` shows the screen as views. For pixels, run it on a phone or simulator. Start one with `run` {"headless": false, "platform": "ios", "simulator": true} (or platform "android" with an emulator or phone connected), or `kente dev --ios --simulator` in a terminal, in the project folder.
 ```
 
 On the iOS simulator, Ridge Bank went through the whole loop: `run` with `{"file": "bank.kn", "headless": false, "platform": "ios", "simulator": true}` started the app, `drive_type` entered the PIN and `drive_tap` "Sign in" signed in, `screenshot` returned the Home screen as a PNG, and the session stopped when the server exited.

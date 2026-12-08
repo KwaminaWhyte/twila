@@ -43,7 +43,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `kente run --headless [app] [--mocks m.json]` | Runs without a screen and prints what it shows |
 | `kente drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `pass`, `receive`, `locale`, `permission`, `handedOff`, `tracked`, `flags`, `location`, `pick`, `scan`, `willSignIn`, `products`, `willBuy`, `completePurchase`, `willPickContact`, `willPay`, `willCheckout`, `willInstallESim`, `visit`, `push`, `backgroundRefresh`, `widget` and `liveActivities`, and `scrollToEnd` for a list's `more:`; see [Driving an app](/docs/drive#commands) |
 
-`[app]` is the app's entry file, or a folder. Leave it out in a project folder. In a folder, a command takes `app/app.kn`, then `<folder>.kn`, then `app.kn`, so `kente dev --web` in a folder `kente new` made runs `app/app.kn`, and `kente dev --web examples/counter.kn` runs a lone file. The same goes for `kente drive launch`, the builds and `publish-update`. `updates` takes an entry file, or none.
+`[app]` is the app's entry file, or a folder. Leave it out in a project folder. In a folder, a command takes `app/app.kn`, then `<folder>.kn`, then `app.kn`, so `kente dev --web` in a folder `kente new` made runs `app/app.kn`, and `kente dev --web examples/counter.kn` runs a lone file. The same goes for `kente drive launch`, the builds, `publish-update` and `updates`.
 
 `run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, they answer from the `.mocks.json` named for the app beside its entry file (`app.mocks.json` for `app.kn`), then from every `.json` file in the project folder's `mocks/`, by name. See [Dev mode](/docs/dev-mode).
 
@@ -89,10 +89,10 @@ Run them in the app's [project folder](/docs/glossary#project-folder), or below 
 | --- | --- |
 | `kente publish-update --new-key [app]` | Makes a signing key: the public half into kente.toml, the private half into `.env` |
 | `kente publish-update [app]` | Signs the program and assets as the next update and points a channel at it |
-| `kente updates list [app.kn]` | Every update, and what each channel runs |
-| `kente updates promote <version> --to <channel> [app.kn]` | Points a channel at an update |
-| `kente updates rollout <pct> [app.kn]` | Changes how many phones take the channel's update |
-| `kente updates rollback [app.kn] [--to VERSION]` | Goes back to the update before, or to one; `--to 0` is the program built into the app |
+| `kente updates list [app]` | Every update, and what each channel runs |
+| `kente updates promote <version> --to <channel> [app]` | Points a channel at an update |
+| `kente updates rollout <pct> [app]` | Changes how many phones take the channel's update |
+| `kente updates rollback [app] [--to VERSION]` | Goes back to the update before, or to one; `--to 0` is the program built into the app |
 
 `publish-update` takes `--channel`, `--rollout`, `--min-host`, `--env` and `--out`; `promote` takes `--rollout`, and `rollout` and `rollback` take `--channel` (`production` unless you say). All take `--out`, `build/updates/<app>` by default. Upload the folder after each. See [Over-the-air updates](/docs/updates).
 
