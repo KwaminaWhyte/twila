@@ -24,14 +24,19 @@ if [ "${1:-}" = "--device" ]; then
   exit 0
 fi
 
-target=aarch64-apple-ios-sim
+# The simulator runs the Mac's architecture; TWILA_SIM_ARCH=x86_64 builds
+# for an Intel Mac's simulator from Apple silicon (releases do).
+case "${TWILA_SIM_ARCH:-$(uname -m)}" in
+  x86_64) target=x86_64-apple-ios swift_target=x86_64-apple-ios17.0-simulator ;;
+  *) target=aarch64-apple-ios-sim swift_target=arm64-apple-ios17.0-simulator ;;
+esac
 IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --manifest-path "$repo/Cargo.toml" -p twila-ios --target $target --release
 app="$here/build/TwilaDev.app"
 rm -rf "$app"
 mkdir -p "$app"
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun --sdk iphonesimulator swiftc \
-  -sdk "$sdk" -target arm64-apple-ios17.0-simulator -swift-version 5 -O \
+  -sdk "$sdk" -target "$swift_target" -swift-version 5 -O \
   -I "$here/../ffi/include" \
   -F "$lottie/ios-arm64_x86_64-simulator" \
   -L "$repo/target/$target/release" -ltwila_ios \

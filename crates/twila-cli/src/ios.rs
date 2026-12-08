@@ -173,9 +173,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let home = match twila_home().canonicalize() {
         Ok(h) if h.join("hosts/ios/Sources/Twila").exists() => h,
         _ => {
-            return fail(
-                "can't find the Twila iOS host (hosts/ios); set TWILA_HOME to the Twila source folder",
-            );
+            return fail(crate::home::MISSING);
         }
     };
     let dir = match std::fs::create_dir_all(&dir).and_then(|()| dir.canonicalize()) {

@@ -349,22 +349,44 @@ fn android_dev(port: u16, rewrites: &[(String, String)]) -> Result<(), String> {
             adb(&["reverse", &format!("tcp:{p}"), &format!("tcp:{p}")])?;
         }
     }
-    let out = adb(&[
-        "shell",
-        "am",
-        "start",
-        "-S",
-        "-n",
-        "dev.twila.devhost/.DevActivity",
-    ])?;
-    let text =
-        String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
-    if text.contains("Error") {
-        return Err(
-            "the Twila dev host isn't installed on the device: build and install it from hosts/android (see its README)".into(),
-        );
+    let start = || {
+        let out = adb(&[
+            "shell",
+            "am",
+            "start",
+            "-S",
+            "-n",
+            "dev.twila.devhost/.DevActivity",
+        ])?;
+        let text = String::from_utf8_lossy(&out.stdout).to_string()
+            + &String::from_utf8_lossy(&out.stderr);
+        Ok::<bool, String>(!text.contains("Error"))
+    };
+    if start()? {
+        return Ok(());
     }
-    Ok(())
+    // Not installed: an installed `twila` ships one (`home.rs`).
+    let home = crate::home::home();
+    match home.as_ref().and_then(|h| h.dev_host("android")) {
+        Some(apk) => {
+            eprintln!("Installing the Twila dev host on the device...");
+            let out = adb(&["install", "-r", &apk.display().to_string()])?;
+            if !out.status.success() || !start()? {
+                return Err(format!(
+                    "couldn't install the Twila dev host: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ));
+            }
+            Ok(())
+        }
+        None => Err(format!(
+            "the Twila dev host isn't installed on the device: build and install it with `bash {}`",
+            home.map(|h| h.root)
+                .unwrap_or_default()
+                .join("hosts/android/devhost/build.sh")
+                .display()
+        )),
+    }
 }
 
 /// A paired iPhone that's connected now (its device identifier).
@@ -498,10 +520,25 @@ fn ios_dev(port: u16, host_id: &str) -> Result<(), String> {
     }
     let app = simctl(&["get_app_container", "booted", "dev.twila.devhost"])?;
     if !app.status.success() {
-        return Err(
-            "the Twila dev host isn't installed in the simulator: run hosts/ios/devhost/build.sh"
-                .into(),
-        );
+        // Not installed: an installed `twila` ships one (`home.rs`).
+        let home = crate::home::home();
+        let Some(prebuilt) = home.as_ref().and_then(|h| h.dev_host("ios")) else {
+            return Err(format!(
+                "the Twila dev host isn't installed in the simulator: run `bash {}`",
+                home.map(|h| h.root)
+                    .unwrap_or_default()
+                    .join("hosts/ios/devhost/build.sh")
+                    .display()
+            ));
+        };
+        eprintln!("Installing the Twila dev host in the simulator...");
+        let out = simctl(&["install", "booted", &prebuilt.display().to_string()])?;
+        if !out.status.success() {
+            return Err(format!(
+                "couldn't install the Twila dev host: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
     }
     let out = simctl(&[
         "launch",

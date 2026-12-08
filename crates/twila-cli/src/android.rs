@@ -26,12 +26,10 @@ Usage: twila build android <app.twl> [--aab] [--env staging] [--id com.example.a
   `twila.toml` beside the app sets its name, id, version, icon and splash
   screen (`[app]`, see `twila build ios --help`).";
 
-/// Where the Twila sources are: the Android host library and the runtime.
+/// Where the Twila sources are: the host libraries and the runtime
+/// (`home.rs`: an install's `share/twila`, or the repository).
 pub(crate) fn twila_home() -> PathBuf {
-    match std::env::var_os("TWILA_HOME") {
-        Some(h) => PathBuf::from(h),
-        None => Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
-    }
+    crate::home::home().map(|h| h.root).unwrap_or_default()
 }
 
 fn fail(msg: &str) -> ExitCode {
@@ -125,9 +123,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let home = match twila_home().canonicalize() {
         Ok(h) if h.join("hosts/android/twila").exists() => h,
         _ => {
-            return fail(
-                "can't find the Twila host library (hosts/android/twila); set TWILA_HOME to the Twila source folder",
-            );
+            return fail(crate::home::MISSING);
         }
     };
     if let Err(e) = crate::build::pay_ready(&b.module, "android") {
