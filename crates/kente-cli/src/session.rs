@@ -914,6 +914,7 @@ impl Session {
                     Tap::Tab(..) => format!("the tab \"{q}\""),
                     Tap::Link(ref url) => return self.h.tap(q).map(|()| format!("opened {url}\n")),
                     Tap::Pin(..) => format!("the pin \"{q}\""),
+                    Tap::Open(_, ref url) => format!("the link {url}"),
                 };
                 self.h.tap(q)?;
                 // The tab bar is the preview's own: it shows the tab too.

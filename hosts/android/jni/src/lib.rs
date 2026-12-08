@@ -1125,6 +1125,17 @@ pub extern "system" fn Java_dev_kente_KenteNative_refresh<'l>(
     frame(&mut env, |app| app.event(|rt| rt.pull_refresh(list as u32)))
 }
 
+/// `more(list)`: a list's last rows came near the screen; its `more` runs
+/// (ADR-041). Again while it runs does nothing.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_more<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    list: jint,
+) -> jobject {
+    frame(&mut env, |app| app.event(|rt| rt.load_more(list as u32)))
+}
+
 /// `rowActions(list, index)`: "label\tstyle" per line, for a swiped row.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_rowActions<'l>(

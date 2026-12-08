@@ -10,6 +10,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+pub mod runs;
+
 /// Bump when the encoding changes; hosts refuse other versions.
 /// 2 added [`Op::Frame`].
 pub const VERSION: u8 = 3;

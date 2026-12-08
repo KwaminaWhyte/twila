@@ -469,6 +469,10 @@ impl App {
                         self.rt.link_tapped(&url);
                         Ok(format!("opened {url}\n"))
                     }
+                    Ok(Tap::Open(id, url)) => self
+                        .rt
+                        .open_link(id, &url)
+                        .map(|()| format!("tapped the link {url}\n")),
                     Ok(Tap::Pin(id, i)) => self
                         .rt
                         .native_event(id, "pick", &format!("[{i}]"))

@@ -1047,3 +1047,52 @@ fn a_segmented_picker_is_its_control_and_padding_goes_around_it() {
     assert_eq!(l.frame(2).unwrap().height, SEGMENT_HEIGHT);
     assert_eq!(l.frame(3).unwrap().height, SEGMENT_HEIGHT + 24.0);
 }
+
+/// Bold glyphs twice as wide: what a host asks for shows in the sizes.
+struct Heavy;
+
+impl Measure for Heavy {
+    fn text(&mut self, text: &str, font: f32, max_width: Option<f32>) -> (f32, f32) {
+        Approx.text(text, font, max_width)
+    }
+    fn styled_text(&mut self, text: &str, font: f32, bold: bool, w: Option<f32>) -> (f32, f32) {
+        let (width, height) = Approx.text(text, font, w.map(|w| if bold { w / 2.0 } else { w }));
+        (if bold { width * 2.0 } else { width }, height)
+    }
+}
+
+/// A `RichText` paragraph (ADR-040) measures as its words, bold when some
+/// of them are, so its last line is never cut off.
+#[test]
+fn a_paragraph_with_bold_runs_measures_bold() {
+    let words = "The court ruled on the case today and the bench rose";
+    let runs = |bold: bool| {
+        kente_ui_proto::runs::encode(&[
+            kente_ui_proto::runs::Run {
+                text: "The court ".into(),
+                ..Default::default()
+            },
+            kente_ui_proto::runs::Run {
+                text: words["The court ".len()..].into(),
+                bold,
+                ..Default::default()
+            },
+        ])
+    };
+    let mut l = Layout::new(200.0, 844.0);
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "Text"),
+        set(2, "value", Prop::Str(words.into())),
+        set(2, "runs", Prop::Str(runs(true))),
+        create(3, "Text"),
+        set(3, "value", Prop::Str(words.into())),
+        set(3, "runs", Prop::Str(runs(false))),
+        insert(1, 0, 2),
+        insert(1, 1, 3),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Heavy);
+    let (bold, plain) = (l.frame(2).unwrap(), l.frame(3).unwrap());
+    assert!(bold.height > plain.height, "{bold} vs {plain}");
+}

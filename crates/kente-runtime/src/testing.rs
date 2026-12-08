@@ -273,6 +273,12 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "scrollToEnd" => {
+                h.scroll_to_end().map_err(|e| shown(h, e))?;
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "swipe" if text(2).is_empty() => {
                 h.gesture(&text(1), "swipe", &[&dir(3)])
                     .map_err(|e| shown(h, e))?;
@@ -530,6 +536,10 @@ fn on_device(
             Err(e) => Err(fail(d, e)),
         },
         "refresh" => match act(d, &["refresh"]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "scrollToEnd" => match act(d, &["scrollToEnd"]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },

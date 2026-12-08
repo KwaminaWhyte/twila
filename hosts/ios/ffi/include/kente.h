@@ -55,6 +55,8 @@ typedef char *(*KenteNativeFn)(uint64_t id, const char *module, const char *name
 void kente_set_native(KenteNativeFn f);
 /// A list pulled down: runs its refresh; "refreshing" false comes when done.
 KenteBytes kente_refresh(uint32_t list);
+/// A list's last rows came near the screen: runs its more; "loadingMore" false comes when done.
+KenteBytes kente_more(uint32_t list);
 /// What swiping a row shows: "label\tstyle" per line (free it), or NULL.
 char *kente_row_actions(uint32_t list, uint32_t index);
 KenteBytes kente_row_action(uint32_t list, uint32_t index, uint32_t k);

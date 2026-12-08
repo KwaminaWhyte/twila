@@ -837,13 +837,23 @@ extern module views {
   // only builds the ones on screen.
   fn Grid(columns: Int = 2, content: fn() -> View) -> View
   fn Scroll(axis: Axis = .vertical, paging: Bool = false, content: fn() -> View) -> View
-  fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, anchor: ListAnchor = .top, sections: (fn(T) -> String)? = none, columns: Int = 1, row: fn(T) -> View) -> View
+  // `more:` loads the next page: it runs when the last rows come near the
+  // screen, never twice at once, with a spinner under the rows meanwhile.
+  fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, more: (fn() async)? = none, anchor: ListAnchor = .top, sections: (fn(T) -> String)? = none, columns: Int = 1, row: fn(T) -> View) -> View
   fn Spacer() -> View
   fn Divider() -> View
   // `lines:` at most that many lines, the last cut short with "…".
   // `markdown: true`: **bold**, *italic*, ~~struck~~, `code` and
   // [links](https://kente.dev) in the text.
   fn Text(value: String, strike: Bool = false, lines: Int? = none, markdown: Bool = false, at: Point? = none) -> View
+  // An article's HTML in the app's own fonts and colors, not a web page:
+  // paragraphs, headings, bold, italic and underlined words, links, quotes,
+  // lists, images, figures, tables and YouTube or Vimeo videos (a card that
+  // opens the video). Scripts and styles are left out; other tags show
+  // their words. `base:` is the page it came from, for relative addresses.
+  // A tapped link runs `open` with it (route the app's own pages, and
+  // `Link.open(link.url)` the rest); without `open`, the phone opens it.
+  fn RichText(html: String, base: String? = none, open: (fn(Link) async)? = none) -> View
   // A video from the web or the app's assets, with the phone's own player
   // and controls. 16:9 unless given a height. `autoplay: true` starts it
   // muted (tap for sound); `loops: true` plays it again from the start.

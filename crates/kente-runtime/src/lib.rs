@@ -14,6 +14,7 @@ mod device;
 mod game;
 pub mod headless;
 mod hooks;
+pub mod html;
 mod http;
 mod mock;
 mod native;
@@ -24,6 +25,7 @@ mod purchases;
 mod push;
 mod region;
 mod render;
+mod rich;
 pub mod standin;
 mod stored;
 mod stream;
@@ -34,6 +36,8 @@ pub mod theme;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_rich;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
@@ -204,8 +208,9 @@ type SavedScreen = (InstanceId, String, Vec<String>, Vec<Saved>);
 struct Task {
     fiber: Fiber,
     screen: InstanceId,
-    /// A pulled list's `refresh`: the host hears when it's done.
-    refresh: Option<NodeId>,
+    /// A pulled list's `refresh`, or a list's `more` (ADR-041): the list
+    /// and the prop that tells the host it's done.
+    refresh: Option<(NodeId, &'static str)>,
     /// An `http.client`'s `refresh` (the client, by address): the calls
     /// waiting on it go again when it's done.
     then: Option<usize>,
@@ -286,6 +291,8 @@ pub struct Runtime {
     calls: HashMap<u64, http::Call>,
     /// Clients whose `refresh` is running, and the calls waiting on it.
     refreshing: HashMap<usize, (Rc<std::cell::RefCell<Object>>, Vec<u64>)>,
+    /// Lists whose `more` is running (ADR-041).
+    loading_more: HashSet<NodeId>,
     /// No requests get an answer, as with no connection (tests'
     /// `goOffline()`, `kente drive offline on`): see `set_offline`.
     offline: bool,
@@ -476,6 +483,7 @@ impl Runtime {
             net: None,
             calls: HashMap::new(),
             refreshing: HashMap::new(),
+            loading_more: HashSet::new(),
             offline: false,
             connected: true,
             streams: HashMap::new(),
@@ -1239,6 +1247,16 @@ impl Runtime {
 
     /// Tap a node: its `tap` handler runs.
     pub fn tap(&mut self, node: NodeId) -> Result<(), String> {
+        // A `RichText`'s video card: it opens its address (ADR-040).
+        if let Some(Value::Token(t)) = self.handler(node, "tap")
+            && &*t == "link"
+        {
+            let url = self
+                .handler(node, "url")
+                .and_then(|u| u.as_str().map(str::to_string))
+                .unwrap_or_default();
+            return self.open_link(node, &url);
+        }
         // The leave guard's buttons: go back after all, or stay.
         if let Some(Value::Token(t)) = self.handler(node, "tap") {
             let leave = &*t == "leave";
@@ -1279,6 +1297,31 @@ impl Runtime {
         if let Some(s) = self.stand_in.as_mut() {
             s.handed_off.push(standin::HandOff::Opened(url.to_string()));
         }
+    }
+
+    /// A link in a `RichText` was tapped (ADR-040): its `open:` runs with
+    /// it, or without one the phone opens it, as `Link.open(url)` would.
+    pub fn open_link(&mut self, node: NodeId, url: &str) -> Result<(), String> {
+        let open = self
+            .handler(node, "link")
+            .ok_or_else(|| format!("node {node} has no links"))?;
+        self.crash = None;
+        self.log.push(format!("link {url}"));
+        if is_fn(&open) {
+            self.run_handler(open, vec![link(url)]);
+        } else {
+            let vm = self.vm.clone();
+            match vm.module.program.native("link", "open").cloned() {
+                Some(def) => {
+                    if let Err(c) = self.native_call(&vm, &def, &[Value::str(url)]) {
+                        self.log.push(format!("link: {c}"));
+                    }
+                }
+                None => self.link_tapped(url),
+            }
+        }
+        self.end_event();
+        Ok(())
     }
 
     /// What the app handed to the phone so far (tests: `app.handedOff()`).
@@ -1658,8 +1701,8 @@ impl Runtime {
         }
         match resumed {
             Ok(Outcome::Done(v)) => {
-                if let Some(list) = refresh {
-                    self.refreshed(list);
+                if let Some((list, prop)) = refresh {
+                    self.list_done(list, prop);
                 }
                 if let Some(client) = task.then {
                     self.refreshed_auth(client, v);
@@ -1678,8 +1721,8 @@ impl Runtime {
                 );
             }
             Err(c) => {
-                if let Some(list) = refresh {
-                    self.refreshed(list);
+                if let Some((list, prop)) = refresh {
+                    self.list_done(list, prop);
                 }
                 self.log.push(format!("crash: {c}"));
                 self.report(&c);
@@ -1699,8 +1742,8 @@ impl Runtime {
                 self.delivered(report, Some(&c));
                 return;
             }
-            if let Some(list) = task.refresh {
-                self.refreshed(list);
+            if let Some((list, prop)) = task.refresh {
+                self.list_done(list, prop);
             }
             self.log.push(format!("crash: {c}"));
             self.report(&c);
@@ -2209,19 +2252,56 @@ impl Runtime {
         match self.run_handler(f, Vec::new()) {
             Some(id) => {
                 if let Some(t) = self.tasks.get_mut(&id) {
-                    t.refresh = Some(list);
+                    t.refresh = Some((list, "refreshing"));
                 }
             }
-            None => self.refreshed(list),
+            None => self.list_done(list, "refreshing"),
         }
         self.end_event();
         Ok(())
     }
 
-    fn refreshed(&mut self, list: NodeId) {
+    /// The last rows of `list` came near the screen: its `more` runs, and
+    /// the host shows `loadingMore` (a spinner under the rows) until it's
+    /// done (ADR-041). While it runs, asking again does nothing.
+    pub fn load_more(&mut self, list: NodeId) -> Result<(), String> {
+        let f = self
+            .handler(list, "more")
+            .ok_or_else(|| format!("node {list} loads no more (`List(items, more: ...)`)"))?;
+        if !self.loading_more.insert(list) {
+            return Ok(());
+        }
+        self.crash = None;
         self.ops.push(Op::Set {
             id: list,
-            name: "refreshing".into(),
+            name: "loadingMore".into(),
+            value: Prop::Bool(true),
+        });
+        match self.run_handler(f, Vec::new()) {
+            Some(id) => {
+                if let Some(t) = self.tasks.get_mut(&id) {
+                    t.refresh = Some((list, "loadingMore"));
+                }
+            }
+            None => self.list_done(list, "loadingMore"),
+        }
+        self.end_event();
+        Ok(())
+    }
+
+    /// Whether `list`'s `more` is running.
+    pub fn loading_more(&self, list: NodeId) -> bool {
+        self.loading_more.contains(&list)
+    }
+
+    /// A list's `refresh` or `more` is done: the host stops its spinner.
+    fn list_done(&mut self, list: NodeId, prop: &'static str) {
+        if prop == "loadingMore" {
+            self.loading_more.remove(&list);
+        }
+        self.ops.push(Op::Set {
+            id: list,
+            name: prop.into(),
             value: Prop::Bool(false),
         });
     }
@@ -2389,6 +2469,10 @@ impl Runtime {
                     let b = self.bar_node(f, r.owner, path, edge);
                     n.children.push(b);
                 }
+                Part::Rich(node) => {
+                    let props = m.props.clone();
+                    n.children.extend(self.rich_children(node, &props));
+                }
                 Part::Rows {
                     items,
                     row,
@@ -2440,6 +2524,11 @@ impl Runtime {
             }
             Part::Game(_) => false,
             Part::Block(f, _) | Part::Bar(f, _, _) => self.hits_fn(f, changed),
+            // Its article, its `base:` or its words' look.
+            Part::Rich(node) => node
+                .props
+                .iter()
+                .any(|(_, v)| matches!(v, Value::Closure(_)) && self.hits_fn(v, changed)),
             Part::Rows {
                 items,
                 row,
@@ -2717,6 +2806,8 @@ impl Runtime {
                     match (&**name, val) {
                         // A map's center, pins and `pick:` cross together.
                         ("center" | "pins" | "pick", _) if &*node.kind == "Map" => {}
+                        // A `RichText`'s article becomes its children.
+                        ("html" | "base" | "open", _) if &*node.kind == "RichText" => {}
                         (_, Value::Closure(c)) if vm.module.program.func(c.func).spot => {
                             match vm.call(val, Vec::new(), self) {
                                 Ok(v) => {
@@ -2768,6 +2859,11 @@ impl Runtime {
                         ("items", v) => items = Some(v.clone()),
                         ("action", f) if is_fn(f) => n.handlers.push(("tap", f.clone())),
                         // A list pulled down runs `refresh` (docs/02 §12).
+                        // Its last rows near the screen run `more` (ADR-041).
+                        ("more", f) if is_fn(f) && &*node.kind == "List" => {
+                            n.handlers.push(("more", f.clone()));
+                            n.props.insert("loadsMore".into(), Prop::Bool(true));
+                        }
                         ("refresh", f) if is_fn(f) && &*node.kind == "List" => {
                             n.handlers.push(("refresh", f.clone()));
                             n.props.insert("refreshable".into(), Prop::Bool(true));
@@ -2841,6 +2937,13 @@ impl Runtime {
                 }
                 styled(&mut n);
                 self.theme.apply(&mut n.props, self.dark);
+                if &*node.kind == "RichText" {
+                    // A column of the article's views (ADR-040).
+                    n.kind = "Column".into();
+                    n.props.entry("gap".into()).or_insert(Prop::Num(14.0));
+                    n.children = self.rich_children(&node, &n.props);
+                    parts.push(Part::Rich(node.clone()));
+                }
                 if &*node.kind == "Picker" {
                     self.picker(&node, &mut n);
                     n.subs.picker = Some(node.clone());
@@ -3228,7 +3331,7 @@ impl Runtime {
     }
 }
 
-fn is_fn(v: &Value) -> bool {
+pub(crate) fn is_fn(v: &Value) -> bool {
     matches!(
         v,
         Value::Closure(_) | Value::Bound(..) | Value::KeyPath(_) | Value::BuiltinFn(..)

@@ -50,6 +50,8 @@ enum KenteNative {
         ops(kente_gesture(UInt32(node), kind, v[0], v[1], v[2], v[3], v[4], v[5]))
     }
     static func refresh(_ list: Int) -> Ops? { ops(kente_refresh(UInt32(list))) }
+    /// A list's last rows came near the screen: its `more` runs.
+    static func more(_ list: Int) -> Ops? { ops(kente_more(UInt32(list))) }
     /// What swiping row `index` shows: (label, style) per button.
     static func rowActions(_ list: Int, _ index: Int) -> [(String, String)] {
         (string(kente_row_actions(UInt32(list), UInt32(index))) ?? "")

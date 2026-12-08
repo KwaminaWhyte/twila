@@ -707,6 +707,13 @@ pub extern "C" fn kente_refresh(list: u32) -> KenteBytes {
     frame(|app| app.event(|rt| rt.pull_refresh(list)))
 }
 
+/// A list's last rows came near the screen: its `more` runs (ADR-041);
+/// `loadingMore: false` comes when it's done. Again meanwhile does nothing.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_more(list: u32) -> KenteBytes {
+    frame(|app| app.event(|rt| rt.load_more(list)))
+}
+
 /// What swiping row `index` of `list` shows: "label\tstyle" per line.
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_row_actions(list: u32, index: u32) -> *mut c_char {

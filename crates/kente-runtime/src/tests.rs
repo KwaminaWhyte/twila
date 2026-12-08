@@ -2538,7 +2538,7 @@ fn arabic_lays_out_from_the_right() {
     assert!(!h.layout.rtl());
 }
 
-fn inline(src: &str) -> Headless {
+pub(crate) fn inline(src: &str) -> Headless {
     let c = kente_types::check_single(src);
     let errs: Vec<String> = c
         .user_files()
