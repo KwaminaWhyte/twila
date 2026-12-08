@@ -242,9 +242,14 @@ impl Session {
     /// What a phone's dev host builds: the app's file, or with imports a
     /// bundle of every file of the program, entry first
     /// ([`kente_types::bundle`]).
-    /// The `env` values go with it, as `.kente/env` (ADR-028).
+    /// The `env` values go with it, as `.kente/env` (ADR-028), and the
+    /// names of the files in `assets`, for the checks that look for one
+    /// (a theme's font); the phone fetches the files from `/asset/`.
     fn source(&self) -> std::io::Result<String> {
-        if self.files.len() < 2 && self.env.is_empty() {
+        let assets = self.assets();
+        if self.files.is_empty()
+            || (self.files.len() < 2 && self.env.is_empty() && assets.is_empty())
+        {
             return std::fs::read_to_string(&self.path);
         }
         let mut files = Vec::with_capacity(self.files.len() + 1);
@@ -262,7 +267,11 @@ impl Session {
                 kente_types::env::encode(&self.env),
             ));
         }
-        Ok(kente_types::bundle::encode(&files))
+        let assets: Vec<std::path::PathBuf> = assets
+            .into_iter()
+            .map(|(name, _)| self.asset_dir().join(name))
+            .collect();
+        Ok(kente_types::bundle::encode_with_assets(&files, &assets))
     }
 
     /// Give device hosts waiting for a newer version the new source:
