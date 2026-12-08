@@ -2214,3 +2214,155 @@ fn arabic_lays_out_from_the_right() {
     h.sync();
     assert!(!h.layout.rtl());
 }
+
+// ------------------------------------------------- stored entities (ADR-026)
+
+const PAYEES: &str = r#"
+stored entity Payee {
+  id: Id = Id.new()
+  indexed var name: String
+  var phone: String = ""
+  var starred: Bool = false
+}
+
+app Demo {
+  state query = ""
+  derived starred = Payee.count { it.starred }
+
+  view {
+    Column {
+      Text("{Payee.count} saved, {starred} starred")
+      TextField("Search", text: $query)
+      for p in Payee.filter { it.name.contains(query) } {
+        Row {
+          Text("{p.name} {p.phone}")
+          Button("Star {p.name}") { p.starred = !p.starred }
+          Button("Remove {p.name}") { Payee.remove(p) }
+        }
+      }
+      Button("Add Ama") { Payee.insert(Payee(name: "Ama", phone: "024")) }
+      Button("Add Kofi") { Payee.insert(Payee(name: "Kofi")) }
+      Button("Clear") { Payee.clear() }
+      Button("Rename") {
+        if let a = Payee.find { it.name == "Ama" } {
+          a.name = "Ama M."
+        }
+      }
+    }
+  }
+}
+"#;
+
+fn records(src: &str, storage: MemoryStorage) -> Headless {
+    let c = kente_types::check_single(src);
+    let problems: Vec<_> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .collect();
+    assert!(problems.is_empty(), "{problems:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(storage),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+    h
+}
+
+#[test]
+fn stored_records_are_kept_queried_and_shown() {
+    let mut h = records(PAYEES, MemoryStorage::default());
+    assert!(h.sees("0 saved, 0 starred"), "{}", h.dump());
+    h.tap("Add Ama").unwrap();
+    h.tap("Add Kofi").unwrap();
+    assert!(h.sees("2 saved, 0 starred"), "{}", h.dump());
+    // A change to a record's field is saved and shown.
+    h.tap("Star Kofi").unwrap();
+    assert!(h.sees("2 saved, 1 starred"), "{}", h.dump());
+    h.tap("Rename").unwrap();
+    assert!(h.sees("Ama M. 024"), "{}", h.dump());
+
+    // They're kept across launches, with their changes.
+    let saved = h.rt.storage_snapshot();
+    let rows = &saved.1["Payee"].rows;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].keys, vec![crate::table::Key::Text("Ama M.".into())]);
+    let mut h = records(PAYEES, saved);
+    assert!(h.sees("2 saved, 1 starred"), "{}", h.dump());
+    assert!(h.sees("Ama M. 024"), "{}", h.dump());
+
+    // A search narrows the rows.
+    let field = h.find("Search", "change").unwrap();
+    h.rt.change(field, Prop::Str("Ko".into())).unwrap();
+    h.sync();
+    assert!(
+        h.sees("Remove Kofi") && !h.sees("Remove Ama M."),
+        "{}",
+        h.dump()
+    );
+
+    h.tap("Remove Kofi").unwrap();
+    assert!(h.sees("1 saved, 0 starred"), "{}", h.dump());
+    h.tap("Clear").unwrap();
+    assert!(h.sees("0 saved"), "{}", h.dump());
+}
+
+#[test]
+fn stored_records_move_to_new_fields() {
+    let mut h = records(PAYEES, MemoryStorage::default());
+    h.tap("Add Ama").unwrap();
+    h.tap("Star Ama").unwrap();
+    let saved = h.rt.storage_snapshot();
+
+    // `phone` renamed `mobile`, `starred` removed, `nickname` added with a
+    // default, and `mobile` indexed instead of `name`.
+    let next = r#"
+stored entity Payee {
+  id: Id = Id.new()
+  var name: String
+  indexed var mobile: String = "" was phone
+  var nickname: String = "friend"
+}
+
+app Demo {
+  view {
+    Column {
+      for p in Payee.filter { it.mobile == "024" } {
+        Text("{p.name} {p.mobile} {p.nickname}")
+      }
+    }
+  }
+}
+"#;
+    let mut h = records(next, saved);
+    assert!(h.sees("Ama 024 friend"), "{}", h.dump());
+    assert!(
+        h.rt.log
+            .iter()
+            .any(|l| l.contains("moved 1 stored Payee record")),
+        "{:?}",
+        h.rt.log
+    );
+    let t = &h.rt.storage_snapshot().1["Payee"];
+    assert_eq!(t.keys, vec!["mobile".to_string()]);
+    assert_eq!(t.rows[0].keys, vec![crate::table::Key::Text("024".into())]);
+    assert!(!t.rows[0].data.contains("starred"), "{}", t.rows[0].data);
+}
+
+#[test]
+fn indexed_tests_narrow_the_rows_and_the_test_decides() {
+    use crate::table::{Cond, Key, Test};
+    let c = |test, value| Cond {
+        key: 0,
+        test,
+        value,
+    };
+    let ama = [Key::Text("Ama".into())];
+    assert!(c(Test::Contains, Key::Text("m".into())).holds(&ama));
+    assert!(!c(Test::StartsWith, Key::Text("m".into())).holds(&ama));
+    assert!(c(Test::Ne, Key::Null).holds(&ama));
+    assert!(c(Test::Ge, Key::Int(3)).holds(&[Key::Float(3.0)]));
+    // Text order isn't Kente's, so it's left to the test.
+    assert!(!c(Test::Lt, Key::Text("B".into())).usable());
+}

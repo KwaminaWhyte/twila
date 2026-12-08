@@ -17,6 +17,8 @@ pub mod net;
 mod persist;
 pub mod pool;
 mod render;
+mod stored;
+pub mod table;
 pub mod testing;
 pub mod theme;
 
@@ -46,11 +48,43 @@ pub trait Storage {
     /// Make the `set`s since the last commit durable, all or none. Called
     /// once at the end of each event that changed stored state.
     fn commit(&mut self) {}
+
+    // The tables of `stored entity`s (ADR-026). Changes to them are part
+    // of the same commits; `clear` empties them too.
+
+    /// What `table` was made with ([`Storage::make_table`]), if it exists.
+    fn table_schema(&mut self, _table: &str) -> Option<String> {
+        None
+    }
+    /// Make `table` anew, empty, with a column for each of `keys` (the
+    /// `indexed` fields), remembering `schema` (its fields as declared).
+    fn make_table(&mut self, _table: &str, _schema: &str, _keys: &[String]) {}
+    /// The rows of `table` where every condition holds, oldest first. It
+    /// may give rows where one doesn't hold (never fewer).
+    fn rows(&mut self, _table: &str, _conds: &[table::Cond]) -> Vec<table::Row> {
+        Vec::new()
+    }
+    /// The row with this id.
+    fn row(&mut self, table: &str, id: &str) -> Option<table::Row> {
+        self.rows(table, &[]).into_iter().find(|r| r.id == id)
+    }
+    fn count_rows(&mut self, table: &str) -> usize {
+        self.rows(table, &[]).len()
+    }
+    /// Add a row, or replace the row with its id, which keeps its place.
+    fn put_row(&mut self, _table: &str, _row: table::Row) {}
+    fn delete_row(&mut self, _table: &str, _id: &str) {}
+    fn clear_table(&mut self, _table: &str) {}
+    /// Every table, copied (tests that restart an app).
+    fn copy_tables(&mut self) -> table::MemTables {
+        table::MemTables::new()
+    }
 }
 
-/// Storage in memory (tests, headless runs).
+/// Storage in memory (tests, headless runs): stored state, and the tables
+/// of stored entities.
 #[derive(Default, Clone)]
-pub struct MemoryStorage(pub BTreeMap<String, String>);
+pub struct MemoryStorage(pub BTreeMap<String, String>, pub table::MemTables);
 
 impl Storage for MemoryStorage {
     fn get(&self, key: &str) -> Option<String> {
@@ -61,6 +95,41 @@ impl Storage for MemoryStorage {
     }
     fn clear(&mut self) {
         self.0.clear();
+        self.1.clear();
+    }
+    fn table_schema(&mut self, table: &str) -> Option<String> {
+        self.1.get(table).map(|t| t.schema.clone())
+    }
+    fn make_table(&mut self, table: &str, schema: &str, keys: &[String]) {
+        self.1.insert(
+            table.into(),
+            table::MemTable {
+                schema: schema.into(),
+                keys: keys.to_vec(),
+                rows: Vec::new(),
+            },
+        );
+    }
+    fn rows(&mut self, table: &str, conds: &[table::Cond]) -> Vec<table::Row> {
+        self.1.get(table).map(|t| t.rows(conds)).unwrap_or_default()
+    }
+    fn put_row(&mut self, table: &str, row: table::Row) {
+        if let Some(t) = self.1.get_mut(table) {
+            t.put(row);
+        }
+    }
+    fn delete_row(&mut self, table: &str, id: &str) {
+        if let Some(t) = self.1.get_mut(table) {
+            t.delete(id);
+        }
+    }
+    fn clear_table(&mut self, table: &str) {
+        if let Some(t) = self.1.get_mut(table) {
+            t.rows.clear();
+        }
+    }
+    fn copy_tables(&mut self) -> table::MemTables {
+        self.1.clone()
     }
 }
 
@@ -149,6 +218,14 @@ pub struct Runtime {
     /// check passes, and the kind the phone has (`None`: none set up).
     pub fake_biometrics: Option<(bool, Option<String>)>,
     unsaved: HashSet<(InstanceId, u32)>,
+    /// The tables of `stored entity`s used this launch (ADR-026), by type.
+    tables: HashMap<u32, stored::Table>,
+    /// Records were written since the last commit.
+    records_unsaved: bool,
+    /// Tables changed since the last render, by type.
+    changed_tables: HashSet<u32>,
+    /// While an update runs: the tables it brings views up to date with.
+    hit_tables: HashSet<u32>,
     mocks: Vec<Mock>,
     /// How many requests each mock has answered (for `times`).
     mock_used: Vec<u32>,
@@ -272,6 +349,10 @@ impl Runtime {
             secure_native: true,
             fake_biometrics: None,
             unsaved: HashSet::new(),
+            tables: HashMap::new(),
+            records_unsaved: false,
+            changed_tables: HashSet::new(),
+            hit_tables: HashSet::new(),
             mocks: Vec::new(),
             mock_used: Vec::new(),
             net: None,
@@ -427,8 +508,9 @@ impl Runtime {
     }
 
     /// A copy of what's in storage (for tests that restart the app).
-    pub fn storage_snapshot(&self) -> MemoryStorage {
-        let mut m = MemoryStorage::default();
+    pub fn storage_snapshot(&mut self) -> MemoryStorage {
+        self.save_records();
+        let mut m = MemoryStorage(BTreeMap::new(), self.storage.copy_tables());
         for key in self.stored_keys() {
             if let Some(v) = self.storage.get(&key) {
                 m.set(&key, v);
@@ -690,7 +772,8 @@ impl Runtime {
                 }
             }
         }
-        if saved {
+        self.save_records();
+        if saved || std::mem::take(&mut self.records_unsaved) {
             self.storage.commit();
         }
         if self.dirty {
@@ -1457,6 +1540,7 @@ impl Runtime {
         self.shown = Some((self.screen(), self.crash.is_some()));
         self.full = false;
         self.changed.clear();
+        self.changed_tables.clear();
         if !self.bound.is_empty() {
             self.rerender_bound();
         }
@@ -1605,6 +1689,7 @@ impl Runtime {
     /// crashes falls back to a full render, which shows the crash in place.
     fn update(&mut self) {
         let changed = std::mem::take(&mut self.changed);
+        self.hit_tables = std::mem::take(&mut self.changed_tables);
         let Some(root) = self.mounted.take() else {
             return self.render();
         };
@@ -1994,6 +2079,7 @@ impl Runtime {
             || r.app
                 .iter()
                 .any(|k| self.app.is_none_or(|a| changed.contains(&(a, *k))))
+            || r.tables.iter().any(|t| self.hit_tables.contains(t))
     }
 
     /// Tests: the mounted tree must be what a full render draws now.
@@ -3206,8 +3292,10 @@ impl Host for Runtime {
                     ))),
                 }))
             }
+            ("table", op) => Some(self.table_call(vm, op, args)),
             ("storage", "clear") => {
                 self.storage.clear();
+                self.forget_tables();
                 self.storage.commit();
                 for key in self.secure_keys() {
                     self.secure_set(&key, None);

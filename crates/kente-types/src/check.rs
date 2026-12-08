@@ -610,6 +610,13 @@ impl<'p> Checker<'p> {
         {
             return Some(Member::Case(d, i));
         }
+        // `Payee.all`: a stored entity's name is its table (ADR-026).
+        if let ItemKind::Adt(a) = &self.item(d).kind
+            && a.stored
+        {
+            let table = *self.std.types.get("Table")?;
+            return self.member_of(table, &[Ty::Named(d, Vec::new())], name, true);
+        }
         if d.file == self.std.file {
             let type_name = self.def_name(d);
             return self
@@ -634,6 +641,11 @@ impl<'p> Checker<'p> {
                 _ => Vec::new(),
             },
             Ty::TypeValue(d) => match &self.item(d).kind {
+                // A stored entity's table (ADR-026).
+                ItemKind::Adt(a) if a.stored => match self.std.types.get("Table") {
+                    Some(t) => self.member_names(&Ty::Named(*t, Vec::new())),
+                    None => Vec::new(),
+                },
                 ItemKind::Adt(a) => a.cases.iter().map(|c| c.name.text.clone()).collect(),
                 _ => {
                     let lower = self.def_name(d).to_lowercase();
@@ -887,6 +899,9 @@ impl<'p> Checker<'p> {
                 self.check(default, &ty);
             }
         }
+        if a.stored {
+            self.check_stored(d, a);
+        }
         for m in &a.methods {
             let saved = self.ctx.clone();
             self.check_fn(&m.func, &m.name.text, m.span);
@@ -932,6 +947,140 @@ impl<'p> Checker<'p> {
                 }
                 self.report(diag);
             }
+        }
+    }
+
+    /// A `stored entity` (ADR-026): an `id: Id` that never changes (E0214),
+    /// fields that can be saved (E0215), and indexes on fields a column can
+    /// hold (E0216).
+    fn check_stored(&mut self, d: Def, a: &'p Adt) {
+        let file = d.file;
+        let name = self.def_name(d);
+        let id_ty = self.std.types.get("Id").copied();
+        let text = &self.p.files[file.index()].text;
+        match a.fields.iter().find(|f| f.name.text == "id") {
+            None => {
+                let item = self.item(d);
+                let at = item.name.as_ref().map_or(item.span, |n| n.span);
+                let mut diag = Diagnostic::error(
+                    "E0214",
+                    format!("`stored entity {name}` needs an `id`"),
+                    at,
+                )
+                .with_label("each record is kept under its id")
+                .with_note("`id: Id = Id.new()` gives each new record its own; `Id(\"...\")` keeps a server's");
+                if let Some(open) = text[item.span.start as usize..item.span.end as usize].find('{')
+                {
+                    let at = item.span.start + open as u32 + 1;
+                    diag = diag.with_fix(Fix::insert(
+                        "add `id: Id = Id.new()`",
+                        at,
+                        "\n  id: Id = Id.new()",
+                    ));
+                }
+                self.report(diag);
+            }
+            Some(f) => {
+                let ty = f.ty.map(|t| self.lower(file, t));
+                let is_id = matches!(&ty, Some(Ty::Named(t, _)) if Some(*t) == id_ty);
+                if ty.as_ref().is_some_and(|t| !t.is_error()) && !is_id {
+                    let shown = self.show(ty.as_ref().expect("checked"));
+                    self.report(
+                        Diagnostic::error(
+                            "E0214",
+                            format!("a stored record's `id` is an `Id`, not `{shown}`"),
+                            f.name.span,
+                        )
+                        .with_label("records are kept and found by an `Id`")
+                        .with_note("`Id(\"...\")` makes an `Id` from a server's text id"),
+                    );
+                } else if f.mutable == Some(true) {
+                    let start = text[..f.name.span.start as usize]
+                        .rfind("var")
+                        .unwrap_or(f.name.span.start as usize)
+                        as u32;
+                    self.report(
+                        Diagnostic::error(
+                            "E0214",
+                            "a stored record's `id` can't change",
+                            f.name.span,
+                        )
+                        .with_label("each record is kept under its id")
+                        .with_fix(Fix::remove(
+                            "remove `var`",
+                            Span::new(start, f.name.span.start),
+                        )),
+                    );
+                }
+            }
+        }
+        for f in &a.fields {
+            let Some(t) = f.ty else { continue };
+            let ty = self.lower(file, t);
+            if ty.is_error() {
+                continue;
+            }
+            if !self.sendable(&ty) {
+                let shown = self.show(&ty);
+                let inner = match self.t.shallow(&ty) {
+                    Ty::Optional(inner) => *inner,
+                    t => t,
+                };
+                let label = match &inner {
+                    Ty::Fn(_) => "a function can't be saved".to_string(),
+                    _ if self.is_entity(&inner) => {
+                        format!("`{}` is an entity; keep its id instead", self.show(&inner))
+                    }
+                    _ => format!("`{shown}` isn't plain data"),
+                };
+                self.report(
+                    Diagnostic::error(
+                        "E0215",
+                        format!("a stored record can't keep `{shown}`"),
+                        f.name.span,
+                    )
+                    .with_label(label)
+                    .with_note("stored records keep plain data: text, numbers, dates, ids, enums, records and lists of them"),
+                );
+                continue;
+            }
+            if let Some(span) = f.indexed
+                && !self.indexable(&ty)
+            {
+                let shown = self.show(&ty);
+                self.report(
+                    Diagnostic::error(
+                        "E0216",
+                        format!("an `indexed` field can't be `{shown}`"),
+                        span,
+                    )
+                    .with_label("an index holds one simple value per record")
+                    .with_note("index text, numbers, `Bool`, `Id`, `Date`, `Duration` or an `enum` without values")
+                    .with_fix(Fix::remove(
+                        "remove `indexed`",
+                        Span::new(span.start, f.name.span.start.min(span.end + 1)),
+                    )),
+                );
+            }
+        }
+    }
+
+    /// A value an index column can hold (ADR-026).
+    fn indexable(&self, t: &Ty) -> bool {
+        match self.t.shallow(t) {
+            Ty::Optional(inner) => self.indexable(&inner),
+            Ty::Named(d, _) => {
+                ["Int", "Float", "Bool", "String", "Id", "Date", "Duration"]
+                    .iter()
+                    .any(|n| self.std.types.get(*n) == Some(&d))
+                    || matches!(
+                        &self.item(d).kind,
+                        ItemKind::Adt(a) if a.kind == AdtKind::Enum
+                            && a.generics.is_empty()
+                            && a.cases.iter().all(|c| c.fields.is_empty())
+                    )
+            }
+            _ => false,
         }
     }
 
@@ -2882,6 +3031,24 @@ impl<'p> Checker<'p> {
                     self.span(*x),
                     Some(Capture::State("is app state")),
                 ),
+                // `Payee.all`: a stored entity's records live on the main
+                // thread (ADR-026).
+                Expr::Field { base, .. } if self.is_table(*base) => {
+                    let table = self.snippet(self.span(*base)).to_string();
+                    if !seen.contains(&table) {
+                        seen.push(table.clone());
+                        self.report(
+                            Diagnostic::error(
+                                "E0503",
+                                format!("`{table}` records can't be used on a background thread"),
+                                self.span(*x),
+                            )
+                            .with_label("they're kept and changed on the main thread")
+                            .with_note("read them before `background { }`, and send it the values you need: `let names = Payee.all.map(.name)`"),
+                        );
+                    }
+                    continue;
+                }
                 _ => continue,
             };
             let Some(problem) = problem else { continue };
@@ -2894,6 +3061,15 @@ impl<'p> Checker<'p> {
                 Capture::NotValue(t) => self.value_capture(bg, &all, &name, uses_span, &t),
             }
         }
+    }
+
+    /// `e` names a stored entity, which as a value is its table.
+    fn is_table(&self, e: ExprId) -> bool {
+        matches!(
+            self.m(self.ctx.file).expr(e),
+            Expr::Name { res: Res::Item(f, i), .. }
+                if matches!(&self.item(Def { file: *f, item: *i }).kind, ItemKind::Adt(a) if a.stored)
+        )
     }
 
     fn ui_capture(&self, ui: Def, r: &MemberRef) -> Option<Capture> {

@@ -46,7 +46,14 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     }
     let mut n = 0;
     let mut seen = std::collections::HashSet::new();
-    for checked in programs(&files).iter().map(|r| kente_types::check_files(r)) {
+    for roots in programs(&files) {
+        let checked = kente_types::check_files(&roots);
+        let clean = checked
+            .user_files()
+            .all(|(id, _)| checked.diagnostics(id).is_empty());
+        if clean {
+            write_lock(&checked, &roots);
+        }
         for (id, file) in checked.user_files() {
             if !seen.insert(normalize(&file.path)) {
                 continue;
@@ -96,6 +103,22 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    }
+}
+
+/// Keep the app's `stored.lock` (ADR-026) up to date with its stored
+/// entities, once they check: what phones will keep from now on.
+fn write_lock(checked: &kente_types::Checked, roots: &[PathBuf]) {
+    let Some(entry) = roots.first() else {
+        return;
+    };
+    let path = kente_types::stored::lock_path(entry);
+    let old = std::fs::read_to_string(&path).ok();
+    if let Some(text) = kente_types::stored::lock_text(checked, old.as_deref())
+        && old.as_deref() != Some(text.as_str())
+        && let Err(e) = std::fs::write(&path, text)
+    {
+        eprintln!("warning: couldn't write `{}`: {e}", path.display());
     }
 }
 

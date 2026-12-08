@@ -8,6 +8,7 @@
 pub mod bundle;
 mod check;
 mod lint;
+pub mod stored;
 mod ty;
 
 #[cfg(test)]
@@ -170,7 +171,7 @@ pub fn check_parsed(
     let call_args = std::mem::take(&mut c.call_args);
     drop(c);
     let warnings = lint::lints(&program, std);
-    Checked {
+    let mut checked = Checked {
         program,
         std,
         errors,
@@ -179,7 +180,14 @@ pub fn check_parsed(
         call_args,
         type_tys,
         translations: translations(roots, read, list),
+    };
+    // E0217: changes to stored entities that kept records can't follow.
+    if let Some(lock) = roots.first().and_then(|e| read(&stored::lock_path(e))) {
+        for (file, d) in stored::check(&checked, &lock) {
+            checked.errors[file.index()].push(d);
+        }
     }
+    checked
 }
 
 /// The `locales/*.json` files beside the entry (the first root), by code.

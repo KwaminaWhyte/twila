@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0217]: records of `Payee` kept on phones have no `nickname`
+
+   ┌─ main.kn:4:7
+   │
+ 4 │   var nickname: String
+   │       ^^^^^^^^ a new field needs a value for the records saved before it
+   │
+help: default to `""`
+   │
+ 4 │   var nickname: String = ""
+   │
+   = give it a default (`nickname: String = ...`), make it optional (`String?`), or if it's an old field renamed, say so: `nickname: String was oldName`
+   = more: kente explain E0217

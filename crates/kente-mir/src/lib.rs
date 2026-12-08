@@ -127,6 +127,9 @@ pub struct Reads {
     pub state: Vec<u32>,
     /// Members of the app.
     pub app: Vec<u32>,
+    /// Tables of stored entities, by [`TypeId`] (ADR-026).
+    #[serde(default)]
+    pub tables: Vec<u32>,
     /// It reads something that isn't tracked (a binding, a function
     /// value): it runs again after every change.
     pub any: bool,
@@ -136,7 +139,7 @@ pub struct Reads {
 
 impl Reads {
     pub fn is_empty(&self) -> bool {
-        self.state.is_empty() && self.app.is_empty() && !self.any
+        self.state.is_empty() && self.app.is_empty() && self.tables.is_empty() && !self.any
     }
 }
 
@@ -253,6 +256,10 @@ pub struct TypeDef {
     pub cases: Vec<CaseDef>,
     /// Methods take the value as parameter 0.
     pub methods: Vec<(String, FnId)>,
+    /// `stored entity`: its records are kept in a table on the phone
+    /// (ADR-026), found by its `id` field.
+    #[serde(default)]
+    pub stored: bool,
 }
 
 impl TypeDef {
@@ -276,6 +283,13 @@ pub struct FieldDef {
     pub name: String,
     pub default: Option<FnId>,
     pub shape: Shape,
+    /// `indexed`: a column of its stored entity's table, so queries on it
+    /// run in SQLite.
+    #[serde(default)]
+    pub indexed: bool,
+    /// `was oldName`: what stored records called it before.
+    #[serde(default)]
+    pub was: Option<String>,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]

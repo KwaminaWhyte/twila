@@ -148,6 +148,16 @@ fn item(p: &mut Parser) {
         FN_KW => fn_decl(p, true),
         TYPE_KW => adt(p, TYPE_DECL),
         ENTITY_KW => adt(p, ENTITY_DECL),
+        // `stored entity Payee { ... }`: its records are kept on the phone.
+        STORED_KW if p.nth_at(1, ENTITY_KW) => {
+            p.bump();
+            adt(p, ENTITY_DECL)
+        }
+        STORED_KW => {
+            p.expected("expected `entity` after `stored` here; `stored state` goes in an `app` or `screen`");
+            p.skip_line();
+            ERROR
+        }
         ENUM_KW => adt(p, ENUM_DECL),
         INTERFACE_KW => interface_decl(p),
         EXTERN_KW => extern_decl(p),
@@ -401,6 +411,14 @@ fn adt(p: &mut Parser, kind: SyntaxKind) -> SyntaxKind {
 fn body_member(p: &mut Parser) {
     let m = p.start();
     p.eat(PUB_KW);
+    // `indexed name: String` in a `stored entity`: queries on it are fast.
+    // A contextual word, so `indexed` stays usable as a name.
+    if p.at_word("indexed")
+        && !p.newline_before_nth(1)
+        && (matches!(p.nth(1), VAR_KW | LET_KW) || (p.nth_at(1, IDENT) && p.nth_at(2, COLON)))
+    {
+        p.bump();
+    }
     let kind = match p.current() {
         FN_KW => fn_decl(p, true),
         VAR_KW | LET_KW => {
@@ -456,6 +474,11 @@ fn field_rest(p: &mut Parser) {
     }
     if p.eat(EQ) {
         expr(p);
+    }
+    // `name: String was fullName`: a `stored entity` field renamed.
+    if p.at_word("was") && !p.newline_before() && p.nth_at(1, IDENT) {
+        p.bump();
+        name(p, "`was`");
     }
 }
 

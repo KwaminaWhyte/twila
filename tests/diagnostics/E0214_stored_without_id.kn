@@ -1,0 +1,9 @@
+stored entity Payee {
+  var name: String
+}
+
+app Bank {
+  view {
+    Text("{Payee.count} saved")
+  }
+}

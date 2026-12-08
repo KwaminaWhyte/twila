@@ -603,7 +603,7 @@ impl Vm {
             Op::SetField(n) => {
                 let v = pop!();
                 let c = pop!();
-                let c = self.set_field(c, m.name(n), v)?;
+                let c = self.set_field(c, m.name(n), v, host)?;
                 s.push(c);
             }
             Op::MatchText(n) => {
@@ -891,7 +891,7 @@ impl Vm {
             Seg::Field(n) => {
                 let inner = self.field(&c, n, host)?;
                 let inner = self.set_path(inner, rest, v, host)?;
-                self.set_field(c, n, inner)
+                self.set_field(c, n, inner, host)
             }
             Seg::Index(i) => {
                 let inner = index(&c, i)?;
@@ -933,7 +933,20 @@ impl Vm {
     }
 
     /// `c.name = v`: the changed value (the same one, for shared values).
-    pub fn set_field(&self, c: Value, name: &str, v: Value) -> Result<Value> {
+    /// A record of a `stored entity` that changes tells the host, which
+    /// saves it at the end of the event (ADR-026).
+    pub fn set_field(&self, c: Value, name: &str, v: Value, host: &mut dyn Host) -> Result<Value> {
+        let c = self.set_field_only(c, name, v)?;
+        if let Value::Entity(t, _) = &c
+            && self.module.program.ty(*t).stored
+            && let Some(r) = host.call(self, "table", "changed", std::slice::from_ref(&c))
+        {
+            r?;
+        }
+        Ok(c)
+    }
+
+    fn set_field_only(&self, c: Value, name: &str, v: Value) -> Result<Value> {
         let p = &self.module.program;
         match c {
             Value::Record(t, mut fields) => {

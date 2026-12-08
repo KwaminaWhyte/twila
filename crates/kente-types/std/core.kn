@@ -185,6 +185,25 @@ interface Set<T> {
   fn remove(item: T)
 }
 
+// The records of a `stored entity`, kept on the phone (ADR-026). The
+// entity's name is its table: `Payee.all`, `Payee.filter { it.name == q }`,
+// `Payee.insert(p)`. A change to a record it holds is saved at the end of
+// the event, and views that read the table show it.
+interface Table<T> {
+  all: List<T>
+  count: Int
+  isEmpty: Bool
+  fn get(id: Id) -> T?
+  fn filter(keep: fn(T) -> Bool) -> List<T>
+  fn find(test_: fn(T) -> Bool) -> T?
+  fn count(test_: fn(T) -> Bool) -> Int
+  fn contains(record: T) -> Bool
+  fn insert(record: T)
+  fn remove(record: T)
+  fn removeWhere(test_: fn(T) -> Bool)
+  fn clear()
+}
+
 interface ParseError {
   message: String
 }

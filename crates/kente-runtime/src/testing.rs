@@ -608,6 +608,10 @@ impl Host for TestHost<'_> {
                 )))
             }
             ("TestApp", _) => Some(self.test_app(name, args)),
+            // Records live in an app's storage, and each launch has its own.
+            ("table", _) => Some(Err(Crash::new(
+                "a test reaches stored records through an app: `launch(...)` it and use its screens",
+            ))),
             _ => None,
         }
     }

@@ -63,12 +63,21 @@ struct Sum {
     state: BTreeSet<u32>,
     /// Members of the app.
     app: BTreeSet<u32>,
+    /// Tables of stored entities, by type (ADR-026).
+    tables: BTreeSet<u32>,
     any: bool,
 }
 
 impl Sum {
     fn is_empty(&self) -> bool {
-        self.state.is_empty() && self.app.is_empty() && !self.any
+        self.state.is_empty() && self.app.is_empty() && self.tables.is_empty() && !self.any
+    }
+
+    /// What's read outside the instance: the app's state and tables.
+    fn add_global(&mut self, s: &Sum) {
+        self.app.extend(&s.app);
+        self.tables.extend(&s.tables);
+        self.any |= s.any;
     }
 }
 
@@ -212,8 +221,14 @@ impl Cx {
                 Callee::Method(name) => {
                     for m in self.methods.get(name).into_iter().flatten() {
                         let s = &self.sums[m.index()];
-                        out.app.extend(&s.app);
-                        out.any |= s.any || !s.state.is_empty();
+                        out.add_global(s);
+                        out.any |= !s.state.is_empty();
+                    }
+                }
+                // `Payee.all`, `Payee.filter { ... }`: the table is first.
+                Callee::Builtin(module, _) if module == "table" => {
+                    if let Some(Some(Expr::Lit(kente_mir::Lit::Int(t)))) = args.first() {
+                        out.tables.insert(*t as u32);
                     }
                 }
                 Callee::View(..) if view => {
@@ -261,8 +276,7 @@ impl Cx {
                 } else {
                     out.state.extend(&s.state);
                 }
-                out.app.extend(&s.app);
-                out.any |= s.any;
+                out.add_global(s);
             }
             // A `let` keeps its first value; a `fn` is code.
             _ => {}
@@ -281,8 +295,7 @@ impl Cx {
             (Some(Expr::App), _, Some(_)) => out.app.extend(&s.state),
             _ => out.any |= !s.state.is_empty(),
         }
-        out.app.extend(&s.app);
-        out.any |= s.any;
+        out.add_global(s);
     }
 
     /// A closure made in `f`: it runs with `f`'s instance, if it took it.
@@ -297,8 +310,7 @@ impl Cx {
         } else {
             out.any |= !s.state.is_empty();
         }
-        out.app.extend(&s.app);
-        out.any |= s.any;
+        out.add_global(s);
     }
 
     /// The runtime's form of a summary for function `f`.
@@ -306,6 +318,7 @@ impl Cx {
         Reads {
             state: s.state.iter().copied().collect(),
             app: s.app.iter().copied().collect(),
+            tables: s.tables.iter().copied().collect(),
             any: s.any,
             this: self.owner.get(&f).map(|o| o.1),
         }

@@ -514,7 +514,7 @@ impl<'a> Lowerer<'a> {
                 if let Some(body) = child(node, BODY) {
                     for member in body.children() {
                         match member.kind() {
-                            FIELD => fields.extend(self.lower_field(&member, None)),
+                            FIELD => fields.extend(self.lower_field(&member, None, false)),
                             FN_DECL => fns.extend(self.lower_method(&member)),
                             _ => {}
                         }
@@ -726,8 +726,55 @@ impl<'a> Lowerer<'a> {
         out
     }
 
-    fn lower_field(&mut self, node: &SyntaxNode, adt: Option<AdtKind>) -> Option<Field> {
+    fn lower_field(
+        &mut self,
+        node: &SyntaxNode,
+        adt: Option<AdtKind>,
+        stored: bool,
+    ) -> Option<Field> {
         let name = name_of(node)?;
+        let indexed = word_token(node, "indexed")
+            .filter(|t| tok_span(t).start < name.span.start)
+            .map(|t| tok_span(&t));
+        let was = node
+            .children()
+            .filter(|c| c.kind() == NAME)
+            .nth(1)
+            .and_then(|c| to_name(&c));
+        if let Some(span) = indexed
+            && !stored
+        {
+            self.report(
+                Diagnostic::error("E0216", "only a `stored entity` has `indexed` fields", span)
+                    .with_label("this isn't kept on the phone, so there's nothing to index")
+                    .with_note("`indexed` makes queries on a stored entity's field fast: `stored entity Payee { indexed name: String }`")
+                    .with_fix(Fix::remove(
+                        "remove `indexed`",
+                        Span::new(span.start, name.span.start.min(span.end + 1)),
+                    )),
+            );
+        }
+        if let Some(w) = &was
+            && !stored
+        {
+            self.report(
+                Diagnostic::error(
+                    "E0216",
+                    "only a `stored entity` field can say what it `was`",
+                    w.span,
+                )
+                .with_label("`was` names a field's old name in records already kept on the phone")
+                .with_fix(Fix::remove(
+                    "remove `was`",
+                    Span::new(
+                        word_token(node, "was")
+                            .map(|t| tok_span(&t).start.saturating_sub(1))
+                            .unwrap_or(w.span.start),
+                        w.span.end,
+                    ),
+                )),
+            );
+        }
         let keyword = token(node, VAR_KW).or_else(|| token(node, LET_KW));
         let mutable = keyword.as_ref().map(|k| k.kind() == VAR_KW);
         if let (Some(k), Some(kind)) = (&keyword, adt)
@@ -771,6 +818,8 @@ impl<'a> Lowerer<'a> {
             ty,
             default,
             mutable,
+            indexed,
+            was,
         })
     }
 
@@ -780,6 +829,7 @@ impl<'a> Lowerer<'a> {
             ENTITY_DECL => AdtKind::Entity,
             _ => AdtKind::Enum,
         };
+        let stored = token(node, STORED_KW).is_some();
         let generics = self.lower_generics(node);
         let saved = std::mem::replace(
             &mut self.generics,
@@ -812,7 +862,7 @@ impl<'a> Lowerer<'a> {
         let mut methods = Vec::new();
         for m in &members {
             match m.kind() {
-                FIELD | ENTITY_FIELD => fields.extend(self.lower_field(m, Some(kind))),
+                FIELD | ENTITY_FIELD => fields.extend(self.lower_field(m, Some(kind), stored)),
                 ENUM_CASE => {
                     let Some(name) = name_of(m) else { continue };
                     let case_fields = m
@@ -870,6 +920,7 @@ impl<'a> Lowerer<'a> {
         self.generics = saved;
         Adt {
             kind,
+            stored,
             generics,
             conforms,
             fields,

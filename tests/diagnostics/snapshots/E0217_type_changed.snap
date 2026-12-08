@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0217]: `Payee.limit` was `Int`, so records kept on phones can't be read as `Float`
+
+   ┌─ main.kn:4:14
+   │
+ 4 │   var limit: Float
+   │              ^^^^^ phones keep `limit` as `Int`
+   │
+help: keep `Int`
+   │
+ 4 │   var limit: Int
+   │
+   = keep the type, or add a new field (`limit2: Float = ...`) and fill it from the old one
+   = more: kente explain E0217

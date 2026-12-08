@@ -269,6 +269,23 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
     })
 }
 
+/// A stored record's fields as saved (`["ent", "Payee", {...}]`), by
+/// name, each decoded if it still can be (ADR-026: the table matches them
+/// to the fields declared now).
+pub fn decode_fields(p: &Program, text: &str) -> Option<Vec<(String, Option<Value>)>> {
+    let Value::List(parts) = json::parse(text)? else {
+        return None;
+    };
+    let Value::Map(kv) = parts.get(2)? else {
+        return None;
+    };
+    Some(
+        kv.iter()
+            .filter_map(|(k, v)| Some((k.as_str()?.to_string(), dec(p, v))))
+            .collect(),
+    )
+}
+
 /// A value as Kente code would write it, for `kente drive state`.
 pub fn show(p: &Program, v: &Value) -> String {
     match v {

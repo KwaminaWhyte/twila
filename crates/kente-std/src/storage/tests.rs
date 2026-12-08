@@ -206,3 +206,180 @@ fn kill_test(kind: &str) {
     }
     assert!(last > 100, "{kind}: the writer barely ran: {last} commits");
 }
+
+fn row(id: &str, name: &str, age: i64) -> Row {
+    Row {
+        id: id.into(),
+        data: format!("[\"ent\",\"Payee\",{{\"name\":\"{name}\"}}]"),
+        keys: vec![Key::Text(name.into()), Key::Int(age)],
+    }
+}
+
+fn ids(rows: &[Row]) -> Vec<&str> {
+    rows.iter().map(|r| r.id.as_str()).collect()
+}
+
+#[test]
+fn sqlite_tables_keep_rows_in_order_and_answer_queries() {
+    let p = dir("tables").join("state.db");
+    let keys = ["name".to_string(), "age".to_string()];
+    let mut s = SqliteStorage::open(&p);
+    assert_eq!(s.table_schema("Payee"), None);
+    s.make_table(
+        "Payee",
+        "id Id, indexed name String, indexed age Int",
+        &keys,
+    );
+    s.put_row("Payee", row("a", "Ama", 30));
+    s.put_row("Payee", row("b", "Kofi", 41));
+    // Seen before it's written, and before it's committed.
+    assert_eq!(ids(&s.rows("Payee", &[])), ["a", "b"]);
+    s.commit();
+    s.put_row("Payee", row("c", "Esi", 25));
+    s.commit();
+    s.wait();
+    let older = Cond {
+        key: 1,
+        test: Test::Gt,
+        value: Key::Int(28),
+    };
+    assert_eq!(
+        ids(&s.rows("Payee", std::slice::from_ref(&older))),
+        ["a", "b"]
+    );
+    let has_s = Cond {
+        key: 0,
+        test: Test::Contains,
+        value: Key::Text("s".into()),
+    };
+    assert_eq!(ids(&s.rows("Payee", &[has_s])), ["c"]);
+    let starts = Cond {
+        key: 0,
+        test: Test::StartsWith,
+        value: Key::Text("Ko".into()),
+    };
+    assert_eq!(ids(&s.rows("Payee", &[starts])), ["b"]);
+
+    // A changed row keeps its place; a deleted one goes, written or not.
+    s.put_row("Payee", row("a", "Ama M.", 31));
+    s.delete_row("Payee", "b");
+    assert_eq!(ids(&s.rows("Payee", &[])), ["a", "c"]);
+    assert_eq!(s.count_rows("Payee"), 2);
+    s.commit();
+    s.wait();
+    assert_eq!(s.count_rows("Payee"), 2);
+    drop(s);
+
+    let mut s = SqliteStorage::open(&p);
+    assert_eq!(
+        s.table_schema("Payee").as_deref(),
+        Some("id Id, indexed name String, indexed age Int")
+    );
+    let rows = s.rows("Payee", &[]);
+    assert_eq!(ids(&rows), ["a", "c"]);
+    assert_eq!(rows[0].keys, vec![Key::Text("Ama M.".into()), Key::Int(31)]);
+    assert_eq!(
+        s.row("Payee", "c").map(|r| r.keys[1].clone()),
+        Some(Key::Int(25))
+    );
+    s.put_row("Payee", row("d", "Yaw", 50));
+    assert_eq!(ids(&s.rows("Payee", &[older])), ["a", "d"]);
+
+    // Made anew (new fields): empty, with other columns.
+    s.make_table("Payee", "id Id, indexed name String", &keys[..1]);
+    assert!(s.rows("Payee", &[]).is_empty());
+    s.put_row(
+        "Payee",
+        Row {
+            id: "e".into(),
+            data: "{}".into(),
+            keys: vec![Key::Null],
+        },
+    );
+    let none = Cond {
+        key: 0,
+        test: Test::Eq,
+        value: Key::Null,
+    };
+    assert_eq!(ids(&s.rows("Payee", &[none])), ["e"]);
+    s.commit();
+    s.wait();
+    assert_eq!(s.save_error(), None);
+    assert_eq!(ids(&SqliteStorage::open(&p).rows("Payee", &[])), ["e"]);
+
+    // `storage.clear()` takes the tables too.
+    s.clear();
+    assert_eq!(s.count_rows("Payee"), 0);
+    s.commit();
+    s.wait();
+    let mut s = SqliteStorage::open(&p);
+    assert_eq!(s.table_schema("Payee"), None);
+    assert!(s.rows("Payee", &[]).is_empty());
+}
+
+/// An app's stored records, through the runtime, in SQLite: kept across
+/// launches, and moved to new fields when the entity changes.
+#[test]
+fn an_apps_records_live_in_sqlite() {
+    use kente_runtime::headless::Headless;
+    let launch = |src: &str, p: &Path| {
+        let c = kente_types::check_single(src);
+        let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        let mut h = Headless::new(module, Box::new(SqliteStorage::open(p)), Vec::new());
+        h.launch();
+        assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+        h
+    };
+    let app = r#"
+stored entity Note {
+  id: Id = Id.new()
+  indexed var title: String
+  var done: Bool = false
+}
+
+app Notes {
+  view {
+    Column {
+      Text("{Note.count} notes")
+      for n in Note.filter { it.title.startsWith("B") } {
+        Button("Finish {n.title}") { n.done = true }
+        if n.done {
+          Text("{n.title} is done")
+        }
+      }
+      Button("Add") {
+        Note.insert(Note(title: "Buy milk"))
+        Note.insert(Note(title: "Call Ama"))
+      }
+    }
+  }
+}
+"#;
+    let p = dir("app-records").join("state.db");
+    let mut h = launch(app, &p);
+    h.tap("Add").unwrap();
+    assert!(h.sees("2 notes"), "{}", h.dump());
+    h.tap("Finish Buy milk").unwrap();
+    assert!(h.sees("Buy milk is done"), "{}", h.dump());
+    drop(h);
+    let h = launch(app, &p);
+    assert!(
+        h.sees("2 notes") && h.sees("Buy milk is done"),
+        "{}",
+        h.dump()
+    );
+    drop(h);
+
+    let next = app
+        .replace(
+            "var done: Bool = false",
+            "var finished: Bool = false was done",
+        )
+        .replace("n.done", "n.finished");
+    let h = launch(&next, &p);
+    assert!(
+        h.sees("2 notes") && h.sees("Buy milk is done"),
+        "{}",
+        h.dump()
+    );
+}

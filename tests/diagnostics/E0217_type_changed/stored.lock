@@ -1,0 +1,4 @@
+Payee
+  id: Id
+  indexed name: String
+  limit: Int
