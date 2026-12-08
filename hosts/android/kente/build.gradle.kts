@@ -41,6 +41,11 @@ dependencies {
     // Lottie (ADR-031): Airbnb's player draws the `Lottie` view. Only apps
     // that show one carry it: `kente build` adds it to theirs.
     compileOnly("com.airbnb.android:lottie:6.7.1")
+    // Scanner.scan: Android has no barcode reader of its own. ZXing reads
+    // every kind on any phone, with no Play services (ML Kit needs them, and
+    // CameraX besides). Only apps that scan carry it: `kente build` adds it
+    // to theirs (ADR-032).
+    compileOnly("com.journeyapps:zxing-android-embedded:4.3.0")
     // Push (ADR-034): Android's push service is Firebase Cloud Messaging,
     // which has no other client. Only apps with `on push` or `on
     // pushToken` and a google-services.json carry it: `kente build` adds it.

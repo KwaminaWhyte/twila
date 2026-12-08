@@ -2,12 +2,23 @@ use "../model" { Branch }
 use "../sample" { sampleBranches }
 
 // Where to bank in person: branches and agents on a map. Tap a pin for
-// its address and hours.
+// its address and hours, or find the one nearest you.
 pub screen Branches {
   state center = Location(latitude: 5.5900, longitude: -0.1850)
   state picked = ""
+  // Where the phone is, once the person lets the app see it.
+  state here: Location? = none
+  state looking = false
+  state lost = false
 
   derived chosen = sampleBranches.find { it.name == picked }
+  derived nearest = nearestTo(here)
+
+  // While this shows, "nearest" follows the person as they walk. It never
+  // asks by itself: only "Find the nearest branch" does.
+  on location(at) {
+    here = at
+  }
 
   view {
     Screen(title: "Branches and agents", subtitle: "Accra") {
@@ -15,17 +26,59 @@ pub screen Branches {
         picked = pin.title
         center = pin.location
       })
-      if let b = chosen {
-        Column(gap: 6, padding: 16) {
+      Column(gap: 8, padding: 16) {
+        if let b = nearest {
+          Row(gap: 10) {
+            Icon("location", color: .primary)
+            Text("Nearest: {b.name}, {distance(b)}", style: .headline)
+          }
+          Button("Show {b.name}") {
+            picked = b.name
+            center = b.location
+          }
+        } else if looking {
+          Spinner(label: "Finding where you are…")
+        } else {
+          Button("Find the nearest branch", style: .primary) { await findNearest() }
+          if lost {
+            Text("We couldn't tell where you are. Check that Location is on for Ridge in Settings, or pick a branch on the map.", style: .caption)
+          }
+        }
+        if let b = chosen {
+          Divider()
           Text(b.name, style: .headline)
           Text(b.address)
           Text(b.hours, style: .caption)
           Link("Call {b.name}", to: "tel:{b.phone}")
+        } else {
+          Text("Tap a pin to see a branch's hours.", style: .caption)
         }
-      } else {
-        Text("Tap a pin to see a branch's hours.", style: .caption, padding: 16)
       }
     }
+  }
+
+  fn findNearest() async {
+    lost = false
+    looking = true
+    here = await Location.current(precise: false)
+    looking = false
+    lost = here == none
+    if let b = nearest {
+      center = b.location
+    }
+  }
+
+  fn nearestTo(place: Location?) -> Branch? {
+    if let p = place {
+      sampleBranches.sorted { it.location.distance(to: p) }.first
+    } else {
+      none
+    }
+  }
+
+  fn distance(b: Branch) -> String {
+    let metres = if let p = here { b.location.distance(to: p) } else { 0.0 }
+    if metres < 1000.0 { "{metres.round()} m away" } else { "{(metres / 1000.0).format(1)} km away" }
   }
 }
 
@@ -44,4 +97,29 @@ test "a screen reader hears each pin" {
   if !said.contains("Osu branch, 8am to 5pm, Saturday to 1pm, button") {
     fail("the pins weren't spoken: {said}")
   }
+}
+
+test "the nearest branch follows the person" {
+  let bank = launch(Branches())
+  // Near Osu: it asks once, then shows the nearest.
+  bank.setLocation(Location(latitude: 5.5571, longitude: -0.1835))
+  bank.tap("Find the nearest branch")
+  bank.waitFor(text: "Nearest: Osu branch, 206 m away")
+  if bank.handedOff() != ["asked for location"] {
+    fail("{bank.handedOff()}")
+  }
+  // Walking to Makola market: no more asking.
+  bank.setLocation(Location(latitude: 5.5500, longitude: -0.2100))
+  bank.waitFor(text: "Nearest: Makola agent, 157 m away")
+  bank.tap("Show Makola agent")
+  bank.waitFor(text: "Kojo Thompson Road, Makola")
+}
+
+test "without location, the map still works" {
+  let bank = launch(Branches())
+  bank.setPermission(.location, to: .denied)
+  bank.tap("Find the nearest branch")
+  bank.waitFor(text: "We couldn't tell where you are")
+  bank.tap("Osu branch")
+  bank.waitFor(text: "Oxford Street, Osu")
 }

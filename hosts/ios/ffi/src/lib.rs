@@ -405,10 +405,11 @@ pub extern "C" fn kente_set_online(online: bool) -> KenteBytes {
     frame(|app| app.rt.set_connected(online))
 }
 
-/// Something the phone tells the app by itself (ADR-034): `pushToken`
-/// with `{"token": ...}`, `push` with a message that came while the app
-/// was open, `backgroundRefresh` when the phone gives the app a moment in
-/// the background.
+/// Something the phone tells the app by itself (ADR-032): `location`
+/// with `{"latitude":..., "longitude":..., "accuracy":...}`;
+/// `pushToken` with `{"token": ...}`, `push` with a message that came
+/// while the app was open, `backgroundRefresh` when the phone gives the
+/// app a moment in the background (ADR-034).
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_device_event(name: *const c_char, args: *const c_char) -> KenteBytes {
     let (name, args) = (text(name), text(args));

@@ -532,6 +532,9 @@ Usage: kente drive <command>
   handedOff                       What the app handed to the phone: calls, links, copies, asks
   tracked                         What the app gave `track(...)`
   flags <name=on|off>...          Set feature flags as the app's server would
+  location <lat> <lng> [metres]   Put the phone here: `Location.current()`, `on location`
+  pick [file ...]                 What the camera and pickers give from now on (none: cancel)
+  scan [code]                     The code the scanner reads from now on (none: it's closed)
   push <open|tap> <json>          A push message, as {\"title\": ..., \"data\": {\"link\": ...}}: with the
                                   app open (its `on push`), or tapped (its link opens)
   backgroundRefresh               Run the app's `on backgroundRefresh` to the end

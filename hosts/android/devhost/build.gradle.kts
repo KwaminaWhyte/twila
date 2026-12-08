@@ -32,4 +32,6 @@ dependencies {
     implementation("com.google.android.play:review:2.0.1")
     // The `Lottie` view works in any app the dev host runs (ADR-031).
     implementation("com.airbnb.android:lottie:6.7.1")
+    // Scanner.scan works in any app the dev host runs.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

@@ -9,7 +9,7 @@
 
 mod builtins;
 
-pub use builtins::{json, seed};
+pub use builtins::{json, location, metres_between, seed};
 pub mod locale;
 pub mod value;
 
@@ -795,11 +795,12 @@ impl Vm {
                     y.as_f64().unwrap_or(0.0),
                 ));
             }
+            // Kept as written: an `if` that shows nothing still holds its
+            // place, and a nested block stays one item, so the views after
+            // them keep their positions (and components their state).
             Op::Fragment(n) => {
                 let items = s.split_off(s.len() - n as usize);
-                let mut out = Vec::new();
-                flatten(items, &mut out);
-                s.push(Value::Fragment(Rc::new(out)));
+                s.push(Value::Fragment(Rc::new(items)));
             }
             Op::Closure(f, n) => {
                 let captures = s.split_off(s.len() - n as usize);
@@ -1055,16 +1056,6 @@ fn extend(b: Value, seg: Seg) -> Value {
             root: Root::Value(v),
             path: vec![seg],
         })),
-    }
-}
-
-fn flatten(items: Vec<Value>, out: &mut Vec<Value>) {
-    for v in items {
-        match v {
-            Value::Unit | Value::None => {}
-            Value::Fragment(inner) => flatten(inner.to_vec(), out),
-            v => out.push(v),
-        }
     }
 }
 

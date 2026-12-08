@@ -937,7 +937,8 @@ pub extern "system" fn Java_dev_kente_KenteNative_setOnline<'l>(
 }
 
 /// `deviceEvent(name, args)`: something the phone tells the app by itself
-/// (ADR-034): `pushToken` with `{"token": ...}`, `push` with a message that
+/// (ADR-032): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`;
+/// (ADR-034) `pushToken` with `{"token": ...}`, `push` with a message that
 /// came while the app was open, `backgroundRefresh` when the phone gives
 /// the app a moment in the background.
 #[unsafe(no_mangle)]

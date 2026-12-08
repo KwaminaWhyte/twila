@@ -137,10 +137,10 @@ impl Push {
 }
 
 impl Runtime {
-    /// Something the phone tells the app by itself: `pushToken` with
-    /// `{"token": ...}`, `push` with a message ([`Push::parse`]), or
-    /// `backgroundRefresh`.
-    pub fn device_event(&mut self, name: &str, args: &str) -> Result<(), String> {
+    /// The phone's push and refresh events, for [`Runtime::device_event`]
+    /// (ADR-034): `pushToken` with `{"token": ...}`, `push` with a message
+    /// ([`Push::parse`]), or `backgroundRefresh`.
+    pub(crate) fn push_event(&mut self, name: &str, args: &str) -> Result<(), String> {
         match name {
             "pushToken" => {
                 let token = match kente_vm::json::parse(args) {
@@ -162,9 +162,7 @@ impl Runtime {
                 self.background_refresh();
                 Ok(())
             }
-            _ => Err(format!(
-                "the phone sent `{name}`, which this runtime doesn't know"
-            )),
+            _ => Err(format!("the app doesn't know the phone's `{name}` event")),
         }
     }
 

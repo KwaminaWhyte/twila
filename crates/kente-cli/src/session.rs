@@ -7,9 +7,11 @@
 //! - `POST /tap {"id": 4}`, `POST /change {"id": 5, "value": "milk"}`
 //! - `POST /drive ["tap", "Add"]` a driver command; the answer is text
 
+use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime};
 
 use kente_runtime::headless::Headless;
@@ -63,8 +65,53 @@ pub struct Session {
     drive_client: Option<(TcpStream, Instant)>,
     /// The phone's dev host waiting (`GET /drive-next`) for a command.
     drive_poll: Option<(TcpStream, Instant)>,
+    /// The web preview: what the app asks the browser for (a file, a code)
+    /// and isn't answered yet (ADR-032).
+    asks: Rc<RefCell<Asks>>,
+    /// Files the browser gave so far, each in its own folder.
+    uploaded: usize,
     /// `env.<name>` for dev, sent with the source.
     env: Vec<kente_types::env::EnvValue>,
+}
+
+/// The camera, pickers and scanner in the web preview: the browser
+/// answers them with a file input and a prompt.
+#[derive(Default)]
+pub struct Asks {
+    /// Browsers showing the preview: none, and nothing answers.
+    pub browsers: usize,
+    /// Calls to send to the browser: id, `module.name`, arguments.
+    pub out: Vec<(u64, String, String)>,
+}
+
+struct Browser(Rc<RefCell<Asks>>);
+
+impl kente_runtime::Native for Browser {
+    fn call(
+        &mut self,
+        id: u64,
+        module: &str,
+        name: &str,
+        args: &str,
+    ) -> kente_runtime::NativeAnswer {
+        use kente_runtime::NativeAnswer as Answer;
+        let mut asks = self.0.borrow_mut();
+        let ours = matches!(
+            (module, name),
+            ("camera", _) | ("photos", "pick") | ("files", "pick") | ("scanner", "scan")
+        );
+        if !ours || asks.browsers == 0 {
+            return Answer::Missing;
+        }
+        asks.out
+            .push((id, format!("{module}.{name}"), args.to_string()));
+        Answer::Later
+    }
+}
+
+/// Where the web preview keeps files the browser gave.
+fn uploads() -> PathBuf {
+    std::env::temp_dir().join(format!("kente-preview-{}", std::process::id()))
 }
 
 /// How long the phone's `GET /drive-next` is held before an empty answer.
@@ -116,6 +163,8 @@ impl Session {
             drive_cmd: None,
             drive_client: None,
             drive_poll: None,
+            asks: Rc::new(RefCell::new(Asks::default())),
+            uploaded: 0,
         })
     }
 
@@ -198,6 +247,7 @@ impl Session {
         let msg = format!("data: {data}\n\n");
         self.clients
             .retain_mut(|c| c.write_all(msg.as_bytes()).and_then(|_| c.flush()).is_ok());
+        self.asks.borrow_mut().browsers = self.clients.len();
     }
 
     /// Send what changed to every preview.
@@ -218,8 +268,18 @@ impl Session {
 
     /// What the app handed to the phone since last time, for the browser
     /// to do: copy the text, or open the address (a page, `tel:`, `sms:`).
+    /// The camera, pickers and scanner the app asked for: the browser
+    /// answers (`POST /native-reply`).
     fn push_hand_offs(&mut self) {
         use kente_runtime::standin::HandOff;
+        let asks = std::mem::take(&mut self.asks.borrow_mut().out);
+        for (id, what, args) in asks {
+            let msg = format!(
+                "{{\"ask\":{{\"id\":{id},\"what\":{},\"args\":{args}}}}}",
+                quote(&what)
+            );
+            self.broadcast(&msg);
+        }
         let Some(s) = &self.h.rt.stand_in else {
             return;
         };
@@ -227,6 +287,8 @@ impl Session {
         self.handed_seen = s.handed_off.len();
         for h in new {
             let msg = match (&h, h.url()) {
+                // The browser follows the computer's location from now on.
+                (HandOff::Asked(p), _) if p == "location" => "{\"locate\":true}".to_string(),
                 (HandOff::Copied(t), _) => format!("{{\"copy\":{}}}", quote(t)),
                 (_, Some(url)) => format!("{{\"open\":{}}}", quote(&url)),
                 _ => format!("{{\"note\":{}}}", quote(&h.to_string())),
@@ -240,6 +302,14 @@ impl Session {
     /// the driver waits.
     pub fn serve(&mut self, listener: TcpListener, tick: bool) {
         let _ = listener.set_nonblocking(true);
+        // The web preview: the browser answers the camera, pickers and
+        // scanner, while one shows the app.
+        if tick {
+            if let Some(s) = self.h.rt.stand_in.as_mut() {
+                s.browser = true;
+            }
+            self.h.rt.native = Some(Box::new(Browser(self.asks.clone())));
+        }
         let mut last = Instant::now();
         let mut last_watch = Instant::now();
         while !self.stop {
@@ -273,9 +343,10 @@ impl Session {
     fn handle(&mut self, mut stream: TcpStream) {
         let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
-        let Some((method, path, body)) = read_request(&mut stream) else {
+        let Some((method, path, raw)) = read_request(&mut stream) else {
             return;
         };
+        let body = String::from_utf8_lossy(&raw).to_string();
         let reply = |stream: &mut TcpStream, status: &str, kind: &str, body: &str| {
             let head = format!(
                 "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
@@ -322,6 +393,59 @@ impl Session {
                     && stream.write_all(first.as_bytes()).is_ok()
                 {
                     self.clients.push(stream);
+                    self.asks.borrow_mut().browsers = self.clients.len();
+                }
+            }
+            // The web preview answers the camera, pickers and scanner
+            // (ADR-032): each file the person chose, then the answer.
+            ("POST", p) if p.starts_with("/upload?name=") => {
+                let name = unescape(&p["/upload?name=".len()..]);
+                let name = std::path::Path::new(&name)
+                    .file_name()
+                    .map_or("file".into(), |n| n.to_string_lossy().to_string());
+                self.uploaded += 1;
+                let dir = uploads().join(self.uploaded.to_string());
+                let to = dir.join(&name);
+                match std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&to, &raw)) {
+                    Ok(()) => reply(
+                        &mut stream,
+                        "200 OK",
+                        "text/plain; charset=utf-8",
+                        &to.display().to_string(),
+                    ),
+                    Err(e) => reply(
+                        &mut stream,
+                        "500 Internal Server Error",
+                        "text/plain",
+                        &e.to_string(),
+                    ),
+                }
+            }
+            ("POST", p) if p.starts_with("/native-reply?id=") => {
+                let id = p["/native-reply?id=".len()..].parse().unwrap_or(0);
+                self.h.rt.native_reply(id, &body);
+                self.h.sync();
+                reply(&mut stream, "200 OK", "text/plain", "ok");
+            }
+            // A file the browser gave, for `Image` and `Video`.
+            ("GET", p) if p.starts_with("/file?path=") => {
+                let path = PathBuf::from(unescape(&p["/file?path=".len()..]));
+                let inside = path
+                    .canonicalize()
+                    .ok()
+                    .zip(uploads().canonicalize().ok())
+                    .is_some_and(|(f, d)| f.starts_with(d));
+                match std::fs::read(&path) {
+                    Ok(bytes) if inside => {
+                        let head = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                            content_type(&path),
+                            bytes.len()
+                        );
+                        let _ = stream.write_all(head.as_bytes());
+                        let _ = stream.write_all(&bytes);
+                    }
+                    _ => reply(&mut stream, "404 Not Found", "text/plain", "no such file"),
                 }
             }
             ("POST", "/tap" | "/change" | "/submit" | "/event") => {
@@ -832,6 +956,26 @@ impl Session {
                 self.h.pass(0.0);
                 Ok(format!("{kind} is {status}\n"))
             }
+            // Where the phone is, what pickers give, what the scanner reads
+            // (ADR-032). The web preview sends the browser's location here.
+            ["location", lat, lng, rest @ ..] => {
+                let (a, b, c) = kente_runtime::standin::place(lat, lng, rest)?;
+                self.h.rt.set_location(a, b, c);
+                self.h.pass(0.0);
+                Ok(format!("at {a}, {b}\n"))
+            }
+            ["pick", files @ ..] => {
+                self.h
+                    .rt
+                    .will_pick(files.iter().map(|f| f.to_string()).collect());
+                Ok(format!("picks {}\n", files.len()))
+            }
+            ["scan", code @ ..] => {
+                let code = code.first().map(|c| c.to_string());
+                let said = format!("scans {}\n", code.as_deref().unwrap_or("nothing"));
+                self.h.rt.will_scan(code);
+                Ok(said)
+            }
             ["wait", text] => self.wait(text, 5.0),
             ["wait", text, secs] => {
                 let s: f64 = secs
@@ -955,7 +1099,7 @@ fn answer(mut stream: TcpStream, status: &str, body: &str) {
 }
 
 /// Method, path and body of one HTTP request.
-fn read_request(stream: &mut TcpStream) -> Option<(String, String, String)> {
+fn read_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
     let head_end = loop {
@@ -981,7 +1125,8 @@ fn read_request(stream: &mut TcpStream) -> Option<(String, String, String)> {
         .find(|(k, _)| k.eq_ignore_ascii_case("content-length"))
         .and_then(|(_, v)| v.trim().parse().ok())
         .unwrap_or(0)
-        .min(1 << 20);
+        // A file the browser gave can be large (a video): 64 MiB at most.
+        .min(64 << 20);
     let mut body = buf[head_end..].to_vec();
     while body.len() < len {
         let n = stream.read(&mut chunk).ok()?;
@@ -990,7 +1135,29 @@ fn read_request(stream: &mut TcpStream) -> Option<(String, String, String)> {
         }
         body.extend_from_slice(&chunk[..n]);
     }
-    Some((method, path, String::from_utf8_lossy(&body).to_string()))
+    Some((method, path, body))
+}
+
+/// The type a browser needs to show a file.
+fn content_type(path: &std::path::Path) -> &'static str {
+    match path
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .as_deref()
+    {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("mp4" | "m4v") => "video/mp4",
+        Some("mov") => "video/quicktime",
+        Some("webm") => "video/webm",
+        Some("m4a") => "audio/mp4",
+        Some("mp3") => "audio/mpeg",
+        Some("pdf") => "application/pdf",
+        Some("txt" | "csv") => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
 }
 
 /// Ops as JSON for the web preview.

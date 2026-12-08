@@ -17,6 +17,10 @@ apiBase = "https://api.example.com"
 [env.staging]
 apiBase = "https://staging.api.example.com"
 
+[permissions]
+camera = "To scan a shop's QR code and photograph receipts"
+location = "To show the branches nearest you"
+
 # Payment alerts come by push (`on pushToken`, `on push`). Android's come
 # through Firebase Cloud Messaging: put the app's google-services.json from
 # the Firebase console beside this file and name it here.

@@ -121,10 +121,26 @@ interface Point {
 interface Location {
   latitude: Float
   longitude: Float
+  // How far off a reading from the phone may be, in metres: 0 for a
+  // place the app made.
+  accuracy: Float
+  // How far it is to `to`, in metres, over the Earth's surface.
+  fn distance(to: Location) -> Float
 }
 
+// `Location.current()` asks the phone where it is. A screen (or the app)
+// with `on location(here)` hears where the phone is, and again each time it
+// moves 10 m or so, while it shows and location is allowed. Only
+// `Location.current()` (or `Permissions.ask(.location)`) asks for it, so
+// ask when the person can see why; the reason is kente.toml's
+// `[permissions] location = "..."`.
 extern module location {
-  fn init(latitude: Float, longitude: Float) -> Location
+  fn init(latitude: Float, longitude: Float, accuracy: Float = 0) -> Location
+  // Where the phone is now, asking for `.location` the first time. `none`
+  // if the person doesn't allow it or the phone can't tell within
+  // `timeout` seconds. `precise: false` is quicker and kinder to the
+  // battery: within a few hundred metres.
+  fn current(precise: Bool = true, timeout: Float = 15) async -> Location?
 }
 
 // `1..10` (with 10) or `1..<10` (without). A range of whole numbers
@@ -368,9 +384,27 @@ interface FileError {
   message: String
 }
 
+// What `files.pick(types:)` offers.
+enum FileKind {
+  any
+  pdf
+  image
+  video
+  audio
+  // Plain text, CSV and JSON.
+  text
+}
+
+// Paths are in the app's folder (`"notes/today.txt"`). `read` also takes
+// a full path the phone gave: a picked file, a photo the camera took.
 extern module files {
   fn read(path: String) async -> String ! FileError
   fn write(path: String, text: String) async ! FileError
+  // The phone's document picker (Files on iOS, the system picker on
+  // Android), showing `types`. The picked files are copied into the app's
+  // folder, each keeping its name: their full paths, for `files.read`,
+  // `http.upload` or `Image`. Empty if the person cancelled.
+  fn pick(types: List<FileKind> = [.any], limit: Int = 1) async -> List<String>
 }
 
 interface Clock {
@@ -914,10 +948,12 @@ interface Sound {
 }
 
 // The modules below are answered by the phone (ADR-017): `sound`,
-// `haptics`, `share`, `camera`, `notifications`, `biometrics`,
-// `permissions`, `clipboard`, `phone`, `store` and `link` go to the host's
-// native code. Headless runs and previews log each call and answer from
-// mocks; tests stand in for the phone's permissions and hand-offs (ADR-025).
+// `haptics`, `share`, `camera`, `photos`, `scanner`, `audio`,
+// `notifications`, `biometrics`, `permissions`, `clipboard`, `phone`,
+// `store` and `link` go to the host's native code, as do
+// `Location.current` and `files.pick`. Headless runs and previews log each
+// call and answer from mocks; tests stand in for the phone's permissions,
+// hand-offs, location, pickers and scanner (ADR-025, ADR-032).
 
 extern module sound {
   // A sound from the app's `assets` folder (WAV, or the phone's own formats).
@@ -960,10 +996,85 @@ extern module share {
 interface Camera {
 }
 
+// Files the camera and the photo library give are full paths in the app's
+// folder: show them with `Image` or `Video`, send them with `http.upload`.
 extern module camera {
   // The phone's camera. The photo's file path (for `Image`), or `none` if
   // the person cancelled or didn't allow the camera.
   fn takePhoto() async -> String?
+  // The phone's camera, filming. The video's file path (for `Video`), or
+  // `none` if the person cancelled or didn't allow the camera. Needs
+  // `camera` and `microphone` reasons in kente.toml.
+  fn recordVideo() async -> String?
+}
+
+// What `Photos.pick` offers.
+enum Media {
+  images
+  videos
+  // Both.
+  any
+}
+
+interface Photos {
+}
+
+extern module photos {
+  // The phone's photo picker, showing `kind`: up to `limit` picked, copied
+  // into the app's folder. Their paths, or an empty list if the person
+  // cancelled. The picker shows only what the person picks, so it needs no
+  // permission.
+  fn pick(kind: Media = .images, limit: Int = 1) async -> List<String>
+}
+
+// What a barcode can be.
+enum CodeKind {
+  qr
+  ean13
+  ean8
+  upcE
+  code128
+  code39
+  pdf417
+  aztec
+  dataMatrix
+}
+
+interface Scanner {
+}
+
+extern module scanner {
+  // The camera full screen until it reads a code of one of `kinds`: the
+  // code's text (`"ridge://pay?to=..."`), or `none` if the person closed it
+  // or didn't allow the camera.
+  fn scan(kinds: List<CodeKind> = [.qr]) async -> String?
+}
+
+interface Audio {
+}
+
+// Longer sound than `Sound.play`: a voice note, a podcast, a song from the
+// app's assets, a file or the web. One plays at a time: a new one takes the
+// place of the one playing. It keeps on as screens change.
+extern module audio {
+  fn play(source: String)
+  fn pause()
+  // Go on from where `pause` stopped.
+  fn resume()
+  fn stop()
+  // Jump to `to` seconds from the start.
+  fn seek(to: Float)
+  // How far it has played, in seconds: 0 when nothing plays.
+  fn position() -> Float
+  // How long the one playing is, in seconds: 0 when nothing plays or it
+  // isn't known yet.
+  fn duration() -> Float
+  // Record from the microphone, asking for `.microphone` the first time.
+  // True when it started.
+  fn record() async -> Bool
+  // Stop recording: the recording's file path (AAC in an .m4a), or `none`
+  // when nothing was recording.
+  fn stopRecording() async -> String?
 }
 
 interface Notifications {
@@ -1045,8 +1156,12 @@ extern module store {
 
 // `Link.open(url)`: open a web address in the browser, or another app by
 // its link (`https://wa.me/233500000000`, `mailto:`, `tel:`).
+// `Link.parse(text)`: a link's parts, as `on open(link)` gives them: a
+// scanned code (`ridge://pay?to=0244123456` has path "pay" and
+// `query["to"]`).
 extern module link {
   fn open(url: String)
+  fn parse(url: String) -> Link
 }
 
 // What the phone unlocks with.
@@ -1127,9 +1242,22 @@ interface TestApp {
   fn setPermission(kind: Permission, to: PermissionStatus)
   // What the app handed to the phone, oldest first: `"asked for camera"`,
   // `"opened settings"`, `"copied 1020 4471 0063"`, `"opened https://..."`,
-  // `"called 0302000000"`, `"texted 1515: BAL"`, `"asked for a review"`.
+  // `"called 0302000000"`, `"texted 1515: BAL"`, `"asked for a review"`,
+  // `"took a photo"`, `"picked 2 images"`, `"scanned ridge://pay?to=..."`,
+  // `"playing intro.m4a"`, `"recorded audio"`.
   // Tests stand in for the phone, so nothing is really called or opened.
   fn handedOff() -> List<String>
+  // Put the phone at `to`, as a simulator's location does: `Location.current()`
+  // gives it, and each `on location` showing hears it. Call it again to move
+  // the phone. Until a test says, the phone can't tell where it is.
+  fn setLocation(to: Location)
+  // What the person picks next in a photo or document picker, or takes with
+  // the camera or the recorder: these paths, or `[]` to cancel. Without it
+  // each gives a small sample file (`photo-1.png`, `document-1.pdf`...).
+  fn willPick(files: List<String>)
+  // The code the scanner reads from now on; `none` (as when a test doesn't
+  // say) closes it unread.
+  fn willScan(code: String?)
   // From now on the app's requests get no answer, as with no connection:
   // each fails with status 0 ("You're offline"). `goOnline()` ends it.
   fn goOffline()

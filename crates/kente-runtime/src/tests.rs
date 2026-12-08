@@ -3008,6 +3008,276 @@ fn indexed_tests_narrow_the_rows_and_the_test_decides() {
     assert!(!c(Test::Lt, Key::Text("B".into())).usable());
 }
 
+#[test]
+fn location_now_asks_first_and_is_none_until_the_phone_knows() {
+    let mut h = inline(
+        r#"
+app Where {
+  state said = "?"
+  view {
+    Column {
+      Text(said)
+      Button("Where") {
+        if let here = await Location.current() {
+          let accra = Location(latitude: 5.6037, longitude: -0.187)
+          said = "at {here.latitude}, {here.longitude} within {here.accuracy} m, {here.distance(to: accra).round()} m from Accra"
+        } else {
+          said = "nowhere"
+        }
+      }
+    }
+  }
+}
+"#,
+    );
+    h.tap("Where").unwrap();
+    assert!(h.wait_for("nowhere", 1.0), "{}", h.dump());
+    assert_eq!(h.rt.handed_off(), ["asked for location"]);
+    h.rt.set_location(5.556, -0.182, 12.0);
+    h.tap("Where").unwrap();
+    assert!(
+        h.wait_for("at 5.556, -0.182 within 12 m, 5333 m from Accra", 1.0),
+        "{}",
+        h.dump()
+    );
+    h.rt.set_permission("location", "denied").unwrap();
+    h.tap("Where").unwrap();
+    assert!(h.wait_for("nowhere", 1.0), "{}", h.dump());
+}
+
+#[test]
+fn on_location_follows_the_phone_while_its_screen_shows_once_allowed() {
+    let mut h = inline(
+        r#"
+app Track {
+  view {
+    Column {
+      Text("Home")
+      Button("Map") { go Near() }
+    }
+  }
+}
+
+screen Near {
+  state here = "unknown"
+  state moves = 0
+  on location(at) {
+    here = "{at.latitude}, {at.longitude}"
+    moves += 1
+  }
+  view {
+    Screen(title: "Near") {
+      Text("here {here}, {moves} moves")
+      Button("Near me") { await Location.current() }
+    }
+  }
+}
+"#,
+    );
+    h.rt.set_location(5.6, -0.19, 5.0);
+    assert!(!h.rt.log.iter().any(|l| l == "location updates on"));
+    h.tap("Map").unwrap();
+    h.pass(0.5);
+    assert!(h.rt.log.iter().any(|l| l == "location updates on"));
+    // It never asks by itself: nothing until the person allows it.
+    assert!(h.sees("here unknown, 0 moves"), "{}", h.dump());
+    assert!(h.rt.handed_off().is_empty());
+    h.tap("Near me").unwrap();
+    assert!(h.wait_for("here 5.6, -0.19, 1 moves", 1.0), "{}", h.dump());
+    assert_eq!(h.rt.handed_off(), ["asked for location"]);
+    h.rt.set_location(5.61, -0.2, 5.0);
+    assert!(h.wait_for("here 5.61, -0.2, 2 moves", 1.0), "{}", h.dump());
+    h.rt.back();
+    h.pass(0.5);
+    assert!(
+        h.rt.log.iter().any(|l| l == "location updates off"),
+        "{:?}",
+        h.rt.log
+    );
+    // Off the screen, nothing hears it; back on, it hears where it is.
+    h.rt.set_location(5.62, -0.21, 5.0);
+    h.tap("Map").unwrap();
+    assert!(h.wait_for("here 5.62, -0.21, 1 moves", 1.0), "{}", h.dump());
+}
+
+#[test]
+fn a_phone_tells_the_runtime_where_it_is() {
+    let mut h = inline(
+        r#"
+app Track {
+  state here = "unknown"
+  on location(at) { here = "{at.latitude} ±{at.accuracy}" }
+  view { Text("here {here}") }
+}
+"#,
+    );
+    h.rt.stand_in = None;
+    h.rt.device_event(
+        "location",
+        r#"{"latitude": 5.5, "longitude": -0.2, "accuracy": 30}"#,
+    )
+    .unwrap();
+    assert!(h.wait_for("here 5.5 ±30", 1.0), "{}", h.dump());
+    assert!(h.rt.device_event("location", "{}").is_err());
+    assert!(h.rt.device_event("tilt", "{}").is_err());
+}
+
+#[test]
+fn the_camera_pickers_and_scanner_give_samples_or_what_the_test_says() {
+    let mut h = inline(
+        r#"
+use files
+
+app Media {
+  state got = ""
+  view {
+    Column {
+      Text(got)
+      Button("Photo") { got = await Camera.takePhoto() ?? "no photo" }
+      Button("Film") { got = await Camera.recordVideo() ?? "no video" }
+      Button("Library") { got = (await Photos.pick(.images, limit: 3)).join(" + ") }
+      Button("Docs") {
+        let picked = await files.pick(types: [.pdf])
+        got = if picked.isEmpty { "no file" } else { picked[0] }
+      }
+      Button("Read") {
+        let picked = await files.pick(types: [.text])
+        got = await files.read(picked[0]) catch { "unreadable" }
+      }
+      Button("Scan") { got = await Scanner.scan(kinds: [.qr, .ean13]) ?? "no code" }
+    }
+  }
+}
+"#,
+    );
+    h.tap("Photo").unwrap();
+    h.pass(0.0);
+    assert!(h.dump().contains("photo-1.png"), "{}", h.dump());
+    h.tap("Docs").unwrap();
+    h.pass(0.0);
+    assert!(h.dump().contains("document-2.pdf"), "{}", h.dump());
+    h.tap("Read").unwrap();
+    assert!(h.wait_for("A sample note.", 1.0), "{}", h.dump());
+    h.rt.will_pick(vec!["/tmp/a.jpg".into(), "/tmp/b.jpg".into()]);
+    h.tap("Library").unwrap();
+    assert!(h.wait_for("/tmp/a.jpg + /tmp/b.jpg", 1.0), "{}", h.dump());
+    h.rt.will_pick(Vec::new());
+    h.tap("Film").unwrap();
+    assert!(h.wait_for("no video", 1.0), "{}", h.dump());
+    h.tap("Scan").unwrap();
+    assert!(h.wait_for("no code", 1.0), "{}", h.dump());
+    h.rt.will_scan(Some("ridge://pay?to=0244000000".into()));
+    h.tap("Scan").unwrap();
+    assert!(h.wait_for("ridge://pay?to=0244000000", 1.0), "{}", h.dump());
+    assert_eq!(
+        h.rt.handed_off(),
+        [
+            "asked for camera",
+            "took a photo",
+            "picked 1 file",
+            "picked 1 file",
+            "picked 2 images",
+            "asked for microphone",
+            "closed the camera",
+            "closed the scanner",
+            "scanned ridge://pay?to=0244000000"
+        ]
+    );
+}
+
+#[test]
+fn audio_plays_one_thing_and_records() {
+    let mut h = inline(
+        r#"
+app Voice {
+  state note = ""
+  view {
+    Column {
+      Text("note {note} at {Audio.position()}")
+      Button("Play") { Audio.play("https://example.com/intro.m4a") }
+      Button("Pause") { Audio.pause() }
+      Button("Seek") { Audio.seek(to: 30) }
+      Button("Resume") { Audio.resume() }
+      Button("Stop") { Audio.stop() }
+      Button("Record") { if !await Audio.record() { note = "no microphone" } }
+      Button("Done") { note = await Audio.stopRecording() ?? "nothing" }
+    }
+  }
+}
+"#,
+    );
+    for b in [
+        "Play", "Pause", "Pause", "Seek", "Resume", "Stop", "Record", "Done", "Done",
+    ] {
+        h.tap(b).unwrap();
+        h.pass(0.0);
+    }
+    assert!(h.dump().contains("note nothing"), "{}", h.dump());
+    assert_eq!(
+        h.rt.handed_off(),
+        [
+            "playing https://example.com/intro.m4a",
+            "paused audio",
+            "resumed audio",
+            "stopped audio",
+            "asked for microphone",
+            "recording audio",
+            "recorded audio"
+        ]
+    );
+    h.rt.set_permission("microphone", "denied").unwrap();
+    h.tap("Record").unwrap();
+    assert!(h.wait_for("no microphone", 1.0), "{}", h.dump());
+}
+
+/// A view an `if` shows before a component doesn't move it: the
+/// component keeps its state.
+#[test]
+fn a_component_keeps_its_state_when_a_sibling_before_it_appears() {
+    let src = r#"component Offer {
+  state status = ""
+  view {
+    Column {
+      Button("Go") { status = "set" }
+      Text("Status {status}")
+    }
+  }
+}
+
+app D {
+  state warn = false
+  view {
+    Screen(title: "D") {
+      Column {
+        Button("Warn") { warn = !warn }
+        if warn {
+          Text("Warning")
+          Text("Read this")
+        }
+        Text("Middle")
+        Offer()
+      }
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("Go").unwrap();
+    assert!(h.sees("Status set"), "{}", h.dump());
+    h.tap("Warn").unwrap();
+    assert!(h.sees("Warning"), "{}", h.dump());
+    assert!(h.sees("Status set"), "{}", h.dump());
+    h.tap("Warn").unwrap();
+    assert!(!h.sees("Warning"), "{}", h.dump());
+    assert!(h.sees("Status set"), "{}", h.dump());
+}
+
 // ------------------------------------- push and background refresh (ADR-034)
 
 const PUSHY: &str = r#"
