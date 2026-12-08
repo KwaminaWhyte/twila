@@ -1,7 +1,7 @@
 ---
 title: "Search, refresh and input"
 description: "Search fields, forms, pull to refresh, swipe actions, context menus, paging and keyboards."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Tabs and icons","link":"/docs/tabs-icons"}
 next: {"text":"Links","link":"/docs/links"}
 ---
@@ -35,7 +35,7 @@ A sign-in form needs more than a box to type in. `TextField` takes four more arg
 <<< @/snippets/standalone/forms.kn
 
 - `error:` shows a message under the field in red and turns its border red. A screen reader reads it with the field. Pass `none` when the field is fine.
-- `mask:` shapes what's typed. `#` is a digit, `A` a letter, `*` either, and anything else is written as it is. With `mask: "### ### ####"`, typing 0244801122 shows 024 480 1122.
+- `mask:` shapes what's typed. `#` is a digit, `A` a letter, `*` either, and anything else is written as it is. With `mask: "### ### ####"`, typing 0244801122 shows 024 480 1122. Text the app puts in the field is shaped the same way: a number picked from [contacts](/docs/purchases#pick-a-contact), set as 5555648583, shows 555 564 8583. The bound value stays as the app set it.
 - `autofill:` tells the phone what the field holds, so it can fill it in: `.name`, `.email`, `.phone`, `.username`, `.password`, `.newPassword`, `.oneTimeCode`, `.address` or `.postalCode`. `.oneTimeCode` takes the code from a text message.
 - The return key moves to the next field on the screen, in the order they're written. On the last field it says Done and runs `submit:`. Number pads on iPhone have no return key, so they get a bar above them with Next or Done.
 - In a test, `submit("PIN")` presses return on the field named PIN.

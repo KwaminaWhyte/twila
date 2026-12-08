@@ -1,0 +1,9 @@
+// Bills come monthly: the calendar's own editor, filled in with
+// the next one, a month on (ADR-036).
+if txn.kind == .bill {
+  Button("Remind me of the next bill") {
+    if await Calendar.add("Pay {txn.title}: {txn.party}", starts: txn.date.adding(time.days(30)), allDay: true, notes: "Last paid {cedis(txn.amount)}, reference {txn.reference}") {
+      toast("Added to your calendar")
+    }
+  }
+}

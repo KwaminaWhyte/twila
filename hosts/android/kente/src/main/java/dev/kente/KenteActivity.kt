@@ -91,6 +91,8 @@ abstract class KenteActivity : Activity() {
         KenteBridge.activity = this
         KenteBridge.send = { call -> call(call()) }
         KenteStreams.watch(this)
+        // Purchases that completed while the app was away (ADR-036).
+        Purchases.start(this)
         KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
         dark = isDark(resources.configuration)
         KenteNative.setDark(dark)
@@ -356,6 +358,7 @@ abstract class KenteActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         BuiltIns.result(requestCode, resultCode == RESULT_OK)
+        Pickers.result(this, requestCode, resultCode == RESULT_OK, data)
         Media.result(requestCode, resultCode == RESULT_OK, data)
     }
 

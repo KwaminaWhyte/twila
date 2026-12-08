@@ -3,7 +3,7 @@ title: "Push and background refresh"
 description: "Push notifications with on pushToken and on push, a tap that opens a screen through on open, and on backgroundRefresh."
 lastUpdated: 1796688000000
 prev: {"text":"Location, photos, scanning and audio","link":"/docs/location-media"}
-next: {"text":"Built-in views","link":"/docs/built-in-views"}
+next: {"text":"In-app purchases, contacts and calendar","link":"/docs/purchases"}
 ---
 
 # Push and background refresh
@@ -140,4 +140,4 @@ A test shows the app's handlers do the right thing, not that a message reaches t
 
 Check a real message, a tap with the app closed, and a refresh on both phones before you ship. Silent pushes, notification actions, images in notifications and long background tasks are not built yet.
 
-**Next:** look up every view and argument in [Built-in views](/docs/built-in-views).
+**Next:** sell a subscription, pick a contact and add to the calendar in [In-app purchases, contacts and calendar](/docs/purchases).

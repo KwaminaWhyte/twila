@@ -1,0 +1,128 @@
+import UIKit
+// Apps that never pick a contact or add an event leave this code out
+// (`kente build` sets these from what the app calls, ADR-036).
+#if !KENTE_NO_CONTACT_PICKER
+import Contacts
+import ContactsUI
+#endif
+#if !KENTE_NO_CALENDAR
+import EventKit
+import EventKitUI
+#endif
+
+/// `Contacts.pick` and `Calendar.add` (core.kn, ADR-036): the system's own
+/// contact picker and new-event editor. Both run outside the app, so it
+/// needs no permission to read contacts or the calendar.
+enum Pickers {
+    static func register() {
+        KenteBridge.register("contacts", "pick") { _, reply in
+            #if KENTE_NO_CONTACT_PICKER
+            NSLog("Kente: this build has no contact picker")
+            return .now(nil)
+            #else
+            ContactPick.show(reply)
+            return .later
+            #endif
+        }
+        KenteBridge.register("calendar", "add") { args, reply in
+            #if KENTE_NO_CALENDAR
+            NSLog("Kente: this build has no calendar editor")
+            return .now(false)
+            #else
+            EventAdd.show(args, reply)
+            return .later
+            #endif
+        }
+    }
+
+    /// Where a sheet goes: over whatever shows.
+    static func top() -> UIViewController? {
+        guard var top = KenteBridge.controller else { return nil }
+        while let p = top.presentedViewController { top = p }
+        return top
+    }
+}
+
+#if !KENTE_NO_CONTACT_PICKER
+/// The picker shows people with a phone number; one with several shows
+/// them, and the person taps one.
+final class ContactPick: NSObject, CNContactPickerDelegate {
+    nonisolated(unsafe) static var showing: ContactPick?
+    let reply: (Any?) -> Void
+
+    init(_ reply: @escaping (Any?) -> Void) { self.reply = reply }
+
+    static func show(_ reply: @escaping (Any?) -> Void) {
+        guard let from = Pickers.top() else { return reply(nil) }
+        showing?.reply(nil)
+        let p = ContactPick(reply)
+        showing = p
+        let picker = CNContactPickerViewController()
+        picker.delegate = p
+        picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
+        picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
+        picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
+        from.present(picker, animated: true)
+    }
+
+    func contactPicker(_ picker: CNContactPickerViewController, didSelect contact: CNContact) {
+        done(contact, contact.phoneNumbers.first?.value.stringValue)
+    }
+
+    func contactPicker(_ picker: CNContactPickerViewController, didSelect property: CNContactProperty) {
+        done(property.contact, (property.value as? CNPhoneNumber)?.stringValue)
+    }
+
+    func contactPickerDidCancel(_ picker: CNContactPickerViewController) {
+        ContactPick.showing = nil
+        reply(nil)
+    }
+
+    private func done(_ contact: CNContact, _ phone: String?) {
+        ContactPick.showing = nil
+        let name = CNContactFormatter.string(from: contact, style: .fullName) ?? ""
+        reply(["name": name, "phone": phone ?? ""])
+    }
+}
+#endif
+
+#if !KENTE_NO_CALENDAR
+/// The new-event editor, filled in. From iOS 17 it runs outside the app:
+/// no calendar permission, and the person picks the calendar.
+final class EventAdd: NSObject, EKEventEditViewDelegate {
+    nonisolated(unsafe) static var showing: EventAdd?
+    static let store = EKEventStore()
+    let reply: (Any?) -> Void
+
+    init(_ reply: @escaping (Any?) -> Void) { self.reply = reply }
+
+    static func show(_ args: [String: Any], _ reply: @escaping (Any?) -> Void) {
+        guard let from = Pickers.top() else { return reply(false) }
+        let iso = ISO8601DateFormatter()
+        let starts = (args["starts"] as? String).flatMap(iso.date(from:)) ?? Date()
+        let allDay = args["allDay"] as? Bool ?? false
+        let ends = (args["ends"] as? String).flatMap(iso.date(from:))
+            ?? starts.addingTimeInterval(allDay ? 86_400 : 3_600)
+        let event = EKEvent(eventStore: store)
+        event.title = args["title"] as? String ?? ""
+        event.startDate = starts
+        event.endDate = max(ends, starts)
+        event.isAllDay = allDay
+        event.notes = args["notes"] as? String
+        showing?.reply(false)
+        let d = EventAdd(reply)
+        showing = d
+        let editor = EKEventEditViewController()
+        editor.eventStore = store
+        editor.event = event
+        editor.editViewDelegate = d
+        from.present(editor, animated: true)
+    }
+
+    func eventEditViewController(_ c: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction) {
+        c.dismiss(animated: true)
+        EventAdd.showing = nil
+        reply(action == .saved)
+    }
+}
+#endif

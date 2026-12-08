@@ -1,0 +1,133 @@
+use http
+
+// The subscription's id, as set up in App Store Connect and the Play
+// Console. The app only names it.
+let proId = "cookbook.pro.yearly"
+
+let api = http.client(base: "https://api.example.com", timeout: 10)
+
+app Cookbook {
+  // Whether the person has Pro. The store says at launch, so a reinstall
+  // or a new phone has it back.
+  state pro = false
+  start Recipes()
+
+  on appear {
+    pro = (await Store.entitlements()).any { it.product == proId }
+  }
+
+  // Bought outside `Store.buy`: a parent approved it, a payment cleared,
+  // or the person bought it on another phone.
+  on purchase(t) {
+    if t.product == proId {
+      pro = true
+      await sendReceipt(t)
+    }
+  }
+}
+
+// The server checks the receipt with Apple or Google before it trusts it.
+fn sendReceipt(t: Transaction) async {
+  await api.post("/purchases", json: ["product": t.product, "store": t.store, "receipt": t.receipt]) catch e {
+    log("receipt not sent: status {e.status}")
+    return
+  }
+}
+
+screen Recipes {
+  state offer: Product? = none
+  state note = ""
+
+  on appear {
+    offer = (await Store.products([proId])).first
+  }
+
+  view {
+    Screen(title: "Cookbook") {
+      Column(gap: 12, padding: 16) {
+        Text("Jollof rice")
+        if app.pro {
+          Text("Pro: every recipe, offline")
+        } else if let p = offer {
+          Button("Get Pro for {p.price} a {p.period ?? "year"}") { await buy(p) }
+        }
+        Button("Restore purchases") { await restore() }
+        Text(note)
+      }
+    }
+  }
+
+  fn buy(p: Product) async {
+    let r = await Store.buy(p)
+    match r.status {
+      .purchased => {
+        app.pro = true
+        if let t = r.transaction {
+          await sendReceipt(t)
+        }
+      }
+      .pending => note = "Waiting for approval"
+      .cancelled => note = ""
+      .failed => note = r.error ?? "Nothing was charged"
+    }
+  }
+
+  fn restore() async {
+    let owned = await Store.restore()
+    if owned.any { it.product == proId } {
+      app.pro = true
+    } else {
+      note = "Nothing to restore"
+    }
+  }
+}
+
+test "buying Pro unlocks every recipe" {
+  let cookbook = launch(Cookbook())
+  cookbook.waitFor(text: "Get Pro for $4.99 a year")
+  cookbook.tap("Get Pro for $4.99 a year")
+  cookbook.waitFor(text: "Pro: every recipe, offline")
+  if cookbook.handedOff() != ["bought cookbook.pro.yearly"] {
+    fail("handed off: {cookbook.handedOff().join(" | ")}")
+  }
+}
+
+test "a purchase waiting for a parent turns Pro on when it's approved" {
+  let cookbook = launch(Cookbook())
+  cookbook.willBuy(.pending)
+  cookbook.waitFor(text: "Get Pro for $4.99 a year")
+  cookbook.tap("Get Pro for $4.99 a year")
+  cookbook.waitFor(text: "Waiting for approval")
+  cookbook.completePurchase("cookbook.pro.yearly")
+  cookbook.waitFor(text: "Pro: every recipe, offline")
+}
+
+test "closing the store's sheet changes nothing" {
+  let cookbook = launch(Cookbook())
+  cookbook.willBuy(.cancelled)
+  cookbook.waitFor(text: "Get Pro for $4.99 a year")
+  cookbook.tap("Get Pro for $4.99 a year")
+  if cookbook.handedOff() != ["tried to buy cookbook.pro.yearly: cancelled"] {
+    fail("handed off: {cookbook.handedOff().join(" | ")}")
+  }
+  if cookbook.sees("Pro: every recipe, offline") {
+    fail("a cancelled purchase unlocked Pro")
+  }
+}
+
+test "a failed payment says why" {
+  let cookbook = launch(Cookbook())
+  cookbook.willBuy(.failed)
+  cookbook.waitFor(text: "Get Pro for $4.99 a year")
+  cookbook.tap("Get Pro for $4.99 a year")
+  cookbook.waitFor(text: "The store couldn't take the payment")
+}
+
+test "restore finds nothing on a new account" {
+  let cookbook = launch(Cookbook())
+  cookbook.tap("Restore purchases")
+  cookbook.waitFor(text: "Nothing to restore")
+  if cookbook.handedOff() != ["restored purchases"] {
+    fail("handed off: {cookbook.handedOff().join(" | ")}")
+  }
+}

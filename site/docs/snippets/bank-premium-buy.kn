@@ -1,0 +1,33 @@
+fn subscribe(p: Product) async {
+  busy = true
+  let r = await Store.buy(p)
+  busy = false
+  match r.status {
+    .purchased => {
+      if let t = r.transaction {
+        await turnOn(t)
+      }
+    }
+    .pending => status = "Waiting for approval. Premium turns on once it's through."
+    .cancelled => status = ""
+    .failed => status = r.error ?? "The store couldn't take the payment. Nothing was charged."
+  }
+}
+
+fn restorePurchases() async {
+  busy = true
+  let owned = await Store.restore()
+  busy = false
+  let premium = owned.find { it.product == premiumId }
+  if let t = premium {
+    await turnOn(t)
+  } else {
+    status = "No Ridge Premium to restore on this account."
+  }
+}
+
+fn turnOn(t: Transaction) async {
+  app.premium = true
+  toast("Ridge Premium is on")
+  await sendReceipt(t)
+}

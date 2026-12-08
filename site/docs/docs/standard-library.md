@@ -130,6 +130,8 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `Color` | `Color.rgb(red:, green:, blue:)`, or `#RRGGBB` in a theme |
 | `Point` | `x`, `y`, `offset(by:)`; written `(180, 560)` |
 | `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive), `accuracy` (how far off a reading from the phone may be, in metres; 0 for a place the app made), `distance(to: Location) -> Float` (metres over the Earth's surface); `Location(latitude: 5.6037, longitude: -0.187)` is Accra. `Location.current(precise: Bool = true, timeout: Float = 15) async -> Location?` asks the phone; see [Where the phone is](/docs/location-media#where-the-phone-is) |
+| `Credential` | `provider`, `user`, `email: String?`, `name: String?`, `idToken: String?`, `accessToken`, `refreshToken: String?`, `expires: Date?`, `code: String?`; what `Auth.signIn` gives. See [Sign-in](/docs/sign-in#what-comes-back) |
+| `AuthError` | `message`; why a sign-in or refresh failed |
 | `Pin` | `title`, `location: Location`, `subtitle: String?`; `Pin("Osu", location: osu, subtitle: "Oxford Street")` marks a place on a [`Map`](/docs/views#maps) |
 | `ParseError` | `message` |
 
@@ -183,7 +185,7 @@ Views that read `status` draw again when it changes.
 
 ## App events
 
-What the app's `on crash(report)`, `on track(event)` and `on push(message)` receive. `on pushToken(token)` gets a `String`, and `on backgroundRefresh` gets nothing.
+What the app's `on crash(report)`, `on track(event)`, `on push(message)` and `on purchase(t)` receive. `on purchase(t)` gets a [`Transaction`](#permissions-hand-offs-biometrics-sign-in-and-purchases) that completed outside `Store.buy`; see [In-app purchases](/docs/purchases#purchases-that-complete-later). `on pushToken(token)` gets a `String`, and `on backgroundRefresh` gets nothing.
 
 | Type | Members |
 | --- | --- |
@@ -233,9 +235,9 @@ Built in, with no import (`files.pick` needs `use files`). The phone answers eac
 | `FileKind` | `.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text` (plain text, CSV and JSON) |
 | `CodeKind` | `.qr`, `.ean13`, `.ean8`, `.upcE`, `.code128`, `.code39`, `.pdf417`, `.aztec`, `.dataMatrix` |
 
-## Permissions, hand-offs and biometrics
+## Permissions, hand-offs, biometrics, sign-in and purchases
 
-Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions) and [Secure storage and biometrics](/docs/secure-storage).
+Built in, with no import. The phone answers each call; tests stand in for it. See [Permissions and hand-offs](/docs/permissions), [Secure storage and biometrics](/docs/secure-storage), [Sign-in](/docs/sign-in) and [In-app purchases, contacts and calendar](/docs/purchases).
 
 | Module | Functions |
 | --- | --- |
@@ -243,8 +245,11 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `Clipboard` | `copy(text: String)`, `text() async -> String?` |
 | `Link` | `open(url: String)`, `parse(url: String) -> Link` |
 | `Phone` | `call(number: String)`, `text(to: String, body: String = "")` |
-| `Store` | `askForReview()` |
+| `Store` | `askForReview()`, `products(ids: List<String>) async -> List<Product>`, `buy(product: Product) async -> Purchase`, `entitlements() async -> List<Transaction>`, `restore() async -> List<Transaction>` |
+| `Contacts` | `pick() async -> Contact?` (`none` when the person closed the picker) |
+| `Calendar` | `add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool` (`true` when saved; on Android, once the editor opened) |
 | `Biometrics` | `kind() -> Biometry?`, `check(reason: String) async -> Bool` |
+| `Auth` | `signIn(provider: String) async -> Credential? ! AuthError` (`none` when the person closed the page), `refresh(credential: Credential) async -> Credential ! AuthError`, `available(provider: String) -> Bool`. A provider is an `[auth.<name>]` in kente.toml |
 
 | Enum | Cases |
 | --- | --- |
@@ -252,6 +257,15 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `PermissionStatus` | `.granted`, `.denied`, `.notAsked`, `.restricted` |
 | `Biometry` | `.face`, `.fingerprint` |
 | `BiometricOutcome` | `.pass`, `.reject`, `.unavailable`; for a test's `biometrics(...)` |
+| `SignInOutcome` | `.pass`, `.cancel`, `.reject`, `.unavailable`; for a test's `willSignIn(...)` |
+| `PurchaseStatus` | `.purchased`, `.pending`, `.cancelled`, `.failed`; a `Purchase`'s status, and a test's `willBuy(...)` |
+
+| Type | Members |
+| --- | --- |
+| `Product` | `id`, `title`, `description`, `price` (as the store shows it, `"GH₵25.00"`), `period: String?` (`"week"`, `"month"` or `"year"`; `none` for a product bought once) |
+| `Purchase` | `status: PurchaseStatus`, `transaction: Transaction?`, `error: String?` |
+| `Transaction` | `id`, `product`, `at: Date`, `expires: Date?` (always `none` on Android), `receipt` (a JWS from Apple, a purchase token from Google), `store` (`"appStore"`, `"googlePlay"` or `"test"`) |
+| `Contact` | `name`, `phone` (the number picked) |
 
 ## Global functions
 
@@ -298,6 +312,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `tracked() -> List<String>` | The names the app gave `track(...)` since launch, oldest first |
 | `flags(values: Map<String, Bool>)` | Sets feature flags as the app's `flags.set(...)` would |
 | `biometrics(outcome: BiometricOutcome, kind: Biometry = .face)` | From now on Face ID or the fingerprint reader answers as told. See [Biometrics in tests](/docs/tests#face-id-and-fingerprints) |
+| `willSignIn(provider: String, outcome: SignInOutcome = .pass, email: String = "ama@example.com", name: String = "Ama Mensah")` | From now on sign-ins with `provider` turn out as told, without a browser. See [Sign-in](/docs/sign-in#test-it) |
 | `setPermission(kind: Permission, to: PermissionStatus)` | Sets a permission as if changed in Settings; the app's `on resume` runs |
 | `handedOff() -> List<String>` | What the app handed to the phone, oldest first: `"called 0302000000"`, `"picked 2 images"`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs) |
 | `setLocation(to: Location)` | Puts the phone there: `Location.current()` gives it and each `on location` showing hears it. Until then the phone can't tell where it is |
@@ -305,6 +320,10 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `willScan(code: String?)` | The code the scanner reads from now on; `none`, as when a test doesn't say, closes it unread |
 | `push(title: String, body: String = "", data: Map<String, String> = [:], tap: Bool = false)` | A push message comes while the app is open (its `on push`); with `tap: true` the person taps it, opening `data["link"]` through `on open(link)`. See [Push and background refresh](/docs/push#test-it) |
 | `backgroundRefresh()` | The phone gives the app a moment in the background: its `on backgroundRefresh` runs to the end |
+| `products(ids: List<String>)` | The store sells only these ids, each at `"$0.99"`; until then, any id asked for |
+| `willBuy(outcome: PurchaseStatus)` | How each `Store.buy` turns out from now on; `.purchased` until a test says |
+| `completePurchase(product: String)` | Bought outside `Store.buy`: the person owns it, and the app's `on purchase(t)` runs. See [In-app purchases](/docs/purchases#test-it) |
+| `willPickContact(name: String, phone: String)` | Who the person picks the next time the app shows the contact picker; until then, they close it |
 
 
 **Next:** every command in [The kente CLI](/docs/cli).

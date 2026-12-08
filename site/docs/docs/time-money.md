@@ -1,8 +1,8 @@
 ---
 title: "Time and money"
 description: "Dates, durations and amounts with their currency."
-lastUpdated: 1796601600000
-prev: {"text":"Secure storage and biometrics","link":"/docs/secure-storage"}
+lastUpdated: 1796688000000
+prev: {"text":"Sign-in with Apple, Google and OAuth","link":"/docs/sign-in"}
 next: {"text":"Tests","link":"/docs/tests"}
 ---
 

@@ -75,6 +75,8 @@ pub type NativeFn = extern "C" fn(u64, *const c_char, *const c_char, *const c_ch
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
     static LINK: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// What the phone told the app before it started (`kente_device_event`).
+    static EVENTS: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
     static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
@@ -422,11 +424,13 @@ pub extern "C" fn kente_set_online(online: bool) -> KenteBytes {
 /// with `{"latitude":..., "longitude":..., "accuracy":...}`;
 /// `pushToken` with `{"token": ...}`, `push` with a message that came
 /// while the app was open, `backgroundRefresh` when the phone gives the
-/// app a moment in the background (ADR-034).
+/// app a moment in the background (ADR-034); `purchase` with a
+/// transaction (ADR-036). Before the app starts, they wait for it.
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_device_event(name: *const c_char, args: *const c_char) -> KenteBytes {
     let (name, args) = (text(name), text(args));
     if APP.with_borrow(|a| a.is_none()) {
+        EVENTS.with_borrow_mut(|e| e.push((name, args)));
         return NONE;
     }
     frame(|app| app.event(|rt| rt.device_event(&name, &args)))
@@ -819,6 +823,9 @@ pub extern "C" fn kente_lifecycle(event: *const c_char) -> KenteBytes {
 fn follow_link(app: &mut App) {
     if let Some(url) = LINK.take() {
         let _ = app.rt.open(&url);
+    }
+    for (name, args) in EVENTS.take() {
+        app.event(|rt| rt.device_event(&name, &args));
     }
 }
 

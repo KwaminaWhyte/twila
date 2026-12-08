@@ -1,0 +1,4 @@
+TextField("Mobile number", text: $phone, keyboard: .phone, mask: "### ### ####")
+// The phone's own picker: the app reads only the number picked,
+// so it needs no contacts permission (ADR-036).
+Button("Choose from contacts", style: .plain) { await fromContacts() }

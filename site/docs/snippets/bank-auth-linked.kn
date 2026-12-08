@@ -1,0 +1,3 @@
+// Who signed in with Google or Apple instead of the PIN: the bank's
+// server checks its id token. In the Keychain too.
+secure stored state linked: Credential? = none

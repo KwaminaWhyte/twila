@@ -128,6 +128,8 @@ pub(crate) struct Checker<'p> {
     pub expr_tys: HashMap<(FileId, ExprId), Ty>,
     /// Which argument went to which parameter, at each call.
     pub call_args: HashMap<(FileId, ExprId), crate::CallArgs>,
+    /// The type each `.case` was expected to be, known or not (for editors).
+    implicit_tys: HashMap<(FileId, ExprId), Ty>,
     /// Filled by `call_args`, taken by `call`.
     last_args: Option<crate::CallArgs>,
     locals: HashMap<(FileId, LocalId), Ty>,
@@ -188,6 +190,7 @@ impl<'p> Checker<'p> {
             diags: p.files.iter().map(|_| Vec::new()).collect(),
             expr_tys: HashMap::new(),
             call_args: HashMap::new(),
+            implicit_tys: HashMap::new(),
             last_args: None,
             locals: HashMap::new(),
             members: HashMap::new(),
@@ -748,6 +751,17 @@ impl<'p> Checker<'p> {
                     }
                     continue;
                 }
+                // Built-in interfaces of plain fields a native reply fills
+                // in (`Transaction`), ADR-036.
+                if let ItemKind::Interface(i) = &item.kind
+                    && fid == self.std.file
+                    && i.generics.is_empty()
+                {
+                    for t in i.fields.iter().filter_map(|f| f.ty) {
+                        out.insert((fid, t), Ty::Unit);
+                    }
+                    continue;
+                }
                 if fid == self.std.file {
                     continue;
                 }
@@ -776,6 +790,22 @@ impl<'p> Checker<'p> {
     /// Every expression's type, with solved inference variables filled in.
     pub fn finished_types(&mut self) -> HashMap<(FileId, ExprId), Ty> {
         std::mem::take(&mut self.expr_tys)
+            .into_iter()
+            .map(|(k, t)| (k, self.t.resolve(&t)))
+            .collect()
+    }
+
+    /// The type of every local, with inference finished.
+    pub fn finished_locals(&mut self) -> HashMap<(FileId, LocalId), Ty> {
+        std::mem::take(&mut self.locals)
+            .into_iter()
+            .map(|(k, t)| (k, self.t.resolve(&t)))
+            .collect()
+    }
+
+    /// What each `.case` was expected to be, with inference finished.
+    pub fn finished_implicit(&mut self) -> HashMap<(FileId, ExprId), Ty> {
+        std::mem::take(&mut self.implicit_tys)
             .into_iter()
             .map(|(k, t)| (k, self.t.resolve(&t)))
             .collect()
@@ -1194,6 +1224,8 @@ impl<'p> Checker<'p> {
                             "open" => "Link",
                             "crash" => "CrashReport",
                             "track" => "Tracked",
+                            // A purchase that completed outside `Store.buy`.
+                            "purchase" => "Transaction",
                             "push" => "PushMessage",
                             "location" => "Location",
                             "region" => "RegionCrossing",
@@ -1534,7 +1566,12 @@ impl<'p> Checker<'p> {
                 name,
                 optional,
             } => self.field(*base, name, *optional),
-            Expr::ImplicitMember(name) => self.implicit_member(name, span, exp),
+            Expr::ImplicitMember(name) => {
+                if let Some(exp) = exp {
+                    self.implicit_tys.insert((file, e), exp.clone());
+                }
+                self.implicit_member(name, span, exp)
+            }
             Expr::Call {
                 callee,
                 generic_args,

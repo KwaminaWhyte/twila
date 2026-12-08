@@ -3008,6 +3008,73 @@ fn indexed_tests_narrow_the_rows_and_the_test_decides() {
     assert!(!c(Test::Lt, Key::Text("B".into())).usable());
 }
 
+/// A phone's store (ADR-036): StoreKit's or Play's answers, as the hosts
+/// give them.
+struct PhoneStore;
+
+impl crate::Native for PhoneStore {
+    fn call(&mut self, _: u64, module: &str, name: &str, _: &str) -> crate::NativeAnswer {
+        crate::NativeAnswer::Now(match (module, name) {
+            ("store", "products") => r#"[{"id":"gold","title":"Gold","description":"All of it","price":"GH₵25.00","period":"month"}]"#.into(),
+            ("store", "buy") => r#"{"status":"purchased","transaction":{"id":"2000","product":"gold","at":"2026-12-08T10:00:00Z","expires":"2027-01-08T10:00:00Z","receipt":"eyJhbGciOi.jws","store":"appStore"},"error":null}"#.into(),
+            _ => return crate::NativeAnswer::Missing,
+        })
+    }
+}
+
+#[test]
+fn purchases_come_from_the_phone_typed() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/shop.kn");
+    let c = kente_types::check_files(&[path]);
+    let problems: Vec<_> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .collect();
+    assert!(problems.is_empty(), "{problems:?}");
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.native = Some(Box::new(PhoneStore));
+    h.rt.stand_in = None;
+    h.launch();
+    h.pass(0.1);
+    assert!(h.sees("Buy Gold GH₵25.00 month"), "{}", h.dump());
+    h.tap("Buy Gold GH₵25.00 month").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Bought eyJhbGciOi.jws 2027"), "{}", h.dump());
+    // A purchase approved later comes to `on purchase(t)`, its date a date.
+    h.rt.device_event(
+        "purchase",
+        r#"{"id":"2001","product":"gold","at":"2026-12-09T08:00:00Z","expires":null,"receipt":"tok","store":"googlePlay"}"#,
+    )
+    .unwrap();
+    h.pass(0.0);
+    assert!(h.sees("Later gold 2026"), "{}", h.dump());
+    assert!(h.rt.device_event("purchase", "{\"id\":1}").is_err());
+    assert!(h.rt.device_event("ring", "{}").is_err());
+}
+
+#[test]
+fn the_stand_in_sells_and_a_purchase_completes_later() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/shop.kn");
+    let c = kente_types::check_files(&[path]);
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    h.pass(0.1);
+    h.rt.set_will_buy(".pending").unwrap();
+    h.tap("Buy gold $0.99 once").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Waiting"), "{}", h.dump());
+    h.rt.complete_purchase("gold").unwrap();
+    h.pass(0.0);
+    assert!(h.sees("Later gold"), "{}", h.dump());
+    assert_eq!(
+        h.rt.handed_off(),
+        ["tried to buy gold: pending", "bought gold"]
+    );
+    assert!(h.rt.set_will_buy("maybe").is_err());
+}
+
 #[test]
 fn location_now_asks_first_and_is_none_until_the_phone_knows() {
     let mut h = inline(
@@ -3420,6 +3487,31 @@ fn a_refresh_runs_headless_with_stored_state_and_http() {
     );
     let state = crate::headless::state(&mut h.rt);
     assert!(state.contains("refreshes = 3"), "{state}");
+}
+
+#[test]
+fn text_the_app_puts_in_a_masked_field_shows_shaped() {
+    let src = r####"app D {
+  state phone = ""
+  view {
+    Screen(title: "D") {
+      Column {
+        TextField("Mobile number", text: phone, mask: "### ### ####")
+        Button("From contacts") { phone = "0245550134" }
+      }
+    }
+  }
+}
+"####;
+    let c = kente_types::check_single(src);
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h.tap("From contacts").unwrap();
+    assert!(h.dump().contains("text=\"024 555 0134\""), "{}", h.dump());
 }
 
 const BRANCHY: &str = r#"

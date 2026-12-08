@@ -149,12 +149,12 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 
 | Command | Does |
 |---|---|
-| `kente new <name> [--template app\|game\|tabs]` | New project with `AGENTS.md`, tests and CI config |
+| `kente new <name> [--template app\|game\|tabs]` | New project with `AGENTS.md` (and a `CLAUDE.md` importing it) and tests; templates and CI config come later |
 | `kente doctor` | Checks JDK, Android SDK/NDK, Xcode, Rust targets, signing; offers to fix each |
 | `kente dev --android\|--ios\|--web <app.kn>` | Dev hosts + hot reload; `--ios --simulator` selects the iOS simulator |
 | `kente check` | Type-check only (fast; what agents run in a loop) |
 | `kente fmt` | The one formatter; no options |
-| `kente fix` | Apply suggested fixes |
+| `kente fix [--all] [--json]` | Apply suggested fixes: `high` ones, and `medium` ones with `--all` |
 | `kente test` / `kente test --ios` / `kente test --android` | Run UI tests headless, on an iPhone or simulator, or on Android |
 | `kente run --headless` | Run the app with no screen, for tests and agents |
 | `kente drive` | Control a running app (see 05-ai-native.md) |
@@ -197,14 +197,14 @@ Search, refresh, row actions, segmented selection, paging and keyboard modes are
 
 ## 7. Editor support (Phase 7)
 
-Language server (`kente-lsp`) on the same incremental engine as the compiler:
-- errors as you type (< 100 ms after a keystroke), with quick fixes
-- completion that knows view arguments, theme tokens and state names
-- hover docs, go to definition, rename, find references
-- inline previews of colors and images
-- formatting on save
+Language server (`kente lsp`, ADR-038) on the same incremental engine as the compiler:
+- errors as you type (< 100 ms after a keystroke; `kente lsp --bench` measures it), exactly those `kente check` prints, with their fix-its as quick fixes
+- completion that knows view arguments, members after `.`, enum cases after a leading `.`, state names and the standard modules
+- hover docs, go to definition, rename, find references, an outline of each file
+- formatting on save (`kente fmt`)
+- later: theme tokens in completion, inline previews of colors and images
 
-VS Code extension first, then Zed and JetBrains via LSP.
+VS Code extension first (`editors/vscode`: grammar, client, Run, Test and Check buttons), then Zed and JetBrains via LSP.
 
 ## 8. Docs that teach
 

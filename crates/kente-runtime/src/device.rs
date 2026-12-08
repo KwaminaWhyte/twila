@@ -83,6 +83,8 @@ impl Runtime {
                 Ok(())
             }
             "region" => self.region_event(args),
+            // A purchase that completed outside `Store.buy` (ADR-036).
+            "purchase" => self.purchase_event(args),
             _ => self.push_event(name, args),
         }
     }

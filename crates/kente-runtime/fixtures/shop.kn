@@ -1,0 +1,29 @@
+app Shop {
+  state products: List<Product> = []
+  state said = ""
+
+  on appear {
+    products = await Store.products(["gold"])
+  }
+
+  on purchase(t) {
+    said = "Later {t.product} {t.at.year}"
+  }
+
+  view {
+    Screen(title: "Shop") {
+      for p in products {
+        Button("Buy {p.title} {p.price} {p.period ?? "once"}") {
+          let r = await Store.buy(p)
+          match r.status {
+            .purchased => said = "Bought {r.transaction?.receipt ?? ""} {r.transaction?.expires?.year ?? 0}"
+            .pending => said = "Waiting"
+            .cancelled => said = "Cancelled"
+            .failed => said = r.error ?? "Failed"
+          }
+        }
+      }
+      Text(said)
+    }
+  }
+}

@@ -94,7 +94,8 @@ KenteBytes kente_lifecycle(const char *event);
 /// Something the phone tells the app by itself: "location" with
 /// {"latitude":..., "longitude":..., "accuracy":...} (ADR-032); "pushToken"
 /// with {"token": ...}, "push" with a message, "backgroundRefresh" (ADR-034);
-/// "region" with {"id": ..., "entered": ...} (ADR-037).
+/// "region" with {"id": ..., "entered": ...} (ADR-037); "purchase" with a
+/// transaction (ADR-036). Waits if the app hasn't started.
 KenteBytes kente_device_event(const char *name, const char *args);
 /// The phone woke the app in the background: start the built-in program
 /// with no screen if nothing runs, then send the event it woke the app for.

@@ -1,6 +1,6 @@
 ---
 title: "App configuration"
-description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, packages, push, background refresh and updates in kente.toml."
+description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, sign-in providers, packages, push, background refresh and updates in kente.toml."
 lastUpdated: 1796688000000
 prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
 next: {"text":"Environments and secrets","link":"/docs/environments"}
@@ -8,7 +8,7 @@ next: {"text":"Environments and secrets","link":"/docs/environments"}
 
 # App configuration
 
-A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, and how it turns. It also holds each environment's values, the names of build-time secrets, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
+A `kente.toml` file beside your app's `.kn` file sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, and how it turns. It also holds each environment's values, the names of build-time secrets, the sign-in providers, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
 
 <<< @/snippets/kente.toml
 
@@ -103,13 +103,15 @@ Ridge Bank scans shops' QR codes, photographs receipts and finds the nearest bra
 | `Audio.record` | `microphone` |
 | `Location.current`, `on location` | `location` (while the app is in use) |
 | `Photos.pick`, `files.pick` | Nothing: the system pickers show the app only what the person picks |
+| `Contacts.pick`, `Calendar.add` | Nothing: the system's contact picker and event editor. The iOS build writes their Info.plist reasons itself. Don't add `contacts` for the picker alone: that key is for `Permissions.ask(.contacts)`, and adds `READ_CONTACTS` on Android |
+| `Store.products`, `buy`, `entitlements`, `restore` | Nothing. Products are set up in App Store Connect and the Play Console, and named in code |
 
-See [Location, photos, scanning and audio](/docs/location-media).
+See [Location, photos, scanning and audio](/docs/location-media) and [In-app purchases, contacts and calendar](/docs/purchases).
 
 | Build | Writes |
 | --- | --- |
-| iOS | The Info.plist usage strings: `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSMicrophoneUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSContactsUsageDescription`. The camera always has one, since `Camera.takePhoto` needs it. Code for photos, contacts and location the app doesn't name is left out, as the App Store wants |
-| Android | A `<uses-permission>` entry for each: `CAMERA`, `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` for photos, `RECORD_AUDIO` for the microphone, `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` for location, `READ_CONTACTS` |
+| iOS | The Info.plist usage strings: `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSMicrophoneUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSContactsUsageDescription`. The camera always has one, since `Camera.takePhoto` needs it. Code for photos, contacts and location the app doesn't name is left out, as the App Store wants. An app that calls `Contacts.pick` or `Calendar.add` also gets `NSContactsUsageDescription` or `NSCalendarsWriteOnlyAccessUsageDescription`, and only those apps carry the picker or the editor |
+| Android | A `<uses-permission>` entry for each: `CAMERA`, `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` for photos, `RECORD_AUDIO` for the microphone, `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` for location, `READ_CONTACTS`. An app that sells gets Google Play Billing, which brings `BILLING` |
 
 Asking for a permission that isn't named is a no, not a crash, and the log says what to add. See [Permissions and hand-offs](/docs/permissions).
 
@@ -123,6 +125,20 @@ style = "https://tiles.example/style.json"
 ```
 
 `style` is the only key in `[maps]`, and it must start with `https://`. Release builds put it in the app, and the Android dev host gets it from `kente dev`. iOS draws Apple's maps and doesn't use it. OpenFreeMap is a free public service with no guarantees, so an app that depends on its map should set its own style.
+
+## Sign-in
+
+Each `[auth.<name>]` table is a provider for [`Auth.signIn`](/docs/sign-in). Ridge Bank's:
+
+<<< @/snippets/bank-auth.toml
+
+| Table | Keys |
+| --- | --- |
+| `[auth.google]` | `client`, a client id from Google Cloud's console |
+| `[auth.apple]` | None; `scopes` at most. iPhone only |
+| `[auth.<name>]` | `client`, and `issuer`, or `authorize` and `token`, for any OpenID Connect provider |
+
+Every table also takes `ios`, `android` and `web` client ids, `scopes` and `redirect`. Sign-in comes back to `<scheme>:/auth`, from `[app] scheme`; Google's to its client id reversed. Release builds register each redirect scheme, and the iOS build adds the Sign in with Apple capability for `[auth.apple]`. A mistake in a table stops `kente check` and builds, naming the line. See [Sign-in](/docs/sign-in#name-the-providers-in-kente-toml).
 
 ## Packages
 

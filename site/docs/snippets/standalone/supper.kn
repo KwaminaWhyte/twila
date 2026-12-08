@@ -1,0 +1,78 @@
+use time
+
+app Supper {
+  start Invite()
+}
+
+screen Invite {
+  state guest = ""
+  state phone = ""
+  state when = Date.now()
+  state note = ""
+
+  view {
+    Screen(title: "Supper") {
+      Column(gap: 12, padding: 16) {
+        TextField("Guest's number", text: $phone, keyboard: .phone, mask: "### ### ####")
+        // The phone's own picker: the app gets only the number picked, so
+        // it needs no contacts permission.
+        Button("Choose from contacts") { await choose() }
+        if !guest.isEmpty {
+          Text("Inviting {guest}")
+        }
+        DatePicker("When", date: $when, shows: .dateAndTime)
+        Button("Add to my calendar") { await remember() }
+        Text(note)
+      }
+    }
+  }
+
+  fn choose() async {
+    // `none`: the person closed the picker.
+    if let c = await Contacts.pick() {
+      guest = c.name
+      phone = c.phone
+    }
+  }
+
+  fn remember() async {
+    let title = if guest.isEmpty { "Supper" } else { "Supper with {guest}" }
+    // The phone's new-event editor, filled in. The person picks the
+    // calendar and saves.
+    if await Calendar.add(title, starts: when, ends: when.adding(time.hours(2)), notes: "Call {phone}") {
+      note = "Added to your calendar"
+    }
+  }
+}
+
+test "a guest comes from the phone's contacts" {
+  let supper = launch(Supper())
+  supper.willPickContact("Kofi Boateng", phone: "0244123456")
+  supper.tap("Choose from contacts")
+  supper.waitFor(text: "Inviting Kofi Boateng")
+  if supper.handedOff() != ["picked Kofi Boateng"] {
+    fail("handed off: {supper.handedOff().join(" | ")}")
+  }
+}
+
+test "closing the picker leaves the number alone" {
+  let supper = launch(Supper())
+  supper.tap("Choose from contacts")
+  if supper.handedOff() != ["closed the contact picker"] {
+    fail("handed off: {supper.handedOff().join(" | ")}")
+  }
+  if supper.sees("Inviting") {
+    fail("no one was picked")
+  }
+}
+
+test "the supper goes in the calendar" {
+  let supper = launch(Supper())
+  supper.willPickContact("Kofi Boateng", phone: "0244123456")
+  supper.tap("Choose from contacts")
+  supper.tap("Add to my calendar")
+  supper.waitFor(text: "Added to your calendar")
+  if supper.handedOff() != ["picked Kofi Boateng", "added Supper with Kofi Boateng to the calendar"] {
+    fail("handed off: {supper.handedOff().join(" | ")}")
+  }
+}

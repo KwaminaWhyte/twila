@@ -48,6 +48,8 @@ contacts = "To pick who to send money to"
 
 The iOS build writes the reasons into Info.plist, and the Android build adds the matching `<uses-permission>` entries. iOS leaves out the code for photos, contacts and location an app doesn't name, as the App Store wants. Asking for a permission that isn't named is a no, never a crash, and the log says what to add. See [App configuration](/docs/app-configuration#permissions).
 
+The contact picker and the calendar editor need no permission and no reason here: the system shows them, and the app sees only what the person picks or saves. The iOS build writes their Info.plist reasons itself (`NSContactsUsageDescription`, `NSCalendarsWriteOnlyAccessUsageDescription`), as App Store checks look for one. See [In-app purchases, contacts and calendar](/docs/purchases#what-the-builds-add).
+
 ## Hand off to the phone
 
 | Call | Does |
@@ -97,6 +99,9 @@ The lines `handedOff()` gives:
 | `called 0302000000` | `Phone.call` |
 | `texted 1515: BAL` | `Phone.text` |
 | `asked for a review` | `Store.askForReview()` |
+| `sign in with google` | `Auth.signIn("google")`; see [Sign-in](/docs/sign-in#test-it) |
+| `bought ridge.premium.monthly`, `restored purchases` | `Store.buy`, `Store.restore()`; see [In-app purchases](/docs/purchases#test-it) |
+| `picked Akua Sarpong`, `added Pay Electricity: Prepaid meter 0417 to the calendar` | `Contacts.pick()`, `Calendar.add`; see [Contacts](/docs/purchases#pick-a-contact) |
 
 Ridge Bank's Profile tab calls the bank and opens its fees page:
 

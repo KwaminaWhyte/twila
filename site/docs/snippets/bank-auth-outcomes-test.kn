@@ -1,0 +1,25 @@
+test "closing the Google page leaves sign-in as it was" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", outcome: .cancel)
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+  if bank.sees("couldn't sign you in") {
+    fail("closing the page isn't an error")
+  }
+}
+
+test "a refused sign-in points to the PIN" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", outcome: .reject)
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "We couldn't sign you in. Try again, or use your PIN.")
+}
+
+test "Apple isn't offered where the phone can't do it" {
+  let bank = launch(SignIn())
+  bank.willSignIn("apple", outcome: .unavailable)
+  if bank.sees("Continue with Apple") {
+    fail("Sign in with Apple is iPhone only")
+  }
+  bank.waitFor(text: "Continue with Google")
+}

@@ -357,7 +357,7 @@ use "./models" { User, Order }   // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)`, `on backgroundRefresh` and `on region(crossing)` when the phone wakes it (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)`, `on backgroundRefresh` and `on region(crossing)` when the phone wakes it, and `on purchase(t)` when a purchase completes outside `Store.buy` (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -587,6 +587,28 @@ test "help calls the bank" {
 
 The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review` and `sign in with google`. `kente drive permission camera denied` and `kente drive handedOff` do the same.
 
+**Selling in the app** (ADR-036). `Store` sells what App Store Connect and the Play Console list, through StoreKit 2 and Google Play Billing. The app names product ids in code. `await Store.products(["ridge.premium.monthly"])` gives each `Product` the store knows: `id`, `title`, `description`, `price` as the store shows it in the person's money (`"GH₵25.00"`), and `period` for a subscription (`"month"`, `"year"`, `"3 months"`; `none` for one bought once). `await Store.buy(product)` shows the store's sheet and gives a `Purchase`: its `status` is `.purchased` (with the `transaction`), `.pending` (a parent's approval or a payment that clears later), `.cancelled` or `.failed` (with an `error` to show). `await Store.entitlements()` is what the person owns now, products bought once and subscriptions that haven't run out, as `Transaction`s; `await Store.restore()` asks the store again first, for a "Restore purchases" button. A purchase that completes outside `buy` (approved later, renewed, bought on another phone) runs the app's `on purchase(t)`.
+
+```kente
+on purchase(t) {
+  if t.product == premiumId {
+    premium = true
+  }
+}
+
+fn subscribe(p: Product) async {
+  let r = await Store.buy(p)
+  match r.status {
+    .purchased => premium = true
+    .pending => status = "Waiting for approval"
+    .cancelled => {}
+    .failed => status = r.error ?? "Nothing was charged"
+  }
+}
+```
+
+A `Transaction` has `id`, `product`, `at`, `expires` (a subscription's end; `none` on Android, where only the server can ask), `store` (`"appStore"`, `"googlePlay"`) and `receipt`: the signed transaction (a JWS) from Apple, the purchase token from Google. Checking it with the store is the server's job; send it with `http`. Kente finishes (iOS) and acknowledges (Android) each transaction once the app has it. Consumable products (bought again and again) aren't covered yet.
+
 **Where the phone is.** `await Location.current()` asks for `.location` the first time and gives a `Location`, or `none` when the person says no or the phone can't tell within `timeout:` seconds (15). `precise: false` is quicker and kinder to the battery, within a few hundred metres. A reading has `accuracy`, how far off it may be in metres, and any two places have `a.distance(to: b)` in metres. A screen (or the app) with `on location(here)` hears where the phone is and again each time it moves 10 m or so, while it shows; it never asks by itself, so it starts once `Location.current()` or `Permissions.ask(.location)` has been allowed. Ask where the person can see why:
 
 ```kente
@@ -608,37 +630,27 @@ screen Branches {
 }
 ```
 
-**Watching places** (ADR-037). `Location.watch(Region("osu", center: osu, radius: 150))` asks the phone to watch a circle (`radius` in metres, 150 if not given; below 100 the phone may notice late). Each time the phone goes into or out of it, the app's `on region(crossing)` runs, with the app open, behind or closed: `crossing.id`, `crossing.entered` (false for leaving) and `crossing.region`. Closed, the app starts with no screen to run it, as for a background refresh, and the phone is told when the handler ends. Watching a region the phone is already in counts as going in. The phone keeps watching after the app closes and after a restart, until `Location.stopWatching("osu")`; watching another region with the same id moves it, and `Location.watching()` lists them. A phone watches 20 at most (iOS's limit, kept on Android too): a 21st is an error that says so. Crossings need `.locationAlways`, with its reason in kente.toml's `[permissions]`; ask where the person sees why:
+**Watching places** (ADR-037). `Location.watch(Region("osu", center: osu, radius: 150))` has the phone watch a circle (metres; under 100 it may notice late). Each time the phone goes in or out, the app's `on region(crossing)` runs (`id`, `entered`, `region`), with the app open, behind or closed (it then starts with no screen, as for a background refresh). Watching a region the phone is in counts as going in. The phone keeps watching after a restart, until `Location.stopWatching("osu")`; the same id moves it, and `Location.watching()` lists them. 20 at most (iOS's limit, on Android too): a 21st is an error. It needs `.locationAlways` (asks `.location` first) and its reason in `[permissions]`.
 
 ```kente
 fn remindNear(b: Branch) async {
   if await Permissions.ask(.locationAlways) {
-    Location.watch(Region(b.name, center: b.location, radius: 150))
+    Location.watch(Region(b.name, center: b.location))
   }
 }
 
 app Bank {
   on region(crossing) {
-    if crossing.entered {
-      Notifications.schedule(title: "You're near {crossing.id}", body: "Skip the queue: start here.", after: time.seconds(1))
-    }
+    if crossing.entered { toast("You're near {crossing.id}") }
   }
 }
 ```
 
-**Location in the background.** `on location` hears the phone while the app shows. With `[background] location = true` in kente.toml it goes on hearing it with the app behind (iOS's location background mode and blue pill; on Android a foreground service with its notification), and each fix gives the app a few seconds to act on it. A closed app hears nothing: watch regions for that.
+**Location in the background.** `[background] location = true` in kente.toml keeps `on location` hearing the phone with the app behind (iOS's background mode, an Android foreground service). In tests, `setLocation` across a watched region's edge runs `on region` once `.locationAlways` is allowed; `handedOff()` has `watching osu` and `stopped watching osu`; `kente drive region enter|leave osu` says the phone crossed one.
 
-```toml
-[permissions]
-location = "To show the branches nearest you"
-locationAlways = "To remind you when you're near a branch you picked"
+**Contacts and the calendar.** `await Contacts.pick()` shows the phone's contact picker; the person picks someone's number and the app gets a `Contact` (`name`, `phone`), or `none` if they close it. `await Calendar.add("Pay ECG bill", starts: due, allDay: true, notes: "Meter 0417")` opens the phone's new-event editor filled in (`ends:` too); the person picks the calendar and saves, and it's `true` when they did (Android doesn't say: there it's `true` once the calendar opened). Neither needs a permission: the system shows them, not the app.
 
-[background]
-location = true
-```
-
-Tests stand in for the phone: moving it with `bank.setLocation(...)` into or out of a watched region runs `on region`, once `.locationAlways` is allowed (asking for it in a test allows it). `handedOff()` has `watching osu` and `stopped watching osu`. `kente drive location LAT LNG` crosses regions the same way, and `kente drive region enter|leave osu` says the phone crossed one, as it does with the app closed.
-
+In tests the store sells any product at `"$0.99"` and each buy goes through; the contact picker is closed. `app.products(["ridge.premium.monthly"])` limits what the store sells, `app.willBuy(.pending)` (or `.cancelled`, `.failed`) changes how each buy turns out, `app.completePurchase("ridge.premium.monthly")` completes one outside `buy` (the app's `on purchase(t)` runs), and `app.willPickContact("Ama Mensah", phone: "024 412 3456")` is who the next pick gives. `handedOff()` reads `bought ridge.premium.monthly`, `tried to buy ridge.premium.monthly: pending`, `restored purchases`, `picked Ama Mensah` (or `closed the contact picker`) and `added Pay ECG bill to the calendar`. A mock such as `{"native": "store.products", "result": [...]}` gives the web preview and tests real-looking products. `kente drive products`, `willBuy`, `completePurchase` and `willPickContact` do the same.
 **Photos, files and the camera.** `await Photos.pick(.images, limit: 3)` shows the phone's photo picker (`.videos`, `.any`) and `await files.pick(types: [.pdf, .image])` its document picker (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`); each gives a list of paths, empty when the person cancels. `await Camera.takePhoto()` and `await Camera.recordVideo()` give one path or `none`. The files are copied into the app's folder and keep their names, so the paths work with `Image`, `Video`, `files.read` and `http.upload`. The pickers show only what the person picks and need no permission; the camera needs a `camera` reason, filming a `microphone` one too.
 
 ```kente
@@ -898,8 +910,8 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto` / `recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan`, `Audio.play` / `pause` / `resume` / `stop` / `seek` / `position` / `duration` / `record` / `stopRecording`, `Location.current` (and `on location`), `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check`, `Auth.signIn`'s browser and Apple's sheet (§12, ADR-025, ADR-032, ADR-033).
-- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard, hand-offs, location, the camera, pickers, scanner and audio are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025, ADR-032).
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto` / `recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan`, `Audio.play` / `pause` / `resume` / `stop` / `seek` / `position` / `duration` / `record` / `stopRecording`, `Location.current` (and `on location`), `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check`, `Auth.signIn`'s browser and Apple's sheet, `Store.products` / `buy` / `entitlements` / `restore`, `Contacts.pick`, `Calendar.add` (§12, ADR-025, ADR-032, ADR-033, ADR-036).
+- Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard, hand-offs, location, the camera, pickers, scanner, audio, the store, the contact picker and the calendar are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025, ADR-032, ADR-036).
 
 ---
 

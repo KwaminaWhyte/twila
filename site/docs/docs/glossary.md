@@ -30,6 +30,10 @@ A named stream of [over-the-air updates](/docs/updates), such as `production` or
 
 A reusable piece of UI you declare with `component`, with typed parameters and, optionally, its own state. Use it like a built-in view: `TodoRow($todo)`. See [Views and layout](/docs/views#your-own-views-components).
 
+### Credential
+
+What `Auth.signIn` gives: who signed in (`provider`, `user`, `email`, `name`) and their tokens (`idToken`, `accessToken`, `refreshToken`, `expires`, `code`). Keep it in `secure stored state` to stay signed in. See [Sign-in](/docs/sign-in#what-comes-back).
+
 ### Derived
 
 A value computed from state with `derived`, recomputed when what it reads changes: `derived left = todos.count { !it.done }`. See [State](/docs/state).
@@ -41,6 +45,10 @@ An app installed on a phone or simulator that runs your code during `kente dev` 
 ### Diagnostic
 
 A message from `kente check` about your code, with a stable code such as E0204, an explanation and often a fix. See the [error index](/docs/error-index).
+
+### Entitlement
+
+Something the person owns from the app's store: a product bought once, or a subscription that hasn't run out. `Store.entitlements()` lists them as `Transaction`s. See [In-app purchases](/docs/purchases#what-the-person-owns).
 
 ### Entity
 
@@ -102,6 +110,10 @@ A folder of Kente code with its own kente.toml (`[package] name, version`), and 
 
 The address the phone's push service (APNs on iOS, FCM on Android) gives the app. The app's `on pushToken(token)` sends it to the server, which sends messages to it. See [Push and background refresh](/docs/push#the-push-token).
 
+### Receipt
+
+A `Transaction`'s proof of purchase, for the app's server to check with the store: the signed transaction (a JWS) from Apple, the purchase token from Google. See [Your server checks the receipt](/docs/purchases#your-server-checks-the-receipt).
+
 ### Rollout
 
 The share of phones, 0 to 100 %, that take a channel's update. Widening it reaches more phones; nobody who has the update loses it. See [Over-the-air updates](/docs/updates#channels-rollouts-and-rollbacks).
@@ -116,7 +128,7 @@ A view given a name with `shared:`. When a screen goes on, a view on the screen 
 
 ### Stand-in
 
-What answers for the phone in tests, `kente drive` and headless runs: permissions, hand-offs, location, the camera, the pickers, the scanner, audio, push messages and background refreshes. Nothing is asked, opened or recorded for real, and `handedOff()` lists what the app asked for. See [Location, photos, scanning and audio](/docs/location-media#test-it).
+What answers for the phone in tests, `kente drive` and headless runs: permissions, hand-offs, location, the camera, the pickers, the scanner, audio, sign-in pages, the store, the contact picker, the calendar editor, push messages and background refreshes. Nothing is asked, opened, bought or recorded for real, and `handedOff()` lists what the app asked for. See [Location, photos, scanning and audio](/docs/location-media#test-it).
 
 ### State
 

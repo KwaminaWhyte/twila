@@ -1,0 +1,4 @@
+// Ridge Premium, sold as a monthly subscription in the App Store and
+// Google Play (ADR-036). Its id is set up in App Store Connect and the
+// Play Console; the app only names it.
+pub let premiumId = "ridge.premium.monthly"

@@ -349,6 +349,24 @@ impl App {
                     .rt
                     .set_permission(kind, status)
                     .map(|()| format!("{kind} is {status}\n")),
+                // The store and the contact picker in `kente test` (ADR-036).
+                ["products", ids @ ..] => {
+                    self.rt
+                        .set_products(ids.iter().map(|s| s.to_string()).collect());
+                    Ok(format!("the store sells {}\n", ids.join(", ")))
+                }
+                ["willBuy", outcome] => self
+                    .rt
+                    .set_will_buy(outcome)
+                    .map(|()| format!("buying is {outcome}\n")),
+                ["completePurchase", product] => self
+                    .rt
+                    .complete_purchase(product)
+                    .map(|()| format!("bought {product}\n")),
+                ["willPickContact", name, phone] => {
+                    self.rt.set_will_pick(name, phone);
+                    Ok(format!("picks {name}\n"))
+                }
                 // `kente test`: where the phone is, what the pickers give and
                 // the code the scanner reads (ADR-032).
                 ["location", lat, lng, rest @ ..] => kente_runtime::standin::place(lat, lng, rest)

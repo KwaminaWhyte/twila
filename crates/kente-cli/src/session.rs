@@ -74,6 +74,8 @@ pub struct Session {
     env: Vec<kente_types::env::EnvValue>,
     /// The sign-in the popup is open for (ADR-033).
     signing_in: Option<u64>,
+    /// Served for a browser preview (`kente dev --web`), not only driven.
+    web: bool,
 }
 
 /// The camera, pickers and scanner in the web preview: the browser
@@ -188,6 +190,7 @@ impl Session {
             asks,
             uploaded: 0,
             signing_in: None,
+            web: false,
         })
     }
 
@@ -344,6 +347,7 @@ impl Session {
         }
         // The web preview: the browser answers the camera, pickers and
         // scanner, while one shows the app.
+        self.web = tick;
         if tick {
             if let Some(s) = self.h.rt.stand_in.as_mut() {
                 s.browser = true;
@@ -694,6 +698,11 @@ impl Session {
             }
             // Device dev hosts run the VM themselves: they fetch the source
             // and refetch it when the version changes.
+            // Where the app runs, for `kente mcp`'s screenshots.
+            ("GET", "/kind") => {
+                let kind = self.kind();
+                reply(&mut stream, "200 OK", "text/plain", kind);
+            }
             ("GET", "/version") => {
                 let v = self.version.to_string();
                 reply(&mut stream, "200 OK", "text/plain", &v);
@@ -1030,6 +1039,28 @@ impl Session {
                 self.h.pass(0.0);
                 Ok(format!("{kind} is {status}\n"))
             }
+            // The store, as a test's `app.products`, `willBuy` and
+            // `completePurchase` set it, and the contact picker's next
+            // pick (ADR-036).
+            ["products", ids @ ..] => {
+                self.h
+                    .rt
+                    .set_products(ids.iter().map(|s| s.to_string()).collect());
+                Ok(format!("the store sells {}\n", ids.join(", ")))
+            }
+            ["willBuy", outcome] => {
+                self.h.rt.set_will_buy(outcome)?;
+                Ok(format!("buying is {outcome}\n"))
+            }
+            ["completePurchase", product] => {
+                self.h.rt.complete_purchase(product)?;
+                self.h.pass(0.0);
+                Ok(format!("bought {product}\n"))
+            }
+            ["willPickContact", name, phone] => {
+                self.h.rt.set_will_pick(name, phone);
+                Ok(format!("picks {name}\n"))
+            }
             // Where the phone is, what pickers give, what the scanner reads
             // (ADR-032). The web preview sends the browser's location here.
             ["location", lat, lng, rest @ ..] => {
@@ -1127,6 +1158,17 @@ impl Session {
 }
 
 impl Session {
+    /// Where the app runs: `android`, `ios` (the simulator), `iphone`,
+    /// `web` (the browser preview) or `headless`.
+    fn kind(&self) -> &'static str {
+        match self.device {
+            Some("ios") if self.lan.is_some() => "iphone",
+            Some(d) => d,
+            None if self.web => "web",
+            None => "headless",
+        }
+    }
+
     /// kente.toml `[maps] style`, or OpenFreeMap's.
     fn map_style(&self) -> String {
         crate::config::load(&self.path)
@@ -1316,6 +1358,22 @@ pub fn request(port: u16, args: &[&str]) -> Result<(bool, String), String> {
     Ok((ok, body.to_string()))
 }
 
+/// What a running session answers to `GET path` (`/kind`).
+pub fn get(port: u16, path: &str) -> Result<String, String> {
+    let mut s = TcpStream::connect(("127.0.0.1", port))
+        .map_err(|_| "no app is running: start one with `kente drive launch app.kn`".to_string())?;
+    let _ = s.set_read_timeout(Some(Duration::from_secs(10)));
+    let req = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+    s.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    s.read_to_end(&mut out).map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&out).to_string();
+    match text.split_once("\r\n\r\n") {
+        Some((head, body)) if head.starts_with("HTTP/1.1 200") => Ok(body.to_string()),
+        _ => Err(format!("the session didn't answer `{path}`")),
+    }
+}
+
 /// A URL path segment with its `%XX` escapes decoded (`ship%20big.png`).
 fn unescape(s: &str) -> String {
     let b = s.as_bytes();
@@ -1448,6 +1506,35 @@ mod drive_tests {
         assert_eq!(drive(&mut s, "backgroundRefresh").unwrap(), "refreshed\n");
         assert!(s.h.dump().contains("1 runs"), "{}", s.h.dump());
         assert_eq!(drive(&mut s, "refreshing").unwrap(), "no\n");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn drive_plays_the_store_and_the_contact_picker() {
+        let dir = std::env::temp_dir().join(format!("kente-drive-store-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = dir.join("app.kn");
+        std::fs::write(
+            &app,
+            "app Shop {\n  state said = \"\"\n\n  on purchase(t) {\n    said = \"Later {t.product}\"\n  }\n\n  view {\n    Screen(title: \"Shop\") {\n      Text(said)\n    }\n  }\n}\n",
+        )
+        .unwrap();
+        let mut s = Session::start(app, Vec::new(), "[]".into(), Vec::new()).unwrap();
+        assert_eq!(
+            drive(&mut s, "willBuy pending").unwrap(),
+            "buying is pending\n"
+        );
+        assert!(drive(&mut s, "willBuy maybe").is_err());
+        assert_eq!(
+            drive(&mut s, "products gold silver").unwrap(),
+            "the store sells gold, silver\n"
+        );
+        assert_eq!(
+            drive(&mut s, "completePurchase gold").unwrap(),
+            "bought gold\n"
+        );
+        assert!(s.h.dump().contains("Later gold"), "{}", s.h.dump());
+        assert_eq!(drive(&mut s, "handedOff").unwrap(), "bought gold\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

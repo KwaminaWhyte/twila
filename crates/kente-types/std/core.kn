@@ -982,7 +982,8 @@ interface Sound {
 // The modules below are answered by the phone (ADR-017): `sound`,
 // `haptics`, `share`, `camera`, `photos`, `scanner`, `audio`,
 // `notifications`, `biometrics`, `permissions`, `clipboard`, `phone`,
-// `store` and `link` go to the host's native code, as do
+// `store`, `link`, `contacts` and `calendar` go to the host's native
+// code, as do
 // `Location.current` and `files.pick`. Headless runs and previews log each
 // call and answer from mocks; tests stand in for the phone's permissions,
 // hand-offs, location, pickers and scanner (ADR-025, ADR-032).
@@ -1187,6 +1188,70 @@ extern module store {
   // app. The store decides whether it shows (a few times a year at most),
   // so ask after something went well, never from a button.
   fn askForReview()
+  // In-app purchases (ADR-036). The products with these ids, as App Store
+  // Connect or the Play Console sells them, priced in the person's money.
+  // Ids the store doesn't know are left out.
+  fn products(ids: List<String>) async -> List<Product>
+  // Buy `product`: the store's sheet asks the person to confirm and pay.
+  fn buy(product: Product) async -> Purchase
+  // What the person owns now: products bought once, and subscriptions
+  // that haven't run out.
+  fn entitlements() async -> List<Transaction>
+  // Ask the store again for what the person bought (on another phone, or
+  // before reinstalling), for a "Restore purchases" button. What they
+  // own after.
+  fn restore() async -> List<Transaction>
+}
+
+// Something the app sells: `Store.products(["ridge.premium"])`.
+interface Product {
+  id: String
+  title: String
+  description: String
+  // The price as the store shows it, in the person's money: "GH₵25.00".
+  price: String
+  // How often a subscription renews: "week", "month" or "year". None for
+  // a product bought once.
+  period: String?
+}
+
+// How a `Store.buy` turned out.
+enum PurchaseStatus {
+  purchased
+  // Waiting on someone else: a parent's approval (Ask to Buy) or a
+  // payment that clears later. The app's `on purchase(t)` runs if it
+  // goes through.
+  pending
+  // The person closed the store's sheet.
+  cancelled
+  failed
+}
+
+// What `Store.buy` gives.
+interface Purchase {
+  status: PurchaseStatus
+  // What was bought, when it was.
+  transaction: Transaction?
+  // What went wrong, when it failed, in words for a person.
+  error: String?
+}
+
+// A purchase the store recorded: from `Store.buy`, `Store.entitlements()`,
+// or the app's `on purchase(t)` for one that completes later.
+interface Transaction {
+  // The store's id for it.
+  id: String
+  // The product's id.
+  product: String
+  at: Date
+  // When a subscription runs out; none for a product bought once.
+  expires: Date?
+  // Proof for the app's server to check with the store before it trusts
+  // the purchase: the signed transaction (a JWS) from the App Store, the
+  // purchase token from Google Play.
+  receipt: String
+  // "appStore", "googlePlay", or "test" where the runtime stands in.
+  store: String
 }
 
 // `Link.open(url)`: open a web address in the browser, or another app by
@@ -1197,6 +1262,33 @@ extern module store {
 extern module link {
   fn open(url: String)
   fn parse(url: String) -> Link
+}
+
+// Contacts and calendar (ADR-036): the phone's own picker and editor,
+// so the app needs no permission to read either.
+interface Contacts {
+}
+
+// Someone from the phone's contacts, with the number the person picked.
+interface Contact {
+  name: String
+  phone: String
+}
+
+extern module contacts {
+  // The phone's contact picker: the person picks someone's phone number.
+  // None when they close it.
+  fn pick() async -> Contact?
+}
+
+interface Calendar {
+}
+
+extern module calendar {
+  // The phone's new-event editor, filled in; the person saves it to the
+  // calendar they choose. True when they saved it (Android doesn't say:
+  // there it's true once the calendar opened).
+  fn add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool
 }
 
 // What the phone unlocks with.
@@ -1327,7 +1419,9 @@ interface TestApp {
   // What the app handed to the phone, oldest first: `"asked for camera"`,
   // `"opened settings"`, `"copied 1020 4471 0063"`, `"opened https://..."`,
   // `"called 0302000000"`, `"texted 1515: BAL"`, `"asked for a review"`,
-  // `"took a photo"`, `"picked 2 images"`, `"scanned ridge://pay?to=..."`,
+  // `"bought ridge.premium"`, `"restored purchases"`, `"picked Ama Mensah"`,
+  // `"added Rent due to the calendar"`, `"took a photo"`,
+  // `"picked 2 images"`, `"scanned ridge://pay?to=..."`,
   // `"playing intro.m4a"`, `"recorded audio"`, `"sign in with google"`,
   // `"watching osu"`, `"stopped watching osu"`.
   // Tests stand in for the phone, so nothing is really called or opened.
@@ -1368,6 +1462,19 @@ interface TestApp {
   fn tracked() -> List<String>
   // Set feature flags as the app's `flags.set(...)` would.
   fn flags(values: Map<String, Bool>)
+  // In-app purchases (ADR-036). The store sells only these product ids,
+  // each at "$0.99"; until a test says, it sells any id asked for.
+  fn products(ids: List<String>)
+  // How the next `Store.buy` turns out, and every one after: `.purchased`
+  // (as when a test doesn't say), `.pending`, `.cancelled` or `.failed`.
+  fn willBuy(outcome: PurchaseStatus)
+  // `product` is bought outside `Store.buy`, as when a parent approves a
+  // pending purchase: the person owns it, and the app's `on purchase(t)`
+  // runs.
+  fn completePurchase(product: String)
+  // The person picks this contact the next time the app shows the contact
+  // picker. Until a test says, they close it.
+  fn willPickContact(name: String, phone: String)
   // A push notification comes from the app's server. The app is open, so
   // its `on push(message)` runs; with `tap: true` the person taps the
   // notification instead, which opens `data["link"]` through `on open(link)`.

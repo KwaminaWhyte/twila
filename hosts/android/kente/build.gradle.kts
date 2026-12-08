@@ -41,6 +41,10 @@ dependencies {
     // Lottie (ADR-031): Airbnb's player draws the `Lottie` view. Only apps
     // that show one carry it: `kente build` adds it to theirs.
     compileOnly("com.airbnb.android:lottie:6.7.1")
+    // Store.products / buy / entitlements / restore (ADR-036): Google Play
+    // Billing, the only way to sell in an app on Play. Only apps that sell
+    // something carry it: `kente build` adds it to theirs.
+    compileOnly("com.android.billingclient:billing:8.3.0")
     // Scanner.scan: Android has no barcode reader of its own. ZXing reads
     // every kind on any phone, with no Play services (ML Kit needs them, and
     // CameraX besides). Only apps that scan carry it: `kente build` adds it

@@ -1,0 +1,22 @@
+test "Ridge Premium is bought in the app and unlocks the statement" {
+  let bank = launch(ProfileTab())
+  bank.waitFor(text: "Subscribe for GH₵25.00 a month")
+  if bank.sees("Monthly statement") {
+    fail("the statement is Premium's")
+  }
+  bank.tap("Subscribe for GH₵25.00 a month")
+  bank.waitFor(text: "Monthly statement")
+  if bank.handedOff() != ["bought ridge.premium.monthly"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "a Premium purchase waiting for approval turns on when it's through" {
+  let bank = launch(ProfileTab())
+  bank.willBuy(.pending)
+  bank.waitFor(text: "Subscribe for GH₵25.00 a month")
+  bank.tap("Subscribe for GH₵25.00 a month")
+  bank.waitFor(text: "Waiting for approval")
+  bank.completePurchase("ridge.premium.monthly")
+  bank.waitFor(text: "Monthly statement")
+}

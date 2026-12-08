@@ -1,0 +1,118 @@
+app Club {
+  // Who signed in, kept in the Keychain or Keystore between launches.
+  secure stored state member: Credential? = none
+  start Welcome()
+}
+
+screen Welcome {
+  state note = ""
+
+  view {
+    Screen(title: "Club") {
+      Column(gap: 12, padding: 16) {
+        if let m = app.member {
+          Text("Signed in as {m.email ?? m.user}")
+          Button("Renew") { await renew(m) }
+          Button("Sign out", style: .destructive) {
+            app.member = none
+            note = ""
+          }
+        } else {
+          // Sign in with Apple is iPhone only.
+          if Auth.available("apple") {
+            Button("Continue with Apple") { await signIn("apple") }
+          }
+          Button("Continue with Google") { await signIn("google") }
+          Button("Continue with Club ID") { await signIn("club") }
+        }
+        Text(note)
+      }
+    }
+  }
+
+  fn signIn(provider: String) async {
+    let who = await Auth.signIn(provider) catch e {
+      note = "Couldn't sign in: {e.message}"
+      return
+    }
+    // `none`: the person closed the page, so nothing changes.
+    if let w = who {
+      // Send `w.idToken` to your server, which checks it with the provider.
+      app.member = w
+      note = ""
+    }
+  }
+
+  fn renew(m: Credential) async {
+    let fresh = await Auth.refresh(m) catch e {
+      app.member = none
+      note = "Please sign in again."
+      return
+    }
+    app.member = fresh
+    note = "Renewed"
+  }
+}
+
+test "Google signs in, and the page it opened is recorded" {
+  let club = launch(Club())
+  club.willSignIn("google", email: "kofi@example.com")
+  club.tap("Continue with Google")
+  club.waitFor(text: "Signed in as kofi@example.com")
+  if club.handedOff() != ["sign in with google"] {
+    fail("handed off: {club.handedOff().join(" | ")}")
+  }
+}
+
+test "closing the page changes nothing" {
+  let club = launch(Club())
+  club.willSignIn("google", outcome: .cancel)
+  club.tap("Continue with Google")
+  club.waitFor(text: "Continue with Google")
+  if club.sees("Couldn't sign in") {
+    fail("closing the page isn't an error")
+  }
+}
+
+test "a refusal says so" {
+  let club = launch(Club())
+  club.willSignIn("club", outcome: .reject)
+  club.tap("Continue with Club ID")
+  club.waitFor(text: "Couldn't sign in: club said no")
+}
+
+test "a sign-in the test doesn't answer is cancelled" {
+  let club = launch(Club())
+  club.tap("Continue with Club ID")
+  club.waitFor(text: "Continue with Club ID")
+  if club.handedOff() != ["sign in with club"] {
+    fail("handed off: {club.handedOff().join(" | ")}")
+  }
+}
+
+test "Apple isn't offered where the phone can't do it" {
+  let club = launch(Club())
+  club.willSignIn("apple", outcome: .unavailable)
+  if club.sees("Continue with Apple") {
+    fail("Sign in with Apple is iPhone only")
+  }
+}
+
+test "renewing keeps the person signed in" {
+  let club = launch(Club())
+  club.willSignIn("club", email: "esi@example.com")
+  club.tap("Continue with Club ID")
+  club.waitFor(text: "Signed in as esi@example.com")
+  club.tap("Renew")
+  club.waitFor(text: "Renewed")
+}
+
+test "a refused renewal asks to sign in again" {
+  let club = launch(Club())
+  club.willSignIn("club")
+  club.tap("Continue with Club ID")
+  club.waitFor(text: "Signed in as ama@example.com")
+  club.willSignIn("club", outcome: .reject)
+  club.tap("Renew")
+  club.waitFor(text: "Please sign in again.")
+}

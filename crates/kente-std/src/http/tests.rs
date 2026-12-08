@@ -89,12 +89,9 @@ fn statuses_bodies_and_failures() {
 
 #[test]
 fn nothing_listening_is_offline() {
-    let port = TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .port();
-    let r = plain(0, &get(format!("http://127.0.0.1:{port}/x")));
+    // Port 1: only root may listen there, so no other test takes it the
+    // way a freed random port can be taken before the request goes out.
+    let r = plain(0, &get("http://127.0.0.1:1/x".to_string()));
     assert_eq!(r.status, 0);
     assert!(r.body.contains("offline"), "{r:?}");
 }

@@ -1,0 +1,10 @@
+# "Continue with Apple" and "Continue with Google" (ADR-033). Google's
+# client id comes from Google Cloud's console: an iOS client's works on
+# both phones, and sign-in comes back to
+# com.googleusercontent.apps.<id>:/oauthredirect. Tests answer with
+# `bank.willSignIn(...)`, so this placeholder is enough for them.
+[auth.google]
+client = "000000000000-ridgebank.apps.googleusercontent.com"
+
+# On an iPhone: the app's id and its Sign in with Apple capability.
+[auth.apple]

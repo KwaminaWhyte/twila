@@ -1,0 +1,78 @@
+// Ridge Premium: a monthly subscription bought in the app (ADR-036). It
+// unlocks the monthly statement on Profile. The bank's server checks each
+// purchase's receipt with the store before it trusts it.
+
+use "../model" { api, premiumId }
+
+// The offer on Profile for someone without Premium: its price as the
+// store shows it, Subscribe, and Restore purchases for someone who bought
+// it before (on another phone, or before reinstalling).
+pub component PremiumOffer {
+  state offer: Product? = none
+  state status = ""
+  state busy = false
+
+  on appear {
+    offer = (await Store.products([premiumId])).first
+  }
+
+  view {
+    Column(gap: 8, padding: 14, background: .surface, radius: 14) {
+      Text("Ridge Premium", style: .headline)
+      Text("Your monthly statement, ready to share, every month.", style: .caption)
+      if let p = offer {
+        Button("Subscribe for {p.price} a {p.period ?? "month"}", style: .primary, enabled: !busy) { await subscribe(p) }
+      } else {
+        Text("Premium isn't on sale here right now.", style: .muted)
+      }
+      Button("Restore purchases", enabled: !busy) { await restorePurchases() }
+      if !status.isEmpty {
+        Text(status, style: .caption)
+      }
+    }
+  }
+
+  fn subscribe(p: Product) async {
+    busy = true
+    let r = await Store.buy(p)
+    busy = false
+    match r.status {
+      .purchased => {
+        if let t = r.transaction {
+          await turnOn(t)
+        }
+      }
+      .pending => status = "Waiting for approval. Premium turns on once it's through."
+      .cancelled => status = ""
+      .failed => status = r.error ?? "The store couldn't take the payment. Nothing was charged."
+    }
+  }
+
+  fn restorePurchases() async {
+    busy = true
+    let owned = await Store.restore()
+    busy = false
+    let premium = owned.find { it.product == premiumId }
+    if let t = premium {
+      await turnOn(t)
+    } else {
+      status = "No Ridge Premium to restore on this account."
+    }
+  }
+
+  fn turnOn(t: Transaction) async {
+    app.premium = true
+    toast("Ridge Premium is on")
+    await sendReceipt(t)
+  }
+}
+
+// The bank's server hears of a purchase with the store's receipt (a
+// signed transaction from Apple, a purchase token from Google) and checks
+// it on its side; it goes later if the phone is offline.
+pub fn sendReceipt(t: Transaction) async {
+  await api.post("/premium", json: ["product": t.product, "store": t.store, "receipt": t.receipt], queue: true) catch e {
+    log("premium receipt not sent: status {e.status}")
+    return
+  }
+}
