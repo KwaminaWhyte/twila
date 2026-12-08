@@ -1,0 +1,148 @@
+use "../model" { api }
+
+// Travelling with Ridge (ADR-044): the countries the person's trips took
+// them to, noted by the phone as they arrive (`on visit` in bank.kn), a
+// card of them to share as a picture, and travel data as an eSIM.
+pub screen Travel {
+  state installing = false
+  state said = ""
+
+  view {
+    Screen(title: "Travel") {
+      Column(gap: 12, padding: 16) {
+        Text("Your trips", style: .headline)
+        if Location.watchingVisits() {
+          if app.visited.isEmpty {
+            Text("Countries you visit show here as you arrive.", style: .caption)
+          } else {
+            TripsCard(countries: app.visited)
+            Button("Share my trips") {
+              await Share.image(text: "My trips with Ridge") { TripsCard(countries: app.visited) }
+            }
+          }
+          Button("Stop following my trips") { Location.stopWatchingVisits() }
+        } else {
+          Text("Ridge can note each country you arrive in, and welcome you with what your card does there. Only the city and country are kept.", style: .caption)
+          Button("Follow my trips", style: .primary) { await follow() }
+        }
+        Divider()
+        Text("Travel data", style: .headline)
+        if ESim.available() {
+          if installing {
+            Spinner(label: "Installing your eSIM…")
+          } else {
+            Button("Get travel data") { await getData() }
+          }
+        } else {
+          Text("This phone can't take an eSIM.", style: .caption)
+        }
+        if !said.isEmpty {
+          Text(said)
+        }
+        Button("Mobile data settings") { ESim.openSettings() }
+      }
+    }
+  }
+
+  // Visits need location all the time: the phone notes arrivals with the
+  // app closed.
+  fn follow() async {
+    if await Permissions.ask(.locationAlways) {
+      Location.watchVisits()
+    } else {
+      said = "To follow your trips, let Ridge use your location all the time in Settings."
+    }
+  }
+
+  // The bank's server sells the eSIM and gives its activation code.
+  fn getData() async {
+    said = ""
+    installing = true
+    let res = await api.post("/esims", json: ["plan": "travel-5gb"]) catch e {
+      installing = false
+      said = "We couldn't get your eSIM. Try again in a moment."
+      return
+    }
+    let code = res.json<EsimCode>() catch {
+      installing = false
+      said = "We couldn't get your eSIM. Try again in a moment."
+      return
+    }
+    let how = await ESim.install(code.code)
+    installing = false
+    said = match how {
+      .installed => "Travel data is on this phone. Turn it on for data in Mobile data settings when you land."
+      .handedOff => "Finish installing in your phone's settings."
+      .cancelled => "Nothing was installed. Tap Get travel data to try again."
+      .failed => "Your phone couldn't install the eSIM. Check your connection and try again."
+      .unsupported => "This phone can't take an eSIM."
+    }
+  }
+}
+
+type EsimCode {
+  code: String
+}
+
+// The countries visited, as a card: on the screen and in the picture
+// "Share my trips" sends.
+component TripsCard(countries: List<String>) {
+  view {
+    Column(gap: 6, padding: 16, background: .primary, radius: .card) {
+      Text("Ridge trips", style: .caption, color: .onInkMuted)
+      Text(plural(countries.count, one: "{countries.count} country", other: "{countries.count} countries"), style: .title, color: .onInk)
+      Text(countries.join(" · "), color: .onInk)
+    }
+  }
+}
+
+test "a trip abroad is noted and shared as a picture" {
+  let bank = launch(Travel())
+  bank.tap("Follow my trips")
+  bank.waitFor(text: "Countries you visit")
+  bank.visit(city: "Lisbon", country: "Portugal", countryCode: "PT")
+  bank.waitFor(text: "Welcome to Portugal")
+  bank.visit(city: "Porto", country: "Portugal", countryCode: "PT")
+  bank.tap("Share my trips")
+  let want = ["asked for location", "asked for locationAlways", "watching visits", "shared a picture: Ridge trips, 1 country, Portugal"]
+  if bank.handedOff() != want {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "without location all the time, trips aren't followed" {
+  let bank = launch(Travel())
+  bank.setPermission(.locationAlways, to: .denied)
+  bank.tap("Follow my trips")
+  bank.waitFor(text: "let Ridge use your location all the time")
+  bank.visit(city: "Lisbon", country: "Portugal", countryCode: "PT")
+  if bank.sees("Welcome to Portugal") || bank.handedOff().contains("watching visits") {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "travel data installs an eSIM" {
+  let bank = launch(Travel())
+  bank.tap("Get travel data")
+  bank.waitFor(text: "Travel data is on this phone")
+  bank.tap("Mobile data settings")
+  if bank.handedOff() != ["installed an eSIM", "opened mobile data settings"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "an eSIM the phone's setup takes over says where to finish" {
+  let bank = launch(Travel())
+  bank.willInstallESim(outcome: .handedOff)
+  bank.tap("Get travel data")
+  bank.waitFor(text: "Finish installing in your phone's settings")
+}
+
+test "a phone without an eSIM isn't offered travel data" {
+  let bank = launch(Travel())
+  bank.willInstallESim(outcome: .unsupported)
+  bank.waitFor(text: "This phone can't take an eSIM")
+  if bank.sees("Get travel data") {
+    fail("offered travel data on a phone without an eSIM")
+  }
+}

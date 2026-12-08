@@ -152,6 +152,33 @@ extern module location {
   fn stopWatching(id: String)
   // The regions watched now, oldest first.
   fn watching() -> List<Region>
+  // Follow the places the phone goes, for a travel journal (ADR-044): the
+  // app's `on visit(place)` runs each time it arrives in another city or
+  // country, the app open, behind or closed. The phone notices moves of a
+  // kilometre or so, a few times an hour at most, and names the place on
+  // the phone itself. It keeps on after a restart, until
+  // `stopWatchingVisits()`. Visits come once the person allows
+  // `.locationAlways`.
+  fn watchVisits()
+  fn stopWatchingVisits()
+  // `watchVisits()` is on.
+  fn watchingVisits() -> Bool
+}
+
+// Where the phone arrived, for the app's `on visit(place)`: the city and
+// the country, named by the phone in the person's language.
+interface Visit {
+  // None out at sea, or where the phone can't name one.
+  city: String?
+  // "Ghana", "Portugal".
+  country: String
+  // The country's ISO code: "GH", "PT".
+  countryCode: String
+  // Where the phone was, within a few hundred metres. Keep only the city
+  // and country if that's all the app needs.
+  location: Location
+  // When the phone was there.
+  at: Date
 }
 
 // A circle on the Earth the phone can watch: `Region("osu", center: osu,
@@ -982,8 +1009,8 @@ interface Sound {
 // The modules below are answered by the phone (ADR-017): `sound`,
 // `haptics`, `share`, `camera`, `photos`, `scanner`, `audio`,
 // `notifications`, `biometrics`, `permissions`, `clipboard`, `phone`,
-// `store`, `link`, `contacts` and `calendar` go to the host's native
-// code, as do
+// `store`, `link`, `contacts`, `calendar` and `esim` go to the host's
+// native code, as do
 // `Location.current` and `files.pick`. Headless runs and previews log each
 // call and answer from mocks; tests stand in for the phone's permissions,
 // hand-offs, location, pickers and scanner (ADR-025, ADR-032).
@@ -1024,6 +1051,14 @@ extern module share {
   // The phone's share sheet with `text` (and a link). True when the person
   // shared it, false when they closed the sheet.
   fn text(text: String, url: String? = none) async -> Bool
+  // The share sheet with a file (a full path: a photo from
+  // `Camera.takePhoto`, a PDF the app saved), and `text` with it.
+  fn file(path: String, text: String = "") async -> Bool
+  // A view drawn as a picture, as the phone draws it, at the screen's
+  // sharpness, and shared: `Share.image { TripCard(trip: t) }`. It's as
+  // wide as its content, at most the screen, and as tall as it needs. It
+  // isn't shown on the screen (ADR-044).
+  fn image(text: String = "", content: fn() -> View) async -> Bool
 }
 
 interface Camera {
@@ -1291,6 +1326,39 @@ extern module calendar {
   fn add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool
 }
 
+// How an `ESim.install` turned out (ADR-044).
+enum ESimInstall {
+  // The eSIM is on the phone.
+  installed
+  // The phone's own eSIM setup took over (Apple's, or Android's settings):
+  // the person finishes there, and the app can't tell how it ended.
+  handedOff
+  // The person said no on the phone's screen.
+  cancelled
+  // The phone tried and couldn't: a used or wrong code, no connection, or
+  // a phone locked to a carrier.
+  failed
+  // This phone has no eSIM, or can't install one from an app (iPhones
+  // before iOS 17.4).
+  unsupported
+}
+
+interface ESim {
+}
+
+// Installing an eSIM a traveller bought in the app (ADR-044).
+extern module esim {
+  // The phone has an eSIM and an app can start installing one on it.
+  fn available() -> Bool
+  // Install the eSIM with this activation code, as its QR code reads:
+  // "LPA:1$smdp.example.com$MATCHING-ID". The phone asks the person
+  // first.
+  fn install(code: String) async -> ESimInstall
+  // The phone's mobile data settings: lines, roaming and which one
+  // carries data.
+  fn openSettings()
+}
+
 // What the phone unlocks with.
 enum Biometry {
   face
@@ -1423,7 +1491,10 @@ interface TestApp {
   // `"added Rent due to the calendar"`, `"took a photo"`,
   // `"picked 2 images"`, `"scanned ridge://pay?to=..."`,
   // `"playing intro.m4a"`, `"recorded audio"`, `"sign in with google"`,
-  // `"watching osu"`, `"stopped watching osu"`.
+  // `"watching osu"`, `"stopped watching osu"`, `"watching visits"`,
+  // `"shared receipt.pdf"`, `"shared a picture: Paid GHS 120.00"`,
+  // `"installed an eSIM"`, `"opened the eSIM setup"`,
+  // `"opened mobile data settings"`.
   // Tests stand in for the phone, so nothing is really called or opened.
   fn handedOff() -> List<String>
   // Put the phone at `to`, as a simulator's location does: `Location.current()`
@@ -1483,6 +1554,14 @@ interface TestApp {
   // so often once the app has left the screen: its `on backgroundRefresh`
   // runs to the end.
   fn backgroundRefresh()
+  // How the next `ESim.install` turns out, and every one after:
+  // `.installed` (as when a test doesn't say), `.handedOff`, `.cancelled`,
+  // `.failed`, or `.unsupported` (`ESim.available()` is false then too).
+  fn willInstallESim(outcome: ESimInstall)
+  // The phone arrives somewhere, named as the phone names it: the app's
+  // `on visit(place)` runs, once it watches visits and `.locationAlways`
+  // is allowed. `city: ""` is a place with no city.
+  fn visit(city: String, country: String, countryCode: String = "")
 }
 
 // How a test's biometric check turns out (`app.biometrics(.pass)`).

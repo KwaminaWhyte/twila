@@ -6,6 +6,7 @@ use "./main" { Main }
 use "./payments" { Payees }
 use "./premium" { PremiumOffer }
 use "./signin" { SignIn }
+use "./travel" { Travel }
 
 pub component ProfileTab {
   view {
@@ -21,6 +22,7 @@ pub component ProfileTab {
         }
         ServiceRow(icon: "person.2", title: "Saved recipients", detail: "Add, remove or star") { go Payees() }
         ServiceRow(icon: "dollarsign.circle", title: "Exchange rates", detail: "Today's buying and selling rates") { go Forex() }
+        ServiceRow(icon: "airplane", title: "Travel", detail: "Your trips, and data abroad as an eSIM") { go Travel() }
         if app.premium {
           ServiceRow(icon: "doc.text", title: "Monthly statement", detail: "Ridge Premium: share this month's statement") { await shareStatement() }
         } else {

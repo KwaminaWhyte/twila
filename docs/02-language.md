@@ -357,7 +357,7 @@ use "./models" { User, Order }   // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)`, `on backgroundRefresh` and `on region(crossing)` when the phone wakes it, and `on purchase(t)` when a purchase completes outside `Store.buy` (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)`, `on backgroundRefresh`, `on region(crossing)` and `on visit(place)` when the phone wakes it, and `on purchase(t)` when a purchase completes outside `Store.buy` (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -573,6 +573,26 @@ contacts = "To pick who to send money to"
 
 **Handing off to the phone.** `Clipboard.copy(number)` puts text on the clipboard and `await Clipboard.text()` reads it (`none` when empty). `Link.open("https://wa.me/233500000000")` opens a web page or another app by its link, as a `Link` view does when tapped. `Phone.call("0302 000 000")` opens the phone app with the number in, and `Phone.text(to: "1515", body: "BAL")` a new text message; the person taps to call or send. `Store.askForReview()` shows the App Store's or Google Play's rating prompt without leaving the app; the store decides if it shows, so ask once something went well, not from a button. The web preview copies, and opens links, calls and texts in the browser.
 
+**Sharing** (ADR-044). `await Share.text("Paid", url: link)` opens the share sheet with text, `await Share.file(path, text: "Statement")` with a file, and `await Share.image(text: "My receipt") { ReceiptCard(txn: txn) }` with a picture of a view: the view is laid out off the screen at the screen's width (give it a `width` to make it narrower), drawn into a PNG and shared. Each is `true` once the sheet showed (`false` with no sheet or no file); neither phone says whether the person sent it. In tests nothing opens: `handedOff()` has `shared receipt.pdf` or `shared a picture: Paid GHS 120.00` (the picture's words, so a test can check what it shows).
+
+```kente
+Button("Share receipt") {
+  Share.image(text: "Ridge Bank receipt") { ReceiptCard(txn: txn) }
+}
+```
+
+**eSIMs** (ADR-044). `ESim.available()` says whether this phone can install an eSIM from an app. `await ESim.install(code)` installs one from its activation code (`LPA:1$smdp.example.com$...`, as an eSIM seller's server gives it) and says how it went, an `ESimInstall`: `.installed`, `.handedOff` (the phone's own eSIM setup took over and the person finishes there), `.cancelled`, `.failed` or `.unsupported`. `ESim.openSettings()` opens the phone's mobile data settings, where the person turns the line and roaming on. On Android it installs in the app after Android's consent screen; on iOS 17.4 and later it hands off to Apple's eSIM setup unless the app has Apple's carrier entitlement, which installs in the app. In tests it's `.installed` unless `app.willInstallESim(.failed)` says, and `handedOff()` has `installed an eSIM` and the like.
+
+```kente
+let outcome = await ESim.install(order.code)
+said = match outcome {
+  .installed => "Your eSIM is ready"
+  .handedOff => "Finish installing in Settings"
+  .cancelled => ""
+  .failed, .unsupported => "Install it in Settings with the code"
+}
+```
+
 Tests stand in for the phone, so nothing is dialled or opened: each permission starts `.notAsked` and the person allows it when asked. `bank.setPermission(.notifications, to: .denied)` changes it as if in Settings (the app's `on resume` runs), and `bank.handedOff()` lists what the app handed to the phone, oldest first:
 
 ```kente
@@ -645,6 +665,21 @@ app Bank {
   }
 }
 ```
+
+**Visits** (ADR-044). `Location.watchVisits()` has the phone note the city and country it arrives in, with the app open, behind or closed, until `Location.stopWatchingVisits()`; `Location.watchingVisits()` says whether it does. Each new place runs the app's `on visit(place)`, a `Visit` (`city`, which may be `none` at sea or in the countryside, `country`, `countryCode` like `"PT"`, `location` and `at`). A place the same as the last one doesn't run it again. It needs `.locationAlways`, like regions. The phone notices a move of a kilometre or so, minutes late; it's for a travel journal or a welcome message, not directions. The place is named on the phone (Apple's and Android's geocoders), so nothing is sent to a server.
+
+```kente
+app Bank {
+  stored state visited: List<String> = []
+
+  on visit(place) {
+    if !visited.contains(place.country) { visited.append(place.country) }
+    toast("Welcome to {place.country}")
+  }
+}
+```
+
+In tests `app.visit("Lisbon", country: "Portugal", countryCode: "PT")` says the phone arrived there (once `.locationAlways` is allowed and the app watches visits); `handedOff()` has `watching visits`; `kente drive visit Lisbon Portugal PT` does the same on a phone.
 
 **Location in the background.** `[background] location = true` in kente.toml keeps `on location` hearing the phone with the app behind (iOS's background mode, an Android foreground service). In tests, `setLocation` across a watched region's edge runs `on region` once `.locationAlways` is allowed; `handedOff()` has `watching osu` and `stopped watching osu`; `kente drive region enter|leave osu` says the phone crossed one.
 
@@ -910,7 +945,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
 - `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
-- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text`, `Camera.takePhoto` / `recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan`, `Audio.play` / `pause` / `resume` / `stop` / `seek` / `position` / `duration` / `record` / `stopRecording`, `Location.current` (and `on location`), `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check`, `Auth.signIn`'s browser and Apple's sheet, `Store.products` / `buy` / `entitlements` / `restore`, `Contacts.pick`, `Calendar.add` (§12, ADR-025, ADR-032, ADR-033, ADR-036).
+- Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text` / `file` / `image`, `Camera.takePhoto` / `recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan`, `Audio.play` / `pause` / `resume` / `stop` / `seek` / `position` / `duration` / `record` / `stopRecording`, `Location.current` (and `on location`), `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check`, `Auth.signIn`'s browser and Apple's sheet, `Store.products` / `buy` / `entitlements` / `restore`, `Contacts.pick`, `Calendar.add`, `ESim.available` / `install` / `openSettings`, `Location.watchVisits` (and `on visit`) (§12, ADR-025, ADR-032, ADR-033, ADR-036, ADR-044).
 - Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard, hand-offs, location, the camera, pickers, scanner, audio, the store, the contact picker and the calendar are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025, ADR-032, ADR-036).
 
 ---

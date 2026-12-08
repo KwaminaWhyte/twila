@@ -24,6 +24,7 @@ mod purchases;
 mod push;
 mod region;
 mod render;
+mod snapshot;
 pub mod standin;
 mod stored;
 mod stream;
@@ -31,6 +32,7 @@ pub mod table;
 mod tabs;
 pub mod testing;
 pub mod theme;
+mod visits;
 
 #[cfg(test)]
 mod tests;
@@ -432,6 +434,12 @@ pub struct Runtime {
     /// The regions the phone watches (ADR-037), read from storage when
     /// first needed.
     regions: Option<Vec<region::Watched>>,
+    /// Views waiting to be drawn as pictures and shared (`Share.view`,
+    /// ADR-044).
+    snaps: Vec<snapshot::Snap>,
+    /// The last place `on visit` heard (ADR-044), read from storage when
+    /// first needed.
+    last_visit: Option<String>,
     /// Started in the background with no screen (`launch_in_background`):
     /// nothing is drawn.
     quiet: bool,
@@ -545,6 +553,8 @@ impl Runtime {
             location_heard: HashSet::new(),
             woken: Vec::new(),
             regions: None,
+            snaps: Vec::new(),
+            last_visit: None,
             quiet: false,
         }
     }
@@ -658,7 +668,7 @@ impl Runtime {
     pub fn storage_snapshot(&mut self) -> MemoryStorage {
         self.save_records();
         let mut m = MemoryStorage(BTreeMap::new(), self.storage.copy_tables());
-        let regions = std::iter::once(region::KEY.to_string());
+        let regions = [region::KEY, visits::KEY, visits::LAST].map(str::to_string);
         for key in self
             .stored_keys()
             .into_iter()
@@ -745,6 +755,7 @@ impl Runtime {
         }
         self.ask_phone();
         self.launch_regions();
+        self.launch_visits();
         self.end_event();
     }
 
@@ -957,7 +968,11 @@ impl Runtime {
         if self.dirty && !self.quiet {
             self.dirty = false;
             let showing = (self.screen(), self.crash.is_some());
-            if self.full || self.mounted.is_none() || self.shown != Some(showing) {
+            if self.full
+                || self.mounted.is_none()
+                || self.shown != Some(showing)
+                || self.sharing_views()
+            {
                 self.render();
             } else {
                 self.update();
@@ -971,6 +986,7 @@ impl Runtime {
             if self.check_plans {
                 self.check();
             }
+            self.send_snapshots();
         }
         if self.follow_location() | self.follow_regions() {
             self.end_event();
@@ -1989,6 +2005,20 @@ impl Runtime {
             let mut t = RNode::new("Toast", "toast".into());
             t.props.insert("message".into(), Prop::Str(message.clone()));
             n.children.push(t);
+        }
+        // Views drawn to be shared as pictures (ADR-044): under the screen
+        // showing, laid out off the screen.
+        if self.sharing_views()
+            && let Some(top) = top
+        {
+            let snaps = self.snapshot_nodes();
+            if let Some(n) = root
+                .children
+                .iter_mut()
+                .find(|c| c.key == format!("screen{}", top.0))
+            {
+                n.children.extend(snaps);
+            }
         }
         // Asking before the person leaves a screen (`confirmLeave:`).
         if let Some(text) = &self.confirming {
@@ -3772,6 +3802,10 @@ impl Host for Runtime {
             ("location", name @ ("watch" | "stopWatching" | "watching")) => {
                 Some(self.region_call(name, args))
             }
+            ("location", name @ ("watchVisits" | "stopWatchingVisits" | "watchingVisits")) => {
+                Some(self.visits_call(name))
+            }
+            ("share", "image") => Some(self.share_view(args)),
             ("flags", "enabled") => Some(Ok(Value::Bool(self.flag(&text(0))))),
             ("flags", "set") => {
                 let values = hooks::flag_pairs(args.first().unwrap_or(&Value::Unit));

@@ -116,11 +116,16 @@ internal object KenteRegions {
     }
 }
 
-/** A watched region crossed, or the phone started (its alerts come back). */
+/** A watched region crossed, a fix for `on visit` (ADR-044), or the
+ *  phone started (its alerts come back). */
 class KenteRegionReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         when (i.action) {
-            Intent.ACTION_BOOT_COMPLETED -> KenteRegions.rewatch(c)
+            Intent.ACTION_BOOT_COMPLETED -> {
+                KenteRegions.rewatch(c)
+                KenteVisits.apply(c)
+            }
+            KenteVisits.ACTION -> KenteVisits.arrived(c, i, goAsync())
             KenteRegions.ACTION -> {
                 val id = i.getStringExtra("id") ?: return
                 val entered = i.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)

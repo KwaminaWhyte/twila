@@ -75,7 +75,7 @@ public enum KenteWake {
             return .now(nil)
         }
         KenteBridge.register("background", "done") { args, _ in
-            if args["what"] as? String == "region" {
+            if ["region", "visit"].contains(args["what"] as? String ?? "") {
                 woken = max(0, woken - 1)
             } else {
                 finish(ok: args["ok"] as? Bool ?? true)
@@ -83,6 +83,7 @@ public enum KenteWake {
             return .now(nil)
         }
         Regions.setUp()
+        Visits.setUp()
     }
 
     /// The phone woke the app for `name` (`region`, ADR-037): it goes to

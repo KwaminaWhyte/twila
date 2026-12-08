@@ -86,6 +86,8 @@ builtins! {
     "Store" Type Everywhere, "Photos" Type Everywhere, "Media" Type Everywhere,
     "Scanner" Type Everywhere, "CodeKind" Type Everywhere, "Audio" Type Everywhere,
     "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
+    // ADR-044 eSIMs and visits
+    "ESim" Type Everywhere, "ESimInstall" Type Everywhere, "Visit" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests,
 }
@@ -179,6 +181,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("pushToken", 1),
             ("backgroundRefresh", 0),
             ("region", 1),
+            ("visit", 1),
         ],
         Screen => &[
             ("appear", 0),

@@ -1229,6 +1229,9 @@ impl<'p> Checker<'p> {
                             "push" => "PushMessage",
                             "location" => "Location",
                             "region" => "RegionCrossing",
+                            // `on visit(place)`: the phone arrived in another
+                            // city or country (ADR-044).
+                            "visit" => "Visit",
                             "drag" | "dragEnd" => "Drag",
                             "pinch" => "Pinch",
                             "swipe" => "Direction",

@@ -55,7 +55,7 @@ internal object KenteWake {
             KenteBridge.Answer.Now(null)
         }
         KenteBridge.register("background", "done") { args, _ ->
-            if (args.optString("what") == "region") {
+            if (args.optString("what") in listOf("region", "visit")) {
                 KenteAwake.done()
             } else {
                 KenteRefresh.done(args.optBoolean("ok", true))
