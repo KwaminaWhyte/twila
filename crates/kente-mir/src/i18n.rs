@@ -200,6 +200,11 @@ fn owners(p: &Program) -> HashMap<FnId, UiId> {
         let id = UiId(i as u32);
         let mut fns: Vec<FnId> = [u.view, u.start, u.canvas].into_iter().flatten().collect();
         fns.extend(u.on.iter().map(|h| h.1));
+        fns.extend(
+            u.watches
+                .iter()
+                .flat_map(|w| w.values.iter().copied().chain([w.handler])),
+        );
         for m in &u.members {
             match m {
                 UiMember::State { init: Some(f), .. }

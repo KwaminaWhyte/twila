@@ -32,8 +32,7 @@ pub use ty::{Def, FnTy, Ty};
 
 /// The built-ins, as the checker sees them.
 pub const STD_SOURCE: &str = include_str!("../std/core.kn");
-/// Where `std/core.kn` sits in a [`Program`]. Not a real path.
-pub const STD_PATH: &str = "<std>/core.kn";
+pub use kente_hir::STD_PATH;
 
 pub struct Checked {
     pub program: Program,

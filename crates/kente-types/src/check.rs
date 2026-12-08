@@ -1249,6 +1249,31 @@ impl<'p> Checker<'p> {
                         this.expr(*body, Some(&Ty::Unit));
                     });
                 }
+                MemberKind::Change {
+                    event,
+                    values,
+                    body,
+                } => {
+                    // Read after every event, like a `derived`: no waiting.
+                    for v in values {
+                        let ctx = self.item_ctx(d);
+                        self.with_ctx(ctx, |this| {
+                            this.infer(*v);
+                        });
+                    }
+                    let mut ctx = self.item_ctx(d);
+                    ctx.body = Body {
+                        kind: BodyKind::Handler,
+                        ret: Ty::Unit,
+                        err: None,
+                        can_await: true,
+                        what: format!("`on {}`", event.text),
+                        fn_span: None,
+                    };
+                    self.with_ctx(ctx, |this| {
+                        this.expr(*body, Some(&Ty::Unit));
+                    });
+                }
                 MemberKind::Fn(method) => {
                     let ctx = self.item_ctx(d);
                     self.with_ctx(ctx, |this| {
@@ -2772,6 +2797,14 @@ impl<'p> Checker<'p> {
             return Some(l);
         }
         if op == BinOp::Add && self.is(&l, self.std.string) && self.is(&r, self.std.string) {
+            return Some(l);
+        }
+        // `stories + page.items`: the two lists, one after the other.
+        if op == BinOp::Add
+            && self.is(&l, self.std.list)
+            && self.is(&r, self.std.list)
+            && self.t.try_unify(&l, &r)
+        {
             return Some(l);
         }
         if self.is(&l, money) {

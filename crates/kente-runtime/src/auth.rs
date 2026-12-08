@@ -716,16 +716,7 @@ fn form(params: &[(&str, &str)]) -> String {
         .join("&")
 }
 
-fn escape(s: &str) -> String {
-    s.bytes()
-        .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
-                (b as char).to_string()
-            }
-            _ => format!("%{b:02X}"),
-        })
-        .collect()
-}
+use kente_vm::value::url_encode as escape;
 
 fn unescape(s: &str) -> String {
     let bytes = s.as_bytes();

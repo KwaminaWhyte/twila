@@ -1579,7 +1579,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 val s = value as? String ?: ""
                 val w = v as android.webkit.WebView
                 val scheme = android.net.Uri.parse(s).scheme?.lowercase()
-                if ((scheme == "http" || scheme == "https") && w.url != s) w.loadUrl(s)
+                // `headers:` go with the first page's request: a YouTube embed
+                // needs a `Referer`. They come before `url`.
+                val headers = HashMap<String, String>()
+                (n.props["headers"] as? String)?.split("\n")?.forEach { line ->
+                    val colon = line.indexOf(':')
+                    if (colon > 0) headers[line.substring(0, colon).trim()] = line.substring(colon + 1).trim()
+                }
+                if ((scheme == "http" || scheme == "https") && w.url != s) w.loadUrl(s, headers)
             }
             "Skeleton" -> if (name == "lines") (v as SkeletonView).lines = ((value as? Double) ?: 1.0).toInt().coerceAtLeast(1)
             "Stepper" -> {

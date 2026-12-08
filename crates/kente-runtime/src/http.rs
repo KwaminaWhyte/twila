@@ -147,20 +147,7 @@ pub fn with_query(url: &str, query: &[(String, String)]) -> String {
     format!("{url}{sep}{}", parts.join("&"))
 }
 
-/// Percent-encoding for a query's names and values.
-fn escape(s: &str) -> String {
-    let mut out = String::new();
-    for b in s.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(b as char)
-            }
-            b' ' => out.push_str("%20"),
-            b => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
-}
+use kente_vm::value::url_encode as escape;
 
 /// `path` after a client's `base`; a full address stays as it is.
 pub fn join(base: &str, path: &str) -> String {
@@ -983,6 +970,7 @@ impl Runtime {
                             refresh: None,
                             then: None,
                             crash: None,
+                            watch: None,
                         },
                     );
                     self.complete(again, result(&reply));
@@ -1083,6 +1071,7 @@ impl Runtime {
                             refresh: None,
                             then: Some(key),
                             crash: None,
+                            watch: None,
                         },
                     );
                 }

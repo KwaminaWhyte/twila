@@ -28,6 +28,7 @@ pub(crate) fn field(v: &Value, name: &str) -> Option<Value> {
         (Value::Duration(s), "seconds") => Value::Float(*s),
         (Value::Duration(s), "minutes") => Value::Float(*s / 60.0),
         (Value::Duration(s), "hours") => Value::Float(*s / 3600.0),
+        (Value::Duration(s), "days") => Value::Float(*s / 86_400.0),
         (Value::Date(t), "iso") => Value::str(&json::iso(*t)),
         (Value::Date(t), field @ ("year" | "month" | "day" | "hour" | "minute" | "weekday")) => {
             let (y, mo, d, h, mi, _, wd) = crate::value::date_parts(*t);
@@ -142,7 +143,22 @@ impl Vm {
             (Value::Money(minor, cur), "format") => {
                 Value::Str(self.locale().money(*minor, cur).into())
             }
-            (Value::Date(t), "format") => Value::Str(self.locale().date(*t).into()),
+            (Value::Date(t), "format") => {
+                let style = match arg(a, 0) {
+                    Value::Token(s) => s.to_string(),
+                    _ => "date".to_string(),
+                };
+                // Relative time counts from the app's clock (a test's too).
+                let now = if style == "relative" {
+                    match self.builtin("date", "now", Vec::new(), host)? {
+                        Value::Date(n) => n,
+                        _ => now(),
+                    }
+                } else {
+                    *t
+                };
+                Value::Str(self.locale().date_as(*t, &style, now).into())
+            }
             (Value::Duration(_), "format") => Value::Str(recv.to_string().into()),
             (Value::Date(t), "adding") => match arg(a, 0) {
                 Value::Duration(d) => Value::Date(t + d),
@@ -154,6 +170,7 @@ impl Vm {
             }
             // ------------------------------------------------ strings
             (Value::Str(s), "trim") => Value::str(s.trim()),
+            (Value::Str(s), "urlEncoded") => Value::str(&crate::value::url_encode(s)),
             (Value::Str(s), "lowercase") => Value::str(&s.to_lowercase()),
             (Value::Str(s), "uppercase") => Value::str(&s.to_uppercase()),
             (Value::Str(s), "contains") => Value::Bool(s.contains(&str_arg(a, 0))),

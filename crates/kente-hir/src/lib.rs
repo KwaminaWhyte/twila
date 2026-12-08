@@ -20,6 +20,10 @@ use kente_syntax::{Parse, SyntaxKind::*, SyntaxNode};
 
 use hir::{FileId, ItemId, Module, Res, UiKind};
 
+/// Where `std/core.kn` (the built-in types, functions and views) sits in a
+/// [`Program`]. Not a real path.
+pub const STD_PATH: &str = "<std>/core.kn";
+
 pub struct File {
     pub path: PathBuf,
     pub text: String,
@@ -432,6 +436,22 @@ pub(crate) struct Index {
 }
 
 impl Index {
+    /// A type `std/core.kn` declares (an `interface`, `enum` or `type`), so
+    /// every value a built-in gives has a type an annotation can name:
+    /// `state alerts: PermissionStatus`, `fn size() -> TextStyle`. Types a
+    /// standard module exports still need its `use` (`HttpError`).
+    pub fn std_type(&self, name: &str) -> Option<(FileId, ItemId)> {
+        let file = *self.by_path.get(Path::new(STD_PATH))?;
+        if crate::prelude::STD
+            .iter()
+            .any(|m| m.types.iter().any(|t| t.name == name))
+        {
+            return None;
+        }
+        let (id, s) = self.files[file.index()].find(name)?;
+        matches!(s.tag, ItemTag::Interface | ItemTag::Enum | ItemTag::Type).then_some((file, id))
+    }
+
     fn string_value(&self, s: &SyntaxNode) -> Option<(String, Span)> {
         Some((string_text(s), lower::span_of(s)))
     }

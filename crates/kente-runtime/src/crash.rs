@@ -233,6 +233,7 @@ impl Runtime {
                             refresh: None,
                             then: None,
                             crash: Some(p.id),
+                            watch: None,
                         },
                     );
                 }

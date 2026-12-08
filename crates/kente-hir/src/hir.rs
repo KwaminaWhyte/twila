@@ -329,6 +329,13 @@ pub enum MemberKind {
         params: Vec<LocalId>,
         body: ExprId,
     },
+    /// `on change(query, app.filter) { ... }`: runs when any of `values`
+    /// differs after an event (ADR-046).
+    Change {
+        event: Name,
+        values: Vec<ExprId>,
+        body: ExprId,
+    },
     Fn(Method),
     Start(ScreenRef),
     Canvas(Vec<Arg>),

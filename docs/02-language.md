@@ -31,7 +31,8 @@ let poem = """
 - No semicolons. One statement per line.
 - Operators: `+ - * / %`, `== != < > <= >=`, `&& || !`, `??`. Comparisons don't chain.
 - Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. `for i in 0..<items.count { }`. A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`, `(1..100).filter { it % 7 == 0 }`; `contains` works on any range: `(0.0..1.0).contains(x)`.
-- `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between.
+- `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between. `+` joins two lists (`stories += page.items`); `q.urlEncoded()` escapes text for a web address.
+- Dates and durations: `later - start` is a `Duration` (`.minutes`, `.days`); `due + time.days(3)` and `due - d` are dates.
 - Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
 - `Location(latitude: 5.6037, longitude: -0.187)` is a place on Earth, in degrees (north and east positive). A `Map` takes one.
@@ -54,7 +55,7 @@ let renamed = ama.with(name: "Ama K.")   // copy with one change
 
 `type`s have **value semantics**: assignment copies (cheaply, copy-on-write). No one can change your copy behind your back.
 
-Methods go inside the body and can read fields directly:
+Methods go inside the body and can read fields, call the type's methods and `with(...)` directly:
 
 ```kn
 type User {
@@ -337,6 +338,7 @@ use "./models" { User, Order }   // local file
 
   Values go into the app sealed, not as plain text, so a scan of the APK or IPA doesn't find them. That stops casual extraction and secret scanners, not a person who takes the app apart: anything an app can read, its user can. Keys that must stay secret belong on your server.
 - **Analytics and feature flags** (ADR-030). `track("sent money", props: ["network": "mtn"])` hands an event to the app's `on track(event)` (`event.name`, `event.props`), which sends it to whatever analytics the app uses; a test sees the names with `app.tracked()`. `use flags`, then `flags.enabled("newHome")` is a flag the app set with `flags.set(["newHome": true])`, often from its server at launch. Flags are kept between launches, a flag never set is off, and setting them draws every view again. A test sets them with `app.flags(["newHome": true])`.
+- Every type a built-in gives can be named (`state alerts: PermissionStatus`, `fn size() -> TextStyle`); a module's own types need its `use` (`HttpError`).
 - **Where names come from**, nearest first: locals (from the line that declares them to the end of their block), the fields and methods of the type you're in, the state, parameters and functions of the app/screen/component/game you're in, the file's own declarations, imports, then built-ins (docs/02 §1, §12, §13). Declarations, members and fields can be used above the line that declares them; locals can't.
 - Built-ins with a narrower home: `input` only inside a `game`, `launch` only inside a `test`.
 - A `let` inside a block may reuse an outer name until the block ends. Anything else declared twice in one place is an error (E0104).
@@ -357,10 +359,19 @@ use "./models" { User, Order }   // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)`, `on backgroundRefresh`, `on region(crossing)` and `on visit(place)` when the phone wakes it, and `on purchase(t)` when a purchase completes outside `Store.buy` (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on change(query)` (below), `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)`, `on backgroundRefresh`, `on region(crossing)` and `on visit(place)` when the phone wakes it, and `on purchase(t)` when a purchase completes outside `Store.buy` (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
+
+**Reacting to a change.** `on change(query) { ... }` runs after an event leaves `query` different: state, a parameter (a component's changes when its caller draws it again), `app.x`, or several (`on change(source, sort)`). It doesn't run for the first value. A newer change cancels a run still waiting, so a search debounces itself:
+
+```kn
+on change(query) {
+  await time.sleep(0.3)
+  results = await api.search(query) catch e { return }
+}
+```
 
 **Secrets.** `secure stored state` reads and changes like any state, survives restarts like stored state, and is kept apart from it, in the phone's keystore:
 
@@ -457,7 +468,7 @@ QRCode("LPA:1$smdp.example.com$ABC123")
 
 `QRCode("LPA:1$smdp.example.com$ABC123")` draws a QR code of the text with the quiet zone scanners need: 200 points square unless given a `width:`, black on white unless given `color:` and `background:`. The runtime encodes it (medium error correction, the smallest size that fits), so every phone draws the same modules. A screen reader says "QR code" (or its `says:`); a test sees the text it encodes: `app.sees("LPA:1$smdp.example.com$ABC123")`.
 
-`WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List`. Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load.
+`WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List`. Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load. `headers:` go with the first request: a YouTube embed needs `headers: ["Referer": "https://dl.news"]`.
 
 `RichText(article.body, base: "https://news.example.com/", open: { l in Link.open(l.url) })` shows an article's HTML as the app's own views, not a web page (ADR-040): paragraphs, headings, bold, italic, underlined and struck words, links, quotes, lists, images, figures, tables, and YouTube or Vimeo cards. Scripts and styles are dropped; other tags show their words. A tapped link runs `open:`; without it, the phone opens it. Tests see the words and tap a link by its words.
 
@@ -465,7 +476,7 @@ QRCode("LPA:1$smdp.example.com$ABC123")
 
 `Skeleton(lines: 3)` stands where text will be while it loads: grey lines that pulse (still, when the phone asks for less motion), the last one shorter. Screen readers say "Loading".
 
-`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50". It writes it as the app's language does ("1 175,50" in French), as do `money.format()` and `date.format()` (see Languages below).
+`x.format()` groups a number: "1,175.5"; `x.format(decimals: 2)` keeps that many places: "1,175.50". It writes it as the app's language does ("1 175,50" in French), as do `money.format()` and `date.format()` (see Languages below). `date.format(.long)` is "Tuesday, 8 December 2026"; also `.weekday`, `.time` ("2:30 PM"), `.dateAndTime` and `.relative` ("5 min ago", "yesterday", "in 3 days").
 
 `toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
 

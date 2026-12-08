@@ -1,0 +1,104 @@
+// Language features from building dl-news (ADR-046), run on both
+// backends: `on change`, date styles and arithmetic, `urlEncoded`,
+// built-in types in annotations, a bare `with(...)` and `List + List`.
+
+use time
+
+type Feed {
+  items: List<String> = []
+  page: Int = 1
+
+  fn more(next: List<String>) -> Feed {
+    with(items: items + next, page: page + 1)
+  }
+}
+
+fn size(big: Bool) -> TextStyle {
+  if big { .title } else { .body }
+}
+
+fn allowed(s: PermissionStatus) -> String {
+  match s {
+    .granted => "allowed"
+    _ => "not allowed"
+  }
+}
+
+app Gaps {
+  state query = ""
+  state runs = 0
+  state found = "nothing"
+  state source = "all"
+  state feed = Feed()
+  state alerts: PermissionStatus = .notAsked
+  state day: Date = Date.parse("2026-12-08T14:30:00Z") catch { Date.now() }
+
+  on change(query) {
+    runs += 1
+    await time.sleep(0.3)
+    found = "found {query.urlEncoded()}"
+  }
+
+  view {
+    Column(gap: 8) {
+      TextField("Search", text: $query)
+      Text("{runs} runs, {found}", style: size(big: runs > 0))
+      Text(day.format(.long))
+      Text("{day.format(.weekday)} {day.format(.time)}")
+      Text((day - time.hours(2)).format(.dateAndTime))
+      Text("{(day - (day - time.days(3))).days.round()} days apart")
+      Text("{feed.items.join()} on page {feed.page}")
+      Text(allowed(alerts))
+      Button("More") { feed = feed.more(next: ["c", "d"]) }
+      Button("Allow") { alerts = .granted }
+      Button("Opinion") { source = "opinion" }
+      Source(name: source)
+    }
+  }
+}
+
+component Source(name: String) {
+  state loads = 0
+  on appear { loads += 1 }
+  on change(name) { loads += 1 }
+  view {
+    Text("{name} loaded {loads}")
+  }
+}
+
+test "on change waits for the last keystroke" {
+  let a = launch(Gaps())
+  a.enter(text: "a b", into: "Search")
+  a.wait(0.1)
+  a.enter(text: "a&b", into: "Search")
+  a.wait(1)
+  if !a.sees("2 runs, found a%26b") {
+    fail("{a.spoken().join(" | ")}")
+  }
+}
+
+test "a component hears its parameter change" {
+  let a = launch(Gaps())
+  if !a.sees("all loaded 1") {
+    fail("{a.spoken().join(" | ")}")
+  }
+  a.tap("Opinion")
+  if !a.sees("opinion loaded 2") {
+    fail("{a.spoken().join(" | ")}")
+  }
+}
+
+test "dates, lists and built-in types" {
+  let a = launch(Gaps(), locale: "en")
+  for text in ["Tuesday, 8 December 2026", "Tuesday 2:30 PM", "8 Dec 2026, 12:30 PM", "3 days apart", "not allowed"] {
+    if !a.sees(text) {
+      fail("no {text}: {a.spoken().join(" | ")}")
+    }
+  }
+  a.tap("More")
+  a.tap("More")
+  a.tap("Allow")
+  if !a.sees("c, d, c, d on page 3") || !a.sees("allowed") {
+    fail("{a.spoken().join(" | ")}")
+  }
+}

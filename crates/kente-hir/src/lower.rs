@@ -180,6 +180,9 @@ struct UiCtx {
 struct AdtCtx {
     item: Option<ItemId>,
     names: Vec<String>,
+    /// A `type`: its methods can make a changed copy with `with(...)`, as
+    /// they call its other methods, without `self.`.
+    is_type: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -947,6 +950,7 @@ impl<'a> Lowerer<'a> {
             AdtCtx {
                 item: Some(id),
                 names: member_names.iter().map(|n| n.text.clone()).collect(),
+                is_type: kind == AdtKind::Type,
             },
         );
 
@@ -1184,6 +1188,21 @@ impl<'a> Lowerer<'a> {
                         let Some(event) = name_of(m) else {
                             break 'member MemberKind::Missing;
                         };
+                        // Several may watch different values.
+                        if event.text == "change" {
+                            self.scopes = vec![Vec::new()];
+                            let values = self.lower_watched(m, &event);
+                            let body = match child(m, BLOCK) {
+                                Some(b) => self.lower_block(&b),
+                                None => self.alloc_expr(Expr::Missing, span),
+                            };
+                            self.scopes.clear();
+                            break 'member MemberKind::Change {
+                                event,
+                                values,
+                                body,
+                            };
+                        }
                         let param_names: Vec<Name> = child(m, EVENT_PARAMS)
                             .map(|e| e.children().filter_map(|c| to_name(&c)).collect())
                             .unwrap_or_default();
@@ -1302,6 +1321,66 @@ impl<'a> Lowerer<'a> {
         let value = first_expr(m).map(|e| self.lower_expr(&e));
         self.scopes.clear();
         (ty, value)
+    }
+
+    /// What `on change(...)` watches: values, each read after every event.
+    fn lower_watched(&mut self, node: &SyntaxNode, event: &Name) -> Vec<ExprId> {
+        let args: Vec<SyntaxNode> = child(node, ARG_LIST)
+            .map(|l| l.children().filter(|c| c.kind() == ARG).collect())
+            .unwrap_or_default();
+        if args.is_empty() {
+            let at = child(node, ARG_LIST)
+                .map(|l| span_of(&l))
+                .unwrap_or(event.span);
+            self.report(
+                Diagnostic::error("E0107", "`on change` needs the values it watches", at)
+                    .with_label("say what to watch, like `on change(query)`")
+                    .with_note(
+                        "it runs when one of them is different after an event: \
+                         state, a parameter, `app.x`, or anything made of them",
+                    ),
+            );
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for a in &args {
+            let value = first_expr(a);
+            if let Some(n) = name_of(a) {
+                let end = value
+                    .as_ref()
+                    .map(|v| span_of(v).start)
+                    .unwrap_or(n.span.end);
+                self.report(
+                    Diagnostic::error(
+                        "E0107",
+                        "`on change` watches values; they don't take names",
+                        n.span,
+                    )
+                    .with_label("remove this name")
+                    .with_fix(Fix::remove(
+                        format!("remove `{}:`", n.text),
+                        Span::new(n.span.start, end),
+                    )),
+                );
+            }
+            if let Some(v) = &value
+                && v.kind() == BINDING
+            {
+                let at = span_of(v);
+                self.report(
+                    Diagnostic::error("E0107", "`on change` watches a value, not a binding", at)
+                        .with_label("this `$` makes a binding, for a control to change")
+                        .with_fix(Fix::remove(
+                            "remove the `$`",
+                            Span::new(at.start, at.start + 1),
+                        )),
+                );
+                out.push(self.lower_opt(first_expr(v), at));
+                continue;
+            }
+            out.push(self.lower_opt(value, span_of(a)));
+        }
+        out
     }
 
     fn check_event(&mut self, kind: UiKind, event: &Name, params: &[Name], node: &SyntaxNode) {
@@ -1533,6 +1612,9 @@ impl<'a> Lowerer<'a> {
             if b.is_type() {
                 return Res::Builtin(b);
             }
+            if let Some((file, id)) = self.index.std_type(&name.text) {
+                return Res::Item(file, id);
+            }
             self.report(
                 Diagnostic::error(
                     "E0103",
@@ -1542,6 +1624,9 @@ impl<'a> Lowerer<'a> {
                 .with_label("a type is expected here"),
             );
             return Res::Error;
+        }
+        if let Some((file, id)) = self.index.std_type(&name.text) {
+            return Res::Item(file, id);
         }
         let candidates = self.type_names();
         let mut d = Diagnostic::error(
@@ -2047,6 +2132,23 @@ impl<'a> Lowerer<'a> {
             CALL_EXPR => {
                 let callee_node = node.first_child();
                 let callee = match &callee_node {
+                    // `with(items: x)` in a `type`'s method is `self.with(...)`.
+                    Some(c) if c.kind() == NAME_REF && self.bare_with(c) => {
+                        let at = span_of(c);
+                        let base = self.alloc_expr(Expr::SelfRef, at);
+                        let name = Name {
+                            text: "with".into(),
+                            span: at,
+                        };
+                        self.alloc_expr(
+                            Expr::Field {
+                                base,
+                                name,
+                                optional: false,
+                            },
+                            at,
+                        )
+                    }
                     Some(c) if c.kind() == NAME_REF => self.lower_name_ref(c, Role::Callee),
                     Some(c) if is_expr_node(c.kind()) => self.lower_expr(c),
                     _ => self.alloc_expr(Expr::Missing, span),
@@ -2277,6 +2379,16 @@ impl<'a> Lowerer<'a> {
             },
         };
         self.alloc_expr(e, span)
+    }
+
+    /// A call of `with` by itself inside a `type`'s method, where nothing
+    /// else is called `with`.
+    fn bare_with(&self, node: &SyntaxNode) -> bool {
+        self.in_method
+            && self.adt.is_type
+            && name_token(node).is_some_and(|t| t.kind() == IDENT && t.text() == "with")
+            && self.lookup_local("with").is_none()
+            && !self.adt.names.iter().any(|n| n == "with")
     }
 
     fn resolve_it(&mut self, name: &Name) -> Res {

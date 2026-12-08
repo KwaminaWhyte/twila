@@ -4105,3 +4105,77 @@ app A {
     assert!(h.sees("Tue"), "{}", h.dump());
     assert!(h.tap("Tue").unwrap_err().contains("no `selection:`"));
 }
+
+#[test]
+fn on_change_runs_after_a_change_and_the_newest_wins() {
+    let mut h = inline(
+        r#"
+use time
+
+app Find {
+  state query = ""
+  state runs = 0
+  state done = 0
+  state last = ""
+  state source = "all"
+  on change(query) {
+    runs += 1
+    await time.sleep(0.3)
+    done += 1
+    last = query
+  }
+  view {
+    TextField("Search", text: $query)
+    Text("runs {runs} done {done} for {last}.")
+    Button("Opinion") { source = "opinion" }
+    Feed(source: source)
+  }
+}
+
+component Feed(source: String) {
+  state loads = 0
+  on appear { loads += 1 }
+  on change(source) { loads += 1 }
+  view {
+    Text("{source} loaded {loads}")
+  }
+}
+"#,
+    );
+    // Not for the first value.
+    assert!(h.sees("runs 0 done 0 for ."), "{}", h.dump());
+    assert!(h.sees("all loaded 1"), "{}", h.dump());
+    let field = h.find("Search", "change").unwrap();
+    h.rt.change(field, Prop::Str("a".into())).unwrap();
+    h.pass(0.1);
+    h.rt.change(field, Prop::Str("ab".into())).unwrap();
+    h.pass(1.0);
+    // Both started; the first was cancelled while it slept.
+    assert!(h.sees("runs 2 done 1 for ab."), "{}", h.dump());
+    // A component hears its parameter change.
+    h.tap("Opinion").unwrap();
+    assert!(h.sees("opinion loaded 2"), "{}", h.dump());
+}
+
+#[test]
+fn a_web_view_sends_its_headers() {
+    let h = inline(
+        r#"
+app Watch {
+  view {
+    WebView("https://www.youtube.com/embed/x", headers: ["Referer": "https://news.example.com"])
+  }
+}
+"#,
+    );
+    let id = h
+        .tree
+        .walk()
+        .into_iter()
+        .find(|id| h.tree.nodes[id].kind == "WebView")
+        .unwrap();
+    assert_eq!(
+        h.tree.nodes[&id].props.get("headers"),
+        Some(&Prop::Str("Referer: https://news.example.com".into()))
+    );
+}

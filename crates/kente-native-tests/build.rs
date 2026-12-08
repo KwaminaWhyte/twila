@@ -1,5 +1,6 @@
-//! Runs the release pipeline on every example: source → bytecode module
-//! (embedded as bytes) + generated Rust (compiled into the tests).
+//! Runs the release pipeline on every example, bench program and program
+//! in `cases/`: source → bytecode module (embedded as bytes) + generated
+//! Rust (compiled into the tests).
 
 use std::fmt::Write;
 use std::path::Path;
@@ -9,7 +10,8 @@ fn main() {
     let out = std::env::var("OUT_DIR").unwrap();
     let mut list = String::from("pub const PROGRAMS: &[Program] = &[\n");
     let mut mods = String::new();
-    for dir in ["examples", "bench"] {
+    // `cases/`: programs that try language features on both backends.
+    for dir in ["examples", "bench", "crates/kente-native-tests/cases"] {
         let dir = root.join(dir);
         println!("cargo::rerun-if-changed={}", dir.display());
         // `name.kn`, or an app in its own folder (`bank/bank.kn`, beside

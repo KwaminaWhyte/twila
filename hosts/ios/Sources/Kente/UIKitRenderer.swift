@@ -1036,7 +1036,15 @@ final class UIKitRenderer {
             if name == "url", let s = value as? String, let url = URL(string: s),
                ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
                let w = v as? WKWebView, w.url?.absoluteString != s {
-                w.load(URLRequest(url: url))
+                var request = URLRequest(url: url)
+                // `headers:` go with the first page's request: a YouTube
+                // embed needs a `Referer`. They come before `url`.
+                for line in ((n.props["headers"] as? String) ?? "").split(separator: "\n") {
+                    guard let colon = line.firstIndex(of: ":") else { continue }
+                    let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+                    request.setValue(value, forHTTPHeaderField: String(line[..<colon]))
+                }
+                w.load(request)
             }
         case "Skeleton":
             if name == "lines" { (v as! KenteSkeleton).lines = max(1, Int((value as? Double) ?? 1)) }

@@ -187,6 +187,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("backgroundRefresh", 0),
             ("region", 1),
             ("visit", 1),
+            ("change", 0),
         ],
         Screen => &[
             ("appear", 0),
@@ -194,6 +195,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("resume", 0),
             ("background", 0),
             ("location", 1),
+            ("change", 0),
         ],
         Component => &[
             ("appear", 0),
@@ -205,6 +207,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("drag", 1),
             ("dragEnd", 1),
             ("pinch", 1),
+            ("change", 0),
         ],
         Game => &[
             ("appear", 0),
@@ -212,6 +215,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("resume", 0),
             ("background", 0),
             ("tick", 1),
+            ("change", 0),
         ],
     }
 }
