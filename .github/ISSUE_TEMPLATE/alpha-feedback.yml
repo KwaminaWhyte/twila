@@ -1,0 +1,148 @@
+name: Alpha feedback
+description: You built something with Twila. Tell us how it went.
+title: "Alpha feedback: "
+labels: ["alpha-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Twila. This takes about five minutes. Short answers are fine; honest ones are best.
+        Found a bug? Open a bug report too, so we can track the fix.
+
+  - type: textarea
+    id: built
+    attributes:
+      label: What did you build?
+      description: A sentence or two. A link to the code helps if you can share it.
+      placeholder: A shopping list with a second screen and a test.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: background
+    attributes:
+      label: What do you usually build mobile apps with?
+      multiple: true
+      options:
+        - Swift / SwiftUI
+        - Kotlin / Jetpack Compose
+        - React Native or Expo
+        - Flutter
+        - Kotlin Multiplatform
+        - A game engine (Unity, Godot, ...)
+        - This was my first mobile app
+        - Something else
+    validations:
+      required: true
+
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Did an AI agent write some of the code?
+      options:
+        - No, I wrote it
+        - Some of it
+        - Most or all of it
+    validations:
+      required: true
+
+  - type: dropdown
+    id: first-app-time
+    attributes:
+      label: How long from cloning the repo to your app on a phone?
+      description: A real phone or a simulator. Count build time.
+      options:
+        - Under 10 minutes
+        - 10 to 30 minutes
+        - 30 to 60 minutes
+        - 1 to 3 hours
+        - More than 3 hours
+        - I never got it onto a phone
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: targets
+    attributes:
+      label: Where did it run?
+      options:
+        - label: Browser preview (twila dev --web)
+        - label: Android phone
+        - label: Android emulator
+        - label: iPhone
+        - label: iOS simulator
+        - label: Headless tests (twila test)
+
+  - type: textarea
+    id: phone
+    attributes:
+      label: Which phones?
+      description: Model and OS version. A cheap phone is the most useful answer.
+      placeholder: Tecno Spark 10, Android 13; iPhone 12, iOS 18.
+
+  - type: textarea
+    id: confused
+    attributes:
+      label: What confused you?
+      description: Anything you had to guess, look up twice, or ask about.
+    validations:
+      required: true
+
+  - type: textarea
+    id: errors-helped
+    attributes:
+      label: An error that helped
+      description: Paste it if you can. What made it useful?
+      render: text
+
+  - type: textarea
+    id: errors-didnt
+    attributes:
+      label: An error that didn't help
+      description: Paste the error and the code that caused it. What did you expect it to say?
+      render: text
+
+  - type: textarea
+    id: missing
+    attributes:
+      label: What was missing?
+      description: A view, an API, a command, a doc page. What did you reach for and not find?
+
+  - type: dropdown
+    id: again
+    attributes:
+      label: Would you use Twila again?
+      description: 1 is "no", 5 is "already planning the next app".
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why that number?
+    validations:
+      required: true
+
+  - type: textarea
+    id: anything
+    attributes:
+      label: Anything else?
+
+  - type: input
+    id: version
+    attributes:
+      label: twila --version
+      placeholder: twila 0.1.0-alpha.1
+
+  - type: checkboxes
+    id: follow-up
+    attributes:
+      label: Follow-up
+      options:
+        - label: You can ask me follow-up questions in this issue.

@@ -1,0 +1,68 @@
+name: Bug report
+description: Something in Twila doesn't work the way the docs say.
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The smallest `.twl` file that shows the bug is the most useful thing you can give us.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Code that shows it
+      description: As small as you can make it. Paste it here, or link a gist or repository.
+      render: twl
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full error or log. `twila check --json` output is welcome.
+      render: text
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - twila check, fix or fmt
+        - twila test (headless)
+        - Browser preview (twila dev --web)
+        - Android (phone or emulator)
+        - iOS (iPhone or simulator)
+        - twila build android
+        - twila build ios
+        - Language server or VS Code extension
+        - twila mcp or twila drive
+        - The docs site
+        - Somewhere else
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: twila --version
+      placeholder: twila 0.1.0-alpha.1
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Machine and phone
+      description: Your OS, and the phone model and OS version if a phone is involved. `twila doctor` output helps for build problems.
+      placeholder: macOS 15.2; Galaxy A05, Android 14.

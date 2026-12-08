@@ -1,0 +1,12 @@
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you make?
+      description: A sentence, a screenshot, a link. Which phone did it run on?
+    validations:
+      required: true
+  - type: textarea
+    id: learned
+    attributes:
+      label: Anything you'd tell the next person?

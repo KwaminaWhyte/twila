@@ -28,7 +28,7 @@
 - [ ] Write 10 target programs in `examples/` (6 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
 - [x] Write the grammar (EBNF) in `docs/spec/grammar.md` (draft; awaiting review)
 - [ ] Draft the first 30 error messages (text + fix-it) in `docs/spec/errors.md`, using the format in 04
-- [ ] Name check: domain, GitHub org, trademark search; reserve `twila` on crates.io (or pick a new name)
+- [ ] Name check: trademark search done, the name is Twila (ADR-053); still to do: register `twila.dev`, the GitHub org, and reserve `twila` on crates.io, npm and Homebrew
 - [x] Scaffold the Cargo workspace from `03-architecture.md` §7; CI on GitHub Actions (fmt, clippy, test)
 - [x] `twila doctor` skeleton: detect Rust, JDK, Android SDK/NDK, Xcode
 - [ ] Buy the low-end reference Android phone
@@ -253,7 +253,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
   - [x] One-off and updates: `Location.current()`, `on location(here)`, `accuracy`, `distance(to:)`, `app.setLocation` in tests
   - [x] Geofencing (P1), and location in the background (`Location.watch(Region(...))`, `stopWatching`, `watching()`, `on region(crossing)` with the app closed too, `Permissions.ask(.locationAlways)`, `[background] location = true`, `setLocation` across a boundary in tests, `twila drive region`; ADR-037)
 - [x] Photo library and file pickers (images, video, documents); camera video capture (`Photos.pick`, `files.pick`, `Camera.recordVideo`, `app.willPick`)
-- [x] QR and barcode scanning (MoMo and ticket flows) (`Scanner.scan`, `Link.parse`, `app.willScan`)
+- [x] QR and barcode scanning (mobile-money and ticket flows) (`Scanner.scan`, `Link.parse`, `app.willScan`)
 - [x] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links) (`on pushToken`, `on push(message)`, `data.link` through `on open`, `[push] android`, `app.push(...)`; ADR-034)
 - [x] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt (`Clipboard`, `Link.open`, `Phone.call/text`, `Store.askForReview`, `app.handedOff()`)
 - [x] Audio and video playback outside games; recording audio (`Video`, `Audio.play/pause/resume/stop/seek/position/duration`, `Audio.record/stopRecording`)
@@ -315,13 +315,15 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 ## Phase 9: Alpha release (weeks 39–42)
 
 - [x] Build the website and docs site: landing page, tour, guides, reference pages and error index ([setup](../site/README.md))
-- [ ] Fill the remaining reference content in [site/TODOS.md](../site/TODOS.md), confirm the public domain and licence, and publish the docs for the alpha
+- [x] Fill the remaining reference content, set the public domain (`https://twila.dev`) and the licence (MIT OR Apache-2.0, `LICENSE-MIT`, `LICENSE-APACHE`). What's left needs a phone: a low-end game performance run and widget screenshots, listed in [site/notes/todos.md](../site/notes/todos.md)
+- [ ] Publish the docs at twila.dev (the domain isn't registered yet)
 - [ ] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat`
 - [ ] Capability track C1–C6 done (no thin alpha)
 - [ ] Install script (`curl … | sh`) and Homebrew formula
-- [ ] 3 showcase apps on the Play Store (one offline-first app for the Ghanaian market, one game, one MoMo-style checkout flow)
-- [ ] Launch: blog post with the scorecard, demo video, GitHub release, community channel
-- [ ] Invite 10 developers; collect feedback in a structured form
+- [ ] 3 showcase apps on the Play Store (one offline-first app for patchy, expensive networks, one game, one mobile-money style checkout flow)
+- [x] Launch material drafted in the repo: [CHANGELOG.md](../CHANGELOG.md), the [launch post](../site/docs/blog/alpha.md) linking the scorecard, [release notes](launch/github-release.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), issue and discussion forms
+- [ ] Launch: publish the post with the scorecard, a demo video, the GitHub release, and turn on GitHub Discussions as the community channel ([checklist](launch/github-release.md#before-publishing))
+- [ ] Invite 10 developers ([message](launch/invite.md)); collect feedback in the structured form ([alpha-feedback.yml](../.github/ISSUE_TEMPLATE/alpha-feedback.yml), ready)
 
 **Exit criteria:** everything in "What done means" in the README.
 

@@ -1,0 +1,20 @@
+title: "How do I "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: The goal, not only the step you're stuck on.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try?
+      description: Code and any error, as small as you can make it.
+      render: twl
+  - type: input
+    id: version
+    attributes:
+      label: twila --version

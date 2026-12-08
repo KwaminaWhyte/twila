@@ -1,13 +1,14 @@
 ---
 title: Development notes
-description: A place for future project updates.
-lastUpdated: 1796342400000
+description: News from Twila's development, newest first.
 prev: { text: Documentation, link: /docs/ }
 next: { text: Contributing, link: /docs/contributing }
 ---
 
 # Development notes
 
-No posts yet. Follow development on [GitHub](%GITHUB%).
+News from Twila's development, newest first. Follow along on [GitHub](%GITHUB%).
 
-<!-- TODO: Add the first development post when it is ready. -->
+## [Twila 0.1.0-alpha.1](/blog/alpha)
+
+The first alpha: one language for native Android and iOS apps and games, ready for its first outside developers. What works, what doesn't yet, how fast it is so far, and how to tell us how it went. [Read it](/blog/alpha).

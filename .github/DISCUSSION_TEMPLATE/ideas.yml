@@ -1,0 +1,13 @@
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's hard today?
+      description: The app you were building and where Twila got in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: Describe the result you want. New syntax needs a decision record, so the problem matters more than the spelling.
