@@ -1,0 +1,10 @@
+src/**
+test/**
+tsconfig.json
+**/*.map
+node_modules/@types/**
+node_modules/typescript/**
+node_modules/@vscode/vsce/**
+node_modules/vscode-textmate/**
+node_modules/vscode-oniguruma/**
+.vscode/**

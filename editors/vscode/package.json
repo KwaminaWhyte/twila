@@ -1,0 +1,149 @@
+{
+  "name": "kente",
+  "displayName": "Kente",
+  "description": "Kente: errors as you type, quick fixes, completion, hover, go to definition, rename, formatting, and buttons to run, test and check.",
+  "version": "0.1.0",
+  "publisher": "kente",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KwaminaWhyte/kente"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters",
+    "Linters"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/*.kn"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "kente",
+        "aliases": [
+          "Kente",
+          "kente"
+        ],
+        "extensions": [
+          ".kn"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "kente",
+        "scopeName": "source.kente",
+        "path": "./syntaxes/kente.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "kente.run",
+        "title": "Run",
+        "category": "Kente",
+        "icon": "$(play)"
+      },
+      {
+        "command": "kente.test",
+        "title": "Test",
+        "category": "Kente",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "kente.check",
+        "title": "Check",
+        "category": "Kente",
+        "icon": "$(check)"
+      },
+      {
+        "command": "kente.restartServer",
+        "title": "Restart Language Server",
+        "category": "Kente"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "kente.run",
+          "when": "resourceLangId == kente",
+          "group": "navigation@1"
+        },
+        {
+          "command": "kente.test",
+          "when": "resourceLangId == kente",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "kente.check",
+          "when": "resourceLangId == kente",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "kente.run",
+          "when": "editorLangId == kente"
+        },
+        {
+          "command": "kente.test",
+          "when": "editorLangId == kente"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Kente",
+      "properties": {
+        "kente.path": {
+          "type": "string",
+          "default": "kente",
+          "description": "The `kente` command: a name on the PATH or a full path."
+        },
+        "kente.run.target": {
+          "type": "string",
+          "enum": [
+            "web",
+            "ios",
+            "android"
+          ],
+          "default": "web",
+          "description": "Where Kente: Run shows the app (`kente dev --web`, `--ios` or `--android`)."
+        },
+        "kente.formatOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Format .kn files with `kente fmt` when they're saved."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[kente]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "node test/grammar.js",
+    "package": "vsce package --skip-license"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "~1.85.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.4.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.1.0"
+  }
+}
