@@ -75,3 +75,94 @@ fn unknown_command_is_explained() {
         "{out}"
     );
 }
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("kente-cli-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn kente_in(dir: &Path, args: &[&str]) -> (bool, String) {
+    let out = Command::new(env!("CARGO_BIN_EXE_kente"))
+        .args(args)
+        .current_dir(dir)
+        .env("NO_COLOR", "1")
+        .output()
+        .unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    (out.status.success(), text)
+}
+
+#[test]
+fn new_writes_an_app_that_checks_with_agents_md() {
+    let dir = scratch("new");
+    let (ok, out) = kente_in(&dir, &["new", "market-list"]);
+    assert!(ok, "{out}");
+    let app = dir.join("market-list");
+    let agents = std::fs::read_to_string(app.join("AGENTS.md")).unwrap();
+    assert!(
+        agents.contains(
+            "Always run `kente check --json` after edits; fix all errors before continuing."
+        ),
+        "{agents}"
+    );
+    assert!(agents.contains("`screens/home.kn`"), "{agents}");
+    assert_eq!(
+        std::fs::read_to_string(app.join("CLAUDE.md")).unwrap(),
+        "@AGENTS.md\n"
+    );
+    assert!(
+        std::fs::read_to_string(app.join("app.kn"))
+            .unwrap()
+            .contains("app MarketList {")
+    );
+    let (ok, out) = kente_in(&app, &["check"]);
+    assert!(ok, "{out}");
+    let (ok, out) = kente_in(&app, &["test"]);
+    assert!(ok && out.contains("✓ 2 passed"), "{out}");
+    let (ok, out) = kente_in(&app, &["fmt", "--check", "."]);
+    assert!(ok, "{out}");
+    // Not over an app that's there.
+    let (ok, out) = kente_in(&dir, &["new", "market-list"]);
+    assert!(!ok && out.contains("isn't empty"), "{out}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn docs_llm_writes_llms_txt_and_the_full_reference() {
+    let dir = scratch("docs");
+    let (ok, out) = kente_in(&dir, &["docs", "--llm", "--out", "public"]);
+    assert!(ok, "{out}");
+    let full = std::fs::read_to_string(dir.join("public/llms-full.txt")).unwrap();
+    let index = std::fs::read_to_string(dir.join("public/llms.txt")).unwrap();
+    assert!(full.starts_with("# Kente reference for AI agents"));
+    assert!(full.len().div_ceil(4) <= 25_000, "{} bytes", full.len());
+    assert!(index.contains("(llms-full.txt)"), "{index}");
+    let (ok, printed) = kente_in(&dir, &["docs", "--llm"]);
+    assert!(ok);
+    assert_eq!(printed, full);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn fix_applies_a_high_confidence_fix() {
+    let dir = scratch("fix");
+    std::fs::write(
+        dir.join("a.kn"),
+        "app A {\n  state x = .5\n  view {\n    Text(\"{x}\")\n  }\n}\n",
+    )
+    .unwrap();
+    let (ok, out) = kente_in(&dir, &["fix", "a.kn"]);
+    assert!(ok, "{out}");
+    assert!(
+        out.starts_with("fixed a.kn:2: add the leading zero (E0129)\n"),
+        "{out}"
+    );
+    assert!(out.ends_with("✓ checked 1 file: no errors\n"), "{out}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

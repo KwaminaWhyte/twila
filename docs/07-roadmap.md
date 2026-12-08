@@ -280,16 +280,16 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 - [ ] `kente-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format
 - [ ] VS Code extension (syntax highlighting, LSP client, run/debug buttons)
-- [ ] `kente mcp` with the tools from 05
-- [ ] `kente docs --llm` ≤ 25k tokens; `llms.txt`
+- [x] `kente mcp` with the tools from 05 (`check`, `fix`, `build`, `run`, `drive_*`, `docs_search`, `explain`, `screenshot`, `bench`; ADR-039)
+- [x] `kente docs --llm` ≤ 25k tokens; `llms.txt` (`--out DIR` writes `llms-full.txt` and `llms.txt`; a test keeps the budget)
 - [ ] Agent eval suite: 50 tasks in Kente + the same tasks in RN, Flutter, Nitro UI, Exact
-- [ ] `AGENTS.md` template in `kente new`
+- [x] `AGENTS.md` template in `kente new` (with `CLAUDE.md` importing it)
 
 **Exit criteria**
 - LSP errors appear < 100 ms after a keystroke on a 10k-line project
 - Agent evals: ≥ 85 % first-try compile (target 90 % by alpha)
 
-**Website groundwork:** `site/` already generates an `llms.txt` index and Markdown exports of the website docs. This does not complete the CLI reference, its token budget or release versioning. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).
+**Website groundwork:** `site/` generates an `llms.txt` index and Markdown exports of the website docs; `kente docs --llm --out site/public` writes the complete reference beside them, which the site build doesn't call yet. Publishing it with each release is Phase 9. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).
 
 ## Phase 8: Benchmark and optimize (weeks 35–38)
 

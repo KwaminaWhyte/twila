@@ -504,7 +504,7 @@ fn serve_drive(args: &[&str]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-const DRIVE_USAGE: &str = "\
+pub const DRIVE_USAGE: &str = "\
 Usage: kente drive <command>
 
   launch app.kn [--mocks m.json]  Start the app headless (stops any running one)
@@ -556,78 +556,89 @@ pub fn drive(args: &[&str], color: bool) -> ExitCode {
             println!("{DRIVE_USAGE}");
             ExitCode::SUCCESS
         }
-        ["launch", rest @ ..] => launch(rest, color),
-        _ => {
-            let Some(port) = std::fs::read_to_string(session_file())
-                .ok()
-                .and_then(|p| p.trim().parse::<u16>().ok())
-            else {
-                return fail("no app is running here: start one with `kente drive launch app.kn`");
-            };
-            match request(port, args) {
-                Ok((ok, text)) => {
-                    if ok {
-                        print!("{text}");
-                        ExitCode::SUCCESS
-                    } else {
-                        eprintln!("error: {text}");
-                        ExitCode::FAILURE
-                    }
-                }
-                Err(e) => {
-                    let _ = std::fs::remove_file(session_file());
-                    fail(&e)
-                }
+        ["launch", rest @ ..] => match launch(rest, color) {
+            Ok(tree) => {
+                print!("{tree}");
+                ExitCode::SUCCESS
             }
+            Err(e) => {
+                eprint!("{e}");
+                ExitCode::FAILURE
+            }
+        },
+        _ => match drive_once(args) {
+            Ok(text) => {
+                print!("{text}");
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(&e),
+        },
+    }
+}
+
+/// The port of the session `kente drive` talks to here: one `kente drive
+/// launch` or `kente dev` started.
+pub fn session_port() -> Option<u16> {
+    std::fs::read_to_string(session_file())
+        .ok()
+        .and_then(|p| p.trim().parse::<u16>().ok())
+}
+
+/// One driver command to the running session: its answer, or why it
+/// failed.
+pub fn drive_once(args: &[&str]) -> Result<String, String> {
+    let Some(port) = session_port() else {
+        return Err("no app is running here: start one with `kente drive launch app.kn`".into());
+    };
+    match request(port, args) {
+        Ok((true, text)) => Ok(text),
+        Ok((false, text)) => Err(text),
+        Err(e) => {
+            let _ = std::fs::remove_file(session_file());
+            Err(e)
         }
     }
 }
 
-fn launch(args: &[&str], color: bool) -> ExitCode {
-    let (file, _) = match app_args("drive launch", args, &[]) {
-        Ok(v) => v,
-        Err(e) => return fail(&e),
-    };
+/// `kente drive launch`: start the app headless in the background, in
+/// place of any session running here, and give its first screen. A build
+/// error comes back as it prints, with a newline at the end.
+pub fn launch(args: &[&str], color: bool) -> Result<String, String> {
+    let line = |e: String| format!("error: {e}\n");
+    let (file, _) = app_args("drive launch", args, &[]).map_err(line)?;
     // Report build errors here, where the user can see them.
-    if let Err(e) = build(&file, color) {
-        eprint!("{e}");
-        return ExitCode::FAILURE;
-    }
-    if let Ok(p) = std::fs::read_to_string(session_file())
-        && let Ok(port) = p.trim().parse::<u16>()
-    {
+    build(&file, color)?;
+    if let Some(port) = session_port() {
         let _ = request(port, &["stop"]);
     }
     let _ = std::fs::remove_file(session_file());
-    let Ok(exe) = std::env::current_exe() else {
-        return fail("can't find the `kente` program to start the app");
-    };
+    let exe = std::env::current_exe()
+        .map_err(|_| line("can't find the `kente` program to start the app".into()))?;
     let mut cmd = std::process::Command::new(exe);
     cmd.arg("run").arg("--headless").arg("--serve").args(args);
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    if let Err(e) = cmd.spawn() {
-        return fail(&format!("can't start the app: {e}"));
+    cmd.spawn()
+        .map_err(|e| line(format!("can't start the app: {e}")))?;
+    let port = wait_for_session(Duration::from_secs(15))
+        .ok_or_else(|| line("the app didn't start within 15 s".into()))?;
+    match request(port, &["tree"]) {
+        Ok((_, tree)) => Ok(tree),
+        Err(e) => Err(line(e)),
     }
+}
+
+/// Wait until a session writes its port here.
+pub fn wait_for_session(limit: Duration) -> Option<u16> {
     let start = Instant::now();
-    let port = loop {
-        if let Some(p) = std::fs::read_to_string(session_file())
-            .ok()
-            .and_then(|p| p.trim().parse::<u16>().ok())
-        {
-            break p;
+    loop {
+        if let Some(p) = session_port() {
+            return Some(p);
         }
-        if start.elapsed() > Duration::from_secs(15) {
-            return fail("the app didn't start within 15 s");
+        if start.elapsed() > limit {
+            return None;
         }
         std::thread::sleep(Duration::from_millis(20));
-    };
-    match request(port, &["tree"]) {
-        Ok((_, tree)) => {
-            print!("{tree}");
-            ExitCode::SUCCESS
-        }
-        Err(e) => fail(&e),
     }
 }

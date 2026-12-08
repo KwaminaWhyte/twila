@@ -787,6 +787,7 @@ dependencies = [
  "kente-codegen-rust",
  "kente-diagnostics",
  "kente-host",
+ "kente-mcp",
  "kente-mir",
  "kente-runtime",
  "kente-std",

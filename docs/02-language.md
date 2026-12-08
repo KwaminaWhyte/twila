@@ -603,6 +603,12 @@ fn subscribe(p: Product) async {
     .pending => status = "Waiting for approval"
     .cancelled => {}
     .failed => status = r.error ?? "Nothing was charged"
+  }
+}
+```
+
+A `Transaction` has `id`, `product`, `at`, `expires` (a subscription's end; `none` on Android, where only the server can ask), `store` (`"appStore"`, `"googlePlay"`) and `receipt`: the signed transaction (a JWS) from Apple, the purchase token from Google. Checking it with the store is the server's job; send it with `http`. Kente finishes (iOS) and acknowledges (Android) each transaction once the app has it. Consumable products (bought again and again) aren't covered yet.
+
 **Where the phone is.** `await Location.current()` asks for `.location` the first time and gives a `Location`, or `none` when the person says no or the phone can't tell within `timeout:` seconds (15). `precise: false` is quicker and kinder to the battery, within a few hundred metres. A reading has `accuracy`, how far off it may be in metres, and any two places have `a.distance(to: b)` in metres. A screen (or the app) with `on location(here)` hears where the phone is and again each time it moves 10 m or so, while it shows; it never asks by itself, so it starts once `Location.current()` or `Permissions.ask(.location)` has been allowed. Ask where the person can see why:
 
 ```kente
@@ -623,8 +629,6 @@ screen Branches {
   }
 }
 ```
-
-A `Transaction` has `id`, `product`, `at`, `expires` (a subscription's end; `none` on Android, where only the server can ask), `store` (`"appStore"`, `"googlePlay"`) and `receipt`: the signed transaction (a JWS) from Apple, the purchase token from Google. Checking it with the store is the server's job; send it with `http`. Kente finishes (iOS) and acknowledges (Android) each transaction once the app has it. Consumable products (bought again and again) aren't covered yet.
 
 **Contacts and the calendar.** `await Contacts.pick()` shows the phone's contact picker; the person picks someone's number and the app gets a `Contact` (`name`, `phone`), or `none` if they close it. `await Calendar.add("Pay ECG bill", starts: due, allDay: true, notes: "Meter 0417")` opens the phone's new-event editor filled in (`ends:` too); the person picks the calendar and saves, and it's `true` when they did (Android doesn't say: there it's `true` once the calendar opened). Neither needs a permission: the system shows them, not the app.
 

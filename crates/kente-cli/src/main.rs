@@ -5,11 +5,15 @@ mod bindings;
 mod build;
 mod check;
 mod config;
+mod docs;
 mod doctor;
+mod fix;
 mod fmt;
 mod i18n;
 mod ios;
+mod mcp;
 mod mockserver;
+mod new;
 mod ota;
 mod pkg;
 mod probe;
@@ -32,7 +36,9 @@ const USAGE: &str = "\
 Usage: kente <command>
 
 Commands:
+  new <name>              A new app in its own folder, with tests and an AGENTS.md for AI agents
   check [paths] [--json]  Check .kn files for errors (default: the current folder)
+  fix [paths] [--all] [--json]  Apply the fixes `check` suggests (`--all`: medium confidence ones too)
   fmt [paths] [--check]   Format .kn files (`--check` only reports)
   i18n extract [paths] [--locale fr]  Write the strings views show into locales/*.json (adds fr.json)
   run --headless <app.kn> [--mocks m.json]  Run the app without a screen and print what it shows
@@ -53,6 +59,8 @@ Commands:
   mock-server <mocks.json> [--port 7701]   A real HTTP server answering from mocks
   (run and dev take `--api https://api.example.com=http://localhost:7701` to send requests elsewhere)
   doctor [--json]   Check the tools needed to build for Android and iOS
+  docs --llm [--out DIR]  The whole reference for AI agents in one Markdown file (`--out`: llms-full.txt, llms.txt)
+  mcp               The MCP server for AI agents, over stdio: `claude mcp add kente -- kente mcp`
   explain <code>    Explain an error code, e.g. `kente explain E0702`
   --version         Print the version";
 
@@ -69,7 +77,9 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ["doctor", rest @ ..] => doctor(rest),
+        ["new", rest @ ..] => new::run(rest),
         ["check", rest @ ..] => check::run(rest, color()),
+        ["fix", rest @ ..] => fix::run(rest, color()),
         ["fmt", rest @ ..] => fmt::run(rest),
         ["i18n", rest @ ..] => i18n::run(rest),
         ["run", rest @ ..] => run::run(rest, color()),
@@ -82,6 +92,8 @@ fn main() -> ExitCode {
         ["dev", rest @ ..] => run::dev(rest),
         ["test", rest @ ..] => test::run(rest, color()),
         ["drive", rest @ ..] => run::drive(rest, color()),
+        ["mcp", rest @ ..] => mcp::run(rest),
+        ["docs", rest @ ..] => docs::run(rest),
         ["mock-server", rest @ ..] => mockserver::run(rest),
         ["add", rest @ ..] => pkg::add(rest),
         ["remove", rest @ ..] => pkg::remove(rest),
