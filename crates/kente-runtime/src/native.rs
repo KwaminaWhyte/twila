@@ -50,8 +50,14 @@ impl Runtime {
             .iter()
             .find(|m| m.method == "NATIVE" && m.url == what)
             .cloned();
+        let files = self.files_dir.clone();
         let stood_in = match (&mock, self.stand_in.as_mut()) {
-            (None, Some(s)) if def.std => s.answer(&def.module, &def.name, &json),
+            (None, Some(s)) if def.std => {
+                if s.samples.is_none() {
+                    s.samples = files.map(|d| d.join("kente-samples"));
+                }
+                s.answer(&def.module, &def.name, &json)
+            }
             _ => None,
         };
         // A test's `app.biometrics(...)` answers before mocks and the phone.

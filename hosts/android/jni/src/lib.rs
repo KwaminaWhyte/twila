@@ -934,6 +934,25 @@ pub extern "system" fn Java_dev_kente_KenteNative_setOnline<'l>(
     frame(&mut env, |app| app.rt.set_connected(online))
 }
 
+/// `deviceEvent(name, args)`: something the phone tells the app by itself
+/// (ADR-032): `location` with `{"latitude":..., "longitude":..., "accuracy":...}`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    name: JString<'l>,
+    args: JString<'l>,
+) -> jobject {
+    let name = string(&mut env, &name);
+    let args = string(&mut env, &args);
+    if APP.with_borrow(|a| a.is_none()) {
+        return std::ptr::null_mut();
+    }
+    frame(&mut env, |app| {
+        app.event(|rt| rt.device_event(&name, &args))
+    })
+}
+
 /// `nativeReply(id, json)`: native code answers call `id` (posted after the
 /// call that asked returned, never from inside it).
 #[unsafe(no_mangle)]

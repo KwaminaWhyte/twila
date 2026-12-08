@@ -4,11 +4,20 @@
 //! also `kente test` on a phone, so a test never dials a number or waits
 //! on a system prompt. Each permission starts not asked; asked, the person
 //! allows it. A test sets them with `app.setPermission(...)` and reads what
-//! the app handed off with `app.handedOff()`. A test also says how a
-//! sign-in turns out (`app.willSignIn(...)`, ADR-033).
+//! the app handed off with `app.handedOff()`.
+//!
+//! It plays the phone's location, camera, pickers, scanner and audio too
+//! (ADR-032): the phone is where `app.setLocation(...)` put it (nowhere
+//! until then), the camera and pickers give small sample files (or what
+//! `app.willPick(...)` says), and the scanner reads `app.willScan(...)`'s
+//! code.
+//!
+//! A test also says how a sign-in turns out (`app.willSignIn(...)`,
+//! ADR-033).
 
 use std::collections::HashMap;
 use std::fmt;
+use std::path::PathBuf;
 
 use kente_vm::Value;
 
@@ -20,6 +29,12 @@ pub const MODULES: &[&str] = &[
     "phone",
     "store",
     "link",
+    "location",
+    "camera",
+    "photos",
+    "files",
+    "scanner",
+    "audio",
 ];
 
 /// The permissions, as `Permission`'s cases.
@@ -50,6 +65,22 @@ pub enum HandOff {
         body: String,
     },
     Review,
+    /// The camera: a photo (or a video) taken, or closed without one.
+    Camera {
+        video: bool,
+        took: bool,
+    },
+    /// A picker showed: how many of what were picked.
+    Picked {
+        what: &'static str,
+        count: usize,
+    },
+    /// The scanner read a code, or was closed.
+    Scanned(Option<String>),
+    /// Audio: `playing x`, `paused`, `resumed`, `stopped`.
+    Audio(String),
+    /// The microphone started recording, or stopped.
+    Recording(bool),
     /// A sign-in page opened (`Auth.signIn`).
     SignIn(String),
 }
@@ -89,6 +120,19 @@ impl fmt::Display for HandOff {
             HandOff::Texted { to, body } if body.is_empty() => write!(f, "texted {to}"),
             HandOff::Texted { to, body } => write!(f, "texted {to}: {body}"),
             HandOff::Review => write!(f, "asked for a review"),
+            HandOff::Camera { video, took } => match (video, took) {
+                (false, true) => write!(f, "took a photo"),
+                (true, true) => write!(f, "recorded a video"),
+                _ => write!(f, "closed the camera"),
+            },
+            HandOff::Picked { count: 0, .. } => write!(f, "closed the picker"),
+            HandOff::Picked { what, count: 1 } => write!(f, "picked 1 {what}"),
+            HandOff::Picked { what, count } => write!(f, "picked {count} {what}s"),
+            HandOff::Scanned(Some(code)) => write!(f, "scanned {code}"),
+            HandOff::Scanned(None) => write!(f, "closed the scanner"),
+            HandOff::Audio(what) => write!(f, "{what}"),
+            HandOff::Recording(true) => write!(f, "recording audio"),
+            HandOff::Recording(false) => write!(f, "recorded audio"),
             HandOff::SignIn(p) => write!(f, "sign in with {p}"),
         }
     }
@@ -121,9 +165,36 @@ pub struct StandIn {
     permissions: HashMap<String, String>,
     pub handed_off: Vec<HandOff>,
     clipboard: Option<String>,
+    /// Where the phone is: latitude, longitude, accuracy in metres
+    /// (`app.setLocation`). None: it can't tell.
+    pub location: Option<(f64, f64, f64)>,
+    /// What the camera and pickers give (`app.willPick`); none: samples.
+    pub picks: Option<Vec<String>>,
+    /// The code the scanner reads (`app.willScan`); none: it's closed.
+    pub code: Option<String>,
+    /// Where sample files go. None: a folder in the system's temporary one.
+    pub samples: Option<PathBuf>,
+    /// Sample files made so far, for their numbers.
+    made: usize,
+    /// What's playing, where it is in seconds, and whether it's paused.
+    playing: Option<(String, f64, bool)>,
+    recording: bool,
+    /// The browser answers the camera, pickers and the scanner (the web
+    /// preview): they aren't the stand-in's.
+    pub browser: bool,
     /// How sign-ins turn out, by provider.
     sign_ins: HashMap<String, SignInAnswer>,
 }
+
+/// Sample files the camera and pickers give in tests.
+const SAMPLE_PNG: &[u8] = &[
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x08, 0x08, 0x02, 0x00, 0x00, 0x00, 0x4b, 0x6d, 0x29,
+    0xdc, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0xda, 0x63, 0x90, 0xcf, 0x8f, 0xc2,
+    0x8a, 0x18, 0x86, 0x96, 0x04, 0x00, 0x9b, 0x52, 0x3a, 0x01, 0xc7, 0xb1, 0xbe, 0x47, 0x00, 0x00,
+    0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+];
+const SAMPLE_PDF: &str = "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
 
 impl StandIn {
     pub fn status(&self, kind: &str) -> &str {
@@ -187,7 +258,7 @@ impl StandIn {
 
     /// Ask for `kind`: the prompt shows if it wasn't asked before, and the
     /// person allows it. True when it's allowed.
-    fn ask(&mut self, kind: &str) -> bool {
+    pub fn ask(&mut self, kind: &str) -> bool {
         if self.status(kind) == "notAsked" {
             self.handed_off.push(HandOff::Asked(kind.into()));
             self.permissions.insert(kind.into(), "granted".into());
@@ -210,6 +281,24 @@ impl StandIn {
             }
         };
         let json = |s: &str| kente_vm::json::quote(s);
+        let field = |key: &str| match &parsed {
+            Some(Value::Map(kv)) => kv
+                .iter()
+                .find(|e| e.0.as_str() == Some(key))
+                .map(|e| e.1.clone()),
+            _ => None,
+        };
+        let num = |key: &str| field(key).and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let int = |key: &str| field(key).and_then(|v| v.as_int()).unwrap_or(1);
+        let list = |key: &str| -> Vec<String> {
+            match field(key) {
+                Some(Value::List(items)) => items
+                    .iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect(),
+                _ => Vec::new(),
+            }
+        };
         Some(match (module, name) {
             ("permissions", "status") => json(self.status(&arg("kind"))),
             ("permissions", "ask") => self.ask(&arg("kind")).to_string(),
@@ -247,9 +336,174 @@ impl StandIn {
                 self.handed_off.push(HandOff::Review);
                 "null".into()
             }
+            ("location", "current") => {
+                let allowed = self.ask("location");
+                match self.location {
+                    Some((lat, lng, acc)) if allowed => location_json(lat, lng, acc),
+                    _ => "null".into(),
+                }
+            }
+            _ if self.browser
+                && matches!(
+                    (module, name),
+                    ("camera", _) | ("photos", "pick") | ("files", "pick") | ("scanner", "scan")
+                ) =>
+            {
+                return None;
+            }
+            ("camera", "takePhoto" | "recordVideo") => {
+                let video = name == "recordVideo";
+                let allowed = self.ask("camera") && (!video || self.ask("microphone"));
+                let file = if allowed {
+                    self.pick(if video { "video" } else { "photo" }, 1).pop()
+                } else {
+                    None
+                };
+                self.handed_off.push(HandOff::Camera {
+                    video,
+                    took: file.is_some(),
+                });
+                file.map_or("null".into(), |f| json(&f))
+            }
+            ("photos", "pick") => {
+                let (sample, what) = match arg("kind").as_str() {
+                    "videos" => ("video", "video"),
+                    "any" => ("photo", "item"),
+                    _ => ("photo", "image"),
+                };
+                let files = self.pick(sample, int("limit"));
+                self.picked(what, files)
+            }
+            ("files", "pick") => {
+                let sample = match list("types").first().map(String::as_str) {
+                    Some("image") => "photo",
+                    Some("video") => "video",
+                    Some("audio") => "audio",
+                    Some("text") => "notes",
+                    _ => "document",
+                };
+                let files = self.pick(sample, int("limit"));
+                self.picked("file", files)
+            }
+            ("scanner", "scan") => {
+                let code = if self.ask("camera") {
+                    self.code.clone()
+                } else {
+                    None
+                };
+                self.handed_off.push(HandOff::Scanned(code.clone()));
+                code.map_or("null".into(), |c| json(&c))
+            }
+            ("audio", "play") => {
+                let source = arg("source");
+                self.handed_off
+                    .push(HandOff::Audio(format!("playing {source}")));
+                self.playing = Some((source, 0.0, false));
+                "null".into()
+            }
+            ("audio", "pause" | "resume") => {
+                if let Some(p) = self.playing.as_mut()
+                    && p.2 != (name == "pause")
+                {
+                    p.2 = name == "pause";
+                    let what = if p.2 { "paused" } else { "resumed" };
+                    self.handed_off
+                        .push(HandOff::Audio(format!("{what} audio")));
+                }
+                "null".into()
+            }
+            ("audio", "stop") => {
+                if self.playing.take().is_some() {
+                    self.handed_off.push(HandOff::Audio("stopped audio".into()));
+                }
+                "null".into()
+            }
+            ("audio", "seek") => {
+                if let Some(p) = self.playing.as_mut() {
+                    p.1 = num("to").max(0.0);
+                }
+                "null".into()
+            }
+            ("audio", "position") => self.playing.as_ref().map_or(0.0, |p| p.1).to_string(),
+            ("audio", "duration") => "0".into(),
+            ("audio", "record") => {
+                let ok = self.ask("microphone");
+                if ok && !self.recording {
+                    self.recording = true;
+                    self.handed_off.push(HandOff::Recording(true));
+                }
+                ok.to_string()
+            }
+            ("audio", "stopRecording") => {
+                if !std::mem::take(&mut self.recording) {
+                    return Some("null".into());
+                }
+                self.handed_off.push(HandOff::Recording(false));
+                match self.pick("recording", 1).pop() {
+                    Some(f) => json(&f),
+                    None => "null".into(),
+                }
+            }
             _ => return None,
         })
     }
+
+    /// Note a picker's answer, as JSON.
+    fn picked(&mut self, what: &'static str, files: Vec<String>) -> String {
+        self.handed_off.push(HandOff::Picked {
+            what,
+            count: files.len(),
+        });
+        let items: Vec<String> = files.iter().map(|f| kente_vm::json::quote(f)).collect();
+        format!("[{}]", items.join(","))
+    }
+
+    /// What the person picks, at most `limit`: `app.willPick`'s files, or
+    /// a sample file of `kind`.
+    fn pick(&mut self, kind: &str, limit: i64) -> Vec<String> {
+        let limit = usize::try_from(limit).unwrap_or(1).max(1);
+        if let Some(p) = &self.picks {
+            return p.iter().take(limit).cloned().collect();
+        }
+        self.made += 1;
+        let (ext, bytes): (&str, &[u8]) = match kind {
+            "photo" => ("png", SAMPLE_PNG),
+            "video" => ("mp4", b"sample video"),
+            "audio" | "recording" => ("m4a", b"sample audio"),
+            "notes" => ("txt", b"A sample note.\n"),
+            _ => ("pdf", SAMPLE_PDF.as_bytes()),
+        };
+        let name = format!("{kind}-{}.{ext}", self.made);
+        let dir = self.samples.clone().unwrap_or_else(|| {
+            std::env::temp_dir().join(format!("kente-samples-{}", std::process::id()))
+        });
+        let path = dir.join(&name);
+        // Best effort: a test reads the name; a missing file shows as a
+        // picture that can't load.
+        let _ = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, bytes));
+        vec![path.display().to_string()]
+    }
+}
+
+/// A driver's `location <latitude> <longitude> [accuracy]`, as numbers.
+pub fn place(lat: &str, lng: &str, rest: &[&str]) -> Result<(f64, f64, f64), String> {
+    let num = |s: &str, what: &str, max: f64| match s.parse::<f64>() {
+        Ok(x) if x.abs() <= max => Ok(x),
+        _ => Err(format!("`{s}` isn't a {what}")),
+    };
+    Ok((
+        num(lat, "latitude (-90 to 90)", 90.0)?,
+        num(lng, "longitude (-180 to 180)", 180.0)?,
+        match rest.first() {
+            Some(a) => num(a, "number of metres", f64::MAX)?,
+            None => 0.0,
+        },
+    ))
+}
+
+/// A place as a native reply: what `Shape::Location` fits.
+pub fn location_json(lat: f64, lng: f64, accuracy: f64) -> String {
+    format!("{{\"latitude\":{lat},\"longitude\":{lng},\"accuracy\":{accuracy}}}")
 }
 
 #[cfg(test)]
@@ -301,5 +555,50 @@ mod tests {
         assert_eq!(s.handed_off[1].url().unwrap(), "sms:1515?body=BAL%20now");
         assert_eq!(s.handed_off[2].url().unwrap(), "tel:+233302000000");
         assert_eq!(s.answer("http", "get", "{}"), None);
+    }
+
+    #[test]
+    fn samples_are_real_files_and_a_test_can_choose_or_cancel() {
+        let dir = std::env::temp_dir().join(format!("kente-standin-test-{}", std::process::id()));
+        let mut s = StandIn {
+            samples: Some(dir.clone()),
+            ..Default::default()
+        };
+        let reply = s
+            .answer("photos", "pick", r#"{"kind":"images","limit":3}"#)
+            .unwrap();
+        let path = dir.join("photo-1.png");
+        assert_eq!(
+            reply,
+            format!("[{}]", kente_vm::json::quote(&path.display().to_string()))
+        );
+        assert_eq!(&std::fs::read(&path).unwrap()[..4], b"\x89PNG");
+        s.picks = Some(vec!["a.pdf".into(), "b.pdf".into()]);
+        assert_eq!(
+            s.answer("files", "pick", r#"{"types":["pdf"],"limit":1}"#)
+                .unwrap(),
+            r#"["a.pdf"]"#
+        );
+        s.picks = Some(Vec::new());
+        assert_eq!(s.answer("camera", "takePhoto", "{}").unwrap(), "null");
+        let said: Vec<String> = s.handed_off.iter().map(|h| h.to_string()).collect();
+        assert_eq!(
+            said,
+            [
+                "picked 1 image",
+                "picked 1 file",
+                "asked for camera",
+                "closed the camera"
+            ]
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_driver_says_where_the_phone_is() {
+        assert_eq!(place("5.6", "-0.19", &[]).unwrap(), (5.6, -0.19, 0.0));
+        assert_eq!(place("5.6", "-0.19", &["12"]).unwrap(), (5.6, -0.19, 12.0));
+        assert!(place("95", "0", &[]).is_err());
+        assert!(place("north", "0", &[]).is_err());
     }
 }
