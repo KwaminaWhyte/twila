@@ -1,0 +1,8 @@
+type Todo {
+  title: String
+  done: Bool = false
+}
+
+fn anyDone(todos: List<Todo>) -> Bool {
+  todos.contains { it.done }
+}

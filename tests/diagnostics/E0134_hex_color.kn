@@ -1,0 +1,5 @@
+app Profile {
+  view {
+    Text("Ama", color: #C62828)
+  }
+}

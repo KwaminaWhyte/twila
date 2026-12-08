@@ -85,6 +85,10 @@ Right:
 
     Button(\"Save\") { save() }
 
+A name from another framework gets Kente's: `VStack` is `Column`,
+`HStack` is `Row`, `ZStack` is `Stack`, `FlatList` and `LazyColumn` are
+`List`, `ProgressView` is `Spinner`, `ForEach` is a `for` loop.
+
 The built-in views are listed in docs/02 §12. To make your own:
 
     component Badge(label: String) {
@@ -110,6 +114,10 @@ Right:
 
     state count = 0
     Button(\"Tap me\") { count += 1 }
+
+Names from other languages get Kente's: `print` is `log`, `nil` and
+`null` are `none`, `navigate(...)` is `go Screen(...)`, `pop()` is `back`,
+`max(a, b)` is `a.max(b)`.
 
 `app.name` reads state declared on the `app`, so the name has to exist
 there. Some names only exist in one place: `input` inside a `game`,
@@ -372,6 +380,38 @@ Right:
     secure stored state token: String? = none",
     },
     Entry {
+        code: "E0134",
+        title: "Kente says this another way",
+        body: "\
+This is how another language writes it. Kente has one way to say each
+thing, and the error says which; most have a fix (`kente fix`).
+
+    Swift, JavaScript, Kotlin       Kente
+    func / function / fun / def     fn
+    const / val                     let
+    c ? a : b                       if c { a } else { b }
+    count++                         count += 1
+    switch / when                   match value { 0 => a ... _ => b }
+    guard let x = y else { ... }    if let x = y { ... }
+    value!                          if let x = value { ... }, or value ?? fallback
+    for (i, x) in items             for i in 0..<items.count { let x = items[i] }
+    color: #FF0000                  color brand = #FF0000 in theme { }, then .brand
+
+Wrong:
+
+    let label = count > 0 ? \"some\" : \"none\"
+    count++
+
+Right:
+
+    let label = if count > 0 { \"some\" } else { \"none\" }
+    count += 1
+
+Names from other frameworks (`VStack`, `onClick:`, `items.length`,
+`print`) are E0101, E0202, E0203 and E0102, which name Kente's word the
+same way.",
+    },
+    Entry {
         code: "E0201",
         title: "this value has the wrong type",
         body: "\
@@ -413,7 +453,12 @@ Right:
     Button(\"Save\") { save() }
 
 A `{ }` block right after a call is its last function argument, like a
-button's action.",
+button's action.
+
+Arguments from other frameworks get Kente's name: `onClick:` is the
+`{ }` block, `spacing:` is `gap:`, `foregroundColor:` is `color:`,
+`font:` is `style:`, `disabled: true` is `enabled: false`, and
+`Image(url: x)` is `Image(x)`.",
     },
     Entry {
         code: "E0203",
@@ -430,6 +475,10 @@ Wrong:
 Right:
 
     todo.title
+
+Names from other languages get Kente's: `length` and `size` are
+`count`, `push` is `append`, `forEach` is a `for` loop, `replace` is
+`replacing`, `toString()` is `\"{x}\"`.
 
 Built-in types list their fields and methods in docs/02.",
     },

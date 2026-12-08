@@ -175,6 +175,7 @@ impl Vm {
             (Value::Str(s), "uppercase") => Value::str(&s.to_uppercase()),
             (Value::Str(s), "contains") => Value::Bool(s.contains(&str_arg(a, 0))),
             (Value::Str(s), "startsWith") => Value::Bool(s.starts_with(&str_arg(a, 0))),
+            (Value::Str(s), "endsWith") => Value::Bool(s.ends_with(&str_arg(a, 0))),
             (Value::Str(s), "split") => {
                 let sep = str_arg(a, 0);
                 Value::list(s.split(sep.as_str()).map(Value::str).collect())
@@ -265,6 +266,12 @@ impl Vm {
                 };
                 let parts: Vec<String> = l.iter().map(|v| v.to_string()).collect();
                 Value::str(&parts.join(&sep))
+            }
+            (Value::List(l), "reversed") => Value::list(l.iter().rev().cloned().collect()),
+            // The first `count` items, or all of them when there are fewer.
+            (Value::List(l), "take") => {
+                let n = usize::try_from(arg(a, 0).as_int().unwrap_or(0)).unwrap_or(0);
+                Value::list(l.iter().take(n).cloned().collect())
             }
             (Value::List(l), "sorted") => {
                 let f = arg(a, 0);

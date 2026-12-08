@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0122]: a `{` in text starts a value, but this looks like JSON
+
+   ┌─ E0122_json_in_text.kn:2:4
+   │
+ 2 │   "{\"name\": \"Ama\", \"age\": 30}"
+   │    ^ a brace in text is written `\{`
+   │
+help: write the braces as `\{` and `\}`
+   │
+ 2 │   "\{\"name\": \"Ama\", \"age\": 30\}"
+   │
+   = `{name}` puts a value in text; `\{` and `\}` are braces
+   = more: kente explain E0122

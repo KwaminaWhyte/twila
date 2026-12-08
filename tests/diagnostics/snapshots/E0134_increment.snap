@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0134]: Kente has no `++`
+
+   ┌─ E0134_increment.kn:5:26
+   │
+ 5 │     Button("Add") { count++ }
+   │                          ^^ write `+= 1`
+   │
+help: use `+= 1`
+   │
+ 5 │     Button("Add") { count += 1 }
+   │
+   = more: kente explain E0134

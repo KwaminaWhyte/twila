@@ -1,0 +1,17 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0204]: `+` doesn't work with text (`String`) and a number (`Int`)
+
+   ┌─ E0204_text_plus_number.kn:2:15
+   │
+ 2 │   "items: " + count
+   │   ───────── this is text (`String`)
+   │               ^^^^^ this is a number (`Int`)
+   │
+help: write `"items: {count}"`
+   │
+ 2 │   "items: {count}"
+   │
+   = put the value in the text with `{ }`
+   = more: kente explain E0204

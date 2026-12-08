@@ -1,0 +1,10 @@
+app Counter {
+  view {
+    Button("Add") { add() }
+  }
+
+  fn add() {
+    state total = 1
+    log("{total}")
+  }
+}

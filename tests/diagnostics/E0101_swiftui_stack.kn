@@ -1,0 +1,8 @@
+app Profile {
+  view {
+    VStack(gap: 8) {
+      Text("Ama Mensah")
+      Text("Accra")
+    }
+  }
+}

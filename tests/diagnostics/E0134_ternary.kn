@@ -1,0 +1,3 @@
+fn label(count: Int) -> String {
+  count > 0 ? "some" : "none"
+}

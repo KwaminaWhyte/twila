@@ -1,0 +1,4 @@
+fn total(prices: List<Float>) -> Float {
+  const tax = 0.15
+  prices.sum { it } * (1 + tax)
+}

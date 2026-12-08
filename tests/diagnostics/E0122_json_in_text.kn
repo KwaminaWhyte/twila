@@ -1,0 +1,3 @@
+fn sample() -> String {
+  "{\"name\": \"Ama\", \"age\": 30}"
+}

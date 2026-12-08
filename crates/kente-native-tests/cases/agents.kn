@@ -1,0 +1,78 @@
+// Language features from writing apps the way newcomers and agents do
+// (ADR-049), run on both backends: a field named with a keyword, your
+// own `Message` beside `use http`, `reversed`, `take`, `endsWith`, and
+// `expect` in tests.
+
+use http
+use json
+
+// `use http` brings its own `Message`; this file's wins.
+type Message {
+  id: Int
+  author: String
+  text: String
+}
+
+enum Theme {
+  system
+  dark
+}
+
+type Prefs {
+  theme: Theme = .system
+  type: String = "news"
+  state: String = "open"
+
+  fn describe() -> String {
+    "{self.type} {self.state}"
+  }
+}
+
+app Agents {
+  state messages: List<Message> = [Message(id: 1, author: "Ama", text: "hi"), Message(id: 2, author: "Kofi", text: "hello"), Message(id: 3, author: "Esi", text: "good morning")]
+  state prefs = Prefs()
+  state recent: List<String> = ["court", "ECOWAS", "data"]
+
+  view {
+    Column(gap: 8) {
+      Text(prefs.describe())
+      for m in messages.reversed().take(2) {
+        Text("{m.author}: {m.text}")
+      }
+      Text(recent.filter { it.endsWith("a") }.join())
+      Button("Dark") { prefs = prefs.with(theme: .dark, state: "closed") }
+      Button("Remember") { remember("Supreme Court") }
+    }
+  }
+
+  fn remember(q: String) {
+    recent = ([q] + recent.filter { it.lowercase() != q.lowercase() }).take(3)
+  }
+}
+
+test "newest messages first, two of them" {
+  let a = launch(Agents())
+  expect(a.sees("Esi: good morning"))
+  expect(a.sees("Kofi: hello"))
+  expect(!a.sees("Ama: hi"))
+  expect(a.sees("news open"))
+  expect(a.sees("data"))
+}
+
+test "keyword fields encode as their names" {
+  let p = Prefs(type: "video")
+  expect(p.describe() == "video open")
+  expect(json.encode(p).contains("\"type\":\"video\""))
+  let read = json.decode<Prefs>("\{\"type\": \"opinion\", \"state\": \"shut\"\}") catch { Prefs() }
+  expect(read.state == "shut")
+}
+
+test "recent searches keep three, newest first" {
+  let a = launch(Agents())
+  a.tap("Remember")
+  a.tap("Dark")
+  expect(a.sees("news closed"))
+  expect([1, 2, 3, 4].take(2) == [1, 2])
+  expect([1, 2, 3].take(5).count == 3)
+  expect(["a", "b"].reversed() == ["b", "a"])
+}

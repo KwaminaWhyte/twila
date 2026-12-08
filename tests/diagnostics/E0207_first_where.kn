@@ -1,0 +1,8 @@
+type Todo {
+  title: String
+  done: Bool = false
+}
+
+fn firstDone(todos: List<Todo>) -> Todo? {
+  todos.first { it.done }
+}

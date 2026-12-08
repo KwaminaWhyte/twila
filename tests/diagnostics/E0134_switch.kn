@@ -1,0 +1,7 @@
+fn label(count: Int) -> String {
+  switch count {
+    case 0: return "none"
+    default: return "some"
+  }
+  "some"
+}

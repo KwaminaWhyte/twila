@@ -74,6 +74,93 @@ fn misspelled_keyword(p: &mut Parser, keywords: &[(&str, SyntaxKind)], then_name
     true
 }
 
+/// E0134: a keyword from another language before a name, where Kente has
+/// its own (`func save()`, `const x = 1`). Reports it with the rename and
+/// reads it as Kente's keyword, so the rest parses normally (ADR-049).
+fn foreign_keyword(p: &mut Parser) -> bool {
+    if !p.at(IDENT) || p.newline_before_nth(1) || !p.nth_at(1, IDENT) {
+        return false;
+    }
+    let word = p.nth_text(0).to_string();
+    let (kente, kind, from) = match word.as_str() {
+        "func" => ("fn", FN_KW, "Swift's"),
+        "function" => ("fn", FN_KW, "JavaScript's"),
+        "fun" => ("fn", FN_KW, "Kotlin's"),
+        "def" => ("fn", FN_KW, "Python's"),
+        "const" => ("let", LET_KW, "JavaScript's"),
+        "val" => ("let", LET_KW, "Kotlin's"),
+        _ => return false,
+    };
+    let span = p.current_span();
+    p.report(
+        Diagnostic::error(
+            "E0134",
+            format!("Kente writes `{kente}`, not `{word}`"),
+            span,
+        )
+        .with_label(format!("`{word}` is {from}"))
+        .with_note(if kente == "fn" {
+            "a function is `fn name(param: Type) -> Result { ... }`"
+        } else {
+            "`let` names a value that doesn't change; `var` one that does"
+        })
+        .with_fix(Fix {
+            title: format!("use `{kente}`"),
+            confidence: kente_diagnostics::Confidence::High,
+            edits: vec![Edit {
+                span,
+                insert: kente.to_string(),
+            }],
+        }),
+    );
+    p.read_as(kind);
+    true
+}
+
+/// E0134 for a statement another language has and Kente says differently
+/// (`switch`, `guard`): one error, and the statement is skipped.
+fn foreign_statement(p: &mut Parser) -> bool {
+    if !p.at(IDENT) || p.newline_before_nth(1) {
+        return false;
+    }
+    let word = p.nth_text(0).to_string();
+    let (message, note) = match word.as_str() {
+        "switch" | "when"
+            if line_has_brace(p) && !matches!(p.nth(1), EQ | DOT | PLUS_EQ | MINUS_EQ) =>
+        {
+            (
+                "Kente writes `match`, not `switch`".replace("switch", &word),
+                "write `match value { ... }` with one arm per line, like `0 => \"none\"`, and `_ => ...` for the rest",
+            )
+        }
+        "guard" if p.nth_at(1, LET_KW) || line_has_brace(p) => (
+            "Kente has no `guard`".to_string(),
+            "use `if let x = value { ... }`, or leave early with `if value == none { return }`; `value ?? fallback` gives a default",
+        ),
+        _ => return false,
+    };
+    let span = p.current_span();
+    p.report(
+        Diagnostic::error("E0134", message, span)
+            .with_label(format!("`{word}` isn't a Kente keyword"))
+            .with_note(note),
+    );
+    p.skip_line();
+    true
+}
+
+/// Whether a `{` comes later on this line.
+fn line_has_brace(p: &Parser) -> bool {
+    let mut i = 1;
+    loop {
+        match p.nth(i) {
+            L_BRACE => return true,
+            NEWLINE | EOF => return false,
+            _ => i += 1,
+        }
+    }
+}
+
 const ITEM_KEYWORDS: &[(&str, SyntaxKind)] = &[
     ("use", USE_KW),
     ("let", LET_KW),
@@ -123,7 +210,9 @@ const STMT_NAME_KEYWORDS: &[(&str, SyntaxKind)] = &[
 
 fn item(p: &mut Parser) {
     let m = p.start();
-    misspelled_keyword(p, ITEM_KEYWORDS, true);
+    if !foreign_keyword(p) {
+        misspelled_keyword(p, ITEM_KEYWORDS, true);
+    }
     p.eat(PUB_KW);
     let kind = match p.current() {
         USE_KW => use_decl(p),
@@ -241,15 +330,31 @@ fn name(p: &mut Parser, after: &str) -> bool {
     } else if p.current().is_keyword() {
         let word = p.nth_text(0);
         let span = p.current_span();
-        p.report(
-            Diagnostic::error(
-                "E0126",
-                format!("`{word}` is a keyword, so it can't be a name"),
-                span,
-            )
-            .with_label("pick another name here")
-            .with_note("keywords are listed in docs/02 §15"),
-        );
+        let mut d = Diagnostic::error(
+            "E0126",
+            format!("`{word}` is a keyword, so it can't be a name"),
+            span,
+        )
+        .with_label("pick another name here");
+        // A parameter keeps its caller's label with a `_`: `type_` is
+        // given as `type:`.
+        if after == "`(`" {
+            d = d
+                .with_note(format!(
+                    "a `_` after a keyword makes it a name: `{word}_`, still given as `{word}:`"
+                ))
+                .with_fix(Fix {
+                    title: format!("use `{word}_`"),
+                    confidence: kente_diagnostics::Confidence::Medium,
+                    edits: vec![Edit {
+                        span,
+                        insert: format!("{word}_"),
+                    }],
+                });
+        } else {
+            d = d.with_note("keywords are listed in docs/02 §15");
+        }
+        p.report(d);
         false
     } else {
         p.expected(format!("expected a name after {after}"));
@@ -414,6 +519,7 @@ fn adt(p: &mut Parser, kind: SyntaxKind) -> SyntaxKind {
 fn body_member(p: &mut Parser) {
     let m = p.start();
     p.eat(PUB_KW);
+    foreign_keyword(p);
     // `indexed name: String` in a `stored entity`: queries on it are fast.
     // A contextual word, so `indexed` stays usable as a name.
     if p.at_word("indexed")
@@ -430,6 +536,11 @@ fn body_member(p: &mut Parser) {
             ENTITY_FIELD
         }
         IDENT if p.nth_at(1, COLON) => {
+            field_rest(p);
+            FIELD
+        }
+        // `type: String`: a keyword before `:` is a field's name (ADR-049).
+        kind if kind.is_keyword() && p.nth_at(1, COLON) && !p.newline_before_nth(1) => {
             field_rest(p);
             FIELD
         }
@@ -461,10 +572,15 @@ fn body_member(p: &mut Parser) {
     m.complete(p, kind);
 }
 
-/// `name: Type (= default)?`
+/// `name: Type (= default)?`. A field may take a keyword's name:
+/// `type: String`, read as `card.type` (ADR-049).
 fn field_rest(p: &mut Parser) {
     let fname = p.nth_text(0);
-    if !name(p, "the field") {
+    if p.current().is_keyword() && p.nth_at(1, COLON) {
+        let m = p.start();
+        p.bump();
+        m.complete(p, NAME);
+    } else if !name(p, "the field") {
         p.skip_line();
         return;
     }
@@ -635,7 +751,7 @@ fn member(p: &mut Parser) {
             );
         }
     }
-    if !(p.at_word("start") || p.at_word("canvas")) {
+    if !(p.at_word("start") || p.at_word("canvas")) && !foreign_keyword(p) {
         misspelled_keyword(p, MEMBER_KEYWORDS, true);
     }
     let kind = match p.current() {
@@ -1091,6 +1207,69 @@ fn end_of_line(p: &mut Parser) {
     }
 }
 
+/// `for (i, x) in items {` as `for i in 0..<items.count {` with
+/// `let x = items[i]` first in the block.
+fn indexed_for_fix(p: &Parser) -> Option<Fix> {
+    let paren = p.nth_at(1, L_PAREN);
+    let first = if paren { 2 } else { 1 };
+    if !(p.nth_at(first, IDENT) && p.nth_at(first + 1, COMMA) && p.nth_at(first + 2, IDENT)) {
+        return None;
+    }
+    let (i, x) = (p.nth_text(first), p.nth_text(first + 2));
+    let mut k = first + 3;
+    if paren {
+        if !p.nth_at(k, R_PAREN) {
+            return None;
+        }
+        k += 1;
+    }
+    if !p.nth_at(k, IN_KW) {
+        return None;
+    }
+    let at = p.index();
+    let iter_start = p.span_at_index(at + k + 1).start;
+    let mut brace = k + 1;
+    while !p.nth_at(brace, L_BRACE) {
+        if matches!(p.nth(brace), NEWLINE | EOF) {
+            return None;
+        }
+        brace += 1;
+    }
+    let open = p.span_at_index(at + brace);
+    let mut iter = p.text[iter_start as usize..open.start as usize]
+        .trim()
+        .to_string();
+    for tail in [".enumerated()", ".withIndex()", ".entries()", ".indices"] {
+        if let Some(t) = iter.strip_suffix(tail) {
+            iter = t.to_string();
+        }
+    }
+    if iter.is_empty() {
+        return None;
+    }
+    let names_start = p.span_at_index(at + 1).start;
+    let indent = p.indent_of(p.current_span().start).to_string();
+    Some(Fix {
+        title: format!("loop over the places in `{iter}`"),
+        confidence: kente_diagnostics::Confidence::Medium,
+        edits: vec![
+            Edit {
+                span: Span::new(names_start, open.start),
+                insert: format!("{i} in 0..<{iter}.count "),
+            },
+            Edit {
+                span: Span::at(open.end),
+                insert: format!("\n{indent}  let {x} = {iter}[{i}]"),
+            },
+        ],
+    })
+}
+
+/// `for (i, x) in ...` or `for i, x in ...`.
+fn for_with_two_names(p: &Parser) -> bool {
+    p.nth_at(1, L_PAREN) || (p.nth_at(1, IDENT) && p.nth_at(2, COMMA))
+}
+
 fn starts_stmt_keyword(kind: SyntaxKind) -> bool {
     matches!(
         kind,
@@ -1129,12 +1308,48 @@ pub(crate) fn stmt(p: &mut Parser) {
         return;
     }
     let m = p.start();
-    if !p.at_word("draw") && !misspelled_keyword(p, STMT_NAME_KEYWORDS, true) {
+    if foreign_statement(p) {
+        m.complete(p, ERROR);
+        return;
+    }
+    if !p.at_word("draw") && !foreign_keyword(p) && !misspelled_keyword(p, STMT_NAME_KEYWORDS, true)
+    {
         misspelled_keyword(p, STMT_KEYWORDS, false);
     }
     let kind = match p.current() {
         LET_KW => binding_decl(p, LET_DECL),
         VAR_KW => binding_decl(p, VAR_DECL),
+        // `state x = 1` inside a `fn` or handler: a `var` lives there.
+        STATE_KW if p.nth_at(1, IDENT) => {
+            let span = p.current_span();
+            p.report(
+                Diagnostic::error("E0126", "`state` goes at the top of a screen or component, not in here", span)
+                    .with_label("this is inside a block of code")
+                    .with_note("a `var` keeps a value until the block ends; a `state` beside `view` keeps it while the screen shows")
+                    .with_fix(Fix {
+                        title: "use `var`".into(),
+                        confidence: kente_diagnostics::Confidence::Medium,
+                        edits: vec![Edit {
+                            span,
+                            insert: "var".into(),
+                        }],
+                    }),
+            );
+            p.read_as(VAR_KW);
+            binding_decl(p, VAR_DECL)
+        }
+        FOR_KW if for_with_two_names(p) => {
+            let span = p.current_span();
+            let mut d = Diagnostic::error("E0134", "Kente's `for` takes one name", span)
+                .with_label("this loop names two things")
+                .with_note("for the place too, loop over the places: `for i in 0..<items.count { let item = items[i] ... }`");
+            if let Some(f) = indexed_for_fix(p) {
+                d = d.with_fix(f);
+            }
+            p.report(d);
+            p.skip_line();
+            ERROR
+        }
         FOR_KW => {
             p.bump();
             name(p, "`for`");
@@ -1250,7 +1465,11 @@ fn expr_r(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
     if p.too_deep() {
         return None;
     }
+    let start = p.current_span().start;
     let lhs = binary(p, 0, r)?;
+    if p.at(QUESTION) && !p.newline_before() {
+        return Some(ternary(p, lhs, start, r));
+    }
     if p.at(CATCH_KW) {
         let m = lhs.precede(p);
         p.bump();
@@ -1261,6 +1480,49 @@ fn expr_r(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
         return Some(m.complete(p, CATCH_EXPR));
     }
     Some(lhs)
+}
+
+/// E0134: `cond ? a : b`. Kente's `if` is a value: `if cond { a } else { b }`.
+fn ternary(p: &mut Parser, lhs: CompletedMarker, start: u32, r: Restrictions) -> CompletedMarker {
+    let text = p.text;
+    let cond_end = p.prev_end();
+    let q = p.current_span();
+    let m = lhs.precede(p);
+    p.bump();
+    let a_start = p.current_span().start;
+    binary(p, 0, r);
+    let a_end = p.prev_end();
+    let mut fix = None;
+    if p.at(COLON) {
+        p.bump();
+        let b_start = p.current_span().start;
+        binary(p, 0, r);
+        let b_end = p.prev_end();
+        let part = |a: u32, b: u32| text[a as usize..b as usize].trim().to_string();
+        let (c, x, y) = (
+            part(start, cond_end),
+            part(a_start, a_end),
+            part(b_start, b_end),
+        );
+        if !c.is_empty() && !x.is_empty() && !y.is_empty() {
+            fix = Some(Fix {
+                title: "write it as an `if`".into(),
+                confidence: kente_diagnostics::Confidence::High,
+                edits: vec![Edit {
+                    span: Span::new(start, b_end),
+                    insert: format!("if {c} {{ {x} }} else {{ {y} }}"),
+                }],
+            });
+        }
+    }
+    let mut d = Diagnostic::error("E0134", "Kente has no `? :`", q)
+        .with_label("this asks a question in another language's way")
+        .with_note("`if` gives a value: `if count > 0 { \"some\" } else { \"none\" }`");
+    if let Some(f) = fix {
+        d = d.with_fix(f);
+    }
+    p.report(d);
+    m.complete(p, ERROR)
 }
 
 /// Binding powers (left, right). Higher binds tighter.
@@ -1286,6 +1548,32 @@ fn binary(p: &mut Parser, min: u8, r: Restrictions) -> Option<CompletedMarker> {
     let mut last_op: Option<SyntaxKind> = None;
     loop {
         let op = p.current();
+        // `count++`: Kente adds with `+= 1`.
+        if matches!(op, PLUS | MINUS)
+            && p.nth_at(1, op)
+            && matches!(p.nth(2), NEWLINE | R_BRACE | EOF)
+            && p.current_span().end == p.span_at_index(p.index() + 1).start
+        {
+            let span = Span::new(p.current_span().start, p.span_at_index(p.index() + 1).end);
+            let sign = if op == PLUS { "+" } else { "-" };
+            p.report(
+                Diagnostic::error("E0134", format!("Kente has no `{sign}{sign}`"), span)
+                    .with_label(format!("write `{sign}= 1`"))
+                    .with_fix(Fix {
+                        title: format!("use `{sign}= 1`"),
+                        confidence: kente_diagnostics::Confidence::High,
+                        edits: vec![Edit {
+                            span: Span::new(p.prev_end(), span.end),
+                            insert: format!(" {sign}= 1"),
+                        }],
+                    }),
+            );
+            let e = lhs.precede(p);
+            p.bump();
+            p.bump();
+            lhs = e.complete(p, ERROR);
+            break;
+        }
         let Some((l, rp)) = infix_power(op) else {
             break;
         };
@@ -1393,6 +1681,18 @@ fn postfix(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
                 let m = lhs.precede(p);
                 closure(p);
                 m.complete(p, CALL_EXPR)
+            }
+            // `name!`: Swift and Kotlin force a value out of an optional.
+            BANG if p.prev_end() == p.current_span().start && !matches!(p.nth(1), EQ) => {
+                let span = p.current_span();
+                p.report(
+                    Diagnostic::error("E0134", "Kente has no `!` after a value", span)
+                        .with_label("this would force a value out of an optional")
+                        .with_note("an optional is checked, not forced: `if let x = value { ... }`, or `value ?? fallback`"),
+                );
+                let m = lhs.precede(p);
+                p.bump();
+                m.complete(p, ERROR)
             }
             // D7: a line starting with `.name` continues the chain.
             NEWLINE
@@ -1512,6 +1812,20 @@ fn primary(p: &mut Parser) -> Option<CompletedMarker> {
                 p.expected("expected a name after `$`, like `$draft`");
             }
             BINDING
+        }
+        // `color: #FF0000`: colors are the theme's, so dark mode can change them.
+        COLOR => {
+            let span = p.current_span();
+            let hex = p.nth_text(0).to_string();
+            p.report(
+                Diagnostic::error("E0134", "colors are named in the theme", span)
+                    .with_label("a color can't be written here")
+                    .with_note(format!(
+                        "add `color brand = {hex}` (or `{hex} / #lighter` for dark mode) to `theme {{ }}`, then write `.brand`"
+                    )),
+            );
+            p.bump();
+            ERROR
         }
         L_PAREN => paren_or_point(p),
         L_BRACK => list_or_map(p),

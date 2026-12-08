@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0202]: `Column` has no argument called `spacing`
+
+   ┌─ E0202_spacing.kn:3:12
+   │
+ 3 │     Column(spacing: 12) {
+   │            ^^^^^^^ Kente calls it `gap:`
+   │
+help: use `gap:`
+   │
+ 3 │     Column(gap: 12) {
+   │
+   = `gap:` is the room between views
+   = more: kente explain E0202
