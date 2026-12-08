@@ -13,8 +13,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import org.json.JSONObject
@@ -57,7 +55,11 @@ internal object KenteWake {
             KenteBridge.Answer.Now(null)
         }
         KenteBridge.register("background", "done") { args, _ ->
-            KenteRefresh.done(args.optBoolean("ok", true))
+            if (args.optString("what") == "region") {
+                KenteAwake.done()
+            } else {
+                KenteRefresh.done(args.optBoolean("ok", true))
+            }
             KenteBridge.Answer.Now(null)
         }
     }
@@ -147,61 +149,30 @@ internal object KenteWake {
 /**
  * A background refresh: the app's `on backgroundRefresh`, in the app if
  * it runs, else in the built-in program started with no screen. Time
- * passes here while it runs, as the activity's frames don't come.
+ * passes for it through [KenteAwake], as the activity's frames don't come.
  */
 class KenteRefresh : JobService() {
-    private val main = Handler(Looper.getMainLooper())
     private var params: JobParameters? = null
     private var headless = false
-    private var last = 0L
-    private val tick = object : Runnable {
-        override fun run() {
-            if (params == null) return
-            val a = KenteBridge.activity
-            if (a?.running == true) {
-                // The app came up while a headless refresh ran: it starts
-                // afresh and loads what it needs, so the refresh is over.
-                if (headless) return finish(true)
-                a.tickNow()
-            } else {
-                val now = System.nanoTime()
-                KenteNative.tick((now - last).coerceAtLeast(0) / 1e9)
-                last = now
-                KenteNative.logs()?.lines()?.forEach { Log.i("Kente", it) }
-                KenteNative.crashReports()?.let { Log.e("KenteCrash", it) }
-            }
-            main.postDelayed(this, 50)
-        }
-    }
 
     override fun onStartJob(p: JobParameters): Boolean {
         current?.finish(false)
         current = this
         params = p
-        val a = KenteBridge.activity
-        if (a?.running == true) {
-            headless = false
-            KenteBridge.send { KenteNative.deviceEvent("backgroundRefresh", "{}") }
-        } else {
-            headless = true
-            KenteNative.setFilesDir(filesDir.path)
-            KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
-            if (a == null) KenteBridge.send = { call -> call() }
-            if (!KenteNative.startBackground()) {
-                finish(true)
-                return false
-            }
+        headless = KenteBridge.activity?.running != true
+        if (!KenteAwake.startIfNeeded(this)) {
+            finish(true)
+            return false
         }
+        KenteAwake.refreshing(true)
+        KenteBridge.send { KenteNative.deviceEvent("backgroundRefresh", "{}") }
         // `background.done` may have come already.
-        if (params == null) return false
-        last = System.nanoTime()
-        main.post(tick)
-        return true
+        return params != null
     }
 
     override fun onStopJob(p: JobParameters): Boolean {
         params = null
-        main.removeCallbacks(tick)
+        KenteAwake.refreshing(false)
         if (current === this) current = null
         return true
     }
@@ -209,7 +180,7 @@ class KenteRefresh : JobService() {
     private fun finish(ok: Boolean) {
         val p = params ?: return
         params = null
-        main.removeCallbacks(tick)
+        KenteAwake.refreshing(false)
         if (current === this) current = null
         Log.i("Kente", "background refresh " + if (ok) "done" else "failed")
         jobFinished(p, false)
@@ -221,6 +192,12 @@ class KenteRefresh : JobService() {
         /** The runtime says the refresh ended. */
         fun done(ok: Boolean) {
             current?.finish(ok)
+        }
+
+        /** The app came up while a refresh ran with no screen: it starts
+         *  afresh and loads what it needs, so the refresh is over. */
+        fun cameUp() {
+            current?.takeIf { it.headless }?.finish(true)
         }
     }
 }

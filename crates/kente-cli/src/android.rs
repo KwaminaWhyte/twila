@@ -170,6 +170,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         push: push_config(&b.module, &config),
         refresh: crate::build::app_handles(&b.module, "backgroundRefresh")
             .then(|| config.refresh_minutes.unwrap_or(30)),
+        regions: crate::build::app_handles(&b.module, "region"),
+        background_location: config.background_location,
     };
     println!(
         "Building {} ({env}) for Android in {}",
@@ -251,6 +253,12 @@ struct Project {
     /// The app has `on backgroundRefresh`: the least minutes between
     /// refreshes (kente.toml `[background] refresh`).
     refresh: Option<u32>,
+    /// The app has `on region`: the phone watches its regions again after
+    /// a restart (ADR-037).
+    regions: bool,
+    /// kente.toml `[background] location = true`: location updates go on
+    /// with the app behind, in a foreground service (ADR-037).
+    background_location: bool,
 }
 
 /// FCM's config for an app that takes push, or a warning that it gets no
@@ -282,13 +290,21 @@ fn push_config(
 
 impl Project {
     /// Manifest entries for push and background refresh (ADR-034): FCM's
-    /// service, and the least minutes between refreshes.
+    /// service, and the least minutes between refreshes; for regions and
+    /// location in the background (ADR-037): the restart receiver, and the
+    /// foreground service.
     fn wake_manifest(&self) -> String {
         let mut out = String::new();
         if let Some(m) = self.refresh {
             out += &format!(
                 "\n        <!-- `on backgroundRefresh`: kente.toml `[background] refresh`. -->\n        <meta-data android:name=\"dev.kente.refresh_minutes\" android:value=\"{m}\" />"
             );
+        }
+        if self.regions {
+            out += "\n        <!-- `on region`: watched regions come back after a restart (ADR-037). -->\n        <receiver android:name=\"dev.kente.KenteRegionReceiver\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.BOOT_COMPLETED\" />\n            </intent-filter>\n        </receiver>";
+        }
+        if self.background_location {
+            out += "\n        <!-- `[background] location`: `on location` goes on with the app behind (ADR-037). -->\n        <meta-data android:name=\"dev.kente.background_location\" android:value=\"true\" />\n        <service android:name=\"dev.kente.KenteLocationService\" android:foregroundServiceType=\"location\" android:exported=\"false\" />";
         }
         if self.push.is_some() {
             out += "\n        <!-- `on push` and `on pushToken`: Firebase Cloud Messaging. -->\n        <service android:name=\"dev.kente.KentePushService\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"com.google.firebase.MESSAGING_EVENT\" />\n            </intent-filter>\n        </service>";
@@ -878,9 +894,15 @@ dependencies {{
                 },
                 name = xml_escape(&self.name),
                 permissions = uses_permissions(&self.permissions)
-                    + if self.refresh.is_some() {
-                        // Background refreshes go on after the phone restarts.
+                    + if self.refresh.is_some() || self.regions {
+                        // Background refreshes and watched regions go on
+                        // after the phone restarts.
                         "\n    <uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />"
+                    } else {
+                        ""
+                    }
+                    + if self.background_location {
+                        "\n    <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />\n    <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_LOCATION\" />"
                     } else {
                         ""
                     },
@@ -1122,16 +1144,27 @@ pub(crate) const SQLITE_FLAGS: &str = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3
 /// Notifications are always there (the Kente library names them).
 fn uses_permissions(permissions: &[(String, String)]) -> String {
     let mut out = String::new();
+    let mut named = Vec::new();
     for (kind, _) in permissions {
         let names: &[&str] = match kind.as_str() {
             "camera" => &["CAMERA"],
             "photos" => &["READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO"],
             "microphone" => &["RECORD_AUDIO"],
             "location" => &["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+            // Location with the app behind or closed (ADR-037).
+            "locationAlways" => &[
+                "ACCESS_COARSE_LOCATION",
+                "ACCESS_FINE_LOCATION",
+                "ACCESS_BACKGROUND_LOCATION",
+            ],
             "contacts" => &["READ_CONTACTS"],
             _ => &[],
         };
         for n in names {
+            if named.contains(n) {
+                continue;
+            }
+            named.push(*n);
             out += &format!("\n    <uses-permission android:name=\"android.permission.{n}\" />");
         }
         // The photo library before Android 13.
@@ -1159,6 +1192,13 @@ mod permission_tests {
         assert!(m.contains("READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\""));
         assert!(!m.contains("NOTIFICATIONS"));
         assert_eq!(uses_permissions(&[]), "");
+        let both = vec![
+            ("location".to_string(), "Nearest branch".to_string()),
+            ("locationAlways".to_string(), "Near a branch".to_string()),
+        ];
+        let m = uses_permissions(&both);
+        assert_eq!(m.matches("ACCESS_FINE_LOCATION").count(), 1);
+        assert!(m.contains("android.permission.ACCESS_BACKGROUND_LOCATION"));
     }
 }
 

@@ -3384,7 +3384,7 @@ fn the_phone_is_asked_for_a_token_and_told_when_a_refresh_ends() {
     assert!(h.sees("rate 11.75, 1 refreshes"), "{}", h.dump());
     assert_eq!(
         calls.borrow().last().unwrap(),
-        r#"0 background.done {"ok":true}"#
+        r#"0 background.done {"ok":true,"what":"refresh"}"#
     );
 }
 
@@ -3420,4 +3420,150 @@ fn a_refresh_runs_headless_with_stored_state_and_http() {
     );
     let state = crate::headless::state(&mut h.rt);
     assert!(state.contains("refreshes = 3"), "{state}");
+}
+
+const BRANCHY: &str = r#"
+app Branchy {
+  state said = "nothing yet"
+  state crossings = 0
+  on region(crossing) {
+    crossings += 1
+    let how = if crossing.entered { "in" } else { "out of" }
+    said = "{how} {crossing.id} ({crossing.region.radius} m)"
+  }
+  view {
+    Column {
+      Text("{said}, {crossings} crossings")
+      Text("watching {Location.watching().map { it.id }.join()}")
+      Button("Allow") { await Permissions.ask(.locationAlways) }
+      Button("Watch Osu") {
+        Location.watch(Region("osu", center: Location(latitude: 5.556, longitude: -0.182), radius: 200))
+      }
+      Button("Stop") { Location.stopWatching("osu") }
+      Button("Watch many") {
+        for i in 1..21 {
+          Location.watch(Region("r{i}", center: Location(latitude: 0, longitude: 0)))
+        }
+      }
+    }
+  }
+}
+"#;
+
+/// Moving the stand-in's phone across a watched region's edge runs `on
+/// region`, once `.locationAlways` is allowed; a region it's in when
+/// watched counts as going in.
+#[test]
+fn crossing_a_watched_region_runs_on_region() {
+    let mut h = inline(BRANCHY);
+    h.rt.set_location(5.6, -0.19, 5.0);
+    h.tap("Watch Osu").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("watching osu"), "{}", h.dump());
+    // Not allowed yet: the phone says nothing.
+    h.rt.set_location(5.5561, -0.1821, 5.0);
+    h.pass(0.1);
+    assert!(h.sees("nothing yet, 0 crossings"), "{}", h.dump());
+    // Allowed while inside: that's going in.
+    h.tap("Allow").unwrap();
+    h.pass(0.1);
+    assert_eq!(
+        h.rt.handed_off(),
+        [
+            "watching osu",
+            "asked for location",
+            "asked for locationAlways"
+        ]
+    );
+    assert!(h.sees("in osu (200 m), 1 crossings"), "{}", h.dump());
+    // Moving inside isn't a crossing; leaving is.
+    h.rt.set_location(5.5565, -0.182, 5.0);
+    h.pass(0.1);
+    assert!(h.sees("1 crossings"), "{}", h.dump());
+    h.rt.set_location(5.6, -0.19, 5.0);
+    h.pass(0.1);
+    assert!(h.sees("out of osu (200 m), 2 crossings"), "{}", h.dump());
+    // `kente drive region enter osu`: as the phone says it.
+    h.rt.cross("osu", true).unwrap();
+    h.pass(0.1);
+    assert!(h.sees("in osu (200 m), 3 crossings"), "{}", h.dump());
+    let e = h.rt.cross("home", true).unwrap_err();
+    assert_eq!(e, "the app watches no region `home`: it watches osu");
+    h.tap("Stop").unwrap();
+    h.rt.set_location(5.556, -0.182, 5.0);
+    h.pass(0.1);
+    assert!(h.sees("3 crossings"), "{}", h.dump());
+    assert!(!h.sees("watching osu"), "{}", h.dump());
+    assert_eq!(h.rt.handed_off().last().unwrap(), "stopped watching osu");
+}
+
+/// A phone watches 20 regions at most: the 21st is a clear error.
+#[test]
+fn a_21st_region_is_an_error() {
+    let mut h = inline(BRANCHY);
+    h.tap("Watch many").unwrap();
+    h.pass(0.1);
+    let crash = h.rt.crash.as_ref().expect("crashed").to_string();
+    assert!(
+        crash.contains("can't watch region `r21`: 20 are watched already"),
+        "{crash}"
+    );
+}
+
+/// On a phone: the list goes to the phone at launch and when it changes,
+/// is kept for the next launch, and a crossing the phone reports runs `on
+/// region`, the phone hearing when it's done. One the app stopped
+/// watching is dropped from the phone's list.
+#[test]
+fn the_phone_watches_what_the_runtime_keeps() {
+    let c = kente_types::check_single(BRANCHY);
+    let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(m.clone(), Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Phone(calls.clone())));
+    h.launch();
+    assert_eq!(*calls.borrow(), [r#"0 location.regions {"regions":[]}"#]);
+    h.tap("Watch Osu").unwrap();
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        r#"0 location.regions {"regions":[{"id":"osu","latitude":5.556,"longitude":-0.182,"radius":200}]}"#
+    );
+    h.rt.device_event("region", r#"{"id":"osu","entered":true}"#)
+        .unwrap();
+    h.pass(0.1);
+    assert!(h.sees("in osu (200 m), 1 crossings"), "{}", h.dump());
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        r#"0 background.done {"ok":true,"what":"region"}"#
+    );
+    assert!(h.rt.device_event("region", "{}").is_err());
+
+    // The next launch, woken in the background, still knows it.
+    let kept = h.rt.storage_snapshot();
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(m, Box::new(kept), Vec::new());
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Phone(calls.clone())));
+    h.rt.launch_in_background();
+    h.rt.device_event("region", r#"{"id":"osu","entered":false}"#)
+        .unwrap();
+    assert!(
+        h.rt.log.iter().any(|l| l == "region osu left"),
+        "{:?}",
+        h.rt.log
+    );
+    h.rt.device_event("region", r#"{"id":"gone","entered":true}"#)
+        .unwrap();
+    let calls = calls.borrow();
+    assert!(
+        calls
+            .iter()
+            .any(|c| c.contains(r#"location.regions {"regions":[{"id":"osu""#)),
+        "{calls:?}"
+    );
+    assert_eq!(
+        calls.last().unwrap(),
+        r#"0 background.done {"ok":true,"what":"region"}"#
+    );
 }

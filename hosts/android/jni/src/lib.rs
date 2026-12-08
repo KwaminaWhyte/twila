@@ -1049,17 +1049,17 @@ pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
     })
 }
 
-/// `startBackground()`: the phone woke the app for a background refresh
-/// (ADR-034). With the app running, its `on backgroundRefresh` runs; else
-/// the built-in program starts with no screen to run it. False when there's
-/// no program to start (the dev host).
+/// `startBackground()`: the phone woke the app in the background (ADR-034,
+/// ADR-037): with no app running, the built-in program starts with no
+/// screen. The host then sends what it woke the app for
+/// (`backgroundRefresh`, `region`) through `deviceEvent`. False when
+/// there's no program to start (the dev host).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_kente_KenteNative_startBackground<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jboolean {
     if APP.with_borrow(|a| a.is_some()) {
-        frame(&mut env, |app| app.rt.background_refresh());
         return 1;
     }
     let Some((bytes, natives)) = EMBEDDED.get() else {

@@ -21,6 +21,11 @@ import UserNotifications
 ///   the app's handler runs in the app that's there, or in the built-in
 ///   program started with no screen, and the task ends when the runtime
 ///   says (`background.done`) or iOS's time runs out.
+/// - A watched region crossed (ADR-037) wakes the app the same way
+///   (`wake`): the app's `on region` runs in the app that's there, or in
+///   the built-in program started with no screen, and time passes until
+///   the runtime says it's done. A location fix with the app behind
+///   (`[background] location`) keeps time passing a moment (`keepAwake`).
 public enum KenteWake {
     /// The refresh task, listed in Info.plist's
     /// `BGTaskSchedulerPermittedIdentifiers`: the app's id and `.refresh`.
@@ -42,6 +47,15 @@ public enum KenteWake {
     private static var lastTick = CACurrentMediaTime()
     /// The refresh runs in a program started for it, with no screen.
     private static var headless = false
+    /// The built-in program runs with no screen (`KenteNative.startBackground`).
+    private static var started = false
+    /// Woken handlers still running (`on region`), and the latest time
+    /// passes for them.
+    private static var woken = 0
+    private static var wokenUntil: CFTimeInterval = 0
+    /// Time passes until then for anything else (a fix with the app behind).
+    private static var awakeUntil: CFTimeInterval = 0
+    private static var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     /// As the app finishes launching: notifications come to Kente, and iOS
     /// learns who runs the refresh task (it must hear before launch ends).
@@ -61,9 +75,54 @@ public enum KenteWake {
             return .now(nil)
         }
         KenteBridge.register("background", "done") { args, _ in
-            finish(ok: args["ok"] as? Bool ?? true)
+            if args["what"] as? String == "region" {
+                woken = max(0, woken - 1)
+            } else {
+                finish(ok: args["ok"] as? Bool ?? true)
+            }
             return .now(nil)
         }
+        Regions.setUp()
+    }
+
+    /// The phone woke the app for `name` (`region`, ADR-037): it goes to
+    /// the app, started with no screen if it isn't running, and time
+    /// passes until the runtime says the handler is done, 25 s at most.
+    static func wake(_ name: String, _ json: String) {
+        guard startIfNeeded() else { return }
+        woken += 1
+        wokenUntil = max(wokenUntil, CACurrentMediaTime() + 25)
+        KenteBridge.send { KenteNative.deviceEvent(name, json) }
+        keepAwake(0)
+    }
+
+    /// Time passes for `seconds` more, with the app behind: requests are
+    /// answered and sleeps end.
+    static func keepAwake(_ seconds: Double) {
+        awakeUntil = max(awakeUntil, CACurrentMediaTime() + seconds)
+        if backgroundTask == .invalid {
+            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "kente.wake") {
+                woken = 0
+                awakeUntil = 0
+                endBackgroundTask()
+            }
+        }
+        startTicking()
+    }
+
+    /// The app runs, on the screen or started with no screen for work in
+    /// the background. False with no program to start (the dev host).
+    private static func startIfNeeded() -> Bool {
+        if controller != nil || started { return true }
+        prepare()
+        started = KenteNative.startBackground()
+        return started
+    }
+
+    private static func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 
     /// APNs gave the app its token: the app's `on pushToken`.
@@ -115,31 +174,43 @@ public enum KenteWake {
         finish(ok: false)
         task = t
         t.expirationHandler = { DispatchQueue.main.async { finish(ok: false) } }
-        if controller != nil {
-            headless = false
-            KenteBridge.send { KenteNative.deviceEvent("backgroundRefresh", "{}") }
-        } else {
-            headless = true
-            prepare()
-            guard KenteNative.startBackground() else { return finish(ok: true) }
-        }
+        headless = controller == nil
+        guard startIfNeeded() else { return finish(ok: true) }
+        KenteBridge.send { KenteNative.deviceEvent("backgroundRefresh", "{}") }
         // `background.done` may have come already.
         guard task != nil else { return }
+        startTicking()
+    }
+
+    private static func startTicking() {
+        guard ticker == nil else { return }
         lastTick = CACurrentMediaTime()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in tick() }
     }
 
     /// The display link stops in the background: time passes here, so
-    /// requests are answered and sleeps end.
+    /// requests are answered and sleeps end, while a refresh, a woken
+    /// handler or a moment asked for (`keepAwake`) lasts.
     private static func tick() {
+        let now = CACurrentMediaTime()
+        if task == nil && now >= awakeUntil && (woken == 0 || now >= wokenUntil) {
+            woken = 0
+            ticker?.invalidate()
+            ticker = nil
+            endBackgroundTask()
+            return
+        }
         if let c = controller {
-            // The app came up while a headless refresh ran: it starts
-            // afresh and loads what it needs, so the refresh is over.
-            if headless { return finish(ok: true) }
+            // The app came up while it ran with no screen: it starts
+            // afresh and loads what it needs, so that work is over.
+            if started {
+                started = false
+                woken = 0
+                if headless { finish(ok: true) }
+            }
             c.tickNow()
             return
         }
-        let now = CACurrentMediaTime()
         let dt = max(0, now - lastTick)
         lastTick = now
         _ = KenteNative.tick(dt)
@@ -148,8 +219,6 @@ public enum KenteWake {
     }
 
     private static func finish(ok: Bool) {
-        ticker?.invalidate()
-        ticker = nil
         task?.setTaskCompleted(success: ok)
         task = nil
     }

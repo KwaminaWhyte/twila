@@ -129,6 +129,13 @@ internal object DeviceServices {
             "granted" -> return then(true)
             "restricted" -> return then(false)
         }
+        // "Always" comes after "while using", in a prompt of its own
+        // (Android 11 and later show Settings for it), ADR-037.
+        if (kind == "locationAlways" && status(a, "location") != "granted") {
+            return ask(a, "location") { ok ->
+                if (ok) KenteBridge.post { ask(a, kind, then) } else then(false)
+            }
+        }
         val names = names(kind).filter { declared(a, it) }
         if (names.isEmpty()) {
             Log.w("Kente", "the app asked for $kind: add `$kind = \"...\"` to [permissions] in kente.toml")
@@ -147,7 +154,12 @@ internal object DeviceServices {
         asking = null
         KenteBridge.activity?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             ?.edit()?.putBoolean(kind, true)?.apply()
-        if (kind == "location") KenteBridge.activity?.let { Locating.retry(it) }
+        if (kind == "location" || kind == "locationAlways") {
+            KenteBridge.activity?.let {
+                Locating.retry(it)
+                KenteRegions.apply(it.applicationContext)
+            }
+        }
         reply(results.any { it == PackageManager.PERMISSION_GRANTED })
     }
 
@@ -174,6 +186,12 @@ internal object DeviceServices {
         "microphone" -> listOf(Manifest.permission.RECORD_AUDIO)
         "contacts" -> listOf(Manifest.permission.READ_CONTACTS)
         "location" -> listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        // Before Android 10, location while in use is location always.
+        "locationAlways" -> if (Build.VERSION.SDK_INT >= 29) {
+            listOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        } else {
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
         "notifications" -> if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
         "photos" -> if (Build.VERSION.SDK_INT >= 33) {
             listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
@@ -264,14 +282,26 @@ internal object Locating {
         }
     }
 
-    /** The app went behind: stop following until it's back ([retry]). */
+    /** The app is behind: a fix keeps time passing a moment. */
+    private var behind = false
+
+    /** The app went behind: stop following until it's back ([retry]), or
+     *  with `[background] location` go on in a foreground service. */
     fun pause(a: Activity) {
+        behind = true
+        if (following != null && KenteLocationService.wanted(a)) {
+            KenteLocationService.start(a)
+            return
+        }
         following?.let { manager(a)?.removeUpdates(it) }
         following = null
     }
 
-    /** Location may have been allowed (the prompt, Settings): follow if wanted. */
+    /** Back on the screen, or location may have been allowed (the
+     *  prompt, Settings): follow if wanted. */
     fun retry(a: Activity) {
+        behind = false
+        KenteLocationService.stop(a)
         if (wanted && following == null) watch(a, true)
     }
 
@@ -281,12 +311,17 @@ internal object Locating {
         wanted = on
         following?.let { m.removeUpdates(it) }
         following = null
+        if (!on) KenteLocationService.stop(a)
         // Updates start once location is allowed, never asking.
         if (!on || DeviceServices.status(a, "location") != "granted") return
         val p = provider(m, true) ?: return
         val l = android.location.LocationListener { fix ->
             val json = json(fix).toString()
-            KenteBridge.post { KenteBridge.send { KenteNative.deviceEvent("location", json) } }
+            KenteBridge.post {
+                KenteBridge.send { KenteNative.deviceEvent("location", json) }
+                // Behind, time passes a moment for what `on location` does.
+                if (behind) KenteAwake.keepAwake(5000)
+            }
         }
         try {
             // Every 2 s at most, when the phone has moved 10 m.

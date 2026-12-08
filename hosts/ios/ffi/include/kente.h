@@ -93,10 +93,12 @@ KenteBytes kente_open(const char *url);
 KenteBytes kente_lifecycle(const char *event);
 /// Something the phone tells the app by itself: "location" with
 /// {"latitude":..., "longitude":..., "accuracy":...} (ADR-032); "pushToken"
-/// with {"token": ...}, "push" with a message, "backgroundRefresh" (ADR-034).
+/// with {"token": ...}, "push" with a message, "backgroundRefresh" (ADR-034);
+/// "region" with {"id": ..., "entered": ...} (ADR-037).
 KenteBytes kente_device_event(const char *name, const char *args);
-/// The phone woke the app for a background refresh: run it, starting the
-/// built-in program with no screen if nothing runs. False with no program.
+/// The phone woke the app in the background: start the built-in program
+/// with no screen if nothing runs, then send the event it woke the app for.
+/// False with no program.
 bool kente_start_background(void);
 KenteBytes kente_tick(double seconds);
 KenteBytes kente_resize(float width, float height);

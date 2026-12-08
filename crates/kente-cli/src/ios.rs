@@ -218,6 +218,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         push: crate::build::uses_push(&b.module),
         refresh: crate::build::app_handles(&b.module, "backgroundRefresh")
             .then(|| config.refresh_minutes.unwrap_or(30)),
+        background_location: config.background_location,
     };
     let place = if simulator {
         "the iOS simulator"
@@ -296,17 +297,34 @@ struct Project {
     /// The app has `on backgroundRefresh`: the least minutes between
     /// refreshes (kente.toml `[background] refresh`).
     refresh: Option<u32>,
+    /// kente.toml `[background] location = true`: location updates go on
+    /// with the app behind (ADR-037).
+    background_location: bool,
 }
 
-/// Info.plist keys for `on backgroundRefresh` (ADR-034): the refresh task
-/// iOS may run, background fetch, and the least minutes between runs.
-fn refresh_keys(minutes: Option<u32>) -> String {
-    match minutes {
-        Some(m) => format!(
-            "\n    <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string></array>\n    <key>UIBackgroundModes</key><array><string>fetch</string></array>\n    <key>KenteRefreshMinutes</key><integer>{m}</integer>"
-        ),
-        None => String::new(),
+/// Info.plist keys for work in the background: for `on
+/// backgroundRefresh` (ADR-034) the refresh task iOS may run, background
+/// fetch, and the least minutes between runs; for `[background] location`
+/// (ADR-037) the location mode, so updates go on with the app behind.
+fn background_keys(minutes: Option<u32>, location: bool) -> String {
+    let mut out = String::new();
+    let mut modes = Vec::new();
+    if let Some(m) = minutes {
+        out += &format!(
+            "\n    <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>$(PRODUCT_BUNDLE_IDENTIFIER).refresh</string></array>\n    <key>KenteRefreshMinutes</key><integer>{m}</integer>"
+        );
+        modes.push("<string>fetch</string>");
     }
+    if location {
+        modes.push("<string>location</string>");
+    }
+    if !modes.is_empty() {
+        out += &format!(
+            "\n    <key>UIBackgroundModes</key><array>{}</array>",
+            modes.concat()
+        );
+    }
+    out
 }
 
 /// The app's entitlements: universal links for kente.toml `domains`, and
@@ -402,6 +420,7 @@ fn usage_strings(permissions: &[(String, String)]) -> String {
             "photos" => "NSPhotoLibraryUsageDescription",
             "microphone" => "NSMicrophoneUsageDescription",
             "location" => "NSLocationWhenInUseUsageDescription",
+            "locationAlways" => "NSLocationAlwaysAndWhenInUseUsageDescription",
             "contacts" => "NSContactsUsageDescription",
             // Notifications ask with the phone's own words.
             _ => continue,
@@ -410,6 +429,14 @@ fn usage_strings(permissions: &[(String, String)]) -> String {
             "    <key>{key}</key><string>{}</string>\n",
             plist_escape(why)
         );
+        // iOS asks for "while using" first, and wants its reason too
+        // (ADR-037): the same words unless `location` says.
+        if kind == "locationAlways" && !permissions.iter().any(|p| p.0 == "location") {
+            out += &format!(
+                "    <key>NSLocationWhenInUseUsageDescription</key><string>{}</string>\n",
+                plist_escape(why)
+            );
+        }
     }
     out
 }
@@ -424,7 +451,11 @@ fn left_out(permissions: &[(String, String)], lottie: bool) -> Vec<&'static str>
         ("contacts", "KENTE_NO_CONTACTS"),
     ]
     .into_iter()
-    .filter(|(kind, _)| !permissions.iter().any(|p| p.0 == *kind))
+    .filter(|(kind, _)| {
+        !permissions
+            .iter()
+            .any(|p| p.0 == *kind || (*kind == "location" && p.0 == "locationAlways"))
+    })
     .map(|(_, flag)| flag)
     .collect();
     // An app that never shows a `Lottie` leaves lottie-ios out (ADR-031).
@@ -634,7 +665,7 @@ opt-level = "s"
 </plist>
 "#,
                 usage = usage_strings(&self.permissions),
-                refresh = refresh_keys(self.refresh),
+                refresh = background_keys(self.refresh, self.background_location),
                 phone = match self.orientation.as_deref() {
                     Some("portrait") => "<string>UIInterfaceOrientationPortrait</string>",
                     Some("landscape") =>
@@ -1206,8 +1237,16 @@ mod tests {
         assert!(
             ent.contains("com.apple.developer.applesignin") && !ent.contains("aps-environment")
         );
-        assert!(refresh_keys(Some(30)).contains("<integer>30</integer>"));
-        assert_eq!(refresh_keys(None), "");
+        assert!(background_keys(Some(30), false).contains("<integer>30</integer>"));
+        assert!(
+            background_keys(Some(30), true)
+                .contains("<array><string>fetch</string><string>location</string></array>")
+        );
+        assert!(
+            background_keys(None, true)
+                .contains("<key>UIBackgroundModes</key><array><string>location</string></array>")
+        );
+        assert_eq!(background_keys(None, false), "");
         let plist = usage_strings(&p);
         assert!(plist.contains("<key>NSCameraUsageDescription</key><string>To take a photo"));
         assert!(
@@ -1220,6 +1259,21 @@ mod tests {
         assert_eq!(
             left_out(&p, false),
             ["KENTE_NO_PHOTOS", "KENTE_NO_LOCATION", "KENTE_NO_LOTTIE"]
+        );
+        let always = vec![(
+            "locationAlways".to_string(),
+            "To remind you near your branch".to_string(),
+        )];
+        let plist = usage_strings(&always);
+        assert!(plist.contains(
+            "<key>NSLocationAlwaysAndWhenInUseUsageDescription</key><string>To remind you near your branch"
+        ));
+        assert!(plist.contains(
+            "<key>NSLocationWhenInUseUsageDescription</key><string>To remind you near your branch"
+        ));
+        assert_eq!(
+            left_out(&always, true),
+            ["KENTE_NO_PHOTOS", "KENTE_NO_CONTACTS"]
         );
         let camera = vec![("camera".to_string(), "To scan a QR code & pay".to_string())];
         let plist = usage_strings(&camera);

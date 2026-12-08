@@ -432,14 +432,14 @@ pub extern "C" fn kente_device_event(name: *const c_char, args: *const c_char) -
     frame(|app| app.event(|rt| rt.device_event(&name, &args)))
 }
 
-/// The phone woke the app for a background refresh (ADR-034). With the
-/// app running, its `on backgroundRefresh` runs; else the built-in program
-/// starts with no screen to run it. False when there's no program to start
-/// (the dev host).
+/// The phone woke the app in the background (ADR-034, ADR-037): with no
+/// app running, the built-in program starts with no screen. The host then
+/// sends what it woke the app for (`backgroundRefresh`, `region`) through
+/// `kente_device_event`. False when there's no program to start (the dev
+/// host).
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_start_background() -> bool {
     if APP.with_borrow(|a| a.is_some()) {
-        frame(|app| app.rt.background_refresh());
         return true;
     }
     let Some((bytes, natives)) = EMBEDDED.get() else {

@@ -44,6 +44,7 @@ pub const PERMISSIONS: &[&str] = &[
     "notifications",
     "microphone",
     "location",
+    "locationAlways",
     "contacts",
 ];
 
@@ -83,6 +84,9 @@ pub enum HandOff {
     Recording(bool),
     /// A sign-in page opened (`Auth.signIn`).
     SignIn(String),
+    /// The phone watches a region (`Location.watch`), or stopped.
+    Watching(String),
+    StoppedWatching(String),
 }
 
 /// How a test says a sign-in turns out (`SignInOutcome`'s cases).
@@ -134,6 +138,8 @@ impl fmt::Display for HandOff {
             HandOff::Recording(true) => write!(f, "recording audio"),
             HandOff::Recording(false) => write!(f, "recorded audio"),
             HandOff::SignIn(p) => write!(f, "sign in with {p}"),
+            HandOff::Watching(id) => write!(f, "watching {id}"),
+            HandOff::StoppedWatching(id) => write!(f, "stopped watching {id}"),
         }
     }
 }
@@ -259,6 +265,10 @@ impl StandIn {
     /// Ask for `kind`: the prompt shows if it wasn't asked before, and the
     /// person allows it. True when it's allowed.
     pub fn ask(&mut self, kind: &str) -> bool {
+        // The phone asks for location while in use first (ADR-037).
+        if kind == "locationAlways" && !self.ask("location") {
+            return false;
+        }
         if self.status(kind) == "notAsked" {
             self.handed_off.push(HandOff::Asked(kind.into()));
             self.permissions.insert(kind.into(), "granted".into());

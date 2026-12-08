@@ -25,12 +25,14 @@
     <key>NSPhotoLibraryUsageDescription</key><string>The app you're building asks to use your photos.</string>
     <key>NSMicrophoneUsageDescription</key><string>The app you're building asks to use the microphone.</string>
     <key>NSLocationWhenInUseUsageDescription</key><string>The app you're building asks where you are.</string>
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key><string>The app you're building watches places for you, even when it's closed.</string>
     <key>NSContactsUsageDescription</key><string>The app you're building asks to use your contacts.</string>
     <key>NSFaceIDUsageDescription</key><string>To try Face ID in the app you're building.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Kente Dev loads your app from `kente dev` on your Mac.</string>
-    <!-- `on backgroundRefresh` (ADR-034): the app's refresh task. -->
+    <!-- `on backgroundRefresh` (ADR-034): the app's refresh task. `[background]
+         location` (ADR-037): `on location` goes on with the app behind. -->
     <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>dev.kente.devhost.refresh</string></array>
-    <key>UIBackgroundModes</key><array><string>fetch</string></array>
+    <key>UIBackgroundModes</key><array><string>fetch</string><string>location</string></array>
     <key>NSAppTransportSecurity</key>
     <dict>
         <!-- Dev builds talk to `kente dev` and local test servers over http. -->

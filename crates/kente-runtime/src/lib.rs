@@ -21,6 +21,7 @@ pub mod net;
 mod persist;
 pub mod pool;
 mod push;
+mod region;
 mod render;
 pub mod standin;
 mod stored;
@@ -424,9 +425,12 @@ pub struct Runtime {
     /// What has heard `last_location` already (a newly shown screen with
     /// `on location` hears it at once).
     location_heard: HashSet<InstanceId>,
-    /// The app's `on backgroundRefresh` is running (ADR-034): the tasks
-    /// it waits on, and whether it has crashed.
-    refresh_run: Option<(HashSet<u64>, bool)>,
+    /// Handlers the phone woke the app for, running: `on
+    /// backgroundRefresh` (ADR-034), `on region` (ADR-037).
+    woken: Vec<push::Woken>,
+    /// The regions the phone watches (ADR-037), read from storage when
+    /// first needed.
+    regions: Option<Vec<region::Watched>>,
     /// Started in the background with no screen (`launch_in_background`):
     /// nothing is drawn.
     quiet: bool,
@@ -538,7 +542,8 @@ impl Runtime {
             watching_location: false,
             last_location: None,
             location_heard: HashSet::new(),
-            refresh_run: None,
+            woken: Vec::new(),
+            regions: None,
             quiet: false,
         }
     }
@@ -652,7 +657,13 @@ impl Runtime {
     pub fn storage_snapshot(&mut self) -> MemoryStorage {
         self.save_records();
         let mut m = MemoryStorage(BTreeMap::new(), self.storage.copy_tables());
-        for key in self.stored_keys().into_iter().chain(self.http_keys()) {
+        let regions = std::iter::once(region::KEY.to_string());
+        for key in self
+            .stored_keys()
+            .into_iter()
+            .chain(self.http_keys())
+            .chain(regions)
+        {
             if let Some(v) = self.storage.get(&key) {
                 m.set(&key, v);
             }
@@ -732,6 +743,7 @@ impl Runtime {
             self.screens.push(app);
         }
         self.ask_phone();
+        self.launch_regions();
         self.end_event();
     }
 
@@ -959,7 +971,7 @@ impl Runtime {
                 self.check();
             }
         }
-        if self.follow_location() {
+        if self.follow_location() | self.follow_regions() {
             self.end_event();
         }
     }
@@ -1635,7 +1647,7 @@ impl Runtime {
         let resumed = vm.resume(task.fiber, result, self);
         self.acting = before;
         self.delivering = false;
-        self.refresh_step(id, &resumed);
+        self.woken_step(id, &resumed);
         // The app's `on crash` sending a report: done, or crashed quietly.
         if let Some(report) = task.crash
             && !matches!(resumed, Ok(Outcome::Waiting(..)))
@@ -1678,7 +1690,7 @@ impl Runtime {
 
     /// A task's background work crashed: the task crashes with it.
     fn fail_task(&mut self, id: u64, c: Crash) {
-        self.refresh_step(id, &Err(c.clone()));
+        self.woken_step(id, &Err(c.clone()));
         if let Some(task) = self.tasks.remove(&id)
             && self.instances.contains_key(&task.screen)
         {
@@ -3749,6 +3761,9 @@ impl Host for Runtime {
             ("global", "track") => {
                 self.track(&text(0), args.get(1).cloned().unwrap_or(Value::Missing));
                 Some(Ok(Value::Unit))
+            }
+            ("location", name @ ("watch" | "stopWatching" | "watching")) => {
+                Some(self.region_call(name, args))
             }
             ("flags", "enabled") => Some(Ok(Value::Bool(self.flag(&text(0))))),
             ("flags", "set") => {

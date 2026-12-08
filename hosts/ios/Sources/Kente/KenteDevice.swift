@@ -73,6 +73,12 @@ enum DeviceServices {
             Locating.watch(args["on"] as? Bool ?? false)
             return .now(nil)
         }
+        // Every region the app watches (ADR-037), at launch and as it
+        // changes: watched once `.locationAlways` is allowed.
+        KenteBridge.register("location", "regions") { args, _ in
+            Regions.set(args["regions"] as? [[String: Any]] ?? [])
+            return .now(nil)
+        }
         Media.register()
         KenteBridge.register("store", "askForReview") { _, _ in
             DispatchQueue.main.async {
@@ -153,6 +159,7 @@ enum Permissions {
         case "photos": photosStatus(done)
         case "contacts": contactsStatus(done)
         case "location": locationStatus(done)
+        case "locationAlways": locationAlwaysStatus(done)
         default: done(.denied)
         }
     }
@@ -178,6 +185,7 @@ enum Permissions {
         case "photos": askPhotos(done)
         case "contacts": askContacts(done)
         case "location": askLocation(done)
+        case "locationAlways": askLocationAlways(done)
         default: done(false)
         }
     }
@@ -189,6 +197,7 @@ enum Permissions {
         "photos": "NSPhotoLibraryUsageDescription",
         "contacts": "NSContactsUsageDescription",
         "location": "NSLocationWhenInUseUsageDescription",
+        "locationAlways": "NSLocationAlwaysAndWhenInUseUsageDescription",
     ]
 
     static func capture(_ s: AVAuthorizationStatus) -> PermissionStatus {
@@ -263,7 +272,33 @@ enum Permissions {
     #if KENTE_NO_LOCATION
     static func locationStatus(_ done: @escaping (PermissionStatus) -> Void) { done(leftOut("location")) }
     static func askLocation(_ done: @escaping (Bool) -> Void) { _ = leftOut("location"); done(false) }
+    static func locationAlwaysStatus(_ done: @escaping (PermissionStatus) -> Void) { done(leftOut("locationAlways")) }
+    static func askLocationAlways(_ done: @escaping (Bool) -> Void) { _ = leftOut("locationAlways"); done(false) }
     #else
+    /// iOS asks for "always" once after "while using": whether it has.
+    static let askedAlways = "kente.askedLocationAlways"
+
+    /// `.locationAlways`: "while using" is a no once iOS has asked for
+    /// more, and not asked before that.
+    static func locationAlwaysStatus(_ done: @escaping (PermissionStatus) -> Void) {
+        let s = CLLocationManager().authorizationStatus
+        switch s {
+        case .authorizedAlways: done(.granted)
+        case .authorizedWhenInUse: done(UserDefaults.standard.bool(forKey: askedAlways) ? .denied : .notAsked)
+        default: done(location(s))
+        }
+    }
+
+    /// "While using" first if not asked yet, then "always" (ADR-037).
+    static func askLocationAlways(_ done: @escaping (Bool) -> Void) {
+        let ask = LocationAsk(always: true) { s in
+            locating = nil
+            done(s == .authorizedAlways)
+        }
+        locating = ask
+        ask.start()
+    }
+
     static var locating: LocationAsk?
 
     static func location(_ s: CLAuthorizationStatus) -> PermissionStatus {
@@ -318,7 +353,15 @@ enum Locating {
     #endif
 }
 
-#if !KENTE_NO_LOCATION
+#if KENTE_NO_LOCATION
+/// Regions need location: this build has none.
+enum Regions {
+    static func setUp() {}
+    static func set(_ list: [[String: Any]]) {
+        if !list.isEmpty { _ = Permissions.leftOut("locationAlways") }
+    }
+}
+#else
 /// One location manager: one-off fixes for `Location.current()`, and the
 /// updates `on location` hears while something showing has one.
 final class Follower: NSObject, CLLocationManagerDelegate {
@@ -326,11 +369,20 @@ final class Follower: NSObject, CLLocationManagerDelegate {
     private var waiting: [UUID: (CLLocation?) -> Void] = [:]
     private var watching = false
 
+    /// kente.toml `[background] location` (ADR-037): Info.plist has the
+    /// location background mode, so updates go on with the app behind.
+    static let inBackground =
+        (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("location") ?? false
+
     override init() {
         super.init()
         manager.delegate = self
         // Updates when the phone has moved 10 m: enough for "nearest".
         manager.distanceFilter = 10
+        if Follower.inBackground {
+            manager.allowsBackgroundLocationUpdates = true
+            manager.showsBackgroundLocationIndicator = true
+        }
     }
 
     func current(precise: Bool, timeout: Double, _ done: @escaping (CLLocation?) -> Void) {
@@ -377,6 +429,8 @@ final class Follower: NSObject, CLLocationManagerDelegate {
         if watching {
             let json = KenteBridge.json(Locating.json(l))
             KenteBridge.send { KenteNative.deviceEvent("location", json) }
+            // Behind, time passes a moment for what `on location` does.
+            if UIApplication.shared.applicationState == .background { KenteWake.keepAwake(5) }
         }
     }
 
@@ -392,27 +446,154 @@ final class Follower: NSObject, CLLocationManagerDelegate {
 final class LocationAsk: NSObject, CLLocationManagerDelegate {
     let manager = CLLocationManager()
     let done: (CLAuthorizationStatus) -> Void
+    /// `.locationAlways`: "while using" first, then "always".
+    let always: Bool
+    private var answered = false
+    private var prompted = false
+    private var watchers: [NSObjectProtocol] = []
 
-    init(_ done: @escaping (CLAuthorizationStatus) -> Void) {
+    init(always: Bool = false, _ done: @escaping (CLAuthorizationStatus) -> Void) {
+        self.always = always
         self.done = done
         super.init()
     }
 
     func start() {
         manager.delegate = self
-        if manager.authorizationStatus == .notDetermined {
-            manager.requestWhenInUseAuthorization()
-        } else {
-            done(manager.authorizationStatus)
+        switch manager.authorizationStatus {
+        case .notDetermined: manager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse where always: askAlways()
+        default: finish()
         }
+    }
+
+    /// iOS asks for "always" once: after that it's the answer it has.
+    /// Keeping "while using" changes nothing, so no change comes: the app
+    /// coming back from the prompt says it was answered.
+    private func askAlways() {
+        let d = UserDefaults.standard
+        guard !d.bool(forKey: Permissions.askedAlways) else { return finish() }
+        d.set(true, forKey: Permissions.askedAlways)
+        let n = NotificationCenter.default
+        watchers.append(n.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.prompted = true
+        })
+        watchers.append(n.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.finish()
+        })
+        manager.requestAlwaysAuthorization()
+        // No prompt showed (iOS had asked before): the answer is as it is.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            if self?.prompted == false { self?.finish() }
+        }
+    }
+
+    private func finish() {
+        guard !answered else { return }
+        answered = true
+        watchers.forEach { NotificationCenter.default.removeObserver($0) }
+        watchers = []
+        manager.delegate = nil
+        done(manager.authorizationStatus)
     }
 
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) {
         // It's told the status once when the delegate is set: wait for
         // the person's answer.
-        guard m.authorizationStatus != .notDetermined else { return }
-        m.delegate = nil
-        done(m.authorizationStatus)
+        switch m.authorizationStatus {
+        case .notDetermined: return
+        case .authorizedWhenInUse where always && !prompted && !UserDefaults.standard.bool(forKey: Permissions.askedAlways):
+            askAlways()
+        default: finish()
+        }
+    }
+}
+
+/// Regions the phone watches (ADR-037): the runtime gives the whole list
+/// (`location.regions`), kept here too, and iOS watches them with the app
+/// closed and after a restart. A crossing wakes the app (`KenteWake.wake`);
+/// a region watched with the phone in it counts as going in, as the
+/// runtime's stand-in does. iOS watches only with "always" allowed.
+final class Regions: NSObject, CLLocationManagerDelegate {
+    static let shared = Regions()
+    private static let key = "kente.regions"
+    let manager = CLLocationManager()
+    /// Regions just watched: iOS says whether the phone is in them.
+    private var fresh: Set<String> = []
+
+    /// As the app finishes launching, so iOS can hand over a crossing
+    /// that woke it.
+    static func setUp() { _ = shared }
+
+    override init() {
+        super.init()
+        manager.delegate = self
+    }
+
+    static func set(_ list: [[String: Any]]) {
+        UserDefaults.standard.set(list, forKey: key)
+        shared.apply()
+    }
+
+    /// Watch what the app watches, and stop watching the rest.
+    func apply() {
+        guard manager.authorizationStatus == .authorizedAlways,
+              CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
+        let list = UserDefaults.standard.array(forKey: Regions.key) as? [[String: Any]] ?? []
+        var wanted: [String: CLCircularRegion] = [:]
+        for r in list {
+            guard let id = r["id"] as? String, let lat = r["latitude"] as? Double,
+                  let lng = r["longitude"] as? Double, let radius = r["radius"] as? Double else { continue }
+            let c = CLCircularRegion(
+                center: CLLocationCoordinate2D(latitude: lat, longitude: lng),
+                radius: min(radius, manager.maximumRegionMonitoringDistance), identifier: id)
+            c.notifyOnEntry = true
+            c.notifyOnExit = true
+            wanted[id] = c
+        }
+        for old in manager.monitoredRegions {
+            let w = wanted[old.identifier]
+            if let o = old as? CLCircularRegion, let w, o.center.latitude == w.center.latitude,
+               o.center.longitude == w.center.longitude, o.radius == w.radius {
+                wanted[old.identifier] = nil
+            } else {
+                manager.stopMonitoring(for: old)
+            }
+        }
+        for r in wanted.values {
+            fresh.insert(r.identifier)
+            manager.startMonitoring(for: r)
+        }
+    }
+
+    private func crossed(_ id: String, _ entered: Bool) {
+        let json = KenteBridge.json(["id": id, "entered": entered])
+        KenteWake.wake("region", json)
+    }
+
+    func locationManagerDidChangeAuthorization(_: CLLocationManager) { apply() }
+
+    func locationManager(_ m: CLLocationManager, didStartMonitoringFor r: CLRegion) {
+        m.requestState(for: r)
+    }
+
+    func locationManager(_: CLLocationManager, didDetermineState state: CLRegionState, for r: CLRegion) {
+        guard fresh.remove(r.identifier) != nil, state == .inside else { return }
+        crossed(r.identifier, true)
+    }
+
+    func locationManager(_: CLLocationManager, didEnterRegion r: CLRegion) {
+        fresh.remove(r.identifier)
+        crossed(r.identifier, true)
+    }
+
+    func locationManager(_: CLLocationManager, didExitRegion r: CLRegion) {
+        fresh.remove(r.identifier)
+        crossed(r.identifier, false)
+    }
+
+    func locationManager(_: CLLocationManager, monitoringDidFailFor r: CLRegion?, withError e: Error) {
+        NSLog("Kente: region %@: iOS can't watch it: %@", r?.identifier ?? "?", e.localizedDescription)
     }
 }
 #endif

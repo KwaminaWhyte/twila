@@ -141,6 +141,38 @@ extern module location {
   // `timeout` seconds. `precise: false` is quicker and kinder to the
   // battery: within a few hundred metres.
   fn current(precise: Bool = true, timeout: Float = 15) async -> Location?
+  // Watch a region: the app's `on region(crossing)` runs each time the
+  // phone goes in or out of it, the app open, behind or closed (ADR-037).
+  // The phone keeps watching after the app closes and after a restart.
+  // Watching another region with the same id moves it. A phone watches
+  // 20 at most (iOS's limit, kept on Android too): a 21st is an error.
+  // Crossings come once the person allows `.locationAlways`.
+  fn watch(region: Region)
+  // Stop watching the region with this id.
+  fn stopWatching(id: String)
+  // The regions watched now, oldest first.
+  fn watching() -> List<Region>
+}
+
+// A circle on the Earth the phone can watch: `Region("osu", center: osu,
+// radius: 200)`. The radius is in metres; below 100 the phone may notice
+// late or not at all.
+interface Region {
+  id: String
+  center: Location
+  radius: Float
+}
+
+extern module region {
+  fn init(id: String, center: Location, radius: Float = 150) -> Region
+}
+
+// What the app's `on region(crossing)` hears: the phone went into the
+// watched region `id` (`entered`) or out of it.
+interface RegionCrossing {
+  id: String
+  entered: Bool
+  region: Region
 }
 
 // `1..10` (with 10) or `1..<10` (without). A range of whole numbers
@@ -1099,6 +1131,9 @@ enum Permission {
   notifications
   microphone
   location
+  // Location with the app behind or closed too: watching regions needs
+  // it. Asking for it asks for `.location` first.
+  locationAlways
   contacts
 }
 
@@ -1293,12 +1328,15 @@ interface TestApp {
   // `"opened settings"`, `"copied 1020 4471 0063"`, `"opened https://..."`,
   // `"called 0302000000"`, `"texted 1515: BAL"`, `"asked for a review"`,
   // `"took a photo"`, `"picked 2 images"`, `"scanned ridge://pay?to=..."`,
-  // `"playing intro.m4a"`, `"recorded audio"`, `"sign in with google"`.
+  // `"playing intro.m4a"`, `"recorded audio"`, `"sign in with google"`,
+  // `"watching osu"`, `"stopped watching osu"`.
   // Tests stand in for the phone, so nothing is really called or opened.
   fn handedOff() -> List<String>
   // Put the phone at `to`, as a simulator's location does: `Location.current()`
   // gives it, and each `on location` showing hears it. Call it again to move
-  // the phone. Until a test says, the phone can't tell where it is.
+  // the phone. Until a test says, the phone can't tell where it is. Moving
+  // it into or out of a watched region runs the app's `on region`, once
+  // `.locationAlways` is allowed.
   fn setLocation(to: Location)
   // What the person picks next in a photo or document picker, or takes with
   // the camera or the recorder: these paths, or `[]` to cancel. Without it

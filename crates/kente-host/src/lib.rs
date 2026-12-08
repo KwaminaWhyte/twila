@@ -181,11 +181,11 @@ impl App {
         self.rt.launch(None);
     }
 
-    /// Start with no screen and run the app's `on backgroundRefresh`: the
-    /// phone woke the app in the background (ADR-034).
+    /// Start with no screen: the phone woke the app in the background
+    /// (ADR-034). The host then sends the event it woke it for
+    /// (`backgroundRefresh`, `region`) as a device event.
     pub fn launch_in_background(&mut self) {
         self.rt.launch_in_background();
-        self.rt.background_refresh();
     }
 
     pub fn reload(&mut self, module: Module) {
@@ -356,6 +356,12 @@ impl App {
                         self.rt.set_location(a, b, c);
                         format!("at {a}, {b}\n")
                     }),
+                // The phone crossed a watched region (ADR-037), as it says
+                // with the app behind or closed.
+                ["region", how @ ("enter" | "leave"), id] => self
+                    .rt
+                    .cross(id, *how == "enter")
+                    .map(|()| format!("{how} {id}\n")),
                 // A test's `app.push(...)` (ADR-034): a message as the phone
                 // gives it, with the app open, or tapped by the person.
                 ["push", how @ ("open" | "tap"), json] => kente_runtime::Push::parse(json)

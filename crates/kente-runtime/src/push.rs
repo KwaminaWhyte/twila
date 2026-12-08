@@ -19,6 +19,14 @@ use kente_vm::{Object, Outcome, Value};
 
 use crate::{Runtime, Task, link};
 
+/// A handler the phone woke the app for, running: what it is
+/// (`refresh`, `region`), the tasks it waits on, and whether it crashed.
+pub(crate) struct Woken {
+    what: &'static str,
+    waiting: HashSet<u64>,
+    ok: bool,
+}
+
 /// The push token a test's app gets, in place of the phone's.
 pub const TEST_TOKEN: &str = "kente-test-push-token";
 
@@ -167,7 +175,10 @@ impl Runtime {
     }
 
     /// The app's handler for `event`, and the app.
-    fn app_handler(&self, event: &str) -> Option<(kente_vm::InstanceId, kente_vm::mir::FnId)> {
+    pub(crate) fn app_handler(
+        &self,
+        event: &str,
+    ) -> Option<(kente_vm::InstanceId, kente_vm::mir::FnId)> {
         let app = self.app?;
         let ui = self.instances.get(&app)?.ui;
         Some((app, self.vm.module.program.ui(ui).handler(event)?))
@@ -246,23 +257,39 @@ impl Runtime {
     /// backgroundRefresh` to the end, then tell the phone
     /// (`background.done`). One at a time; with no handler it ends at once.
     pub fn background_refresh(&mut self) {
-        if self.refresh_run.is_some() {
+        if self.refreshing() {
             self.log
                 .push("background refresh: one is running already".into());
             return;
         }
-        let Some((app, f)) = self.app_handler("backgroundRefresh") else {
-            self.refresh_done(true);
-            return;
-        };
         self.log.push("background refresh".into());
         self.crash = None;
+        self.wake("refresh", Vec::new());
+        self.end_event();
+    }
+
+    /// Run the app handler the phone woke the app for (`refresh` runs `on
+    /// backgroundRefresh`, `region` runs `on region`) with `args`, and
+    /// follow its task through each `await`; when it ends, the phone hears
+    /// (`background.done`) and may put the app to sleep. With no handler
+    /// it ends at once.
+    pub(crate) fn wake(&mut self, what: &'static str, args: Vec<Value>) {
+        let event = match what {
+            "refresh" => "backgroundRefresh",
+            e => e,
+        };
+        let Some((app, f)) = self.app_handler(event) else {
+            self.woken_done(what, true);
+            return;
+        };
         let vm = self.vm.clone();
         let before = self.acting.replace(app);
-        let started = vm.start_fn(f, vec![Value::Instance(app)], self);
+        let mut call = vec![Value::Instance(app)];
+        call.extend(args);
+        let started = vm.start_fn(f, call, self);
         self.acting = before;
         match started {
-            Ok(Outcome::Done(_)) => self.refresh_done(true),
+            Ok(Outcome::Done(_)) => self.woken_done(what, true),
             Ok(Outcome::Waiting(fiber, id)) => {
                 self.tasks.insert(
                     id,
@@ -274,53 +301,60 @@ impl Runtime {
                         crash: None,
                     },
                 );
-                self.refresh_run = Some((HashSet::from([id]), true));
+                self.woken.push(Woken {
+                    what,
+                    waiting: HashSet::from([id]),
+                    ok: true,
+                });
             }
             Err(c) => {
                 self.log.push(format!("crash: {c}"));
                 self.report(&c);
                 self.crash = Some(c);
                 self.dirty = true;
-                self.refresh_done(false);
+                self.woken_done(what, false);
             }
         }
-        self.end_event();
     }
 
-    /// Task `id` moved on: if it's the refresh's, follow it to its next
-    /// wait, or end the refresh.
-    pub(crate) fn refresh_step(&mut self, id: u64, outcome: &kente_vm::Result<Outcome>) {
-        let Some((waiting, ok)) = self.refresh_run.as_mut() else {
+    /// Task `id` moved on: if a woken handler waits on it, follow it to
+    /// its next wait, or end that handler's run.
+    pub(crate) fn woken_step(&mut self, id: u64, outcome: &kente_vm::Result<Outcome>) {
+        let Some(i) = self.woken.iter().position(|w| w.waiting.contains(&id)) else {
             return;
         };
-        if !waiting.remove(&id) {
-            return;
-        }
+        let run = &mut self.woken[i];
+        run.waiting.remove(&id);
         match outcome {
             Ok(Outcome::Waiting(_, next)) => {
-                waiting.insert(*next);
+                run.waiting.insert(*next);
             }
             Ok(Outcome::Done(_)) => {}
-            Err(_) => *ok = false,
+            Err(_) => run.ok = false,
         }
-        if waiting.is_empty() {
-            let ok = *ok;
-            self.refresh_run = None;
-            self.refresh_done(ok);
+        if run.waiting.is_empty() {
+            let run = self.woken.remove(i);
+            self.woken_done(run.what, run.ok);
         }
     }
 
-    /// The refresh ended (`ok` false when it crashed): the phone may put
-    /// the app to sleep again.
-    fn refresh_done(&mut self, ok: bool) {
-        self.log.push(format!(
-            "background refresh {}",
-            if ok { "done" } else { "failed" }
-        ));
+    /// A woken handler ended (`ok` false when it crashed): the phone may
+    /// put the app to sleep again.
+    pub(crate) fn woken_done(&mut self, what: &str, ok: bool) {
+        let how = if ok { "done" } else { "failed" };
+        self.log.push(match what {
+            "refresh" => format!("background refresh {how}"),
+            _ => format!("{what} {how}"),
+        });
         if self.stand_in.is_none()
             && let Some(n) = self.native.as_mut()
         {
-            n.call(0, "background", "done", &format!("{{\"ok\":{ok}}}"));
+            n.call(
+                0,
+                "background",
+                "done",
+                &format!("{{\"ok\":{ok},\"what\":\"{what}\"}}"),
+            );
         }
     }
 
@@ -332,7 +366,13 @@ impl Runtime {
 
     /// The app's `on backgroundRefresh` is still running.
     pub fn refreshing(&self) -> bool {
-        self.refresh_run.is_some()
+        self.woken.iter().any(|w| w.what == "refresh")
+    }
+
+    /// A handler the phone woke the app for is still running: a refresh,
+    /// or `on region`.
+    pub fn woken_running(&self) -> bool {
+        !self.woken.is_empty()
     }
 }
 

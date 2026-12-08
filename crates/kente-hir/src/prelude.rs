@@ -54,7 +54,7 @@ builtins! {
     "ParseError" Type Everywhere,
     "Point" Type Everywhere, "Range" Type Everywhere, "List" TypeAndView Everywhere,
     "Map" TypeAndView Everywhere, "Set" Type Everywhere,
-    "Location" Type Everywhere, "Pin" Type Everywhere,
+    "Location" Type Everywhere, "Pin" Type Everywhere, "Region" Type Everywhere,
     // docs/02 §12 built-in views
     "Column" View Everywhere, "Row" View Everywhere, "Stack" View Everywhere,
     "Grid" View Everywhere, "Scroll" View Everywhere, "Spacer" View Everywhere,
@@ -172,6 +172,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("push", 1),
             ("pushToken", 1),
             ("backgroundRefresh", 0),
+            ("region", 1),
         ],
         Screen => &[
             ("appear", 0),

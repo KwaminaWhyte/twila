@@ -977,6 +977,12 @@ impl Session {
                 self.h.pass(0.0);
                 Ok(format!("pushed \"{}\"\n", m.title))
             }
+            // The phone crossed a watched region (ADR-037).
+            ["region", how @ ("enter" | "leave"), id] => {
+                self.h.rt.cross(id, *how == "enter")?;
+                self.h.pass(0.0);
+                Ok(format!("{how} {id}\n"))
+            }
             ["backgroundRefresh"] => {
                 self.h.rt.background_refresh();
                 let mut waited = 0.0;

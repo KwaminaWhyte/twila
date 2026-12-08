@@ -23,6 +23,7 @@
 //! android = "google-services.json"   # FCM's config for the app, from Firebase
 //! [background]                # `on backgroundRefresh` (ADR-034)
 //! refresh = 30                # minutes at least between refreshes (15 or more)
+//! location = true             # `on location` goes on with the app behind (ADR-037)
 //! ```
 //!
 //! Only this much TOML is read: `[sections]`, `key = "text"`, `key = true`,
@@ -69,6 +70,9 @@ pub struct AppConfig {
     /// `[background] refresh`: the least minutes between background
     /// refreshes (30 when not given).
     pub refresh_minutes: Option<u32>,
+    /// `[background] location = true`: `on location` goes on hearing the
+    /// phone while the app is behind (ADR-037).
+    pub background_location: bool,
 }
 
 /// The map style a `Map` uses without `[maps] style`: OpenFreeMap's, free
@@ -225,9 +229,17 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
                         "line {at}: `refresh` is minutes, 15 or more (Android's least): `refresh = 30`"
                     ));
                 }
+                ("location", _) if matches!(value, "true" | "false") => {
+                    c.background_location = value == "true";
+                }
+                ("location", _) => {
+                    return Err(format!(
+                        "line {at}: write `location = true` or `location = false`"
+                    ));
+                }
                 _ => {
                     return Err(format!(
-                        "line {at}: `[background]` has no `{key}`: it takes refresh"
+                        "line {at}: `[background]` has no `{key}`: it takes refresh and location"
                     ));
                 }
             }
@@ -500,6 +512,11 @@ mod tests {
             Some(PathBuf::from("/apps/pay/google-services.json"))
         );
         assert_eq!(c.refresh_minutes, Some(45));
+        assert!(!c.background_location);
+        let c = parse("[background]\nlocation = true\n", Path::new(".")).unwrap();
+        assert!(c.background_location);
+        let e = parse("[background]\nlocation = 1", Path::new(".")).unwrap_err();
+        assert!(e.contains("location = true"), "{e}");
         let e = parse("[background]\nrefresh = 5", Path::new(".")).unwrap_err();
         assert!(e.contains("15 or more"), "{e}");
         let e = parse("[push]\nios = \"x\"", Path::new(".")).unwrap_err();

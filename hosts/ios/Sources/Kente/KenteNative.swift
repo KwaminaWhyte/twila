@@ -76,10 +76,12 @@ enum KenteNative {
     /// `resume` or `background`: the app's `on resume` / `on background`.
     static func lifecycle(_ event: String) -> Ops? { ops(kente_lifecycle(event)) }
     /// Something the phone tells the app by itself, with its JSON:
-    /// `location` (ADR-032); `pushToken`, `push` or `backgroundRefresh` (ADR-034).
+    /// `location` (ADR-032); `pushToken`, `push` or `backgroundRefresh` (ADR-034);
+    /// `region` (ADR-037).
     static func deviceEvent(_ name: String, _ args: String) -> Ops? { ops(kente_device_event(name, args)) }
-    /// A background refresh: the app's `on backgroundRefresh`, starting the
-    /// built-in program with no screen if nothing runs. False with no program.
+    /// Woken in the background: start the built-in program with no screen
+    /// if nothing runs, then send the event the phone woke the app for
+    /// (`deviceEvent`). False with no program.
     static func startBackground() -> Bool { kente_start_background() }
     static func tick(_ seconds: Double) -> Ops? { ops(kente_tick(seconds)) }
     static func resize(width: Float, height: Float) -> Ops? { ops(kente_resize(width, height)) }

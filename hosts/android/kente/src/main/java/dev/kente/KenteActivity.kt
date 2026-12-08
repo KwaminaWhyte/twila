@@ -164,15 +164,18 @@ abstract class KenteActivity : Activity() {
     // isn't called on the first start, only on coming back.
     override fun onRestart() {
         super.onRestart()
-        // Location allowed in Settings meanwhile, or paused in onStop.
+        // Location allowed in Settings meanwhile, or paused in onStop;
+        // regions watched once "always" is allowed (ADR-037).
         Locating.retry(this)
+        KenteRegions.apply(applicationContext)
         if (started) KenteBridge.send { KenteNative.lifecycle("resume") }
         KenteUpdates.check()
     }
 
     override fun onStop() {
         super.onStop()
-        // The app only follows the phone while it shows.
+        // The app only follows the phone while it shows, unless kente.toml
+        // says `[background] location` (ADR-037).
         Locating.pause(this)
         if (started) KenteBridge.send { KenteNative.lifecycle("background") }
     }

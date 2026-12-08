@@ -628,6 +628,11 @@ impl Vm {
             ("location", "init") => {
                 location(f64_arg(a, 0, 0.0), f64_arg(a, 1, 0.0), f64_arg(a, 2, 0.0))
             }
+            ("region", "init") => region(&str_arg(a, 0), arg(a, 1), f64_arg(a, 2, 150.0)),
+            // Watching regions is the runtime's (ADR-037); a `background`
+            // worker has none, so it watches nothing.
+            ("location", "watch" | "stopWatching") => Value::Unit,
+            ("location", "watching") => Value::list(Vec::new()),
             ("pin", "init") => Object::value(
                 "Pin",
                 vec![
@@ -1523,6 +1528,18 @@ pub fn location(latitude: f64, longitude: f64, accuracy: f64) -> Value {
             ("latitude", Value::Float(latitude)),
             ("longitude", Value::Float(longitude)),
             ("accuracy", Value::Float(accuracy)),
+        ],
+    )
+}
+
+/// A `Region`: a circle `radius` metres around `center` (a `Location`).
+pub fn region(id: &str, center: Value, radius: f64) -> Value {
+    Object::value(
+        "Region",
+        vec![
+            ("id", Value::str(id)),
+            ("center", center),
+            ("radius", Value::Float(radius)),
         ],
     )
 }

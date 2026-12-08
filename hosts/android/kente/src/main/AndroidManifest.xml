@@ -19,6 +19,9 @@
         </provider>
         <!-- notifications.schedule -->
         <receiver android:name="dev.kente.KenteAlarm" android:exported="false" />
+        <!-- on region (ADR-037): the phone says a watched region was crossed.
+             Apps with `on region` add the restart filter (`kente build`). -->
+        <receiver android:name="dev.kente.KenteRegionReceiver" android:exported="false" />
         <!-- on backgroundRefresh (ADR-034): only apps with one schedule it. -->
         <service
             android:name="dev.kente.KenteRefresh"
