@@ -136,14 +136,21 @@ pub screen Review(payment: Payment) {
           .unknown => Banner("We don't know yet if this went through. Don't send it again: check Activity in a few minutes, where it will show once the network confirms.", kind: .warning) {
             Button("Go to Activity") { go Activity() }
           }
+          .queued => Banner("You're offline. This transfer is saved and goes when you're back online, even if you close the app.", kind: .info) {
+            Button("Done") { back to Main }
+          }
         }
       }
     }
   }
 
+  // The key tells the server a repeat from a new payment, so a transfer
+  // queued offline and sent later can't go twice.
+  let key = Id.new()
+
   fn send() async {
     status = .sending
-    let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)]) catch e {
+    let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)], headers: ["Idempotency-Key": "{key}"], queue: true) catch e {
       // No answer, or the server broke mid-way: it may have gone through,
       // so don't invite a second send. A 4xx says no: nothing moved.
       if e.status == 0 || e.status >= 500 {
@@ -152,6 +159,10 @@ pub screen Review(payment: Payment) {
         status = .failed(message: "Not sent: the network turned it down. No money left your account.")
         Haptics.notify(kind: .error)
       }
+      return
+    }
+    if res.queued {
+      status = .queued
       return
     }
     let sent = res.json<Sent>() catch {
@@ -234,6 +245,24 @@ test "no answer from the network means don't send it again" {
   bank.tap("Review")
   bank.tap("Send GHS 20.00")
   bank.waitFor(text: "Don't send it again")
+}
+
+test "a transfer made offline waits, then goes when back online" {
+  let bank = launch(Main())
+  bank.goOffline()
+  bank.tap("Send")
+  bank.tap("Ama Mensah")
+  bank.enter("50", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 50.00")
+  bank.waitFor(text: "goes when you're back online")
+  bank.tap("Done")
+  bank.waitFor(text: "1 transfer waits to send")
+  bank.goOnline()
+  bank.wait(3)
+  if bank.sees("1 transfer waits to send") {
+    fail("the queued transfer should have gone")
+  }
 }
 
 test "more than the balance can't be reviewed" {
