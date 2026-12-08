@@ -149,12 +149,12 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 
 | Command | Does |
 |---|---|
-| `kente new <name> [--template app\|game\|tabs]` | New project with `AGENTS.md`, tests and CI config |
+| `kente new <name> [--template app\|game\|tabs]` | New project with `AGENTS.md` (and a `CLAUDE.md` importing it) and tests; templates and CI config come later |
 | `kente doctor` | Checks JDK, Android SDK/NDK, Xcode, Rust targets, signing; offers to fix each |
 | `kente dev --android\|--ios\|--web <app.kn>` | Dev hosts + hot reload; `--ios --simulator` selects the iOS simulator |
 | `kente check` | Type-check only (fast; what agents run in a loop) |
 | `kente fmt` | The one formatter; no options |
-| `kente fix` | Apply suggested fixes |
+| `kente fix [--all] [--json]` | Apply suggested fixes: `high` ones, and `medium` ones with `--all` |
 | `kente test` / `kente test --ios` / `kente test --android` | Run UI tests headless, on an iPhone or simulator, or on Android |
 | `kente run --headless` | Run the app with no screen, for tests and agents |
 | `kente drive` | Control a running app (see 05-ai-native.md) |

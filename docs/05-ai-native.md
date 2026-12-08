@@ -21,13 +21,11 @@ Everything here also helps humans. A language that's easy for a model to get rig
 
 ## 2. A spec that fits in context
 
-The complete reference below is planned for Phase 7:
+- `kente docs --llm` prints the **complete reference**: the working rules and common mistakes, the language (docs/02), every view and std signature (std/core.kn), the CLI's help and every error code. It's put together from those sources, so it can't drift from them. **Budget: ≤ 25,000 tokens**, kept by a test (bytes / 4; about 24k today).
+- `kente docs --llm --out DIR` writes it as `DIR/llms-full.txt`, with an `llms.txt` index beside it (llmstxt.org), for the website. The reference says which `kente` version it's for.
+- The "common mistakes" section is written from the diagnostics agents hit most; the eval suite (section 7) will grow it from real agent failures.
 
-- `kente docs --llm` prints the **complete reference**: syntax, every view, stdlib signatures, idioms and common mistakes. **Budget: ≤ 25,000 tokens.**
-- Published as `llms.txt` on the website, versioned with each release
-- Includes a "common mistakes" section built from the eval suite's real agent failures
-
-**Available in the website source today:** the independent [VitePress site](../site/README.md) generates `site/public/llms.txt` and a Markdown export of every docs page during `npm run dev` or `npm run build`. That file is a documentation index, not the complete language specification. Incomplete reference material is tracked in [site/TODOS.md](../site/TODOS.md). The site is not deployed, and `kente docs --llm`, the token-budget check and release versioning remain open.
+The [VitePress site](../site/README.md) also generates `site/public/llms.txt` and a Markdown export of every docs page during `npm run dev` or `npm run build`. That file is an index of the guides; publishing `kente docs --llm` beside it with each release is still open (Phase 9).
 
 ## 3. Machine-readable everything
 
@@ -40,7 +38,7 @@ The complete reference below is planned for Phase 7:
 
 A running Kente app (headless, emulator, simulator or real phone) can be controlled with `kente drive` or the MCP server:
 
-`kente drive` is available today. Android and iOS dev modes control the selected app on the phone or simulator; browser dev mode shares its preview session with the driver. Tab labels can be tapped to switch tabs, and views in inactive tabs are excluded from matching. The MCP server remains planned. The operations below describe the target API; `kente drive help` lists commands currently implemented. Working workflows are documented in the [offline Notes example](../examples/README.md#offline-first-notes) and [iOS host guide](../hosts/ios/README.md).
+`kente drive` and `kente mcp` are available. Android and iOS dev modes control the selected app on the phone or simulator; browser dev mode shares its preview session with the driver. Tab labels can be tapped to switch tabs, and views in inactive tabs are excluded from matching. The operations below describe the target API; `kente drive help` lists the commands implemented (`launch` is `kente drive launch`, `screenshot` is the MCP tool, `reload` happens on save). Working workflows are documented in the [offline Notes example](../examples/README.md#offline-first-notes) and [iOS host guide](../hosts/ios/README.md).
 
 | Operation | Example |
 |---|---|
@@ -67,15 +65,27 @@ test "paying shows a receipt" {
 
 ## 5. MCP server (`kente mcp`)
 
-Tools exposed to Claude, Cursor, Codex and others:
+`kente mcp` is an MCP server over stdio (JSON-RPC 2.0, protocol 2025-06-18; ADR-039). Add it to Claude Code with `claude mcp add kente -- kente mcp`, or to any client as the command `kente` with the argument `mcp`, started in the app's folder. Its tools run the same code as the CLI, so they give what the commands print:
 
-`check` · `fix` · `build` · `run` · `drive.*` · `docs.search` · `explain` · `screenshot` · `bench`
+| Tool | Does | CLI |
+|---|---|---|
+| `check` | diagnostics as JSON, with fixes | `kente check --json` |
+| `fix` | applies the `high` fixes (`all`: `medium` too), then checks | `kente fix --json` |
+| `build` | a release build for Android or iOS | `kente build` |
+| `run` | starts the app headless (default) and gives its view tree; `headless: false` starts `kente dev` on a phone, the simulator or the browser | `kente drive launch`, `kente dev` |
+| `drive_*` | one tool per `kente drive` command: `drive_tree`, `drive_tap`, `drive_type`, `drive_wait`, `drive_sees`, `drive_back`, `drive_swipe`, `drive_state`, `drive_logs` and the rest | `kente drive` |
+| `docs_search` | the best few sections of docs/02 and the website's guides, with their headings | |
+| `explain` | an error code's long explanation | `kente explain` |
+| `screenshot` | a PNG of the Android phone or emulator, or the iOS simulator, as MCP image content; headless and browser sessions say to use `drive_tree` | |
+| `bench` | times `check`, the build and the headless first screen; device benchmarks wait for `kente bench` (Phase 8) | |
 
-An agent can then: write code → `check` → apply fixes → `run --headless` → `drive.tree` → `screenshot` → iterate. No Xcode dialogs, no simulator juggling.
+Tool names use `_` where this doc first wrote `drive.*` and `docs.search`: model APIs only take letters, digits, `_` and `-` in tool names. The drive tools reach the session `.kente/drive-port` names, so they drive an app the server started or one a person started with `kente dev`. When the server ends it stops the sessions it started.
+
+An agent can then: write code → `check` → `fix` → `run` → `drive_tree` → `drive_tap` → `screenshot` on the simulator → iterate. No Xcode dialogs, no simulator juggling.
 
 ## 6. Project conventions for agents
 
-`kente new` creates an `AGENTS.md` (also linked as `CLAUDE.md`) in every project:
+`kente new <name>` creates an app (two screens, shared state, tests) with an `AGENTS.md` and a `CLAUDE.md` that imports it (`@AGENTS.md`, which works where symlinks don't):
 - how to run, check and test
 - the project's screens and where state lives
 - "always run `kente check --json` after edits; fix all errors before continuing"
