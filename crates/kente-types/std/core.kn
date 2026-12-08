@@ -59,6 +59,7 @@ interface String {
   fn uppercase() -> String
   fn contains(text: String) -> Bool
   fn startsWith(text: String) -> Bool
+  fn endsWith(text: String) -> Bool
   fn split(separator: String) -> List<String>
   fn replacing(text: String, with: String) -> String
   // Escaped for a web address: "a&b c" is "a%26b%20c".
@@ -260,6 +261,10 @@ interface List<T> {
   // Each item as text, with `separator` between: `["a", "b"].join()` is "a, b".
   fn join(separator: String = ", ") -> String
   fn sorted<K>(by: fn(T) -> K) -> List<T>
+  // Last first: `txns.sorted(by: .date).reversed()` is newest first.
+  fn reversed() -> List<T>
+  // The first `count` items, or all of them when there are fewer.
+  fn take(count: Int) -> List<T>
   fn append(item: T)
   fn insert(item: T, at: Int)
   fn remove(at: Int) -> T
@@ -1825,4 +1830,8 @@ extern module global {
   fn track(event: String, props: Map<String, String> = [:])
   // `locale: "fr"` starts the app in that language (else English).
   fn launch<S>(screen_: S, locale: String? = none) -> TestApp
+  // In a test: fails it unless `condition` holds, saying what was
+  // expected and, for a comparison, what each side was:
+  // `expect(bank.handedOff() == ["called 0302000000"])`.
+  fn expect(condition: Bool)
 }

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kente language audit, December 2026</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1b16; --mute:#6b665c; --card:#fff; --line:#e6e1d6; --bad:#b3261e; --good:#1b7a3a; --code:#f4f1ea; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#15140f; --fg:#ece8de; --mute:#a39d90; --card:#1e1c16; --line:#34312a; --bad:#f2817a; --good:#6cd08f; --code:#26241d; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:1100px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:28px; margin:0 0 6px; }
+  h2 { font-size:20px; margin:40px 0 8px; padding-top:8px; border-top:1px solid var(--line); }
+  p.lede, .mute { color:var(--mute); }
+  nav ol { columns:2; padding-left:20px; }
+  nav a { color:inherit; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+  @media (max-width:760px) { .pair { grid-template-columns:1fr; } nav ol { columns:1; } }
+  .side { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .side h3 { margin:0; padding:8px 12px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; border-bottom:1px solid var(--line); }
+  .before h3 { color:var(--bad); } .after h3 { color:var(--good); }
+  pre { margin:0; padding:12px; background:var(--code); overflow-x:auto; font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre; }
+  .why { margin:6px 0 0; }
+  table { border-collapse:collapse; width:100%; margin:12px 0; font-size:14px; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.92em; }
+</style>
+</head>
+<body>
+<main>
+<h1>Kente language audit, December 2026</h1>
+<p class="lede">Five small apps (sign-in, chat, settings, a paged feed, an offline list) were written the way a newcomer or an AI agent writes them, then compared with SwiftUI, Compose, Flutter and React. About 140 one-line mistakes carried over from those frameworks went through <code>kente check</code>. These are the changes that came out of it, each on both backends, with tests, docs/02 and an ADR (ADR-051, ADR-052).</p>
+
+<nav><ol>
+  <li><a href="#idioms">Other frameworks' words get Kente's word</a></li>
+  <li><a href="#syntax">Other languages' syntax: E0134</a></li>
+  <li><a href="#args">Arguments go where they belong</a></li>
+  <li><a href="#text">Text mistakes: backticks, <code>\( )</code>, JSON, <code>+</code></a></li>
+  <li><a href="#cascade">One mistake, one error</a></li>
+  <li><a href="#kwfield">Keyword field names</a></li>
+  <li><a href="#shadow">Your own <code>Message</code> beside <code>use http</code></a></li>
+  <li><a href="#expect"><code>expect</code> in tests</a></li>
+  <li><a href="#std"><code>reversed</code>, <code>take</code>, <code>endsWith</code></a></li>
+  <li><a href="#open">docs/02 section 17 settled</a></li>
+</ol></nav>
+
+<h2 id="idioms">1. Other frameworks' words get Kente's word</h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>error[E0101]: there's no view called `VStack`
+  VStack(spacing: 8) {
+  ^^^^^^ did you mean `Stack`?</pre></div>
+<div class="side after"><h3>After</h3><pre>error[E0101]: there's no view called `VStack`
+  VStack(spacing: 8) {
+  ^^^^^^ Kente's is `Column`
+help: use `Column`
+  Column(gap: 8) {</pre></div>
+</div>
+<p class="why">The typo search found <code>Stack</code>, one letter away and wrong (it overlays). One table, <code>kente_diagnostics::idioms</code>, now maps views, names, arguments and members from SwiftUI, Compose, Flutter and React to Kente's, and the existing errors ask it before guessing a typo: <code>print</code> to <code>log</code>, <code>null</code> to <code>none</code>, <code>items.length</code> to <code>count</code>, <code>push</code> to <code>append</code>, <code>firstWhere</code> to <code>find</code>, <code>contains { }</code> to <code>any</code>. Codes don't change, so <code>kente explain</code> pages still match.</p>
+
+<h2 id="syntax">2. Other languages' syntax: E0134</h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>let label = done ? "Done" : "Open"
+error[E0126]: expected a value here
+
+count++
+error[E0126]: expected a value here
+
+func save() { }
+error[E0127]: two statements on one line</pre></div>
+<div class="side after"><h3>After</h3><pre>error[E0134]: Kente has no `? :`
+help: write it as an `if`
+  if done { "Done" } else { "Open" }
+
+error[E0134]: Kente has no `++`
+help: use `+= 1`
+  count += 1
+
+error[E0134]: Kente writes `fn`, not `func`
+help: use `fn`
+  fn save() { }</pre></div>
+</div>
+<p class="why">One new code for syntax that belongs to another language: <code>func</code>/<code>fun</code>/<code>def</code>/<code>function</code>, <code>const</code>/<code>val</code>, ternaries, <code>++</code>, <code>for (i, x) in</code> (with a fix to an index loop), <code>switch</code>/<code>when</code>, <code>guard</code>, force unwrap <code>x!</code>, and a <code>#hex</code> color in code (colors are named in the theme). Most carry a fix <code>kente fix</code> can apply.</p>
+
+<h2 id="args">3. Arguments go where they belong</h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>Button("Save", onClick: { save() })
+error[E0202]: `Button` has no argument called `onClick`
+error[E0205]: `Button` is missing its action</pre></div>
+<div class="side after"><h3>After</h3><pre>error[E0202]: `Button` has no argument called `onClick`
+help: move it into a block after the call
+  Button("Save") { save() }
+
+Button("Save", disabled: busy)
+help: use `enabled: !busy`</pre></div>
+</div>
+<p class="why">An argument the table knows is put in its slot before the call is checked, so the call doesn't also report what's "missing". <code>spacing:</code> becomes <code>gap:</code>, <code>font:</code> <code>style:</code>, <code>url:</code> the first argument, <code>disabled: x</code> <code>enabled: !x</code>.</p>
+
+<h2 id="text">4. Text mistakes</h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>`Hello, ${name}!`       E0123 unknown character x2
+"Hello, \(name)!"       E0122 unknown escape
+"{\"id\": 1}"           E0121 + E0123 + E0122 + E0126
+"items: " + count       E0204, no fix</pre></div>
+<div class="side after"><h3>After</h3><pre>help: use double quotes
+  "Hello, {name}!"
+help: use `{ }`
+  "Hello, {name}!"
+help: write the braces as `\{` and `\}`
+  "\{\"id\": 1\}"
+help: write `"items: {count}"`</pre></div>
+</div>
+<p class="why">Each is one error with a fix that leaves no errors. JSON in text is recognised by a quoted key and a colon after the <code>{</code>, so <code>{"Hello".urlEncoded()}</code> in a link still works.</p>
+
+<h2 id="cascade">5. One mistake, one error</h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>fn label() -> String {
+  done ? "a" : "b"
+}
+E0126 expected a value
+E0212 `label` ends without a result</pre></div>
+<div class="side after"><h3>After</h3><pre>E0134 Kente has no `? :`
+(nothing else)</pre></div>
+</div>
+<p class="why">A block ending in code the parser couldn't read no longer reports a missing result, and arguments of a call already reported don't report "can't tell what this is" (E0205). Every new diagnostic test checks that its file reports only its own code.</p>
+
+<h2 id="kwfield">6. Keyword field names</h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>type Prefs {
+  theme_: Theme = .system   // `theme:` was 5 errors
+  type_: String
+}</pre></div>
+<div class="side after"><h3>After</h3><pre>type Prefs {
+  theme: Theme = .system
+  type: String
+  state: String
+}
+prefs.type, self.state, JSON key "type"</pre></div>
+</div>
+<p class="why">API payloads and settings screens need <code>type</code>, <code>state</code> and <code>theme</code>. A keyword before <code>:</code> in a type's body is now a field name. Parameters keep the <code>_</code> (the body would read the bare keyword), and E0126 offers it. <code>type_:</code> still works.</p>
+
+<h2 id="shadow">7. Your own <code>Message</code> beside <code>use http</code></h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>use http
+type Message { text: String }
+error[E0104]: `Message` is declared twice</pre></div>
+<div class="side after"><h3>After</h3><pre>use http
+type Message { text: String }   // yours wins
+</pre></div>
+</div>
+<p class="why">Every chat app hit this. A file's own declarations win over types a standard module brings in; a name imported by name from another file still clashes.</p>
+
+<h2 id="expect">8. <code>expect</code> in tests</h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>if shop.handedOff().count != 2 || shop.sees("Paid") {
+  fail("handed off: {shop.handedOff().join(" | ")}")
+}</pre></div>
+<div class="side after"><h3>After</h3><pre>expect(shop.handedOff().count == 2)
+expect(!shop.sees("Paid"))
+
+expected `shop.handedOff().count == 2`,
+but `shop.handedOff().count` is 1</pre></div>
+</div>
+<p class="why">78 hand-written <code>if ... { fail }</code> checks in the examples. <code>expect</code> lowers to plain <code>let</code>s and <code>fail</code> in the front end, so both backends run it unchanged and each side runs once. No <code>assert</code> keyword and no message argument: the values say more.</p>
+
+<h2 id="std">9. <code>reversed</code>, <code>take</code>, <code>endsWith</code></h2>
+<div class="pair">
+<div class="side before"><h3>Before</h3><pre>var newest: List&lt;Story&gt; = []
+for s in stories.sorted(by: .date) {
+  newest = [s] + newest
+}
+var five: List&lt;Story&gt; = []
+for s in newest { if five.count &lt; 5 { five.append(s) } }</pre></div>
+<div class="side after"><h3>After</h3><pre>stories.sorted(by: .date).reversed().take(5)
+
+name.endsWith(".pdf")</pre></div>
+</div>
+<p class="why">dl-news and the scratch apps built these from loops. Left out on purpose for now: <code>flatMap</code>, <code>reduce</code>, <code>groupBy</code>, <code>unique</code>, <code>enumerated</code>.</p>
+
+<h2 id="open">10. docs/02 section 17 settled (ADR-052)</h2>
+<table>
+<tr><th>Question</th><th>Settled as</th><th>Why</th></tr>
+<tr><td>Int overflow</td><td>Traps everywhere</td><td>The VM checks <code>+ - *</code>; the Rust backend calls the same function, so builds and backends agree.</td></tr>
+<tr><td><code>Money</code> literals</td><td><code>GHS(12.50)</code></td><td>What <code>use money</code>, checkout and Ridge Bank already use; no postfix rule per currency.</td></tr>
+<tr><td>Minimum OS</td><td>Android API 24, iOS 17</td><td>What the hosts and <code>kente build</code> already set.</td></tr>
+<tr><td>Nested bindings</td><td><code>.field</code> and <code>[index]</code> steps; a map key binds an optional; not through <code>?.</code></td><td>What the checker already does.</td></tr>
+<tr><td>Name and <code>.kn</code></td><td>Still open</td><td>Needs a trademark search.</td></tr>
+</table>
+
+<p class="mute">Not done, noted for later: icon buttons, routing an unnamed argument to the first required field, a clearer <code>if let a, let b</code> message.</p>
+</main>
+</body>
+</html>

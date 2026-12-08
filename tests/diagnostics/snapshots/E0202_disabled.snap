@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0202]: `Button` has no argument called `disabled`
+
+   ┌─ E0202_disabled.kn:5:20
+   │
+ 5 │     Button("Save", disabled: name.isEmpty) { log(name) }
+   │                    ^^^^^^^^ Kente says `enabled:`
+   │
+help: use `enabled: !name.isEmpty`
+   │
+ 5 │     Button("Save", enabled: !name.isEmpty) { log(name) }
+   │
+   = Kente says it the other way: `enabled: false`
+   = more: kente explain E0202

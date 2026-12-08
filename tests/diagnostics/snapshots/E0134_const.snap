@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0134]: Kente writes `let`, not `const`
+
+   ┌─ E0134_const.kn:2:3
+   │
+ 2 │   const tax = 0.15
+   │   ^^^^^ `const` is JavaScript's
+   │
+help: use `let`
+   │
+ 2 │   let tax = 0.15
+   │
+   = `let` names a value that doesn't change; `var` one that does
+   = more: kente explain E0134

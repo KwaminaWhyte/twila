@@ -1,0 +1,7 @@
+app Profile {
+  view {
+    Column(spacing: 12) {
+      Text("Ama Mensah")
+    }
+  }
+}

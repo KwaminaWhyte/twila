@@ -5,6 +5,7 @@
 //! with a `kente explain` page.
 
 pub mod explain;
+pub mod idioms;
 mod json;
 mod line_index;
 mod render;

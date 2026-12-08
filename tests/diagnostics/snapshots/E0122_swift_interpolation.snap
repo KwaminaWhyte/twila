@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0122]: Kente puts a value in text with `{ }`, not `\( )`
+
+   ┌─ E0122_swift_interpolation.kn:2:11
+   │
+ 2 │   "Hello, \(name)!"
+   │           ^^ this is Swift's way
+   │
+help: use `{ }`
+   │
+ 2 │   "Hello, {name}!"
+   │
+   = write the value in braces: "Hello, {name}"
+   = more: kente explain E0122

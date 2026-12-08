@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0203]: a `List<String>` has no `push`
+
+   ┌─ E0203_push.kn:3:7
+   │
+ 3 │   out.push(name)
+   │       ^^^^ Kente calls it `append`
+   │
+help: use `append`
+   │
+ 3 │   out.append(name)
+   │
+   = `items.append(x)` adds one at the end
+   = more: kente explain E0203

@@ -94,7 +94,7 @@ builtins! {
     "Browser" Type Everywhere, "Pay" Type Everywhere, "WalletPayment" Type Everywhere,
     "PayError" Type Everywhere, "PayOutcome" Type Everywhere,
     // docs/05 §4 tests
-    "launch" Function Tests,
+    "launch" Function Tests, "expect" Function Tests,
 }
 
 pub struct StdModule {

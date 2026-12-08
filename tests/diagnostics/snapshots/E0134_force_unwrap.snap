@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0134]: Kente has no `!` after a value
+
+   ┌─ E0134_force_unwrap.kn:2:7
+   │
+ 2 │   name!.uppercase()
+   │       ^ this would force a value out of an optional
+   │
+   = an optional is checked, not forced: `if let x = value { ... }`, or `value ?? fallback`
+   = more: kente explain E0134

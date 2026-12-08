@@ -1,0 +1,7 @@
+fn numbered(names: List<String>) -> List<String> {
+  var out: List<String> = []
+  for (i, name) in names {
+    out.append("{i}. {name}")
+  }
+  out
+}

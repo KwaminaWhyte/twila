@@ -1,0 +1,3 @@
+fn shout(name: String?) -> String {
+  name!.uppercase()
+}

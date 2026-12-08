@@ -1,0 +1,7 @@
+app Form {
+  state name = ""
+
+  view {
+    Button("Save", disabled: name.isEmpty) { log(name) }
+  }
+}

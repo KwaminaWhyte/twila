@@ -33,7 +33,7 @@ let poem = """
 - Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. `for i in 0..<items.count { }`. A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`, `(1..100).filter { it % 7 == 0 }`; `contains` works on any range: `(0.0..1.0).contains(x)`.
 - `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between. `+` joins two lists (`stories += page.items`); `q.urlEncoded()` escapes text for a web address.
 - Dates and durations: `later - start` is a `Duration` (`.minutes`, `.days`); `due + time.days(3)` and `due - d` are dates.
-- Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional.
+- Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional. `txns.sorted(by: .date).reversed().take(5)` is the five newest; `name.endsWith(".pdf")`.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
 - `Location(latitude: 5.6037, longitude: -0.187)` is a place on Earth, in degrees (north and east positive). A `Map` takes one.
 - Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`.
@@ -166,7 +166,7 @@ let user = await loadUser(id) catch e {
 - A function with no result can still fail: `fn save(todo: Todo) async ! StorageError`. The order is always `async -> T ! E`.
 - The name after `catch` is optional, and the block can give a fallback value instead of leaving: `let n = Int.parse(text) catch { 0 }`
 - Decoding is typed: `res.json<User>()` and `json.decode(text)` build a real `User` (the type comes from `<User>` or from where the value goes). Missing fields take their defaults, or `none` if optional; anything else that doesn't fit fails with where it is: "`.lines[0].qty` should be a whole number, but it's text". An enum case is its name (`"open"`), or `{"case": "shipped", "carrier": "DHL"}` when it has fields. A `Date` is ISO 8601 text or seconds since 1970; `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`. A `Duration` is a number of seconds. `json.encode` writes the same forms, so encode then decode gives the value back. Text nested more than 256 arrays or objects deep doesn't decode: a server can't stop the app with `[[[[...`.
-- Bugs and impossible states use `fail("reason")`. In release builds, a crash boundary around each screen shows a recovery UI instead of killing the app.
+- Bugs and impossible states use `fail("reason")`. In a test, `expect(cond)` fails it unless `cond` holds, saying what each side of a comparison was: `expect(bank.handedOff() == ["called 0302000000"])`. In release builds, a crash boundary around each screen shows a recovery UI instead of killing the app.
 - **Crash reports and the log** (ADR-029). Every crash leaves a report: when, which screen, the message, the functions it went through with the `.kn` file and line each starts on (`Send.pay (send.kn:29)`), and the app's last `log(...)` lines. `log("transfer failed: status {e.status}")` writes a line: `kente dev` shows it, and every build keeps the last 100 for reports. Phones keep reports in the app's files (`kente crashes` reads Android's). The app's `on crash(report)` gets each one to send where it likes, your own server or a service such as Sentry; a report it didn't finish with (the app closed, or the handler crashed) comes again at the next launch, three times at most. A crash inside `on crash` isn't handed to it again.
 
   ```kn
@@ -310,7 +310,7 @@ use "./models" { User, Order }   // local file
 
   `kente add charts --git https://...`, `kente add ghphone --path ../packages/ghphone`, `kente add charts@^1.2` (registry), `kente remove charts`, and `kente install` (after a pull, or a line added by hand: E0232 until then). Ranges are Cargo's (`^1.2`, `~1.2.3`, `=1.2.3`, `>=1.2, <2`); the program gets one version of each package, the newest that fits everyone, and a conflict is E0233 with the `kente add` that fixes it. Release builds compile packages' Swift and Kotlin with the app's (§14). The bank example uses `examples/packages/ghphone`.
 - **Over-the-air updates** (ADR-035). A release app can take a new program and assets without the stores, from files on any static host: `[updates] url = "https://..."` in kente.toml, `kente publish-update --new-key bank.kn` once, then `kente publish-update bank.kn [--channel staging] [--rollout 10]` writes a signed bundle and the channel's `manifest.json` to upload. Apps follow the channel of the environment they were built for, look at launch and when they come back, download in the background, and switch at the next launch; an update that doesn't reach its first screen twice is rolled back for good. `kente updates list`, `promote 3 --to production`, `rollout 50` and `rollback` edit the manifests (re-signed), so staged rollouts and rollbacks need no portal. Native code, permissions and link schemes need a store build: `publish-update` refuses an update that changes them (E0234), and apps refuse one made against other native code or for a newer app version.
-- `use http` brings in the module's name for its functions (`http.get(...)`) and its types by name (`HttpError`). `use money` brings `GHS` and the other currencies.
+- `use http` brings in the module's name for its functions (`http.get(...)`) and its types by name (`HttpError`); the file's own `type Message` wins over the module's. `use money` brings `GHS` and the other currencies.
 - `use "./models" { User }` reads `models.kn` next to this file. Files may import each other.
 - **A project** keeps its code in `app/` (entry `app/app.kn`) and `kente.toml`, `assets/`, `locales/`, `mocks/` and `stored.lock` beside that folder, in the *project folder*. A lone `app.kn` with them beside it works too. Run in the project folder, commands find the app: `kente dev --web`.
 - An app split into files is one program: the file with the `app` is its entry, and the rest are the files it imports, directly or through others. Every file of the program sees the app's `theme`, and `app.x` means that app (see [examples/bank](../examples/bank/README.md)). `kente dev` sends the phones every file and reloads on a save to any of them. `kente check` given a folder checks each entry with its own files; given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` goes in the file of the screen it tests and runs in its app: `kente test app/app.kn` runs every test of the app, file by file, and `kente test app/screens/send.kn` runs only that file's.
@@ -1045,7 +1045,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 `app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
 
-A keyword takes a `_` after it to be a field's name: `type Card { type_: String }` is the field `type`, given as `Card(type: "news")`, read as `.type` (or `.type_`), and the key `"type"` in JSON.
+A field may take a keyword's name: `type Card { type: String }`, given as `Card(type: "news")`, read as `card.type` (`self.type` in its methods), the key `"type"` in JSON. A parameter takes a `_` after it (`type_`), still given as `type:`.
 
 **Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `widget` (an item: a component the phone shows outside the app, ADR-045), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
@@ -1056,9 +1056,9 @@ Classes and inheritance · null · exceptions · implicit conversions · operato
 ## 17. Open questions (settle in Phase 0)
 
 - [ ] Final name and file extension (`.kn` availability, trademark search)
-- [ ] Int overflow: trap everywhere (leaning yes) vs wrap in release
+- [x] Int overflow: traps everywhere, both backends, debug and release (ADR-052)
 - [x] Localization syntax: none; text in views is keyed by how it's written, with `kente i18n extract` (ADR-024)
-- [ ] Exact rules for bindings into nested collections
-- [ ] `Money` literal syntax: `GHS(12.50)` vs `12.50 GHS`
-- [ ] Minimum OS: Android API 24 + iOS 16 (proposed)
+- [x] Bindings into nested collections: `.field` and `[index]` steps from a state; a map key binds an optional; not through `?.` (ADR-052)
+- [x] `Money` literal syntax: `GHS(12.50)` (ADR-052)
+- [x] Minimum OS: Android API 24, iOS 17 (ADR-052)
 - [x] Presentation, transitions, screen results, animation and gestures: settled 7 Dec 2026 in ADR-020

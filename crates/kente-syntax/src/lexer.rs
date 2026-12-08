@@ -301,13 +301,15 @@ impl<'a> Lexer<'a> {
             '\'' => Some('\''),
             '“' => Some('”'),
             '‘' => Some('’'),
+            // A JavaScript template: `count ${n}` is "count {n}".
+            '`' => Some('`'),
             _ => None,
         };
         if let Some(close) = close {
             let line_end = self.line_end(end);
             if let Some(i) = self.src[end..line_end].find(close) {
                 let stop = end + i + close.len_utf8();
-                let inner = &self.src[end..end + i];
+                let inner = self.src[end..end + i].replace("${", "{");
                 self.push(ERROR_TOKEN, stop - start);
                 self.errors.push(
                     Diagnostic::error(
@@ -315,7 +317,11 @@ impl<'a> Lexer<'a> {
                         "text goes in straight double quotes",
                         Span::new(start as u32, stop as u32),
                     )
-                    .with_label(format!("`{ch}` isn't a quote in Kente"))
+                    .with_label(if ch == '`' {
+                        "a backtick isn't a quote in Kente".to_string()
+                    } else {
+                        format!("`{ch}` isn't a quote in Kente")
+                    })
                     .with_fix(Fix {
                         title: "use double quotes".into(),
                         confidence: kente_diagnostics::Confidence::High,
@@ -370,6 +376,8 @@ impl<'a> Lexer<'a> {
         let bytes = self.src.as_bytes();
         let mut pos = start + quote_len;
         let mut text_start = pos;
+        // Reported as JSON written in text: its braces are text from here.
+        let mut braces_as_text = false;
         loop {
             let Some(ch) = self.src[pos..].chars().next() else {
                 self.push(STRING_TEXT, pos - text_start);
@@ -389,6 +397,39 @@ impl<'a> Lexer<'a> {
                     return pos + quote_len;
                 }
                 '\\' => pos = self.escape(pos),
+                '{' | '}' if braces_as_text => pos += 1,
+                // `"{\"name\": 1}"`: JSON in text. Its braces need `\`.
+                '{' if json_key(&self.src[pos + 1..], triple) => {
+                    braces_as_text = true;
+                    let end = self.text_end(pos, triple);
+                    let mut edits = Vec::new();
+                    let mut escaped = false;
+                    for (i, c) in self.src[pos..end].char_indices() {
+                        match c {
+                            '\\' => escaped = !escaped,
+                            '{' | '}' if !escaped => edits.push(kente_diagnostics::Edit {
+                                span: Span::at((pos + i) as u32),
+                                insert: "\\".into(),
+                            }),
+                            _ => escaped = false,
+                        }
+                    }
+                    self.errors.push(
+                        Diagnostic::error(
+                            "E0122",
+                            "a `{` in text starts a value, but this looks like JSON",
+                            Span::new(pos as u32, pos as u32 + 1),
+                        )
+                        .with_label("a brace in text is written `\\{`")
+                        .with_note("`{name}` puts a value in text; `\\{` and `\\}` are braces")
+                        .with_fix(Fix {
+                            title: "write the braces as `\\{` and `\\}`".into(),
+                            confidence: kente_diagnostics::Confidence::High,
+                            edits,
+                        }),
+                    );
+                    pos += 1;
+                }
                 '{' => {
                     self.push(STRING_TEXT, pos - text_start);
                     self.push(INTERP_START, 1);
@@ -465,6 +506,49 @@ impl<'a> Lexer<'a> {
                 }
                 end
             }
+            // `\(count)` is Swift's way to put a value in text.
+            Some('(') => {
+                let mut depth = 0usize;
+                let mut close = None;
+                for (i, ch) in self.src[at + 1..self.line_end(at)].char_indices() {
+                    match ch {
+                        '(' => depth += 1,
+                        ')' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                close = Some(at + 1 + i);
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                let mut d = Diagnostic::error(
+                    "E0122",
+                    "Kente puts a value in text with `{ }`, not `\\( )`",
+                    Span::new(at as u32, at as u32 + 2),
+                )
+                .with_label("this is Swift's way")
+                .with_note("write the value in braces: \"Hello, {name}\"");
+                if let Some(close) = close {
+                    d = d.with_fix(Fix {
+                        title: "use `{ }`".into(),
+                        confidence: kente_diagnostics::Confidence::High,
+                        edits: vec![
+                            kente_diagnostics::Edit {
+                                span: Span::new(at as u32, at as u32 + 2),
+                                insert: "{".into(),
+                            },
+                            kente_diagnostics::Edit {
+                                span: Span::new(close as u32, close as u32 + 1),
+                                insert: "}".into(),
+                            },
+                        ],
+                    });
+                }
+                self.errors.push(d);
+                at + 2
+            }
             Some(c) if c != '\n' && c != '\r' => {
                 let end = at + 1 + c.len_utf8();
                 self.errors.push(
@@ -505,6 +589,27 @@ impl<'a> Lexer<'a> {
         };
         d = d.with_fix(Fix::insert("close the text", fix_at as u32, insert).medium());
         self.errors.push(d);
+    }
+
+    /// Where the text that has `from` in it ends: its closing quote, or
+    /// the end of the line (the end of the file for `"""`).
+    fn text_end(&self, from: usize, triple: bool) -> usize {
+        let limit = if triple {
+            self.src.len()
+        } else {
+            self.line_end(from)
+        };
+        let mut escaped = false;
+        for (i, c) in self.src[from..limit].char_indices() {
+            match c {
+                '\\' => escaped = !escaped,
+                '"' if !escaped && (!triple || self.src[from + i..].starts_with("\"\"\"")) => {
+                    return from + i;
+                }
+                _ => escaped = false,
+            }
+        }
+        limit
     }
 
     /// Where the missing `"` probably goes: before the first `)` or `]` on
@@ -560,5 +665,25 @@ impl<'a> Lexer<'a> {
             }
         }
         0
+    }
+}
+
+/// Whether text after a `{` reads as a JSON key, `"name":` (`\"name\":`
+/// in one-line text), not a value put in the text (which may be a quoted
+/// string itself: `{"Hello".urlEncoded()}`).
+fn json_key(rest: &str, triple: bool) -> bool {
+    let rest = rest.trim_start_matches([' ', '\n', '\r', '\t']);
+    let quote = if triple { "\"" } else { "\\\"" };
+    let Some(key) = rest.strip_prefix(quote) else {
+        return false;
+    };
+    match key.find(quote) {
+        Some(i) => {
+            key[..i]
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
+                && key[i + quote.len()..].trim_start().starts_with(':')
+        }
+        None => false,
     }
 }

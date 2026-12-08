@@ -7,6 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use kente_diagnostics::idioms::{self, ArgTo, On};
 use kente_diagnostics::{Confidence, Diagnostic, Edit, Fix, Span, closest};
 use kente_hir::Program;
 use kente_hir::hir::*;
@@ -147,6 +148,9 @@ pub(crate) struct Checker<'p> {
     pub env: Option<std::collections::BTreeMap<String, crate::env::EnvKind>>,
     /// The sign-in providers kente.toml's `[auth.<name>]` tables name.
     pub auth: Vec<String>,
+    /// Above 0 while checking the arguments of a call already reported:
+    /// "can't tell what this is" (E0205) inside them is the same mistake.
+    quiet: u32,
 }
 
 fn article(word: &str) -> &'static str {
@@ -209,6 +213,7 @@ impl<'p> Checker<'p> {
             caught: None,
             env: None,
             auth: Vec::new(),
+            quiet: 0,
         }
     }
 
@@ -274,6 +279,9 @@ impl<'p> Checker<'p> {
     }
 
     fn report(&mut self, d: Diagnostic) {
+        if self.quiet > 0 && d.code == "E0205" {
+            return;
+        }
         self.diags[self.ctx.file.index()].push(d);
     }
 
@@ -2348,6 +2356,37 @@ impl<'p> Checker<'p> {
             _ => self.describe(&t),
         };
         let mut d = Diagnostic::error("E0203", format!("{what} has no `{}`", name.text), name.span);
+        let on = match &t {
+            Ty::Named(d, _) if *d == self.std.list || *d == self.std.set => Some(On::List),
+            Ty::Named(d, _) if *d == self.std.string => Some(On::Text),
+            Ty::Named(d, _) if *d == self.std.int || *d == self.std.float => Some(On::Number),
+            Ty::Named(d, _) if *d == self.std.map => Some(On::Map),
+            _ => None,
+        };
+        if let Some(i) = on.and_then(|on| idioms::member(on, &name.text)) {
+            d = d.with_note(i.note);
+            if i.rename {
+                d = d.with_label(format!("Kente calls it `{}`", i.kente));
+                // `items.length()` is `items.count`: a field takes no `( )`.
+                let field = i.kente == "count";
+                let text = &self.p.files[self.ctx.file.index()].text;
+                let span = if field && text[name.span.end as usize..].starts_with("()") {
+                    Span::new(name.span.start, name.span.end + 2)
+                } else {
+                    name.span
+                };
+                d = d.with_fix(replace(
+                    format!("use `{}`", i.kente),
+                    span,
+                    i.kente,
+                    Confidence::Medium,
+                ));
+            } else {
+                d = d.with_label("not a field or method of it");
+            }
+            self.report(d);
+            return;
+        }
         if let Some(s) = closest(&name.text, names.iter().map(String::as_str)) {
             d = d
                 .with_label(format!("did you mean `{s}`?"))
@@ -2905,6 +2944,30 @@ impl<'p> Checker<'p> {
                 rspan.end,
                 ".toFloat()",
             ));
+        } else if op == BinOp::Add
+            && self.is(&l, self.std.string)
+            && !self.is(&r, self.std.string)
+            && lhs_text.starts_with('"')
+            && !lhs_text.starts_with("\"\"\"")
+            && !rhs_text.starts_with("\"\"\"")
+        {
+            // `"count " + n` is `"count {n}"`: values go in text with `{ }`.
+            let inner = |t: &str| {
+                if t.starts_with('"') && t.ends_with('"') && t.len() >= 2 {
+                    t[1..t.len() - 1].to_string()
+                } else {
+                    format!("{{{t}}}")
+                }
+            };
+            let joined = format!("\"{}{}\"", inner(&lhs_text), inner(&rhs_text));
+            d = d
+                .with_note("put the value in the text with `{ }`")
+                .with_fix(replace(
+                    format!("write `{joined}`"),
+                    Span::new(lspan.start, rspan.end),
+                    joined.clone(),
+                    Confidence::High,
+                ));
         } else if self.is_number(&l)
             && let Some(n) = numeric_literal(&rhs_text)
         {
@@ -4172,7 +4235,14 @@ impl<'p> Checker<'p> {
                                     format!("`{}` can't be called like a function", b.name),
                                     name.span,
                                 )
-                                .with_label("this is a type with no `(...)` constructor"),
+                                .with_label("this is a type with no `(...)` constructor")
+                                .with_note(match b.name {
+                                    "Int" => "`Int.parse(text) catch { 0 }` reads a whole number from text",
+                                    "Float" => "`Float.parse(text) catch { 0 }` reads a number from text; `n.toFloat()` turns a whole number into one",
+                                    "String" => "`\"{value}\"` makes text of any value",
+                                    "Bool" => "compare to make a `Bool`: `count > 0`",
+                                    _ => "make one with a literal or a function that gives one",
+                                }),
                             );
                         }
                         s
@@ -4227,6 +4297,22 @@ impl<'p> Checker<'p> {
                     m => m,
                 });
                 match found {
+                    // `items.contains { it.done }`: testing each item is `any`.
+                    Some(Member::Method(_))
+                        if name.text == "contains" && args.is_empty() && trailing.is_some() =>
+                    {
+                        self.report(
+                            Diagnostic::error(
+                                "E0202",
+                                "`contains` takes an item, not a `{ }` block",
+                                name.span,
+                            )
+                            .with_label("to test each item, Kente says `any`")
+                            .with_note("`items.any { it.done }` says whether one fits; `items.contains(x)` whether `x` is there")
+                            .with_fix(replace("use `any`", name.span, "any", Confidence::Medium)),
+                        );
+                        None
+                    }
                     Some(Member::Method(s)) => {
                         let lt = self.deref(&bt);
                         if MUTATING.contains(&name.text.as_str())
@@ -4302,12 +4388,15 @@ impl<'p> Checker<'p> {
             }
         };
         let Some(sig) = sig else {
+            // The call was reported: its closures' `it` has no type to find.
+            self.quiet += 1;
             for a in args {
                 self.infer(a.value);
             }
             if let Some(t) = trailing {
                 self.infer(t);
             }
+            self.quiet -= 1;
             return Ty::Error;
         };
         // `res.json<Receipt>()`
@@ -4458,10 +4547,21 @@ impl<'p> Checker<'p> {
             other => {
                 let what = self.describe(&other);
                 let span = self.span(callee);
-                self.report(
+                let mut d =
                     Diagnostic::error("E0207", format!("`{name}` is {what}, not a function"), span)
-                        .with_label("this can't be called with `( )`"),
-                );
+                        .with_label("this can't be called with `( )`");
+                // `items.first { it.done }`: Swift's `first(where:)`.
+                if matches!(name, "first" | "last")
+                    && let Expr::Field { name: n, .. } = self.m(self.ctx.file).expr(callee)
+                {
+                    d = d.with_note(format!(
+                        "`.{name}` is the {name} item; `items.find {{ it.done }}` is the first that fits"
+                    ));
+                    if name == "first" {
+                        d = d.with_fix(replace("use `find`", n.span, "find", Confidence::Medium));
+                    }
+                }
+                self.report(d);
                 None
             }
         }
@@ -4528,6 +4628,18 @@ impl<'p> Checker<'p> {
                 }
                 Some(n) => match sig.params.iter().position(|p| p.name == n.text) {
                     Some(k) => Some(k),
+                    None if self.idiom_arg(
+                        &sig,
+                        args,
+                        i,
+                        trailing,
+                        call_end,
+                        &mut given,
+                        &mut extras,
+                    ) =>
+                    {
+                        continue;
+                    }
                     None => {
                         if sig.view
                             && let Some(Member::Field { ty, .. }) =
@@ -4732,6 +4844,147 @@ impl<'p> Checker<'p> {
             self.report(d);
         }
         sig.ret.clone()
+    }
+
+    /// E0202 for an argument named the way another framework names it
+    /// (`onClick:`, `spacing:`, `url:`): one error that says Kente's way,
+    /// with the value put where it belongs so nothing else is reported.
+    #[allow(clippy::too_many_arguments)]
+    fn idiom_arg(
+        &mut self,
+        sig: &Sig,
+        args: &[Arg],
+        i: usize,
+        trailing: Option<ExprId>,
+        call_end: Option<u32>,
+        given: &mut [Option<ExprId>],
+        extras: &mut Vec<(ExprId, Ty)>,
+    ) -> bool {
+        let a = &args[i];
+        let Some(n) = &a.name else {
+            return false;
+        };
+        let what = sig.what.clone();
+        let Some((target, note)) = idioms::argument(what.trim_matches('`'), &n.text) else {
+            return false;
+        };
+        let vs = self.span(a.value);
+        let mut d = Diagnostic::error(
+            "E0202",
+            format!("{what} has no argument called `{}`", n.text),
+            n.span,
+        )
+        .with_note(note);
+        let free = |k: usize, given: &[Option<ExprId>]| given[k].is_none();
+        let mut placed = false;
+        match target {
+            ArgTo::Named(k) => {
+                if let Some(slot) = sig.params.iter().position(|p| strip(&p.name) == k)
+                    && free(slot, given)
+                {
+                    given[slot] = Some(a.value);
+                    placed = true;
+                } else if sig.view
+                    && let Some(Member::Field { ty, .. }) =
+                        self.member_of(self.std.view_args, &[], k, false)
+                {
+                    extras.push((a.value, ty));
+                    placed = true;
+                }
+                if placed {
+                    d = d
+                        .with_label(format!("Kente calls it `{k}:`"))
+                        .with_fix(replace(
+                            format!("use `{k}:`"),
+                            n.span,
+                            k,
+                            Confidence::Medium,
+                        ));
+                }
+            }
+            ArgTo::First => {
+                if !sig.params.is_empty() && free(0, given) {
+                    given[0] = Some(a.value);
+                    placed = true;
+                    d = d
+                        .with_label("this goes first, without a name")
+                        .with_fix(Fix::remove(
+                            "remove the name",
+                            Span::new(n.span.start, vs.start),
+                        ));
+                }
+            }
+            ArgTo::Block => {
+                let slot = (0..sig.params.len()).rev().find(|k| {
+                    given[*k].is_none() && matches!(self.t.shallow(&sig.params[*k].ty), Ty::Fn(_))
+                });
+                if let (Some(slot), None) = (slot, trailing) {
+                    given[slot] = Some(a.value);
+                    placed = true;
+                    d = d.with_label("this goes in a `{ }` block after the `( )`");
+                    let m = self.m(self.ctx.file);
+                    if let (Some(end), Expr::Closure { .. }) = (call_end, m.expr(a.value)) {
+                        let cut = if i > 0 {
+                            Span::new(self.span(args[i - 1].value).end, vs.end)
+                        } else if let Some(next) = args.get(1) {
+                            let ns = next.name.as_ref().map_or(self.span(next.value), |x| x.span);
+                            Span::new(n.span.start, ns.start)
+                        } else {
+                            Span::new(n.span.start, vs.end)
+                        };
+                        let block = self.snippet(vs).to_string();
+                        d = d.with_fix(Fix {
+                            title: "move it into a block after the call".into(),
+                            confidence: Confidence::Medium,
+                            edits: vec![
+                                Edit {
+                                    span: cut,
+                                    insert: String::new(),
+                                },
+                                Edit {
+                                    span: Span::at(end),
+                                    insert: format!(" {block}"),
+                                },
+                            ],
+                        });
+                    }
+                }
+            }
+            ArgTo::NotEnabled => {
+                if let Some(slot) = sig.params.iter().position(|p| p.name == "enabled")
+                    && free(slot, given)
+                {
+                    let text = self.snippet(vs).trim().to_string();
+                    let flipped = match text.as_str() {
+                        "true" => "false".to_string(),
+                        "false" => "true".to_string(),
+                        t if t
+                            .chars()
+                            .all(|c| c.is_alphanumeric() || c == '.' || c == '_') =>
+                        {
+                            format!("!{t}")
+                        }
+                        t => format!("!({t})"),
+                    };
+                    // The value is checked as a `Bool`; `enabled:` takes one.
+                    given[slot] = Some(a.value);
+                    placed = true;
+                    d = d.with_label("Kente says `enabled:`").with_fix(replace(
+                        format!("use `enabled: {flipped}`"),
+                        Span::new(n.span.start, vs.end),
+                        format!("enabled: {flipped}"),
+                        Confidence::Medium,
+                    ));
+                }
+            }
+            ArgTo::Nothing => {}
+        }
+        if !placed {
+            d = d.with_label("not one of its arguments");
+            self.infer(a.value);
+        }
+        self.report(d);
+        true
     }
 
     /// `try`/`catch` for calls that can fail, `await` for async ones (E03xx).

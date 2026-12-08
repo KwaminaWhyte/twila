@@ -1,0 +1,3 @@
+fn save(name: String) {
+  print("saving {name}")
+}

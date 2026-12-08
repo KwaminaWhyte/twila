@@ -95,6 +95,7 @@ help: copy the values you need first
 - [ ] No "unexpected token". Say what was expected *in context*: "a `}` to close the `view` that started on line 4"
 - [ ] Beginner wording: "a number" before "Int" when it helps; the type name still appears
 - [ ] ≤ 2 lines of prose before the code snippet
+- [ ] Knows where people come from: a word or syntax from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript (`VStack`, `onClick:`, `items.length`, `a ? b : c`) gets Kente's way, as a fix when a rename is enough (`kente_diagnostics::idioms`, E0134; ADR-051)
 
 ## 3. Error code ranges
 

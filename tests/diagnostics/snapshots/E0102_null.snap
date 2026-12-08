@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0102]: there's nothing called `null` here
+
+   ┌─ E0102_null.kn:5:34
+   │
+ 5 │     Button("Sign out") { email = null }
+   │                                  ^^^^ Kente says `none`
+   │
+help: use `none`
+   │
+ 5 │     Button("Sign out") { email = none }
+   │
+   = Kente writes a missing value as `none`
+   = more: kente explain E0102

@@ -1,0 +1,3 @@
+fn label(names: List<String>) -> String {
+  "{names.length} people"
+}

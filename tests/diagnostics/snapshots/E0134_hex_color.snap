@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0134]: colors are named in the theme
+
+   ┌─ E0134_hex_color.kn:3:24
+   │
+ 3 │     Text("Ama", color: #C62828)
+   │                        ^^^^^^^ a color can't be written here
+   │
+   = add `color brand = #C62828` (or `#C62828 / #lighter` for dark mode) to `theme { }`, then write `.brand`
+   = more: kente explain E0134

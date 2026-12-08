@@ -32,7 +32,7 @@ Put functions inside the type's braces, as `label()` is above. They can read fie
 
 ```kn
 type Card {
-  type_: String
+  type: String
   title: String
 
   fn renamed(to: String) -> Card {
@@ -48,7 +48,7 @@ An [entity](/docs/entities) is the one kind of declaration whose methods change 
 - `String?` is an [optional](/docs/optionals): the field may be `none`.
 - `List<Todo>` holds only `Todo` values.
 - An [enum](/docs/enums) field is one of a fixed set of cases.
-- A field can't be called by a keyword, so add a `_`: `type_: String` is the field `type`, made as `Card(type: "news")`, read as `card.type` and written as the key `"type"` in JSON.
+- A field may take a keyword's name: `type: String` is made as `Card(type: "news")`, read as `card.type` (`self.type` in its methods) and written as the key `"type"` in JSON. The same goes for `state:` and `theme:`. A function's parameter can't, so add a `_` there: `fn label(type_: String)`, still given as `label(type: "news")`.
 - Any type a built-in gives can be a field's type, such as `PermissionStatus` or `TextStyle`.
 - `Id` is an identity. `Id.new()` makes a fresh one; `Id("kente-01")` wraps text you already have.
 

@@ -50,7 +50,11 @@ const HEADER: &str = "\
 - No semicolons, one statement per line (E0123, E0127). Numbers need a digit before the dot: `0.5` (E0129).
 - Only the first argument of a call may be unnamed: `Text(title, style: .headline)`, `Button(\"Pay\") { pay() }`.
 - There's no `null`: optional types are `T?`, the empty value is `none`; unwrap with `??`, `if let` or `?.` (E0206).
-- Text interpolation is `\"{name}\"`, not `${name}` or `\\(name)`.
+- Text interpolation is `\"{name}\"`, not `${name}` or `\\(name)`; a brace in text is `\\{`.
+- Other frameworks' words aren't Kente's: `Column`/`Row` (not `VStack`/`HStack`), `.count` (not `length`), `log` (not `print`),
+  `if c { a } else { b }` (not `c ? a : b`), `n += 1` (not `n++`), a button's action in its `{ }` block (not `onClick:`).
+  `kente check` names Kente's word, often with a fix (E0134, ADR-051).
+- Tests check with `expect(cond)`: `expect(app.sees(\"Paid\"))`, `expect(total == 3)`.
 - Controls that change state take a binding with `$`: `TextField(\"Name\", text: $name)`, `Toggle(\"On\", on: $on)` (E0401).
 - `let` can't change; `var` can. State that views show is `state` on a screen, a component or the app.
 - A call that can fail needs `try` or `catch` (E0302); one that takes time needs `await` inside an `async` function (E0301, E0304).

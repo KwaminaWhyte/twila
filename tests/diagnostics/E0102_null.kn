@@ -1,0 +1,7 @@
+app Profile {
+  state email: String? = none
+
+  view {
+    Button("Sign out") { email = null }
+  }
+}

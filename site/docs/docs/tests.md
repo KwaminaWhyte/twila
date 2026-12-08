@@ -86,7 +86,20 @@ A cold emulator or simulator can take a while, so the runner waits up to 3 minut
 | `willInstallESim(outcome: .handedOff)` | How each `ESim.install` turns out: `.installed` (the default), `.handedOff`, `.cancelled`, `.failed` or `.unsupported` |
 | `visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` | The phone arrives there: the app's `on visit(place)` runs, once it watches visits and `.locationAlways` is allowed |
 
-The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A view's `says:` counts as its text for `tap`, `waitFor` and `sees`, so a tappable icon with no words is found by what a screen reader says: `tap("Saved stories")` taps a component whose `Column(says: "Saved stories")` holds only an icon and a count. Where several buttons show the same word, tap one by its `says:`, as Ridge Bank taps `"Copy the Savings account number"` rather than `"Copy"`. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, or the test calls `fail("reason")`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
+The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A view's `says:` counts as its text for `tap`, `waitFor` and `sees`, so a tappable icon with no words is found by what a screen reader says: `tap("Saved stories")` taps a component whose `Column(says: "Saved stories")` holds only an icon and a count. Where several buttons show the same word, tap one by its `says:`, as Ridge Bank taps `"Copy the Savings account number"` rather than `"Copy"`. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, an `expect` doesn't hold, or the test calls `fail("reason")`.
+
+Check what you expect with `expect(condition)`. When it doesn't hold, the test fails with the condition and, for a comparison, the value of each side, so there's no message to write:
+
+```kn
+expect(bank.sees("Paid"))
+expect(shop.handedOff().count == 2)
+```
+
+```txt
+expected `shop.handedOff().count == 2`, but `shop.handedOff().count` is 1
+```
+
+`expect` is only available inside a `test`, like `launch`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
 ## Examples from Ridge Bank
 

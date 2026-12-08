@@ -1,0 +1,16 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0134]: Kente has no `? :`
+
+   ┌─ E0134_ternary.kn:2:13
+   │
+ 2 │   count > 0 ? "some" : "none"
+   │             ^ this asks a question in another language's way
+   │
+help: write it as an `if`
+   │
+ 2 │   if count > 0 { "some" } else { "none" }
+   │
+   = `if` gives a value: `if count > 0 { "some" } else { "none" }`
+   = more: kente explain E0134

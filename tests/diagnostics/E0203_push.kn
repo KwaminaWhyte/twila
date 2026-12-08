@@ -1,0 +1,5 @@
+fn add(names: List<String>, name: String) -> List<String> {
+  var out = names
+  out.push(name)
+  out
+}

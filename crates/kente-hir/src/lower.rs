@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 
+use kente_diagnostics::idioms;
 use kente_diagnostics::{Confidence, Diagnostic, Edit, Fix, Span};
 use kente_syntax::{SyntaxKind, SyntaxKind::*, SyntaxNode, SyntaxToken};
 
@@ -433,9 +434,13 @@ impl<'a> Lowerer<'a> {
                 Some(module) => {
                     self.imports
                         .insert(first.text.clone(), (Res::Module(module.name), first.span));
+                    // A name imported by name, or declared in this file,
+                    // wins over a type the module brings in: `use http`
+                    // with your own `type Message` is fine.
                     for t in module.types {
                         self.imports
-                            .insert(t.name.to_string(), (Res::Builtin(t), first.span));
+                            .entry(t.name.to_string())
+                            .or_insert((Res::Builtin(t), first.span));
                     }
                 }
                 None => {
@@ -550,7 +555,9 @@ impl<'a> Lowerer<'a> {
             .filter_map(|s| Some((s.name.clone()?, s.span)))
             .collect();
         for (name, span) in items {
-            if let Some((_, at)) = self.imports.get(&name) {
+            if let Some((res, at)) = self.imports.get(&name)
+                && !matches!(res, Res::Builtin(_))
+            {
                 let line = line_of(self.text, at.start);
                 self.report(
                     Diagnostic::error("E0104", format!("`{name}` is declared twice"), span)
@@ -1754,7 +1761,23 @@ impl<'a> Lowerer<'a> {
                 format!("there's no view called `{}`", name.text),
                 name.span,
             );
-            if let Some(s) = closest(&name.text, views.iter().map(String::as_str)) {
+            if let Some(i) = idioms::view(&name.text) {
+                d = d
+                    .with_label(if i.rename {
+                        format!("Kente's is `{}`", i.kente)
+                    } else {
+                        "Kente says this another way".to_string()
+                    })
+                    .with_note(i.note);
+                if i.rename {
+                    d = d.with_fix(replace_fix(
+                        format!("use `{}`", i.kente),
+                        name.span,
+                        i.kente,
+                        Confidence::Medium,
+                    ));
+                }
+            } else if let Some(s) = closest(&name.text, views.iter().map(String::as_str)) {
                 d = d
                     .with_label(format!("did you mean `{s}`?"))
                     .with_fix(replace_fix(
@@ -1796,7 +1819,23 @@ impl<'a> Lowerer<'a> {
             format!("there's nothing called `{}` here", name.text),
             name.span,
         );
-        if let Some(s) = closest(&name.text, candidates.iter().map(String::as_str)) {
+        if let Some(i) = idioms::value(&name.text) {
+            d = d
+                .with_label(if i.rename {
+                    format!("Kente says `{}`", i.kente)
+                } else {
+                    "Kente says this another way".to_string()
+                })
+                .with_note(i.note);
+            if i.rename {
+                d = d.with_fix(replace_fix(
+                    format!("use `{}`", i.kente),
+                    name.span,
+                    i.kente,
+                    Confidence::Medium,
+                ));
+            }
+        } else if let Some(s) = closest(&name.text, candidates.iter().map(String::as_str)) {
             d = d
                 .with_label(format!("did you mean `{s}`?"))
                 .with_fix(replace_fix(
@@ -1906,12 +1945,33 @@ impl<'a> Lowerer<'a> {
     /// A `BLOCK`, `CLOSURE` body or `MATCH_ARM` body: its statements, in a new scope.
     fn lower_block(&mut self, node: &SyntaxNode) -> ExprId {
         let span = span_of(node);
-        let stmts = self.with_scope(|this| {
+        let mut stmts: Vec<ExprId> = self.with_scope(|this| {
             node.children()
                 .filter(|c| c.kind() != CLOSURE_PARAMS)
                 .filter_map(|c| this.lower_stmt(&c))
                 .collect()
         });
+        // A block that ends in code the parser couldn't read (reported
+        // already) has no known result: don't say it ends without one.
+        let last = node
+            .children_with_tokens()
+            .filter(|c| {
+                !matches!(
+                    c.kind(),
+                    WHITESPACE | COMMENT | DOC_COMMENT | SEMICOLON | NEWLINE | L_BRACE | R_BRACE
+                )
+            })
+            .last();
+        let unread = last.as_ref().is_some_and(|c| match c.as_node() {
+            Some(n) => {
+                n.kind() == ERROR
+                    || (n.kind() == EXPR_STMT && n.children().all(|x| !is_expr_node(x.kind())))
+            }
+            None => c.kind() == ERROR_TOKEN,
+        });
+        if unread {
+            stmts.push(self.alloc_expr(Expr::Missing, span));
+        }
         self.alloc_expr(Expr::Block(stmts), span)
     }
 
@@ -2036,6 +2096,161 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// `expect(condition)` in a test (ADR-051): the test fails unless the
+    /// condition holds, saying what was expected and what each side of a
+    /// comparison was. It becomes
+    /// `{ let l = a; let r = b; if !(l == r) { fail("expected `a == b`, but `a` is {l}") } }`,
+    /// so both backends run it as plain code and each side runs once.
+    fn lower_expect(&mut self, node: &SyntaxNode) -> Option<ExprId> {
+        let callee = node.first_child().filter(|c| c.kind() == NAME_REF)?;
+        if callee.text() != "expect"
+            || self.lookup_local("expect").is_some()
+            || self.lookup_item("expect").is_some()
+            || self.builtin("expect").is_none()
+            || node.children().skip(1).any(|c| c.kind() == CLOSURE)
+        {
+            return None;
+        }
+        let args: Vec<SyntaxNode> = child(node, ARG_LIST)?
+            .children()
+            .filter(|c| c.kind() == ARG)
+            .collect();
+        let [arg] = args.as_slice() else {
+            return None;
+        };
+        if name_of(arg).is_some() {
+            return None;
+        }
+        let cond = first_expr(arg)?;
+        let span = span_of(node);
+        let shown = |n: &SyntaxNode| {
+            n.text()
+                .to_string()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let src = shown(&cond);
+        let local = |l: &mut Self, what: &str, value: ExprId, at: Span| {
+            let id = l.alloc_local(
+                Name {
+                    text: format!("expect {what}"),
+                    span: at,
+                },
+                false,
+                false,
+            );
+            let name = l.alloc_expr(
+                Expr::Name {
+                    name: Name {
+                        text: format!("expect {what}"),
+                        span: at,
+                    },
+                    res: Res::Local(id),
+                },
+                at,
+            );
+            let set = l.alloc_expr(
+                Expr::Let {
+                    local: id,
+                    ty: None,
+                    value: Some(value),
+                },
+                at,
+            );
+            (set, name)
+        };
+        let mut stmts = Vec::new();
+        let mut parts = vec![StrPart::Text(format!("expected `{src}`"))];
+        let test = match self.compared(&cond) {
+            Some((l, op, r)) => {
+                let (ls, rs) = (span_of(&l), span_of(&r));
+                let lv = self.lower_expr(&l);
+                let rv = self.lower_expr(&r);
+                let (set_l, read_l) = local(self, "left", lv, ls);
+                let (set_r, read_r) = local(self, "right", rv, rs);
+                stmts.extend([set_l, set_r]);
+                parts.push(StrPart::Text(format!(", but `{}` is ", shown(&l))));
+                let shown_l = self.reread(read_l, ls);
+                parts.push(StrPart::Expr(shown_l));
+                if !matches!(r.kind(), LITERAL | STRING | LIST_LIT) {
+                    parts.push(StrPart::Text(format!(" and `{}` is ", shown(&r))));
+                    let shown_r = self.reread(read_r, rs);
+                    parts.push(StrPart::Expr(shown_r));
+                }
+                self.alloc_expr(
+                    Expr::Binary {
+                        op,
+                        lhs: read_l,
+                        rhs: read_r,
+                    },
+                    span_of(&cond),
+                )
+            }
+            None => self.lower_expr(&cond),
+        };
+        let not = self.alloc_expr(
+            Expr::Unary {
+                op: UnOp::Not,
+                expr: test,
+            },
+            span,
+        );
+        let text = self.alloc_expr(Expr::Str(parts), span);
+        let fail = self.alloc_expr(
+            Expr::Fail(vec![Arg {
+                name: None,
+                value: text,
+            }]),
+            span,
+        );
+        let check = self.alloc_expr(
+            Expr::If {
+                cond: Cond::Expr(not),
+                then: fail,
+                else_: None,
+            },
+            span,
+        );
+        stmts.push(check);
+        Some(self.alloc_expr(Expr::Block(stmts), span))
+    }
+
+    /// Another read of a local `expect` made, for its message.
+    fn reread(&mut self, read: ExprId, at: Span) -> ExprId {
+        let Expr::Name { name, res } = &self.m.exprs[read.index()] else {
+            return read;
+        };
+        let e = Expr::Name {
+            name: name.clone(),
+            res: res.clone(),
+        };
+        self.alloc_expr(e, at)
+    }
+
+    /// `a == b` (or `!=`, `<`, `>`, `<=`, `>=`): its sides and operator.
+    fn compared(&self, n: &SyntaxNode) -> Option<(SyntaxNode, BinOp, SyntaxNode)> {
+        if n.kind() != BIN_EXPR {
+            return None;
+        }
+        let op = n
+            .children_with_tokens()
+            .filter_map(|e| e.into_token())
+            .find(|t| !t.kind().is_trivia() && t.kind() != NEWLINE)
+            .map(|t| t.kind())?;
+        let op = match op {
+            EQ2 => BinOp::Eq,
+            BANG_EQ => BinOp::Ne,
+            LT => BinOp::Lt,
+            LT_EQ => BinOp::Le,
+            GT => BinOp::Gt,
+            GT_EQ => BinOp::Ge,
+            _ => return None,
+        };
+        let mut xs = n.children().filter(|c| is_expr_node(c.kind()));
+        Some((xs.next()?, op, xs.next()?))
+    }
+
     fn lower_args(&mut self, list: &SyntaxNode) -> Vec<Arg> {
         list.children()
             .filter(|c| c.kind() == ARG)
@@ -2156,6 +2371,9 @@ impl<'a> Lowerer<'a> {
                 }
             }
             CALL_EXPR => {
+                if let Some(e) = self.lower_expect(node) {
+                    return e;
+                }
                 let callee_node = node.first_child();
                 let callee = match &callee_node {
                     // `with(items: x)` in a `type`'s method is `self.with(...)`.
