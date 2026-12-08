@@ -243,10 +243,417 @@ impl Locale {
         let (y, m, d, ..) = date_parts(t);
         let mon = months(&self.language)[(m - 1).clamp(0, 11) as usize];
         match self.language.as_str() {
-            "en" if self.code.eq_ignore_ascii_case("en-US") => format!("{mon} {d}, {y}"),
+            "en" if self.us() => format!("{mon} {d}, {y}"),
             "de" => format!("{d}. {mon} {y}"),
             _ => format!("{d} {mon} {y}"),
         }
+    }
+
+    fn us(&self) -> bool {
+        self.code.eq_ignore_ascii_case("en-US")
+    }
+
+    /// `date.format(style)` (`DateStyle` in std/core.kn): `date`, `long`,
+    /// `weekday`, `time`, `dateAndTime`, or `relative` to `now`.
+    pub fn date_as(&self, t: f64, style: &str, now: f64) -> String {
+        match style {
+            "long" => self.long_date(t),
+            "weekday" => self.weekday(t).to_string(),
+            "time" => self.time(t),
+            "dateAndTime" => format!("{}, {}", self.date(t), self.time(t)),
+            "relative" => self.relative(t, now),
+            _ => self.date(t),
+        }
+    }
+
+    /// "Monday", "lundi".
+    fn weekday(&self, t: f64) -> &'static str {
+        let wd = date_parts(t).6;
+        weekdays(&self.language)[(wd - 1).clamp(0, 6) as usize]
+    }
+
+    /// "Monday, 8 December 2026", "Monday, December 8, 2026" in the US,
+    /// "lundi 8 décembre 2026" in French.
+    fn long_date(&self, t: f64) -> String {
+        let (y, m, d, ..) = date_parts(t);
+        let mon = long_months(&self.language)[(m - 1).clamp(0, 11) as usize];
+        let wd = self.weekday(t);
+        match self.language.as_str() {
+            "en" if self.us() => format!("{wd}, {mon} {d}, {y}"),
+            "es" | "pt" => format!("{wd}, {d} de {mon} de {y}"),
+            "de" => format!("{wd}, {d}. {mon} {y}"),
+            "fr" | "it" | "nl" => format!("{wd} {d} {mon} {y}"),
+            "ar" => format!("{wd}، {d} {mon} {y}"),
+            _ => format!("{wd}, {d} {mon} {y}"),
+        }
+    }
+
+    /// The time of day: "2:30 PM" in English, "14:30" elsewhere.
+    fn time(&self, t: f64) -> String {
+        let (_, _, _, h, m, ..) = date_parts(t);
+        if self.language == "en" {
+            let half = if h < 12 { "AM" } else { "PM" };
+            let h12 = if h % 12 == 0 { 12 } else { h % 12 };
+            format!("{h12}:{m:02} {half}")
+        } else {
+            format!("{h:02}:{m:02}")
+        }
+    }
+
+    /// How long ago `t` was, or how soon it comes, from `now`: "just now",
+    /// "5 min ago", "3 h ago", "yesterday", "4 days ago" ("in 5 min",
+    /// "tomorrow" ahead); a week or more away, the date.
+    pub fn relative(&self, t: f64, now: f64) -> String {
+        let w = relative_words(&self.language);
+        let gap = t - now;
+        let ahead = gap > 0.0;
+        let secs = gap.abs();
+        let days = local_day(t) - local_day(now);
+        let n = |x: f64| self.int(x.floor() as i64);
+        let pick = |ago: &str, ahead_: &str, x: f64| {
+            if ahead { ahead_ } else { ago }.replace("{n}", &n(x))
+        };
+        if secs < 60.0 {
+            w.now.to_string()
+        } else if secs < 3600.0 {
+            pick(w.min_ago, w.in_min, secs / 60.0)
+        } else if days == 0 {
+            pick(w.h_ago, w.in_h, secs / 3600.0)
+        } else if days == -1 {
+            w.yesterday.to_string()
+        } else if days == 1 {
+            w.tomorrow.to_string()
+        } else if days.abs() < 7 {
+            pick(w.days_ago, w.in_days, days.abs() as f64)
+        } else {
+            self.date(t)
+        }
+    }
+}
+
+/// The day `t` falls on where the phone is, counted from 1970-01-01.
+fn local_day(t: f64) -> i64 {
+    let (y, m, d, ..) = date_parts(t);
+    // Days from civil (Howard Hinnant's algorithm).
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// The words of relative time; `{n}` is the number.
+struct Relative {
+    now: &'static str,
+    min_ago: &'static str,
+    h_ago: &'static str,
+    yesterday: &'static str,
+    days_ago: &'static str,
+    in_min: &'static str,
+    in_h: &'static str,
+    tomorrow: &'static str,
+    in_days: &'static str,
+}
+
+fn relative_words(language: &str) -> Relative {
+    let r = |w: [&'static str; 9]| Relative {
+        now: w[0],
+        min_ago: w[1],
+        h_ago: w[2],
+        yesterday: w[3],
+        days_ago: w[4],
+        in_min: w[5],
+        in_h: w[6],
+        tomorrow: w[7],
+        in_days: w[8],
+    };
+    r(match language {
+        "fr" => [
+            "à l'instant",
+            "il y a {n} min",
+            "il y a {n} h",
+            "hier",
+            "il y a {n} jours",
+            "dans {n} min",
+            "dans {n} h",
+            "demain",
+            "dans {n} jours",
+        ],
+        "es" => [
+            "ahora",
+            "hace {n} min",
+            "hace {n} h",
+            "ayer",
+            "hace {n} días",
+            "dentro de {n} min",
+            "dentro de {n} h",
+            "mañana",
+            "dentro de {n} días",
+        ],
+        "pt" => [
+            "agora",
+            "há {n} min",
+            "há {n} h",
+            "ontem",
+            "há {n} dias",
+            "em {n} min",
+            "em {n} h",
+            "amanhã",
+            "em {n} dias",
+        ],
+        "de" => [
+            "gerade eben",
+            "vor {n} Min.",
+            "vor {n} Std.",
+            "gestern",
+            "vor {n} Tagen",
+            "in {n} Min.",
+            "in {n} Std.",
+            "morgen",
+            "in {n} Tagen",
+        ],
+        "it" => [
+            "ora",
+            "{n} min fa",
+            "{n} h fa",
+            "ieri",
+            "{n} giorni fa",
+            "tra {n} min",
+            "tra {n} h",
+            "domani",
+            "tra {n} giorni",
+        ],
+        "nl" => [
+            "zojuist",
+            "{n} min geleden",
+            "{n} uur geleden",
+            "gisteren",
+            "{n} dagen geleden",
+            "over {n} min",
+            "over {n} uur",
+            "morgen",
+            "over {n} dagen",
+        ],
+        "sw" => [
+            "sasa hivi",
+            "dakika {n} zilizopita",
+            "saa {n} zilizopita",
+            "jana",
+            "siku {n} zilizopita",
+            "baada ya dakika {n}",
+            "baada ya saa {n}",
+            "kesho",
+            "baada ya siku {n}",
+        ],
+        "ar" => [
+            "الآن",
+            "قبل {n} دقيقة",
+            "قبل {n} ساعة",
+            "أمس",
+            "قبل {n} يوم",
+            "خلال {n} دقيقة",
+            "خلال {n} ساعة",
+            "غدًا",
+            "خلال {n} يوم",
+        ],
+        _ => [
+            "just now",
+            "{n} min ago",
+            "{n} h ago",
+            "yesterday",
+            "{n} days ago",
+            "in {n} min",
+            "in {n} h",
+            "tomorrow",
+            "in {n} days",
+        ],
+    })
+}
+
+/// Weekday names, Monday first.
+fn weekdays(language: &str) -> [&'static str; 7] {
+    match language {
+        "fr" => [
+            "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche",
+        ],
+        "es" => [
+            "lunes",
+            "martes",
+            "miércoles",
+            "jueves",
+            "viernes",
+            "sábado",
+            "domingo",
+        ],
+        "pt" => [
+            "segunda-feira",
+            "terça-feira",
+            "quarta-feira",
+            "quinta-feira",
+            "sexta-feira",
+            "sábado",
+            "domingo",
+        ],
+        "de" => [
+            "Montag",
+            "Dienstag",
+            "Mittwoch",
+            "Donnerstag",
+            "Freitag",
+            "Samstag",
+            "Sonntag",
+        ],
+        "it" => [
+            "lunedì",
+            "martedì",
+            "mercoledì",
+            "giovedì",
+            "venerdì",
+            "sabato",
+            "domenica",
+        ],
+        "nl" => [
+            "maandag",
+            "dinsdag",
+            "woensdag",
+            "donderdag",
+            "vrijdag",
+            "zaterdag",
+            "zondag",
+        ],
+        "sw" => [
+            "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi", "Jumapili",
+        ],
+        "ar" => [
+            "الاثنين",
+            "الثلاثاء",
+            "الأربعاء",
+            "الخميس",
+            "الجمعة",
+            "السبت",
+            "الأحد",
+        ],
+        _ => [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+        ],
+    }
+}
+
+/// Month names in full.
+fn long_months(language: &str) -> [&'static str; 12] {
+    match language {
+        "fr" => [
+            "janvier",
+            "février",
+            "mars",
+            "avril",
+            "mai",
+            "juin",
+            "juillet",
+            "août",
+            "septembre",
+            "octobre",
+            "novembre",
+            "décembre",
+        ],
+        "es" => [
+            "enero",
+            "febrero",
+            "marzo",
+            "abril",
+            "mayo",
+            "junio",
+            "julio",
+            "agosto",
+            "septiembre",
+            "octubre",
+            "noviembre",
+            "diciembre",
+        ],
+        "pt" => [
+            "janeiro",
+            "fevereiro",
+            "março",
+            "abril",
+            "maio",
+            "junho",
+            "julho",
+            "agosto",
+            "setembro",
+            "outubro",
+            "novembro",
+            "dezembro",
+        ],
+        "de" => [
+            "Januar",
+            "Februar",
+            "März",
+            "April",
+            "Mai",
+            "Juni",
+            "Juli",
+            "August",
+            "September",
+            "Oktober",
+            "November",
+            "Dezember",
+        ],
+        "it" => [
+            "gennaio",
+            "febbraio",
+            "marzo",
+            "aprile",
+            "maggio",
+            "giugno",
+            "luglio",
+            "agosto",
+            "settembre",
+            "ottobre",
+            "novembre",
+            "dicembre",
+        ],
+        "nl" => [
+            "januari",
+            "februari",
+            "maart",
+            "april",
+            "mei",
+            "juni",
+            "juli",
+            "augustus",
+            "september",
+            "oktober",
+            "november",
+            "december",
+        ],
+        "sw" => [
+            "Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba",
+            "Oktoba", "Novemba", "Desemba",
+        ],
+        // Arabic's short names are the full ones.
+        "ar" => months("ar"),
+        _ => [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ],
     }
 }
 
@@ -469,6 +876,34 @@ mod tests {
         assert_eq!(fr.date(t), "4 déc. 2026");
         assert!(Locale::new("ar-EG", &[]).rtl);
         assert!(!fr.rtl);
+    }
+
+    #[test]
+    fn date_styles_and_relative_time() {
+        let en = Locale::default();
+        let us = Locale::new("en-US", &[]);
+        let fr = fr();
+        // Tuesday 2026-12-08 14:30 UTC.
+        let t = 1_796_740_200.0;
+        assert_eq!(en.date_as(t, "date", t), "8 Dec 2026");
+        assert_eq!(en.date_as(t, "long", t), "Tuesday, 8 December 2026");
+        assert_eq!(us.date_as(t, "long", t), "Tuesday, December 8, 2026");
+        assert_eq!(fr.date_as(t, "long", t), "mardi 8 décembre 2026");
+        assert_eq!(en.date_as(t, "weekday", t), "Tuesday");
+        assert_eq!(en.date_as(t, "time", t), "2:30 PM");
+        assert_eq!(fr.date_as(t, "time", t), "14:30");
+        assert_eq!(en.date_as(t, "dateAndTime", t), "8 Dec 2026, 2:30 PM");
+        let rel = |l: &Locale, ago: f64| l.date_as(t - ago, "relative", t);
+        assert_eq!(rel(&en, 20.0), "just now");
+        assert_eq!(rel(&en, 5.0 * 60.0), "5 min ago");
+        assert_eq!(rel(&en, 3.0 * 3600.0), "3 h ago");
+        assert_eq!(rel(&en, 20.0 * 3600.0), "yesterday");
+        assert_eq!(rel(&en, 4.0 * 86_400.0), "4 days ago");
+        assert_eq!(rel(&en, 30.0 * 86_400.0), "8 Nov 2026");
+        assert_eq!(rel(&en, -2.0 * 3600.0), "in 2 h");
+        assert_eq!(rel(&en, -86_400.0), "tomorrow");
+        assert_eq!(rel(&fr, 5.0 * 60.0), "il y a 5 min");
+        assert_eq!(rel(&fr, 86_400.0), "hier");
     }
 
     #[test]

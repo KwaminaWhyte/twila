@@ -61,6 +61,8 @@ interface String {
   fn startsWith(text: String) -> Bool
   fn split(separator: String) -> List<String>
   fn replacing(text: String, with: String) -> String
+  // Escaped for a web address: "a&b c" is "a%26b%20c".
+  fn urlEncoded() -> String
 }
 
 interface Id {
@@ -71,17 +73,37 @@ extern module id {
   fn new() -> Id
 }
 
+// `b - a` is a Duration; `a + time.hours(2)` and `a - d` are Dates.
 interface Date {
   year: Int
   month: Int
   day: Int
   hour: Int
   minute: Int
+  // 1 is Monday, 7 Sunday.
   weekday: Int
   iso: String
-  // "4 Dec 2026", "Dec 4, 2026" in the US, "4 déc. 2026" in French.
-  fn format() -> String
+  // "4 Dec 2026" ("Dec 4, 2026" in the US, "4 déc. 2026" in French);
+  // `.long`, `.time`, `.relative`: see `DateStyle`.
+  fn format(style: DateStyle = .date) -> String
   fn adding(duration: Duration) -> Date
+}
+
+// How `date.format(style)` writes a date, as the app's language does.
+enum DateStyle {
+  // "8 Dec 2026"
+  date
+  // "Tuesday, 8 December 2026"
+  long
+  // "Tuesday"
+  weekday
+  // "2:30 PM", "14:30" in French
+  time
+  // "8 Dec 2026, 2:30 PM"
+  dateAndTime
+  // From now: "just now", "5 min ago", "yesterday", "in 3 days"; a week
+  // or more away, the date.
+  relative
 }
 
 extern module date {
@@ -89,10 +111,13 @@ extern module date {
   fn parse(text: String) -> Date ! ParseError
 }
 
+// `a + b`, `a - b`, `d * 2`, `d / 2`; compare with `<`.
 interface Duration {
   seconds: Float
   minutes: Float
   hours: Float
+  days: Float
+  // "1 h 5 min", "45 s", "2 days".
   fn format() -> String
 }
 
@@ -917,7 +942,9 @@ extern module views {
   fn Lottie(source: String, loops: Bool = false, playing: Bool = true) -> View
   // A web page inside the screen: help, terms, a receipt. It takes the
   // space left, like a List. Only http and https addresses load.
-  fn WebView(url: String) -> View
+  // `headers` go with the first page's request: a YouTube embed wants
+  // `["Referer": "https://your.site"]`.
+  fn WebView(url: String, headers: Map<String, String> = [:]) -> View
   // A web address or an asset's name. Kept on the phone once loaded; a
   // soft pulse while it loads, a picture glyph if it can't. `description:`
   // is what a screen reader says (none: it's decoration). `fit: .cover`

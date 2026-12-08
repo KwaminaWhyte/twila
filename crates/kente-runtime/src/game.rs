@@ -207,6 +207,7 @@ impl Runtime {
                         refresh: None,
                         then: None,
                         crash: None,
+                        watch: None,
                     },
                 );
             }

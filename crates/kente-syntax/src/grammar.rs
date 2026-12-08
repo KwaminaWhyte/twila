@@ -667,7 +667,10 @@ fn member(p: &mut Parser) {
             } else {
                 p.expected("expected an event after `on`, like `on appear` or `on tick(dt)`");
             }
-            if p.at(L_PAREN) {
+            // `on change(query, app.filter)`: what it watches, as values.
+            if p.at(L_PAREN) && event == "change" {
+                arg_list(p);
+            } else if p.at(L_PAREN) {
                 let e = p.start();
                 let open = p.current_span();
                 p.bump();

@@ -1135,6 +1135,12 @@ pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
             Int(x.checked_rem(y).ok_or_else(overflow)?)
         }
         (BinOp::Add, Str(x), Str(y)) => Str(format!("{x}{y}").into()),
+        // `older + newer`: one list, then the other.
+        (BinOp::Add, List(x), List(y)) => {
+            let mut all = Rc::unwrap_or_clone(x);
+            all.extend(y.iter().cloned());
+            List(Rc::new(all))
+        }
         (BinOp::Add, Money(x, c), Money(y, d)) if c == d => {
             Money(x.checked_add(y).ok_or_else(overflow)?, c)
         }

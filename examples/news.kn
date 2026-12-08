@@ -1,8 +1,10 @@
 // A small news reader: a paged list of stories that loads the next page as
-// the reader nears the end (`List(more:)`), and a story screen that shows
-// the newsroom's HTML in the app's own fonts and colors (`RichText`).
+// the reader nears the end (`List(more:)`), a search that waits for the
+// reader to stop typing (`on change`), and a story screen that shows the
+// newsroom's HTML in the app's own fonts and colors (`RichText`).
 
 use http
+use time
 
 type Story {
   id: Int
@@ -26,6 +28,7 @@ type Article {
   title: String
   author: String
   body: String
+  published: Date? = none
 }
 
 let api = "https://news.example.com/api"
@@ -39,18 +42,39 @@ screen Stories {
   state page = 0
   state last = 1
   state problem: String? = none
+  state query = ""
+  // What the search found; `none` while there's no search.
+  state found: List<Story>? = none
 
   view {
-    Screen(title: "Top stories") {
+    Screen(title: "Top stories", search: $query) {
       if let p = problem {
         Banner(p, kind: .error) {
           Button("Try again") { await next() }
         }
       }
-      List(stories, refresh: { await reload() }, more: { await next() }) { s in
-        StoryRow(story: s)
+      if let f = found {
+        List(f) { s in StoryRow(story: s) }
+      } else {
+        List(stories, refresh: { await reload() }, more: { await next() }) { s in
+          StoryRow(story: s)
+        }
       }
     }
+  }
+
+  on change(query) {
+    let q = query.trim()
+    if q.isEmpty {
+      found = none
+      return
+    }
+    // A newer keystroke cancels this run while it waits, so only the
+    // last one searches.
+    await time.sleep(0.3)
+    let res = await http.get("{api}/search?q={q.urlEncoded()}") catch { return }
+    let p = res.json<Page>() catch { return }
+    found = p.data
   }
 
   on appear {
@@ -73,9 +97,7 @@ screen Stories {
       return
     }
     problem = none
-    for s in p.data {
-      stories.append(s)
-    }
+    stories += p.data
     page = p.meta.current_page
     last = p.meta.last_page
   }
@@ -109,10 +131,15 @@ screen Reader(slug: String) {
           Column(gap: 12, padding: 16) {
             Text(a.title, style: .title)
             Text("By {a.author}", style: .muted)
+            if let day = a.published {
+              Text(day.format(.long), style: .muted)
+            }
             RichText(a.body, base: "https://news.example.com/{slug}", open: { target in
-              // The newsroom's own stories open here; the rest in the browser.
+              // The newsroom's own stories and YouTube videos open here;
+              // the rest in the browser.
               match target.path {
                 "articles/{other}" => go Reader(slug: other)
+                "watch" => go Watch(video: target.query["v"] ?? "")
                 _ => Link.open(target.url)
               }
             })
@@ -130,6 +157,16 @@ screen Reader(slug: String) {
   }
 }
 
+// A YouTube video, in the app. YouTube refuses an embed whose request
+// has no `Referer` (error 153), so the web view sends the newsroom's.
+screen Watch(video: String) {
+  view {
+    Screen(title: "Video") {
+      WebView("https://www.youtube.com/embed/{video}", headers: ["Referer": "https://news.example.com"])
+    }
+  }
+}
+
 test "the list loads the next page at its end" {
   let news = launch(Stories())
   news.waitFor(text: "Court upholds election result")
@@ -142,6 +179,19 @@ test "the list loads the next page at its end" {
   // The last page comes in under the screen's edge: scroll on to see it.
   news.scrollToEnd()
   news.waitFor(text: "Black Stars name squad")
+}
+
+test "search waits for the reader to stop typing" {
+  let news = launch(Stories())
+  news.waitFor(text: "Court upholds election result")
+  news.enter(text: "coc", into: "Search")
+  news.enter(text: "cocoa farm", into: "Search")
+  news.waitFor(text: "Cocoa farms brace for a dry season")
+  if news.sees("Court upholds election result") {
+    fail("the stories still show under the results")
+  }
+  news.enter(text: "", into: "Search")
+  news.waitFor(text: "Court upholds election result")
 }
 
 test "a story shows its HTML as the app's own views" {
@@ -161,6 +211,16 @@ test "a link in a story opens the newsroom's own story in the app" {
   news.waitFor(text: "Background")
   news.tap("the electoral commission's statement")
   news.waitFor(text: "Commission publishes the final count")
+}
+
+test "a video in a story plays in the app" {
+  let news = launch(Reader(slug: "court-upholds-election-result"))
+  news.waitFor(text: "Background")
+  news.tap("Watch on YouTube")
+  news.waitFor(text: "Video")
+  if !news.handedOff().isEmpty {
+    fail("the video left the app: {news.handedOff()}")
+  }
 }
 
 test "a link to another site opens in the browser" {

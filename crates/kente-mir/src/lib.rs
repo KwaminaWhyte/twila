@@ -482,10 +482,22 @@ pub struct UiDef {
     /// Functions of the instance (parameter 0).
     pub view: Option<FnId>,
     pub on: Vec<(String, FnId)>,
+    /// `on change(...)` handlers, in order (ADR-048).
+    #[serde(default)]
+    pub watches: Vec<Watch>,
     /// `start Checkout(cart: sampleCart)`: gives the first screen.
     pub start: Option<FnId>,
     /// `canvas(width: 360, ...)`: gives the canvas settings.
     pub canvas: Option<FnId>,
+}
+
+/// `on change(query, app.filter) { ... }`: after each event the runtime
+/// reads `values` (functions of the instance) and runs `handler` when one
+/// differs from what it read before. A run still going is cancelled first.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Watch {
+    pub values: Vec<FnId>,
+    pub handler: FnId,
 }
 
 impl UiDef {

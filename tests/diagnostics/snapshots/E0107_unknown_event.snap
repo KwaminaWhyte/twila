@@ -12,5 +12,5 @@ help: use `on appear`
    │
  4 │   on appear {
    │
-   = a `screen` can handle `appear`, `disappear`, `resume`, `background`, `location`
+   = a `screen` can handle `appear`, `disappear`, `resume`, `background`, `location`, `change`
    = more: kente explain E0107

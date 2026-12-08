@@ -1,0 +1,12 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0107]: `on change` needs the values it watches
+
+   ┌─ E0107_change_nothing.kn:5:6
+   │
+ 5 │   on change {
+   │      ^^^^^^ say what to watch, like `on change(query)`
+   │
+   = it runs when one of them is different after an event: state, a parameter, `app.x`, or anything made of them
+   = more: kente explain E0107

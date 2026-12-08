@@ -324,6 +324,22 @@ pub fn date_parts(t: f64) -> (i64, i64, i64, i64, i64, i64, i64) {
     (y, m, d, rem / 3600, rem / 60 % 60, rem % 60, weekday)
 }
 
+/// `text` percent-encoded for a web address: letters, digits and `-._~`
+/// stay as they are, every other byte of its UTF-8 is `%XX`
+/// (`s.urlEncoded()`, and `http`'s `query:`).
+pub fn url_encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for b in text.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
+            b => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
 /// "1 h 5 min", "45 s", "2 days".
 pub fn duration_text(s: f64) -> String {
     let neg = if s < 0.0 { "-" } else { "" };

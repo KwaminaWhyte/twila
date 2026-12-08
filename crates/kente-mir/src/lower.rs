@@ -277,6 +277,7 @@ impl<'c> Lower<'c> {
                         members: Vec::new(),
                         view: None,
                         on: Vec::new(),
+                        watches: Vec::new(),
                         start: None,
                         canvas: None,
                     });
@@ -488,6 +489,7 @@ impl<'c> Lower<'c> {
         };
         let mut members = Vec::new();
         let (mut view, mut on, mut start, mut canvas) = (None, Vec::new(), None, None);
+        let mut watches = Vec::new();
         for (k, mem) in u.members.iter().enumerate() {
             let member = match &mem.kind {
                 hir::MemberKind::State {
@@ -573,6 +575,30 @@ impl<'c> Lower<'c> {
                     on.push((event.text.clone(), f));
                     UiMember::Other
                 }
+                hir::MemberKind::Change {
+                    event,
+                    values,
+                    body,
+                } => {
+                    let n = watches.len();
+                    let mut reads = Vec::new();
+                    for (j, v) in values.iter().enumerate() {
+                        let f = self.reserve(format!("{name}.on change {n}.{j}"));
+                        let v = *v;
+                        self.locate(f, d.file, self.expr_span(d.file, v));
+                        self.body(f, this(), false, false, |l| l.expr(v));
+                        reads.push(f);
+                    }
+                    let f = self.reserve(format!("{name}.on change {n}"));
+                    self.locate(f, d.file, event.span);
+                    let body = *body;
+                    self.body(f, this(), true, false, |l| l.expr(body));
+                    watches.push(Watch {
+                        values: reads,
+                        handler: f,
+                    });
+                    UiMember::Other
+                }
                 hir::MemberKind::Start(r) => {
                     let f = self.reserve(format!("{name}.start"));
                     self.body(f, this(), false, false, |l| l.screen(r));
@@ -612,6 +638,7 @@ impl<'c> Lower<'c> {
         ud.members = members;
         ud.view = view;
         ud.on = on;
+        ud.watches = watches;
         ud.start = start;
         ud.canvas = canvas;
     }

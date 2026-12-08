@@ -204,6 +204,9 @@ struct Instance {
     screen: InstanceId,
     /// Components inside it, by where they are in its view.
     components: HashMap<String, InstanceId>,
+    /// What each `on change(...)` read last (ADR-048); empty until first
+    /// read, at the end of the event that made it.
+    watched: Vec<Option<Vec<Value>>>,
 }
 
 /// A `state` kept across a reload: name, type, value as tagged JSON.
@@ -223,6 +226,9 @@ struct Task {
     then: Option<usize>,
     /// The app's `on crash`, handling this report (see `crash.rs`).
     crash: Option<u64>,
+    /// An `on change` run (its instance and which): a newer change
+    /// cancels it (ADR-048).
+    watch: Option<(InstanceId, usize)>,
 }
 
 enum Timer {
@@ -848,6 +854,7 @@ impl Runtime {
                 slots,
                 screen: screen.unwrap_or(id),
                 components: HashMap::new(),
+                watched: Vec::new(),
             },
         );
         id
@@ -893,6 +900,7 @@ impl Runtime {
                             refresh: None,
                             then: None,
                             crash: None,
+                            watch: None,
                         },
                     );
                 }
@@ -934,6 +942,7 @@ impl Runtime {
                                 refresh: None,
                                 then: None,
                                 crash: None,
+                                watch: None,
                             },
                         );
                     }
@@ -955,11 +964,98 @@ impl Runtime {
         let mut rounds = 0;
         loop {
             self.settle();
+            // A component's parameters change as it's drawn, so look after.
+            let changed = self.check_watches();
             rounds += 1;
-            if (self.queued.is_empty() && self.results.is_empty()) || rounds >= 10 {
+            if (!changed && self.queued.is_empty() && self.results.is_empty()) || rounds >= 10 {
+                if changed {
+                    self.settle();
+                }
                 break;
             }
         }
+    }
+
+    /// `on change(...)` (ADR-048): read what each watches, and run the
+    /// handlers whose values differ from last time. A run of the same
+    /// handler that's still waiting is cancelled first, so a handler that
+    /// starts with `await time.sleep(0.3)` only goes on once the values
+    /// stop changing. True when one ran.
+    fn check_watches(&mut self) -> bool {
+        let program = &self.vm.module.program;
+        let mut ids: Vec<InstanceId> = self
+            .instances
+            .iter()
+            .filter(|(_, i)| !program.ui(i.ui).watches.is_empty())
+            .map(|(id, _)| *id)
+            .collect();
+        if ids.is_empty() {
+            return false;
+        }
+        ids.sort_by_key(|id| id.0);
+        let vm = self.vm.clone();
+        let mut ran = false;
+        for id in ids {
+            // Its `on appear` hasn't run yet: start watching after it.
+            if self.queued.iter().any(|q| q.0 == id) {
+                continue;
+            }
+            let Some(ui) = self.instances.get(&id).map(|i| i.ui) else {
+                continue;
+            };
+            let watches = vm.module.program.ui(ui).watches.clone();
+            for (k, w) in watches.iter().enumerate() {
+                let mut now = Vec::with_capacity(w.values.len());
+                for f in &w.values {
+                    let read = self.guard(|rt| vm.call_fn(*f, vec![Value::Instance(id)], rt));
+                    let Some(v) = read else { return ran };
+                    now.push(vm.deref(v, self).unwrap_or(Value::None));
+                }
+                let Some(inst) = self.instances.get_mut(&id) else {
+                    break;
+                };
+                inst.watched.resize(watches.len(), None);
+                let before = inst.watched[k].replace(now.clone());
+                if before.is_none() || before.as_ref() == Some(&now) {
+                    continue;
+                }
+                // The newest change wins: the last run stops where it waits.
+                let had = self.tasks.len();
+                self.tasks.retain(|_, t| t.watch != Some((id, k)));
+                if self.tasks.len() != had {
+                    self.drop_calls();
+                }
+                ran = true;
+                let screen = self.instances[&id].screen;
+                let before = self.acting.replace(screen);
+                let started = vm.start_fn(w.handler, vec![Value::Instance(id)], self);
+                self.acting = before;
+                match started {
+                    Ok(Outcome::Done(_)) => {}
+                    Ok(Outcome::Waiting(fiber, t)) => {
+                        self.tasks.insert(
+                            t,
+                            Task {
+                                fiber,
+                                screen,
+                                refresh: None,
+                                then: None,
+                                crash: None,
+                                watch: Some((id, k)),
+                            },
+                        );
+                    }
+                    Err(c) => {
+                        self.log.push(format!("crash: {c}"));
+                        self.report(&c);
+                        self.crash = Some(c);
+                        self.dirty = true;
+                        return ran;
+                    }
+                }
+            }
+        }
+        ran
     }
 
     fn settle(&mut self) {
@@ -1762,6 +1858,7 @@ impl Runtime {
                         refresh: task.refresh,
                         then: task.then,
                         crash: task.crash,
+                        watch: task.watch,
                     },
                 );
             }
@@ -3554,6 +3651,13 @@ fn view_prop(vm: &Vm, kind: &str, v: &Value) -> Option<Prop> {
         )),
         // Nothing picked.
         Value::None if kind == "Chart" => Some(Prop::Num(-1.0)),
+        // A web page's request headers: `Name: value`, one a line.
+        Value::Map(m) if kind == "WebView" => Some(Prop::Str(
+            m.iter()
+                .map(|(k, v)| format!("{k}: {v}").replace(['\n', '\r'], " "))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )),
         // A widget's sizes: their names, between spaces (ADR-045).
         Value::List(items) if kind == "Widget" => Some(Prop::Str(
             items

@@ -791,7 +791,8 @@ function make(id, kind) {
       n.list = Object.assign(document.createElement("div"), { className: "pins" });
       el.append(n.box, n.list);
       break;
-    case "WebView": el = document.createElement("iframe"); el.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups"); break;
+    // A browser can't set an iframe's headers (`headers:`); it sends the preview's own address as the referrer, which a YouTube embed takes.
+    case "WebView": el = document.createElement("iframe"); el.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"); el.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"); el.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen"); break;
     case "Skeleton": el = document.createElement("div"); el.setAttribute("aria-label", "Loading"); el.setAttribute("role", "status"); el.append(document.createElement("i")); break;
     case "Link": el = document.createElement("a"); el.target = "_blank"; el.rel = "noopener"; break;
     case "Icon": el = document.createElement("span"); el.style.width = el.style.height = "24px"; break;

@@ -1,0 +1,13 @@
+screen Search {
+  state query = ""
+  state shown = ""
+
+  on change {
+    shown = query
+  }
+
+  view {
+    TextField("Search", text: $query)
+    Text(shown)
+  }
+}

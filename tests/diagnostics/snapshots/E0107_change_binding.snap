@@ -1,0 +1,15 @@
+---
+source: crates/kente-types/tests/diagnostics.rs
+---
+error[E0107]: `on change` watches a value, not a binding
+
+   ┌─ E0107_change_binding.kn:5:13
+   │
+ 5 │   on change($query) {
+   │             ^^^^^^ this `$` makes a binding, for a control to change
+   │
+help: remove the `$`
+   │
+ 5 │   on change(query) {
+   │
+   = more: kente explain E0107

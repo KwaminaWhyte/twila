@@ -223,7 +223,19 @@ Wrong:
 Right:
 
     on appear { load() }
-    on tick(dt) { frames += 1 }",
+    on tick(dt) { frames += 1 }
+
+Any of them can have `on change(...)`: it names the values it watches,
+plain, without `$` or labels, and runs when one is different after an
+event.
+
+Wrong:
+
+    on change($query) { search() }
+
+Right:
+
+    on change(query) { search() }",
     },
     Entry {
         code: "E0108",

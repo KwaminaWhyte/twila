@@ -227,6 +227,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Accessibility (`says:`, `hint:`, `role:`, `app.spoken()`, W0701, W0702): every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `kente check` warns on unlabelled icons and low contrast
 - [x] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
 - [x] Tests: `app.snapshot()` view snapshots (`kente test --update`); accessibility tree assertions (`app.spoken()`)
+- [x] Gaps from building dl-news (ADR-048): `on change(query)` with cancel-on-change for debounce, also for a component's parameters; `date.format(.long | .weekday | .time | .dateAndTime | .relative)` and `Duration.days`; `s.urlEncoded()`; every built-in type nameable (`PermissionStatus`, `TextStyle`); bare `with(...)` in a type's methods; `List + List`; `WebView(headers:)` for YouTube embeds
 
 **Demo:** the bank app in English and French with right-to-left Arabic, with VoiceOver and TalkBack reading every control, a sign-up form with masks, validation, focus order and OTP autofill.
 
