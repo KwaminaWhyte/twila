@@ -649,7 +649,10 @@ pub fn drive_once(args: &[&str]) -> Result<String, String> {
         return drive_at(port, args);
     }
     let Some(port) = session_port() else {
-        return Err("no app is running here: start one with `kente drive launch app.kn`".into());
+        return Err(
+            "no app is running here: start one with `kente drive launch` in the project folder"
+                .into(),
+        );
     };
     match request(port, args) {
         Ok((true, text)) => Ok(text),

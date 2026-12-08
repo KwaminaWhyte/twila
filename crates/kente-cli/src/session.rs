@@ -1548,8 +1548,9 @@ pub fn request(port: u16, args: &[&str]) -> Result<(bool, String), String> {
         "[{}]",
         args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(",")
     );
-    let mut s = TcpStream::connect(("127.0.0.1", port))
-        .map_err(|_| "no app is running: start one with `kente drive launch app.kn`".to_string())?;
+    let mut s = TcpStream::connect(("127.0.0.1", port)).map_err(|_| {
+        "no app is running: start one with `kente drive launch` in the project folder".to_string()
+    })?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(120)));
     let req = format!(
         "POST /drive HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -1566,8 +1567,9 @@ pub fn request(port: u16, args: &[&str]) -> Result<(bool, String), String> {
 
 /// What a running session answers to `GET path` (`/kind`).
 pub fn get(port: u16, path: &str) -> Result<String, String> {
-    let mut s = TcpStream::connect(("127.0.0.1", port))
-        .map_err(|_| "no app is running: start one with `kente drive launch app.kn`".to_string())?;
+    let mut s = TcpStream::connect(("127.0.0.1", port)).map_err(|_| {
+        "no app is running: start one with `kente drive launch` in the project folder".to_string()
+    })?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(10)));
     let req = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
     s.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
