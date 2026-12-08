@@ -22,6 +22,21 @@ kente drive tree                              # reads the app in the simulator
 The simulator shares the Mac's network, so `--api https://api.example.com=http://localhost:8788`
 needs no port forwarding.
 
+## A dev host that matches this `kente`
+
+Each dev host is stamped with a hash of the sources it's built from: the runtime crates and this host's native code (`hosts/build_stamp.rs`). `kente` carries the same stamp, and when the host connects `kente dev` compares them. A host built from other sources (an older checkout, another branch, or one from before stamps) gets a warning that names the command to rebuild it; `kente drive` and `kente test` refuse to drive it, since its results can't be trusted. Rebuild after pulling or switching branches:
+
+```
+hosts/ios/devhost/build.sh                                 # the simulator
+KENTE_TEAM=<team ID> hosts/ios/devhost/build.sh --device   # an iPhone
+```
+
+`kente test --ios` waits up to 3 minutes for the dev host to start and connect, saying so every 10 s. A driver command waits up to 60 s for a host that hasn't connected yet, and 10 s for one that was connected and went quiet.
+
+## Applying ops
+
+Each runtime call's ops are copied out of the runtime's buffer (`KenteNative.Ops` is a `[UInt8]`), since the runtime reuses that buffer on its next call and applying ops can make one: laying out `Tabs` reports how much the bar covers (`tabCover`). Every call that applies ops goes through `KenteViewController.run`: one made while ops are being applied waits until they're done, so updates reach the views in the order they were made. That covers the first frame, ticks, events and native replies alike.
+
 ## Dev mode on an iPhone
 
 ```

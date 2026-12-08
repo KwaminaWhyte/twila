@@ -114,7 +114,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     fun viewOf(id: Int): View? = nodes[id]?.view
 
     fun apply(buffer: ByteBuffer?, start: Int = 0) {
-        val b = buffer ?: return
+        val b = owned(buffer) ?: return
         b.order(ByteOrder.LITTLE_ENDIAN)
         b.position(start)
         if (b.remaining() < 2 || b.get() != 'K'.code.toByte()) return
@@ -2396,7 +2396,30 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** Run one native call and apply what it returns. */
     var onCall: ((ByteBuffer?) -> Unit)? = null
 
-    internal fun send(call: () -> ByteBuffer?) {
+    /**
+     * Ops being applied. Applying them can make another runtime call (a
+     * listener that fires as a view is set up): that call waits in
+     * `waiting` until these are done, so updates reach the views in the
+     * order they were made.
+     */
+    private var applying = false
+    private val waiting = ArrayDeque<() -> Unit>()
+
+    /** Runs `work`, a runtime call and its ops, now or after the ops being applied. */
+    internal fun inTurn(work: () -> Unit) {
+        waiting.addLast(work)
+        if (applying) return
+        applying = true
+        try {
+            while (waiting.isNotEmpty()) waiting.removeFirst()()
+        } finally {
+            applying = false
+        }
+    }
+
+    internal fun send(call: () -> ByteBuffer?) = inTurn { timed(call) }
+
+    private fun timed(call: () -> ByteBuffer?) {
         val start = System.nanoTime()
         val cpu = android.os.Debug.threadCpuTimeNanos()
         val r = call()
@@ -2421,10 +2444,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
      * A game frame: most give no ops, and those aren't events to time (a
      * frame that draws takes a few ms by design).
      */
-    private fun frameCall(call: () -> ByteBuffer?) {
-        val r = call() ?: return
-        apply(r)
-        onCall?.invoke(r)
+    private fun frameCall(call: () -> ByteBuffer?) = inTurn {
+        val r = call()
+        if (r != null) {
+            apply(r)
+            onCall?.invoke(r)
+        }
     }
 
     /** Forget every view: the runtime is about to send a whole new tree. */
@@ -2443,6 +2468,20 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     )
 
     companion object {
+        /**
+         * Ops as a buffer of their own. The runtime's buffer points into
+         * memory its next call replaces, and applying ops can make one.
+         */
+        fun owned(b: ByteBuffer?): ByteBuffer? {
+            if (b == null || !b.isDirect) return b
+            val src = b.duplicate()
+            src.position(0)
+            val copy = ByteBuffer.allocate(src.remaining())
+            copy.put(src)
+            copy.flip()
+            return copy
+        }
+
         /** Props the renderer places and paints itself, even for a native view. */
         private val LAYOUT = setOf("background", "radius", "border", "padding", "gap", "grow", "width", "height", "align", "justify")
 

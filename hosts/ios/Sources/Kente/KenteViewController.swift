@@ -161,9 +161,8 @@ open class KenteViewController: UIViewController {
         }
         // The theme is known now: colors first, then the views.
         usePalette()
-        renderer.apply(ops)
+        call(ops)
         Self.mark("views applied")
-        afterCall()
         onStarted(ms: (CACurrentMediaTime() - t) * 1000)
         reportContent()
         KenteUpdates.check()
@@ -319,25 +318,34 @@ open class KenteViewController: UIViewController {
     }
 
     func call(_ ops: KenteNative.Ops?) {
-        applying = true
-        defer { applying = false }
-        renderer.apply(ops)
-        afterCall()
+        run { ops }
     }
 
-    /// Ops being applied: they're read from the runtime's buffer, which
-    /// the next call reuses.
+    /// Ops being applied. Applying them can make another runtime call (the
+    /// tab bar reports how much it covers as it's laid out, a map selects a
+    /// pin as its pins change): that call waits in `waiting` until these
+    /// are done, so updates reach the views in the order they were made.
     private var applying = false
+    private var waiting: [(call: () -> KenteNative.Ops?, settle: Bool)] = []
 
-    /// One event from a view. A view that reports something while ops are
-    /// being applied (a map selecting a pin as its pins change) waits until
-    /// they're done: running it then would overwrite the ops being read.
+    /// One event from a view.
     private func event(_ call: @escaping () -> KenteNative.Ops?) {
-        if applying {
-            DispatchQueue.main.async { [weak self] in self?.event(call) }
-            return
+        run(call)
+    }
+
+    /// The one way runtime calls reach the views: run `call` and apply its
+    /// ops, then whatever came in meanwhile. `settle` checks for logs,
+    /// errors and work left to tick for after each.
+    private func run(settle: Bool = true, _ call: @escaping () -> KenteNative.Ops?) {
+        waiting.append((call, settle))
+        guard !applying else { return }
+        applying = true
+        defer { applying = false }
+        while !waiting.isEmpty {
+            let next = waiting.removeFirst()
+            renderer.apply(next.call())
+            if next.settle { afterCall() }
         }
-        self.call(call())
     }
 
     private func afterCall() {
@@ -391,7 +399,7 @@ open class KenteViewController: UIViewController {
         let now = CACurrentMediaTime()
         let dt = max(0, now - lastTick)
         lastTick = now
-        renderer.apply(KenteNative.tick(dt))
+        run(settle: false) { KenteNative.tick(dt) }
         if let c = KenteNative.crashReports() { print("KenteCrash: \(c)") }
         if let e = KenteNative.error() { showError(e) }
         KenteNative.logs()?.split(separator: "\n").forEach { print("Kente: \($0)") }

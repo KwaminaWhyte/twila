@@ -65,6 +65,15 @@ pub struct Session {
     drive_client: Option<(TcpStream, Instant)>,
     /// The phone's dev host waiting (`GET /drive-next`) for a command.
     drive_poll: Option<(TcpStream, Instant)>,
+    /// When this session's dev host last asked for a command or answered
+    /// one; none until it first connects.
+    host_seen: Option<Instant>,
+    /// The dev host was built from other sources than this `kente`: what
+    /// to tell anyone who drives it.
+    pub stale_host: Option<String>,
+    /// Print a warning when the host is stale (`kente dev`); `kente test`
+    /// makes it the run's error instead.
+    pub warn_stale: bool,
     /// The web preview: what the app asks the browser for (a file, a code)
     /// and isn't answered yet (ADR-032).
     asks: Rc<RefCell<Asks>>,
@@ -148,6 +157,68 @@ fn uploads() -> PathBuf {
 
 /// How long the phone's `GET /drive-next` is held before an empty answer.
 const POLL_HOLD: Duration = Duration::from_secs(25);
+/// How long a driver command waits for a dev host that hasn't connected yet.
+const HOST_CONNECT: Duration = Duration::from_secs(60);
+/// How long it waits for a connected host that stopped asking for commands.
+const HOST_SILENT: Duration = Duration::from_secs(10);
+
+/// What a platform's dev host is built from when it matches this `kente`
+/// (`hosts/build_stamp.rs`, stamped by `build.rs`).
+pub fn host_stamp(platform: &str) -> &'static str {
+    match platform {
+        "ios" => env!("KENTE_HOST_IOS"),
+        _ => env!("KENTE_HOST_ANDROID"),
+    }
+}
+
+/// What to say about a dev host that reported `build` (none from one too
+/// old to report it), or none when it matches this `kente`.
+pub fn stale_host(platform: &str, build: Option<&str>, iphone: bool) -> Option<String> {
+    let want = host_stamp(platform);
+    if build == Some(want) {
+        return None;
+    }
+    let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap_or_else(|_| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")));
+    let (place, fix) = match (platform, iphone) {
+        ("ios", true) => (
+            "on the iPhone",
+            format!(
+                "KENTE_TEAM=<team ID> bash {}",
+                repo.join("hosts/ios/devhost/build.sh --device").display()
+            ),
+        ),
+        ("ios", false) => (
+            "in the simulator",
+            format!("bash {}", repo.join("hosts/ios/devhost/build.sh").display()),
+        ),
+        _ => (
+            "on the device",
+            format!(
+                "bash {}",
+                repo.join("hosts/android/devhost/build.sh").display()
+            ),
+        ),
+    };
+    let built = match build {
+        Some(b) => {
+            format!("was built from other Kente sources (build {b}, this `kente` wants {want})")
+        }
+        None => "is older than this `kente` (it doesn't say what it was built from)".to_string(),
+    };
+    Some(format!(
+        "the Kente dev host {place} {built}, so it may not run this code as `kente` does. Rebuild and reinstall it:\n  {fix}"
+    ))
+}
+
+/// The value of `key` in a request path's query (`/drive-next?v=3`).
+fn query<'a>(path: &'a str, key: &str) -> Option<&'a str> {
+    path.split(['?', '&'])
+        .skip(1)
+        .find_map(|kv| kv.strip_prefix(key)?.strip_prefix('='))
+}
 
 fn stamp(p: &PathBuf) -> Option<SystemTime> {
     std::fs::metadata(p).and_then(|m| m.modified()).ok()
@@ -197,6 +268,9 @@ impl Session {
             drive_cmd: None,
             drive_client: None,
             drive_poll: None,
+            host_seen: None,
+            stale_host: None,
+            warn_stale: true,
             asks,
             uploaded: 0,
             signing_in: None,
@@ -720,6 +794,17 @@ impl Session {
                 let kind = self.kind();
                 reply(&mut stream, "200 OK", "text/plain", kind);
             }
+            // Whether this session's dev host is there yet, for `kente
+            // test` on a phone: `waiting`, `connected`, or `stale` and what
+            // to do about it.
+            ("GET", "/host") => {
+                let state = match (&self.stale_host, self.host_seen) {
+                    (Some(msg), _) => format!("stale\n{msg}"),
+                    (None, Some(_)) => "connected".to_string(),
+                    (None, None) => "waiting".to_string(),
+                };
+                reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &state);
+            }
             ("GET", "/version") => {
                 let v = self.version.to_string();
                 reply(&mut stream, "200 OK", "text/plain", &v);
@@ -781,8 +866,13 @@ impl Session {
                     _ => reply(&mut stream, "404 Not Found", "text/plain", "no such asset"),
                 }
             }
-            ("GET", "/source") => match self.source() {
-                Ok(src) => reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &src),
+            ("GET", p) if p == "/source" || p.starts_with("/source?") => match self.source() {
+                Ok(src) => {
+                    // Only device dev hosts fetch the source: one too old
+                    // to say what it was built from is stale too.
+                    self.host_built(query(p, "build"));
+                    reply(&mut stream, "200 OK", "text/plain; charset=utf-8", &src)
+                }
                 Err(e) => reply(
                     &mut stream,
                     "500 Internal Server Error",
@@ -792,10 +882,7 @@ impl Session {
             },
             // The phone's dev host asks for driver commands and answers them.
             ("GET", p) if p.starts_with("/drive-next") => {
-                let param = |k: &str| {
-                    p.split(['?', '&'])
-                        .find_map(|kv| kv.strip_prefix(k)?.strip_prefix('='))
-                };
+                let param = |k: &str| query(p, k);
                 let old_code = param("v")
                     .and_then(|v| v.parse::<u64>().ok())
                     .is_some_and(|v| v < self.first_version);
@@ -821,6 +908,8 @@ impl Session {
                     );
                     return;
                 }
+                self.host_built(param("build"));
+                self.host_seen = Some(Instant::now());
                 if let Some((old, _)) = self.drive_poll.take() {
                     answer(old, "200 OK", "");
                 }
@@ -828,6 +917,7 @@ impl Session {
                 self.send_drive();
             }
             ("POST", "/drive-result") => {
+                self.host_seen = Some(Instant::now());
                 if let Some((client, _)) = self.drive_client.take() {
                     match body.split_once('\n') {
                         Some(("ok", text)) => answer(client, "200 OK", text),
@@ -842,8 +932,28 @@ impl Session {
         }
     }
 
+    /// The dev host said what it was built from (`build=` on `/source`
+    /// and `/drive-next`; none from a host older than that). One built from
+    /// other sources than this `kente` runs code its own way: blank lists,
+    /// crashes, old bugs. Say so once, and refuse to drive it.
+    fn host_built(&mut self, build: Option<&str>) {
+        let Some(platform) = self.device else { return };
+        let Some(msg) = stale_host(platform, build, self.lan.is_some()) else {
+            self.stale_host = None;
+            return;
+        };
+        if self.stale_host.is_none() && self.warn_stale {
+            eprintln!("\nwarning: {msg}\n");
+        }
+        self.stale_host = Some(msg);
+    }
+
     /// Send a driver command to the phone; `client` gets its answer.
     fn forward(&mut self, client: TcpStream, body: String, args: &[String]) {
+        if let Some(msg) = &self.stale_host {
+            answer(client, "409 Conflict", msg);
+            return;
+        }
         if self.drive_client.is_some() {
             answer(
                 client,
@@ -878,10 +988,17 @@ impl Session {
     /// phone's held poll go before its own timeout.
     fn expire_drive(&mut self) {
         let now = Instant::now();
+        // A host that hasn't connected yet may be starting cold (an
+        // emulator just booted, a first launch): it gets longer. One that
+        // was connected asks again at once after each answer, so a long
+        // silence since means it's gone.
         let unsent = self
             .drive_cmd
             .as_ref()
-            .is_some_and(|(_, at)| now - *at > Duration::from_secs(5));
+            .is_some_and(|(_, at)| match self.host_seen {
+                None => now - *at > HOST_CONNECT,
+                Some(seen) => now - (*at).max(seen) > HOST_SILENT,
+            });
         let late = self.drive_client.as_ref().is_some_and(|(_, d)| now > *d);
         if (unsent || late)
             && let Some((client, _)) = self.drive_client.take()
@@ -1478,6 +1595,36 @@ mod unescape_tests {
         assert_eq!(super::unescape("ship%20big.png"), "ship big.png");
         assert_eq!(super::unescape("a%2"), "a%2");
         assert_eq!(super::unescape("plain.png"), "plain.png");
+    }
+
+    #[test]
+    fn reads_query_values() {
+        let p = "/drive-next?host=ios&v=3&build=ab12";
+        assert_eq!(super::query(p, "v"), Some("3"));
+        assert_eq!(super::query(p, "build"), Some("ab12"));
+        assert_eq!(super::query(p, "id"), None);
+        assert_eq!(super::query("/source", "build"), None);
+    }
+
+    #[test]
+    fn a_host_from_other_sources_is_stale() {
+        for platform in ["ios", "android"] {
+            let want = super::host_stamp(platform);
+            assert_eq!(want.len(), 16);
+            assert_eq!(super::stale_host(platform, Some(want), false), None);
+            let old = super::stale_host(platform, Some("0000000000000000"), false).unwrap();
+            assert!(
+                old.contains("other Kente sources") && old.contains("build.sh"),
+                "{old}"
+            );
+            let unstamped = super::stale_host(platform, None, false).unwrap();
+            assert!(unstamped.contains("older than this `kente`"), "{unstamped}");
+        }
+        let phone = super::stale_host("ios", None, true).unwrap();
+        assert!(
+            phone.contains("--device") && phone.contains("iPhone"),
+            "{phone}"
+        );
     }
 }
 

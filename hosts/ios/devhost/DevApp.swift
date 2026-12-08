@@ -14,6 +14,9 @@ final class DevViewController: KenteViewController {
     private var mockJson: String?
     private var rewriteLines: String?
     private var running = true
+    /// What this host was built from: `kente dev` says when it doesn't
+    /// match its own sources (an old build, another branch).
+    private let build = KenteNative.build()
 
     override func viewDidLoad() {
         KenteCanvasView.stats = true
@@ -55,7 +58,7 @@ final class DevViewController: KenteViewController {
         Thread { [self] in
             // Just launched, the phone's network may not be up yet: retry.
             repeat {
-                got = (get("/version"), get("/source"), get("/mocks"), get("/rewrites"))
+                got = (get("/version"), get("/source?host=ios&build=\(build)"), get("/mocks"), get("/rewrites"))
                 if got.1 != nil && got.2 != nil { syncAssets(); break }
                 Thread.sleep(forTimeInterval: 0.2)
             } while given != nil && Date() < deadline
@@ -103,7 +106,7 @@ final class DevViewController: KenteViewController {
         while running {
             // The id and version say which session started this and which
             // code it runs: a session ignores other hosts and old code.
-            guard let cmd = get("/drive-next?host=ios&id=\(hostId)&v=\(version ?? "0")", timeout: 35) else {
+            guard let cmd = get("/drive-next?host=ios&id=\(hostId)&v=\(version ?? "0")&build=\(build)", timeout: 35) else {
                 Thread.sleep(forTimeInterval: 0.5)
                 continue
             }

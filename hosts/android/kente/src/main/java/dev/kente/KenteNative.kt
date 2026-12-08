@@ -5,7 +5,8 @@ import java.nio.ByteBuffer
 /**
  * The Rust runtime (`hosts/android/jni`). Each call runs one event or frame
  * and returns the mount ops to apply, or null when nothing changed. The
- * buffer is only valid until the next call: apply it first.
+ * buffer is only valid until the next call: `ViewRenderer.apply` copies it
+ * (`ViewRenderer.owned`) before reading, since applying ops can make a call.
  */
 object KenteNative {
     init {
@@ -85,6 +86,9 @@ object KenteNative {
     external fun tick(seconds: Double): ByteBuffer?
     external fun resize(width: Float, height: Float): ByteBuffer?
     external fun busy(): Boolean
+
+    /** What the runtime was built from; `kente dev` checks it matches. */
+    external fun build(): String
 
     /** Seconds until a tick is needed: -1 when nothing waits, 0 for every frame. */
     external fun wakeIn(): Double

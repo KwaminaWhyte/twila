@@ -4,15 +4,16 @@ import KenteFFI
 import UIKit
 
 /// The Rust runtime (`hosts/ios/ffi`). Each call runs one event or frame
-/// and gives the mount ops to apply, or nil when nothing changed. The bytes
-/// are only valid until the next call: apply them first.
+/// and gives the mount ops to apply, or nil when nothing changed.
 enum KenteNative {
-    /// Ops as a buffer the renderer reads before the next call.
-    typealias Ops = UnsafeBufferPointer<UInt8>
+    /// Ops, copied out of the runtime's buffer. The runtime reuses that
+    /// buffer on its next call, and applying ops can make one (a view that
+    /// reports its size as it's laid out): a copy stays whole until it's read.
+    typealias Ops = [UInt8]
 
     private static func ops(_ b: KenteBytes) -> Ops? {
         guard let p = b.ptr else { return nil }
-        return Ops(start: p, count: b.len)
+        return Ops(UnsafeBufferPointer(start: p, count: b.len))
     }
 
     private static func string(_ p: UnsafeMutablePointer<CChar>?) -> String? {
@@ -94,6 +95,8 @@ enum KenteNative {
     /// Seconds until a tick is needed: -1 when nothing waits, 0 for every frame.
     static func wakeIn() -> Double { kente_wake_in() }
     static func busy() -> Bool { kente_busy() }
+    /// What the runtime was built from; `kente dev` checks it matches.
+    static func build() -> String { String(cString: kente_build()) }
     static func error() -> String? { string(kente_error()) }
     static func logs() -> String? { string(kente_logs()) }
     static func crashReports() -> String? { string(kente_crash_reports()) }
