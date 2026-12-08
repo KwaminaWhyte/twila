@@ -262,9 +262,9 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ### C6: Packages, release and operations (3 weeks)
 
-- [ ] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin
+- [x] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin (`kente add`/`remove`/`install`, `[dependencies]` from git, a folder or a git-hosted index, `kente.lock`, `use "charts" { X }`, E0231-E0233, ADR-035)
 - [x] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text) (`[env]`, `[env.staging]`, `[secrets]` in kente.toml, `env.apiBase`, `--env`, E0220, ADR-028)
-- [ ] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules
+- [x] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules (`kente publish-update`, `kente updates promote/rollout/rollback`, channels and staged rollouts on any static host, ed25519, rollback after two starts that don't reach the first screen, E0234-E0235, ADR-035)
 - [x] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar (`on crash(report)`, `log(...)`, ADR-029)
 - [x] Analytics and feature-flag hooks (`track(...)` and `on track(event)`, `flags.enabled`/`flags.set`, `app.tracked()`, `app.flags([...])`, ADR-030)
 - [x] App icon, splash screen and adaptive icon generated from one image in `kente.toml` (`icon`, `background`, optional `logo`)

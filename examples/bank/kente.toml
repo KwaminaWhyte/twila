@@ -20,3 +20,7 @@ apiBase = "https://staging.api.example.com"
 [permissions]
 camera = "To scan a shop's QR code and photograph receipts"
 location = "To show the branches nearest you"
+
+# Packages (ADR-035). `kente add` writes these and kente.lock.
+[dependencies]
+ghphone = { path = "../packages/ghphone" }

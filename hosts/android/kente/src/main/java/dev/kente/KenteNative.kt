@@ -22,6 +22,15 @@ object KenteNative {
     /** The app's files folder, for stored state; before [start]. */
     external fun setFilesDir(path: String)
     external fun setUtcOffset(seconds: Long)
+    /** Over-the-air updates (ADR-035): after [setFilesDir], before start, pick
+     *  the program. The update's assets folder, or null. */
+    external fun updatesLaunch(): String?
+    /** `<url>/<channel>/manifest.json`, or null when the app takes no updates. */
+    external fun updatesUrl(): String?
+    /** Given the manifest: the bundle's address to download, or null. Any thread. */
+    external fun updatesWants(manifest: String): String?
+    /** Check the downloaded bundle and keep it for the next launch. Any thread. */
+    external fun updatesStage(manifest: String, bundle: ByteArray): Boolean
     /** Crash reports since the last call (also kept in files/kente/crashes.log). */
     external fun crashReports(): String?
     /** Before `start`: the mode to start in. After: switch, and get the whole tree again. */

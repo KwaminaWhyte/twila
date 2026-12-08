@@ -5,6 +5,7 @@ use crypto
 use env
 use http
 use money
+use "ghphone" { digitsOnly, isMobile, networkOf }
 
 pub enum Network {
   mtn
@@ -141,7 +142,7 @@ pub fn transferFee(amount: Float) -> Float {
 }
 
 pub fn digits(text: String) -> String {
-  text.replacing(" ", with: "")
+  digitsOnly(text)
 }
 
 // A note to the payee, tidied: `none` when there's nothing to say.
@@ -174,6 +175,15 @@ test "optional calls, none checks, maps and hashes" {
   }
   if crypto.sha256("abc").hex != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
     fail("sha256")
+  }
+}
+
+test "phone numbers come from the ghphone package" {
+  if digits("024 412-3456") != "0244123456" || !isMobile("0244 123 456") || isMobile("12345") {
+    fail("digits and isMobile")
+  }
+  if networkOf("0201234567") != "telecel" || networkOf("0551234567") != "mtn" || networkOf("0311234567") != none {
+    fail("networkOf")
   }
 }
 

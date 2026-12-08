@@ -11,7 +11,8 @@
 //!
 //! The first file is the entry. Paths are relative to the entry's folder, so
 //! `use "./screens/home"` finds `screens/home.kn`. Lengths are in bytes, so a
-//! file's text needs no escaping.
+//! file's text needs no escaping. A package's files (ADR-035) go under
+//! `.packages/<name>/`, wherever they are on the computer: see [`place`].
 
 use std::path::{Component, Path, PathBuf};
 
@@ -47,6 +48,42 @@ pub fn decode(text: &str) -> Option<Vec<(PathBuf, String)>> {
         files.push((PathBuf::from(path), body.to_string()));
     }
     (!files.is_empty()).then_some(files)
+}
+
+/// Where packages' files go in a bundle: `.packages/charts/lib.kn`.
+pub const PACKAGES: &str = ".packages";
+
+/// Where `path` goes in a bundle whose entry is in `dir`: a package's file
+/// under [`PACKAGES`], anything else where it is.
+pub fn place(dir: &Path, packages: &crate::Packages, path: &Path) -> PathBuf {
+    for (name, root) in &packages.dirs {
+        if let Ok(rest) = path.strip_prefix(root) {
+            return dir.join(PACKAGES).join(name).join(rest);
+        }
+    }
+    path.to_path_buf()
+}
+
+/// The packages a decoded bundle carries, each in its folder under
+/// [`PACKAGES`] beside the entry.
+pub fn packages(files: &[(PathBuf, String)]) -> crate::Packages {
+    let mut out = crate::Packages::default();
+    let Some(dir) = files
+        .first()
+        .map(|(p, _)| p.parent().unwrap_or(Path::new("")))
+    else {
+        return out;
+    };
+    let base = dir.join(PACKAGES);
+    for (p, _) in files {
+        if let Ok(rest) = p.strip_prefix(&base)
+            && let Some(Component::Normal(name)) = rest.components().next()
+        {
+            let name = name.to_string_lossy().into_owned();
+            out.dirs.insert(name.clone(), base.join(name));
+        }
+    }
+    out
 }
 
 /// `path` from `base`'s point of view, `/`-separated whatever the

@@ -362,15 +362,30 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
     let lap = |name, steps: &mut Vec<(&str, f64)>| {
         steps.push((name, t.elapsed().as_secs_f64() * 1000.0));
     };
-    let Some(module) = Module::from_bytes(bytes) else {
-        ERROR.set(Some(
-            "the built-in program doesn't match this runtime".into(),
-        ));
-        return std::ptr::null_mut();
+    // An over-the-air update (ADR-035) runs on the VM alone: the compiled
+    // functions are the built-in program's.
+    let update = kente_host::updates::picked_program().and_then(|b| {
+        let m = Module::from_bytes(&b);
+        if m.is_none() {
+            kente_host::updates::unusable();
+        }
+        m
+    });
+    let updated = update.is_some();
+    let vm = match update {
+        Some(module) => kente_vm::Vm::new(module),
+        None => {
+            let Some(module) = Module::from_bytes(bytes) else {
+                ERROR.set(Some(
+                    "the built-in program doesn't match this runtime".into(),
+                ));
+                return std::ptr::null_mut();
+            };
+            kente_vm::Vm::with_natives(module, natives)
+        }
     };
     lap("decode", &mut steps);
     ERROR.set(None);
-    let vm = kente_vm::Vm::with_natives(module, natives);
     let mut app = App::with_vm(vm, width, height);
     lap("storage+workers", &mut steps);
     if let Some(w) = net::worker(&mut env) {
@@ -387,6 +402,10 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
     APP.set(Some(app));
     let out = frame(&mut env, follow_link);
     lap("layout+ops", &mut steps);
+    if updated {
+        let crashed = APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.crash.is_some()));
+        kente_host::updates::started(crashed);
+    }
     let line = steps
         .iter()
         .map(|(n, ms)| format!("{n} {ms:.1}"))
@@ -399,6 +418,77 @@ pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
         }
     });
     out
+}
+
+/// Called by a release build's generated crate when kente.toml has
+/// `[updates]` (ADR-035).
+pub fn embed_updates(url: &str, key: &str, channel: &str, app: &str, native: &str) {
+    kente_host::updates::configure(kente_host::updates::Config {
+        url: url.into(),
+        key: key.into(),
+        channel: channel.into(),
+        app: app.into(),
+        native: native.into(),
+    });
+}
+
+fn jstring_or_null(env: &JNIEnv, s: Option<String>) -> jobject {
+    match s {
+        Some(t) => env
+            .new_string(t)
+            .map_or(std::ptr::null_mut(), |s| s.into_raw()),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// `updatesLaunch()`: after `setFilesDir`, before start, pick the program
+/// (an update, or the built-in one). The update's assets folder, or null.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_updatesLaunch<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    let dir = kente_host::updates::launch_here().map(|p| p.to_string_lossy().into_owned());
+    jstring_or_null(&env, dir)
+}
+
+/// `updatesUrl()`: `<url>/<channel>/manifest.json`, or null when the app takes no
+/// updates.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_updatesUrl<'l>(
+    env: JNIEnv<'l>,
+    _: JClass<'l>,
+) -> jobject {
+    jstring_or_null(&env, kente_host::updates::manifest_url())
+}
+
+/// `updatesWants(manifest)`: the bundle's address to download, or null.
+/// Any thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_updatesWants<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    manifest: JString<'l>,
+) -> jobject {
+    let m = string(&mut env, &manifest);
+    jstring_or_null(&env, kente_host::updates::wants_here(&m))
+}
+
+/// `updatesStage(manifest, bundle)`: check the download and keep it for
+/// the next launch. Any thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_updatesStage<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    manifest: JString<'l>,
+    bundle: jni::objects::JByteArray<'l>,
+) -> jboolean {
+    let m = string(&mut env, &manifest);
+    let Ok(bytes) = env.convert_byte_array(&bundle) else {
+        return 0;
+    };
+    // Why one isn't kept goes nowhere on Android; the tests say it.
+    kente_host::updates::stage_here(&m, &bytes).map_or(0, |_| 1)
 }
 
 /// `crashReports()`: reports since the last call, for the host's log

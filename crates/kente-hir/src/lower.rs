@@ -311,6 +311,13 @@ impl<'a> Lowerer<'a> {
                 })
                 .unwrap_or_default();
             let Some(target) = target else {
+                if let Some(name) = self.index.packages.named(&path) {
+                    self.missing_package(name, &path, path_span);
+                    for n in names {
+                        self.imports.insert(n.text.clone(), (Res::Error, n.span));
+                    }
+                    return;
+                }
                 let shown = format!("{path}.kn");
                 let mut d = Diagnostic::error(
                     "E0602",
@@ -318,6 +325,11 @@ impl<'a> Lowerer<'a> {
                     path_span,
                 )
                 .with_label(format!("Kente looked for `{shown}` in this file's folder"));
+                if !path.starts_with('.') && !path.contains('/') {
+                    d = d.with_note(format!(
+                        "a file beside this one is `\"./{path}\"`; for a package, run `kente add {path}`"
+                    ));
+                }
                 let siblings = self.index.sibling_modules(self.file);
                 if let Some(s) = closest(&path, siblings.iter().map(String::as_str)) {
                     d = d.with_fix(replace_fix(
@@ -393,6 +405,15 @@ impl<'a> Lowerer<'a> {
             let Some(first) = path.first() else {
                 return;
             };
+            if prelude::std_module(&first.text).is_none()
+                && self.index.packages.named(&first.text).is_some()
+            {
+                let span = Span::new(first.span.start, path.last().unwrap().span.end);
+                self.package_without_quotes(&first.text, span);
+                self.imports
+                    .insert(first.text.clone(), (Res::Error, first.span));
+                return;
+            }
             match prelude::std_module(&first.text) {
                 Some(module) => {
                     self.imports
@@ -433,6 +454,76 @@ impl<'a> Lowerer<'a> {
                 }
             }
         }
+    }
+
+    /// E0232: `use "charts" { ... }` for a package kente.toml asks for
+    /// that isn't installed, or one whose file isn't there.
+    fn missing_package(&mut self, name: &str, path: &str, span: Span) {
+        let d = match self.index.packages.missing.get(name) {
+            Some(why) => Diagnostic::error(
+                "E0232",
+                format!("the package `{name}` isn't installed"),
+                span,
+            )
+            .with_label(why.clone())
+            .with_note(format!(
+                "`kente install` fetches every package kente.toml asks for and writes kente.lock; `kente add {name}` adds one"
+            )),
+            None => {
+                let file = path[name.len()..].trim_start_matches('/');
+                let file = if file.is_empty() { "lib" } else { file };
+                Diagnostic::error(
+                    "E0232",
+                    format!("the package `{name}` has no file `{file}.kn`"),
+                    span,
+                )
+                .with_label(format!("`\"{name}\"` reads the package's `lib.kn`, and `\"{name}/name\"` its `name.kn`"))
+            }
+        };
+        self.report(d);
+    }
+
+    /// E0231: `use charts` for a package. Packages are imported like files,
+    /// naming what's used: `use "charts" { BarChart }`.
+    fn package_without_quotes(&mut self, name: &str, span: Span) {
+        // What the package offers: named in the fix, and imported anyway
+        // so the rest of the file doesn't report them too.
+        let mut offered: Vec<String> = Vec::new();
+        if let Some(f) = self.index.resolve_file(self.file, name) {
+            let found: Vec<(String, ItemId)> = self.index.files[f.index()]
+                .items
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.public && s.tag != ItemTag::Use)
+                .filter_map(|(i, s)| Some((s.name.clone()?, ItemId(i as u32))))
+                .collect();
+            for (n, id) in found {
+                self.imports
+                    .entry(n.clone())
+                    .or_insert((Res::Item(f, id), span));
+                offered.push(n);
+            }
+        }
+        let mut d = Diagnostic::error(
+            "E0231",
+            format!("`{name}` is a package: import it in quotes, naming what you use"),
+            span,
+        )
+        .with_label("`use name` is for the standard library");
+        if offered.is_empty() {
+            d = d.with_note(format!(
+                "write `use \"{name}\" {{ Name }}` with the names you use"
+            ));
+        } else {
+            let with = format!("\"{name}\" {{ {} }}", offered.join(", "));
+            d = d.with_fix(replace_fix(
+                format!("use `{with}`"),
+                span,
+                &with,
+                Confidence::High,
+            ));
+        }
+        self.report(d);
     }
 
     fn check_duplicate_items(&mut self) {
