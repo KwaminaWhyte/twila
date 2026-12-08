@@ -1245,6 +1245,9 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             s.min_size.height = length(0.0);
         }
         "Divider" => s.align_self = Some(AlignSelf::STRETCH),
+        // A plain button is its words, with nothing drawn round them: no
+        // side padding, so they line up with the text above and below.
+        "Button" if token(props, "style") == Some("plain") => s.padding = pad(0.0, 10.0),
         "Button" => s.padding = pad(16.0, 10.0),
         // Its box (padded) and its error are children: see `field_style`.
         "TextField" => {
