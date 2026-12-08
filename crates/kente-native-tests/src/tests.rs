@@ -67,6 +67,10 @@ fn first_screens_match() {
             Box::new(MemoryStorage::default()),
             mocks(p),
         );
+        // One moment for both: times shown (chat) can't straddle a minute.
+        let moment = Some(1_765_000_000.0);
+        a.rt.clock = moment;
+        b.rt.clock = moment;
         a.launch();
         b.launch();
         assert_eq!(a.dump(), b.dump(), "{}", p.name);

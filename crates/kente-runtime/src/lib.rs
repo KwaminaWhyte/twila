@@ -297,6 +297,9 @@ pub struct Runtime {
     /// Seconds a test moved the clock on (`app.wait(30)`): `date.now()`
     /// and cached answers' ages count them.
     skipped: f64,
+    /// Where `date.now()` starts instead of the wall clock: two runs
+    /// that must match (the VM and the native backend) share one moment.
+    pub clock: Option<f64>,
     /// The screen whose code is running (a handler, a resumed task), for
     /// what it opens (a socket belongs to it).
     acting: Option<InstanceId>,
@@ -456,6 +459,7 @@ impl Runtime {
             replaying: None,
             replay_backoff: http::REPLAY_BACKOFF,
             skipped: 0.0,
+            clock: None,
             acting: None,
             early: HashMap::new(),
             pool: None,
@@ -1059,6 +1063,7 @@ impl Runtime {
         new.connected = self.connected;
         new.queue = self.queue;
         new.skipped = self.skipped;
+        new.clock = self.clock;
         new.files_dir = self.files_dir;
         new.dark = self.dark;
         new.mem_files = self.mem_files;
@@ -3581,10 +3586,12 @@ impl Host for Runtime {
             // it comes or goes.
             ("device", "online") => Some(Ok(Value::Bool(!self.is_offline()))),
             // A test that moved the clock on moves the date with it.
-            ("date", "now") if self.skipped > 0.0 => {
-                let now = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map_or(0.0, |d| d.as_secs_f64());
+            ("date", "now") if self.skipped > 0.0 || self.clock.is_some() => {
+                let now = self.clock.unwrap_or_else(|| {
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map_or(0.0, |d| d.as_secs_f64())
+                });
                 Some(Ok(Value::Date(now + self.skipped)))
             }
             ("HttpClient", name) => match args.first() {
