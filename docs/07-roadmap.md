@@ -240,7 +240,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Response caching with stale-while-revalidate (`get(..., cache: 300)`, `res.cached`)
 - [x] Auth: ~~OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google~~ (`Auth.signIn("google")`, `[auth.<name>]` in kente.toml, `app.willSignIn(...)` in tests, ADR-033), ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
 - [x] Background work: background fetch and tasks that run after the app leaves the screen (`on backgroundRefresh`, `[background] refresh`, `app.backgroundRefresh()`; ADR-034)
-- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), ~~clock control~~ (`app.wait(30)`, `kente drive pass 30`)
+- [x] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), ~~clock control~~ (`app.wait(30)`, `kente drive pass 30`)
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
 
