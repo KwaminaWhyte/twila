@@ -443,9 +443,23 @@ def eval_task(fw, tid, args, out_dir):
             shutil.rmtree(work, ignore_errors=True)
         else:
             record["work"] = work
+    text = scrub(json.dumps(record, indent=2))
     with open(os.path.join(out_dir, tid + ".json"), "w") as fh:
-        json.dump(record, fh, indent=2)
-    return record
+        fh.write(text)
+    return json.loads(text)
+
+
+def scrub(text):
+    """Results are committed: this machine's temp and home folders become
+    `$TMP` and `~`, so they say nothing about whoever ran them."""
+    tmp = os.path.realpath(tempfile.gettempdir())
+    for t in sorted({tmp, tmp.removeprefix("/private"), tempfile.gettempdir()}, key=len, reverse=True):
+        text = text.replace(t.rstrip("/"), "$TMP")
+    home = os.path.expanduser("~")
+    text = text.replace(home, "~")
+    # The agent's own transcript folder names the temp path with dashes.
+    text = re.sub(r"-private-var-folders-[A-Za-z0-9_-]+?-T-", "-$TMP-", text)
+    return text
 
 
 # ---------------------------------------------------------------- report
