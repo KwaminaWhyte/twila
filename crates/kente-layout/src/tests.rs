@@ -292,6 +292,31 @@ fn a_video_is_sixteen_by_nine_unless_given_a_height() {
 }
 
 #[test]
+fn a_map_takes_the_space_left_unless_given_a_height() {
+    let frame = |height: Option<f64>| {
+        let mut l = Layout::new(390.0, 844.0);
+        let mut ops = vec![
+            create(1, "Column"),
+            create(2, "Text"),
+            set(2, "value", Prop::Str("Branches".into())),
+            create(3, "Map"),
+            insert(1, 0, 2),
+            insert(1, 1, 3),
+            Op::Root { id: 1 },
+        ];
+        if let Some(h) = height {
+            ops.insert(4, set(3, "height", Prop::Num(h)));
+        }
+        l.apply(&ops);
+        l.compute(&mut Approx);
+        (l.frame(2).unwrap(), l.frame(3).unwrap())
+    };
+    let (text, map) = frame(None);
+    assert!((text.height + map.height - 844.0).abs() < 0.5, "{map:?}");
+    assert_eq!(frame(Some(160.0)).1.height, 160.0);
+}
+
+#[test]
 fn a_date_picker_has_room_for_what_it_shows() {
     let width = |shows: Option<&str>| {
         let mut l = Layout::default();

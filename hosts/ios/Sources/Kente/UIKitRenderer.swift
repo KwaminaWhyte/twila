@@ -1,6 +1,7 @@
 import AVKit
 import CryptoKit
 import ImageIO
+import MapKit
 import UIKit
 import WebKit
 
@@ -454,6 +455,15 @@ final class UIKitRenderer {
             node = Node(id, kind, KenteSkeleton(), nil)
         case "Video":
             node = Node(id, kind, KenteVideo(owner: controller), nil)
+        case "Map":
+            let m = KenteMap()
+            m.moved = { [weak self] c in
+                self?.send { KenteNative.nativeEvent(id, "move", "[\(c.latitude),\(c.longitude)]") }
+            }
+            m.picked = { [weak self] i in
+                self?.send { KenteNative.nativeEvent(id, "pick", "[\(i)]") }
+            }
+            node = Node(id, kind, m, nil)
         case "WebView":
             let w = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
             w.isOpaque = false
@@ -908,6 +918,16 @@ final class UIKitRenderer {
             case "source": video.source = value as? String
             case "autoplay": video.autoplay = value as? Bool == true
             case "loops": video.loops = value as? Bool == true
+            default: break
+            }
+        case "Map":
+            let m = v as! KenteMap
+            switch name {
+            case "latitude": m.latitude = (value as? Double) ?? 0
+            case "longitude": m.longitude = (value as? Double) ?? 0
+            case "zoom": m.zoom = (value as? Double) ?? 14
+            case "pins": m.pins = (value as? String) ?? ""
+            case "picks": m.picks = value as? Bool == true
             default: break
             }
         case "WebView":
@@ -2640,6 +2660,107 @@ enum ImageLoader {
 
     private static func hash(_ s: String) -> String {
         SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// `Map`: Apple's map around the app's center, with its pins (ADR-021).
+/// The center and zoom come one at a time, so they're applied together at
+/// the next layout. It reports where the person panned to (`moved`) and
+/// which pin they tapped (`picked`); never a move the app made.
+final class KenteMap: UIView, MKMapViewDelegate {
+    private let map = MKMapView()
+    var moved: ((CLLocationCoordinate2D) -> Void)?
+    var picked: ((Int) -> Void)?
+    var picks = false
+    var latitude = 0.0 { didSet { if latitude != oldValue { stale = true } } }
+    var longitude = 0.0 { didSet { if longitude != oldValue { stale = true } } }
+    var zoom = 14.0 { didSet { if zoom != oldValue { stale = true } } }
+    var pins = "" { didSet { if pins != oldValue { placePins() } } }
+    /// The app's center or zoom changed since the map last moved there.
+    private var stale = true { didSet { if stale { setNeedsLayout() } } }
+    private var shown = false
+    /// The person is dragging or pinching the map.
+    private var touched = false
+
+    /// A pin, and where it is in the app's list.
+    final class Pin: MKPointAnnotation {
+        var index = 0
+    }
+
+    init() {
+        super.init(frame: .zero)
+        map.delegate = self
+        map.frame = bounds
+        map.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        clipsToBounds = true
+        addSubview(map)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard stale, bounds.width > 0, bounds.height > 0 else { return }
+        stale = false
+        // Kente's zoom counts 256-point tiles across the world, as Apple's
+        // and Google's maps do: zoom 0 shows all of it in 256 points.
+        let lngSpan = min(360, 360 * Double(bounds.width) / (256 * pow(2, zoom)))
+        let latSpan = min(170, lngSpan * Double(bounds.height / bounds.width) * cos(latitude * .pi / 180))
+        let center = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        guard CLLocationCoordinate2DIsValid(center) else { return }
+        let region = MKCoordinateRegion(center: center, span: MKCoordinateSpan(latitudeDelta: latSpan, longitudeDelta: lngSpan))
+        map.setRegion(map.regionThatFits(region), animated: shown)
+        shown = true
+    }
+
+    private func placePins() {
+        map.removeAnnotations(map.annotations.filter { $0 is Pin })
+        let all: [Pin] = pins.split(separator: "\n").enumerated().compactMap { i, line in
+            let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            guard f.count >= 3, let lat = Double(f[0]), let lng = Double(f[1]) else { return nil }
+            let p = Pin()
+            p.index = i
+            p.coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lng)
+            p.title = f[2]
+            if f.count > 3, !f[3].isEmpty { p.subtitle = f[3] }
+            return p
+        }
+        map.addAnnotations(all)
+    }
+
+    func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        guard annotation is Pin else { return nil }
+        let v = mapView.dequeueReusableAnnotationView(withIdentifier: "pin") as? MKMarkerAnnotationView
+            ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: "pin")
+        v.annotation = annotation
+        v.markerTintColor = Palette.primary
+        v.canShowCallout = true
+        v.accessibilityTraits = picks ? .button : .none
+        return v
+    }
+
+    func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+        guard picks, let p = view.annotation as? Pin else { return }
+        picked?(p.index)
+    }
+
+    func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+        // A move the person makes runs through the map's own gestures.
+        let gestures = mapView.subviews.first?.gestureRecognizers ?? []
+        if gestures.contains(where: { $0.state == .began || $0.state == .ended || $0.state == .changed }) {
+            touched = true
+        }
+    }
+
+    func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+        guard touched else { return }
+        touched = false
+        let c = mapView.centerCoordinate
+        // Where the app thinks it is now, so the answer doesn't move it again.
+        latitude = c.latitude
+        longitude = c.longitude
+        stale = false
+        moved?(c)
     }
 }
 

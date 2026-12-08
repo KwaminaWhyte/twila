@@ -34,6 +34,7 @@ let poem = """
 - `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between.
 - Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
+- `Location(latitude: 5.6037, longitude: -0.187)` is a place on Earth, in degrees (north and east positive). A `Map` takes one.
 - Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`.
 - Names may use any Unicode letters (`let ɔdɔ = 1`). Comments are `//`; `///` documents the item below it.
 
@@ -263,6 +264,8 @@ Games: `Canvas` (embeds a `game` inside any UI)
 `Image("https://…/ama.jpg", description: "Ama's photo", width: 64, height: 64, radius: 32)` shows a picture from the web or an asset's name (`Image("logo.png")`). Once loaded it's kept on the phone, so it shows at once next time and offline. While it loads its frame pulses softly; if it can't load, a picture glyph shows instead. `description:` is what a screen reader says, and what a test finds it by; leave it out for decoration. `fit:` takes the same `Fit` as a game's canvas: `.cover` (the default) fills the frame and crops, `.contain` shows the whole picture, `.fill` stretches it.
 
 `Video("https://ridge.example/how-to-send.mp4")` plays a video from the web or the app's assets with the phone's own player and controls. It's 16:9 unless given a `height:`. `autoplay: true` starts it muted (tap for sound); `loops: true` plays it again from the start. It pauses when it leaves the screen.
+
+`Map(center: $here, zoom: 12, pins: branches.map { Pin(it.name, location: it.location, subtitle: it.hours) }, pick: { pin in picked = pin.title })` shows the phone's map around `center`, with a pin at each `Pin`. `$here` (a `state` holding a `Location`) follows the person as they pan, and setting it moves the map there. `zoom` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street. Tapping a pin shows its title and runs `pick:` with it. Like a `List`, a map takes the space left unless given a `height:`. A pin's title is what a screen reader says and what a test finds: `app.sees("Osu branch")`, and `app.tap("Osu branch")` taps the pin. iOS draws Apple's maps; Android and the web preview draw MapLibre with OpenFreeMap's tiles, which need no key; `[maps] style = "https://..."` in kente.toml picks another MapLibre style (ADR-021).
 
 `WebView("https://ridge.example/help")` shows a web page inside the screen, taking the space left like a `List`. Links stay inside it; `tel:` and `mailto:` links go to their apps. Only `http` and `https` addresses load.
 

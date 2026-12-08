@@ -298,6 +298,10 @@ impl App {
                     let what = screen.describe(id);
                     self.rt.tap(id).map(|()| format!("tapped {what}\n"))
                 }
+                Ok(Tap::Pin(id, i)) => self
+                    .rt
+                    .native_event(id, "pick", &format!("[{i}]"))
+                    .map(|()| format!("tapped the pin \"{q}\"\n")),
                 Err(e) => Err(e),
             },
             ["back"] => match screen.stacked() {

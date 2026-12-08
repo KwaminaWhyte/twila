@@ -259,7 +259,9 @@ impl Session {
                     .file_stem()
                     .map(|s| s.to_string_lossy().to_string())
                     .unwrap_or_default();
-                let page = include_str!("web.html").replace("{{name}}", &name);
+                let page = include_str!("web.html")
+                    .replace("{{name}}", &name)
+                    .replace("{{mapStyle}}", &self.map_style().replace('"', ""));
                 reply(&mut stream, "200 OK", "text/html; charset=utf-8", &page);
             }
             ("GET", "/events") => {
@@ -277,7 +279,7 @@ impl Session {
                     self.clients.push(stream);
                 }
             }
-            ("POST", "/tap" | "/change" | "/submit") => {
+            ("POST", "/tap" | "/change" | "/submit" | "/event") => {
                 let v = kente_vm::json::parse(&body);
                 let get = |k: &str| match &v {
                     Some(Value::Map(kv)) => kv
@@ -292,6 +294,24 @@ impl Session {
                 } else if path == "/submit" {
                     // Return on a field's last field: its `submit:`.
                     self.h.rt.native_event(id, "submit", "")
+                } else if path == "/event" {
+                    // A map panned or a pin tapped:
+                    // `{"id": 7, "event": "pick", "args": [2]}`.
+                    let event = get("event")
+                        .and_then(|e| e.as_str().map(str::to_string))
+                        .unwrap_or_default();
+                    let args = match get("args") {
+                        Some(Value::List(l)) => {
+                            let nums: Vec<String> = l
+                                .iter()
+                                .filter_map(Value::as_f64)
+                                .map(|x| x.to_string())
+                                .collect();
+                            format!("[{}]", nums.join(","))
+                        }
+                        _ => String::new(),
+                    };
+                    self.h.rt.native_event(id, &event, &args)
                 } else {
                     let value = match get("value") {
                         Some(Value::Str(s)) => Prop::Str(s.to_string()),
@@ -453,6 +473,11 @@ impl Session {
                     })
                     .collect();
                 reply(&mut stream, "200 OK", "text/plain", &r);
+            }
+            // What a `Map` draws with on Android (kente.toml `[maps] style`).
+            ("GET", "/maps") => {
+                let style = self.map_style();
+                reply(&mut stream, "200 OK", "text/plain", &style);
             }
             ("GET", "/mocks") => {
                 let m = self.mocks_json.clone();
@@ -638,6 +663,7 @@ impl Session {
                 let what = match target {
                     Tap::Tap(id) | Tap::Flip(id, _) => self.h.describe(id),
                     Tap::Tab(..) => format!("the tab \"{q}\""),
+                    Tap::Pin(..) => format!("the pin \"{q}\""),
                 };
                 self.h.tap(q)?;
                 // The tab bar is the preview's own: it shows the tab too.
@@ -721,6 +747,13 @@ impl Session {
 }
 
 impl Session {
+    /// kente.toml `[maps] style`, or OpenFreeMap's.
+    fn map_style(&self) -> String {
+        crate::config::load(&self.path)
+            .map(|c| c.map_style().to_string())
+            .unwrap_or_else(|_| crate::config::DEFAULT_MAP_STYLE.to_string())
+    }
+
     fn asset_dir(&self) -> PathBuf {
         self.path
             .parent()

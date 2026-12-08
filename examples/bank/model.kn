@@ -54,6 +54,15 @@ pub type Card {
   dailyLimit: Int = 1000
 }
 
+// A branch or agent where people bank in person.
+pub type Branch {
+  name: String
+  address: String
+  hours: String
+  phone: String
+  location: Location
+}
+
 pub type Rate {
   currency: String
   buying: Float

@@ -23,6 +23,8 @@ pub struct Subs {
     pub binds: Vec<(String, Value)>,
     /// A `Picker`, as the view made it: its selection is a binding too.
     pub picker: Option<Rc<ViewNode>>,
+    /// A `Map`, as the view made it: its center is a binding.
+    pub map: Option<Rc<ViewNode>>,
     /// How its children are made.
     pub region: Option<Region>,
 }
@@ -32,6 +34,7 @@ impl Subs {
         self.spots.is_empty()
             && self.binds.is_empty()
             && self.picker.is_none()
+            && self.map.is_none()
             && self.region.is_none()
     }
 }

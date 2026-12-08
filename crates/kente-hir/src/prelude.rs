@@ -12,7 +12,8 @@ pub struct Builtin {
 pub enum BuiltinKind {
     Type,
     View,
-    /// Both: `List<T>` is a type and `List(items) { ... }` a view.
+    /// Both: `List<T>` is a type and `List(items) { ... }` a view;
+    /// `Map<K, V>` and `Map(center: $here)` too.
     TypeAndView,
     Function,
     Value,
@@ -52,7 +53,8 @@ builtins! {
     "Duration" Type Everywhere, "Money" Type Everywhere, "Color" Type Everywhere,
     "ParseError" Type Everywhere,
     "Point" Type Everywhere, "Range" Type Everywhere, "List" TypeAndView Everywhere,
-    "Map" Type Everywhere, "Set" Type Everywhere,
+    "Map" TypeAndView Everywhere, "Set" Type Everywhere,
+    "Location" Type Everywhere, "Pin" Type Everywhere,
     // docs/02 §12 built-in views
     "Column" View Everywhere, "Row" View Everywhere, "Stack" View Everywhere,
     "Grid" View Everywhere, "Scroll" View Everywhere, "Spacer" View Everywhere,

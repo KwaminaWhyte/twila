@@ -1229,6 +1229,11 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
     {
         s.flex_grow = 1.0;
     }
+    // A map takes the space left, and at least some, unless given a height.
+    if kind == "Map" && num(props, "height").is_none() {
+        s.flex_grow = 1.0;
+        s.min_size.height = length(200.0);
+    }
     // Exactly that space, however long the content: a screen scrolls its
     // content rather than growing past the tab bar or the bottom of the
     // phone (a `Screen` inside a component, like `Tabs { HomeTab() }`).

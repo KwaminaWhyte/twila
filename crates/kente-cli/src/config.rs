@@ -12,6 +12,9 @@
 //!
 //! [android]
 //! compose = true              # native views in native/android use Jetpack Compose
+//!
+//! [maps]
+//! style = "https://tiles.example/style.json"   # Android's and the preview's map tiles
 //! ```
 //!
 //! Only this much TOML is read: `[sections]`, `key = "text"`, `key = true`,
@@ -39,6 +42,20 @@ pub struct AppConfig {
     /// `tablets = true`: an iOS build for iPad too (the App Store then
     /// wants iPad screenshots). Android apps run on tablets anyway.
     pub tablets: bool,
+    /// `[maps] style`: the MapLibre style a `Map` draws with on Android and
+    /// in the web preview (iOS draws Apple's maps). None: OpenFreeMap's.
+    pub map_style: Option<String>,
+}
+
+/// The map style a `Map` uses without `[maps] style`: OpenFreeMap's, free
+/// and without a key (ADR-021).
+pub const DEFAULT_MAP_STYLE: &str = "https://tiles.openfreemap.org/styles/liberty";
+
+impl AppConfig {
+    /// The map style to draw with: `[maps] style`, or OpenFreeMap's.
+    pub fn map_style(&self) -> &str {
+        self.map_style.as_deref().unwrap_or(DEFAULT_MAP_STYLE)
+    }
 }
 
 const KEYS: &str = "name, id, version, icon, scheme, domains, orientation and tablets";
@@ -85,6 +102,28 @@ pub fn parse(text: &str, dir: &Path) -> Result<AppConfig, String> {
                 _ => {
                     return Err(format!(
                         "line {at}: `[android]` has no `{key}`: it takes compose"
+                    ));
+                }
+            }
+            continue;
+        }
+        if section == "maps" {
+            let style = value
+                .strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+                .filter(|v| !v.contains(['"', ' ', '<', '>']));
+            match (key, style) {
+                ("style", Some(v)) if v.starts_with("https://") => {
+                    c.map_style = Some(v.to_string())
+                }
+                ("style", _) => {
+                    return Err(format!(
+                        "line {at}: `style` is a MapLibre style's https address, like `style = \"https://tiles.openfreemap.org/styles/liberty\"`"
+                    ));
+                }
+                _ => {
+                    return Err(format!(
+                        "line {at}: `[maps]` has no `{key}`: it takes style"
                     ));
                 }
             }
@@ -326,6 +365,27 @@ mod tests {
         assert!(e("[app]\nscheme = \"9x\"").contains("can't be a link scheme"));
         assert!(e("[app]\ndomains = \"a.com\"").contains("is a list"));
         assert!(e("[app]\ndomains = [\"https://a.com\"]").contains("without `https://`"));
+    }
+
+    #[test]
+    fn reads_the_map_style() {
+        let p = |t: &str| parse(t, Path::new("."));
+        assert_eq!(
+            p("").unwrap().map_style(),
+            "https://tiles.openfreemap.org/styles/liberty"
+        );
+        let c = p("[maps]\nstyle = \"https://tiles.example/style.json\"\n").unwrap();
+        assert_eq!(c.map_style(), "https://tiles.example/style.json");
+        assert!(
+            p("[maps]\nstyle = \"http://tiles.example/s.json\"")
+                .unwrap_err()
+                .contains("https address")
+        );
+        assert!(
+            p("[maps]\nkey = \"abc\"")
+                .unwrap_err()
+                .contains("has no `key`")
+        );
     }
 
     #[test]

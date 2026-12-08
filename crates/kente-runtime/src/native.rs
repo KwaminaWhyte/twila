@@ -118,6 +118,9 @@ impl Runtime {
     /// A native view's event: `node`'s `fn(...)` parameter `event` with
     /// `args` (a JSON list).
     pub fn native_event(&mut self, node: NodeId, event: &str, args: &str) -> Result<(), String> {
+        if self.mounted_kind(node).as_deref() == Some("Map") {
+            return self.map_event(node, event, args);
+        }
         let handlers = self.handlers.get(&node).cloned().unwrap_or_default();
         let f = handlers
             .iter()

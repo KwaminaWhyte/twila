@@ -846,6 +846,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             "Skeleton" -> Node(id, kind, SkeletonView(c, LINE), null)
             "Video" -> Node(id, kind, KenteVideo(c), null)
+            "Map" -> Node(id, kind, KenteMap(c).apply {
+                moved = { lat, lng -> send { KenteNative.nativeEvent(id, "move", "[$lat,$lng]") } }
+                picked = { i -> send { KenteNative.nativeEvent(id, "pick", "[$i]") } }
+            }, null)
             "WebView" -> Node(id, kind, android.webkit.WebView(c).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
@@ -1285,6 +1289,15 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "source" -> video.source = value as? String
                     "autoplay" -> video.autoplay = value == true
                     "loops" -> video.loops = value == true
+                }
+            }
+            "Map" -> (v as KenteMap).let { m ->
+                when (name) {
+                    "latitude" -> m.latitude = (value as? Double) ?: 0.0
+                    "longitude" -> m.longitude = (value as? Double) ?: 0.0
+                    "zoom" -> m.zoom = (value as? Double) ?: 14.0
+                    "pins" -> m.pins = value as? String ?: ""
+                    "picks" -> m.picks = value == true
                 }
             }
             "WebView" -> if (name == "url") {
@@ -1983,6 +1996,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val n = nodes.remove(id) ?: return
         menus.remove(id)
         n.dialog?.let { n.dialog = null; it.dismiss() }
+        (n.view as? KenteMap)?.release()
         for (c in n.children) forget(c)
     }
 

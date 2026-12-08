@@ -28,4 +28,7 @@ dependencies {
     implementation("androidx.core:core:1.13.1")
     // List(refresh:): Android's own pull-to-refresh; the platform has none.
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    // Map (ADR-021): Android has no map of its own. MapLibre is open source
+    // and draws any MapLibre style; OpenFreeMap's needs no key or account.
+    implementation("org.maplibre.gl:android-sdk:13.8.0")
 }
