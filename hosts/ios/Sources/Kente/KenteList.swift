@@ -167,6 +167,38 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
 
     func refreshed() { refreshControl?.endRefreshing() }
 
+    /// `more:` (ADR-041): showing one of the last rows asks Rust for the
+    /// next page; Rust runs it once at a time.
+    var loadsMore = false
+    /// How near the end a row shows before the next page is asked for.
+    private static let ahead = 3
+    private lazy var spinner: UIActivityIndicatorView = {
+        let s = UIActivityIndicatorView(style: .medium)
+        s.accessibilityLabel = "Loading more"
+        addSubview(s)
+        return s
+    }()
+    private static let spinnerRoom: CGFloat = 56
+
+    /// `more:` is running: a spinner under the last row.
+    var loadingMore = false {
+        didSet {
+            guard loadingMore != oldValue else { return }
+            contentInset.bottom += loadingMore ? Self.spinnerRoom : -Self.spinnerRoom
+            loadingMore ? spinner.startAnimating() : spinner.stopAnimating()
+            setNeedsLayout()
+        }
+    }
+
+    private func nearEnd(_ index: Int) {
+        guard loadsMore, index >= count - Self.ahead else { return }
+        // Not while UIKit asks for a cell: the rows may change.
+        let list = self.list
+        DispatchQueue.main.async { [weak self] in
+            self?.renderer.send { KenteNative.more(list) }
+        }
+    }
+
     private func swipeActions(_ index: Int) -> UISwipeActionsConfiguration? {
         guard swipeable else { return nil }
         let list = self.list
@@ -246,6 +278,9 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
     var afterLayout: (() -> Void)?
     override func layoutSubviews() {
         super.layoutSubviews()
+        if loadingMore {
+            spinner.center = CGPoint(x: bounds.midX, y: contentSize.height + Self.spinnerRoom / 2)
+        }
         afterLayout?()
     }
 
@@ -261,6 +296,7 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
         let t0 = CACurrentMediaTime()
         defer { Self.bindTime += CACurrentMediaTime() - t0 }
         let cell = cv.dequeueReusableCell(withReuseIdentifier: "cell", for: path) as! Cell
+        nearEnd(flat(path))
         guard let ops = KenteNative.bindRow(list: list, index: flat(path), recycled: cell.kente),
               ops.count >= 4
         else { return cell }

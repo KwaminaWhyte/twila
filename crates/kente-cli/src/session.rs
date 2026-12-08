@@ -535,10 +535,16 @@ impl Session {
                         .unwrap_or_default();
                     let args = match get("args") {
                         Some(Value::List(l)) => {
+                            // Numbers, and words (a `RichText` link's address).
                             let nums: Vec<String> = l
                                 .iter()
-                                .filter_map(Value::as_f64)
-                                .map(|x| x.to_string())
+                                .filter_map(|a| match a.as_str() {
+                                    Some(s) => Some(format!(
+                                        "\"{}\"",
+                                        s.replace('\\', "\\\\").replace('"', "\\\"")
+                                    )),
+                                    None => a.as_f64().map(|x| x.to_string()),
+                                })
                                 .collect();
                             format!("[{}]", nums.join(","))
                         }
@@ -622,7 +628,7 @@ impl Session {
                 }
             }
             // List(refresh:) and swipe actions (ADR-018).
-            ("POST", "/refresh" | "/actions" | "/action") => {
+            ("POST", "/refresh" | "/more" | "/actions" | "/action") => {
                 let v = kente_vm::json::parse(&body);
                 let get = |k: &str| match &v {
                     Some(Value::Map(kv)) => kv
@@ -635,6 +641,7 @@ impl Session {
                 let index = get("index").unwrap_or(0).max(0) as usize;
                 let r = match path.as_str() {
                     "/refresh" => self.h.rt.pull_refresh(id).map(|()| String::new()),
+                    "/more" => self.h.rt.load_more(id).map(|()| String::new()),
                     "/actions" => self.h.rt.row_actions(id, index).map(|a| {
                         a.iter()
                             .map(|(l, s)| format!("{}\t{s}", l.replace(['\t', '\n'], " ")))

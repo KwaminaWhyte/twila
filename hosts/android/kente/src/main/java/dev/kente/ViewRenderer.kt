@@ -1423,6 +1423,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 if ((name == "value" || name == "markdown") && n.props["markdown"] == true) rich(n)
                 else if (name == "markdown") t.text = n.props["value"] as? String ?: ""
+                // A `RichText` paragraph's styled and linked words (ADR-040).
+                if ((name == "value" || name == "runs") && n.props["runs"] is String) runs(n)
+                else if (name == "runs") t.text = n.props["value"] as? String ?: ""
             }
             "Icon" -> {
                 val d = (v as ImageView).drawable as IconDrawable
@@ -1573,7 +1576,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         rv.layoutManager = androidx.recyclerview.widget.GridLayoutManager(context, columns).apply {
                             // A section starts a new row: its last item takes the rest of its row.
                             spanSizeLookup = object : androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup() {
-                                override fun getSpanSize(position: Int) = adapter.headers.span(position, adapter.count)
+                                override fun getSpanSize(position: Int) =
+                                    // `more:`'s spinner row spans the list.
+                                    if (position >= adapter.count) this@apply.spanCount
+                                    else adapter.headers.span(position, adapter.count)
                             }
                         }
                     } else if (lm is androidx.recyclerview.widget.GridLayoutManager) {
@@ -1585,6 +1591,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 "refreshable" -> (v as androidx.swiperefreshlayout.widget.SwipeRefreshLayout).isEnabled = value == true
                 "refreshing" -> if (value == false) (v as androidx.swiperefreshlayout.widget.SwipeRefreshLayout).isRefreshing = false
                 "swipeable" -> (n.list?.adapter as? KenteListAdapter)?.swipeable(n.list!!, value == true)
+                "loadsMore" -> (n.list?.adapter as? KenteListAdapter)?.loadsMore = value == true
+                "loadingMore" -> (n.list?.adapter as? KenteListAdapter)?.loading(value == true)
                 "anchor" -> {
                     val rv = n.list!!
                     val bottom = (value as? Tok)?.name == "bottom"
@@ -1734,6 +1742,59 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         t.text = out
         val url = first
         if (url != null) t.setOnClickListener { open(t, url) }
+    }
+
+    /**
+     * A `RichText` paragraph (ADR-040): its `runs`, each bold, italic,
+     * underlined, struck, code or a link. A tap on a link tells Rust, which
+     * runs the app's `open:` or opens it on the phone.
+     */
+    private fun runs(n: Node) {
+        val t = n.view as TextView
+        val list = try {
+            org.json.JSONArray(n.props["runs"] as? String ?: return)
+        } catch (_: org.json.JSONException) {
+            return
+        }
+        val out = android.text.SpannableStringBuilder()
+        var links = false
+        val id = n.id
+        for (k in 0 until list.length()) {
+            val r = list.optJSONObject(k) ?: continue
+            val text = r.optString("t")
+            if (text.isEmpty()) continue
+            val at = out.length
+            out.append(text)
+            val end = out.length
+            fun span(o: Any) = out.setSpan(o, at, end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val bold = r.optBoolean("b")
+            val italic = r.optBoolean("i")
+            if (bold && italic) span(android.text.style.StyleSpan(android.graphics.Typeface.BOLD_ITALIC))
+            else if (bold) span(android.text.style.StyleSpan(android.graphics.Typeface.BOLD))
+            else if (italic) span(android.text.style.StyleSpan(android.graphics.Typeface.ITALIC))
+            if (r.optBoolean("u")) span(android.text.style.UnderlineSpan())
+            if (r.optBoolean("s")) span(android.text.style.StrikethroughSpan())
+            if (r.optBoolean("c")) span(android.text.style.TypefaceSpan("monospace"))
+            val href = if (r.has("a")) r.optString("a") else null
+            if (href != null) {
+                links = true
+                span(object : android.text.style.ClickableSpan() {
+                    override fun onClick(widget: View) {
+                        val args = org.json.JSONArray().put(href).toString()
+                        send { KenteNative.nativeEvent(id, "open", args) }
+                    }
+                    override fun updateDrawState(ds: android.text.TextPaint) {
+                        ds.color = PRIMARY
+                        ds.isUnderlineText = true
+                    }
+                })
+            }
+        }
+        t.text = out
+        if (links) {
+            t.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            t.highlightColor = android.graphics.Color.TRANSPARENT
+        }
     }
 
     /** A web address, `mailto:` or `tel:` in the app that opens it. */
@@ -2274,7 +2335,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** Run one native call and apply what it returns. */
     var onCall: ((ByteBuffer?) -> Unit)? = null
 
-    private fun send(call: () -> ByteBuffer?) {
+    internal fun send(call: () -> ByteBuffer?) {
         val start = System.nanoTime()
         val cpu = android.os.Debug.threadCpuTimeNanos()
         val r = call()

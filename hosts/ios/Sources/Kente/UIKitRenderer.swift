@@ -67,6 +67,8 @@ final class UIKitRenderer {
         var props: [String: Any] = [:]
         /// A `Text(markdown: true)`'s first link: a tap opens it.
         var link: URL?
+        /// A `RichText` paragraph's links: where each is in the text.
+        var links: [(NSRange, String)] = []
         /// Set while we change the view, so its handler doesn't echo back.
         var updating = false
         var title: UILabel?
@@ -879,6 +881,13 @@ final class UIKitRenderer {
             }
             if ["value", "markdown", "style", "color", "fontSize", "fontWeight", "italic", "fontFamily"].contains(name),
                n.props["markdown"] as? Bool == true { rich(n) }
+            // A `RichText` paragraph's styled and linked words (ADR-040).
+            if ["value", "runs", "style", "color", "fontSize", "fontWeight", "italic", "fontFamily"].contains(name),
+               n.props["runs"] is String { runs(n) }
+            if name == "runs", value == nil {
+                t.text = n.props["value"] as? String ?? ""
+                n.links = []
+            }
         case "Icon":
             let i = v as! UIImageView
             switch name {
@@ -1032,6 +1041,8 @@ final class UIKitRenderer {
             case "anchor": (v as! KenteList).bottom = (value as? Tok)?.name == "bottom"
             case "refreshable": (v as! KenteList).refreshable = value as? Bool == true
             case "refreshing": if value as? Bool == false { (v as! KenteList).refreshed() }
+            case "loadsMore": (v as! KenteList).loadsMore = value as? Bool == true
+            case "loadingMore": (v as! KenteList).loadingMore = value as? Bool == true
             case "swipeable": (v as! KenteList).swipeable = value as? Bool == true
             default: break
             }
@@ -1231,6 +1242,95 @@ final class UIKitRenderer {
             g.name = "kente.link"
             t.addGestureRecognizer(g)
         }
+    }
+
+    /// A `RichText` paragraph (ADR-040): its `runs`, each bold, italic,
+    /// underlined, struck, code or a link, in the label's own font and
+    /// color. A tap on a link tells Rust, which runs the app's `open:` or
+    /// opens it on the phone.
+    private func runs(_ n: Node) {
+        let t = n.view as! UILabel
+        guard let s = n.props["runs"] as? String, let data = s.data(using: .utf8),
+              let list = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]
+        else { return }
+        // The paragraph's own font and color, not the last run's.
+        textStyle(n)
+        let base = t.font ?? kfont(16)
+        let ink = t.textColor ?? Palette.ink
+        let out = NSMutableAttributedString()
+        var links: [(NSRange, String)] = []
+        for r in list {
+            let text = r["t"] as? String ?? ""
+            let on = { (k: String) in r[k] as? Bool == true }
+            var font = base
+            var traits: UIFontDescriptor.SymbolicTraits = []
+            if on("b") { traits.insert(.traitBold) }
+            if on("i") { traits.insert(.traitItalic) }
+            if !traits.isEmpty, let d = base.fontDescriptor.withSymbolicTraits(
+                base.fontDescriptor.symbolicTraits.union(traits)) {
+                font = UIFont(descriptor: d, size: base.pointSize)
+            }
+            if on("c") { font = UIFont.monospacedSystemFont(ofSize: base.pointSize * 0.92, weight: .regular) }
+            var a: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink]
+            if on("u") { a[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+            if on("s") { a[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+            if let href = r["a"] as? String {
+                a[.foregroundColor] = Palette.primary
+                a[.underlineStyle] = NSUnderlineStyle.single.rawValue
+                links.append((NSRange(location: out.length, length: (text as NSString).length), href))
+            }
+            out.append(NSAttributedString(string: text, attributes: a))
+        }
+        t.attributedText = out
+        n.links = links
+        let id = n.id
+        // VoiceOver: each link is an action on the paragraph.
+        t.accessibilityCustomActions = links.map { range, href in
+            UIAccessibilityCustomAction(name: (out.string as NSString).substring(with: range)) { [weak self] _ in
+                self?.openLink(id, href)
+                return true
+            }
+        }
+        guard !links.isEmpty else { return }
+        t.isUserInteractionEnabled = true
+        if !(t.gestureRecognizers ?? []).contains(where: { $0.name == "kente.links" }) {
+            let g = recognize(UITapGestureRecognizer.self) { [weak self, weak n, weak t] g in
+                guard let self, let n, let t, let href = Self.link(in: t, n.links, at: g.location(in: t))
+                else { return }
+                self.openLink(n.id, href)
+            }
+            g.name = "kente.links"
+            g.cancelsTouchesInView = false
+            t.addGestureRecognizer(g)
+        }
+    }
+
+    private func openLink(_ id: Int, _ href: String) {
+        let json = (try? JSONSerialization.data(withJSONObject: [href]))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        send { KenteNative.nativeEvent(id, "open", json) }
+    }
+
+    /// The link under `point` in label `t`, laid out as UILabel does:
+    /// wrapped to its width and centred in its height.
+    private static func link(in t: UILabel, _ links: [(NSRange, String)], at point: CGPoint) -> String? {
+        guard let text = t.attributedText, !links.isEmpty else { return nil }
+        let storage = NSTextStorage(attributedString: text)
+        let manager = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: t.bounds.width, height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        container.maximumNumberOfLines = t.numberOfLines
+        container.lineBreakMode = t.lineBreakMode
+        manager.addTextContainer(container)
+        storage.addLayoutManager(manager)
+        let used = manager.usedRect(for: container)
+        let p = CGPoint(x: point.x, y: point.y - max(0, (t.bounds.height - used.height) / 2))
+        let glyph = manager.glyphIndex(for: p, in: container)
+        // A tap past the end of a line isn't on its last word.
+        let box = manager.boundingRect(forGlyphRange: NSRange(location: glyph, length: 1), in: container)
+        guard box.insetBy(dx: -6, dy: -6).contains(p) else { return nil }
+        let i = manager.characterIndexForGlyph(at: glyph)
+        return links.first { NSLocationInRange(i, $0.0) }?.1
     }
 
     private func builtin(_ style: String?) -> (CGFloat, Bool, UIColor) {
