@@ -1,0 +1,10 @@
+[package]
+name = "twila-ui-proto"
+description = "The mount-op buffer: a compact binary list of create, set, insert, remove and move operations."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

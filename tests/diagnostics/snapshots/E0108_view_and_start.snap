@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0108]: an `app` has a `view` or a `start` screen, not both
 
-   ┌─ E0108_view_and_start.kn:2:3
+   ┌─ E0108_view_and_start.twl:2:3
    │
  2 │   start Home
    │   ^^^^^ the app opens this screen...
@@ -12,4 +12,4 @@ error[E0108]: an `app` has a `view` or a `start` screen, not both
    │   ──── ...so this view would never show
    │
    = move the view into a `screen`, or remove `start`
-   = more: kente explain E0108
+   = more: twila explain E0108

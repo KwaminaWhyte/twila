@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0208]: `total` can't be changed
 
-   ┌─ E0208_let.kn:3:3
+   ┌─ E0208_let.twl:3:3
    │
  2 │   let total = 0
    │       ───── declared with `let` on line 2
@@ -14,4 +14,4 @@ help: make it a `var`
    │
  2 │   var total = 0
    │
-   = more: kente explain E0208
+   = more: twila explain E0208

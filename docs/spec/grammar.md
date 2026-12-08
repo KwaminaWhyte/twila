@@ -1,10 +1,10 @@
-# Kente grammar (v0)
+# Twila grammar (v0)
 
 **Status:** frozen (v0) on 3 Dec 2026. Decisions in §12. A change from here needs an ADR (ADR-013).
 
-**Scope:** every construct used in `examples/*.kn` and in `docs/02-language.md`. Where a decision added something the docs didn't have, docs/02 was updated in the same commit.
+**Scope:** every construct used in `examples/*.twl` and in `docs/02-language.md`. Where a decision added something the docs didn't have, docs/02 was updated in the same commit.
 
-**Names:** "Kente", `.kn` and `kente` are placeholders (docs/02 §17).
+**Names:** "Twila", `.twl` and `twila` are placeholders (docs/02 §17).
 
 ## Contents
 
@@ -25,7 +25,7 @@
 
 ## 1. Notation
 
-W3C-style EBNF, chosen because Kente itself uses `{ }` heavily, so ISO EBNF's `{ }` repetition would be confusing.
+W3C-style EBNF, chosen because Twila itself uses `{ }` heavily, so ISO EBNF's `{ }` repetition would be confusing.
 
 | Notation | Meaning |
 |---|---|
@@ -82,14 +82,14 @@ false none it self
 
 | Word | Special only in | Seen in |
 |---|---|---|
-| `start` | `StartDecl`, as an `app` member | checkout.kn:41, dodge.kn:6 |
-| `bind` | before a parameter name (`Param`) | todos.kn:38 |
-| `draw` | `DrawStmt`, at the start of a statement | dodge.kn:50-51 |
-| `canvas` | `CanvasDecl`, as a `game` member | dodge.kn:22 |
+| `start` | `StartDecl`, as an `app` member | checkout.twl:41, dodge.twl:6 |
+| `bind` | before a parameter name (`Param`) | todos.twl:38 |
+| `draw` | `DrawStmt`, at the start of a statement | dodge.twl:50-51 |
+| `canvas` | `CanvasDecl`, as a `game` member | dodge.twl:22 |
 | `to` | `back to Screen` | docs §12 |
 | `module` | `extern module` | docs §14 |
 | `color` `text` `radius` `space` | theme entries | docs §12 |
-| event names (`appear`, `tick`, `tap`, ...) | after `on` | dodge.kn:29, 59 |
+| event names (`appear`, `tick`, `tap`, ...) | after `on` | dodge.twl:29, 59 |
 
 Type names such as `Int`, `String`, `List` are ordinary names. Case matters: `screen` is a keyword, `Screen` is a view.
 
@@ -128,9 +128,9 @@ Longest match wins.
 
 ## 3. Newlines
 
-Kente has no semicolons; a line break ends a statement, member, field, enum case or match arm. The lexer **drops** a line break (it doesn't become `NL`) when:
+Twila has no semicolons; a line break ends a statement, member, field, enum case or match arm. The lexer **drops** a line break (it doesn't become `NL`) when:
 
-1. it's inside `( )` or `[ ]`, and not inside a `{ }` opened within them (multi-line argument lists and list literals, checkout.kn:35-38);
+1. it's inside `( )` or `[ ]`, and not inside a `{ }` opened within them (multi-line argument lists and list literals, checkout.twl:35-38);
 2. the last token on the line can't end a statement: a binary or assignment operator (except `<` and `>`, see erratum 1), `,`, `.`, `?.`, `(`, `[`, `{`, `->`, `=>`, `:`, `in`, `!`, `try`, `await`, `catch`;
 3. the next token is `else`, `catch`, `}`, `)` or `]`.
 
@@ -392,9 +392,9 @@ SubPattern   ::= ( Name ':' )? ( Ident | '_' )   /* by position, or by label: `.
 
 **D1. Blocks after a condition.** In `if`, `while`, `for ... in` and `match` heads, a `{` starts the body, not a trailing block. Exception: if that `{ ... }` is followed on the same line by another `{`, the first is a trailing block on the condition's last call or member, and the second is the body.
 
-```kn
-if todos.isEmpty { ... } else { ... }     // body: todos.kn:22
-if rocks.any { it.hits(ship) } { ... }    // trailing block, then body: dodge.kn:42
+```twl
+if todos.isEmpty { ... } else { ... }     // body: todos.twl:22
+if rocks.any { it.hits(ship) } { ... }    // trailing block, then body: dodge.twl:42
 ```
 
 The parser finds the matching `}` by counting braces in the token stream (strings are already single tokens), then looks at the next token. No backtracking. It never misreads a valid program, because a statement can't start with `{`. If the trailing-block reading leaves no body, the error says so and suggests adding one.
@@ -411,7 +411,7 @@ The parser finds the matching `}` by counting braces in the token stream (string
 
 **D7. Leading-dot chains.** When the next line starts with `.name` or `?.name`, the parser skips the `NL` and continues the expression above, so chains can be written like Swift and Kotlin:
 
-```kn
+```twl
 let names = users
   .filter { it.active }
   .map(.name)
@@ -427,70 +427,70 @@ Every line of the four examples that uses a construct, and the rule that covers 
 
 | Where | Construct | Rule |
 |---|---|---|
-| counter.kn:1 | line comment | `Comment` |
-| counter.kn:3 | `app Counter { ... }` | `AppDecl` |
-| counter.kn:4 | `state count = 0` | `StateDecl` |
-| counter.kn:6 | `view { ... }` | `ViewDecl` |
-| counter.kn:7 | `Column(gap: 16, align: .center) { ... }` | `ArgList`, `ImplicitMember`, `TrailingBlock` |
-| counter.kn:8 | `"Tapped {count} times"` | `StringLit`, `Interp` |
-| counter.kn:9 | `Button("Tap me") { count += 1 }` | `TrailingBlock`, `AssignStmt` |
-| counter.kn:10-12 | `if count > 0 { ... }` in a view | `IfExpr`, `CmpExpr`, D1 |
-| todos.kn:3-8 | `type Todo` with default values | `TypeDecl`, `Field` |
-| todos.kn:4, 7 | `Id.new()`, `Date.now()` | `PostfixExpr` |
-| todos.kn:11 | `stored state todos: List<Todo> = []` + trailing comment | `StateDecl`, `GenericArgs`, `ListLit` |
-| todos.kn:13 | `derived left = todos.count { !it.done }` | `DerivedDecl`, `TrailingBlock`, `it`, prefix `!` |
-| todos.kn:16 | `Screen(title: ..., subtitle: "{left} left") { ... }` | `ArgList`, `Interp` |
-| todos.kn:18 | `TextField(..., text: $draft, grow: 1)` | `Binding` |
-| todos.kn:19 | `enabled: !draft.trim().isEmpty` | prefix `!` over a postfix chain |
-| todos.kn:22-28 | `if ... { } else { }` | `IfExpr`, D1 |
-| todos.kn:25-27 | `List($todos, swipeToDelete: true) { $todo in TodoRow($todo) }` | `ClosureParam` with `$` |
-| todos.kn:32-35 | `fn add() { ... }` inside `app` | `Member`, `FnDecl` |
-| todos.kn:33 | `todos.append(Todo(title: draft.trim()))` | nested `ArgList` |
-| todos.kn:38 | `component TodoRow(bind todo: Todo)` | `ComponentDecl`, `Param` with `bind` |
-| todos.kn:41 | `$todo.done` | `Binding` path |
-| checkout.kn:3-4 | `use http`, `use money` | `UseDecl` |
-| checkout.kn:6-20 | `type` with `List<Id>` and `Money` fields | `TypeDecl` |
-| checkout.kn:22-27 | `enum PayStatus` with payload cases | `EnumDecl`, `EnumCase` |
-| checkout.kn:29 | `fn pay(...) async -> Receipt ! HttpError` | `FnSig`, D5 |
-| checkout.kn:30 | `cart.map(.id)`, `cart.sum(.price)` | `ImplicitMember`, D3 |
-| checkout.kn:31 | `try await http.post(..., json: request)` | `PrefixExpr` |
-| checkout.kn:32 | `try res.json<Receipt>()` as the result | D2 |
-| checkout.kn:35-38 | top-level `let` with a multi-line list and a trailing comma | `LetDecl`, `ListLit`, §3 rule 1 |
-| checkout.kn:36 | `Id("kente-01")`, `GHS(250.00)` | ordinary calls (Money syntax is open, docs §17) |
-| checkout.kn:40-42 | `app Shop { start Checkout(cart: sampleCart) }` | `StartDecl`, `ScreenTarget` |
-| checkout.kn:44 | `screen Checkout(cart: List<Product>)` | `ScreenDecl` |
-| checkout.kn:45 | `state status: PayStatus = .idle` | `StateDecl`, `ImplicitMember` |
-| checkout.kn:50 | `List(cart) { item in` with the body on the next lines | `TrailingBlock`, `ClosureParams` |
-| checkout.kn:66-77 | `match status { ... }` in a view | `MatchExpr`, D1, D7 exception |
-| checkout.kn:67 | `.idle => Button(...) { await submit() }` | `Arm`, `ArmBody` |
-| checkout.kn:69-73 | `.paid(receipt) => Column(...) { ... }` over several lines | `Pattern`, `TrailingBlock` |
-| checkout.kn:72 | `Button("Done") { back }` | `NavStmt` |
-| checkout.kn:74 | `.failed(message) => Banner(message, kind: .error) { ... }` | `Pattern`, `ArgList` |
-| checkout.kn:81 | `fn submit() async { ... }` | `FnSig` with no result |
-| checkout.kn:83-86 | `await pay(cart) catch e { ...; return }` | `Expr` with `catch`, `ReturnStmt` |
-| checkout.kn:84, 87 | `.failed(message: e.message)`, `.paid(receipt: receipt)` | `ImplicitMember` + `ArgList` |
-| dodge.kn:5 | `stored state best = 0` in `app` + trailing comment | `StateDecl` |
-| dodge.kn:6 | `start Menu` | `StartDecl`, D4 |
-| dodge.kn:9 | `screen Menu { ... }` with no params | `ScreenDecl` |
-| dodge.kn:15 | `{ go Play }` | `NavStmt` |
-| dodge.kn:21 | `game Play { ... }` | `GameDecl` |
-| dodge.kn:22 | `canvas(width: 360, height: 640, fit: .contain)` | `CanvasDecl` |
-| dodge.kn:24 | `Sprite("ship.png", at: (180, 560))` | `PointLit`, D6 |
-| dodge.kn:29 | `on tick(dt) { ... }` | `OnDecl` |
-| dodge.kn:31 | `(ship.x + ...).clamp(20..340)` | grouping, postfix on `( )`, `RangeExpr` |
-| dodge.kn:33 | `if spawn.fire(dt) { ... }` | D1 |
-| dodge.kn:34 | `(random(20..340), -20)` | `PointLit`, `RangeExpr`, prefix `-` |
-| dodge.kn:37-39 | `for rock in rocks { rock.y += ... }` | `ForStmt`, `AssignStmt` on a member |
-| dodge.kn:40 | `rocks.removeWhere { it.y > 680 }` | `TrailingBlock` |
-| dodge.kn:42-45 | `if rocks.any { it.hits(ship) } { ... }` | **D1 exception** |
-| dodge.kn:44 | `replace GameOver(score: time.floor())` | `NavStmt` |
-| dodge.kn:48-53 | game `view` with `Background(...)`, `draw rocks`, `Text(..., at: (16, 16))` | `DrawStmt`, `PointLit` |
-| dodge.kn:52 | `"{time.floor()}s"` | `Interp` with a call inside |
-| dodge.kn:56 | `screen GameOver(score: Int)` | `ScreenDecl` |
-| dodge.kn:57 | `state isRecord = false` + trailing comment with backticks | `StateDecl`, `Comment` |
-| dodge.kn:59-62 | `on appear { ... }`; `app.best` read and written | `OnDecl`, `Primary` `app`, `Place` |
-| dodge.kn:61 | `if isRecord { app.best = score }` on one line | `IfExpr`, `AssignStmt` |
-| dodge.kn:71-72 | `replace Play`, `back` | `NavStmt` |
+| counter.twl:1 | line comment | `Comment` |
+| counter.twl:3 | `app Counter { ... }` | `AppDecl` |
+| counter.twl:4 | `state count = 0` | `StateDecl` |
+| counter.twl:6 | `view { ... }` | `ViewDecl` |
+| counter.twl:7 | `Column(gap: 16, align: .center) { ... }` | `ArgList`, `ImplicitMember`, `TrailingBlock` |
+| counter.twl:8 | `"Tapped {count} times"` | `StringLit`, `Interp` |
+| counter.twl:9 | `Button("Tap me") { count += 1 }` | `TrailingBlock`, `AssignStmt` |
+| counter.twl:10-12 | `if count > 0 { ... }` in a view | `IfExpr`, `CmpExpr`, D1 |
+| todos.twl:3-8 | `type Todo` with default values | `TypeDecl`, `Field` |
+| todos.twl:4, 7 | `Id.new()`, `Date.now()` | `PostfixExpr` |
+| todos.twl:11 | `stored state todos: List<Todo> = []` + trailing comment | `StateDecl`, `GenericArgs`, `ListLit` |
+| todos.twl:13 | `derived left = todos.count { !it.done }` | `DerivedDecl`, `TrailingBlock`, `it`, prefix `!` |
+| todos.twl:16 | `Screen(title: ..., subtitle: "{left} left") { ... }` | `ArgList`, `Interp` |
+| todos.twl:18 | `TextField(..., text: $draft, grow: 1)` | `Binding` |
+| todos.twl:19 | `enabled: !draft.trim().isEmpty` | prefix `!` over a postfix chain |
+| todos.twl:22-28 | `if ... { } else { }` | `IfExpr`, D1 |
+| todos.twl:25-27 | `List($todos, swipeToDelete: true) { $todo in TodoRow($todo) }` | `ClosureParam` with `$` |
+| todos.twl:32-35 | `fn add() { ... }` inside `app` | `Member`, `FnDecl` |
+| todos.twl:33 | `todos.append(Todo(title: draft.trim()))` | nested `ArgList` |
+| todos.twl:38 | `component TodoRow(bind todo: Todo)` | `ComponentDecl`, `Param` with `bind` |
+| todos.twl:41 | `$todo.done` | `Binding` path |
+| checkout.twl:3-4 | `use http`, `use money` | `UseDecl` |
+| checkout.twl:6-20 | `type` with `List<Id>` and `Money` fields | `TypeDecl` |
+| checkout.twl:22-27 | `enum PayStatus` with payload cases | `EnumDecl`, `EnumCase` |
+| checkout.twl:29 | `fn pay(...) async -> Receipt ! HttpError` | `FnSig`, D5 |
+| checkout.twl:30 | `cart.map(.id)`, `cart.sum(.price)` | `ImplicitMember`, D3 |
+| checkout.twl:31 | `try await http.post(..., json: request)` | `PrefixExpr` |
+| checkout.twl:32 | `try res.json<Receipt>()` as the result | D2 |
+| checkout.twl:35-38 | top-level `let` with a multi-line list and a trailing comma | `LetDecl`, `ListLit`, §3 rule 1 |
+| checkout.twl:36 | `Id("twila-01")`, `GHS(250.00)` | ordinary calls (Money syntax is open, docs §17) |
+| checkout.twl:40-42 | `app Shop { start Checkout(cart: sampleCart) }` | `StartDecl`, `ScreenTarget` |
+| checkout.twl:44 | `screen Checkout(cart: List<Product>)` | `ScreenDecl` |
+| checkout.twl:45 | `state status: PayStatus = .idle` | `StateDecl`, `ImplicitMember` |
+| checkout.twl:50 | `List(cart) { item in` with the body on the next lines | `TrailingBlock`, `ClosureParams` |
+| checkout.twl:66-77 | `match status { ... }` in a view | `MatchExpr`, D1, D7 exception |
+| checkout.twl:67 | `.idle => Button(...) { await submit() }` | `Arm`, `ArmBody` |
+| checkout.twl:69-73 | `.paid(receipt) => Column(...) { ... }` over several lines | `Pattern`, `TrailingBlock` |
+| checkout.twl:72 | `Button("Done") { back }` | `NavStmt` |
+| checkout.twl:74 | `.failed(message) => Banner(message, kind: .error) { ... }` | `Pattern`, `ArgList` |
+| checkout.twl:81 | `fn submit() async { ... }` | `FnSig` with no result |
+| checkout.twl:83-86 | `await pay(cart) catch e { ...; return }` | `Expr` with `catch`, `ReturnStmt` |
+| checkout.twl:84, 87 | `.failed(message: e.message)`, `.paid(receipt: receipt)` | `ImplicitMember` + `ArgList` |
+| dodge.twl:5 | `stored state best = 0` in `app` + trailing comment | `StateDecl` |
+| dodge.twl:6 | `start Menu` | `StartDecl`, D4 |
+| dodge.twl:9 | `screen Menu { ... }` with no params | `ScreenDecl` |
+| dodge.twl:15 | `{ go Play }` | `NavStmt` |
+| dodge.twl:21 | `game Play { ... }` | `GameDecl` |
+| dodge.twl:22 | `canvas(width: 360, height: 640, fit: .contain)` | `CanvasDecl` |
+| dodge.twl:24 | `Sprite("ship.png", at: (180, 560))` | `PointLit`, D6 |
+| dodge.twl:29 | `on tick(dt) { ... }` | `OnDecl` |
+| dodge.twl:31 | `(ship.x + ...).clamp(20..340)` | grouping, postfix on `( )`, `RangeExpr` |
+| dodge.twl:33 | `if spawn.fire(dt) { ... }` | D1 |
+| dodge.twl:34 | `(random(20..340), -20)` | `PointLit`, `RangeExpr`, prefix `-` |
+| dodge.twl:37-39 | `for rock in rocks { rock.y += ... }` | `ForStmt`, `AssignStmt` on a member |
+| dodge.twl:40 | `rocks.removeWhere { it.y > 680 }` | `TrailingBlock` |
+| dodge.twl:42-45 | `if rocks.any { it.hits(ship) } { ... }` | **D1 exception** |
+| dodge.twl:44 | `replace GameOver(score: time.floor())` | `NavStmt` |
+| dodge.twl:48-53 | game `view` with `Background(...)`, `draw rocks`, `Text(..., at: (16, 16))` | `DrawStmt`, `PointLit` |
+| dodge.twl:52 | `"{time.floor()}s"` | `Interp` with a call inside |
+| dodge.twl:56 | `screen GameOver(score: Int)` | `ScreenDecl` |
+| dodge.twl:57 | `state isRecord = false` + trailing comment with backticks | `StateDecl`, `Comment` |
+| dodge.twl:59-62 | `on appear { ... }`; `app.best` read and written | `OnDecl`, `Primary` `app`, `Place` |
+| dodge.twl:61 | `if isRecord { app.best = score }` on one line | `IfExpr`, `AssignStmt` |
+| dodge.twl:71-72 | `replace Play`, `back` | `NavStmt` |
 
 Constructs from docs/02 that aren't in the examples are covered too: `var`, explicit `let` types, `"""` strings, `?` types, `??`, `?.`, `if let`, multi-pattern and block arms, `_`, generic functions with bounds, `interface`, `entity`, methods in `type`, `type X: I`, `use "./file" { ... }`, `theme`, `background { }`, `fail(...)`, `extern module`, `test`, closures with `in`, function types, `back to`, `on: $x.y` labels, map literals, indexing, `break`, `continue`, leading-dot chains.
 
@@ -503,7 +503,7 @@ Made on 3 Dec 2026 after the first review. Each one is reflected in the rules ab
 | # | Question | Decision |
 |---|---|---|
 | Q1 | `start`, `bind`, `draw`, `canvas`, `to`, `module` aren't keywords | Contextual words, listed in docs/02 §15. They stay usable as names. |
-| Q2 | `if rocks.any { ... } {` (dodge.kn:42) | Keep it, via D1. Deterministic, never misreads a valid program, and it's what people write. |
+| Q2 | `if rocks.any { ... } {` (dodge.twl:42) | Keep it, via D1. Deterministic, never misreads a valid program, and it's what people write. |
 | Q3 | `.clamp(20, 340)` breaks the call rule | The example changed to `.clamp(20..340)`. The call rule stays exception-free. |
 | Q4 | `canvas(...)` in a `game` | Stays a member declaration. `tick: 120` is one of its arguments. |
 | Q5 | tuples | No general tuples. `(x, y)` is a `Point` literal (D6); `Point` is a core type. |
@@ -523,13 +523,13 @@ Made on 3 Dec 2026 after the first review. Each one is reflected in the rules ab
 | Q19 | strings | `\{` and `\}` for literal braces, plus `\" \\ \n \t \r \u{...}`. Interpolations may contain strings. |
 | Q20 | Unicode names | Allowed (Unicode XID rules, NFC). Mixed-script and confusable names get a warning later. |
 | Q21 | comments | `//` and `///` doc comments. No block comments (one way to do it). |
-| - | `e.userMessage` vs `e.message` | `e.message` everywhere; checkout.kn:84 changed. |
+| - | `e.userMessage` vs `e.message` | `e.message` everywhere; checkout.twl:84 changed. |
 
 ### Errata (found while building the parser)
 
 These keep the frozen grammar's intent and every example unchanged; they fix cases the text got wrong.
 
-1. **§3 rule 2:** `<` and `>` at the end of a line don't continue it, because `>` also closes type arguments: `items: List<Id>` (checkout.kn:13) is a complete line.
+1. **§3 rule 2:** `<` and `>` at the end of a line don't continue it, because `>` also closes type arguments: `items: List<Id>` (checkout.twl:13) is a complete line.
 2. **D7:** leading-dot chains don't apply in the head of an `if`, `while`, `for` or `match`, so a missing `{` there can't swallow the next line (`match status` followed by `.idle => ...`).
 3. **docs/05 §4:** the test example used `let app = ...`, but `app` is a keyword. It now uses `let shop = ...`.
 

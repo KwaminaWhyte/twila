@@ -20,7 +20,7 @@ An app that sells mobile data for travel can install the eSIM on the phone itsel
 
 The phones don't always install in the app, and don't always say how it ended. `ESim.install` gives an `ESimInstall` that says what really happened:
 
-<<< @/snippets/esim-api.kn
+<<< @/snippets/esim-api.twl
 
 | Case | What to tell the person |
 | --- | --- |
@@ -41,7 +41,7 @@ The phones don't always install in the app, and don't always say how it ended. `
 
 Ridge Bank's Travel screen buys a 5 GB travel eSIM from the bank's server and installs it, with a message for each outcome:
 
-<<< @/snippets/examples/bank-travel/get-data.kn
+<<< @/snippets/examples/bank-travel/get-data.twl
 
 The button shows only when `ESim.available()` is true; otherwise the screen says the phone can't take one. See [the Travel guide](/examples/ridge-bank/travel).
 
@@ -49,13 +49,13 @@ The button shows only when `ESim.available()` is true; otherwise the screen says
 
 Tests never touch a SIM. Each install is `.installed` until the test says otherwise:
 
-<<< @/snippets/esim-test-api.kn
+<<< @/snippets/esim-test-api.twl
 
 `willInstallESim(outcome: .unsupported)` also makes `ESim.available()` false. `handedOff()` adds a line for each install: `installed an eSIM`, `opened the eSIM setup`, `cancelled the eSIM install`, `couldn't install the eSIM` or `can't install an eSIM here`. `ESim.openSettings()` adds `opened mobile data settings`.
 
-<<< @/snippets/examples/bank-travel/test-esim.kn
+<<< @/snippets/examples/bank-travel/test-esim.twl
 
-In a [driven app](/docs/drive), `kente drive willInstallESim handedOff` does the same, and answers `eSIM installs are handedOff`.
+In a [driven app](/docs/drive), `twila drive willInstallESim handedOff` does the same, and answers `eSIM installs are handedOff`.
 
 ## What tests don't prove
 

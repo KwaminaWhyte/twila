@@ -1,23 +1,23 @@
 ---
 title: "The MCP server"
-description: "kente mcp: 48 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
+description: "twila mcp: 48 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
 lastUpdated: 1796774400000
-prev: {"text":"Using Kente with an agent","link":"/docs/agents"}
+prev: {"text":"Using Twila with an agent","link":"/docs/agents"}
 next: {"text":"Editor support","link":"/docs/editor"}
 ---
 
 # The MCP server
 
-`kente mcp` is an MCP server over stdio (ADR-039). An agent that speaks the Model Context Protocol gets the `kente` CLI as tools: it checks and fixes code, runs the app, uses it like a person, takes screenshots on the simulator and searches these docs. Each tool runs the same code as its command, so it gives what the command prints.
+`twila mcp` is an MCP server over stdio (ADR-039). An agent that speaks the Model Context Protocol gets the `twila` CLI as tools: it checks and fixes code, runs the app, uses it like a person, takes screenshots on the simulator and searches these docs. Each tool runs the same code as its command, so it gives what the command prints.
 
 ## Add it
 
-A folder `kente new` made already has it. Its `.mcp.json` registers the server for clients that read that file, such as Claude Code:
+A folder `twila new` made already has it. Its `.mcp.json` registers the server for clients that read that file, such as Claude Code:
 
 ```json
 {
   "mcpServers": {
-    "kente": { "command": "kente", "args": ["mcp"] }
+    "twila": { "command": "twila", "args": ["mcp"] }
   }
 }
 ```
@@ -25,10 +25,10 @@ A folder `kente new` made already has it. Its `.mcp.json` registers the server f
 For any other app with Claude Code, in the app's [project folder](/docs/glossary#project-folder):
 
 ```sh
-claude mcp add kente -- kente mcp
+claude mcp add twila -- twila mcp
 ```
 
-For any other client, the command is `kente` with the argument `mcp`, started in the app's project folder. Paths in tool calls are relative to that folder. The server speaks JSON-RPC 2.0, one message per line, MCP version 2025-06-18; a client that asks for 2025-11-25, 2025-03-26 or 2024-11-05 gets that.
+For any other client, the command is `twila` with the argument `mcp`, started in the app's project folder. Paths in tool calls are relative to that folder. The server speaks JSON-RPC 2.0, one message per line, MCP version 2025-06-18; a client that asks for 2025-11-25, 2025-03-26 or 2024-11-05 gets that.
 
 When it starts, the server gives the agent short instructions: edit, `check`, `fix` until `check` is ok, then `run` and the `drive_` tools, `docs_search` for language questions and `explain` for an error code.
 
@@ -36,17 +36,17 @@ When it starts, the server gives the agent short instructions: edit, `check`, `f
 
 | Tool | Does | Like |
 | --- | --- | --- |
-| `check` | Diagnostics as JSON, each with its code, place and fixes. `paths` is optional | `kente check --json` |
-| `fix` | Applies the `high` fixes (`all`: `medium` too), then checks again | `kente fix --json` |
-| `build` | A release build: `platform` (`android` or `ios`), and `file`, `aab`, `simulator` or `env`. Takes minutes | `kente build` |
-| `run` | Starts the app and gives its first screen as a view tree. Headless unless `headless: false`. `file` is optional | `kente drive launch`, `kente dev` |
-| `drive_*` | Use the running app: one tool per `kente drive` command | `kente drive` |
+| `check` | Diagnostics as JSON, each with its code, place and fixes. `paths` is optional | `twila check --json` |
+| `fix` | Applies the `high` fixes (`all`: `medium` too), then checks again | `twila fix --json` |
+| `build` | A release build: `platform` (`android` or `ios`), and `file`, `aab`, `simulator` or `env`. Takes minutes | `twila build` |
+| `run` | Starts the app and gives its first screen as a view tree. Headless unless `headless: false`. `file` is optional | `twila drive launch`, `twila dev` |
+| `drive_*` | Use the running app: one tool per `twila drive` command | `twila drive` |
 | `docs_search` | The best few sections of the language reference and these guides for a `query` | |
-| `explain` | An error code's long explanation | `kente explain` |
+| `explain` | An error code's long explanation | `twila explain` |
 | `screenshot` | A PNG of the Android phone or emulator, or the iOS simulator | |
-| `bench` | Times `check`, the build and the headless first screen against Kente's budgets. `file` is optional | |
+| `bench` | Times `check`, the build and the headless first screen against Twila's budgets. `file` is optional | |
 
-`file` is the app's entry `.kn` file, relative to the server's folder. Leave it out when the server runs in a project folder: `run`, `build` and `bench` then use `app/app.kn`, then `<folder>.kn`, then `app.kn`, as the CLI does. In a folder of several apps, name the file.
+`file` is the app's entry `.twl` file, relative to the server's folder. Leave it out when the server runs in a project folder: `run`, `build` and `bench` then use `app/app.twl`, then `<folder>.twl`, then `app.twl`, as the CLI does. In a folder of several apps, name the file.
 
 Tool names use `_`, not `.`, because model APIs only take letters, digits, `_` and `-` in tool names.
 
@@ -98,7 +98,7 @@ See [Driving an app](/docs/drive) for what each command does in detail.
 
 ## A session
 
-These are real calls from the server, in the folder `kente new market-list` made. `run` with no arguments finds the app, `app/app.kn`, and starts it headless. It answers with its first screen:
+These are real calls from the server, in the folder `twila new market-list` made. `run` with no arguments finds the app, `app/app.twl`, and starts it headless. It answers with its first screen:
 
 ```text
 App #1
@@ -133,15 +133,15 @@ A call that fails, such as a build error, a missing argument or no app running, 
 `bench` with no arguments gives JSON:
 
 ```json
-{"file":"app/app.kn","lines":103,"check_ms":3.5,"check_budget_ms":300,"build_ms":2.4,"headless_first_screen_ms":0.1,"views":7,"device_benchmarks":"not available yet: `kente bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/."}
+{"file":"app/app.twl","lines":103,"check_ms":3.5,"check_budget_ms":300,"build_ms":2.4,"headless_first_screen_ms":0.1,"views":7,"device_benchmarks":"not available yet: `twila bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/."}
 ```
 
 ## Sessions
 
-The drive tools reach the session that `.kente/drive-port` names in the folder. So they drive an app the server started with `run`, or one a person started with `kente dev`.
+The drive tools reach the session that `.twila/drive-port` names in the folder. So they drive an app the server started with `run`, or one a person started with `twila dev`.
 
-- `run` with `headless: true` (the default) starts a headless session, as `kente drive launch` does, in place of whatever ran there.
-- `run` with `headless: false` runs `kente dev` for a `platform`: `android`, `ios` (with `simulator: true` for the simulator) or `web`. It logs to `.kente/mcp-dev.log`, and the app reloads on save.
+- `run` with `headless: true` (the default) starts a headless session, as `twila drive launch` does, in place of whatever ran there.
+- `run` with `headless: false` runs `twila dev` for a `platform`: `android`, `ios` (with `simulator: true` for the simulator) or `web`. It logs to `.twila/mcp-dev.log`, and the app reloads on save.
 - When the client goes away, the server stops the sessions it started, and only those.
 
 ## Screenshots
@@ -151,14 +151,14 @@ The drive tools reach the session that `.kente/drive-port` names in the folder. 
 A headless app and the browser preview draw nothing the server can capture, and a connected iPhone has no command-line capture. For those, `screenshot` says what to do instead:
 
 ```text
-the app runs headless, which draws nothing: `drive_tree` shows the screen as views. For pixels, run it on a phone or simulator. Start one with `run` {"headless": false, "platform": "ios", "simulator": true} (or platform "android" with an emulator or phone connected), or `kente dev --ios --simulator` in a terminal, in the project folder.
+the app runs headless, which draws nothing: `drive_tree` shows the screen as views. For pixels, run it on a phone or simulator. Start one with `run` {"headless": false, "platform": "ios", "simulator": true} (or platform "android" with an emulator or phone connected), or `twila dev --ios --simulator` in a terminal, in the project folder.
 ```
 
-On the iOS simulator, Ridge Bank went through the whole loop: `run` with `{"file": "bank.kn", "headless": false, "platform": "ios", "simulator": true}` started the app, `drive_type` entered the PIN and `drive_tap` "Sign in" signed in, `screenshot` returned the Home screen as a PNG, and the session stopped when the server exited.
+On the iOS simulator, Ridge Bank went through the whole loop: `run` with `{"file": "bank.twl", "headless": false, "platform": "ios", "simulator": true}` started the app, `drive_type` entered the PIN and `drive_tap` "Sign in" signed in, `screenshot` returned the Home screen as a PNG, and the session stopped when the server exited.
 
 ## docs_search
 
-`docs_search` searches the language reference (docs/02) and the Markdown pages of this site, which are built into `kente`. It gives 4 sections by default, or up to 10 with `limit`, best first, each under its heading and source file:
+`docs_search` searches the language reference (docs/02) and the Markdown pages of this site, which are built into `twila`. It gives 4 sections by default, or up to 10 with `limit`, best first, each under its heading and source file:
 
 ````text
 ## 12. Building UI > Bindings
@@ -166,7 +166,7 @@ _docs/02-language.md_
 
 `$name` makes a two-way binding:
 
-```kn
+```twl
 TextField("Your name", text: $name)
 Toggle("Notifications", on: $settings.notify)
 ```
@@ -178,6 +178,6 @@ That's the first section of the answer for `{"query": "two-way binding"}`, short
 
 - No MCP resources, prompts, progress or cancellation. A long `build` holds the server until it ends.
 - Screenshots of a real iPhone and of the browser preview.
-- `bench` times what this computer can. Device benchmarks wait for `kente bench`.
+- `bench` times what this computer can. Device benchmarks wait for `twila bench`.
 
 **Next:** errors and fixes in your editor: [Editor support](/docs/editor).

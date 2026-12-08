@@ -7,4 +7,4 @@ case "$PLATFORM_NAME" in
   *) target=aarch64-apple-ios ;;
 esac
 export PATH="$HOME/.cargo/bin:$PATH"
-IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --manifest-path "$repo/Cargo.toml" -p kente-ios --target $target --release
+IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --manifest-path "$repo/Cargo.toml" -p twila-ios --target $target --release

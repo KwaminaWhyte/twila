@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0103]: there's no type called `HttpError`
 
-   ┌─ E0103_missing_use.kn:1:29
+   ┌─ E0103_missing_use.twl:1:29
    │
  1 │ fn load() async -> String ! HttpError {
    │                             ^^^^^^^^^ not declared anywhere
@@ -14,4 +14,4 @@ help: add `use http`
  2 │
    │
    = `HttpError` comes from the `http` module
-   = more: kente explain E0103
+   = more: twila explain E0103

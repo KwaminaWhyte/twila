@@ -8,9 +8,9 @@ next: {"text":"Bindings","link":"/docs/bindings"}
 
 # Reactivity
 
-When state changes, Kente updates exactly the views that read it; you never update the screen yourself.
+When state changes, Twila updates exactly the views that read it; you never update the screen yourself.
 
-<<< @/snippets/standalone/reactivity.kn
+<<< @/snippets/standalone/reactivity.twl
 
 Drag the slider. `people` changes, so `share` is recomputed, and the two texts that read them update. The bill's text doesn't read either, so it is left alone.
 

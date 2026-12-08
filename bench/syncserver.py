@@ -1,4 +1,4 @@
-# Test server for examples/notes.kn (the Phase 4 offline sync demo).
+# Test server for examples/notes.twl (the Phase 4 offline sync demo).
 # POST /notes {"id", "text"} stores a note; the same id twice is stored once,
 # so a retry after a lost answer can't make a duplicate. GET /notes lists them.
 import http.server, json

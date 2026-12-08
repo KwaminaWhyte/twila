@@ -8,13 +8,13 @@ next: {"text":"Games","link":"/docs/games"}
 
 # Over-the-air updates
 
-An over-the-air update sends a new version of your app's Kente program and assets to phones that already have the app, without a store review. `kente publish-update` signs it and writes it to a folder. You upload that folder to any static host: S3, R2, GitHub Releases or your own web server. Apps check it at launch and when they come back, and run the update at their next launch (ADR-035).
+An over-the-air update sends a new version of your app's Twila program and assets to phones that already have the app, without a store review. `twila publish-update` signs it and writes it to a folder. You upload that folder to any static host: S3, R2, GitHub Releases or your own web server. Apps check it at launch and when they come back, and run the update at their next launch (ADR-035).
 
-There's no service to sign up for. Channels, staged rollouts and rollbacks are edits to a signed `manifest.json`, made with `kente updates`.
+There's no service to sign up for. Channels, staged rollouts and rollbacks are edits to a signed `manifest.json`, made with `twila updates`.
 
 ## Set it up
 
-Add `[updates]` to kente.toml with the address apps will check:
+Add `[updates]` to twila.toml with the address apps will check:
 
 ```toml
 [updates]
@@ -24,15 +24,15 @@ url = "https://updates.example.com/split"
 Then make a signing key:
 
 ```sh
-kente publish-update --new-key split.kn
+twila publish-update --new-key split.twl
 ```
 
 ```text
-Made an update key: the public half is in kente.toml, the private half in .env as KENTE_UPDATE_KEY.
+Made an update key: the public half is in twila.toml, the private half in .env as TWILA_UPDATE_KEY.
 Keep that one secret and safe (a password manager, your CI's secrets): without it there are no more updates for apps built with this key.
 ```
 
-kente.toml now has the public half:
+twila.toml now has the public half:
 
 ```toml
 [updates]
@@ -44,17 +44,17 @@ url = "https://updates.example.com/split"
 | --- | --- |
 | `url` | Where the update files live. `https://`, or `http://localhost` for trying it out |
 | `key` | The public half of the signing key, which `--new-key` writes. Apps built with it take only updates signed with the private half |
-| `signingKey` | The environment variable, or `.env` line, the private half is read from. `KENTE_UPDATE_KEY` unless you say |
+| `signingKey` | The environment variable, or `.env` line, the private half is read from. `TWILA_UPDATE_KEY` unless you say |
 | `channel` | The channel builds follow. Without it, the environment built: `production`, or `staging` with `--env staging` |
 
 Keep `.env` out of git. In CI, set the variable instead. Lose the private key and apps built with its public half can't take another update until a store update gives them a new key.
 
-Release builds (`kente build android`, `kente build ios`) put the url, the public key, the channel, the app's version and a hash of its native parts into the app. Updates reach release builds only; dev builds reload from [`kente dev`](/docs/dev-mode).
+Release builds (`twila build android`, `twila build ios`) put the url, the public key, the channel, the app's version and a hash of its native parts into the app. Updates reach release builds only; dev builds reload from [`twila dev`](/docs/dev-mode).
 
 ## Publish an update
 
 ```sh
-kente publish-update split.kn
+twila publish-update split.twl
 ```
 
 ```text
@@ -78,7 +78,7 @@ Upload the bundle first, then the manifest, so a phone never reads a manifest wh
 | --- | --- |
 | `--channel staging` | Points that channel at the update, not the default one |
 | `--rollout 25` | Only 25 % of phones take it |
-| `--min-host 1.2.0` | The oldest app version it runs on; the app's `version` in kente.toml unless you say |
+| `--min-host 1.2.0` | The oldest app version it runs on; the app's `version` in twila.toml unless you say |
 | `--env staging` | Builds with that environment's [values](/docs/environments) |
 | `--out DIR` | Writes somewhere other than `build/updates/<app>` |
 
@@ -89,10 +89,10 @@ Each update gets the next number. The history of a channel lives in this folder,
 Each command signs a new manifest for one channel. Upload that channel's `manifest.json` again afterwards.
 
 ```sh
-kente publish-update split.kn --channel staging
-kente updates promote 1 --to production --rollout 25 split.kn
-kente updates rollout 100 split.kn
-kente updates list split.kn
+twila publish-update split.twl --channel staging
+twila updates promote 1 --to production --rollout 25 split.twl
+twila updates rollout 100 split.twl
+twila updates list split.twl
 ```
 
 ```text
@@ -111,7 +111,7 @@ Channels:
 Something wrong? Go back:
 
 ```sh
-kente updates rollback split.kn
+twila updates rollback split.twl
 ```
 
 ```text
@@ -122,13 +122,13 @@ Production had run nothing but update 1, so it goes back to the program built in
 
 | Command | Does |
 | --- | --- |
-| `kente updates list [app]` | Every update, and what each channel runs |
-| `kente updates promote <version> --to <channel> [app] [--rollout PCT]` | Points a channel at an update, such as one tried on staging |
-| `kente updates rollout <pct> [app] [--channel C]` | Changes how many phones take the channel's update; `production` unless you say |
-| `kente updates rollback [app] [--channel C]` | Goes back to the update the channel ran before |
-| `kente updates rollback [app] --to 0` | Goes back to the program built into the app |
+| `twila updates list [app]` | Every update, and what each channel runs |
+| `twila updates promote <version> --to <channel> [app] [--rollout PCT]` | Points a channel at an update, such as one tried on staging |
+| `twila updates rollout <pct> [app] [--channel C]` | Changes how many phones take the channel's update; `production` unless you say |
+| `twila updates rollback [app] [--channel C]` | Goes back to the update the channel ran before |
+| `twila updates rollback [app] --to 0` | Goes back to the program built into the app |
 
-The examples here use `split.kn`, a lone app file. In a [project folder](/docs/glossary#project-folder), leave the file out of `publish-update` and `updates`: they find `app/app.kn`, and kente.toml, `.env` and `assets/` beside `app/`.
+The examples here use `split.twl`, a lone app file. In a [project folder](/docs/glossary#project-folder), leave the file out of `publish-update` and `updates`: they find `app/app.twl`, and twila.toml, `.env` and `assets/` beside `app/`.
 
 Each takes `--out DIR` too.
 
@@ -145,7 +145,7 @@ Each takes `--out DIR` too.
 3. It downloads the bundle and checks its signature, hash and size.
 4. At the next launch the update runs. The one before is kept.
 
-The checks run in Kente's own runtime; Swift and Kotlin only download. The update is checked again at every launch. An update runs on Kente's VM, a little slower than the store build's compiled code, until the next store build.
+The checks run in Twila's own runtime; Swift and Kotlin only download. The update is checked again at every launch. An update runs on Twila's VM, a little slower than the store build's compiled code, until the next store build.
 
 **Crash rollback.** Each launch of a new update counts as a try until its first screen draws without a crash. An update that has two tries without that is rolled back to the one before, or to the built-in program, and never taken again. A program the runtime can't read, or one that stops the runtime before its first screen, is rolled back at the next launch.
 
@@ -153,7 +153,7 @@ The checks run in Kente's own runtime; Swift and Kotlin only download. The updat
 
 ## Store rules
 
-An update changes only the app's Kente program and its assets. Apple's guideline 3.3.2 and Google Play's rules allow that, because the code runs in the app's own runtime and changes no native code. Don't use updates to change what the store reviewed the app to be.
+An update changes only the app's Twila program and its assets. Apple's guideline 3.3.2 and Google Play's rules allow that, because the code runs in the app's own runtime and changes no native code. Don't use updates to change what the store reviewed the app to be.
 
 What an update can't change:
 
@@ -162,7 +162,7 @@ What an update can't change:
 - The link scheme and domains
 - The native libraries built in: the game renderer, Lottie, Play's review library, Jetpack Compose
 
-Each release build records these in `.kente/hosts/<version>.txt` in the [project folder](/docs/glossary#project-folder). `kente publish-update` compares the update with the record for `--min-host` and refuses one that differs, with E0234, saying what changed. `kente explain E0234` shows one:
+Each release build records these in `.twila/hosts/<version>.txt` in the [project folder](/docs/glossary#project-folder). `twila publish-update` compares the update with the record for `--min-host` and refuses one that differs, with E0234, saying what changed. `twila explain E0234` shows one:
 
 ```text
 error[E0234]: this update changes what only a store build can
@@ -181,18 +181,18 @@ Ship those as a new version through the stores instead. The phone checks too. It
 | Code | Means |
 | --- | --- |
 | E0234 | The update changes what only a store build can: see above |
-| E0235 | The signing key is missing, isn't a key, or doesn't match `key` in kente.toml |
+| E0235 | The signing key is missing, isn't a key, or doesn't match `key` in twila.toml |
 
 With no key set, publishing stops before it builds:
 
 ```text
-error[E0235]: there's no update signing key: set KENTE_UPDATE_KEY (or a line `KENTE_UPDATE_KEY=...` in .env beside kente.toml)
+error[E0235]: there's no update signing key: set TWILA_UPDATE_KEY (or a line `TWILA_UPDATE_KEY=...` in .env beside twila.toml)
 ```
 
-A release build of an app with `[updates]` but no `key` stops with E0235 too, and says to run `--new-key`. Run `kente explain E0234` or `E0235` for more.
+A release build of an app with `[updates]` but no `key` stops with E0235 too, and says to run `--new-key`. Run `twila explain E0234` or `E0235` for more.
 
 ## Not yet
 
-There's no test call that fakes an update yet; the verify, refuse, rollout and rollback rules are covered by Kente's own Rust tests. Asset updates send the whole `assets` folder. A failed download waits for the next launch or resume. A hosted dashboard could sit on these same files later; apps wouldn't change.
+There's no test call that fakes an update yet; the verify, refuse, rollout and rollback rules are covered by Twila's own Rust tests. Asset updates send the whole `assets` folder. A failed download waits for the next launch or resume. A hosted dashboard could sit on these same files later; apps wouldn't change.
 
 **Next:** draw a game with [Games](/docs/games).

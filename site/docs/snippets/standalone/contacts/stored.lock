@@ -1,4 +1,4 @@
-# The stored entities as phones keep them (`kente check` keeps this up to date).
+# The stored entities as phones keep them (`twila check` keeps this up to date).
 # Commit it: it's how the compiler knows which changes saved records can follow.
 
 Contact

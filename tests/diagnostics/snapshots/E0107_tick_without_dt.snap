@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0107]: `on tick` passes the time since the last tick
 
-   ┌─ E0107_tick_without_dt.kn:4:6
+   ┌─ E0107_tick_without_dt.twl:4:6
    │
  4 │   on tick {
    │      ^^^^ give it a name, like `dt`
@@ -13,4 +13,4 @@ help: name it `dt`
  4 │   on tick(dt) {
    │
    = `dt` is in seconds, a `Float`
-   = more: kente explain E0107
+   = more: twila explain E0107

@@ -1,10 +1,10 @@
 ---
-source: crates/kente-syntax/tests/diagnostics.rs
-input_file: tests/diagnostics/E0123_single_ampersand.kn
+source: crates/twila-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0123_single_ampersand.twl
 ---
-error[E0123]: Kente doesn't use `&`
+error[E0123]: Twila doesn't use `&`
 
-   ┌─ E0123_single_ampersand.kn:2:5
+   ┌─ E0123_single_ampersand.twl:2:5
    │
  2 │   a & b
    │     ^ did you mean `&&` (and)?
@@ -13,4 +13,4 @@ help: write `&&` for "and"
    │
  2 │   a && b
    │
-   = more: kente explain E0123
+   = more: twila explain E0123

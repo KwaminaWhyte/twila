@@ -1,0 +1,16 @@
+[package]
+name = "twila-reactive"
+description = "Reactivity analysis: which view spots read which `state`, emitted as update plans."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+twila-mir.workspace = true
+
+[dev-dependencies]
+twila-types.workspace = true

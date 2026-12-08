@@ -1,16 +1,16 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0102]: there's nothing called `print` here
 
-   ┌─ E0102_print.kn:2:3
+   ┌─ E0102_print.twl:2:3
    │
  2 │   print("saving {name}")
-   │   ^^^^^ Kente says `log`
+   │   ^^^^^ Twila says `log`
    │
 help: use `log`
    │
  2 │   log("saving {name}")
    │
-   = `log("sent {amount}")` writes a line `kente dev` shows
-   = more: kente explain E0102
+   = `log("sent {amount}")` writes a line `twila dev` shows
+   = more: twila explain E0102

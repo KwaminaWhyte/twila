@@ -1,16 +1,16 @@
 ---
-source: crates/kente-syntax/tests/diagnostics.rs
-input_file: tests/diagnostics/E0123_single_quotes.kn
+source: crates/twila-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0123_single_quotes.twl
 ---
 error[E0123]: text goes in straight double quotes
 
-   ┌─ E0123_single_quotes.kn:3:10
+   ┌─ E0123_single_quotes.twl:3:10
    │
  3 │     Text('Hello')
-   │          ^^^^^^^ `'` isn't a quote in Kente
+   │          ^^^^^^^ `'` isn't a quote in Twila
    │
 help: use double quotes
    │
  3 │     Text("Hello")
    │
-   = more: kente explain E0123
+   = more: twila explain E0123

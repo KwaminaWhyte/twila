@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0204]: `+` doesn't work with text (`String`) and a number (`Int`)
 
-   ┌─ E0204_text_plus_number.kn:2:15
+   ┌─ E0204_text_plus_number.twl:2:15
    │
  2 │   "items: " + count
    │   ───────── this is text (`String`)
@@ -14,4 +14,4 @@ help: write `"items: {count}"`
  2 │   "items: {count}"
    │
    = put the value in the text with `{ }`
-   = more: kente explain E0204
+   = more: twila explain E0204

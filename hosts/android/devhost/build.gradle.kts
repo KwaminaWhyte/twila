@@ -4,10 +4,10 @@ plugins {
 }
 
 android {
-    namespace = "dev.kente.devhost"
+    namespace = "dev.twila.devhost"
     compileSdk = 36
     defaultConfig {
-        applicationId = "dev.kente.devhost"
+        applicationId = "dev.twila.devhost"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -27,7 +27,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":kente"))
+    implementation(project(":twila"))
     // Store.askForReview works in any app the dev host runs.
     implementation("com.google.android.play:review:2.0.1")
     // The `Lottie` view works in any app the dev host runs (ADR-031).

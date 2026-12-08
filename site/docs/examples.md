@@ -7,11 +7,11 @@ description: Whole apps from the repository's examples folder, each with a guide
 
 Whole apps from the repository's [`examples/` folder](%GITHUB%/tree/main/examples), each with a guide. Every guide says what the app does, how to run it, and walks through its code in order, with links to the docs for each idea it uses. The full source is at the end of each page.
 
-Every example passes `kente check` and its tests pass. %STATUS%
+Every example passes `twila check` and its tests pass. %STATUS%
 
 ## Pick one
 
-- **New to Kente?** Read [Counter](/examples/counter), then [Todos](/examples/todos). Together they cover state, views, lists, saving and tests.
+- **New to Twila?** Read [Counter](/examples/counter), then [Todos](/examples/todos). Together they cover state, views, lists, saving and tests.
 - **Know the basics?** [Checkout](/examples/checkout) and [Offline Notes](/examples/notes) talk to a server. [Dodge](/examples/dodge) is a game. [ghphone](/examples/ghphone) is a package.
 - **Want to see a real app?** [Ridge Bank](/examples/ridge-bank) is a mobile bank with tabs, payments, push, purchases, maps, French and Arabic, charts, travel eSIMs, a home screen widget and 97 tests.
 
@@ -19,12 +19,12 @@ Every example passes `kente check` and its tests pass. %STATUS%
 
 ## Run any example
 
-Build the `kente` command first ([Install and run](/docs/quick-start)), then run these from the repository root:
+Build the `twila` command first ([Install and run](/docs/quick-start)), then run these from the repository root:
 
 ```sh
-kente check examples/todos.kn
-kente test examples/todos.kn
-kente dev --web examples/todos.kn
+twila check examples/todos.twl
+twila test examples/todos.twl
+twila dev --web examples/todos.twl
 ```
 
 `check` finds errors, `test` runs the `test` blocks at the bottom of the file, and `dev --web` opens the app in your browser and reloads it when you save. To build an app of your own step by step, follow the [tutorial](/docs/tutorial).

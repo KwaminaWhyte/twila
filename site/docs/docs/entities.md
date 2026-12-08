@@ -10,7 +10,7 @@ next: {"text":"Modules","link":"/docs/modules"}
 
 An `entity` is an object with an identity: several parts of the program can hold the same one, and a change made through one is seen by all. Use them sparingly; a [`type`](/docs/types) is the default.
 
-<<< @/snippets/standalone/entities.kn
+<<< @/snippets/standalone/entities.twl
 
 `let p = players[0]` doesn't copy the player; it is the same player. After `p.hit()`, `players[0].hp` is 2 as well.
 

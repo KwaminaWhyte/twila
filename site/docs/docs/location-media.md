@@ -8,7 +8,7 @@ next: {"text":"Watching places","link":"/docs/geofencing"}
 
 # Location, photos, scanning and audio
 
-`Location`, `Photos`, `files.pick`, `Camera`, `Scanner` and `Audio` are built-in modules: call them from a handler, with no native code of your own (ADR-032). The phone answers each call. Tests, `kente drive` and the web preview stand in for the phone, so a test of "nearest branch", "scan to pay" or "attach a receipt" never waits on a GPS fix, a camera or a picker.
+`Location`, `Photos`, `files.pick`, `Camera`, `Scanner` and `Audio` are built-in modules: call them from a handler, with no native code of your own (ADR-032). The phone answers each call. Tests, `twila drive` and the web preview stand in for the phone, so a test of "nearest branch", "scan to pay" or "attach a receipt" never waits on a GPS fix, a camera or a picker.
 
 | Call | Gives |
 | --- | --- |
@@ -21,7 +21,7 @@ next: {"text":"Watching places","link":"/docs/geofencing"}
 | `Link.parse(text)` | A link's `path` and `query`, as `on open(link)` gives them |
 | `Audio.play(source)` and the rest | Longer sound with the phone's player, and recording |
 
-Location, the camera and the microphone need a reason in [kente.toml](/docs/app-configuration#permissions). The photo and document pickers don't.
+Location, the camera and the microphone need a reason in [twila.toml](/docs/app-configuration#permissions). The photo and document pickers don't.
 
 ## Where the phone is
 
@@ -37,7 +37,7 @@ A screen, or the `app`, with `on location(here)` hears where the phone is, then 
 
 This program shows how far a shop is, and keeps the distance up to date as the person walks. Its tests move the phone:
 
-<<< @/snippets/standalone/nearby.kn
+<<< @/snippets/standalone/nearby.twl
 
 `.location` is only for while the app is in use. To be told when the person walks into a place, even with the app closed, or to keep hearing `on location` with the app behind, see [Watching places](/docs/geofencing).
 
@@ -45,17 +45,17 @@ This program shows how far a shop is, and keeps the distance up to date as the p
 
 Ridge Bank's Branches screen shows its branches on a [map](/docs/views#maps). While it shows, `on location` keeps "nearest" following the person:
 
-<<< @/snippets/bank-branches-location.kn
+<<< @/snippets/bank-branches-location.twl
 
 Only the "Find the nearest branch" button asks. Each branch's distance comes from `distance(to:)`:
 
-<<< @/snippets/bank-find-nearest.kn
+<<< @/snippets/bank-find-nearest.twl
 
-<<< @/snippets/bank-nearest-distance.kn
+<<< @/snippets/bank-nearest-distance.twl
 
 The test puts the phone near Osu, then walks it to Makola market; the screen follows without asking again:
 
-<<< @/snippets/bank-nearest-test.kn
+<<< @/snippets/bank-nearest-test.twl
 
 ## Photos, files and the camera
 
@@ -68,17 +68,17 @@ The test puts the phone near Osu, then walks it to Makola market; the screen fol
 
 What the person picks, takes or films is copied into the app's folder and keeps its name. The paths are full paths, so they work with `Image`, `Video`, `Audio.play`, `files.read` and `http.upload`. The photo pickers are the system's own (PHPicker on iOS, the photo picker on Android): they show the app only what the person picks, so they need no permission. HEIC photos and HEVC videos come as JPEG and H.264. The camera needs a `camera` reason; filming needs a `microphone` reason too.
 
-<<< @/snippets/standalone/attach.kn
+<<< @/snippets/standalone/attach.twl
 
 ### Ridge Bank's receipt photo
 
 After a transfer, Ridge Bank's receipt can carry a photo of the paper receipt, taken or chosen:
 
-<<< @/snippets/bank-receipt-photo.kn
+<<< @/snippets/bank-receipt-photo.twl
 
 `attach` sends it with `http.upload` and keeps it with the payment on the phone, even when the upload fails. The test picks a photo that can't be sent:
 
-<<< @/snippets/bank-receipt-pick-test.kn
+<<< @/snippets/bank-receipt-pick-test.twl
 
 ## Scan a code
 
@@ -91,17 +91,17 @@ After a transfer, Ridge Bank's receipt can carry a photo of the paper receipt, t
 
 `Link.parse(text)` splits a link into its parts, as [`on open(link)`](/docs/links) gives them: `ridge://pay?to=0244123456` has `path` `"pay"` and `query["to"]` `"0244123456"`.
 
-<<< @/snippets/standalone/tickets.kn
+<<< @/snippets/standalone/tickets.twl
 
-iOS reads codes with AVFoundation, on every iPhone. Android uses ZXing, which `kente build android` adds only to apps that call `Scanner.scan`. ZXing reads damaged or steeply angled codes less well than Google's ML Kit would, but needs no Play services.
+iOS reads codes with AVFoundation, on every iPhone. Android uses ZXing, which `twila build android` adds only to apps that call `Scanner.scan`. ZXing reads damaged or steeply angled codes less well than Google's ML Kit would, but needs no Play services.
 
 ### Ridge Bank's scan to pay
 
 A shop's QR code fills in its mobile money number and network. The name the person sees still comes from the network's lookup, as when the number is typed:
 
-<<< @/snippets/bank-scan-qr.kn
+<<< @/snippets/bank-scan-qr.twl
 
-<<< @/snippets/bank-scan-test.kn
+<<< @/snippets/bank-scan-test.twl
 
 ## Longer sound and recording
 
@@ -116,13 +116,13 @@ A shop's QR code fills in its mobile money number and network. The name the pers
 | `await Audio.record()` | Records from the microphone, asking the first time; `true` when it started |
 | `await Audio.stopRecording()` | Stops recording: the recording's path (AAC in an `.m4a`), or `none` |
 
-<<< @/snippets/standalone/voice.kn
+<<< @/snippets/standalone/voice.twl
 
-Recording needs a `microphone` reason in kente.toml.
+Recording needs a `microphone` reason in twila.toml.
 
 ## Test it
 
-Tests stand in for the phone, on a phone too (`kente test --ios`, `--android`):
+Tests stand in for the phone, on a phone too (`twila test --ios`, `--android`):
 
 | Call | From then on |
 | --- | --- |
@@ -146,10 +146,10 @@ Tests stand in for the phone, on a phone too (`kente test --ios`, `--android`):
 ## Drive it
 
 ```sh
-kente drive location 5.556 -0.182
-kente drive pick a.jpg b.jpg
-kente drive scan "ridge://pay?to=0244123456"
-kente drive handedOff
+twila drive location 5.556 -0.182
+twila drive pick a.jpg b.jpg
+twila drive scan "ridge://pay?to=0244123456"
+twila drive handedOff
 ```
 
 `location <lat> <lng> [metres]` puts the phone there, with that accuracy. `pick` sets what the camera and pickers give from now on; `pick` with no files cancels. `scan` sets the code the scanner reads; `scan` with no code closes it. See [Driving an app](/docs/drive).
@@ -158,7 +158,7 @@ On a phone, move the simulator or emulator instead: `xcrun simctl location boote
 
 ## In the web preview
 
-`kente dev --web` follows the computer's location, opens a file chooser for the camera and the pickers, and asks for the text of the code a scan reads. It serves the chosen files back, so `Image` and `Video` show them.
+`twila dev --web` follows the computer's location, opens a file chooser for the camera and the pickers, and asks for the text of the code a scan reads. It serves the chosen files back, so `Image` and `Video` show them.
 
 ## What tests don't prove
 

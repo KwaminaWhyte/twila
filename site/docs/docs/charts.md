@@ -16,7 +16,7 @@ Three built-in views show numbers and codes (ADR-042). Each is drawn natively on
 | `Progress(value, style: .ring, label:)` | How far along, from 0 to 1, as a ring with `label:` in the middle |
 | `QRCode(value)` | A QR code of the text, with the quiet zone round it that scanners need |
 
-<<< @/snippets/standalone/usage.kn
+<<< @/snippets/standalone/usage.twl
 
 ## Charts
 
@@ -24,7 +24,7 @@ A chart is scaled from 0 to its largest value; a value below 0 sits on the axis.
 
 With `selection:`, a `state` holding an `Int?`, tapping a bar or a point picks its index, and tapping it again lets go (`none`). Read the pick to say more about it, as Ridge Bank does with the day's spending:
 
-<<< @/snippets/examples/bank-charts/chart.kn
+<<< @/snippets/examples/bank-charts/chart.twl
 
 A chart grows in the first time it shows, unless the phone asks for less motion.
 
@@ -36,13 +36,13 @@ A chart grows in the first time it shows, unless the phone asks for less motion.
 
 `QRCode(text)` is 200 points square unless given a `width:`. It's black on white, in dark mode too, so every scanner reads it; `color:` and `background:` change that. The runtime makes the code itself (medium error correction, the smallest size that fits), so every phone draws the same squares. Ridge Bank shows one for each account, to be paid into:
 
-<<< @/snippets/examples/bank-charts/qr.kn
+<<< @/snippets/examples/bank-charts/qr.twl
 
 ## The declarations
 
-<<< @/snippets/chart-api.kn
+<<< @/snippets/chart-api.twl
 
-<<< @/snippets/chart-enums.kn
+<<< @/snippets/chart-enums.twl
 
 ## What a screen reader hears
 
@@ -56,14 +56,14 @@ A chart grows in the first time it shows, unless the phone asks for less motion.
 
 A test taps a bar or point by its label, and sees the text a QR code holds:
 
-```kn
+```twl
 data.tap("Tue")
 data.waitFor(text: "LPA:1$smdp.example.com$ABC123")
 ```
 
 Ridge Bank's chart, its screen reader text and the month's ring:
 
-<<< @/snippets/examples/bank-charts/test-chart.kn
+<<< @/snippets/examples/bank-charts/test-chart.twl
 
 ## What they don't do yet
 

@@ -6,9 +6,9 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|bytes: &[u8]| {
-    if let Ok(ops) = kente_ui_proto::decode(bytes) {
-        assert_eq!(kente_ui_proto::encode(&ops), bytes);
-        let mut tree = kente_ui_proto::Tree::default();
+    if let Ok(ops) = twila_ui_proto::decode(bytes) {
+        assert_eq!(twila_ui_proto::encode(&ops), bytes);
+        let mut tree = twila_ui_proto::Tree::default();
         for op in &ops {
             let _ = tree.apply(op);
         }

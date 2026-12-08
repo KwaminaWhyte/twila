@@ -1,16 +1,16 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0203]: a `List<String>` has no `length`
 
-   ┌─ E0203_length.kn:2:11
+   ┌─ E0203_length.twl:2:11
    │
  2 │   "{names.length} people"
-   │           ^^^^^^ Kente calls it `count`
+   │           ^^^^^^ Twila calls it `count`
    │
 help: use `count`
    │
  2 │   "{names.count} people"
    │
    = `.count` is how many there are
-   = more: kente explain E0203
+   = more: twila explain E0203

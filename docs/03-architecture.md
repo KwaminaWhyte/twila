@@ -3,14 +3,14 @@
 ## The big picture
 
 ```
-                         ┌──────────────────────── kente (CLI, Rust) ────────────────────────┐
-  .kn source ──► lexer ──► parser ──► HIR ──► type check ──► reactivity ──► MIR ──┬──► Rust codegen ──► rustc/LLVM ──► native lib (release)
+                         ┌──────────────────────── twila (CLI, Rust) ────────────────────────┐
+  .twl source ──► lexer ──► parser ──► HIR ──► type check ──► reactivity ──► MIR ──┬──► Rust codegen ──► rustc/LLVM ──► native lib (release)
                  (lossless CST,        (names,   (inference,     analysis           │
-                  error recovery)       desugar)  errors as data) (update plans)    └──► bytecode ──► Kente VM (dev + hot reload)
+                  error recovery)       desugar)  errors as data) (update plans)    └──► bytecode ──► Twila VM (dev + hot reload)
                          └───────────────── incremental query engine (salsa) ─────────────────┘
 
   On the phone:
-  ┌──────────────── Kente runtime (Rust) ────────────────┐        ┌──────── Native host ────────┐
+  ┌──────────────── Twila runtime (Rust) ────────────────┐        ┌──────── Native host ────────┐
   │ reactive cells · scheduler · tasks · navigation      │  ops   │ Android: Kotlin + Views     │
   │ layout (taffy) · stdlib (http, json, sqlite, …)      │ ─────► │ iOS: Swift + UIKit          │
   │ game canvas (wgpu)                                   │ ◄───── │ events, text measurement,   │
@@ -22,15 +22,15 @@
 
 | Crate | Job | Key libraries |
 |---|---|---|
-| `kente-syntax` | Lexer; parser producing a **lossless** concrete syntax tree; recovers from errors so one typo never hides the rest | `rowan`, `logos` |
-| `kente-hir` | Name resolution, desugaring (`$x`, trailing blocks, `it`), module graph | |
-| `kente-types` | Bidirectional type inference, exhaustiveness, `!` error checking, thread-safety (what may enter `background {}`). Built-ins are declared in `std/core.kn` (ADR-014) | none (own unification table) |
-| `kente-reactive` | Finds which view spots read which `state`; emits **update plans** (direct "set label 7 text" code, no diffing) | |
-| `kente-mir` | Lowered, optimizable IR; reference-count insertion and elision (Perceus-style) | |
-| `kente-codegen-rust` | **Release backend:** MIR → readable Rust source → `rustc` (LLVM) for each target | `prettyplease` |
-| `kente-bytecode` | **Dev backend:** MIR → compact bytecode for the VM; enables hot reload | |
-| `kente-diagnostics` | One error model rendered as human text, JSON and LSP | `ariadne`-style renderer |
-| `kente-driver` | Incremental query database; only recompiles what changed | `salsa` |
+| `twila-syntax` | Lexer; parser producing a **lossless** concrete syntax tree; recovers from errors so one typo never hides the rest | `rowan`, `logos` |
+| `twila-hir` | Name resolution, desugaring (`$x`, trailing blocks, `it`), module graph | |
+| `twila-types` | Bidirectional type inference, exhaustiveness, `!` error checking, thread-safety (what may enter `background {}`). Built-ins are declared in `std/core.twl` (ADR-014) | none (own unification table) |
+| `twila-reactive` | Finds which view spots read which `state`; emits **update plans** (direct "set label 7 text" code, no diffing) | |
+| `twila-mir` | Lowered, optimizable IR; reference-count insertion and elision (Perceus-style) | |
+| `twila-codegen-rust` | **Release backend:** MIR → readable Rust source → `rustc` (LLVM) for each target | `prettyplease` |
+| `twila-bytecode` | **Dev backend:** MIR → compact bytecode for the VM; enables hot reload | |
+| `twila-diagnostics` | One error model rendered as human text, JSON and LSP | `ariadne`-style renderer |
+| `twila-driver` | Incremental query database; only recompiles what changed | `salsa` |
 
 **Why emit Rust instead of machine code directly?** (ADR-003) We get LLVM optimization, every Android/iOS target, debugging symbols and Rust's toolchain for free on day one. Release builds are a bit slower to compile, which is fine because dev mode uses the bytecode VM. We can add a Cranelift backend later for faster builds.
 
@@ -38,14 +38,14 @@
 
 | Crate | Job |
 |---|---|
-| `kente-runtime` | Reactive cells, event loop integration, end-of-event flush, navigation stack, screen lifecycle, crash boundaries |
-| `kente-tasks` | Structured async (tasks owned by screens, auto-cancel), worker pool for `background {}` |
-| `kente-layout` | Flexbox/grid via `taffy`; incremental (only dirty subtrees); **text measured by the native host** so it matches exactly |
-| `kente-ui-proto` | The **mount-op buffer**: a compact binary list of `create / set / insert / remove / move` operations |
-| `kente-host` | Shared native app session: storage, layout frames, view updates and driver commands, wrapped by Android JNI and the iOS C ABI |
-| `kente-canvas` | 2D renderer on `wgpu` (Metal / Vulkan / GLES fallback): sprite batching, text atlas, particles |
-| `kente-std` | `http` (rustls), `json`, `storage` (SQLite via `rusqlite`), `files`, `time`, `money`, `crypto`, `device` |
-| `kente-vm` | Bytecode interpreter for development and shared operation semantics for the first Rust release backend (ADR-015) |
+| `twila-runtime` | Reactive cells, event loop integration, end-of-event flush, navigation stack, screen lifecycle, crash boundaries |
+| `twila-tasks` | Structured async (tasks owned by screens, auto-cancel), worker pool for `background {}` |
+| `twila-layout` | Flexbox/grid via `taffy`; incremental (only dirty subtrees); **text measured by the native host** so it matches exactly |
+| `twila-ui-proto` | The **mount-op buffer**: a compact binary list of `create / set / insert / remove / move` operations |
+| `twila-host` | Shared native app session: storage, layout frames, view updates and driver commands, wrapped by Android JNI and the iOS C ABI |
+| `twila-canvas` | 2D renderer on `wgpu` (Metal / Vulkan / GLES fallback): sprite batching, text atlas, particles |
+| `twila-std` | `http` (rustls), `json`, `storage` (SQLite via `rusqlite`), `files`, `time`, `money`, `crypto`, `device` |
+| `twila-vm` | Bytecode interpreter for development and shared operation semantics for the first Rust release backend (ADR-015) |
 
 Memory model (ADR-004): values are reference-counted with the compiler removing most count updates; `type`s are copy-on-write. No tracing GC means no GC pauses and a flat, predictable memory line.
 
@@ -53,31 +53,31 @@ Memory model (ADR-004): values are reference-counted with the compiler removing 
 
 ### Android (`hosts/android`, Kotlin library)
 
-- `KenteActivity` boots the runtime and owns the root `FrameLayout`
+- `TwilaActivity` boots the runtime and owns the root `FrameLayout`
 - `ViewRenderer` applies the mount-op buffer: **one JNI call per frame**, ops passed in a direct `ByteBuffer`
 - Maps views to platform controls (`TextView`, `MaterialButton`, `EditText`, `RecyclerView`, `BottomNavigationView`, …)
 - `TextMeasurer` uses `StaticLayout`; measurements cached and batched
-- `KenteListAdapter`: `onBindViewHolder` calls Rust **synchronously** to fill the recycled cell before the frame is drawn, so rows never show up blank
+- `TwilaListAdapter`: `onBindViewHolder` calls Rust **synchronously** to fill the recycled cell before the frame is drawn, so rows never show up blank
 - Built for `arm64-v8a` **and** `armeabi-v7a` (many budget phones in Africa are 32-bit); R8 shrinking **on by default**
 
 ### iOS (`hosts/ios`, Swift/UIKit and C ABI)
 
-- `KenteViewController` + `UIKitRenderer` apply ops via a plain C ABI
+- `TwilaViewController` + `UIKitRenderer` apply ops via a plain C ABI
 - `UICollectionView` with the same synchronous cell-filling contract
 - Text measured with TextKit; SF Symbols for `Icon` and explicit `Tab` icons
 - Rust compiled to an `.xcframework`
 
-The implemented iOS host and its C ABI wrap the same `kente-host` session used by Android. Dev mode runs on a connected iPhone over Wi-Fi or in the simulator; `kente test --ios` drives that native dev host with the same UI test blocks as Android and headless runs. See [hosts/ios/README.md](../hosts/ios/README.md) for setup and build commands.
+The implemented iOS host and its C ABI wrap the same `twila-host` session used by Android. Dev mode runs on a connected iPhone over Wi-Fi or in the simulator; `twila test --ios` drives that native dev host with the same UI test blocks as Android and headless runs. See [hosts/ios/README.md](../hosts/ios/README.md) for setup and build commands.
 
 ### Tabs and icon mappings
 
 `Tabs` contains explicit `Tab(title, icon:)` items or existing screen/component content whose first Screen supplies its label. iOS uses UITabBarController: on iOS 26 the Liquid Glass bar floats above the home indicator, with content extending underneath and scroll insets managed by the host. Android presents a Material-style native bar, and the HTML preview uses matching labels and mapped SVG glyphs. Long Screen content remains scrollable when nested inside a tab component.
 
-Kente icon names are SF Symbol names. iOS resolves them through the system; Android and web share generated Material path tables from `tools/icons/gen.py`. Unknown names draw no glyph on those two hosts. The generator and `hosts/android/kente/NOTICE` record the mapping and licence. See the [tab and icon guide](../site/docs/docs/tabs-icons.md).
+Twila icon names are SF Symbol names. iOS resolves them through the system; Android and web share generated Material path tables from `tools/icons/gen.py`. Unknown names draw no glyph on those two hosts. The generator and `hosts/android/twila/NOTICE` record the mapping and licence. See the [tab and icon guide](../site/docs/docs/tabs-icons.md).
 
 ### Generated native projects (ADR-009)
 
-ADR-009 defines the target workflow: generate Gradle and Xcode projects from `kente.toml` into `.kente/`, with an optional `kente eject` workflow for developers who need to edit native projects. The currently implemented metadata subset is the app name, ID, version and icon, plus `[android] compose` for custom native views. Permission and package configuration, and `kente eject`, remain future work. Use the implemented CLI's reported output location and `--out` option when following the current build guides.
+ADR-009 defines the target workflow: generate Gradle and Xcode projects from `twila.toml` into `.twila/`, with an optional `twila eject` workflow for developers who need to edit native projects. The currently implemented metadata subset is the app name, ID, version and icon, plus `[android] compose` for custom native views. Permission and package configuration, and `twila eject`, remain future work. Use the implemented CLI's reported output location and `--out` option when following the current build guides.
 
 ### Native modules and platform behavior (ADR-017 to ADR-019)
 
@@ -105,51 +105,51 @@ Game render:   native display callbacks advance fixed-step ticks and draw interp
 ## 5. Dev mode and hot reload
 
 ```
-kente dev ──► compiles to bytecode ──► pushes over WebSocket ──► dev host app (VM inside) on phone/emulator/simulator
+twila dev ──► compiles to bytecode ──► pushes over WebSocket ──► dev host app (VM inside) on phone/emulator/simulator
            ◄── logs, errors, driver events ◄──
 ```
 
 - Android: `adb reverse` over USB, or Wi-Fi with a QR code; iOS: simulator, or device over USB/Wi-Fi
 - Save → visible on device target **≤ 300 ms**
 - State is kept across reloads when a field keeps its name and type; otherwise only that screen resets
-- `kente dev --web`: a browser preview that applies the same mount ops to HTML elements, for instant iteration with no phone
+- `twila dev --web`: a browser preview that applies the same mount ops to HTML elements, for instant iteration with no phone
 
 ## 6. Release build pipeline
 
 ```
-kente build android
-  1. compile .kn → Rust (kente-codegen-rust)
+twila build android
+  1. compile .twl → Rust (twila-codegen-rust)
   2. cargo build --release for aarch64-linux-android + armv7-linux-androideabi (cargo-ndk)
-  3. generate Gradle project from kente.toml, link .so files + host AAR
+  3. generate Gradle project from twila.toml, link .so files + host AAR
   4. Gradle bundleRelease with R8 → .aab / .apk
   5. print size report + startup self-test
 
-kente build ios
+twila build ios
   1–2. same, for aarch64-apple-ios (+ simulator) → .xcframework
-  3. generate Xcode project; signing via the developer's Apple account (kente doctor checks it)
+  3. generate Xcode project; signing via the developer's Apple account (twila doctor checks it)
   4. xcodebuild archive → .ipa
 ```
 
 ## 7. Repository layout
 
 ```
-kente/
+twila/
 ├── crates/              compiler, runtime, std, cli, lsp, mcp (see tables above)
-│   ├── kente-cli/       the `kente` binary
-│   ├── kente-lsp/       language server (`kente lsp`)
-│   └── kente-mcp/       MCP server for AI agents
+│   ├── twila-cli/       the `twila` binary
+│   ├── twila-lsp/       language server (`twila lsp`)
+│   └── twila-mcp/       MCP server for AI agents
 ├── hosts/
 │   ├── android/         Kotlin library + JNI glue
 │   └── ios/             Swift/UIKit sources + C ABI and header
 ├── editors/vscode/      VS Code extension (syntax, LSP client)
 ├── docs/                this plan → later the language reference
 ├── examples/            target programs; CI keeps them compiling
-├── bench/               chat benchmark app (Kente, RN, Nitro UI, Exact, Flutter) + scripts
+├── bench/               chat benchmark app (Twila, RN, Nitro UI, Exact, Flutter) + scripts
 ├── tests/
 │   ├── diagnostics/     snapshot test per error code
 │   ├── run/             programs + expected output (headless runtime)
-│   └── devices/         on-device test scripts (kente drive)
-└── kente.toml           (in user projects) app name, id, version, permissions, packages
+│   └── devices/         on-device test scripts (twila drive)
+└── twila.toml           (in user projects) app name, id, version, permissions, packages
 ```
 
 ## 8. Tools we stand on

@@ -14,7 +14,7 @@ For secrets, add one word: `secure stored state` keeps a value in the phone's ke
 
 Ridge Bank keeps its session token on the `app`:
 
-<<< @/snippets/bank-secure-session.kn
+<<< @/snippets/bank-secure-session.twl
 
 It reads, changes and survives a restart like [stored state](/docs/state#pick-a-declaration). Only where it lives differs:
 
@@ -22,7 +22,7 @@ It reads, changes and survives a restart like [stored state](/docs/state#pick-a-
 | --- | --- |
 | iOS | The Keychain, readable after the phone's first unlock, on this device only |
 | Android | Private storage, encrypted with an AES key kept in the Android Keystore |
-| Tests, previews, `kente dev --web` | Memory: every `launch(...)` starts without it, on a phone too, so the phone's own Keychain is left alone |
+| Tests, previews, `twila dev --web` | Memory: every `launch(...)` starts without it, on a phone too, so the phone's own Keychain is left alone |
 
 - Setting it to `none` removes it. `storage.clear()` clears it too.
 - Deleting the app deletes it, on iOS as well: the first launch after an install clears the app's Keychain items.
@@ -41,17 +41,17 @@ It holds plain data: text, numbers, records, enums and lists of them. An entity 
 
 Ridge Bank's sign-in screen offers it once someone has signed in on this phone:
 
-<<< @/snippets/bank-unlock.kn
+<<< @/snippets/bank-unlock.twl
 
 Its Lock button keeps the session, so Face ID can open the app again; Sign out sets `app.session = none`, and the button goes.
 
-On iOS, Kente uses LocalAuthentication, and the build writes `NSFaceIDUsageDescription` into Info.plist. On Android 9 and later it uses the platform's `BiometricPrompt`; Android 8 and older answer `none`.
+On iOS, Twila uses LocalAuthentication, and the build writes `NSFaceIDUsageDescription` into Info.plist. On Android 9 and later it uses the platform's `BiometricPrompt`; Android 8 and older answer `none`.
 
 ## A whole example
 
 This program keeps a session, locks, and unlocks with Face ID or a fingerprint. Its tests cover a pass, a reject, a phone with nothing set up and a sign-out:
 
-<<< @/snippets/standalone/secure.kn
+<<< @/snippets/standalone/secure.twl
 
 ## Test it
 
@@ -66,7 +66,7 @@ Tests can't look at a face, so a test says how the check turns out:
 
 Views that ask `Biometrics` draw again at once. Ridge Bank signs in, locks, and unlocks:
 
-<<< @/snippets/bank-unlock-test.kn
+<<< @/snippets/bank-unlock-test.twl
 
 Each `launch` starts with no secure values, so a test signs in first.
 
@@ -80,7 +80,7 @@ Each `launch` starts with no secure values, so a test signs in first.
 ```text
 error[E0133]: `secure` state must also be `stored`
 
-   ┌─ E0133_secure_without_stored.kn:2:3
+   ┌─ E0133_secure_without_stored.twl:2:3
    │
  2 │   secure state token: String? = none
    │   ^^^^^^ only stored state is kept, so only stored state can be kept safe
@@ -89,7 +89,7 @@ help: write `secure stored state`
    │
  2 │   secure stored state token: String? = none
    │
-   = more: kente explain E0133
+   = more: twila explain E0133
 ```
 
 `secure` is a contextual word: it only means this before `stored state`, so you can still name a value `secure`.

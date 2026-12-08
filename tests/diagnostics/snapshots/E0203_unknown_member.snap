@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0203]: a `Todo` has no `titel`
 
-   ┌─ E0203_unknown_member.kn:7:8
+   ┌─ E0203_unknown_member.twl:7:8
    │
  7 │   todo.titel
    │        ^^^^^ did you mean `title`?
@@ -12,4 +12,4 @@ help: use `title`
    │
  7 │   todo.title
    │
-   = more: kente explain E0203
+   = more: twila explain E0203

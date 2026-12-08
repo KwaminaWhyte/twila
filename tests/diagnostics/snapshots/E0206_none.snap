@@ -1,12 +1,12 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0206]: this needs text (`String`), so it can't be `none`
 
-   ┌─ E0206_none.kn:2:22
+   ┌─ E0206_none.twl:2:22
    │
  2 │   let name: String = none
    │                      ^^^^ `none` only fits an optional, like `String?`
    │
    = to allow `none`, add `?` to the type
-   = more: kente explain E0206
+   = more: twila explain E0206

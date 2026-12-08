@@ -1,12 +1,12 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0204]: can't compare a `Todo` with a number (`Int`)
 
-   ┌─ E0204_compare.kn:6:11
+   ┌─ E0204_compare.twl:6:11
    │
  6 │   todo == count
    │   ──── this is a `Todo`
    │           ^^^^^ this is a number (`Int`)
    │
-   = more: kente explain E0204
+   = more: twila explain E0204

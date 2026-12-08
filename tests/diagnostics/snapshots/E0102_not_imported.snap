@@ -1,16 +1,16 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0102]: there's nothing called `price` here
 
-   ┌─ main.kn:7:10
+   ┌─ main.twl:7:10
    │
  7 │     Text(price(12))
-   │          ^^^^^ `price` is in ./money.kn, which this file doesn't use
+   │          ^^^^^ `price` is in ./money.twl, which this file doesn't use
    │
 help: add `use "./money" { price }`
    │
  1 │ use "./money" { price }
  2 │
    │
-   = more: kente explain E0102
+   = more: twila explain E0102

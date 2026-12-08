@@ -8,7 +8,7 @@ next: {"text":"Localization","link":"/docs/localization"}
 
 # Accessibility
 
-VoiceOver on iOS, TalkBack on Android and screen readers in the web preview read a Kente screen with nothing extra to write. They read the views in the order they're written. Three view arguments change what they say, a test can check it, and `kente check` warns about the two most common gaps.
+VoiceOver on iOS, TalkBack on Android and screen readers in the web preview read a Twila screen with nothing extra to write. They read the views in the order they're written. Three view arguments change what they say, a test can check it, and `twila check` warns about the two most common gaps.
 
 ## What each view says
 
@@ -37,7 +37,7 @@ Every view takes three more arguments, components included:
 
 This app uses each of them:
 
-<<< @/snippets/standalone/accessibility.kn
+<<< @/snippets/standalone/accessibility.twl
 
 - The sparkles icon is only for looks, so `role: .decoration` skips it.
 - The balance row says one thing, "Balance, GHS 40.00", instead of two stops.
@@ -54,15 +54,15 @@ This app uses each of them:
 ["Home, heading", "Send, button", "Home, tab, selected"]
 ```
 
-The test above compares the whole list. Ridge Bank's [home screen](%GITHUB%/blob/main/examples/bank/app/screens/home.kn) checks that a few items are there with `contains`, and prints the list with `join` when one is missing.
+The test above compares the whole list. Ridge Bank's [home screen](%GITHUB%/blob/main/examples/bank/app/screens/home.twl) checks that a few items are there with `contains`, and prints the list with `join` when one is missing.
 
-From the terminal, `kente drive spoken` prints the same, one item per line. See [Driving an app](/docs/drive).
+From the terminal, `twila drive spoken` prints the same, one item per line. See [Driving an app](/docs/drive).
 
-Tests and `kente drive` also find a view by its `says:`: `tap("Delete")` taps the `Trash` above, though it shows only an icon. Where several buttons show the same word, a `says:` for each tells them apart, for a screen reader and a test alike: Ridge Bank's accounts each have a **Copy** button that `says: "Copy the {a.name} account number"`, and its test taps `"Copy the Savings account number"`.
+Tests and `twila drive` also find a view by its `says:`: `tap("Delete")` taps the `Trash` above, though it shows only an icon. Where several buttons show the same word, a `says:` for each tells them apart, for a screen reader and a test alike: Ridge Bank's accounts each have a **Copy** button that `says: "Copy the {a.name} account number"`, and its test taps `"Copy the Savings account number"`.
 
-## Warnings from kente check
+## Warnings from twila check
 
-`kente check` also prints warnings. A warning doesn't fail the check, and doesn't stop a run or a build. The summary line counts them:
+`twila check` also prints warnings. A warning doesn't fail the check, and doesn't stop a run or a build. The summary line counts them:
 
 ```text
 ✓ checked 1 file: no errors, 1 warning
@@ -78,7 +78,7 @@ W0702 compares `text` and `muted` with `background` and `surface`, `onPrimary` w
 ```text
 warning[W0702]: `muted` text on `surface` is hard to read in light mode (2.0:1)
 
-   ┌─ W0702_low_contrast.kn:3:9
+   ┌─ W0702_low_contrast.twl:3:9
    │
  3 │   color muted = #B0B0B0 / #8A8A8A
    │         ^^^^^ 2.0:1 against `surface`
@@ -88,9 +88,9 @@ help: use #717171 / #8A8A8A
  3 │   color muted = #717171 / #8A8A8A
    │
    = text needs at least 4.5:1 against what's behind it to be read in sunlight or with low vision (WCAG AA)
-   = more: kente explain W0702
+   = more: twila explain W0702
 ```
 
-`kente explain W0701` and `kente explain W0702` give the long explanations. Both are in the [Error index](/docs/error-index#warnings).
+`twila explain W0701` and `twila explain W0702` give the long explanations. Both are in the [Error index](/docs/error-index#warnings).
 
 **Next:** send and receive data in [HTTP and JSON](/docs/http-json).

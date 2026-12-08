@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kente: capability plan before alpha</title>
+<title>Twila: capability plan before alpha</title>
 <style>
   :root { --ink:#16181d; --muted:#5d6470; --line:#e3e1dc; --bg:#f7f6f3; --card:#fff;
           --have:#1f7a4d; --have-bg:#e3f3ea; --part:#9a6200; --part-bg:#fbf0d9; --miss:#b3261e; --miss-bg:#fbe5e3;
@@ -53,14 +53,14 @@
 <body>
 <header>
   <h1>Capability plan: no thin alpha</h1>
-  <p class="lead">What a team coming from React Native (with Expo) or Flutter expects in its first month, what Kente has today, and the phases that close the gap before the alpha. Written 5 Dec 2026 from the repo as of commit <code>840745f</code>. The roadmap (<code>docs/07-roadmap.md</code>, "Capability track") is the checklist; this page is the reasoning.</p>
+  <p class="lead">What a team coming from React Native (with Expo) or Flutter expects in its first month, what Twila has today, and the phases that close the gap before the alpha. Written 5 Dec 2026 from the repo as of commit <code>840745f</code>. The roadmap (<code>docs/07-roadmap.md</code>, "Capability track") is the checklist; this page is the reasoning.</p>
   <nav class="toc">
     <a href="#summary">Summary</a><a href="#timeline">Timeline</a><a href="#matrix">Gap matrix</a><a href="#decisions">Decisions for you</a><a href="#principles">Principles</a>
   </nav>
 </header>
 <main>
 
-<h2 id="summary">Where Kente stands</h2>
+<h2 id="summary">Where Twila stands</h2>
 <div class="stats" id="stats"></div>
 <p>The core is strong for its age: a typed language with good errors, a VM and a Rust backend, native UI on both phones with hot reload, a driver for tests, games on wgpu and a native escape hatch. What's thin is the <b>surface a product team touches every day</b>: how screens are presented, motion, gestures, forms, accessibility, localization, networking past the basics, auth, device services and shipping. Today most of those need <code>extern</code> Swift and Kotlin, which defeats the point of the language.</p>
 <p><b>Progress (December 2026):</b> C1 navigation and C2 motion are done, shared element transitions and Lottie included. C3 has its layout and styling items: placing and sizing views, wrapping rows, line limits, gradients, blur, markdown text, the app's own fonts, the phone's text size, and responsive layouts that turn with the phone or fill a tablet. Media and missing views are in (Image, Video, WebView, Map, lazy grids, skeletons), and so are forms (field errors, masks, autofill, return to the next field). Accessibility is in too (says:, hint:, role:, spoken() in tests, contrast and unnamed-tap warnings), and so is localization (translations keyed by the text as written, plurals, right-to-left layout, numbers, money and dates in the phone's language). C3 is done. C4 is under way: secure stored state (Keychain, Keystore) and Face ID or fingerprint unlock are in. It has full HTTP: query, headers, timeouts, retries with backoff, clients with a base URL and a 401 refresh, uploads and downloads with progress, cancellation with the screen, and offline in tests. WebSocket and server-sent events reconnect by themselves, writes made offline wait and go when the phone is back online, answers can be cached (stale while revalidate), views can read whether the phone is online, and tests can move the clock on.</p>
@@ -85,10 +85,10 @@
 <div class="phases" id="phases"></div>
 
 <h2 id="matrix">Gap matrix</h2>
-<p class="muted">P0 is required for the alpha. P1 is expected soon after; P2 is later. "Kente today" is from the source, not the docs.</p>
+<p class="muted">P0 is required for the alpha. P1 is expected soon after; P2 is later. "Twila today" is from the source, not the docs.</p>
 <div class="filters" id="filters"></div>
 <table>
-  <thead><tr><th>Capability</th><th>Kente today</th><th>React Native + Expo</th><th>Flutter</th><th>Phase</th><th>Priority</th></tr></thead>
+  <thead><tr><th>Capability</th><th>Twila today</th><th>React Native + Expo</th><th>Flutter</th><th>Phase</th><th>Priority</th></tr></thead>
   <tbody id="rows"></tbody>
 </table>
 
@@ -116,7 +116,7 @@ const rows = [
   ["Screen that returns a result","have","screen P returns T, back with v, await go P()","navigation params / callbacks","await Navigator.push()","C1","P0"],
   ["Guard before leaving (unsaved changes)","have","Screen(confirmLeave:)","beforeRemove / usePreventRemove","PopScope","C1","P0"],
   ["Tab badges, switch tab in code, tap tab to scroll top, stack per tab","have","Tabs(selection:, stacks: true), Tab(badge:), tap to scroll top or pop the tab's stack","tabBarBadge, jumpTo, nested stacks","NavigationBar + nested Navigators","C1","P0"],
-  ["Deep links and universal / app links","have","on open(link), text patterns, kente.toml schemes and domains","Linking config, expo-linking","go_router deep links","C1","P0"],
+  ["Deep links and universal / app links","have","on open(link), text patterns, twila.toml schemes and domains","Linking config, expo-linking","go_router deep links","C1","P0"],
  ]],
  ["Motion and gestures", [
   ["Animated state changes (spring, ease)","have","animate(.spring) { }","Reanimated, LayoutAnimation","AnimatedContainer, implicit animations","C2","P0"],
@@ -129,7 +129,7 @@ const rows = [
  ["Layout, styling and views", [
   ["Safe areas, keyboard avoidance","have","Handled by Screen and Tabs on both phones","react-native-safe-area-context, KeyboardAvoidingView","SafeArea, resizeToAvoidBottomInset","C3","P0"],
   ["Overlay, absolute position, z-order, aspect ratio, min/max","have","Stack (later in front), place:, aspectRatio, min/max sizes, Row(wrap:)","Flexbox + position absolute","Stack, Positioned, AspectRatio","C3","P0"],
-  ["Responsive: orientation, tablet, size classes","have","device.window() (wide, landscape), orientation and tablets in kente.toml, app.resize in tests","useWindowDimensions","LayoutBuilder, MediaQuery","C3","P1"],
+  ["Responsive: orientation, tablet, size classes","have","device.window() (wide, landscape), orientation and tablets in twila.toml, app.resize in tests","useWindowDimensions","LayoutBuilder, MediaQuery","C3","P1"],
   ["Custom fonts, gradients, blur, opacity, line limits, rich text","have","Theme fonts from assets/, gradient(), .material, opacity:, Text(lines:), Text(markdown:), dynamic type","expo-font, expo-linear-gradient, expo-blur","Full painting API","C3","P0"],
   ["Dark mode","have","Theme light/dark","useColorScheme","ThemeMode","","" ],
   ["Remote images with cache and placeholder","have","Image: memory and disk cache, sized decode, pulse while loading, glyph on failure, description:, fit: (Fit)","expo-image","cached_network_image","C3","P0"],
@@ -142,7 +142,7 @@ const rows = [
  ["Forms, accessibility, localization", [
   ["Validation, focus order, return key, masks, OTP autofill","have","TextField(error:, mask:, autofill:, submit:); return moves to the next field","react-hook-form, textContentType","Form, FocusNode, autofillHints","C3","P0"],
   ["Accessibility labels, roles, screen-reader tests","have","says:, hint:, role: on every view; app.spoken() in tests; check warns on unnamed taps and low contrast","accessibilityLabel, role","Semantics","C3","P0"],
-  ["Localization, plurals, right-to-left","have","Text in views is keyed by how it's written, translated from locales/*.json; kente i18n extract; plural() with CLDR forms; right-to-left layout on all hosts; launch(locale:) in tests","i18next, expo-localization","intl, ARB files","C3","P0"],
+  ["Localization, plurals, right-to-left","have","Text in views is keyed by how it's written, translated from locales/*.json; twila i18n extract; plural() with CLDR forms; right-to-left layout on all hosts; launch(locale:) in tests","i18next, expo-localization","intl, ARB files","C3","P0"],
   ["Locale formatting of numbers, dates, money","have","format() on numbers, Money and Date follows the language; device.locale()","Intl","intl","C3","P0"],
  ]],
  ["Data, network and auth", [
@@ -153,38 +153,38 @@ const rows = [
   ["Secure storage for tokens","have","secure stored state: Keychain on iOS, Keystore-encrypted on Android; in memory in tests and previews","expo-secure-store","flutter_secure_storage","C4","P0"],
   ["Offline write queue, connectivity state","have","post/put/patch/delete(queue: true) keep writes made offline in storage and send them in order when back online, even after a restart; http.queued(); device.online() from NWPathMonitor, ConnectivityManager, navigator.onLine","NetInfo, TanStack Query","connectivity_plus","C4","P0"],
   ["Response caching (stale while revalidate)","have","get(cache: seconds): fresh answers with no request, stale ones at once then the fresh one, kept answers offline; res.cached","TanStack Query, SWR","dio_cache_interceptor","C4","P0"],
-  ["OAuth / OIDC, Apple and Google sign-in","have","await Auth.signIn(\"google\"): authorization code with PKCE through ASWebAuthenticationSession, a Custom Tab or a preview popup; Sign in with Apple's sheet on iOS; Auth.refresh; [auth.<name>] in kente.toml; app.willSignIn(...) in tests","expo-auth-session, expo-apple-authentication","flutter_appauth, google_sign_in","C4","P0"],
+  ["OAuth / OIDC, Apple and Google sign-in","have","await Auth.signIn(\"google\"): authorization code with PKCE through ASWebAuthenticationSession, a Custom Tab or a preview popup; Sign in with Apple's sheet on iOS; Auth.refresh; [auth.<name>] in twila.toml; app.willSignIn(...) in tests","expo-auth-session, expo-apple-authentication","flutter_appauth, google_sign_in","C4","P0"],
   ["Biometric unlock","have","Biometrics.kind() and await Biometrics.check(reason:): LocalAuthentication, BiometricPrompt; app.biometrics(.pass / .reject / .unavailable) in tests","expo-local-authentication","local_auth","C4","P0"],
   ["Background fetch and tasks","have","on backgroundRefresh: BGAppRefreshTask on iOS, JobScheduler on Android, headless start with stored state and http; [background] refresh; app.backgroundRefresh() (ADR-034)","expo-background-task","workmanager","C4","P1"],
  ]],
  ["Device and platform services", [
-  ["Permissions model","have","Permissions.status / ask / openSettings for camera, photos, notifications, microphone, location, locationAlways, contacts; reasons in kente.toml [permissions]; tests set each with app.setPermission","expo permissions per module","permission_handler","C5","P0"],
+  ["Permissions model","have","Permissions.status / ask / openSettings for camera, photos, notifications, microphone, location, locationAlways, contacts; reasons in twila.toml [permissions]; tests set each with app.setPermission","expo permissions per module","permission_handler","C5","P0"],
   ["Location","have","Location.current(precise:, timeout:), on location(here) while a screen shows, accuracy and distance(to:); tests and drive move the phone with setLocation (ADR-032); [background] location = true keeps on location going with the app behind (location background mode on iOS, a foreground service on Android), Permissions.ask(.locationAlways) (ADR-037)","expo-location","geolocator","C5","P0"],
-  ["Geofencing","have","Location.watch(Region(id, center:, radius:)), stopWatching, watching(); on region(crossing) with the app open, behind or closed (a headless start); 20 regions at most, a clear error past that; CLLocationManager region monitoring on iOS, proximity alerts on Android (no Play services), kept over a restart; setLocation across a boundary fires it in tests, kente drive region enter|leave (ADR-037)","expo-location geofencing, expo-task-manager","geofence_service, native_geofence","C5","P1"],
-  ["Visits (city and country) in the background","have","Location.watchVisits(), stopWatchingVisits(), watchingVisits(); on visit(place) with city, country, countryCode, location, at, with the app open, behind or closed; a place equal to the last is dropped; significant location changes on iOS, rough LocationManager fixes on Android (no Play services), named on the phone's geocoder; app.visit(...) in tests, kente drive visit (ADR-044)","expo-location background tasks + reverse geocoding","geolocator + geocoding + workmanager","C5","P1"],
+  ["Geofencing","have","Location.watch(Region(id, center:, radius:)), stopWatching, watching(); on region(crossing) with the app open, behind or closed (a headless start); 20 regions at most, a clear error past that; CLLocationManager region monitoring on iOS, proximity alerts on Android (no Play services), kept over a restart; setLocation across a boundary fires it in tests, twila drive region enter|leave (ADR-037)","expo-location geofencing, expo-task-manager","geofence_service, native_geofence","C5","P1"],
+  ["Visits (city and country) in the background","have","Location.watchVisits(), stopWatchingVisits(), watchingVisits(); on visit(place) with city, country, countryCode, location, at, with the app open, behind or closed; a place equal to the last is dropped; significant location changes on iOS, rough LocationManager fixes on Android (no Play services), named on the phone's geocoder; app.visit(...) in tests, twila drive visit (ADR-044)","expo-location background tasks + reverse geocoding","geolocator + geocoding + workmanager","C5","P1"],
   ["Photo, video and document pickers","have","Photos.pick(.images | .videos | .any, limit:), files.pick(types:, limit:), Camera.takePhoto and recordVideo; files copied into the app's folder, for Image, Video, files.read and http.upload; tests choose with willPick (ADR-032)","expo-image-picker, expo-document-picker","image_picker, file_picker","C5","P0"],
   ["QR and barcode scanning","have","Scanner.scan(kinds:) full screen: AVFoundation on iOS, ZXing on Android (no Play services); Link.parse for the code; tests answer with willScan (ADR-032)","expo-camera barcode","mobile_scanner","C5","P0"],
   ["Push notifications (APNs, FCM)","have","on pushToken, on push(message), a tap opens data.link through on open(link); APNs entitlement, FCM added per app from [push] android; app.push(...) (ADR-034)","expo-notifications","firebase_messaging","C5","P0"],
   ["Clipboard, open URL, call, SMS, store review","have","Clipboard.copy / text, Link.open, Phone.call / text, Store.askForReview; tests read app.handedOff()","expo-clipboard, Linking","url_launcher","C5","P0"],
   ["Haptics, share, local notifications","have","Built in: Share.text, Share.file and Share.image { view } (a view drawn off the screen into a PNG for the share sheet); tests read what was shared from app.handedOff() (ADR-044)","expo-haptics, Share, react-native-view-shot","share_plus, screenshot","","" ],
-  ["Home screen widgets and Live Activities","have","widget Name(params) { view { Widget(title:, sizes:, link:) { ... } } }: drawn by the runtime for each size in light and dark, kept by the phone so it shows with the app closed; Widgets.update(w, at:) for a timeline, Widgets.clear(); LiveActivity.start(w) / update / end / all (lock screen and Dynamic Island; an ongoing notification on Android); kente build adds the WidgetKit extension and App Group, or an AppWidgetProvider per widget; app.widget(name, size:) and app.liveActivities() in tests; E0236-E0238. Push-updated Live Activities later (ADR-045)","react-native-widgetkit, @bacons/apple-targets, expo-live-activity, Android RemoteViews by hand","home_widget, live_activities","C5","P1"],
+  ["Home screen widgets and Live Activities","have","widget Name(params) { view { Widget(title:, sizes:, link:) { ... } } }: drawn by the runtime for each size in light and dark, kept by the phone so it shows with the app closed; Widgets.update(w, at:) for a timeline, Widgets.clear(); LiveActivity.start(w) / update / end / all (lock screen and Dynamic Island; an ongoing notification on Android); twila build adds the WidgetKit extension and App Group, or an AppWidgetProvider per widget; app.widget(name, size:) and app.liveActivities() in tests; E0236-E0238. Push-updated Live Activities later (ADR-045)","react-native-widgetkit, @bacons/apple-targets, expo-live-activity, Android RemoteViews by hand","home_widget, live_activities","C5","P1"],
   ["eSIM install","have","ESim.available(), ESim.install(code) -> ESimInstall (installed, handedOff, cancelled, failed, unsupported), ESim.openSettings(); EuiccManager on Android with its consent screen; on iOS 17.4+ Apple's eSIM setup link, or CTCellularPlanProvisioning in the app with Apple's carrier entitlement; app.willInstallESim in tests (ADR-044)","react-native-esim, expo-esim community modules","flutter_esim","C5","P1"],
   ["Audio and video outside games","have","Video view; Audio.play / pause / resume / stop / seek / position / duration for files, assets and the web; Audio.record and stopRecording (AAC .m4a) (ADR-032)","expo-audio, expo-video","just_audio","C5","P1"],
   ["In-app purchases","have","Store.products / buy / entitlements / restore on StoreKit 2 and Play Billing; Purchase status purchased, pending, cancelled, failed; on purchase(t) for ones that complete later; the receipt (JWS, purchase token) for the server; app.willBuy, app.products, app.completePurchase in tests","react-native-iap, RevenueCat","in_app_purchase","C5","P1"],
-  ["Card payments: Apple Pay, Google Pay, hosted checkout","have","Pay.available() and await Pay.request(GHS(25), label:) give the wallet's token for the app's server to charge through any provider (PassKit, Google Pay with [pay.gateway]); Browser.checkout(url, returnsTo:) for a provider's hosted page that comes back to the app; [pay] in kente.toml, the Apple Pay entitlement and Play services' wallet added per app; app.willPay, app.willCheckout in tests (ADR-043). Stripe's PaymentSheet itself: through its hosted checkout or a token, not built in","@stripe/stripe-react-native, expo-web-browser","flutter_stripe, pay","C5","P1"],
+  ["Card payments: Apple Pay, Google Pay, hosted checkout","have","Pay.available() and await Pay.request(GHS(25), label:) give the wallet's token for the app's server to charge through any provider (PassKit, Google Pay with [pay.gateway]); Browser.checkout(url, returnsTo:) for a provider's hosted page that comes back to the app; [pay] in twila.toml, the Apple Pay entitlement and Play services' wallet added per app; app.willPay, app.willCheckout in tests (ADR-043). Stripe's PaymentSheet itself: through its hosted checkout or a token, not built in","@stripe/stripe-react-native, expo-web-browser","flutter_stripe, pay","C5","P1"],
   ["In-app browser","have","await Browser.open(url): SFSafariViewController on iOS, a Custom Tab on Android, a tab in the web preview; finishes when the person closes it (ADR-043)","expo-web-browser","url_launcher (inAppBrowserView)","C5","P1"],
   ["Contacts, calendar","part","Contacts.pick (the system picker) and Calendar.add (the system editor), no permission needed; app.willPickContact in tests. Reading the whole address book or calendar: no","expo-contacts, expo-calendar","contacts_service","C5","P2"],
  ]],
  ["Packages, release and operations", [
-  ["Package manager and registry","have","kente add / remove / install, [dependencies] from git (tag, rev or newest fitting tag), a folder or a git-hosted index; semver ranges, one version per package, kente.lock; use \"charts\" { X }; packages carry .kn and native/ios, native/android (E0231-E0233). No hosted registry yet","npm","pub.dev","C6","P0"],
+  ["Package manager and registry","have","twila add / remove / install, [dependencies] from git (tag, rev or newest fitting tag), a folder or a git-hosted index; semver ranges, one version per package, twila.lock; use \"charts\" { X }; packages carry .twl and native/ios, native/android (E0231-E0233). No hosted registry yet","npm","pub.dev","C6","P0"],
   ["Native modules in Swift and Kotlin","have","extern module / extern component","Expo Modules API","Platform channels","","" ],
-  ["Environments and build-time secrets","have","[env] / [env.staging] / [secrets] in kente.toml, typed env.apiBase (E0220), --env, sealed in the bundle","app.config, EAS env","--dart-define, flavors","C6","P0"],
-  ["Over-the-air updates","have","kente publish-update: ed25519-signed program and assets on any static host; channels, staged rollouts and signed rollbacks as manifest edits (kente updates promote / rollout / rollback); apps check at launch and resume, take it at the next launch, roll back one that doesn't reach its first screen twice; native changes refused (E0234, E0235)","EAS Update","Shorebird","C6","P1"],
-  ["Crash reports and logs from release builds","have","Crash screen; reports with .kn trace and log(...) lines; on crash(report) sends them, again at next launch if not sent","Sentry, expo-insights","Crashlytics","C6","P0"],
+  ["Environments and build-time secrets","have","[env] / [env.staging] / [secrets] in twila.toml, typed env.apiBase (E0220), --env, sealed in the bundle","app.config, EAS env","--dart-define, flavors","C6","P0"],
+  ["Over-the-air updates","have","twila publish-update: ed25519-signed program and assets on any static host; channels, staged rollouts and signed rollbacks as manifest edits (twila updates promote / rollout / rollback); apps check at launch and resume, take it at the next launch, roll back one that doesn't reach its first screen twice; native changes refused (E0234, E0235)","EAS Update","Shorebird","C6","P1"],
+  ["Crash reports and logs from release builds","have","Crash screen; reports with .twl trace and log(...) lines; on crash(report) sends them, again at next launch if not sent","Sentry, expo-insights","Crashlytics","C6","P0"],
   ["Analytics and feature-flag hooks","have","track(...) to on track(event), flags.enabled / flags.set kept between launches, app.tracked() and app.flags() in tests","expo-firebase-analytics, PostHog RN","firebase_analytics, remote config","C6","P1"],
-  ["App icon and splash from one image","have","icon, background, logo in kente.toml: iOS AppIcon and launch screen, Android adaptive icon and 12+ splash","expo icon, splash","flutter_launcher_icons","C6","P0"],
+  ["App icon and splash from one image","have","icon, background, logo in twila.toml: iOS AppIcon and launch screen, Android adaptive icon and 12+ splash","expo icon, splash","flutter_launcher_icons","C6","P0"],
   ["Hot reload keeping state","have","Both phones and web","Fast Refresh","Hot reload","","" ],
-  ["UI test driver","have","kente drive, tests on device, app.snapshot() text snapshots, app.spoken(), app.wait(seconds) moves the clock, app.receive(...) for sockets","Detox, Maestro","integration_test","","" ],
+  ["UI test driver","have","twila drive, tests on device, app.snapshot() text snapshots, app.spoken(), app.wait(seconds) moves the clock, app.receive(...) for sockets","Detox, Maestro","integration_test","","" ],
  ]],
 ];
 const all = rows.flatMap(([a, r]) => r);
@@ -228,7 +228,7 @@ const phases = [
 document.getElementById("phases").innerHTML = phases.map(([t, w, d]) => `<div class="phase"><h3>${t}</h3><div class="wk">${w}</div><p>${d}</p></div>`).join("");
 
 const decs = [
-  ["1. Where a screen's presentation and transition are chosen", "React Native sets them per screen in the navigator, with an override when navigating. Kente has no navigator config, so the screen itself is the natural home.", [
+  ["1. Where a screen's presentation and transition are chosen", "React Native sets them per screen in the navigator, with an override when navigating. Twila has no navigator config, so the screen itself is the natural home.", [
     ["Screen arguments, override on go", "Recommended. No new keywords (ADR-018). The screen says how it usually appears; a call can differ.", 'Screen(title: "New payment",\n       presentation: .modal,\n       transition: .slideUp) { ... }\n\ngo NewPayment(to: p)            // as the screen says\ngo NewPayment(to: p) as .sheet  // this time, a sheet', true],
     ["Only at the call site", "Each go says how; screens stay neutral. More repetition, and agents must remember it at every call.", 'go NewPayment(to: p) as .modal', false],
     ["Only on the screen", "Simplest. No per-call override; a screen shown two ways needs two screens.", 'Screen(title: "New payment", presentation: .modal)', false],

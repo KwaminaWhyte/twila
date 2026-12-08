@@ -1,0 +1,17 @@
+[package]
+name = "twila-lsp"
+description = "Language server for Twila."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+twila-diagnostics.workspace = true
+twila-syntax.workspace = true
+twila-hir.workspace = true
+twila-types.workspace = true
+twila-driver = { path = "../twila-driver" }
+
+[lints]
+workspace = true

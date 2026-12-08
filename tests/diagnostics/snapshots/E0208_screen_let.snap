@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0208]: `count` can't be changed
 
-   ┌─ E0208_screen_let.kn:5:24
+   ┌─ E0208_screen_let.twl:5:24
    │
  2 │   let count = 0
    │       ───── declared with `let` on line 2
@@ -15,4 +15,4 @@ help: make it `state`
    │
  2 │   state count = 0
    │
-   = more: kente explain E0208
+   = more: twila explain E0208

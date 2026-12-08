@@ -1,3 +1,3 @@
-# Packages (ADR-035). `kente add` writes these and kente.lock.
+# Packages (ADR-035). `twila add` writes these and twila.lock.
 [dependencies]
 ghphone = { path = "../packages/ghphone" }

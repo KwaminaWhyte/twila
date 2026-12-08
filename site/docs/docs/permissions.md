@@ -8,7 +8,7 @@ next: {"text":"Location, photos, scanning and audio","link":"/docs/location-medi
 
 # Permissions and hand-offs
 
-One model for everything the person must allow, and one shape for everything the app hands to the phone: a call to a built-in module, a reason in `kente.toml`, and a line a test can read (ADR-025). None needs an import or native code of your own.
+One model for everything the person must allow, and one shape for everything the app hands to the phone: a call to a built-in module, a reason in `twila.toml`, and a line a test can read (ADR-025). None needs an import or native code of your own.
 
 ## Permissions
 
@@ -24,21 +24,21 @@ A `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.locat
 
 After a no, only Settings can change the answer, so the usual pattern is: ask, and if the answer is no, offer Settings. Ridge Bank's Profile tab warns when payment alerts are on but the phone blocks notifications:
 
-<<< @/snippets/bank-alerts-banner.kn
+<<< @/snippets/bank-alerts-banner.twl
 
 Its Turn on button asks, then opens Settings after a no:
 
-<<< @/snippets/bank-allow-alerts.kn
+<<< @/snippets/bank-allow-alerts.twl
 
 ## Check again when the person comes back
 
 `on resume` runs when the app comes back to the front, and `on background` when it goes behind. They run on the `app` and on the screen showing, on iOS and Android. Ridge Bank checks notifications at launch and again on coming back, from Settings say:
 
-<<< @/snippets/bank-check-alerts.kn
+<<< @/snippets/bank-check-alerts.twl
 
-<<< @/snippets/bank-check-alerts-fn.kn
+<<< @/snippets/bank-check-alerts-fn.twl
 
-## Say why in kente.toml
+## Say why in twila.toml
 
 The phone shows your reason in its prompt. Add one per permission the app asks for:
 
@@ -67,19 +67,19 @@ The contact picker and the calendar editor need no permission and no reason here
 
 Ridge Bank copies an account number and says so with a [toast](/docs/views#toasts):
 
-<<< @/snippets/bank-copy-number.kn
+<<< @/snippets/bank-copy-number.twl
 
 The store decides whether its rating prompt shows, a few times a year at most, so ask once something went well, never from a button. Ridge Bank asks after the first transfer that goes through:
 
-<<< @/snippets/bank-review.kn
+<<< @/snippets/bank-review.twl
 
-On Android, the rating prompt needs Google Play's review library. `kente build android` adds it only to apps that call `Store.askForReview`.
+On Android, the rating prompt needs Google Play's review library. `twila build android` adds it only to apps that call `Store.askForReview`.
 
 ## A whole example
 
 This program asks for notifications, opens Settings after a no, checks again on resume, and hands off a copy, a link, a call, a text and a rating prompt. Its tests check each:
 
-<<< @/snippets/standalone/handoffs.kn
+<<< @/snippets/standalone/handoffs.twl
 
 ## Test it
 
@@ -108,7 +108,7 @@ The lines `handedOff()` gives:
 
 Ridge Bank's Profile tab calls the bank, shares a message to start a chat, and opens its fees page:
 
-<<< @/snippets/bank-call-test.kn
+<<< @/snippets/bank-call-test.twl
 
 The camera, the pickers, the scanner, location and audio add their own lines, such as `took a photo` and `scanned ridge://pay?...`; see [Location, photos, scanning and audio](/docs/location-media#test-it).
 
@@ -117,8 +117,8 @@ A test sees that a prompt showed, not the prompt itself. Check the real prompts,
 ## Drive it
 
 ```sh
-kente drive permission notifications denied
-kente drive handedOff
+twila drive permission notifications denied
+twila drive handedOff
 ```
 
 `permission <kind> <status>` sets a permission in a [driven app](/docs/drive), as `setPermission` does, and `handedOff` prints one hand-off per line.

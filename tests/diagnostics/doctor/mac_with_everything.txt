@@ -1,4 +1,4 @@
-kente 0.0.0 doctor: checking the tools for Android and iOS builds
+twila 0.0.0 doctor: checking the tools for Android and iOS builds
 
 Rust
   ✓ rustc 1.99.0
@@ -17,4 +17,4 @@ iOS
   ✓ Xcode 27.2 (27B52)
   ✓ Signing 1 Apple Development certificate
 
-✓ Everything Kente needs is installed.
+✓ Everything Twila needs is installed.

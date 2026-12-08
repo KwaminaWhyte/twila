@@ -13,7 +13,7 @@
 
 ## 1. The basics
 
-```kn
+```twl
 let name = "Ama"            // immutable; type inferred as String
 var taps = 0                // mutable Int
 let ratio: Float = 0.75     // explicit type
@@ -41,7 +41,7 @@ let poem = """
 
 ## 2. Types (values)
 
-```kn
+```twl
 type User {
   id: Id
   name: String
@@ -57,7 +57,7 @@ let renamed = ama.with(name: "Ama K.")   // copy with one change
 
 Methods go inside the body and can read fields, call the type's methods and `with(...)` directly:
 
-```kn
+```twl
 type User {
   name: String
   email: String?
@@ -72,7 +72,7 @@ A `type`'s methods can't change its fields (return a changed copy with `.with(..
 
 ## 3. Enums (tagged unions)
 
-```kn
+```twl
 enum Status {
   idle
   loading
@@ -83,7 +83,7 @@ enum Status {
 
 ## 4. Optionals: no null, ever
 
-```kn
+```twl
 let email = user.email ?? "no email"
 if let e = user.email { send(to: e) }
 let lower = user.email?.lowercase()
@@ -91,7 +91,7 @@ let lower = user.email?.lowercase()
 
 ## 5. Match (always exhaustive)
 
-```kn
+```twl
 match status {
   .idle, .loading => Spinner()
   .loaded(items)  => ItemList(items)
@@ -107,7 +107,7 @@ Forget a case and the compiler lists the missing ones and offers to add them.
 - Text matches text. A `{name}` in a text pattern takes what's there, as a new `String`: `"card/{last4}" => showCard(last4)`. Each name takes at least one character; put some text between two names (E0131). A `match` on text always needs a `_` arm
 - An arm with several lines uses a block:
 
-```kn
+```twl
 match status {
   .failed(msg) => {
     log(msg)
@@ -119,7 +119,7 @@ match status {
 
 ## 6. Functions and calls
 
-```kn
+```twl
 fn greet(name: String, excited: Bool = false) -> String {
   if excited { "Hello, {name}!" } else { "Hello, {name}." }
 }
@@ -135,7 +135,7 @@ greet("Kofi", excited: true)
 - **Function types:** `fn(Todo) -> Bool`, `fn()`, `fn(Id) async -> User ! HttpError`. A component can take one as a parameter: `component SaveButton(onSave: fn())`
 - **Long chains** continue on the next line with a leading dot:
 
-```kn
+```twl
 let names = users
   .filter { it.active }
   .map(.name)
@@ -143,7 +143,7 @@ let names = users
 
 ## 7. Errors: typed, visible, impossible to ignore
 
-```kn
+```twl
 fn loadUser(id: Id) async -> User ! HttpError {
   let res = try await http.get("/users/{id}")
   try res.json<User>()
@@ -154,7 +154,7 @@ fn loadUser(id: Id) async -> User ! HttpError {
 - `try` passes the failure up to the caller
 - `catch` handles it on the spot:
 
-```kn
+```twl
 let user = await loadUser(id) catch e {
   status = .failed(e.message)
   return
@@ -167,9 +167,9 @@ let user = await loadUser(id) catch e {
 - The name after `catch` is optional, and the block can give a fallback value instead of leaving: `let n = Int.parse(text) catch { 0 }`
 - Decoding is typed: `res.json<User>()` and `json.decode(text)` build a real `User` (the type comes from `<User>` or from where the value goes). Missing fields take their defaults, or `none` if optional; anything else that doesn't fit fails with where it is: "`.lines[0].qty` should be a whole number, but it's text". An enum case is its name (`"open"`), or `{"case": "shipped", "carrier": "DHL"}` when it has fields. A `Date` is ISO 8601 text or seconds since 1970; `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`. A `Duration` is a number of seconds. `json.encode` writes the same forms, so encode then decode gives the value back. Text nested more than 256 arrays or objects deep doesn't decode: a server can't stop the app with `[[[[...`.
 - Bugs and impossible states use `fail("reason")`. In a test, `expect(cond)` fails it unless `cond` holds, saying what each side of a comparison was: `expect(bank.handedOff() == ["called 0302000000"])`. In release builds, a crash boundary around each screen shows a recovery UI instead of killing the app.
-- **Crash reports and the log** (ADR-029). Every crash leaves a report: when, which screen, the message, the functions it went through with the `.kn` file and line each starts on (`Send.pay (send.kn:29)`), and the app's last `log(...)` lines. `log("transfer failed: status {e.status}")` writes a line: `kente dev` shows it, and every build keeps the last 100 for reports. Phones keep reports in the app's files (`kente crashes` reads Android's). The app's `on crash(report)` gets each one to send where it likes, your own server or a service such as Sentry; a report it didn't finish with (the app closed, or the handler crashed) comes again at the next launch, three times at most. A crash inside `on crash` isn't handed to it again.
+- **Crash reports and the log** (ADR-029). Every crash leaves a report: when, which screen, the message, the functions it went through with the `.twl` file and line each starts on (`Send.pay (send.twl:29)`), and the app's last `log(...)` lines. `log("transfer failed: status {e.status}")` writes a line: `twila dev` shows it, and every build keeps the last 100 for reports. Phones keep reports in the app's files (`twila crashes` reads Android's). The app's `on crash(report)` gets each one to send where it likes, your own server or a service such as Sentry; a report it didn't finish with (the app closed, or the handler crashed) comes again at the next launch, three times at most. A crash inside `on crash` isn't handed to it again.
 
-  ```kn
+  ```twl
   app Bank {
     on crash(report) {
       await api.post("/crashes", json: ["screen": report.screen, "report": report.text]) catch e {
@@ -181,7 +181,7 @@ let user = await loadUser(id) catch e {
 
 ## 8. Async and threads, safe by construction
 
-```kn
+```twl
 on tap {
   let user = await loadUser(id) catch e { return }   // handlers may await directly
   name = user.name
@@ -198,7 +198,7 @@ let thumbs = await background {                       // runs on a worker thread
 
 ### Network requests
 
-```kn
+```twl
 use http
 
 let api = http.client(base: "https://api.ridge.bank", headers: ["Authorization": "Bearer {token}"], timeout: 10, refresh: renew)
@@ -219,7 +219,7 @@ let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf"
 - **Online or not.** `device.online()` is whether the phone has a connection (NWPathMonitor on iOS, ConnectivityManager on Android, `navigator.onLine` in the web preview). Views that ask draw again when it changes.
 - **Sockets and server-sent events** stay open and hear what the server sends:
 
-```kn
+```twl
 screen Chat {
   state messages: List<String> = []
   state socket: Socket? = none
@@ -235,11 +235,11 @@ screen Chat {
 ```
 
   `http.socket(url, headers:, receive:)` is a WebSocket; `http.events(url, headers:, receive:)` (or a client's `api.events(path)`, with its headers when the path is on its server) reads `text/event-stream`. `receive` hears a `Message`: `event` (an event stream's event name, else "message"), `text()` and `json<T>()`. `status` is `.connecting`, `.open` or `.closed`; views that read it draw again. A socket's `send(text)` goes now, or once it's open again. When the connection drops it connects again by itself after 0.5 s, then 1 s, 2 s, up to 30 s, and at once when the phone is back online; an event stream says the last event's id (`Last-Event-ID`). It closes with the screen that opened it (an app's stays open), or with `close()`.
-- **Mocks** (`app.mocks.json` beside the app, then every `.json` file in a `mocks/` folder) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer, sockets drop) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same. A socket or event stream is mocked as `{"socket": "wss://chat.ridge.bank", "messages": [{"body": "hi", "delay": 1}]}` or `{"events": "https://api.ridge.bank/live", "messages": [{"event": "credit", "body": {...}, "delay": 2}]}`: once connected it sends each message after its `delay`, once (connecting again carries on where it was). A test sends one itself with `bank.receive(json.encode(credit), from: "https://api.ridge.bank/live", event: "credit")`. `bank.wait(30)` lets 30 seconds pass at once: sleeps end, retries and reconnects go, cached answers age and `date.now()` moves (`kente drive pass 30`).
+- **Mocks** (`app.mocks.json` beside the app, then every `.json` file in a `mocks/` folder) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer, sockets drop) and bring it back with `bank.goOnline()`; `twila drive offline on` does the same. A socket or event stream is mocked as `{"socket": "wss://chat.ridge.bank", "messages": [{"body": "hi", "delay": 1}]}` or `{"events": "https://api.ridge.bank/live", "messages": [{"event": "credit", "body": {...}, "delay": 2}]}`: once connected it sends each message after its `delay`, once (connecting again carries on where it was). A test sends one itself with `bank.receive(json.encode(credit), from: "https://api.ridge.bank/live", event: "credit")`. `bank.wait(30)` lets 30 seconds pass at once: sleeps end, retries and reconnects go, cached answers age and `date.now()` moves (`twila drive pass 30`).
 
 ## 9. Interfaces and generics
 
-```kn
+```twl
 interface Priced {
   price: Money
 }
@@ -253,7 +253,7 @@ No inheritance. Types conform to interfaces structurally or with `type Product: 
 
 ## 10. Entities (reference types, use sparingly)
 
-```kn
+```twl
 entity Player {
   var x: Float
   var y: Float
@@ -267,7 +267,7 @@ An `entity` has identity and shared mutation. Use one for game objects and live 
 
 `stored entity` keeps its records in SQLite on the phone, beside stored state (ADR-027). The entity's name is its table:
 
-```kn
+```twl
 stored entity Payee {
   id: Id = Id.new()
   indexed var name: String
@@ -286,35 +286,35 @@ if let ama = Payee.find { it.name == "Ama Mensah" } {
 - Changing a field of a record the table holds saves it. Views and `derived` values that read a table show the change.
 - Every stored entity has `id: Id`, which never changes (E0214), and fields of plain data: text, numbers, dates, ids, enums, records and lists of them, not other entities (keep their id, E0215).
 - `indexed` makes queries on a field fast: in `Payee.filter { it.name == q }`, comparisons of an indexed field with a value (`==`, `!=`, `<`, `>`, `<=`, `>=`, `contains`, `startsWith`, joined with `&&`) are answered by SQLite. The rest of a test (`it.name.lowercase()`, `||`, fields that aren't indexed) is checked record by record, so the answer is the same either way. Index text, numbers, `Bool`, `Id`, `Date`, `Duration` or enum cases without values (E0216).
-- Changing the fields moves the records over on the next launch: a removed field goes, a new one takes its default, and a renamed one says what it `was`: `var mobile: String was phone`. `kente check` writes `stored.lock` in the project folder (commit it) and stops changes saved records can't follow: a new field with no default that isn't optional, or a field whose type changed (E0217).
+- Changing the fields moves the records over on the next launch: a removed field goes, a new one takes its default, and a renamed one says what it `was`: `var mobile: String was phone`. `twila check` writes `stored.lock` in the project folder (commit it) and stops changes saved records can't follow: a new field with no default that isn't optional, or a field whose type changed (E0217).
 - Records live on the main thread, so `background { }` can't read them (E0503): read them first and send the values. Tests reach them through the app they `launch`, which starts with no records, as just installed.
 
 ## 11. Modules and packages
 
-```kn
+```twl
 use http                         // standard library
-use "charts" { Sparkline }       // package from kente.toml
+use "charts" { Sparkline }       // package from twila.toml
 use "./models" { User, Order }   // local file
 ```
 
 - One file = one module. `pub` makes something visible outside it.
-- **Packages** (ADR-035). A package is a folder with a kente.toml (`[package] name = "charts"`, `version = "1.2.0"`), `.kn` files and, if it needs them, `native/ios` and `native/android`. `use "charts" { Sparkline }` reads its `lib.kn`, `use "charts/bars" { Bars }` its `bars.kn`; only `pub` names can be imported. `use charts` is E0231, with a fix. `kente add` puts it in kente.toml's `[dependencies]` and writes `kente.lock` (commit it):
+- **Packages** (ADR-035). A package is a folder with a twila.toml (`[package] name = "charts"`, `version = "1.2.0"`), `.twl` files and, if it needs them, `native/ios` and `native/android`. `use "charts" { Sparkline }` reads its `lib.twl`, `use "charts/bars" { Bars }` its `bars.twl`; only `pub` names can be imported. `use charts` is E0231, with a fix. `twila add` puts it in twila.toml's `[dependencies]` and writes `twila.lock` (commit it):
 
   ```toml
   [dependencies]
-  charts = { git = "https://github.com/kente-pkgs/charts", version = "^1.2" }  # newest fitting tag
-  sparkline = { git = "https://github.com/kente-pkgs/sparkline", tag = "v0.3.1" }
+  charts = { git = "https://github.com/twila-pkgs/charts", version = "^1.2" }  # newest fitting tag
+  sparkline = { git = "https://github.com/twila-pkgs/sparkline", tag = "v0.3.1" }
   ghphone = { path = "../packages/ghphone" }                                 # a folder
   money = "^2.0"                                       # from `[registry] index = "<git url>"`
   ```
 
-  `kente add charts --git https://...`, `kente add ghphone --path ../packages/ghphone`, `kente add charts@^1.2` (registry), `kente remove charts`, and `kente install` (after a pull, or a line added by hand: E0232 until then). Ranges are Cargo's (`^1.2`, `~1.2.3`, `=1.2.3`, `>=1.2, <2`); the program gets one version of each package, the newest that fits everyone, and a conflict is E0233 with the `kente add` that fixes it. Release builds compile packages' Swift and Kotlin with the app's (§14). The bank example uses `examples/packages/ghphone`.
-- **Over-the-air updates** (ADR-035). A release app can take a new program and assets without the stores, from files on any static host: `[updates] url = "https://..."` in kente.toml, `kente publish-update --new-key bank.kn` once, then `kente publish-update bank.kn [--channel staging] [--rollout 10]` writes a signed bundle and the channel's `manifest.json` to upload. Apps follow the channel of the environment they were built for, look at launch and when they come back, download in the background, and switch at the next launch; an update that doesn't reach its first screen twice is rolled back for good. `kente updates list`, `promote 3 --to production`, `rollout 50` and `rollback` edit the manifests (re-signed), so staged rollouts and rollbacks need no portal. Native code, permissions and link schemes need a store build: `publish-update` refuses an update that changes them (E0234), and apps refuse one made against other native code or for a newer app version.
+  `twila add charts --git https://...`, `twila add ghphone --path ../packages/ghphone`, `twila add charts@^1.2` (registry), `twila remove charts`, and `twila install` (after a pull, or a line added by hand: E0232 until then). Ranges are Cargo's (`^1.2`, `~1.2.3`, `=1.2.3`, `>=1.2, <2`); the program gets one version of each package, the newest that fits everyone, and a conflict is E0233 with the `twila add` that fixes it. Release builds compile packages' Swift and Kotlin with the app's (§14). The bank example uses `examples/packages/ghphone`.
+- **Over-the-air updates** (ADR-035). A release app can take a new program and assets without the stores, from files on any static host: `[updates] url = "https://..."` in twila.toml, `twila publish-update --new-key bank.twl` once, then `twila publish-update bank.twl [--channel staging] [--rollout 10]` writes a signed bundle and the channel's `manifest.json` to upload. Apps follow the channel of the environment they were built for, look at launch and when they come back, download in the background, and switch at the next launch; an update that doesn't reach its first screen twice is rolled back for good. `twila updates list`, `promote 3 --to production`, `rollout 50` and `rollback` edit the manifests (re-signed), so staged rollouts and rollbacks need no portal. Native code, permissions and link schemes need a store build: `publish-update` refuses an update that changes them (E0234), and apps refuse one made against other native code or for a newer app version.
 - `use http` brings in the module's name for its functions (`http.get(...)`) and its types by name (`HttpError`); the file's own `type Message` wins over the module's. `use money` brings `GHS` and the other currencies.
-- `use "./models" { User }` reads `models.kn` next to this file. Files may import each other.
-- **A project** keeps its code in `app/` (entry `app/app.kn`) and `kente.toml`, `assets/`, `locales/`, `mocks/` and `stored.lock` beside that folder, in the *project folder*. A lone `app.kn` with them beside it works too. Run in the project folder, commands find the app: `kente dev --web`.
-- An app split into files is one program: the file with the `app` is its entry, and the rest are the files it imports, directly or through others. Every file of the program sees the app's `theme`, and `app.x` means that app (see [examples/bank](../examples/bank/README.md)). `kente dev` sends the phones every file and reloads on a save to any of them. `kente check` given a folder checks each entry with its own files; given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` goes in the file of the screen it tests and runs in its app: `kente test app/app.kn` runs every test of the app, file by file, and `kente test app/screens/send.kn` runs only that file's.
-- **Environments** (ADR-028). `use env` and `env.apiBase` read a value from the `[env]` tables in the project's `kente.toml`. Each environment can give its own: `kente dev`, `run` and `test` use `dev`; `kente build android` and `ios` use `production` unless `--env staging` says. The checker knows every key and its type (text, whole number, number, `true`/`false`), so `env.apiBse` is E0220 with a fix. A secret (an API key) goes under `[secrets]` and names the environment variable the build reads it from, or a line in `.env` (or `.env.staging`) beside kente.toml; keep those files out of git. A release build refuses to go without one; a dev build gives `""`.
+- `use "./models" { User }` reads `models.twl` next to this file. Files may import each other.
+- **A project** keeps its code in `app/` (entry `app/app.twl`) and `twila.toml`, `assets/`, `locales/`, `mocks/` and `stored.lock` beside that folder, in the *project folder*. A lone `app.twl` with them beside it works too. Run in the project folder, commands find the app: `twila dev --web`.
+- An app split into files is one program: the file with the `app` is its entry, and the rest are the files it imports, directly or through others. Every file of the program sees the app's `theme`, and `app.x` means that app (see [examples/bank](../examples/bank/README.md)). `twila dev` sends the phones every file and reloads on a save to any of them. `twila check` given a folder checks each entry with its own files; given one file inside a folder with a `twila.toml`, it checks that whole app. A `test` goes in the file of the screen it tests and runs in its app: `twila test app/app.twl` runs every test of the app, file by file, and `twila test app/screens/send.twl` runs only that file's.
+- **Environments** (ADR-028). `use env` and `env.apiBase` read a value from the `[env]` tables in the project's `twila.toml`. Each environment can give its own: `twila dev`, `run` and `test` use `dev`; `twila build android` and `ios` use `production` unless `--env staging` says. The checker knows every key and its type (text, whole number, number, `true`/`false`), so `env.apiBse` is E0220 with a fix. A secret (an API key) goes under `[secrets]` and names the environment variable the build reads it from, or a line in `.env` (or `.env.staging`) beside twila.toml; keep those files out of git. A release build refuses to go without one; a dev build gives `""`.
 
   ```toml
   [env]                          # every environment
@@ -330,7 +330,7 @@ use "./models" { User, Order }   // local file
   mapsKey = "RIDGE_MAPS_KEY"     # read when building, never written here
   ```
 
-  ```kn
+  ```twl
   use env
   use http
 
@@ -367,7 +367,7 @@ State declared on the `app` is shared by every screen as `app.name` (e.g. `app.b
 
 **Reacting to a change.** `on change(query) { ... }` runs after an event leaves `query` different: state, a parameter (a component's changes when its caller draws it again), `app.x`, or several (`on change(source, sort)`). It doesn't run for the first value. A newer change cancels a run still waiting, so a search debounces itself:
 
-```kn
+```twl
 on change(query) {
   await time.sleep(0.3)
   results = await api.search(query) catch e { return }
@@ -376,17 +376,17 @@ on change(query) {
 
 **Secrets.** `secure stored state` reads and changes like any state, survives restarts like stored state, and is kept apart from it, in the phone's keystore:
 
-```kn
+```twl
 app Bank {
   secure stored state session: String? = none   // set at sign-in, `none` at sign-out
 }
 ```
 
-It holds plain data: text, numbers, records, enums and lists of them, not entities or functions (E0213). Setting it to `none` removes it; `storage.clear()` clears it too. Deleting the app deletes it, on iOS as well (the first launch after an install clears the app's Keychain items). Tests, previews and `kente dev --web` keep it in memory, so every `launch(...)` starts without it, on a phone too; the phone's own Keychain is left alone.
+It holds plain data: text, numbers, records, enums and lists of them, not entities or functions (E0213). Setting it to `none` removes it; `storage.clear()` clears it too. Deleting the app deletes it, on iOS as well (the first launch after an install clears the app's Keychain items). Tests, previews and `twila dev --web` keep it in memory, so every `launch(...)` starts without it, on a phone too; the phone's own Keychain is left alone.
 
 **Biometric unlock.** `Biometrics.kind()` is `.face`, `.fingerprint`, or `none` when the phone has nothing set up. `await Biometrics.check(reason: "Unlock Ridge Bank")` asks for Face ID, Touch ID or a fingerprint and gives `true` when it's the person; `false` when it isn't, they cancel, or nothing is set up (the app's own PIN is the fallback). A test says how it turns out: `bank.biometrics(.pass)`, `.reject` or `.unavailable` (the default, as in a preview), and `kind: .fingerprint` for a fingerprint reader. Views that ask draw again.
 
-```kn
+```twl
 if app.session != none {
   if let kind = Biometrics.kind() {
     Button(if kind == .face { "Unlock with Face ID" } else { "Unlock with fingerprint" }) {
@@ -398,7 +398,7 @@ if app.session != none {
 
 **Sign-in with Google, Apple or any OpenID Connect provider** (ADR-033). `await Auth.signIn("google")` shows the provider's page in the phone's sign-in browser (ASWebAuthenticationSession on iOS, a Custom Tab on Android, a popup in the web preview), using the authorization code flow with PKCE, and gives a `Credential`: `user` (the provider's id for the person), `email`, `name`, `idToken` (for your server to check), `accessToken`, `refreshToken`, `expires`. It's `none` when the person closes the page, and fails with an `AuthError` when the provider says no or no answer comes. `Auth.signIn("apple")` is Apple's own sheet on an iPhone (`idToken` and a one-time `code` for your server; no access token). Sign in with Apple has no Android or web sheet, and Apple's web flow needs your server to finish, so there `Auth.available("apple")` is false: show the button only where it's true. `await Auth.refresh(credential)` gets new tokens with the refresh token, without asking. A `Credential` fits in `secure stored state`, so the person stays signed in.
 
-```kn
+```twl
 if Auth.available("google") {
   Button("Continue with Google") {
     let who = await Auth.signIn("google") catch e {
@@ -413,7 +413,7 @@ if Auth.available("google") {
 }
 ```
 
-Providers are set up in kente.toml, not in code; a provider named in quotes that kente.toml doesn't have is E0221. Google and Apple know their own addresses; any other provider gives its `issuer` (its endpoints are read from `/.well-known/openid-configuration`) or `authorize` and `token`. `client` is the app's client id; `ios`, `android` and `web` (the preview's) override it per platform. Sign-in comes back to `[app] scheme` (`ridge:/auth`), or `redirect`; Google's comes back to its client id reversed (`com.googleusercontent.apps.1234-abcd:/oauthredirect`). `kente build` registers each of these schemes on both phones, and adds the Sign in with Apple capability for `[auth.apple]`. The preview comes back to the dev server's `http://localhost:7700/auth`, so its client must allow that address and PKCE without a secret; Google's web clients want a secret, so try Google on a phone.
+Providers are set up in twila.toml, not in code; a provider named in quotes that twila.toml doesn't have is E0221. Google and Apple know their own addresses; any other provider gives its `issuer` (its endpoints are read from `/.well-known/openid-configuration`) or `authorize` and `token`. `client` is the app's client id; `ios`, `android` and `web` (the preview's) override it per platform. Sign-in comes back to `[app] scheme` (`ridge:/auth`), or `redirect`; Google's comes back to its client id reversed (`com.googleusercontent.apps.1234-abcd:/oauthredirect`). `twila build` registers each of these schemes on both phones, and adds the Sign in with Apple capability for `[auth.apple]`. The preview comes back to the dev server's `http://localhost:7700/auth`, so its client must allow that address and PKCE without a secret; Google's web clients want a secret, so try Google on a phone.
 
 ```toml
 [app]
@@ -431,7 +431,7 @@ web = "ridge-preview"                             # the web preview's
 scopes = "openid profile email offline_access"
 ```
 
-Tests never open a browser: `bank.willSignIn("google", email: "efua@example.com")` makes the next sign-ins with Google pass as that person; `outcome: .cancel`, `.reject` and `.unavailable` (which makes `Auth.available` false) turn out the other ways. A sign-in a test didn't answer is cancelled. Each sign-in shows in `bank.handedOff()` as `sign in with google`; `kente drive willSignIn google cancel` does the same.
+Tests never open a browser: `bank.willSignIn("google", email: "efua@example.com")` makes the next sign-ins with Google pass as that person; `outcome: .cancel`, `.reject` and `.unavailable` (which makes `Auth.available` false) turn out the other ways. A sign-in a test didn't answer is cancelled. Each sign-in shows in `bank.handedOff()` as `sign in with google`; `twila drive willSignIn google cancel` does the same.
 
 ### Built-in views (all map to real native controls)
 
@@ -451,13 +451,13 @@ Games: `Canvas` (embeds a `game` inside any UI)
 
 `Video("https://ridge.example/how-to-send.mp4")` plays a video from the web or the app's assets with the phone's own player and controls. It's 16:9 unless given a `height:`. `autoplay: true` starts it muted (tap for sound); `loops: true` plays it again from the start. It pauses when it leaves the screen.
 
-`Map(center: $here, zoom: 12, pins: branches.map { Pin(it.name, location: it.location, subtitle: it.hours) }, pick: { pin in picked = pin.title })` shows the phone's map around `center`, with a pin at each `Pin`. `$here` (a `state` holding a `Location`) follows the person as they pan, and setting it moves the map there. `zoom` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street. Tapping a pin shows its title and runs `pick:` with it. Like a `List`, a map takes the space left unless given a `height:`. A pin's title is what a screen reader says and what a test finds: `app.sees("Osu branch")`, and `app.tap("Osu branch")` taps the pin. iOS draws Apple's maps; Android and the web preview draw MapLibre with OpenFreeMap's tiles, which need no key; `[maps] style = "https://..."` in kente.toml picks another MapLibre style (ADR-021).
+`Map(center: $here, zoom: 12, pins: branches.map { Pin(it.name, location: it.location, subtitle: it.hours) }, pick: { pin in picked = pin.title })` shows the phone's map around `center`, with a pin at each `Pin`. `$here` (a `state` holding a `Location`) follows the person as they pan, and setting it moves the map there. `zoom` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street. Tapping a pin shows its title and runs `pick:` with it. Like a `List`, a map takes the space left unless given a `height:`. A pin's title is what a screen reader says and what a test finds: `app.sees("Osu branch")`, and `app.tap("Osu branch")` taps the pin. iOS draws Apple's maps; Android and the web preview draw MapLibre with OpenFreeMap's tiles, which need no key; `[maps] style = "https://..."` in twila.toml picks another MapLibre style (ADR-021).
 
 `Lottie("success.json")` plays a Lottie animation from the app's assets or the web, with Airbnb's player on each platform (ADR-031). It plays once when it shows; `loops: true` plays it again and again, and `playing: false` holds it still. It's square unless given a `height:`, with the picture fitted inside. With reduced motion it shows its last frame. A screen reader skips it unless it has `says:`.
 
 `Chart(usage, labels: days, style: .bar, selection: $day)` draws values as bars, a line (`.line`) or a filled line (`.area`), each over its label, scaled from 0 to the largest. It's as wide as it's given and 180 points tall unless given a `height:`, drawn in the theme's `primary` color unless given `color:`. With `selection:` (a `state` holding an `Int?`), tapping a bar or point picks its index, and tapping it again lets go (`none`). A screen reader says the chart first ("Data used, 7 bars, lowest 0.2, highest 1.4"), then each value with its label ("Mon, 0.4"), and picks one with a double tap. A test taps a bar by its label: `app.tap("Mon")`. It grows in the first time it shows, unless motion is reduced (ADR-042).
 
-```kente
+```twila
 state day: Int? = none
 
 Chart([0.4, 1.2, 0.2, 1.4], labels: ["Mon", "Tue", "Wed", "Thu"], selection: $day, says: "Data used")
@@ -486,7 +486,7 @@ Style args: `color`, `background`, `radius`, `border`, `shadow`, `style` (theme 
 
 What the platform does for a view comes as its arguments (ADR-018), so it looks and feels native everywhere:
 
-```kn
+```twl
 Screen(title: "Payees", search: $query) {            // the native search field
   Picker("Period", selection: $period, options: ["Week", "Month"], style: .segmented)
   Scroll(.horizontal, paging: true) { Row(gap: 12) { for c in cards { CardView(c) } } }
@@ -506,7 +506,7 @@ Screen(title: "Payees", search: $query) {            // the native search field
 - `Picker(style:)` is `.menu` (default) or `.segmented`. `Scroll(axis:)` is `.vertical` (default) or `.horizontal`; `paging: true` settles on whole pages.
 - `TextField(keyboard:)` is `.text`, `.number`, `.decimal`, `.phone` or `.email`; `secure: true` hides what's typed.
 - Forms: `error:` shows a message under the field in red, and a screen reader reads it with the field (`none`: it's fine). `mask: "### ### ####"` shapes what's typed (`#` a digit, `A` a letter, `*` either; anything else is written as it is). `autofill:` lets the phone fill it in: `.name`, `.email`, `.phone`, `.username`, `.password`, `.newPassword`, `.oneTimeCode` (the code from a text message), `.address`, `.postalCode`. The return key moves to the next field on the screen, in the order they're written; on the last it says Done and runs `submit:`. Number pads get a Next or Done bar above them. A test presses return with `submit("PIN")`.
-  ```kente
+  ```twila
   TextField("PIN", text: $pin, keyboard: .number, secure: true, error: if wrong { "That PIN isn't right." } else { none }, submit: { signIn() })
   ```
 - Tests: `bank.refresh()` pulls the list down; `bank.swipe("Kofi", action: "Star")` taps a row's swipe action.
@@ -517,7 +517,7 @@ Controls are **platform-adaptive**: `Button` is a `UIButton` on iOS and a Materi
 
 **How a screen is shown** is up to the screen (ADR-020): `Screen(title: "Airtime", presentation: .modal)`. `.push` (the default) slides in with a back button; `.modal` is a card from the bottom over the dimmed screen below, closed by dragging it down or its close mark; `.fullScreen` covers everything and closes with its close mark; `.sheet` covers the lower part, and tapping outside it or dragging it down closes it too; with `expands: true` the person can drag it up to full height and back. `transition:` picks the animation: `.platform` (the default: slide for a push, up from the bottom for the rest), `.slide`, `.fade`, `.slideUp` or `.instant`. One `go` can show a screen another way: `go Accounts() as .fullScreen`.
 
-```kn
+```twl
 screen Forex {
   view {
     Screen(title: "Exchange rates", presentation: .sheet) { ... }
@@ -529,11 +529,11 @@ QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScree
 
 **Asking before leaving.** `Screen(confirmLeave: "Discard this payment?")` asks the person before they leave a screen they've half filled: the back button, the edge swipe, a drag down, a tap outside a sheet and the system back all show the platform's own dialog with **Discard** and **Keep editing**. Set it only when there is something to lose (`confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }`). A `back` in code doesn't ask: the program chose to leave.
 
-Tests and `kente drive` go back as the person would: `bank.goBack()` (`kente drive back`) asks first like the back button, and `bank.dismiss()` (`kente drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `bank.tap("Discard")`.
+Tests and `twila drive` go back as the person would: `bank.goBack()` (`twila drive back`) asks first like the back button, and `bank.dismiss()` (`twila drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `bank.tap("Discard")`.
 
-**Links.** `scheme = "ridge"` in kente.toml makes `ridge://...` links open the app; `domains = ["ridge.example"]` does the same for web links (universal links on iOS, app links on Android; the site serves the platforms' association files). The app's `on open(link)` gets a `Link`: `link.path` is what it points at (`card/9967`, without the scheme, domain, slashes at the ends or `?`), `link.query` the values after `?`, `link.url` the whole link. A link that launches the app runs once the app has started; one that comes while it runs, at once. The app decides what to do, often with a text pattern:
+**Links.** `scheme = "ridge"` in twila.toml makes `ridge://...` links open the app; `domains = ["ridge.example"]` does the same for web links (universal links on iOS, app links on Android; the site serves the platforms' association files). The app's `on open(link)` gets a `Link`: `link.path` is what it points at (`card/9967`, without the scheme, domain, slashes at the ends or `?`), `link.query` the values after `?`, `link.url` the whole link. A link that launches the app runs once the app has started; one that comes while it runs, at once. The app decides what to do, often with a text pattern:
 
-```kente
+```twila
 app Bank {
   on open(link) {
     match link.path {
@@ -544,11 +544,11 @@ app Bank {
 }
 ```
 
-The app's own `fn`s are called from screens as `app.showCard(last4)`. A test opens a link with `app.open("ridge://card/9967")`; `kente drive open URL` does the same.
+The app's own `fn`s are called from screens as `app.showCard(last4)`. A test opens a link with `app.open("ridge://card/9967")`; `twila drive open URL` does the same.
 
 **Push notifications** (ADR-034). Three app events, no new syntax. `on pushToken(token)` gets the phone's push token (a `String`: APNs on iOS, Firebase Cloud Messaging on Android) at launch and whenever it changes; send it to your server. `on push(message)` runs when a push comes while the app is open: a `PushMessage` with `title`, `body`, `data` (a `Map<String, String>`) and `link`, which is `data["link"]` read as a `Link`. A message with a title shows as a banner too, open or closed. Tapping a notification opens its `link` through the app's `on open(link)`, the app closed or not, so a push opens a screen the way any link does. Showing notifications needs `Notifications.ask()` first; the token doesn't.
 
-```kente
+```twila
 app Bank {
   on pushToken(token) {
     await api.post("/devices", json: ["token": token]) catch e { return }
@@ -565,7 +565,7 @@ app Bank {
 }
 ```
 
-iOS builds of an app with `on push` or `on pushToken` get the push entitlement. Android's come through FCM: put the app's `google-services.json` from the Firebase console beside kente.toml and name it, and `kente build android` adds FCM to that app only.
+iOS builds of an app with `on push` or `on pushToken` get the push entitlement. Android's come through FCM: put the app's `google-services.json` from the Firebase console beside twila.toml and name it, and `twila build android` adds FCM to that app only.
 
 ```toml
 [push]
@@ -574,7 +574,7 @@ android = "google-services.json"
 
 **Background refresh** (ADR-034). `on backgroundRefresh` runs when the phone gives the app a moment after it has left the screen: fetch what the next launch should show, warm the cache (`api.get("/rates", cache: 300)`), send what waits. The phone chooses when, at most every `[background] refresh` minutes (30 if not given, 15 at least), with a network; iOS gives about 30 seconds. If the app isn't running, it starts with no screen: stored state, records, `http` and the cache work as usual, and nothing is drawn. The handler should end when its work is done, and the phone is told.
 
-```kente
+```twila
 app Bank {
   on backgroundRefresh {
     await api.get("/rates", cache: 300) catch e { return }
@@ -582,11 +582,11 @@ app Bank {
 }
 ```
 
-Tests stand in for the phone: a launched app gets the token `"kente-test-push-token"`, `bank.push("You received GHS 50.00", body:, data: ["link": "ridge://receipt/TX-9"])` delivers a message to `on push` (`tap: true` taps it instead, opening its link), and `bank.backgroundRefresh()` runs `on backgroundRefresh` to the end. `kente drive push open|tap '{"title": ...}'` and `kente drive backgroundRefresh` do the same on a running app.
+Tests stand in for the phone: a launched app gets the token `"twila-test-push-token"`, `bank.push("You received GHS 50.00", body:, data: ["link": "ridge://receipt/TX-9"])` delivers a message to `on push` (`tap: true` taps it instead, opening its link), and `bank.backgroundRefresh()` runs `on backgroundRefresh` to the end. `twila drive push open|tap '{"title": ...}'` and `twila drive backgroundRefresh` do the same on a running app.
 
 **Permissions.** One model for everything the person must allow: `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location`, `.locationAlways` or `.contacts`. `await Permissions.status(.camera)` is a `PermissionStatus` (`.granted`, `.denied`, `.notAsked`, `.restricted`) without asking. `await Permissions.ask(.camera)` shows the phone's prompt the first time and gives the answer after that: true when it's allowed. After a no, only Settings can change it: `Permissions.openSettings()` opens the app's page there, and the app's `on resume` runs when the person comes back. `Notifications.ask()` is `Permissions.ask(.notifications)`. `.location` asks for while the app is in use; `.locationAlways` for with the app behind or closed too, which watching regions needs: it asks for `.location` first, then for "always" in a prompt of its own (on Android 11 and later, the app's location page in Settings).
 
-```kente
+```twila
 if await Permissions.ask(.camera) {
   go ScanToPay()
 } else if await Permissions.status(.camera) == .denied {
@@ -594,7 +594,7 @@ if await Permissions.ask(.camera) {
 }
 ```
 
-kente.toml says why the app asks, in words the phone shows in its prompt; the build writes them into Info.plist on iOS and the matching `<uses-permission>` into the Android manifest. iOS leaves out the code for photos, contacts and location an app doesn't name, as the App Store wants; asking for one that isn't named is a no, and the log says what to add.
+twila.toml says why the app asks, in words the phone shows in its prompt; the build writes them into Info.plist on iOS and the matching `<uses-permission>` into the Android manifest. iOS leaves out the code for photos, contacts and location an app doesn't name, as the App Store wants; asking for one that isn't named is a no, and the log says what to add.
 
 ```toml
 [permissions]
@@ -606,7 +606,7 @@ contacts = "To pick who to send money to"
 
 **Sharing** (ADR-044). `await Share.text("Paid", url: link)` opens the share sheet with text, `await Share.file(path, text: "Statement")` with a file, and `await Share.image(text: "My receipt") { ReceiptCard(txn: txn) }` with a picture of a view: the view is laid out off the screen at the screen's width (give it a `width` to make it narrower), drawn into a PNG and shared. Each is `true` once the sheet showed (`false` with no sheet or no file); neither phone says whether the person sent it. In tests nothing opens: `handedOff()` has `shared text: Paid https://...` (the text, then the link), `shared receipt.pdf` or `shared a picture: Paid GHS 120.00` (the picture's words, so a test can check what it shows).
 
-```kente
+```twila
 Button("Share receipt") {
   Share.image(text: "Ridge Bank receipt") { ReceiptCard(txn: txn) }
 }
@@ -616,7 +616,7 @@ Button("Share receipt") {
 
 The app draws it with `Widgets.update(Balance(total: ...))`. The phone keeps the drawing, so it shows with the app closed; `at:` plans an entry for later, and `on backgroundRefresh` can draw it again. `LiveActivity.start(widget)` shows one on the lock screen (an ongoing notification on Android) and gives a `LiveActivity?`; `a.update(widget)` and `a.end(widget?)` change and close it. A screen can show a widget too, as a card its size: that's its preview while you build it. Tests read them: `bank.widget("Balance", size: .medium)` gives its words, `bank.liveActivities()` the ones showing.
 
-```kente
+```twila
 widget Balance(total: String = "GHS ••••••", size: WidgetSize = .small) {
   view {
     Widget(title: "Balance", sizes: [.small, .medium], link: "ridge://home") {
@@ -632,7 +632,7 @@ let live = await LiveActivity.start(Transfer(to: "Ama", amount: 50.0))
 
 **eSIMs** (ADR-044). `ESim.available()` says whether this phone can install an eSIM from an app. `await ESim.install(code)` installs one from its activation code (`LPA:1$smdp.example.com$...`, as an eSIM seller's server gives it) and says how it went, an `ESimInstall`: `.installed`, `.handedOff` (the phone's own eSIM setup took over and the person finishes there), `.cancelled`, `.failed` or `.unsupported`. `ESim.openSettings()` opens the phone's mobile data settings, where the person turns the line and roaming on. On Android it installs in the app after Android's consent screen; on iOS 17.4 and later it hands off to Apple's eSIM setup unless the app has Apple's carrier entitlement, which installs in the app. In tests it's `.installed` unless `app.willInstallESim(.failed)` says, and `handedOff()` has `installed an eSIM` and the like.
 
-```kente
+```twila
 let outcome = await ESim.install(order.code)
 said = match outcome {
   .installed => "Your eSIM is ready"
@@ -644,7 +644,7 @@ said = match outcome {
 
 Tests stand in for the phone, so nothing is dialled or opened: each permission starts `.notAsked` and the person allows it when asked. `bank.setPermission(.notifications, to: .denied)` changes it as if in Settings (the app's `on resume` runs), and `bank.handedOff()` lists what the app handed to the phone, oldest first:
 
-```kente
+```twila
 test "help calls the bank" {
   let bank = launch(ProfileTab())
   bank.tap("Call us")
@@ -654,11 +654,11 @@ test "help calls the bank" {
 }
 ```
 
-The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review` and `sign in with google`. `kente drive permission camera denied` and `kente drive handedOff` do the same.
+The lines read `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `asked for a review` and `sign in with google`. `twila drive permission camera denied` and `twila drive handedOff` do the same.
 
 **Selling in the app** (ADR-036). `Store` sells what App Store Connect and the Play Console list, through StoreKit 2 and Google Play Billing. The app names product ids in code. `await Store.products(["ridge.premium.monthly"])` gives each `Product` the store knows: `id`, `title`, `description`, `price` as the store shows it in the person's money (`"GH₵25.00"`), and `period` for a subscription (`"month"`, `"year"`, `"3 months"`; `none` for one bought once). `await Store.buy(product)` shows the store's sheet and gives a `Purchase`: its `status` is `.purchased` (with the `transaction`), `.pending` (a parent's approval or a payment that clears later), `.cancelled` or `.failed` (with an `error` to show). `await Store.entitlements()` is what the person owns now, products bought once and subscriptions that haven't run out, as `Transaction`s; `await Store.restore()` asks the store again first, for a "Restore purchases" button. A purchase that completes outside `buy` (approved later, renewed, bought on another phone) runs the app's `on purchase(t)`.
 
-```kente
+```twila
 on purchase(t) {
   if t.product == premiumId {
     premium = true
@@ -676,11 +676,11 @@ fn subscribe(p: Product) async {
 }
 ```
 
-A `Transaction` has `id`, `product`, `at`, `expires` (a subscription's end; `none` on Android, where only the server can ask), `store` (`"appStore"`, `"googlePlay"`) and `receipt`: the signed transaction (a JWS) from Apple, the purchase token from Google. Checking it with the store is the server's job; send it with `http`. Kente finishes (iOS) and acknowledges (Android) each transaction once the app has it. Consumable products (bought again and again) aren't covered yet.
+A `Transaction` has `id`, `product`, `at`, `expires` (a subscription's end; `none` on Android, where only the server can ask), `store` (`"appStore"`, `"googlePlay"`) and `receipt`: the signed transaction (a JWS) from Apple, the purchase token from Google. Checking it with the store is the server's job; send it with `http`. Twila finishes (iOS) and acknowledges (Android) each transaction once the app has it. Consumable products (bought again and again) aren't covered yet.
 
 **Where the phone is.** `await Location.current()` asks for `.location` the first time and gives a `Location`, or `none` when the person says no or the phone can't tell within `timeout:` seconds (15). `precise: false` is quicker and kinder to the battery, within a few hundred metres. A reading has `accuracy`, how far off it may be in metres, and any two places have `a.distance(to: b)` in metres. A screen (or the app) with `on location(here)` hears where the phone is and again each time it moves 10 m or so, while it shows; it never asks by itself, so it starts once `Location.current()` or `Permissions.ask(.location)` has been allowed. Ask where the person can see why:
 
-```kente
+```twila
 screen Branches {
   state here: Location? = none
   derived nearest: Branch? = if let p = here { branches.sorted { it.location.distance(to: p) }.first } else { none }
@@ -701,7 +701,7 @@ screen Branches {
 
 **Watching places** (ADR-037). `Location.watch(Region("osu", center: osu, radius: 150))` has the phone watch a circle (metres; under 100 it may notice late). Each time the phone goes in or out, the app's `on region(crossing)` runs (`id`, `entered`, `region`), with the app open, behind or closed (it then starts with no screen, as for a background refresh). Watching a region the phone is in counts as going in. The phone keeps watching after a restart, until `Location.stopWatching("osu")`; the same id moves it, and `Location.watching()` lists them. 20 at most (iOS's limit, on Android too): a 21st is an error. It needs `.locationAlways` (asks `.location` first) and its reason in `[permissions]`.
 
-```kente
+```twila
 fn remindNear(b: Branch) async {
   if await Permissions.ask(.locationAlways) {
     Location.watch(Region(b.name, center: b.location))
@@ -717,7 +717,7 @@ app Bank {
 
 **Visits** (ADR-044). `Location.watchVisits()` has the phone note the city and country it arrives in, with the app open, behind or closed, until `Location.stopWatchingVisits()`; `Location.watchingVisits()` says whether it does. Each new place runs the app's `on visit(place)`, a `Visit` (`city`, which may be `none` at sea or in the countryside, `country`, `countryCode` like `"PT"`, `location` and `at`). A place the same as the last one doesn't run it again. It needs `.locationAlways`, like regions. The phone notices a move of a kilometre or so, minutes late; it's for a travel journal or a welcome message, not directions. The place is named on the phone (Apple's and Android's geocoders), so nothing is sent to a server.
 
-```kente
+```twila
 app Bank {
   stored state visited: List<String> = []
 
@@ -728,20 +728,20 @@ app Bank {
 }
 ```
 
-In tests `app.visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` says the phone arrived there (once `.locationAlways` is allowed and the app watches visits); `handedOff()` has `watching visits`; `kente drive visit Lisbon Portugal PT` does the same on a phone.
+In tests `app.visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` says the phone arrived there (once `.locationAlways` is allowed and the app watches visits); `handedOff()` has `watching visits`; `twila drive visit Lisbon Portugal PT` does the same on a phone.
 
-**Location in the background.** `[background] location = true` in kente.toml keeps `on location` hearing the phone with the app behind (iOS's background mode, an Android foreground service). In tests, `setLocation` across a watched region's edge runs `on region` once `.locationAlways` is allowed; `handedOff()` has `watching osu` and `stopped watching osu`; `kente drive region enter|leave osu` says the phone crossed one.
+**Location in the background.** `[background] location = true` in twila.toml keeps `on location` hearing the phone with the app behind (iOS's background mode, an Android foreground service). In tests, `setLocation` across a watched region's edge runs `on region` once `.locationAlways` is allowed; `handedOff()` has `watching osu` and `stopped watching osu`; `twila drive region enter|leave osu` says the phone crossed one.
 
 **Contacts and the calendar.** `await Contacts.pick()` shows the phone's contact picker; the person picks someone's number and the app gets a `Contact` (`name`, `phone`), or `none` if they close it. `await Calendar.add("Pay ECG bill", starts: due, allDay: true, notes: "Meter 0417")` opens the phone's new-event editor filled in (`ends:` too); the person picks the calendar and saves, and it's `true` when they did (Android doesn't say: there it's `true` once the calendar opened). Neither needs a permission: the system shows them, not the app.
 
-In tests the store sells any product at `"$0.99"` and each buy goes through; the contact picker is closed. `app.products(["ridge.premium.monthly"])` limits what the store sells, `app.willBuy(.pending)` (or `.cancelled`, `.failed`) changes how each buy turns out, `app.completePurchase("ridge.premium.monthly")` completes one outside `buy` (the app's `on purchase(t)` runs), and `app.willPickContact("Ama Mensah", phone: "024 412 3456")` is who the next pick gives. `handedOff()` reads `bought ridge.premium.monthly`, `tried to buy ridge.premium.monthly: pending`, `restored purchases`, `picked Ama Mensah` (or `closed the contact picker`) and `added Pay ECG bill to the calendar`. A mock such as `{"native": "store.products", "result": [...]}` gives the web preview and tests real-looking products. `kente drive products`, `willBuy`, `completePurchase` and `willPickContact` do the same.
+In tests the store sells any product at `"$0.99"` and each buy goes through; the contact picker is closed. `app.products(["ridge.premium.monthly"])` limits what the store sells, `app.willBuy(.pending)` (or `.cancelled`, `.failed`) changes how each buy turns out, `app.completePurchase("ridge.premium.monthly")` completes one outside `buy` (the app's `on purchase(t)` runs), and `app.willPickContact("Ama Mensah", phone: "024 412 3456")` is who the next pick gives. `handedOff()` reads `bought ridge.premium.monthly`, `tried to buy ridge.premium.monthly: pending`, `restored purchases`, `picked Ama Mensah` (or `closed the contact picker`) and `added Pay ECG bill to the calendar`. A mock such as `{"native": "store.products", "result": [...]}` gives the web preview and tests real-looking products. `twila drive products`, `willBuy`, `completePurchase` and `willPickContact` do the same.
 
-**Paying for real-world goods** (ADR-043). Digital goods go through `Store.buy`; data bundles, tickets and deliveries are paid by card, and Kente charges nothing itself: the app's server charges through its payment provider (Stripe, Adyen, Paystack...). Two ways in:
+**Paying for real-world goods** (ADR-043). Digital goods go through `Store.buy`; data bundles, tickets and deliveries are paid by card, and Twila charges nothing itself: the app's server charges through its payment provider (Stripe, Adyen, Paystack...). Two ways in:
 
 - **The provider's hosted checkout page.** The server makes the page; `await Browser.checkout(url, returnsTo: "shop://payment")` shows it in the phone's sign-in browser (ASWebAuthenticationSession, a Custom Tab), and the sheet closes when the page goes to an address in `returnsTo`'s scheme. It gives that address as a `Link` (read `path` and `query`), or `none` when the person closed it. `returnsTo` is in the app's own scheme (`[app] scheme`), never `https:`.
 - **Apple Pay or Google Pay.** `await Pay.available()` says whether the phone has a wallet with a card the app takes; `await Pay.request(total, label: "Ghana 5 GB")` shows the wallet's sheet and gives a `WalletPayment` (`token`, `wallet`, `card`, `network`), `none` when closed, or a `PayError`. Nothing is charged yet: post `token` to the server. Apple Pay's token is its payment data (JSON), which Stripe takes as `pk_token` and most providers take as is; Google Pay's is made by the gateway in `[pay.gateway]` (with Stripe, a Stripe token's JSON).
 
-```kn
+```twl
 Button("Pay with card") {
   let page = await api.checkoutPage(order) catch e { return }
   if let came = await Browser.checkout(page.url, returnsTo: "shop://payment") {
@@ -776,10 +776,10 @@ gateway = "stripe"
 "stripe:publishableKey" = "pk_test_..."
 ```
 
-`kente build ios` adds the Apple Pay capability with `merchant` to apps that call `Pay`; `kente build android` adds Play services' wallet library and Google Pay's manifest switch, and warns when an App Bundle still runs in Google Pay's test environment. A build of an app that calls `Pay` without what its platform needs stops and says what to add. In tests no sheet opens: an unanswered sheet or page is closed. `app.willPay(.pass, token: "tok_visa")` (or `.cancel`, `.decline`, `.unavailable`) says how payment sheets turn out, `app.willCheckout(returning: "shop://payment/success?ref=r-1")` where checkout pages come back to (`none` closes them), and `handedOff()` reads `paid GHS 295.00 for Kente shop`, `tried to pay GHS 295.00 for Kente shop: cancel`, `checkout https://...` and `browsed https://...`. `kente drive willPay` and `willCheckout` do the same on a phone. The web preview opens checkout pages in a tab and asks where they came back to, and plays the wallet's sheet with a test card.
+`twila build ios` adds the Apple Pay capability with `merchant` to apps that call `Pay`; `twila build android` adds Play services' wallet library and Google Pay's manifest switch, and warns when an App Bundle still runs in Google Pay's test environment. A build of an app that calls `Pay` without what its platform needs stops and says what to add. In tests no sheet opens: an unanswered sheet or page is closed. `app.willPay(.pass, token: "tok_visa")` (or `.cancel`, `.decline`, `.unavailable`) says how payment sheets turn out, `app.willCheckout(returning: "shop://payment/success?ref=r-1")` where checkout pages come back to (`none` closes them), and `handedOff()` reads `paid GHS 295.00 for Twila shop`, `tried to pay GHS 295.00 for Twila shop: cancel`, `checkout https://...` and `browsed https://...`. `twila drive willPay` and `willCheckout` do the same on a phone. The web preview opens checkout pages in a tab and asks where they came back to, and plays the wallet's sheet with a test card.
 **Photos, files and the camera.** `await Photos.pick(.images, limit: 3)` shows the phone's photo picker (`.videos`, `.any`) and `await files.pick(types: [.pdf, .image])` its document picker (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`); each gives a list of paths, empty when the person cancels. `await Camera.takePhoto()` and `await Camera.recordVideo()` give one path or `none`. The files are copied into the app's folder and keep their names, so the paths work with `Image`, `Video`, `files.read` and `http.upload`. The pickers show only what the person picks and need no permission; the camera needs a `camera` reason, filming a `microphone` one too.
 
-```kente
+```twila
 if let p = (await Photos.pick(.images)).first {
   await api.upload("/receipts", files: ["photo": p])
 }
@@ -789,11 +789,11 @@ if let p = (await Photos.pick(.images)).first {
 
 **Longer sound.** `Sound.play` is for short effects (§13). `Audio.play("https://.../episode.m4a")` plays a file, an asset or a web address with the phone's player, one at a time, with `Audio.pause()`, `resume()`, `stop()`, `seek(to: 30)`, `position()` and `duration()` in seconds. `await Audio.record()` starts recording from the microphone (asking the first time; true when it started) and `await Audio.stopRecording()` gives the recording's path (AAC in an `.m4a`).
 
-Tests stand in for these too, so a test never waits on a camera or a GPS fix. The phone is nowhere until `app.setLocation(Location(latitude: 5.556, longitude: -0.182))` puts it somewhere; calling it again moves it, and `on location` hears each move. The camera and pickers give small sample files (`photo-1.png`, `document-2.pdf`) unless `app.willPick(["/tmp/invoice.jpg"])` says what the person picks (`[]` cancels). The scanner reads what `app.willScan("ridge://pay?to=0244123456")` says, and is closed without it. `handedOff()` adds `took a photo`, `recorded a video`, `closed the camera`, `picked 2 images`, `picked 1 file`, `closed the picker`, `scanned ridge://pay?...`, `closed the scanner`, `playing x.m4a`, `paused audio`, `stopped audio`, `recording audio` and `recorded audio`. `kente drive location 5.556 -0.182`, `kente drive pick a.jpg b.jpg` and `kente drive scan CODE` do the same. On a simulator, `xcrun simctl location booted set 5.556,-0.182` moves the phone; on an emulator, `adb emu geo fix -0.182 5.556`. The web preview follows the computer's location, opens a file chooser for the camera and pickers, and asks for the code a scan reads.
+Tests stand in for these too, so a test never waits on a camera or a GPS fix. The phone is nowhere until `app.setLocation(Location(latitude: 5.556, longitude: -0.182))` puts it somewhere; calling it again moves it, and `on location` hears each move. The camera and pickers give small sample files (`photo-1.png`, `document-2.pdf`) unless `app.willPick(["/tmp/invoice.jpg"])` says what the person picks (`[]` cancels). The scanner reads what `app.willScan("ridge://pay?to=0244123456")` says, and is closed without it. `handedOff()` adds `took a photo`, `recorded a video`, `closed the camera`, `picked 2 images`, `picked 1 file`, `closed the picker`, `scanned ridge://pay?...`, `closed the scanner`, `playing x.m4a`, `paused audio`, `stopped audio`, `recording audio` and `recorded audio`. `twila drive location 5.556 -0.182`, `twila drive pick a.jpg b.jpg` and `twila drive scan CODE` do the same. On a simulator, `xcrun simctl location booted set 5.556,-0.182` moves the phone; on an emulator, `adb emu geo fix -0.182 5.556`. The web preview follows the computer's location, opens a file chooser for the camera and pickers, and asks for the code a scan reads.
 
 **Room on screen.** `device.window()` (with `use device`) is the app's window: `width` and `height` in points, `wide` when it's 600 or more across (a tablet, or a phone on its side) and `landscape` when it's wider than tall. A view that reads it shows again when the phone turns, so a two-pane layout is one `if`:
 
-```kente
+```twila
 if device.window().wide {
   Row { List(...) Detail(...) }
 } else {
@@ -801,15 +801,15 @@ if device.window().wide {
 }
 ```
 
-**Icon and splash screen.** `icon = "icon.png"` (a 1024 x 1024 PNG) in kente.toml's `[app]` is the home screen icon on both phones, and Android's adaptive icon: the icon fills the part the launcher shows, on `background`. While the app starts, the splash screen shows the icon in the middle of `background = "#0E1420"` (white if not given): iOS's launch screen, and Android 12's splash screen (a window background on older phones). `logo = "logo.png"`, a square PNG with a transparent background, takes the icon's place on the splash screen and in the adaptive icon. `kente build` makes every size from the one image.
+**Icon and splash screen.** `icon = "icon.png"` (a 1024 x 1024 PNG) in twila.toml's `[app]` is the home screen icon on both phones, and Android's adaptive icon: the icon fills the part the launcher shows, on `background`. While the app starts, the splash screen shows the icon in the middle of `background = "#0E1420"` (white if not given): iOS's launch screen, and Android 12's splash screen (a window background on older phones). `logo = "logo.png"`, a square PNG with a transparent background, takes the icon's place on the splash screen and in the adaptive icon. `twila build` makes every size from the one image.
 
-An app turns with the phone unless `orientation = "portrait"` (or `"landscape"`) in kente.toml keeps it one way; `tablets = true` builds the iOS app for iPad too. A test makes the window any size with `app.resize(width: 1024, height: 768)`; on a phone (`kente test --ios`, `--android`) the window is the screen, so that test is skipped, not failed. The web preview's Turn button turns its phone.
+An app turns with the phone unless `orientation = "portrait"` (or `"landscape"`) in twila.toml keeps it one way; `tablets = true` builds the iOS app for iPad too. A test makes the window any size with `app.resize(width: 1024, height: 768)`; on a phone (`twila test --ios`, `--android`) the window is the screen, so that test is skipped, not failed. The web preview's Turn button turns its phone.
 
-**Animation.** Wrap a change in `animate` and what it moves, resizes or recolours animates on the phone's own animation system: `animate(.spring) { showNumber = !showNumber }`. The style is `.smooth` (the default), `.spring`, `.bouncy` or `.quick`; `duration:` sets the seconds. Views the change brings in fade in where they belong. A view an `if` or `for` shows or hides can say how it comes and goes: `Text("Saved", transition: .slideUp)`, with `.fade`, `.slide`, `.slideUp`, `.scale` or `.instant`; it animates whether or not the change was in `animate`. Nothing runs in Kente per frame, and with Reduce Motion on (iOS) or animations off (Android) the change just happens.
+**Animation.** Wrap a change in `animate` and what it moves, resizes or recolours animates on the phone's own animation system: `animate(.spring) { showNumber = !showNumber }`. The style is `.smooth` (the default), `.spring`, `.bouncy` or `.quick`; `duration:` sets the seconds. Views the change brings in fade in where they belong. A view an `if` or `for` shows or hides can say how it comes and goes: `Text("Saved", transition: .slideUp)`, with `.fade`, `.slide`, `.slideUp`, `.scale` or `.instant`; it animates whether or not the change was in `animate`. Nothing runs in Twila per frame, and with Reduce Motion on (iOS) or animations off (Android) the change just happens.
 
 **Shared views.** A view on one screen and a view on the next can share a name with `shared:`; when the screen goes on, the first grows or shrinks into the second, its corners and picture changing as it goes, and it flies back on the way back (ADR-031). A card on a list becomes the card on its detail screen:
 
-```kente
+```twila
 for c in app.cards {
   CardFace(card: c, width: 320, shared: "card {c.last4}")
 }
@@ -825,18 +825,18 @@ The screen fades in under the flight unless its `Screen(transition:)` says other
 
 **Moving a view after layout.** Any view takes `opacity:` (0 to 1), `scale:` (1 is as laid out), `rotation:` (degrees, clockwise) and `offset: (x, y)` (points). They move the view without moving what's around it, and inside `animate { }` they animate: `Column(offset: (0, y), scale: size) { ... }`.
 
-**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), and `on pinch(p)` (a `Pinch`: `scale` and `velocity`). Each runs once per touch event the platform reports, never per frame on its own. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` and `bank.pinch("Card", scale: 2)`; `kente drive` has the same verbs.
+**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), and `on pinch(p)` (a `Pinch`: `scale` and `velocity`). Each runs once per touch event the platform reports, never per frame on its own. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` and `bank.pinch("Card", scale: 2)`; `twila drive` has the same verbs.
 
 **Accessibility.** VoiceOver, TalkBack and the web preview's screen readers read the views in the order they're written. Built-ins name themselves: a `Text` its words (`.title` and `.headline` are headings), a `Button` its label, a field its placeholder and `error:`, an `Image` its `description:`; an `Icon` says nothing. A component with `on tap` is one button named by the words inside it. Every view, a component included, also takes:
-- `says:` what a screen reader says in place of what it shows. On a `Row` or `Column` the group is read as one: `Row(says: "Balance, GHS 40.00") { ... }`. Tests and `kente drive` find a view by it too: `app.tap("Saved stories")` taps a `Column(says: "Saved stories")` with `on tap`.
+- `says:` what a screen reader says in place of what it shows. On a `Row` or `Column` the group is read as one: `Row(says: "Balance, GHS 40.00") { ... }`. Tests and `twila drive` find a view by it too: `app.tap("Saved stories")` taps a `Column(says: "Saved stories")` with `on tap`.
 - `hint:` what happens when it's used, read after a pause.
 - `role:` a `Role`: `.header`, `.button`, `.link`, `.image`, or `.decoration` (skipped).
 
-A test reads the screen as a screen reader would with `bank.spoken()`: a `List<String>`, one item per swipe, like `["Home, heading", "Send, button", "Home, tab, selected"]`. `kente check` warns (W0701) when a component tapped as a whole has no words inside, and (W0702) when the theme's text colors are under 4.5:1 against what they sit on. Warnings don't stop a run or a build.
+A test reads the screen as a screen reader would with `bank.spoken()`: a `List<String>`, one item per swipe, like `["Home, heading", "Send, button", "Home, tab, selected"]`. `twila check` warns (W0701) when a component tapped as a whole has no words inside, and (W0702) when the theme's text colors are under 4.5:1 against what they sit on. Warnings don't stop a run or a build.
 
-**Snapshots.** `bank.snapshot("short PIN")` saves the screen as text (each view, its arguments, no ids) in `snapshots/<file>/<test> - <name>.txt` beside the test file on the first run, and fails the test on later runs if the screen differs, showing the first line that changed. `kente test --update` saves them again after a change you meant. On a phone the file ends `.ios.txt` or `.android.txt`. Commit the files with the tests.
+**Snapshots.** `bank.snapshot("short PIN")` saves the screen as text (each view, its arguments, no ids) in `snapshots/<file>/<test> - <name>.txt` beside the test file on the first run, and fails the test on later runs if the screen differs, showing the first line that changed. `twila test --update` saves them again after a change you meant. On a phone the file ends `.ios.txt` or `.android.txt`. Commit the files with the tests.
 
-```kente
+```twila
 component Card() {
   state y = 0.0
   on drag(d) { y = d.translation.y }
@@ -853,18 +853,18 @@ component Card() {
 
 **Context menus.** Any view takes `menu:`, buttons the platform's own menu shows when the person presses and holds it (a right-click in the web preview). A destructive button shows in red; an `if` can leave one out:
 
-```kente
+```twila
 Row(gap: 12, menu: {
   Button("View receipt") { go Receipt(txn: txn, fresh: false) }
   Button("Delete", style: .destructive) { remove(txn) }
 }) { ... }
 ```
 
-Tests open it with `bank.menu("Mobile money", action: "Send again")`; `kente drive menu <text> <action>` does the same.
+Tests open it with `bank.menu("Mobile money", action: "Send again")`; `twila drive menu <text> <action>` does the same.
 
 **The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map).
 
-```kente
+```twila
 Screen(title: "Saved recipients", trailing: { Button("Add", style: .plain) { go Recipients() } }) { ... }
 Screen(title: "Payments", bar: .large) { ... }
 ```
@@ -873,7 +873,7 @@ Screen(title: "Payments", bar: .large) { ... }
 
 **A stack per tab.** By default a screen pushed from a tab covers the tab bar. With `Tabs(stacks: true)` in the app's first screen, each tab keeps its own navigation stack instead: a `go` while a tab shows pushes inside that tab, and the tab bar stays under it. Switching tabs shows the other tab's stack as it was left; switching back finds this one as it was. Tapping the tab already showing goes back to its first screen (a `confirmLeave:` screen on top asks first), and at its first screen scrolls it to the top. A `.modal`, `.fullScreen` or `.sheet` still covers everything, tab bar included, and so does anything opened over it. `back`, `back with`, `await go`, `back to`, `replace` and the platform's back all work on the stack of the tab showing. Setting `selection:` in code brings that tab's stack along: `app.tab = 2` then `go CardDetail(cardId: id)` opens the card on the Cards tab, as a link does.
 
-```kn
+```twl
 Tabs(selection: $app.tab, stacks: true) {
   Tab("Home", icon: "house") { HomeTab() }        // a receipt opened here keeps the bar
   Tab("Cards", icon: "creditcard") { CardsTab() }
@@ -882,7 +882,7 @@ Tabs(selection: $app.tab, stacks: true) {
 
 **A screen can hand a value back.** It says what in its header, `screen PickPayee returns Payee`, and closes with `back with payee`. The screen that opened it waits with `await go`, and gets `Payee?`: `none` if the person closed it any other way (`back`, the close mark, a drag down, the system back). Waiting on a person isn't work in progress: tests and the dev loop don't wait for it.
 
-```kn
+```twl
 screen PickPayee returns Payee {
   view {
     Screen(title: "Choose a recipient", presentation: .sheet, expands: true) {
@@ -905,7 +905,7 @@ fn choose() async {
 
 `$name` makes a two-way binding:
 
-```kn
+```twl
 TextField("Your name", text: $name)
 Toggle("Notifications", on: $settings.notify)
 
@@ -934,7 +934,7 @@ A binding names a place: a state, then fields and indexes. `$app.alerts` binds a
 
 ### Theming
 
-```kn
+```twl
 theme {
   color primary = #0B6E4F / #3DDC97   // light / dark
   color danger  = #C62828
@@ -945,7 +945,7 @@ theme {
 }
 ```
 
-After a `text` token's size come a weight (`regular`, `medium`, `semibold`, `bold`), `italic`, and the name of a font file of the app's own: `text brand = 30 bold Fraunces` draws in `assets/Fraunces.ttf` (or `.otf`), the `assets` folder beside the app's `.kn` files. `kente check` says when there's no such file (E0132). A file has one face; phones make it bold or slanted when asked.
+After a `text` token's size come a weight (`regular`, `medium`, `semibold`, `bold`), `italic`, and the name of a font file of the app's own: `text brand = 30 bold Fraunces` draws in `assets/Fraunces.ttf` (or `.otf`), the `assets` folder beside the app's `.twl` files. `twila check` says when there's no such file (E0132). A file has one face; phones make it bold or slanted when asked.
 
 A token may take a keyword's name, as in `color background = #F6F4F0`. Use tokens as `.primary`, `.title`, `.card`. Unset tokens fall back to platform defaults. A `space` or `radius` token works wherever a number does (`padding: .gutter`, `.gutter * 2`).
 
@@ -957,7 +957,7 @@ Token kinds: `color` (one value, or light / dark), `text` (size, then optionally
 
 Text written in a view is already translatable (ADR-024). The words of the built-in views (`Text`, a `Button`'s label, a `Screen`'s title, a field's placeholder and `error:`, `says:` and `hint:`, ...) are looked up in the app's translation for the phone's language, keyed by the text as written, holes and all:
 
-```kn
+```twl
 Text("Welcome back, {app.customer}")      // key: Welcome back, {app.customer}
 Text(plural(count, one: "{count} account", other: "{count} accounts"))
 ```
@@ -973,11 +973,11 @@ Text(plural(count, one: "{count} account", other: "{count} accounts"))
 - A translation may move the holes; it names them as the key does. Text with no translation (or an empty one) shows as written.
 - Text that reaches a view from elsewhere (a `state`, a component's argument, a function) is looked up as it is when shown; with holes, by the template it fits (`"{total} this week"`).
 - `plural(n, one:, other:, zero:)` picks the form for `n`; a translation gives the forms its language has (CLDR: `zero one two few many other`). `zero:` is for none.
-- `kente i18n extract app.kn --locale fr` writes every string the views show into `locales/fr.json`, keeping what's translated and adding new ones empty. Run it again after changing the app.
+- `twila i18n extract app.twl --locale fr` writes every string the views show into `locales/fr.json`, keeping what's translated and adding new ones empty. Run it again after changing the app.
 - `x.format()`, `money.format()` and `date.format()` follow the language: "1 295,50 GHS" and "4 déc. 2026" in French. `"{x}"` stays the same everywhere, for code to read.
 - In Arabic, Hebrew, Persian and Urdu the screen lays out from the right: rows run the other way, `leading` is on the right, and back is a swipe from the right edge.
 - `device.locale()` gives `code` ("fr-FR"), `language` ("fr") and `rightToLeft`. The app follows the phone's language, and changes with it.
-- Tests start in a language with `launch(Main(), locale: "fr")`; `app.rightToLeft()` says the screen runs from the right. `kente drive locale ar` switches a running app.
+- Tests start in a language with `launch(Main(), locale: "fr")`; `app.rightToLeft()` says the screen runs from the right. `twila drive locale ar` switches a running app.
 
 ### Reactivity: the rules you never have to think about
 
@@ -989,7 +989,7 @@ Text(plural(count, one: "{count} account", other: "{count} accounts"))
 
 ## 13. Games
 
-```kn
+```twl
 game Dodge {
   canvas(width: 360, height: 640, fit: .contain)
   state ship = Sprite("ship.png", at: (180, 560))
@@ -1019,9 +1019,9 @@ game Dodge {
 
 ## 14. Native escape hatch (Phase 6+)
 
-When you need a platform API Kente doesn't wrap yet, declare it and write it in Swift and Kotlin (ADR-017):
+When you need a platform API Twila doesn't wrap yet, declare it and write it in Swift and Kotlin (ADR-017):
 
-```kn
+```twl
 extern module Wallet {
   fn balance(account: String) -> Int
   fn pay(to: String, amount: Int) async -> Bool    // answers later; `await` it
@@ -1035,7 +1035,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 ```
 
 - Values cross as JSON: arguments as an object keyed by parameter name, the reply fitted to the return type like `json.decode`. A `Duration` is a number of seconds. A component's list and record arguments arrive as JSON too, whether written out or computed (`values: spending()`), and again whenever they change.
-- `kente build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `kente.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: KenteProps)`; on Android, `[android] compose = true` in `kente.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
+- `twila build` generates `WalletModule` / `ChartComponent` (Swift protocols, Kotlin interfaces in package `twila.app`). The app implements them in `native/ios/*.swift` and `native/android/*.kt`, which are compiled into the release app. A Swift component is a SwiftUI `View` with `init(props: TwilaProps)`; on Android, `[android] compose = true` in `twila.toml` builds Compose in, and the generated `MainActivity` provides the lifecycle a `ComposeView` needs.
 - Built in, answered by the phone: `Sound.play`, `Haptics.impact` / `notify` / `selection`, `Share.text` / `file` / `image`, `Camera.takePhoto` / `recordVideo`, `Photos.pick`, `files.pick`, `Scanner.scan`, `Audio.play` / `pause` / `resume` / `stop` / `seek` / `position` / `duration` / `record` / `stopRecording`, `Location.current` (and `on location`), `Notifications.ask` / `schedule` / `cancel`, `Permissions.status` / `ask` / `openSettings`, `Clipboard.copy` / `text`, `Link.open`, `Phone.call` / `text`, `Store.askForReview`, `Biometrics.kind` / `check`, `Auth.signIn`'s browser and Apple's sheet, `Browser.open` / `checkout`, `Pay.available` / `request`, `Store.products` / `buy` / `entitlements` / `restore`, `Contacts.pick`, `Calendar.add`, `ESim.available` / `install` / `openSettings`, `Location.watchVisits` (and `on visit`) (§12, ADR-025, ADR-032, ADR-033, ADR-036, ADR-043, ADR-044).
 - Headless runs, tests, the web preview and dev hosts have no native code: each call is logged and answered from mocks (`{"native": "Wallet.balance", "result": 120}`), or with the type's empty value. A component shows a placeholder. Permissions, the clipboard, hand-offs, location, the camera, pickers, scanner, audio, the store, the contact picker and the calendar are answered by the runtime's stand-in for the phone there, and in tests on a phone too (ADR-025, ADR-032, ADR-036).
 
@@ -1055,9 +1055,9 @@ Classes and inheritance · null · exceptions · implicit conversions · operato
 
 ## 17. Open questions (settle in Phase 0)
 
-- [ ] Final name and file extension (`.kn` availability, trademark search)
+- [ ] Final name and file extension (`.twl` availability, trademark search)
 - [x] Int overflow: traps everywhere, both backends, debug and release (ADR-052)
-- [x] Localization syntax: none; text in views is keyed by how it's written, with `kente i18n extract` (ADR-024)
+- [x] Localization syntax: none; text in views is keyed by how it's written, with `twila i18n extract` (ADR-024)
 - [x] Bindings into nested collections: `.field` and `[index]` steps from a state; a map key binds an optional; not through `?.` (ADR-052)
 - [x] `Money` literal syntax: `GHS(12.50)` (ADR-052)
 - [x] Minimum OS: Android API 24, iOS 17 (ADR-052)

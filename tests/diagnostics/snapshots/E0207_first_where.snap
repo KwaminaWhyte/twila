@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0207]: `first` is an optional `Todo?`, not a function
 
-   ┌─ E0207_first_where.kn:7:3
+   ┌─ E0207_first_where.twl:7:3
    │
  7 │   todos.first { it.done }
    │   ^^^^^^^^^^^ this can't be called with `( )`
@@ -13,4 +13,4 @@ help: use `find`
  7 │   todos.find { it.done }
    │
    = `.first` is the first item; `items.find { it.done }` is the first that fits
-   = more: kente explain E0207
+   = more: twila explain E0207

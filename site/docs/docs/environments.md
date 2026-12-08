@@ -1,6 +1,6 @@
 ---
 title: "Environments and secrets"
-description: "Dev, staging and production values in kente.toml, read as env.name and checked when you build; build-time secrets."
+description: "Dev, staging and production values in twila.toml, read as env.name and checked when you build; build-time secrets."
 lastUpdated: 1796601600000
 prev: {"text":"App configuration","link":"/docs/app-configuration"}
 next: {"text":"Analytics and flags","link":"/docs/analytics-flags"}
@@ -8,23 +8,23 @@ next: {"text":"Analytics and flags","link":"/docs/analytics-flags"}
 
 # Environments and secrets
 
-An app talks to a different server in development, in staging and in production. Put each environment's values in the app's `kente.toml`, then `use env` and read them as `env.name`. The checker knows every key and its type, so a typo is an error before the app runs.
+An app talks to a different server in development, in staging and in production. Put each environment's values in the app's `twila.toml`, then `use env` and read them as `env.name`. The checker knows every key and its type, so a typo is an error before the app runs.
 
 ## Give the values
 
 `[env]` gives every environment's values; `[env.<name>]` overrides some of them for one environment, such as `dev`, `staging`, `production` or a name of your own:
 
-<<< @/snippets/standalone/settings/kente.toml
+<<< @/snippets/standalone/settings/twila.toml
 
 A value is text, a whole number, a number or `true`/`false`, and `env.name` has that type: `env.pageSize` is an `Int`, `env.showDebug` a `Bool`.
 
 ## Read them
 
-<<< @/snippets/standalone/settings/settings.kn
+<<< @/snippets/standalone/settings/settings.twl
 
 Ridge Bank makes its client the same way:
 
-<<< @/snippets/bank-env-client.kn
+<<< @/snippets/bank-env-client.twl
 
 <<< @/snippets/bank-env.toml
 
@@ -32,26 +32,26 @@ Ridge Bank makes its client the same way:
 
 | Command | Environment |
 | --- | --- |
-| `kente dev`, `kente run`, `kente test` | `dev` |
-| `kente build android`, `kente build ios` | `production` |
-| `kente build android --env staging` | `staging`, or any name you give |
+| `twila dev`, `twila run`, `twila test` | `dev` |
+| `twila build android`, `twila build ios` | `production` |
+| `twila build android --env staging` | `staging`, or any name you give |
 
-Tests run in `dev`, so a test can check `env.apiBase`, as the one above does. A key needs a value in the environment built, from `[env]` or that environment's table; if it has none, the build stops and says where to add it. Mistakes in kente.toml itself, such as a key with two types, are reported by `kente check` and stop a build.
+Tests run in `dev`, so a test can check `env.apiBase`, as the one above does. A key needs a value in the environment built, from `[env]` or that environment's table; if it has none, the build stops and says where to add it. Mistakes in twila.toml itself, such as a key with two types, are reported by `twila check` and stop a build.
 
-kente.toml is part of a dev build, so editing it reloads the app.
+twila.toml is part of a dev build, so editing it reloads the app.
 
 ## Secrets
 
-An API key doesn't belong in kente.toml. Under `[secrets]`, name the environment variable the build reads it from:
+An API key doesn't belong in twila.toml. Under `[secrets]`, name the environment variable the build reads it from:
 
 ```toml
 [secrets]
 mapsKey = "RIDGE_MAPS_KEY"     # read when building, never written here
 ```
 
-`env.mapsKey` is then a `String`. The value comes from that variable, else from a `RIDGE_MAPS_KEY=value` line in `.env.staging` (for the environment built) or `.env` beside kente.toml, in the [project folder](/docs/glossary#project-folder). Keep those files out of git: `kente new` ignores them, and `kente publish-update --new-key` adds `.env` to `.gitignore` when it's missing and makes the file readable by you alone.
+`env.mapsKey` is then a `String`. The value comes from that variable, else from a `RIDGE_MAPS_KEY=value` line in `.env.staging` (for the environment built) or `.env` beside twila.toml, in the [project folder](/docs/glossary#project-folder). Keep those files out of git: `twila new` ignores them, and `twila publish-update --new-key` adds `.env` to `.gitignore` when it's missing and makes the file readable by you alone.
 
-In `kente dev`, dev's values travel to the phone with the code. The [dev server](/docs/dev-mode#who-can-reach-the-dev-server) answers only this computer and the iPhone it started.
+In `twila dev`, dev's values travel to the phone with the code. The [dev server](/docs/dev-mode#who-can-reach-the-dev-server) answers only this computer and the iPhone it started.
 
 A release build stops when a secret has no value. A dev build warns and gives `""`:
 
@@ -69,6 +69,6 @@ Only the values of the environment built go in, sealed rather than as plain text
 
 <<< @/snippets/e0220.txt
 
-Run `kente explain E0220` for a wrong and a right example.
+Run `twila explain E0220` for a wrong and a right example.
 
 **Next:** hear what people do, and turn features on, with [Analytics and flags](/docs/analytics-flags).

@@ -1,7 +1,7 @@
 # Fuzz targets (docs/06 §5): `cargo +nightly fuzz run parser`.
 # Not part of the workspace: cargo-fuzz needs nightly and its own build flags.
 [package]
-name = "kente-fuzz"
+name = "twila-fuzz"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -11,9 +11,9 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4.13"   # the libFuzzer driver cargo-fuzz expects
-kente-syntax = { path = "../crates/kente-syntax" }
-kente-types = { path = "../crates/kente-types" }
-kente-ui-proto = { path = "../crates/kente-ui-proto" }
+twila-syntax = { path = "../crates/twila-syntax" }
+twila-types = { path = "../crates/twila-types" }
+twila-ui-proto = { path = "../crates/twila-ui-proto" }
 
 [[bin]]
 name = "lexer"

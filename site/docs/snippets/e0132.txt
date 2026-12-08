@@ -1,6 +1,6 @@
 error[E0132]: there's no font `bodl` in the app's `assets` folder
 
-   ┌─ theme.kn:3:19
+   ┌─ theme.twl:3:19
    │
  3 │   text title = 28 bodl
    │                   ^^^^ did you mean `bold`?
@@ -10,14 +10,14 @@ help: use `bold`
  3 │   text title = 28 bold
    │
    = after the size, a word names a font file: `text title = 28 bold Fraunces` uses `assets/Fraunces.ttf` or `.otf`. Weights are `regular`, `medium`, `semibold` and `bold`, and `italic` slants it
-   = more: kente explain E0132
+   = more: twila explain E0132
 
 error[E0132]: there's no font `Fraunces` in the app's `assets` folder
 
-   ┌─ theme.kn:4:24
+   ┌─ theme.twl:4:24
    │
  4 │   text brand = 30 bold Fraunces
    │                        ^^^^^^^^ add `assets/Fraunces.ttf` or `.otf`
    │
    = after the size, a word names a font file: `text title = 28 bold Fraunces` uses `assets/Fraunces.ttf` or `.otf`. Weights are `regular`, `medium`, `semibold` and `bold`, and `italic` slants it
-   = more: kente explain E0132
+   = more: twila explain E0132

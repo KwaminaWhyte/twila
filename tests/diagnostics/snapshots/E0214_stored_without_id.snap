@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0214]: `stored entity Payee` needs an `id`
 
-   ┌─ E0214_stored_without_id.kn:1:15
+   ┌─ E0214_stored_without_id.twl:1:15
    │
  1 │ stored entity Payee {
    │               ^^^^^ each record is kept under its id
@@ -14,4 +14,4 @@ help: add `id: Id = Id.new()`
  2 │   id: Id = Id.new()
    │
    = `id: Id = Id.new()` gives each new record its own; `Id("...")` keeps a server's
-   = more: kente explain E0214
+   = more: twila explain E0214

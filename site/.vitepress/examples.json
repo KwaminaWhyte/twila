@@ -4,26 +4,26 @@
     "icon": "rocket",
     "items": [
       { "slug": "", "title": "All examples", "description": "Every example in the repository, with what each one teaches." },
-      { "slug": "counter", "title": "Counter", "description": "One piece of state, a label, two buttons and a test.", "level": "Start here", "file": "examples/counter.kn", "image": "/examples/counter.webp", "features": ["app", "state", "view", "if in views", "test"] },
-      { "slug": "todos", "title": "Todos", "description": "A to-do list saved on the phone, with a native list, bindings and a component.", "level": "Start here", "file": "examples/todos.kn", "image": "/examples/todos.webp", "features": ["type", "stored state", "derived", "bindings", "List", "component"] }
+      { "slug": "counter", "title": "Counter", "description": "One piece of state, a label, two buttons and a test.", "level": "Start here", "file": "examples/counter.twl", "image": "/examples/counter.webp", "features": ["app", "state", "view", "if in views", "test"] },
+      { "slug": "todos", "title": "Todos", "description": "A to-do list saved on the phone, with a native list, bindings and a component.", "level": "Start here", "file": "examples/todos.twl", "image": "/examples/todos.webp", "features": ["type", "stored state", "derived", "bindings", "List", "component"] }
     ]
   },
   {
     "title": "Next steps",
     "icon": "layers",
     "items": [
-      { "slug": "checkout", "title": "Checkout", "description": "Three ways to pay: mobile money over HTTP with typed errors, a card on the provider's page, and Apple Pay or Google Pay.", "level": "Next", "file": "examples/checkout.kn", "image": "/examples/checkout.webp", "features": ["enum", "match", "typed errors", "http", "Browser.checkout", "Pay.request"] },
-      { "slug": "news", "title": "News", "description": "A paged list of stories that loads more at the end, and articles whose HTML shows as the app's own views.", "level": "Next", "file": "examples/news.kn", "features": ["List(more:)", "RichText", "http", "json", "match on text", "scrollToEnd"] },
-      { "slug": "notes", "title": "Offline Notes", "description": "Notes saved at once and sent to a server when it answers, with a retry loop.", "level": "Next", "file": "examples/notes.kn", "image": "/examples/notes.webp", "features": ["stored state", "http.post", "catch", "on appear", "if let"] },
-      { "slug": "dodge", "title": "Dodge", "description": "A tilt game on a canvas between two native screens, with a saved best score.", "level": "Next", "file": "examples/dodge.kn", "features": ["game", "canvas", "on tick", "Sprite", "Sound", "replace"] },
-      { "slug": "ghphone", "title": "ghphone package", "description": "A small package of Ghana phone number helpers, and how an app adds and uses it.", "level": "Next", "file": "examples/packages/ghphone/lib.kn", "features": ["package", "pub", "use \"name\"", "kente.lock"] }
+      { "slug": "checkout", "title": "Checkout", "description": "Three ways to pay: mobile money over HTTP with typed errors, a card on the provider's page, and Apple Pay or Google Pay.", "level": "Next", "file": "examples/checkout.twl", "image": "/examples/checkout.webp", "features": ["enum", "match", "typed errors", "http", "Browser.checkout", "Pay.request"] },
+      { "slug": "news", "title": "News", "description": "A paged list of stories that loads more at the end, and articles whose HTML shows as the app's own views.", "level": "Next", "file": "examples/news.twl", "features": ["List(more:)", "RichText", "http", "json", "match on text", "scrollToEnd"] },
+      { "slug": "notes", "title": "Offline Notes", "description": "Notes saved at once and sent to a server when it answers, with a retry loop.", "level": "Next", "file": "examples/notes.twl", "image": "/examples/notes.webp", "features": ["stored state", "http.post", "catch", "on appear", "if let"] },
+      { "slug": "dodge", "title": "Dodge", "description": "A tilt game on a canvas between two native screens, with a saved best score.", "level": "Next", "file": "examples/dodge.twl", "features": ["game", "canvas", "on tick", "Sprite", "Sound", "replace"] },
+      { "slug": "ghphone", "title": "ghphone package", "description": "A small package of Ghana phone number helpers, and how an app adds and uses it.", "level": "Next", "file": "examples/packages/ghphone/lib.twl", "features": ["package", "pub", "use \"name\"", "twila.lock"] }
     ]
   },
   {
     "title": "Ridge Bank",
     "icon": "landmark",
     "items": [
-      { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 18 Kente files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.kn", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "charts", "eSIM", "widgets", "97 tests"] },
+      { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 18 Twila files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.twl", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "charts", "eSIM", "widgets", "97 tests"] },
       { "slug": "ridge-bank/sign-in", "title": "Sign-in and security", "description": "A PIN, Face ID or a fingerprint, and Continue with Apple or Google." },
       { "slug": "ridge-bank/home", "title": "Home and live updates", "description": "Four tabs, a live feed of money coming in, offline banners and a feature flag." },
       { "slug": "ridge-bank/send-money", "title": "Sending money", "description": "Saved recipients, contacts, a QR scan, a review step, receipts, photos and a calendar reminder." },

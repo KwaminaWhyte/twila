@@ -1,11 +1,11 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0126]: expected the value to hand back after `with`
 
-   ┌─ E0126_back_with_nothing.kn:3:31
+   ┌─ E0126_back_with_nothing.twl:3:31
    │
  3 │     Button("Ama") { back with }
    │                               ^ found this instead
    │
-   = more: kente explain E0126
+   = more: twila explain E0126

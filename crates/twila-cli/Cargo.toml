@@ -1,0 +1,30 @@
+[package]
+name = "twila-cli"
+description = "The `twila` command-line tool."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "twila"
+path = "src/main.rs"
+
+[dependencies]
+twila-syntax.workspace = true
+twila-types.workspace = true
+twila-driver = { path = "../twila-driver" }
+twila-lsp = { path = "../twila-lsp" }
+twila-diagnostics.workspace = true
+twila-mir.workspace = true
+twila-vm = { path = "../twila-vm" }
+twila-runtime = { path = "../twila-runtime" }
+twila-ui-proto = { path = "../twila-ui-proto" }
+twila-codegen-rust = { path = "../twila-codegen-rust" }
+twila-std = { path = "../twila-std" }
+twila-host = { path = "../twila-host" }
+twila-mcp = { path = "../twila-mcp" }
+ed25519-dalek.workspace = true
+
+[lints]
+workspace = true

@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
-error[E0134]: Kente has no `++`
+error[E0134]: Twila has no `++`
 
-   ┌─ E0134_increment.kn:5:26
+   ┌─ E0134_increment.twl:5:26
    │
  5 │     Button("Add") { count++ }
    │                          ^^ write `+= 1`
@@ -12,4 +12,4 @@ help: use `+= 1`
    │
  5 │     Button("Add") { count += 1 }
    │
-   = more: kente explain E0134
+   = more: twila explain E0134

@@ -33,7 +33,7 @@ With `prefers-reduced-motion: reduce`, content stays visible and custom animatio
 
 Edit `site.config.json` for the name, tagline, GitHub URL, branch, install command, public URL, fallback content date, licence placeholder and shared platform status. Components read these values. Markdown uses `%PRODUCT%`, `%GITHUB%`, `%PLATFORMS%` and `%STATUS%`, replaced at render time. Keep `installCommand` set to `null` until a real alpha installer exists. The `status` block supplies the platform label, release summary and landing-page availability lists. Update it when capabilities change so the hero, page status, social card and generated AI index stay consistent.
 
-The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` to the real public origin before deployment. It drives canonical URLs, social metadata and the sitemap. The GitHub URL comes from this repository's remote. The edit-link branch assumes `main`.
+The configured `https://twila.example` is a reserved placeholder. Set `siteUrl` to the real public origin before deployment. It drives canonical URLs, social metadata and the sitemap. The GitHub URL comes from this repository's remote. The edit-link branch assumes `main`.
 
 `updated` is the fallback date for files without Git history. Committed pages use their Git modification time. Update the fallback date when editing unpublished content.
 
@@ -44,7 +44,7 @@ The configured `https://kente.example` is a reserved placeholder. Set `siteUrl` 
 - `docs/snippets/`: original supplied samples and error message, the Notes copy, focused source excerpts and their provenance manifest. Source excerpts include runtime fixtures and Ridge Bank; their exact revisions are recorded in the snippet manifest.
 - `.vitepress/navigation.json`: documentation groups, cards, descriptions and sidebar order. Page prose lives only in Markdown.
 - `.vitepress/theme/`: Vue components, accessible tabs and CSS.
-- `.vitepress/kente.tmLanguage.json`: the local TextMate grammar registered with Shiki.
+- `.vitepress/twila.tmLanguage.json`: the local TextMate grammar registered with Shiki.
 - `notes/todos.md`: every unfinished content item, grouped by page.
 - `AGENTS.md`: instructions for maintaining the site without changing language examples or compiler behaviour.
 
@@ -52,7 +52,7 @@ The original content and design brief is preserved in [`../website-prompt.md`](.
 
 New documentation can draw on the pushed repository examples and implementation as well as the original brief. Record the source revision for added samples and copy them without syntax changes. Focused guide excerpts and their source line ranges are listed in `docs/snippets/README.md`. Some excerpts are function bodies or API signatures and must be read in their documented scope. Only use verified language samples. Add a TODO comment when a sample or reference detail is missing. Planned features get a Coming later badge and a page explaining their purpose and current boundary. Partially implemented features should state which pieces work and which still need implementation. Performance claims must link to an existing device record or be labelled as goals.
 
-`npm run prepare:content` generates `public/llms.txt`, Markdown exports at `public/docs/*.md`, the SVG favicon and a local SVG social card. When a `kente` binary is at hand (`$KENTE`, or `../target/release/kente` or `../target/debug/kente`), it also writes `public/llms-full.txt` from `kente docs --llm` and links it first in `llms.txt`. Without one, as on a host that only has Node, the site builds without it and `llms.txt` doesn't link it. To publish it, build `kente` first or set `KENTE`. The site keeps its own `llms.txt` rather than the one `kente docs --llm --out` writes, because the site's lists every page. Build and dev run this step automatically. Run it again after editing docs during development to refresh raw exports. These outputs are ignored by Git and included in the production build. The index describes the documentation honestly as incomplete, not as the complete language specification.
+`npm run prepare:content` generates `public/llms.txt`, Markdown exports at `public/docs/*.md`, the SVG favicon and a local SVG social card. When a `twila` binary is at hand (`$TWILA`, or `../target/release/twila` or `../target/debug/twila`), it also writes `public/llms-full.txt` from `twila docs --llm` and links it first in `llms.txt`. Without one, as on a host that only has Node, the site builds without it and `llms.txt` doesn't link it. To publish it, build `twila` first or set `TWILA`. The site keeps its own `llms.txt` rather than the one `twila docs --llm --out` writes, because the site's lists every page. Build and dev run this step automatically. Run it again after editing docs during development to refresh raw exports. These outputs are ignored by Git and included in the production build. The index describes the documentation honestly as incomplete, not as the complete language specification.
 
 Run `npm run report:todos` after changing TODO comments to refresh `notes/todos.md`. Check that the diff contains the intended content changes before committing.
 

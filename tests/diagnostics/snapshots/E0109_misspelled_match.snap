@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0109]: `mtch` isn't a keyword
 
-   ┌─ E0109_misspelled_match.kn:7:3
+   ┌─ E0109_misspelled_match.twl:7:3
    │
  7 │   mtch status {
    │   ^^^^ did you mean `match`?
@@ -12,4 +12,4 @@ help: use `match`
    │
  7 │   match status {
    │
-   = more: kente explain E0109
+   = more: twila explain E0109

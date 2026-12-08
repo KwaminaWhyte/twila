@@ -1,5 +1,0 @@
-# A package (ADR-035): Ghana mobile numbers, for mobile money apps.
-# The bank example uses it: `kente add ghphone --path ../packages/ghphone`.
-[package]
-name = "ghphone"
-version = "0.1.0"

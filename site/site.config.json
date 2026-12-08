@@ -1,10 +1,10 @@
 {
-  "name": "Kente",
+  "name": "Twila",
   "tagline": "One language for native mobile apps and games.",
-  "githubUrl": "https://github.com/KwaminaWhyte/kente",
+  "githubUrl": "https://github.com/KwaminaWhyte/twila",
   "branch": "main",
   "installCommand": null,
-  "siteUrl": "https://kente.example",
+  "siteUrl": "https://twila.example",
   "updated": "2026-12-08",
   "license": "Licence to be confirmed",
   "status": {
@@ -14,9 +14,9 @@
       "Check, format, test, explain and doctor",
       "Browser, Android and iOS dev modes with hot reload",
       "Headless UI tests and tests on Android and iOS",
-      "kente drive on previews, phones and simulators",
+      "twila drive on previews, phones and simulators",
       "Android APK/AAB and signed iOS .ipa builds",
-      "kente.toml metadata, App Store export and upload tooling",
+      "twila.toml metadata, App Store export and upload tooling",
       "Android and iOS GPU game canvases, assets and sound",
       "Native modules and views with generated Swift/Kotlin bindings",
       "Search, refresh, row actions, paging and keyboard options",
@@ -29,18 +29,18 @@
       "Sockets and server-sent events that reconnect, offline writes and cached answers",
       "Stored entity records in SQLite with indexes and migrations",
       "Environments, build-time secrets, icon and splash from one image",
-      "Crash reports with .kn lines, a log, analytics and feature flags",
+      "Crash reports with .twl lines, a log, analytics and feature flags",
       "Shared views that fly between screens, and Lottie animations",
       "Location, photo and document pickers, filming, QR scanning and audio",
       "Push notifications and background refresh",
       "In-app purchases and subscriptions, the contact picker and calendar events",
-      "Packages from git, a folder or an index, pinned in kente.lock",
+      "Packages from git, a folder or an index, pinned in twila.lock",
       "Signed over-the-air updates with channels, rollouts and rollback",
       "A language server and a VS Code extension",
-      "kente mcp, kente new, kente fix and kente docs --llm for agents"
+      "twila mcp, twila new, twila fix and twila docs --llm for agents"
     ],
     "comingLater": [
-      "kente bench on real phones",
+      "twila bench on real phones",
       "A debugger in VS Code",
       "Install script and Homebrew"
     ]

@@ -8,22 +8,22 @@ description: One language for native mobile apps and games. Android and iOS, in 
 <LandingPage>
 <template #counter>
 
-<<< @/snippets/counter.kn
+<<< @/snippets/counter.twl
 
 </template>
 <template #todos>
 
-<<< @/snippets/todos-app.kn
+<<< @/snippets/todos-app.twl
 
 </template>
 <template #test>
 
-<<< @/snippets/todos-test.kn
+<<< @/snippets/todos-test.twl
 
 </template>
 <template #checkout>
 
-<<< @/snippets/checkout.kn
+<<< @/snippets/checkout.twl
 
 </template>
 <template #error>

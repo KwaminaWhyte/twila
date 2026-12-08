@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0132]: a text token takes one font
 
-   ┌─ main.kn:2:32
+   ┌─ main.twl:2:32
    │
  2 │   text title = 28 bold Georgia Arial
    │                                ^^^^^ `Georgia` is this token's font already
@@ -13,4 +13,4 @@ help: remove `Arial`
  2 │   text title = 28 bold Georgia
    │
    = for another font, make another token: `text brandBold = 30 FrauncesBold`
-   = more: kente explain E0132
+   = more: twila explain E0132

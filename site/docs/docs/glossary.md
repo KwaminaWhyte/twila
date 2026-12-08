@@ -2,7 +2,7 @@
 title: "Glossary"
 description: "The words these docs use, each defined once."
 lastUpdated: 1796774400000
-prev: {"text":"The kente CLI","link":"/docs/cli"}
+prev: {"text":"The twila CLI","link":"/docs/cli"}
 next: {"text":"Error index","link":"/docs/error-index"}
 ---
 
@@ -12,7 +12,7 @@ The words these docs use, each defined once, in alphabetical order.
 
 ### AGENTS.md
 
-A file of rules and commands for AI agents at the top of an app's folder: read the reference first, check after every edit, test, format, where things are, and the layout to keep to. `kente new` writes one, with a `CLAUDE.md` that imports it and a `.mcp.json` that registers `kente mcp`. See [Using Kente with an agent](/docs/agents).
+A file of rules and commands for AI agents at the top of an app's folder: read the reference first, check after every edit, test, format, where things are, and the layout to keep to. `twila new` writes one, with a `CLAUDE.md` that imports it and a `.mcp.json` that registers `twila mcp`. See [Using Twila with an agent](/docs/agents).
 
 ### App
 
@@ -20,7 +20,7 @@ The root of a program, declared with `app`. Every program has one. It either has
 
 ### Background refresh
 
-A moment the phone gives the app after it has left the screen, when the app's `on backgroundRefresh` runs. The phone decides when; `[background] refresh` in kente.toml sets the least minutes between two. See [Push and background refresh](/docs/push#background-refresh).
+A moment the phone gives the app after it has left the screen, when the app's `on backgroundRefresh` runs. The phone decides when; `[background] refresh` in twila.toml sets the least minutes between two. See [Push and background refresh](/docs/push#background-refresh).
 
 ### Binding
 
@@ -44,7 +44,7 @@ A value computed from state with `derived`, recomputed when what it reads change
 
 ### Dev host
 
-An app installed on a phone or simulator that runs your code during `kente dev` and receives each save. Release builds don't use it. It carries a build stamp of the sources it was built from; `kente dev` warns about one built from other sources, and `kente test` and `kente drive` refuse it. Rebuild it after you pull or switch branches. See [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#keep-the-dev-host-current).
+An app installed on a phone or simulator that runs your code during `twila dev` and receives each save. Release builds don't use it. It carries a build stamp of the sources it was built from; `twila dev` warns about one built from other sources, and `twila test` and `twila drive` refuse it. Rebuild it after you pull or switch branches. See [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#keep-the-dev-host-current).
 
 ### Dark twin
 
@@ -52,11 +52,11 @@ An asset named like another with `~dark` before the extension, such as `assets/l
 
 ### Debounce
 
-Waiting until changes stop before acting, as a search does while someone types. In Kente it's `on change(query)` that starts with `await time.sleep(0.3)`: a newer change cancels the run still sleeping. See [React to a change](/docs/state#react-to-a-change).
+Waiting until changes stop before acting, as a search does while someone types. In Twila it's `on change(query)` that starts with `await time.sleep(0.3)`: a newer change cancels the run still sleeping. See [React to a change](/docs/state#react-to-a-change).
 
 ### Diagnostic
 
-A message from `kente check` about your code, with a stable code such as E0204, an explanation and often a fix. See the [error index](/docs/error-index).
+A message from `twila check` about your code, with a stable code such as E0204, an explanation and often a fix. See the [error index](/docs/error-index).
 
 ### Entitlement
 
@@ -72,7 +72,7 @@ A value that is one of a fixed set of cases, each with its own data. See [Enums]
 
 ### Fix-it
 
-A change a diagnostic offers to make for you, shown under `help:`. Each has a confidence, `high` or `medium`. `kente fix` applies the `high` ones, `kente fix --all` the `medium` ones too, and an editor offers them as quick fixes.
+A change a diagnostic offers to make for you, shown under `help:`. Each has a confidence, `high` or `medium`. `twila fix` applies the `high` ones, `twila fix --all` the `medium` ones too, and an editor offers them as quick fixes.
 
 ### Game
 
@@ -84,7 +84,7 @@ Code that runs when something happens: a button's block, `on appear`, `on change
 
 ### Headless
 
-Running an app with no window and no phone, for tests, `kente run --headless` and `kente drive launch`. Native calls are logged and answered from mocks.
+Running an app with no window and no phone, for tests, `twila run --headless` and `twila drive launch`. Native calls are logged and answered from mocks.
 
 ### Hosted checkout
 
@@ -94,13 +94,13 @@ A payment provider's own page that takes the card, then sends the person back to
 
 Loading your saved code into the running app without restarting it, keeping state that still fits. See [Dev mode](/docs/dev-mode).
 
-### kente.lock
+### twila.lock
 
-The file `kente add`, `remove` and `install` write beside kente.toml: every package's exact version, its source and, for git, its commit. Commit it, so every build uses the same code. See [Packages](/docs/packages#kente-lock).
+The file `twila add`, `remove` and `install` write beside twila.toml: every package's exact version, its source and, for git, its commit. Commit it, so every build uses the same code. See [Packages](/docs/packages#twila-lock).
 
 ### Language server
 
-`kente lsp`: the program an editor starts to show errors as you type, quick fixes, completion, hover, go to definition and rename for `.kn` files, over the Language Server Protocol. See [Editor support](/docs/editor).
+`twila lsp`: the program an editor starts to show errors as you type, quick fixes, completion, hover, go to definition and rename for `.twl` files, over the Language Server Protocol. See [Editor support](/docs/editor).
 
 ### Live Activity
 
@@ -108,7 +108,7 @@ A widget on the lock screen and in the Dynamic Island while something is under w
 
 ### MCP server
 
-`kente mcp`: the program an AI agent's client starts to get the `kente` CLI as tools, such as `check`, `fix`, `run`, `drive_tap` and `screenshot`, over the Model Context Protocol. See [The MCP server](/docs/mcp).
+`twila mcp`: the program an AI agent's client starts to get the `twila` CLI as tools, such as `check`, `fix`, `run`, `drive_tap` and `screenshot`, over the Model Context Protocol. See [The MCP server](/docs/mcp).
 
 ### Mock
 
@@ -116,11 +116,11 @@ A canned answer for an HTTP request or a native call, kept in a `.mocks.json` fi
 
 ### Module
 
-One `.kn` file, or a library such as `http` brought in with `use`. See [Modules](/docs/modules).
+One `.twl` file, or a library such as `http` brought in with `use`. See [Modules](/docs/modules).
 
 ### Native module
 
-Your own Swift and Kotlin, declared in Kente with `extern module` or `extern component`. See [Native modules](/docs/native-modules).
+Your own Swift and Kotlin, declared in Twila with `extern module` or `extern component`. See [Native modules](/docs/native-modules).
 
 ### Optional
 
@@ -128,15 +128,15 @@ A value that may be missing, written `T?`. The missing value is `none`. See [Opt
 
 ### Over-the-air update
 
-A new version of the app's Kente program and assets, signed by `kente publish-update` and fetched by apps already installed, without a store review. It can't change native code. See [Over-the-air updates](/docs/updates).
+A new version of the app's Twila program and assets, signed by `twila publish-update` and fetched by apps already installed, without a store review. It can't change native code. See [Over-the-air updates](/docs/updates).
 
 ### Package
 
-A folder of Kente code with its own kente.toml (`[package] name, version`), and Swift and Kotlin if it needs them, added with `kente add` and imported in quotes: `use "charts" { Sparkline }`. See [Packages](/docs/packages).
+A folder of Twila code with its own twila.toml (`[package] name, version`), and Swift and Kotlin if it needs them, added with `twila add` and imported in quotes: `use "charts" { Sparkline }`. See [Packages](/docs/packages).
 
 ### Project folder
 
-The folder that holds an app's kente.toml, `assets/`, `locales/`, `mocks/`, `native/`, `stored.lock`, `kente.lock` and `.env`. It's the entry file's folder, or that folder's parent when the entry is in a folder called `app/` with no kente.toml of its own. In a `kente new` project, the entry is `app/app.kn`, so the project folder is the one above `app/`. See [What kente new makes](/docs/quick-start#what-kente-new-makes).
+The folder that holds an app's twila.toml, `assets/`, `locales/`, `mocks/`, `native/`, `stored.lock`, `twila.lock` and `.env`. It's the entry file's folder, or that folder's parent when the entry is in a folder called `app/` with no twila.toml of its own. In a `twila new` project, the entry is `app/app.twl`, so the project folder is the one above `app/`. See [What twila new makes](/docs/quick-start#what-twila-new-makes).
 
 ### Push token
 
@@ -160,7 +160,7 @@ A view given a name with `shared:`. When a screen goes on, a view on the screen 
 
 ### Stand-in
 
-What answers for the phone in tests, `kente drive` and headless runs: permissions, hand-offs, location, the camera, the pickers, the scanner, audio, sign-in pages, the store, the contact picker, the calendar editor, push messages and background refreshes. Nothing is asked, opened, bought or recorded for real, and `handedOff()` lists what the app asked for. See [Location, photos, scanning and audio](/docs/location-media#test-it).
+What answers for the phone in tests, `twila drive` and headless runs: permissions, hand-offs, location, the camera, the pickers, the scanner, audio, sign-in pages, the store, the contact picker, the calendar editor, push messages and background refreshes. Nothing is asked, opened, bought or recorded for real, and `handedOff()` lists what the app asked for. See [Location, photos, scanning and audio](/docs/location-media#test-it).
 
 ### State
 
@@ -200,7 +200,7 @@ What Apple Pay or Google Pay gives for a payment the person approved: the card, 
 
 ### Web preview
 
-The browser host for `kente dev --web`. It draws HTML stand-ins for native controls, for fast iteration. Check the real look on a phone.
+The browser host for `twila dev --web`. It draws HTML stand-ins for native controls, for fast iteration. Check the real look on a phone.
 
 ### Widget
 

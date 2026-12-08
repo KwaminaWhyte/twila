@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>dev.kente.devhost</string>
-    <key>CFBundleName</key><string>Kente Dev</string>
-    <key>CFBundleDisplayName</key><string>Kente Dev</string>
-    <key>CFBundleExecutable</key><string>KenteDev</string>
+    <key>CFBundleIdentifier</key><string>dev.twila.devhost</string>
+    <key>CFBundleName</key><string>Twila Dev</string>
+    <key>CFBundleDisplayName</key><string>Twila Dev</string>
+    <key>CFBundleExecutable</key><string>TwilaDev</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.0.0</string>
     <key>CFBundleVersion</key><string>1</string>
@@ -29,14 +29,14 @@
     <key>NSContactsUsageDescription</key><string>The app you're building asks to use your contacts.</string>
     <key>NSCalendarsWriteOnlyAccessUsageDescription</key><string>The app you're building asks to add an event to your calendar.</string>
     <key>NSFaceIDUsageDescription</key><string>To try Face ID in the app you're building.</string>
-    <key>NSLocalNetworkUsageDescription</key><string>Kente Dev loads your app from `kente dev` on your Mac.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Twila Dev loads your app from `twila dev` on your Mac.</string>
     <!-- `on backgroundRefresh` (ADR-034): the app's refresh task. `[background]
          location` (ADR-037): `on location` goes on with the app behind. -->
-    <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>dev.kente.devhost.refresh</string></array>
+    <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>dev.twila.devhost.refresh</string></array>
     <key>UIBackgroundModes</key><array><string>fetch</string><string>location</string></array>
     <key>NSAppTransportSecurity</key>
     <dict>
-        <!-- Dev builds talk to `kente dev` and local test servers over http. -->
+        <!-- Dev builds talk to `twila dev` and local test servers over http. -->
         <key>NSAllowsArbitraryLoads</key><true/>
         <key>NSAllowsLocalNetworking</key><true/>
     </dict>

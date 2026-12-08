@@ -14,7 +14,7 @@ next: {"text":"Storage and files","link":"/docs/storage-files"}
 
 `http.socket(url, headers:, receive:)` opens a WebSocket. `receive` hears each message, and `send(text)` sends one. This whole program is a chat room:
 
-<<< @/snippets/standalone/chat/chat.kn
+<<< @/snippets/standalone/chat/chat.twl
 
 `room?.status` is where the socket is: `.connecting`, `.open` or `.closed`. Views that read it draw again when it changes, so "Connected" shows by itself. A `send` while the socket is down waits and goes once it's open again.
 
@@ -29,7 +29,7 @@ next: {"text":"Storage and files","link":"/docs/storage-files"}
 
 `http.events(url, headers:, receive:)` reads a `text/event-stream`. A client has the same call with a path, `api.events(path)`, and sends the client's headers. It gives an `EventStream`, with `url`, `status` and `close()`, but no `send`. Ridge Bank's Home tab hears each credit as it arrives:
 
-<<< @/snippets/bank-live-feed.kn
+<<< @/snippets/bank-live-feed.twl
 
 ## Messages
 
@@ -51,7 +51,7 @@ A socket belongs to the screen that opened it and closes when that screen goes a
 
 `device.online()` is whether the phone has a connection. Views that ask draw again when it changes. Ridge Bank's Home shows a banner when it's offline, and another while transfers wait to send:
 
-<<< @/snippets/bank-online-banner.kn
+<<< @/snippets/bank-online-banner.twl
 
 On iOS the answer comes from NWPathMonitor, on Android from ConnectivityManager, and in the web preview from `navigator.onLine`. Offline, requests fail at once with status 0, and sockets drop and wait.
 
@@ -59,7 +59,7 @@ On iOS the answer comes from NWPathMonitor, on Android from ConnectivityManager,
 
 Give `post`, `put`, `patch` or `delete` the option `queue: true`. The call goes as usual when it can. When it can't, because the phone is offline or the server can't be reached, the write is kept in storage and the call gives a `Response` with `queued` true at once.
 
-<<< @/snippets/bank-queued-send.kn
+<<< @/snippets/bank-queued-send.twl
 
 Kept writes go one at a time, in order, when the phone is back online, even after a restart. One the server turns down (a 4xx) is dropped; one with no answer or a busy server waits for the next try. A write that timed out may have arrived, so it fails as usual and isn't kept. `http.queued()` is how many wait, and views that ask draw again when it changes.
 
@@ -77,7 +77,7 @@ Give each kept write an `Idempotency-Key` header, so the server can tell a repea
 
 `res.cached` says the answer came from the cache. Ridge Bank's Forex screen uses all three:
 
-<<< @/snippets/bank-cached-rates.kn
+<<< @/snippets/bank-cached-rates.twl
 
 Since the lines after a cached `await` can run twice, keep them to showing what came. The cache holds up to 100 answers of up to 512 KB each, and `storage.clear()` clears it.
 
@@ -85,7 +85,7 @@ Since the lines after a cached `await` can run twice, keep them to showing what 
 
 A shop that caches its prices and keeps orders made offline:
 
-<<< @/snippets/standalone/outbox/outbox.kn
+<<< @/snippets/standalone/outbox/outbox.twl
 
 Its mock file answers the price list and the order:
 
@@ -111,26 +111,26 @@ Each message is sent once; connecting again carries on where it was. The desktop
 
 A test sends a message itself with `receive(text, from:, event:)`: `from` is the start of the address of an open socket or event stream. `wait(seconds)` lets time pass at once: sleeps end, retries and reconnects go, cached answers age and `Date.now()` moves.
 
-<<< @/snippets/bank-live-test.kn
+<<< @/snippets/bank-live-test.twl
 
 `goOffline()` and `goOnline()` cut the connection and bring it back. Ridge Bank checks that a transfer made offline waits, then goes:
 
-<<< @/snippets/bank-queued-test.kn
+<<< @/snippets/bank-queued-test.twl
 
-A [driven app](/docs/drive) does the same with `kente drive receive`, `kente drive pass` and `kente drive offline`:
+A [driven app](/docs/drive) does the same with `twila drive receive`, `twila drive pass` and `twila drive offline`:
 
 ```sh
-kente drive launch chat.kn
-kente drive wait "Connected"
-kente drive receive wss://chat.example.com/room "Kofi: on my way"
-kente drive offline on
-kente drive offline off
-kente drive pass 1
-kente drive wait "Connected"
+twila drive launch chat.twl
+twila drive wait "Connected"
+twila drive receive wss://chat.example.com/room "Kofi: on my way"
+twila drive offline on
+twila drive offline off
+twila drive pass 1
+twila drive wait "Connected"
 ```
 
 ## On the phone
 
-iOS uses `URLSessionWebSocketTask` and a streaming `URLSession` task. Android uses OkHttp's WebSocket and a streamed call, and the build adds the `ACCESS_NETWORK_STATE` permission, which is granted at install. Reconnecting, the queue and the cache run in Kente's runtime, on its own clock, so a test sees what a phone would.
+iOS uses `URLSessionWebSocketTask` and a streaming `URLSession` task. Android uses OkHttp's WebSocket and a streamed call, and the build adds the `ACCESS_NETWORK_STATE` permission, which is granted at install. Reconnecting, the queue and the cache run in Twila's runtime, on its own clock, so a test sees what a phone would.
 
 **Next:** keep data on the device with [Storage and files](/docs/storage-files).

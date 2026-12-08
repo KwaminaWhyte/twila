@@ -4,6 +4,6 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
-    let parse = kente_syntax::parse(text);
+    let parse = twila_syntax::parse(text);
     assert_eq!(parse.syntax().to_string(), text);
 });

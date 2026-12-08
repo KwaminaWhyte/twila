@@ -1,12 +1,12 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0502]: `background` must give back a value, not a `Player`
 
-   ┌─ E0502_result.kn:7:24
+   ┌─ E0502_result.twl:7:24
    │
  7 │     let player = await background {
    │                        ^^^^^^^^^^ its result goes back to the main thread
    │
    = give back plain data (numbers, text, a `type` or an `enum`) and build the rest after `await`
-   = more: kente explain E0502
+   = more: twila explain E0502

@@ -7,7 +7,7 @@ description: The send-money flow, screen by screen. Saved recipients in a local 
 
 The flow a person follows to send mobile money: pick who to pay, check the name on their wallet, type an amount, review it, send, and get a receipt. It's four screens in one file, and it handles what goes wrong: no wallet on that number, a declined transfer, no answer, or no connection at all.
 
-**Files:** [`screens/send.kn`](%GITHUB%/blob/main/examples/bank/app/screens/send.kn), parts of [`model.kn`](%GITHUB%/blob/main/examples/bank/app/model.kn), [`mocks/bank.json`](%GITHUB%/blob/main/examples/bank/mocks/bank.json) and [`stored.lock`](%GITHUB%/blob/main/examples/bank/stored.lock)
+**Files:** [`screens/send.twl`](%GITHUB%/blob/main/examples/bank/app/screens/send.twl), parts of [`model.twl`](%GITHUB%/blob/main/examples/bank/app/model.twl), [`mocks/bank.json`](%GITHUB%/blob/main/examples/bank/mocks/bank.json) and [`stored.lock`](%GITHUB%/blob/main/examples/bank/stored.lock)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-send.webp" alt="Send to: a search field, a mobile number field, Choose from contacts, MTN, Telecel and AirtelTigo, Continue, Scan a merchant's QR code, and the saved recipients." width="390" height="848" loading="lazy"><figcaption>1. Recipients</figcaption></figure>
@@ -18,27 +18,27 @@ The flow a person follows to send mobile money: pick who to pay, check the name 
 
 ## Try it
 
-In the preview (`kente dev --web examples/bank`), sign in with `1234`, tap **Send** on Home, pick **Ama Mensah**, type an amount and follow the screens. Type a new number such as `024 498 7654` and tap **Continue** to see the name check: the mock answers "Akua Sarpong".
+In the preview (`twila dev --web examples/bank`), sign in with `1234`, tap **Send** on Home, pick **Ama Mensah**, type an amount and follow the screens. Type a new number such as `024 498 7654` and tap **Continue** to see the name check: the mock answers "Akua Sarpong".
 
 ## 1. Recipients
 
-<<< @/snippets/examples/bank-send/recipients-state.kn
+<<< @/snippets/examples/bank-send/recipients-state.twl
 
-<<< @/snippets/examples/bank-send/recipients-view.kn
+<<< @/snippets/examples/bank-send/recipients-view.twl
 
-`Screen(title:, search: $query)` adds the platform's search field to the title bar, bound to `query`. Below the new-number form, the saved recipients are filtered by it. `List(matches())` shows them, and each `PayeeRow` (in `components.kn`) goes to the amount screen when tapped.
+`Screen(title:, search: $query)` adds the platform's search field to the title bar, bound to `query`. Below the new-number form, the saved recipients are filtered by it. `List(matches())` shows them, and each `PayeeRow` (in `components.twl`) goes to the amount screen when tapped.
 
 ### Saved recipients are records
 
-<<< @/snippets/examples/bank-send/payee.kn
+<<< @/snippets/examples/bank-send/payee.twl
 
-`stored entity Payee` is a table in SQLite on the phone. Records are saved when you `insert` them and when you change a `var` field. `indexed var name` makes searching by name fast. The app saves four sample recipients on first launch (in `app.kn`), and the screens use:
+`stored entity Payee` is a table in SQLite on the phone. Records are saved when you `insert` them and when you change a `var` field. `indexed var name` makes searching by name fast. The app saves four sample recipients on first launch (in `app.twl`), and the screens use:
 
-<<< @/snippets/examples/bank-send/matches.kn
+<<< @/snippets/examples/bank-send/matches.twl
 
 `Payee.filter { ... }` runs the query. Elsewhere the app uses `Payee.all`, `Payee.count`, `Payee.find`, `Payee.contains`, `Payee.insert` and `Payee.remove`.
 
-`kente check` keeps `stored.lock` up to date with the fields as phones store them, so a later change to `Payee` can be checked against records already saved:
+`twila check` keeps `stored.lock` up to date with the fields as phones store them, so a later change to `Payee` can be checked against records already saved:
 
 <<< @/snippets/examples/bank-send/stored.lock{text}
 
@@ -46,21 +46,21 @@ See [Local database](/docs/local-database).
 
 ### A number from the phone's contacts
 
-<<< @/snippets/examples/bank-send/contacts.kn
+<<< @/snippets/examples/bank-send/contacts.twl
 
-<<< @/snippets/examples/bank-send/local-phone.kn
+<<< @/snippets/examples/bank-send/local-phone.twl
 
 `Contacts.pick()` opens the phone's own contact picker and gives back the one picked, or `none`. The app sees only that contact, so it needs no contacts permission. `localPhone` turns `+233 24 498 7654` into `0244987654`. See [Pick a contact](/docs/purchases#pick-a-contact).
 
 ### Scan a shop's QR code
 
-<<< @/snippets/examples/bank-send/scan.kn
+<<< @/snippets/examples/bank-send/scan.twl
 
-`Scanner.scan(kinds: [.qr])` opens the camera scanner and gives back the code's text, or `none` if the person closes it. `Link.parse(text)` splits a link into its path and query. A code that isn't a `ridge://pay?to=...` link with a ten-digit number gets a clear message. A good one fills the form and looks the number up. The camera permission's message is in `kente.toml` under `[permissions]`. See [Scan a code](/docs/location-media#scan-a-code).
+`Scanner.scan(kinds: [.qr])` opens the camera scanner and gives back the code's text, or `none` if the person closes it. `Link.parse(text)` splits a link into its path and query. A code that isn't a `ridge://pay?to=...` link with a ten-digit number gets a clear message. A good one fills the form and looks the number up. The camera permission's message is in `twila.toml` under `[permissions]`. See [Scan a code](/docs/location-media#scan-a-code).
 
 ### Check the name before money moves
 
-<<< @/snippets/examples/bank-send/look-up.kn
+<<< @/snippets/examples/bank-send/look-up.twl
 
 Before any money moves, the app asks the network whose wallet this is. A mistyped number then shows a stranger's name, or none. `api.get(..., query: [...])` adds `?phone=...&network=...` to the URL. In the `catch`, `e.status` tells "no such wallet" (404) from "couldn't reach the network". On success, `go Amount(payee: ...)` opens the next screen with a new `Payee` that isn't saved yet.
 
@@ -70,9 +70,9 @@ The mock file answers by URL. A number with no wallet gets a 404, other lookups 
 
 ## 2. Amount
 
-<<< @/snippets/examples/bank-send/amount.kn
+<<< @/snippets/examples/bank-send/amount.twl
 
-<<< @/snippets/examples/bank-send/fee.kn
+<<< @/snippets/examples/bank-send/fee.twl
 
 - `derived value` parses the typed text, or `0.0` if it isn't a number. `fee`, `account` and `available` follow from it.
 - The amount field's `error:` shows when the amount plus the fee is more than the chosen account holds, and **Review** is disabled then.
@@ -82,15 +82,15 @@ The mock file answers by URL. A number with no wallet gets a 404, other lookups 
 
 ## 3. Review
 
-<<< @/snippets/examples/bank-send/send-status.kn
+<<< @/snippets/examples/bank-send/send-status.twl
 
-<<< @/snippets/examples/bank-send/review-status.kn
+<<< @/snippets/examples/bank-send/review-status.twl
 
 The review screen shows the payment, a warning that mobile money can't be pulled back, and then whatever `status` is. Each case of `SendStatus` gets its own view, and `match` makes sure none is forgotten.
 
 ### Send, and its four outcomes
 
-<<< @/snippets/examples/bank-send/send.kn
+<<< @/snippets/examples/bank-send/send.twl
 
 One request, four ways it can end:
 
@@ -111,61 +111,61 @@ The receipt screen shows the amount, the reference and the status. A fresh one p
 
 ### Share a receipt as a picture
 
-<<< @/snippets/examples/bank-send/share-receipt.kn
+<<< @/snippets/examples/bank-send/share-receipt.twl
 
-<<< @/snippets/examples/bank-send/receipt-card.kn
+<<< @/snippets/examples/bank-send/receipt-card.twl
 
 **Share receipt** shares a picture of the receipt, not only words. `Share.image` lays `ReceiptCard` out off the screen, 320 points wide, has the phone draw it into a PNG in the app's theme, and opens the share sheet with it and the text, for apps that only take text. The card never shows on the screen. See [Share](/docs/device-apis#share).
 
 ### A photo of the paper receipt
 
-<<< @/snippets/examples/bank-send/receipt-photo.kn
+<<< @/snippets/examples/bank-send/receipt-photo.twl
 
-<<< @/snippets/examples/bank-send/attach.kn
+<<< @/snippets/examples/bank-send/attach.twl
 
 `Camera.takePhoto()` and `Photos.pick(.images)` give back a file path, or nothing if the person cancels. `api.upload` sends it as a form with the reference. If the upload fails, the photo is still kept on the phone with the payment. See [Photos, files and the camera](/docs/location-media#photos-files-and-the-camera).
 
 ### A reminder for the next bill
 
-<<< @/snippets/examples/bank-send/calendar.kn
+<<< @/snippets/examples/bank-send/calendar.twl
 
 For a bill, `Calendar.add(...)` opens the phone's own calendar editor filled in with the next bill, 30 days on. It gives back `true` if the person saved it. No calendar permission is needed, since the person adds the event themselves. See [Add to the calendar](/docs/purchases#add-to-the-calendar).
 
 ## The tests
 
-<<< @/snippets/examples/bank-send/test-new-number.kn
+<<< @/snippets/examples/bank-send/test-new-number.twl
 
 `tracked()` lists the analytics events. The outcomes each have a test, driven by which number the mock answers with which status:
 
-<<< @/snippets/examples/bank-send/test-outcomes.kn
+<<< @/snippets/examples/bank-send/test-outcomes.twl
 
-<<< @/snippets/examples/bank-send/test-offline.kn
+<<< @/snippets/examples/bank-send/test-offline.twl
 
 `wait(3)` lets three seconds pass at once, so the queued transfer goes. Leaving a half-typed payment:
 
-<<< @/snippets/examples/bank-send/test-leave.kn
+<<< @/snippets/examples/bank-send/test-leave.twl
 
 The phone's pickers and scanner are answered by the test. With nothing set, a picker is closed:
 
-<<< @/snippets/examples/bank-send/test-contacts.kn
+<<< @/snippets/examples/bank-send/test-contacts.twl
 
-<<< @/snippets/examples/bank-send/test-scan.kn
+<<< @/snippets/examples/bank-send/test-scan.twl
 
-<<< @/snippets/examples/bank-send/test-photo.kn
+<<< @/snippets/examples/bank-send/test-photo.twl
 
 A shared picture shows in `handedOff()` with its words, so a test can check what it shows, and that it never showed on the screen:
 
-<<< @/snippets/examples/bank-send/test-share.kn
+<<< @/snippets/examples/bank-send/test-share.twl
 
 Run them:
 
 ```sh
-kente test examples/bank/app/screens/send.kn
+twila test examples/bank/app/screens/send.twl
 ```
 
 ```text
-examples/bank/app/app.kn
-  screens/send.kn
+examples/bank/app/app.twl
+  screens/send.twl
     ✓ sending to a new number shows the wallet's name first (8 ms)
     ✓ the first transfer that goes through asks for a rating, once (2 ms)
     ✓ a number with no wallet stops before any money moves (0 ms)
@@ -187,7 +187,7 @@ examples/bank/app/app.kn
 ✓ 18 passed
 ```
 
-## Kente features it uses
+## Twila features it uses
 
 | Feature | Here | Read more |
 | --- | --- | --- |
@@ -216,6 +216,6 @@ examples/bank/app/app.kn
 
 ## Full source
 
-::: details screens/send.kn
-<<< @/snippets/examples/full/bank/app/screens/send.kn
+::: details screens/send.twl
+<<< @/snippets/examples/full/bank/app/screens/send.twl
 :::

@@ -1,4 +1,4 @@
-kente 0.0.0 doctor: checking the tools for Android and iOS builds
+twila 0.0.0 doctor: checking the tools for Android and iOS builds
 
 Rust
   ✓ rustc 1.99.0
@@ -20,6 +20,6 @@ iOS
       An iPhone only runs apps signed by a developer it trusts; the simulator needs no signing.
       help: in Xcode > Settings > Accounts, add your Apple ID, then Manage Certificates > + > Apple Development
         │ open -a Xcode
-      = more: kente explain E0708
+      = more: twila explain E0708
 
-✗ 1 problem. Run the commands under each ✗, then `kente doctor` again.
+✗ 1 problem. Run the commands under each ✗, then `twila doctor` again.

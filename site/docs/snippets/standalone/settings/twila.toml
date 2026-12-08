@@ -1,0 +1,18 @@
+[app]
+name = "Market"
+id = "com.example.market"
+
+# Every environment's values. `twila dev`, `run` and `test` use dev;
+# `twila build` uses production unless `--env staging` says.
+[env]
+apiBase = "https://api.market.example"
+pageSize = 20
+showDebug = false
+
+[env.dev]
+apiBase = "https://api.example.com"
+showDebug = true
+
+[env.staging]
+apiBase = "https://staging.market.example"
+

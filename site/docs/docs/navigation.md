@@ -10,7 +10,7 @@ next: {"text":"Tabs and icons","link":"/docs/tabs-icons"}
 
 A [screen](/docs/glossary#screen) is a page the person moves to and back from; `go` opens one and `back` closes it. The Checkout example starts on a screen and passes it data:
 
-<<< @/snippets/shop-start.kn
+<<< @/snippets/shop-start.twl
 
 The screen is declared `screen Checkout(cart: List<Product>)`. Its parameters are checked like a function's, and inside the screen `cart` is available to its view and functions.
 
@@ -53,7 +53,7 @@ A sheet with `expands: true` rests at the half stop, drags up to full height and
 
 One `go` can show a screen another way. Accounts is normally pushed, but this Home shortcut covers the whole screen with it:
 
-<<< @/snippets/bank-go-as.kn
+<<< @/snippets/bank-go-as.twl
 
 `Screen(presentation: .sheet)` is a whole screen on the stack, with its own state, opened with `go`. The `Sheet` view is different: it's part of the current screen and shows while its `isPresented` binding is true.
 
@@ -61,11 +61,11 @@ One `go` can show a screen another way. Accounts is normally pushed, but this Ho
 
 A screen that picks something says what it hands back in its header, and closes with `back with`. Ridge Bank's recipient picker:
 
-<<< @/snippets/bank-pick-payee.kn
+<<< @/snippets/bank-pick-payee.twl
 
 The screen that opens it waits with `await go`:
 
-<<< @/snippets/bank-await-payee.kn
+<<< @/snippets/bank-await-payee.twl
 
 `PickPayee` returns `Payee`, so `await go PickPayee()` gives a `Payee?`. It's `none` when the screen closes any other way: `back`, the close mark, a drag down or the system back. Tests and the dev loop don't wait for a person to choose.
 
@@ -75,13 +75,13 @@ The screen that opens it waits with `await go`:
 
 A half-filled form can ask before the person loses it. Set `confirmLeave:` to the question, and only when there is something to lose:
 
-<<< @/snippets/bank-confirm-leave.kn
+<<< @/snippets/bank-confirm-leave.twl
 
-Every way out then shows the platform's own dialog with **Discard** and **Keep editing**: the back button, the edge swipe, a drag down, a tap outside a sheet, the system back and `kente drive back`. A `back` in your code doesn't ask, because the program chose to leave.
+Every way out then shows the platform's own dialog with **Discard** and **Keep editing**: the back button, the edge swipe, a drag down, a tap outside a sheet, the system back and `twila drive back`. A `back` in your code doesn't ask, because the program chose to leave.
 
 Tests go back the way a person would, and tap the dialog's buttons by name:
 
-<<< @/snippets/bank-leave-test.kn
+<<< @/snippets/bank-leave-test.twl
 
 `goBack()` asks first, like the back button. `dismiss()` closes the modal or sheet showing, like its close mark. The method is `goBack` because `back` is a keyword.
 
@@ -89,7 +89,7 @@ Tests go back the way a person would, and tap the dialog's buttons by name:
 
 The bar holds the title and back button. `leading:` and `trailing:` add your own buttons at either end; they stay put while the content scrolls and update when the state they read changes:
 
-<<< @/snippets/bank-bar-trailing.kn
+<<< @/snippets/bank-bar-trailing.twl
 
 `bar:` picks the bar's look:
 

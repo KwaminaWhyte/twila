@@ -1,22 +1,22 @@
-//! Native code (ADR-017) through `dev.kente.KenteBridge`: an app's `extern
+//! Native code (ADR-017) through `dev.twila.TwilaBridge`: an app's `extern
 //! module` functions and the built-in modules, on the main thread.
 
 use std::sync::OnceLock;
 
 use jni::objects::{GlobalRef, JClass, JObject, JString, JValue};
 use jni::{JNIEnv, JavaVM};
-use kente_runtime::{Native, NativeAnswer};
+use twila_runtime::{Native, NativeAnswer};
 
-/// The JVM and `KenteBridge`, found on the main thread.
+/// The JVM and `TwilaBridge`, found on the main thread.
 static JAVA: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
 
-/// Native code for the runtime, or `None` if `KenteBridge` isn't there.
+/// Native code for the runtime, or `None` if `TwilaBridge` isn't there.
 pub fn native(env: &mut JNIEnv) -> Option<Box<dyn Native>> {
     if JAVA.get().is_none() {
         let vm = env.get_java_vm().ok()?;
         // A failed lookup leaves a Java exception pending, which would fail
         // every JNI call after it (text measuring too): clear it.
-        let class = match env.find_class("dev/kente/KenteBridge") {
+        let class = match env.find_class("dev/twila/TwilaBridge") {
             Ok(c) => c,
             Err(_) => {
                 let _ = env.exception_clear();

@@ -8,9 +8,9 @@ next: {"text":"Functions","link":"/docs/functions"}
 
 # Optionals
 
-`T?` is a value that may be a `T` or may be missing, and Kente makes you check before you use it. There is no null; the missing value is `none`.
+`T?` is a value that may be a `T` or may be missing, and Twila makes you check before you use it. There is no null; the missing value is `none`.
 
-<<< @/snippets/standalone/optionals.kn
+<<< @/snippets/standalone/optionals.twl
 
 Ama's email is lowercased; Kofi has none, so `reach` falls back to a sentence. `find` may find nobody, so the button checks with `if let` before using the result.
 

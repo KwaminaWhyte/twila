@@ -8,26 +8,26 @@ next: {"text":"Theming and dark mode","link":"/docs/theming"}
 
 # Links
 
-A link such as `ridge://card/9967` or `https://ridge.example/card/9967` can open your app at the right screen: `kente.toml` claims the links, and the app's `on open(link)` decides where each one goes.
+A link such as `ridge://card/9967` or `https://ridge.example/card/9967` can open your app at the right screen: `twila.toml` claims the links, and the app's `on open(link)` decides where each one goes.
 
-<<< @/snippets/bank-open-link.kn
+<<< @/snippets/bank-open-link.twl
 
-<<< @/snippets/bank-follow-link.kn
+<<< @/snippets/bank-follow-link.twl
 
 Ridge Bank opens a card or a receipt from a link. A receipt the app hasn't seen comes from the bank's server, so `follow` is `async`. If the customer hasn't signed in yet, the app keeps the link and follows it after sign-in.
 
 ## Claim a scheme or a domain
 
-Two keys in the `[app]` table of [kente.toml](/docs/app-configuration#open-the-app-from-links) claim links:
+Two keys in the `[app]` table of [twila.toml](/docs/app-configuration#open-the-app-from-links) claim links:
 
-<<< @/snippets/bank-kente.toml
+<<< @/snippets/bank-twila.toml
 
 | Key | Opens | The release build adds |
 | --- | --- | --- |
 | `scheme = "ridge"` | `ridge://...` | iOS: a URL type. Android: an intent filter for the scheme |
 | `domains = ["ridge.example"]` | `https://ridge.example/...` | iOS: an `applinks:` associated domain (universal links). Android: an `autoVerify` intent filter (app links) |
 
-Web links need one more step outside Kente: the website must prove it belongs with the app, by serving `apple-app-site-association` for iOS and `assetlinks.json` for Android. Kente adds the app's side, not the site's.
+Web links need one more step outside Twila: the website must prove it belongs with the app, by serving `apple-app-site-association` for iOS and `assetlinks.json` for Android. Twila adds the app's side, not the site's.
 
 On Android the app runs as a single task, so a link that arrives while it runs reaches the running app instead of starting a second copy.
 
@@ -35,7 +35,7 @@ On Android the app runs as a single task, so a link that arrives while it runs r
 
 `on open(link)` is a handler on the `app`, beside its state; screens don't declare it. A link that launches the app is handled once the app has started; one that arrives while it runs is handled at once. `link` is a `Link`:
 
-<<< @/snippets/link-api.kn
+<<< @/snippets/link-api.twl
 
 | Link | `path` | `query` |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ The path leaves out the scheme, the domain, slashes at either end, and anything 
 
 Screens call the app's own functions as `app.follow(path)`, and the checker checks those calls like any other. Once the PIN is right, sign-in replaces itself with `Main`, and `Main` follows a waiting link when it shows:
 
-<<< @/snippets/bank-link-signin.kn
+<<< @/snippets/bank-link-signin.twl
 
 The card opens over the tabs, with the Cards tab chosen underneath.
 
@@ -68,9 +68,9 @@ The card opens over the tabs, with the Cards tab chosen underneath.
 
 A test opens the app with a link using `open`, as tapping the link elsewhere would:
 
-<<< @/snippets/bank-link-test.kn
+<<< @/snippets/bank-link-test.twl
 
-`kente drive open "ridge://card/9967"` does the same in a drive session. Both fail with a message if the app has no `on open(link)`.
+`twila drive open "ridge://card/9967"` does the same in a drive session. Both fail with a message if the app has no `on open(link)`.
 
 A tapped push notification opens its `data["link"]` through the same `on open(link)`; see [Push and background refresh](/docs/push#a-tap-opens-a-link).
 

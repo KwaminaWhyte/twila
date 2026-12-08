@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "kente-android"
-include(":kente", ":devhost")
+rootProject.name = "twila-android"
+include(":twila", ":devhost")

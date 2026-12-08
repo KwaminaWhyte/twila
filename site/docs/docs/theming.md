@@ -10,7 +10,7 @@ next: {"text":"Animation","link":"/docs/animation"}
 
 A `theme` block names your app's colors, text styles and spacing once, so views refer to them by name and a change happens in one place. This whole app comes from the runtime's theme test:
 
-<<< @/snippets/themed-app.kn
+<<< @/snippets/themed-app.twl
 
 `brand` has a light color and a dark color, separated by `/`. `primary` has one color for both. `title` is 30 points, semibold and italic. `gutter` is a spacing value. Views pick them with a leading dot: `padding: .gutter`, `style: .title`, `color: .brand`.
 
@@ -27,7 +27,7 @@ A `text` token's size, weight and `italic` show on iOS, Android and the web prev
 
 ## Restyle the built-in controls
 
-Colors with these names also restyle Kente's built-in controls: `primary`, `onPrimary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface` and `line`. Set `primary` and every primary button follows; set `onPrimary` and the words on those buttons follow too.
+Colors with these names also restyle Twila's built-in controls: `primary`, `onPrimary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface` and `line`. Set `primary` and every primary button follows; set `onPrimary` and the words on those buttons follow too.
 
 `.onPrimary` (the color of words on a primary button), `.surface`, `.background`, `.line` and `.text` work on iOS, Android and the web preview even when your theme doesn't set them, so `Text("Paid", color: .onPrimary)` on a `.primary` card reads well out of the box.
 
@@ -39,13 +39,13 @@ A token you don't set falls back to the platform's default. Start with the few y
 
 A `text` token can use a font file that ships with your app. Put the file in the `assets` folder of your app's [project folder](/docs/glossary#project-folder), then name it after the size, without the `.ttf` or `.otf`:
 
-<<< @/snippets/standalone/fonts/fonts.kn
+<<< @/snippets/standalone/fonts/fonts.twl
 
 This app is a lone file, so its project folder is the file's folder:
 
 ```text
 wallet/
-  fonts.kn
+  fonts.twl
   assets/
     Fraunces.ttf
     FrauncesBold.ttf
@@ -54,16 +54,16 @@ wallet/
 - `text brand = 30 Fraunces` draws in `assets/Fraunces.ttf`, or `assets/Fraunces.otf` if that's what you have. The name matches the file name exactly, capitals included.
 - A weight and `italic` still work: `text quote = 18 italic Fraunces`. A font file holds one face, so when you ask for `bold` or `italic` and the file isn't, the phone makes it bold or slanted for you.
 - For a real bold face, add its own file and name that, like `FrauncesBold` above. It usually looks better than a made-up bold.
-- In a project `kente new` made, `assets/` sits beside `app/`, not in it.
-- Fonts work on iOS, Android and the web preview, in release builds and in `kente dev` alike: a phone's dev session is told which files `assets/` holds, so it finds the font as `kente check` does, whichever file the theme is in. Layout measures text in your font, so rows fit it.
+- In a project `twila new` made, `assets/` sits beside `app/`, not in it.
+- Fonts work on iOS, Android and the web preview, in release builds and in `twila dev` alike: a phone's dev session is told which files `assets/` holds, so it finds the font as `twila check` does, whichever file the theme is in. Layout measures text in your font, so rows fit it.
 
-Misspell a font or a weight and `kente check` tells you, with a fix: see [E0132](/docs/e0132). Only use font files you have the right to ship with your app.
+Misspell a font or a weight and `twila check` tells you, with a fix: see [E0132](/docs/e0132). Only use font files you have the right to ship with your app.
 
 ## Gradients and material
 
 A card that fades from one color to another, with a frosted chip for the balance and a line of formatted text under it:
 
-<<< @/snippets/standalone/colors/colors.kn
+<<< @/snippets/standalone/colors/colors.twl
 
 - `background: gradient(.primary, to: .gold)` runs from the first color to the second. It runs downward unless you say otherwise: `toward: .trailing` runs it across, and any [`Place`](/docs/built-in-views#enums-the-views-take) works, like `.topTrailing`. Theme colors work in it, light and dark values included, and so do plain `#RRGGBB` colors.
 - `background: .material` lets what's behind show through, blurred, like the glass on a phone's own menus. iOS and the web preview blur; Android can't blur what's behind a view, so it shows a see-through surface instead.
@@ -79,7 +79,7 @@ A card that fades from one color to another, with a frosted chip for the balance
 | `*Ama*` | *Ama*, italic |
 | `~~lunch~~` | ~~lunch~~, struck through |
 | `` `airtime` `` | `airtime`, as code |
-| `[Details](https://kente.dev)` | A link called Details |
+| `[Details](https://twila.dev)` | A link called Details |
 
 Tapping the text opens its first link. Tests see the words as shown, without the marks: `waitFor(text: "Pay GHS 20 to Ama")` finds the line above, and so does `sees`. Without `markdown: true`, the marks show as typed.
 
@@ -101,7 +101,7 @@ assets/
   logo~dark.png
 ```
 
-`Image("logo.png")` doesn't change: in dark mode it shows `logo~dark.png`, and it switches the moment the phone does. Without a twin, the file itself shows in both. The runtime picks the name, so iOS, Android and the web preview all do this. With the preview in dark mode, `kente drive tree` shows which file it sent:
+`Image("logo.png")` doesn't change: in dark mode it shows `logo~dark.png`, and it switches the moment the phone does. Without a twin, the file itself shows in both. The runtime picks the name, so iOS, Android and the web preview all do this. With the preview in dark mode, `twila drive tree` shows which file it sent:
 
 ```text
 App #5

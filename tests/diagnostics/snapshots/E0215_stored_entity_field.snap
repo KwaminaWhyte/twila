@@ -1,12 +1,12 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0215]: a stored record can't keep `Session`
 
-   ┌─ E0215_stored_entity_field.kn:8:7
+   ┌─ E0215_stored_entity_field.twl:8:7
    │
  8 │   var session: Session
    │       ^^^^^^^ `Session` is an entity; keep its id instead
    │
    = stored records keep plain data: text, numbers, dates, ids, enums, records and lists of them
-   = more: kente explain E0215
+   = more: twila explain E0215

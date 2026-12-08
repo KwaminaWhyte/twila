@@ -10,7 +10,7 @@ next: {"text":"Search, refresh and input","link":"/docs/platform-interactions"}
 
 `Tabs` puts the app's top-level destinations in the platform's tab bar, with one `Tab` for each. Ridge Bank has four:
 
-<<< @/snippets/bank-main-tabs.kn
+<<< @/snippets/bank-main-tabs.twl
 
 `Tab("Home", icon: "house")` names the bar item and picks its icon, and its block is the content: here a component, which can hold a `Screen`, state and controls like anywhere else. The tab's label and the screen's title are separate.
 
@@ -18,13 +18,13 @@ next: {"text":"Search, refresh and input","link":"/docs/platform-interactions"}
 
 ## Switch tabs from code
 
-`Tabs(selection:)` takes a binding to an `Int`: the tab showing, where 0 is the first. It works both ways: when the person picks a tab, Kente sets it, and when your code sets it, the bar switches. Ridge Bank keeps it in app state:
+`Tabs(selection:)` takes a binding to an `Int`: the tab showing, where 0 is the first. It works both ways: when the person picks a tab, Twila sets it, and when your code sets it, the bar switches. Ridge Bank keeps it in app state:
 
-<<< @/snippets/bank-app-tab.kn
+<<< @/snippets/bank-app-tab.twl
 
 A banner on Home sends the person to the Cards tab, the third:
 
-<<< @/snippets/bank-manage-cards.kn
+<<< @/snippets/bank-manage-cards.twl
 
 Without `selection:`, the bar remembers the last tab picked by itself.
 
@@ -47,7 +47,7 @@ By default a screen opened with `go` covers the tab bar, whichever tab it came f
 
 This small app has two tabs, each with its own stack. The `Last order` button on Account sets the tab in code and opens an order on Orders:
 
-<<< @/snippets/standalone/tabstack.kn
+<<< @/snippets/standalone/tabstack.twl
 
 | Platform | Screens inside a tab |
 | --- | --- |
@@ -69,7 +69,7 @@ Don't add a blank spacer to make room for the bar; each host handles the insets 
 
 ## Choose icon names
 
-`Icon` and `Tab(icon:)` take SF Symbol names. iOS draws that symbol. Android and the web preview draw the closest glyph from Kente's bundled Material table:
+`Icon` and `Tab(icon:)` take SF Symbol names. iOS draws that symbol. Android and the web preview draw the closest glyph from Twila's bundled Material table:
 
 | Name | Android and web glyph |
 | --- | --- |
@@ -91,17 +91,17 @@ Don't add a blank spacer to make room for the bar; each host handles the insets 
 | `play.rectangle`, `play.rectangle.fill` | A video player's play button |
 | `video`, `video.fill` | Video camera |
 
-The table is a subset of SF Symbols. A variant missing from it draws as its base name: `folder.fill` draws as `folder`. Where Material has no filled twin, both names draw the same glyph on Android and the web: `newspaper` and `newspaper.fill`, `play.rectangle` and `play.rectangle.fill`, `video` and `video.fill`. A name with no base in the table draws nothing on Android and the web, even when iOS knows it, so keep a text label beside icons and look at every platform you support. The full table is the `MAP` in [`tools/icons/gen.py`](%GITHUB%/blob/main/tools/icons/gen.py); to add a name, add it there and regenerate both platform tables. The glyphs ship inside the app, with no icon font to download; their licence is in the [Android notice](%GITHUB%/blob/main/hosts/android/kente/NOTICE).
+The table is a subset of SF Symbols. A variant missing from it draws as its base name: `folder.fill` draws as `folder`. Where Material has no filled twin, both names draw the same glyph on Android and the web: `newspaper` and `newspaper.fill`, `play.rectangle` and `play.rectangle.fill`, `video` and `video.fill`. A name with no base in the table draws nothing on Android and the web, even when iOS knows it, so keep a text label beside icons and look at every platform you support. The full table is the `MAP` in [`tools/icons/gen.py`](%GITHUB%/blob/main/tools/icons/gen.py); to add a name, add it there and regenerate both platform tables. The glyphs ship inside the app, with no icon font to download; their licence is in the [Android notice](%GITHUB%/blob/main/hosts/android/twila/NOTICE).
 
 ## Test tabs
 
-Tests and `kente drive` switch tabs by tapping the label: `tap("Cards")`. Controls in hidden tabs are ignored, so a button with the same label on another tab can't take the tap. A bound `selection` sees these taps too:
+Tests and `twila drive` switch tabs by tapping the label: `tap("Cards")`. Controls in hidden tabs are ignored, so a button with the same label on another tab can't take the tap. A bound `selection` sees these taps too:
 
-<<< @/snippets/bank-badge-test.kn
+<<< @/snippets/bank-badge-test.twl
 
 The tab bar's items are in `spoken()`, so a test can check whether the bar is under a screen. Ridge Bank checks that a receipt covers it, and that going back brings it back:
 
-<<< @/snippets/bank-tab-cover-test.kn
+<<< @/snippets/bank-tab-cover-test.twl
 
 With a stack per tab, tap a tab's label to switch stacks, and tap it again to go back to its first screen. The tests in the two-tab sample above check both.
 

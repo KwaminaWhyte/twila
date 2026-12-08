@@ -8,38 +8,38 @@ next: {"text":"Crash reports and logs","link":"/docs/crashes"}
 
 # Driving an app
 
-`kente drive` uses a running app from the terminal: it reads the screen, taps, types and waits, so you or an AI agent can check behaviour without touching a phone.
+`twila drive` uses a running app from the terminal: it reads the screen, taps, types and waits, so you or an AI agent can check behaviour without touching a phone.
 
-An agent connected to [`kente mcp`](/docs/mcp) gets each command as a tool, such as `drive_tap` and `drive_tree`, that reaches the same session.
+An agent connected to [`twila mcp`](/docs/mcp) gets each command as a tool, such as `drive_tap` and `drive_tree`, that reaches the same session.
 
 ```sh
-kente drive launch examples/notes.kn
-kente drive tree
-kente drive type "Write a note" "Buy kenkey"
-kente drive tap "Save"
-kente drive wait "All synced"
-kente drive stop
+twila drive launch examples/notes.twl
+twila drive tree
+twila drive type "Write a note" "Buy kenkey"
+twila drive tap "Save"
+twila drive wait "All synced"
+twila drive stop
 ```
 
 `launch` starts the app headless. `tree` prints the screen as a tree of views. `type` finds the field by its placeholder, `tap` finds what shows that text, and `wait` waits for text to appear. Notes answers its upload from `notes.mocks.json`, so this works without a server.
 
 ## Drive a dev session
 
-With `kente dev --web`, `--android` or `--ios` running, run `kente drive` commands from another terminal in the same folder. They go to the app that session started: the browser preview, the phone or the simulator. Starting a new session, or `launch`, replaces the one that folder had.
+With `twila dev --web`, `--android` or `--ios` running, run `twila drive` commands from another terminal in the same folder. They go to the app that session started: the browser preview, the phone or the simulator. Starting a new session, or `launch`, replaces the one that folder had.
 
 A command run where no app is running says how to start one:
 
 ```text
-Error: no app is running here: start one with `kente drive launch` in the project folder
+Error: no app is running here: start one with `twila drive launch` in the project folder
 ```
 
-On a phone, a command waits up to 60 seconds for a dev host that hasn't connected yet, and 10 seconds for one that was connected and went quiet. `kente drive` refuses a dev host built from other Kente sources than your `kente`, and prints the command that rebuilds it; see [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
+On a phone, a command waits up to 60 seconds for a dev host that hasn't connected yet, and 10 seconds for one that was connected and went quiet. `twila drive` refuses a dev host built from other Twila sources than your `twila`, and prints the command that rebuilds it; see [Android](/docs/android#a-dev-host-that-matches-your-twila) and [iOS](/docs/ios#keep-the-dev-host-current).
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
-| `launch [app.kn] [--mocks m.json]` | Start the app headless, stopping any running one. In a project folder it finds `app/app.kn` |
+| `launch [app.twl] [--mocks m.json]` | Start the app headless, stopping any running one. In a project folder it finds `app/app.twl` |
 | `tree [--frames]` | Print the screen as a tree of views, with positions if asked |
 | `tap <text or #id>` | Tap what shows this text: a button, a row, a checkbox, a tab, or a view whose `says:` is this text |
 | `type <text or #id> <value>` | Type into the field with this placeholder |
@@ -88,21 +88,21 @@ On a phone, a command waits up to 60 seconds for a dev host that hasn't connecte
 | `logs` | Print requests, `log(...)` lines, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
 
-`kente drive help` prints the list for your build.
+`twila drive help` prints the list for your build.
 
 ## How matching works
 
 Commands match views on the current screen, by the text they show or by their [`says:`](/docs/accessibility), what a screen reader calls them. A component that shows only an icon and a count, with `Column(says: "Saved stories")` and `on tap`, is tapped by that label:
 
 ```sh
-kente drive tap "Saved stories"
+twila drive tap "Saved stories"
 ```
 
 ```text
 tapped @Saved #4
 ```
 
-Controls in hidden tabs are ignored, so a button with the same label on another tab can't take a tap. Tapping a tab's label switches to it, and sets a bound `Tabs(selection:)`. In a `kente dev --web` session, the browser preview switches to that tab too. A screen's search field is called `Search`: `kente drive type "Search" "es"`.
+Controls in hidden tabs are ignored, so a button with the same label on another tab can't take a tap. Tapping a tab's label switches to it, and sets a bound `Tabs(selection:)`. In a `twila dev --web` session, the browser preview switches to that tab too. A screen's search field is called `Search`: `twila drive type "Search" "es"`.
 
 `swipe "Kofi" "Star"` runs the row's declared action rather than faking a finger. After an action changes a row's text, use the new text; in the [Payees fixture](/docs/platform-interactions#test-it), starred Kofi reads `★ Kofi`.
 
@@ -111,10 +111,10 @@ Controls in hidden tabs are ignored, so a button with the same label on another 
 The gesture commands find the component showing that text and run its [gesture handlers](/docs/animation#gestures); `menu` runs a button from a view's context menu. With the [gestures sample](/docs/animation#gestures) launched:
 
 ```sh
-kente drive drag "Pull me" 0 120
-kente drive wait "Last pull: 120"
-kente drive doubleTap "Pull me"
-kente drive longPress "Pull me"
+twila drive drag "Pull me" 0 120
+twila drive wait "Last pull: 120"
+twila drive doubleTap "Pull me"
+twila drive longPress "Pull me"
 ```
 
 The last command fails with ``nothing with `on longPress` shows "Pull me"``: the card has no `on longPress`. `menu` lists the buttons a menu has when the one you name isn't there. `swipe` with a direction runs `on swipe` when a component showing that text has one; otherwise it is a list row's swipe action.
@@ -124,12 +124,12 @@ The last command fails with ``nothing with `on longPress` shows "Pull me"``: the
 `back` goes back like the back button and fails on the first screen. `dismiss` closes a modal, full-screen modal or sheet, and fails on a pushed screen. Both ask first on a screen with [`confirmLeave`](/docs/navigation#ask-before-leaving). On Ridge Bank's Send screen:
 
 ```sh
-kente drive type "Amount in GHS" "50"
-kente drive back
-kente drive wait "Discard this payment?"
-kente drive tap "Keep editing"
-kente drive back
-kente drive tap "Discard"
+twila drive type "Amount in GHS" "50"
+twila drive back
+twila drive wait "Discard this payment?"
+twila drive tap "Keep editing"
+twila drive back
+twila drive tap "Discard"
 ```
 
 A screen closed this way hands `none` to the `await go` that opened it.
@@ -137,28 +137,28 @@ A screen closed this way hands `none` to the `await go` that opened it.
 ## Open a link
 
 ```sh
-kente drive launch examples/bank
-kente drive open "ridge://card/9967"
-kente drive type "PIN" "1234"
-kente drive tap "Sign in"
-kente drive wait "Freeze card"
+twila drive launch examples/bank
+twila drive open "ridge://card/9967"
+twila drive type "PIN" "1234"
+twila drive tap "Sign in"
+twila drive wait "Freeze card"
 ```
 
 Before sign-in, Ridge Bank keeps the card link and opens it once the PIN is in. An app without `on open(link)` fails the command with a message.
 
 ## Read what happened
 
-`kente drive offline on` cuts the connection: requests already out fail, sockets drop, and new requests get no answer until `kente drive offline off`. Use it to check what a screen shows offline, then that it recovers. `kente drive pass 30` lets 30 seconds go by at once, so a socket connects again or a cached answer ages without waiting. `kente drive receive` sends a message on an open socket or event stream, as the server would:
+`twila drive offline on` cuts the connection: requests already out fail, sockets drop, and new requests get no answer until `twila drive offline off`. Use it to check what a screen shows offline, then that it recovers. `twila drive pass 30` lets 30 seconds go by at once, so a socket connects again or a cached answer ages without waiting. `twila drive receive` sends a message on an open socket or event stream, as the server would:
 
 ```sh
-kente drive receive wss://chat.example.com/room "Kofi: on my way"
+twila drive receive wss://chat.example.com/room "Kofi: on my way"
 ```
 
-`kente drive locale ar` shows the app in Arabic, from the right; `kente drive locale` prints the language, with `(right to left)` when it is:
+`twila drive locale ar` shows the app in Arabic, from the right; `twila drive locale` prints the language, with `(right to left)` when it is:
 
 ```sh
-kente drive locale ar
-kente drive locale
+twila drive locale ar
+twila drive locale
 ```
 
 ```text
@@ -169,9 +169,9 @@ ar (right to left)
 `permission` and `handedOff` check [permissions and hand-offs](/docs/permissions) without a phone. A driven app stands in for the phone, so a call or a link is recorded, not made:
 
 ```sh
-kente drive permission notifications denied
-kente drive tap "Turn on"
-kente drive handedOff
+twila drive permission notifications denied
+twila drive tap "Turn on"
+twila drive handedOff
 ```
 
 `handedOff` prints what has been handed off so far; an `async` handler may still be waiting when `tap` returns, so `wait` for what the screen shows next before you read it.
@@ -179,9 +179,9 @@ kente drive handedOff
 `location`, `pick` and `scan` stand in for the GPS, the camera, the pickers and the scanner, as `setLocation`, `willPick` and `willScan` do in a test. On Ridge Bank's Send screen:
 
 ```sh
-kente drive scan "ridge://pay?to=0244987654&network=mtn"
-kente drive tap "Scan a merchant's QR code"
-kente drive wait "Send to Akua Sarpong"
+twila drive scan "ridge://pay?to=0244987654&network=mtn"
+twila drive tap "Scan a merchant's QR code"
+twila drive wait "Send to Akua Sarpong"
 ```
 
 See [Location, photos, scanning and audio](/docs/location-media#drive-it).
@@ -189,11 +189,11 @@ See [Location, photos, scanning and audio](/docs/location-media#drive-it).
 `push` and `backgroundRefresh` stand in for the phone's push service and scheduler, as `push(...)` and `backgroundRefresh()` do in a test. On Ridge Bank, signed in:
 
 ```sh
-kente drive push open '{"title": "You received GHS 50.00", "data": {"kind": "credit", "from": "Kwame Asante", "amount": "50", "reference": "TX-900002"}}'
-kente drive wait "GHS 15,790.55"
-kente drive push tap '{"title": "You received GHS 50.00", "data": {"link": "ridge://receipt/TX-900002"}}'
-kente drive wait "TX-900002"
-kente drive backgroundRefresh
+twila drive push open '{"title": "You received GHS 50.00", "data": {"kind": "credit", "from": "Kwame Asante", "amount": "50", "reference": "TX-900002"}}'
+twila drive wait "GHS 15,790.55"
+twila drive push tap '{"title": "You received GHS 50.00", "data": {"link": "ridge://receipt/TX-900002"}}'
+twila drive wait "TX-900002"
+twila drive backgroundRefresh
 ```
 
 `logs` then shows `push: "You received GHS 50.00" tapped` and the refresh's requests. See [Push and background refresh](/docs/push#drive-it).
@@ -201,9 +201,9 @@ kente drive backgroundRefresh
 `willSignIn` answers sign-ins as `willSignIn(...)` does in a test. Answer before you tap; a sign-in you didn't answer starts for real. On the club sample from [Sign-in](/docs/sign-in):
 
 ```sh
-kente drive willSignIn google pass kofi@example.com "Kofi Boateng"
-kente drive tap "Continue with Google"
-kente drive handedOff
+twila drive willSignIn google pass kofi@example.com "Kofi Boateng"
+twila drive tap "Continue with Google"
+twila drive handedOff
 ```
 
 `handedOff` then prints `sign in with google`.
@@ -211,16 +211,16 @@ kente drive handedOff
 The store and the contact picker answer as in a test. On the cookbook sample from [In-app purchases, contacts and calendar](/docs/purchases):
 
 ```sh
-kente drive willBuy pending
-kente drive wait 'Get Pro for $4.99 a year'
-kente drive tap 'Get Pro for $4.99 a year'
-kente drive completePurchase cookbook.pro.yearly
-kente drive handedOff
+twila drive willBuy pending
+twila drive wait 'Get Pro for $4.99 a year'
+twila drive tap 'Get Pro for $4.99 a year'
+twila drive completePurchase cookbook.pro.yearly
+twila drive handedOff
 ```
 
 `handedOff` then prints `tried to buy cookbook.pro.yearly: pending` and `bought cookbook.pro.yearly`, and the app's `on purchase(t)` has turned Pro on. `willPickContact "Kate Bell" "(555) 564-8583"` answers the next contact picker.
 
-`tracked` prints what the app gave `track(...)`, and `flags newHome=on` turns a feature flag on, in a `launch`ed app and in a `kente dev` session alike. A value other than `on` or `off` is an error.
+`tracked` prints what the app gave `track(...)`, and `flags newHome=on` turns a feature flag on, in a `launch`ed app and in a `twila dev` session alike. A value other than `on` or `off` is an error.
 
 `state` shows the screen's state, which helps tell an input problem from a display problem. `logs` shows requests, the app's `log(...)` lines, crashes, reloads and [native calls](/docs/native-modules) with their arguments; see [Crash reports and logs](/docs/crashes). A logged native call shows the call reached the bridge, not that the phone finished the action.
 

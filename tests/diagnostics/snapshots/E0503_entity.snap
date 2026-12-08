@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0503]: `Player` can't be sent to a background thread
 
-    ┌─ E0503_entity.kn:9:7
+    ┌─ E0503_entity.twl:9:7
     │
   9 │       player.score * 2
     │       ^^^^^^ `player` is an entity; other code could change it at the same time
@@ -14,4 +14,4 @@ help: copy the values you need first
   9 │     let doubled = await background {
  10 │       score * 2
     │
-    = more: kente explain E0503
+    = more: twila explain E0503

@@ -1,12 +1,12 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0126]: `app` is a keyword, so it can't be a name
 
-   ┌─ E0126_let_app.kn:8:7
+   ┌─ E0126_let_app.twl:8:7
    │
  8 │   let app = launch(Mail())
    │       ^^^ pick another name here
    │
    = keywords are listed in docs/02 §15
-   = more: kente explain E0126
+   = more: twila explain E0126

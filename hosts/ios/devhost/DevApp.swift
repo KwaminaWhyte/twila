@@ -1,25 +1,25 @@
 import UIKit
 
-/// The dev host: the Kente VM in the simulator or on an iPhone, running
-/// code from `kente dev --ios` (port 7700; the simulator shares the Mac's
+/// The dev host: the Twila VM in the simulator or on an iPhone, running
+/// code from `twila dev --ios` (port 7700; the simulator shares the Mac's
 /// network). When the code changes it reloads in place, keeping state. With
-/// no dev server it runs the bundled `app.kn`.
-final class DevViewController: KenteViewController {
-    /// Set when `kente dev` or `kente test` started this app.
-    private let given = ProcessInfo.processInfo.environment["KENTE_DEV_SERVER"]
+/// no dev server it runs the bundled `app.twl`.
+final class DevViewController: TwilaViewController {
+    /// Set when `twila dev` or `twila test` started this app.
+    private let given = ProcessInfo.processInfo.environment["TWILA_DEV_SERVER"]
     private var server: String { given ?? "http://127.0.0.1:7700" }
     /// Given with the server: the session drives only the host it started.
-    private let hostId = ProcessInfo.processInfo.environment["KENTE_DEV_ID"] ?? ""
+    private let hostId = ProcessInfo.processInfo.environment["TWILA_DEV_ID"] ?? ""
     private var version: String?
     private var mockJson: String?
     private var rewriteLines: String?
     private var running = true
-    /// What this host was built from: `kente dev` says when it doesn't
+    /// What this host was built from: `twila dev` says when it doesn't
     /// match its own sources (an old build, another branch).
-    private let build = KenteNative.build()
+    private let build = TwilaNative.build()
 
     override func viewDidLoad() {
-        KenteCanvasView.stats = true
+        TwilaCanvasView.stats = true
         super.viewDidLoad()
         Thread { [weak self] in self?.watch() }.start()
         Thread { [weak self] in self?.driveLoop() }.start()
@@ -29,7 +29,7 @@ final class DevViewController: KenteViewController {
 
     /// The dev server's `assets` folder, copied here as the code comes.
     private let assets = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("kente-assets")
+        .appendingPathComponent("twila-assets")
     override func assetsDir() -> String? { assets.path }
 
     /// Fetch the assets that changed ("name size" per line from `/assets`).
@@ -71,11 +71,11 @@ final class DevViewController: KenteViewController {
         // The bundled app; the server's code comes as a reload, and drive
         // commands wait for it.
         version = "0"
-        return Bundle.main.path(forResource: "app", ofType: "kn").flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
+        return Bundle.main.path(forResource: "app", ofType: "twl").flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
     }
 
     override func onStarted(ms: Double) {
-        print(String(format: "Kente: first frame in %.1f ms", ms))
+        print(String(format: "Twila: first frame in %.1f ms", ms))
     }
 
     /// Wait for new code: the server answers `/next` when there is some.
@@ -96,12 +96,12 @@ final class DevViewController: KenteViewController {
             DispatchQueue.main.async {
                 let t = CACurrentMediaTime()
                 self.reload(src)
-                print(String(format: "Kente: reloaded in %.1f ms", (CACurrentMediaTime() - t) * 1000))
+                print(String(format: "Twila: reloaded in %.1f ms", (CACurrentMediaTime() - t) * 1000))
             }
         }
     }
 
-    /// `kente drive` commands: the server holds `/drive-next` until one comes.
+    /// `twila drive` commands: the server holds `/drive-next` until one comes.
     private func driveLoop() {
         while running {
             // The id and version say which session started this and which
@@ -194,16 +194,16 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Push and background refresh (ADR-034). A dev host signed by a
         // personal team has no push entitlement, so it gets no token.
-        KenteWake.setUp()
+        TwilaWake.setUp()
         return true
     }
 
     func application(_: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
-        KenteWake.registered(token)
+        TwilaWake.registered(token)
     }
 
     func application(_: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        KenteWake.failed(error)
+        TwilaWake.failed(error)
     }
 
     func application(

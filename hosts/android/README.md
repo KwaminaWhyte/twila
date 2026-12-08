@@ -1,8 +1,8 @@
 # Android host
 
-- `jni/`: the Rust side (`kente-android`), a `cdylib` with the runtime, layout and (in dev builds) the compiler.
-- `kente/`: the Kotlin library: `KenteActivity`, `ViewRenderer`, `KenteBox`, `TextMeasurer`.
-- `devhost/`: the dev host app. It runs the VM on the phone and takes code from `kente dev --android`.
+- `jni/`: the Rust side (`twila-android`), a `cdylib` with the runtime, layout and (in dev builds) the compiler.
+- `twila/`: the Kotlin library: `TwilaActivity`, `ViewRenderer`, `TwilaBox`, `TextMeasurer`.
+- `devhost/`: the dev host app. It runs the VM on the phone and takes code from `twila dev --android`.
 
 ## Build the dev host
 
@@ -11,23 +11,23 @@ export ANDROID_NDK_HOME=$HOME/Library/Android/sdk/ndk/27.1.12297006
 hosts/android/devhost/build.sh      # builds the Rust library and installs the dev host
 ```
 
-It runs `cargo ndk -t arm64-v8a -t armeabi-v7a -P 24 -o hosts/android/devhost/src/main/jniLibs build -p kente-android --release`, then `./gradlew :devhost:installDebug`. With several devices connected, `ANDROID_SERIAL` picks one.
+It runs `cargo ndk -t arm64-v8a -t armeabi-v7a -P 24 -o hosts/android/devhost/src/main/jniLibs build -p twila-android --release`, then `./gradlew :devhost:installDebug`. With several devices connected, `ANDROID_SERIAL` picks one.
 
-Then `kente dev --android app.kn` with a phone or emulator connected: it runs `adb reverse tcp:7700 tcp:7700` and starts the dev host. Saves show on the device with state kept; `<app>.mocks.json` beside the app answers HTTP requests.
+Then `twila dev --android app.twl` with a phone or emulator connected: it runs `adb reverse tcp:7700 tcp:7700` and starts the dev host. Saves show on the device with state kept; `<app>.mocks.json` beside the app answers HTTP requests.
 
-## A dev host that matches this `kente`
+## A dev host that matches this `twila`
 
-Each dev host is stamped with a hash of the sources it's built from: the runtime crates and this host's native code (`hosts/build_stamp.rs`). `kente` carries the same stamp, and when the host connects `kente dev` compares them. A host built from other sources (an older checkout, another branch, or one from before stamps) gets a warning that names the command to rebuild it; `kente drive` and `kente test` refuse to drive it, since its results can't be trusted. Rebuild after pulling or switching branches:
+Each dev host is stamped with a hash of the sources it's built from: the runtime crates and this host's native code (`hosts/build_stamp.rs`). `twila` carries the same stamp, and when the host connects `twila dev` compares them. A host built from other sources (an older checkout, another branch, or one from before stamps) gets a warning that names the command to rebuild it; `twila drive` and `twila test` refuse to drive it, since its results can't be trusted. Rebuild after pulling or switching branches:
 
 ```
 hosts/android/devhost/build.sh
 ```
 
-`kente test --android` waits up to 3 minutes for the dev host to start and connect, saying so every 10 s, so a cold emulator isn't a failure. A driver command waits up to 60 s for a host that hasn't connected yet, and 10 s for one that was connected and went quiet.
+`twila test --android` waits up to 3 minutes for the dev host to start and connect, saying so every 10 s, so a cold emulator isn't a failure. A driver command waits up to 60 s for a host that hasn't connected yet, and 10 s for one that was connected and went quiet.
 
 ## How a frame works
 
-One JNI call per event or frame (`KenteNative.tap`, `tick`, ...): Rust runs the handler, re-renders, lays out with taffy and returns the mount ops, `Frame`s included, in a direct `ByteBuffer`. Rust calls `TextMeasurer.measure` (`StaticLayout`) only for text it hasn't measured before.
+One JNI call per event or frame (`TwilaNative.tap`, `tick`, ...): Rust runs the handler, re-renders, lays out with taffy and returns the mount ops, `Frame`s included, in a direct `ByteBuffer`. Rust calls `TextMeasurer.measure` (`StaticLayout`) only for text it hasn't measured before.
 
 The direct buffer points into memory the next JNI call replaces, and applying ops can make a call (a listener that fires as a view is set up). So `ViewRenderer.apply` copies the buffer before reading it, and every call that applies ops goes through `ViewRenderer.inTurn`: one made while ops are being applied waits until they're done, so updates reach the views in the order they were made.
 
@@ -35,12 +35,12 @@ The direct buffer points into memory the next JNI call replaces, and applying op
 
 The current dev host includes the wgpu canvas and the built-in sound, haptics, sharing, camera and local-notification bridge. Rebuild the host after updating native sources. Native dev sessions transfer top-level files from `assets/` beside the app; nested folders and whitespace in filenames are not in the dev transfer list.
 
-Release builders detect game declarations, enable the renderer and package non-hidden assets recursively. App-specific native code lives beside the `.kn` file in `native/ios/*.swift` or `native/android/*.kt`. The builder generates protocols/interfaces and registration, then compiles that implementation into the app. The standard dev host cannot hot-load those Swift or Kotlin sources and falls back to native mocks or empty results for custom calls.
+Release builders detect game declarations, enable the renderer and package non-hidden assets recursively. App-specific native code lives beside the `.twl` file in `native/ios/*.swift` or `native/android/*.kt`. The builder generates protocols/interfaces and registration, then compiles that implementation into the app. The standard dev host cannot hot-load those Swift or Kotlin sources and falls back to native mocks or empty results for custom calls.
 
 See the [games guide](../../site/docs/docs/games.md), [native module guide](../../site/docs/docs/native-modules.md) and [device APIs](../../site/docs/docs/device-apis.md) for source layout and platform differences. The [view interaction guide](../../site/docs/docs/platform-interactions.md) covers search, refresh and row actions.
 
 ## Labelled tabs and icons
 
-`Tab(title, icon:)` gives each destination an explicit label and optional SF Symbol name. Rebuild the dev host after pulling renderer changes; reloading only the `.kn` file does not replace its native view implementation. See [Tabs and icons](../../site/docs/docs/tabs-icons.md) and the [Bank example](../../examples/bank/README.md).
+`Tab(title, icon:)` gives each destination an explicit label and optional SF Symbol name. Rebuild the dev host after pulling renderer changes; reloading only the `.twl` file does not replace its native view implementation. See [Tabs and icons](../../site/docs/docs/tabs-icons.md) and the [Bank example](../../examples/bank/README.md).
 
 Android draws icons and tab labels with native views in a Material-style bar. SF Symbol names map to the bundled Material paths generated by `tools/icons/gen.py`; an unknown name draws nothing. Keep the generated table and NOTICE together.

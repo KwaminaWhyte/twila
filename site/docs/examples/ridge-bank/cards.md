@@ -7,7 +7,7 @@ description: The Cards tab and one card's screen. A paging row of cards, toggles
 
 The Cards tab shows each prepaid card as a card face you can swipe through, with a row for each below. Tapping a row opens that card: freeze it, turn online payments on or off, change its daily limit, or show its number. The card face flies from the tab into the card's screen.
 
-**Files:** [`screens/cards.kn`](%GITHUB%/blob/main/examples/bank/app/screens/cards.kn), `CardFace` in [`components.kn`](%GITHUB%/blob/main/examples/bank/app/components.kn)
+**Files:** [`screens/cards.twl`](%GITHUB%/blob/main/examples/bank/app/screens/cards.twl), `CardFace` in [`components.twl`](%GITHUB%/blob/main/examples/bank/app/components.twl)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-cards.webp" alt="The Cards tab: a dark card face for Visa prepaid 9967 marked Active, the edge of a second card, a hint, and a row for each card with its balance." width="390" height="848" loading="lazy"><figcaption>The Cards tab.</figcaption></figure>
@@ -16,7 +16,7 @@ The Cards tab shows each prepaid card as a card face you can swipe through, with
 
 ## The Cards tab
 
-<<< @/snippets/examples/bank-cards/cards-tab.kn
+<<< @/snippets/examples/bank-cards/cards-tab.twl
 
 - `Scroll(.horizontal, paging: true)` swipes one card at a time.
 - `CardFace(card: c, width: 320, shared: "card {c.last4}")`: `width:` works on any view, components too. `shared:` names the view for the flight below.
@@ -24,15 +24,15 @@ The Cards tab shows each prepaid card as a card face you can swipe through, with
 
 ## The card face
 
-<<< @/snippets/examples/bank-cards/card-face.kn
+<<< @/snippets/examples/bank-cards/card-face.twl
 
-A component that only shows a card. The colors and radius are theme tokens from `app.kn` (`.ink`, `.onInk`, `.card`, `.gutter`), so changing the theme restyles every card. `Badge(...)` is a small label; its text comes from an `if` expression.
+A component that only shows a card. The colors and radius are theme tokens from `app.twl` (`.ink`, `.onInk`, `.card`, `.gutter`), so changing the theme restyles every card. `Badge(...)` is a small label; its text comes from an `if` expression.
 
 ## One card's screen
 
-<<< @/snippets/examples/bank-cards/card-detail.kn
+<<< @/snippets/examples/bank-cards/card-detail.twl
 
-<<< @/snippets/examples/bank-cards/indices.kn
+<<< @/snippets/examples/bank-cards/indices.twl
 
 This is the key idea of the page. `indices()` finds where the card with this `cardId` sits in `app.cards`. The `for i in indices()` loop runs once (or not at all, if the card is gone), and inside it every control binds to one field of that one card:
 
@@ -50,38 +50,38 @@ The card face on the tab and the one on the card's screen have the same `shared:
 
 ## The frozen badge
 
-In `screens/main.kn`, the Cards tab counts frozen cards:
+In `screens/main.twl`, the Cards tab counts frozen cards:
 
-<<< @/snippets/examples/bank-cards/badge.kn
+<<< @/snippets/examples/bank-cards/badge.twl
 
 `frozenBadge()` gives `"1"` when one card is frozen and `none` when none are, so the badge disappears.
 
 ## The tests
 
-<<< @/snippets/examples/bank-cards/tests.kn
+<<< @/snippets/examples/bank-cards/tests.twl
 
 `enter("1100", into: "Daily limit")` sets the stepper. A test can't see the flight, but `snapshot("card detail")` saves the screen as text, `shared` name included, and later runs compare against it:
 
 <<< @/snippets/examples/bank-cards/snapshot.txt
 
-And in `screens/main.kn`, the frozen banner on Home links back here:
+And in `screens/main.twl`, the frozen banner on Home links back here:
 
-<<< @/snippets/examples/bank-cards/test-frozen.kn
+<<< @/snippets/examples/bank-cards/test-frozen.twl
 
 ```sh
-kente test examples/bank/app/screens/cards.kn
+twila test examples/bank/app/screens/cards.twl
 ```
 
 ```text
-examples/bank/app/app.kn
-  screens/cards.kn
+examples/bank/app/app.twl
+  screens/cards.twl
     ✓ a card's daily limit goes up in steps (2 ms)
     ✓ a card freezes in one tap (2 ms)
     ✓ a card flies from the Cards tab into its own screen (0 ms)
 ✓ 3 passed
 ```
 
-## Kente features it uses
+## Twila features it uses
 
 | Feature | Here | Read more |
 | --- | --- | --- |
@@ -106,11 +106,11 @@ examples/bank/app/app.kn
      line 6:
      - CardFace shared="card 9967"
      + CardFace shared="a card 9967"
-     (if this change is meant: `kente test --update`)
+     (if this change is meant: `twila test --update`)
    ```
 
 ## Full source
 
-::: details screens/cards.kn
-<<< @/snippets/examples/full/bank/app/screens/cards.kn
+::: details screens/cards.twl
+<<< @/snippets/examples/full/bank/app/screens/cards.twl
 :::

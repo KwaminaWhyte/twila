@@ -10,13 +10,13 @@ next: {"text":"Secure storage and biometrics","link":"/docs/secure-storage"}
 
 `stored state` keeps one value per name. For a growing set of records, such as saved recipients or contacts, write `stored entity`. Its records are kept in SQLite on the phone, beside stored state, and the entity's name is its table. There's no SQL to write and nothing to open.
 
-<<< @/snippets/bank-payee.kn
+<<< @/snippets/bank-payee.twl
 
 ## A whole program
 
 Contacts you can add, search, star and remove:
 
-<<< @/snippets/standalone/contacts/contacts.kn
+<<< @/snippets/standalone/contacts/contacts.twl
 
 ## Declare a stored entity
 
@@ -42,13 +42,13 @@ A table works like a list of its records:
 | `removeWhere { test }` | Takes away every record that passes |
 | `clear()` | Takes every record away |
 
-The type is `Table<T>`, in [`core.kn`](%GITHUB%/blob/main/crates/kente-types/std/core.kn). `get` twice gives the same record, not a copy.
+The type is `Table<T>`, in [`core.twl`](%GITHUB%/blob/main/crates/twila-types/std/core.twl). `get` twice gives the same record, not a copy.
 
 Ridge Bank saves a few recipients on the first launch, and someone new after a first transfer:
 
-<<< @/snippets/bank-seed-payees.kn
+<<< @/snippets/bank-seed-payees.twl
 
-<<< @/snippets/bank-save-payee.kn
+<<< @/snippets/bank-save-payee.twl
 
 ## Changes save themselves
 
@@ -58,7 +58,7 @@ Change a field of a record the table holds, `c.starred = true`, and it's saved: 
 
 `indexed` before a field gives it a column and an SQLite index. In `filter`, `find` and `count`, comparisons of an indexed field with a value are answered by SQLite: `==`, `!=`, `<`, `>`, `<=`, `>=`, `contains` and `startsWith`, joined with `&&`. The rest of the test, such as `it.name.lowercase()`, `||` or a field that isn't indexed, is checked record by record, so the answer is the same either way. Ridge Bank's search reads every record, since it ignores case:
 
-<<< @/snippets/bank-payees-search.kn
+<<< @/snippets/bank-payees-search.twl
 
 Without an index, a query reads every record: fine for hundreds or a few thousand. Index the fields you search when there are more. An indexed field holds text, a number, `Bool`, `Id`, `Date`, `Duration` or an enum case without values (E0216).
 
@@ -70,7 +70,7 @@ When the fields change, the records already kept move over on the next launch, t
 - A new field takes its default.
 - A renamed field says what it `was`, and keeps its values: `var mobile: String was phone`.
 
-`kente check` writes `stored.lock` in the [project folder](/docs/glossary#project-folder), beside kente.toml, with the fields as phones keep them. Commit it. Ridge Bank's:
+`twila check` writes `stored.lock` in the [project folder](/docs/glossary#project-folder), beside twila.toml, with the fields as phones keep them. Commit it. Ridge Bank's:
 
 <<< @/snippets/bank-stored-lock.txt
 
@@ -95,6 +95,6 @@ A test reaches records through the app it launches, which starts with none, as j
 | E0216 | `indexed` is for a simple field of a stored entity; `was` belongs to one too |
 | E0217 | Records kept on phones can't follow this change |
 
-Run `kente explain` with the code for a wrong and a right example.
+Run `twila explain` with the code for a wrong and a right example.
 
 **Next:** keep a token or a PIN in the Keychain or Keystore with [Secure storage and biometrics](/docs/secure-storage).

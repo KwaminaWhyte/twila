@@ -15,17 +15,17 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <!-- Dev only: code comes from `kente dev` on localhost over `adb reverse`. -->
+    <!-- Dev only: code comes from `twila dev` on localhost over `adb reverse`. -->
     <application
-        android:label="Kente Dev"
+        android:label="Twila Dev"
         android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <!-- Any app the dev host runs may follow the phone with it behind
              (`[background] location`), and watch regions after a restart. -->
-        <meta-data android:name="dev.kente.background_location" android:value="true" />
-        <service android:name="dev.kente.KenteLocationService" android:foregroundServiceType="location" android:exported="false" />
-        <receiver android:name="dev.kente.KenteRegionReceiver" android:exported="false">
+        <meta-data android:name="dev.twila.background_location" android:value="true" />
+        <service android:name="dev.twila.TwilaLocationService" android:foregroundServiceType="location" android:exported="false" />
+        <receiver android:name="dev.twila.TwilaRegionReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>

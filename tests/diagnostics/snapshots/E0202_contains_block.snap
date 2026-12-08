@@ -1,16 +1,16 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0202]: `contains` takes an item, not a `{ }` block
 
-   ┌─ E0202_contains_block.kn:7:9
+   ┌─ E0202_contains_block.twl:7:9
    │
  7 │   todos.contains { it.done }
-   │         ^^^^^^^^ to test each item, Kente says `any`
+   │         ^^^^^^^^ to test each item, Twila says `any`
    │
 help: use `any`
    │
  7 │   todos.any { it.done }
    │
    = `items.any { it.done }` says whether one fits; `items.contains(x)` whether `x` is there
-   = more: kente explain E0202
+   = more: twila explain E0202

@@ -10,7 +10,7 @@ next: {"text":"Entities","link":"/docs/entities"}
 
 An `interface` names the fields and functions some code needs, so one generic function can work with every type that has them.
 
-<<< @/snippets/standalone/interfaces.kn
+<<< @/snippets/standalone/interfaces.twl
 
 `total` adds up the prices of any list whose items have a `price`. It works for products and for fees.
 

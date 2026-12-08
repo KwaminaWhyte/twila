@@ -1,0 +1,164 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* TwilaNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001; };
+		A10000000000000000000002 /* UIKitRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002; };
+		A10000000000000000000003 /* TwilaList.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003; };
+		A10000000000000000000004 /* TwilaViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004; };
+		A10000000000000000000005 /* DevApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005; };
+		A10000000000000000000006 /* app.twl in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006; };
+		A10000000000000000000009 /* TwilaCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009; };
+		A1000000000000000000000A /* TwilaBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A; };
+		A1000000000000000000000B /* TwilaDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B; };
+		A1000000000000000000000C /* TwilaLottie.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C; };
+		A1000000000000000000000D /* Lottie-Static.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D; };
+		A1000000000000000000000E /* TwilaMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E; };
+		A10000000000000000000010 /* TwilaStreams.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010; };
+		A10000000000000000000014 /* TwilaStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014; };
+		A10000000000000000000015 /* TwilaContacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015; };
+		A10000000000000000000018 /* TwilaUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018; };
+		A1000000000000000000000F /* TwilaWake.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F; };
+		A10000000000000000000012 /* TwilaAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012; };
+		A10000000000000000000013 /* TwilaESim.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013; };
+		A10000000000000000000042 /* TwilaCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000042; };
+		A10000000000000000000045 /* TwilaWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000045; };
+		A10000000000000000000046 /* TwilaWidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000046; };
+		A10000000000000000000019 /* TwilaPay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaNative.swift; path = ../Sources/Twila/TwilaNative.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UIKitRenderer.swift; path = ../Sources/Twila/UIKitRenderer.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaList.swift; path = ../Sources/Twila/TwilaList.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaViewController.swift; path = ../Sources/Twila/TwilaViewController.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevApp.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = text; path = app.twl; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000008 /* TwilaDev.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TwilaDev.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaCanvas.swift; path = ../Sources/Twila/TwilaCanvas.swift; sourceTree = SOURCE_ROOT; };
+		A2000000000000000000000A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaBridge.swift; path = ../Sources/Twila/TwilaBridge.swift; sourceTree = SOURCE_ROOT; };
+		A2000000000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaDevice.swift; path = ../Sources/Twila/TwilaDevice.swift; sourceTree = SOURCE_ROOT; };
+		A2000000000000000000000C = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaLottie.swift; path = ../Sources/Twila/TwilaLottie.swift; sourceTree = SOURCE_ROOT; };
+		A2000000000000000000000D /* hosts/ios/lottie.sh fetches it */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "Lottie-Static.xcframework"; path = "../vendor/Lottie-Static.xcframework"; sourceTree = SOURCE_ROOT; };
+		A2000000000000000000000E = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaMedia.swift; path = ../Sources/Twila/TwilaMedia.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaStreams.swift; path = ../Sources/Twila/TwilaStreams.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000014 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaStore.swift; path = ../Sources/Twila/TwilaStore.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000015 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaContacts.swift; path = ../Sources/Twila/TwilaContacts.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000018 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaUpdates.swift; path = ../Sources/Twila/TwilaUpdates.swift; sourceTree = SOURCE_ROOT; };
+		A2000000000000000000000F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaWake.swift; path = ../Sources/Twila/TwilaWake.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaAuth.swift; path = ../Sources/Twila/TwilaAuth.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000013 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaESim.swift; path = ../Sources/Twila/TwilaESim.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000042 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaCharts.swift; path = ../Sources/Twila/TwilaCharts.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000045 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaWidgets.swift; path = ../Sources/Twila/TwilaWidgets.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000046 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaWidgetShared.swift; path = ../Sources/Twila/TwilaWidgetShared.swift; sourceTree = SOURCE_ROOT; };
+		A20000000000000000000019 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TwilaPay.swift; path = ../Sources/Twila/TwilaPay.swift; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000000000000000000001 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000D); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A40000000000000000000001 = {isa = PBXGroup; children = (A2000000000000000000000A, A20000000000000000000014, A20000000000000000000015, A2000000000000000000000B, A2000000000000000000000C, A2000000000000000000000D, A2000000000000000000000E, A20000000000000000000010, A20000000000000000000012, A20000000000000000000013, A20000000000000000000018, A2000000000000000000000F, A20000000000000000000009, A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A20000000000000000000042, A20000000000000000000019, A20000000000000000000045, A40000000000000000000002); sourceTree = "<group>"; };
+		A40000000000000000000002 /* Products */ = {isa = PBXGroup; children = (A20000000000000000000008); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000000000000000000001 /* TwilaDev */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A70000000000000000000002;
+			buildPhases = (A60000000000000000000004, A60000000000000000000001, A30000000000000000000001, A60000000000000000000002);
+			buildRules = ();
+			dependencies = ();
+			name = TwilaDev;
+			productName = TwilaDev;
+			productReference = A20000000000000000000008;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; };
+			buildConfigurationList = A70000000000000000000001;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = A40000000000000000000001;
+			productRefGroup = A40000000000000000000002;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A50000000000000000000001);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A60000000000000000000002 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A60000000000000000000004 /* Rust */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ();
+			name = "Rust runtime";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$PROJECT_DIR/rust.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A60000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000A, A10000000000000000000014, A10000000000000000000015, A1000000000000000000000B, A1000000000000000000000C, A1000000000000000000000E, A10000000000000000000010, A10000000000000000000012, A10000000000000000000013, A10000000000000000000018, A1000000000000000000000F, A10000000000000000000009, A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005, A10000000000000000000042, A10000000000000000000019, A10000000000000000000045); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A80000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A80000000000000000000002 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LIBRARY_SEARCH_PATHS = "$(PROJECT_DIR)/../../../target/$(TWILA_RUST_TARGET)/release";
+				TWILA_RUST_TARGET = "aarch64-apple-ios";
+				"TWILA_RUST_TARGET[sdk=iphonesimulator*]" = "aarch64-apple-ios-sim";
+				ARCHS = arm64;
+				OTHER_LDFLAGS = "-ltwila_ios";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.twila.devhost;
+				PRODUCT_NAME = TwilaDev;
+				SWIFT_INCLUDE_PATHS = "$(PROJECT_DIR)/../ffi/include";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A70000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000001); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		A70000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A00000000000000000000001;
+}

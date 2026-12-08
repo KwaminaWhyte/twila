@@ -1,0 +1,26 @@
+[package]
+name = "twila-host"
+description = "One running app for a device host (Android, iOS): the runtime, layout, crash log and `twila drive`, with no platform code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+twila-types = { workspace = true, optional = true }
+twila-mir = { workspace = true, optional = true }
+twila-vm = { path = "../twila-vm" }
+twila-runtime = { path = "../twila-runtime" }
+twila-layout = { path = "../twila-layout" }
+twila-std = { path = "../twila-std" }
+twila-ui-proto = { path = "../twila-ui-proto" }
+ed25519-dalek.workspace = true
+
+[features]
+# Dev builds compile Twila source on the device (the dev host). Release
+# builds leave the compiler out and run the program embedded at build time.
+default = ["dev"]
+dev = ["dep:twila-types", "dep:twila-mir"]
+
+[lints]
+workspace = true

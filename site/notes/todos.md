@@ -8,7 +8,7 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 ## docs/docs/agents.md
 
-- Publish the release versioning policy for kente docs --llm and the site's llms-full.txt.
+- Publish the release versioning policy for twila docs --llm and the site's llms-full.txt.
 
 ## docs/docs/android.md
 
@@ -24,11 +24,11 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 ## docs/docs/widgets.md
 
-- Add screenshots of Ridge Bank's Balance widget (small and medium) on the home screen and the Transfer Live Activity on the lock screen and in the Dynamic Island, from a kente build on a phone.
+- Add screenshots of Ridge Bank's Balance widget (small and medium) on the home screen and the Transfer Live Activity on the lock screen and in the Dynamic Island, from a twila build on a phone.
 
 ## docs/examples/ridge-bank/widgets.md
 
-- Add screenshots of the Balance widget (small and medium) on an iPhone home screen and the Transfer Live Activity on the lock screen, from a kente build ios with a paid team.
+- Add screenshots of the Balance widget (small and medium) on an iPhone home screen and the Transfer Live Activity on the lock screen, from a twila build ios with a paid team.
 
 ## site.config.json
 

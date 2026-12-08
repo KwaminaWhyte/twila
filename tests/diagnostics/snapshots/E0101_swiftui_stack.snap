@@ -1,16 +1,16 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0101]: there's no view called `VStack`
 
-   ┌─ E0101_swiftui_stack.kn:3:5
+   ┌─ E0101_swiftui_stack.twl:3:5
    │
  3 │     VStack(gap: 8) {
-   │     ^^^^^^ Kente's is `Column`
+   │     ^^^^^^ Twila's is `Column`
    │
 help: use `Column`
    │
  3 │     Column(gap: 8) {
    │
    = `Column` puts views one under another (`gap:` spaces them)
-   = more: kente explain E0101
+   = more: twila explain E0101

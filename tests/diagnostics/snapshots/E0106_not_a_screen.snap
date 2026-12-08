@@ -1,11 +1,11 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0106]: `Badge` is a component, not a screen
 
-   ┌─ E0106_not_a_screen.kn:3:25
+   ┌─ E0106_not_a_screen.twl:3:25
    │
  3 │     Button("Open") { go Badge }
    │                         ^^^^^ `go`, `replace`, `back to` and `start` need a `screen` or a `game`
    │
-   = more: kente explain E0106
+   = more: twila explain E0106

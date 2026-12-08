@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0105]: this block names its value `todo`, so `it` isn't set
 
-   ┌─ E0105_it_with_named_param.kn:7:23
+   ┌─ E0105_it_with_named_param.twl:7:23
    │
  7 │   todos.map { todo in it.title }
    │             ─ the block on line 7 starts here
@@ -13,4 +13,4 @@ help: use `todo`
    │
  7 │   todos.map { todo in todo.title }
    │
-   = more: kente explain E0105
+   = more: twila explain E0105

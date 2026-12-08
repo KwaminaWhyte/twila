@@ -8,16 +8,16 @@ next: {"text":"Driving an app","link":"/docs/drive"}
 
 # Dev mode and hot reload
 
-`kente dev` runs your app and reloads it every time you save, keeping its state, so you can change a label or a handler without tapping your way back to where you were.
+`twila dev` runs your app and reloads it every time you save, keeping its state, so you can change a label or a handler without tapping your way back to where you were.
 
 ```sh
-kente dev --web
-kente dev --android
-kente dev --ios
-kente dev --ios --simulator
+twila dev --web
+twila dev --android
+twila dev --ios
+twila dev --ios --simulator
 ```
 
-In a [project folder](/docs/glossary#project-folder), leave the file out: the command finds `app/app.kn`. Name a file for a lone app, such as `examples/counter.kn`.
+In a [project folder](/docs/glossary#project-folder), leave the file out: the command finds `app/app.twl`. Name a file for a lone app, such as `examples/counter.twl`.
 
 Pick one target per session:
 
@@ -27,14 +27,14 @@ Pick one target per session:
 | `--android` | A phone or emulator over USB, with `adb reverse` | The [Android dev host](/docs/android#install-the-dev-host) |
 | `--ios` | A connected iPhone over Wi-Fi, or the simulator | The [iOS dev host](/docs/ios#run-in-the-simulator) |
 
-`--ios` prefers a connected iPhone; `--simulator` picks the simulator. An iPhone and the Mac must be on the same network. A locked iPhone can't open the app, so `kente dev` prints "Unlock the iPhone: the app starts as soon as it's unlocked." and waits up to 2 minutes for it.
+`--ios` prefers a connected iPhone; `--simulator` picks the simulator. An iPhone and the Mac must be on the same network. A locked iPhone can't open the app, so `twila dev` prints "Unlock the iPhone: the app starts as soon as it's unlocked." and waits up to 2 minutes for it.
 
 ## Who can reach the dev server
 
 The dev server hands out your app's code and its dev secrets, and drives the app, so it answers only you:
 
 - **This computer.** It listens on `127.0.0.1`. Web pages you have open can't use it: it answers only to the names `localhost`, `127.0.0.1` and `[::1]`, and refuses requests other sites' pages make.
-- **The iPhone it started.** With an iPhone on Wi-Fi, the server is on the network, and every request must carry a token made for this session, which `kente dev` hands the dev host when it starts it. Anyone else on the network gets `403 Forbidden`.
+- **The iPhone it started.** With an iPhone on Wi-Fi, the server is on the network, and every request must carry a token made for this session, which `twila dev` hands the dev host when it starts it. Anyone else on the network gets `403 Forbidden`.
 
 The code still travels over plain HTTP on your Wi-Fi, so use a network you trust.
 
@@ -48,7 +48,7 @@ The browser preview draws HTML stand-ins for native controls, in your [theme's](
 
 ## Turn the phone
 
-The web preview shows your app in a phone frame. Its **Turn** button, in the bar above the frame, turns the phone on its side and back. The app sees the frame's size as [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones), so views that read it show again, and you can try a two-pane layout without a tablet. With `--android` or `--ios`, turn the phone itself. The dev hosts always turn; [`orientation`](/docs/app-configuration#turning-and-tablets) in kente.toml applies to release builds. The iOS dev host also runs on iPad.
+The web preview shows your app in a phone frame. Its **Turn** button, in the bar above the frame, turns the phone on its side and back. The app sees the frame's size as [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones), so views that read it show again, and you can try a two-pane layout without a tablet. With `--android` or `--ios`, turn the phone itself. The dev hosts always turn; [`orientation`](/docs/app-configuration#turning-and-tablets) in twila.toml applies to release builds. The iOS dev host also runs on iPad.
 
 ## Light and dark
 
@@ -56,7 +56,7 @@ The preview follows the browser's light or dark setting, as a phone follows its 
 
 ## Keep the phone dev hosts current
 
-The Android and iOS dev hosts carry a stamp of the sources they were built from (unit test files aside). When one connects, `kente dev` compares it with its own, and warns about a host built from an older checkout or another branch, naming the command that rebuilds it: `bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`, or `KENTE_TEAM=<team ID> bash hosts/ios/devhost/build.sh --device` for an iPhone. `kente drive` and `kente test` refuse to drive a stale host. See [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
+The Android and iOS dev hosts carry a stamp of the sources they were built from (unit test files aside). When one connects, `twila dev` compares it with its own, and warns about a host built from an older checkout or another branch, naming the command that rebuilds it: `bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`, or `TWILA_TEAM=<team ID> bash hosts/ios/devhost/build.sh --device` for an iPhone. `twila drive` and `twila test` refuse to drive a stale host. See [Android](/docs/android#a-dev-host-that-matches-your-twila) and [iOS](/docs/ios#keep-the-dev-host-current).
 
 ## Use a local API
 
@@ -64,16 +64,16 @@ The Android and iOS dev hosts carry a stamp of the sources they were built from 
 
 ```sh
 python3 bench/syncserver.py
-kente dev --android examples/notes.kn --api https://api.example.com=http://localhost:8788
+twila dev --android examples/notes.twl --api https://api.example.com=http://localhost:8788
 ```
 
-Start the server in its own terminal. The redirect is in place before the first screen loads, so even the first request goes to it, and it applies before mocks are matched. On Android, `localhost` reaches your computer through `adb reverse`; on an iPhone, Kente rewrites `localhost` to the Mac's network address; the simulator shares the Mac's network. Without `--api`, the app's `.mocks.json` and the files in the project folder's `mocks/` answer requests; see [Mock requests](/docs/tests#mock-requests-and-native-calls).
+Start the server in its own terminal. The redirect is in place before the first screen loads, so even the first request goes to it, and it applies before mocks are matched. On Android, `localhost` reaches your computer through `adb reverse`; on an iPhone, Twila rewrites `localhost` to the Mac's network address; the simulator shares the Mac's network. Without `--api`, the app's `.mocks.json` and the files in the project folder's `mocks/` answer requests; see [Mock requests](/docs/tests#mock-requests-and-native-calls).
 
 ## Drive the running app
 
-While a dev session runs, `kente drive` commands from another terminal in the same folder use the app it started: tap, type, read the screen and more. See [Driving an app](/docs/drive).
+While a dev session runs, `twila drive` commands from another terminal in the same folder use the app it started: tap, type, read the screen and more. See [Driving an app](/docs/drive).
 
-Stop a session with Ctrl-C, or `kente drive stop` from the same folder.
+Stop a session with Ctrl-C, or `twila drive stop` from the same folder.
 
 ## Native code and assets
 

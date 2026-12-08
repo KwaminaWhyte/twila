@@ -1,12 +1,12 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0210]: `Presentation` has no case `.popover`
 
-   ┌─ E0210_go_as_unknown.kn:3:30
+   ┌─ E0210_go_as_unknown.twl:3:30
    │
  3 │     Button("x") { go B() as .popover }
    │                              ^^^^^^^ not one of its cases
    │
    = the cases are `.push`, `.modal`, `.fullScreen`, `.sheet`
-   = more: kente explain E0210
+   = more: twila explain E0210

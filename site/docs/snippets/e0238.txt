@@ -1,6 +1,6 @@
 error[E0238]: `Widgets.update` takes a widget
 
-    ┌─ e0238-update.kn:14:22
+    ┌─ e0238-update.twl:14:22
     │
   1 │ component Card(amount: String) {
     │           ──── declared here
@@ -13,6 +13,6 @@ help: declare `Card` a `widget`
   1 │ widget Card(amount: String) {
     │
     = the phone draws a widget outside the app: declare it `widget`
-    = more: kente explain E0238
+    = more: twila explain E0238
 
 ✗ 1 error in 1 file (checked 1 file)

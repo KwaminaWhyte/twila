@@ -1,0 +1,1837 @@
+// The built-in types, functions and views, as the type checker sees them.
+// The runtime implements them (twila-std, twila-runtime).
+//
+// Conventions:
+// - A built-in type is an `interface`: its fields and methods.
+// - The statics of type `X` live in `extern module x` (lowercase), and
+//   `fn init` there is the constructor `X(...)`.
+// - `extern module views` holds the built-in views. Every view also takes
+//   the arguments of `ViewArgs` (docs/02 §12).
+// - A trailing `_` lets a parameter or field use a keyword as its name:
+//   `on_` is the `on:` argument.
+// - `count` is both a field and a method of `List`: `todos.count` and
+//   `todos.count { it.done }`.
+
+// ------------------------------------------------------------ docs/02 §1
+
+// `format()` writes a value as the app's language does (ADR-024);
+// `"{x}"` always writes it the same way, for code to read.
+
+interface Int {
+  // "1,175", or "1 175" in French.
+  fn format() -> String
+  fn toFloat() -> Float
+  fn clamp(range: Range<Int>) -> Int
+  fn abs() -> Int
+  fn min(other: Int) -> Int
+  fn max(other: Int) -> Int
+}
+
+extern module int {
+  fn parse(text: String) -> Int ! ParseError
+}
+
+interface Float {
+  // "1,175.5"; `decimals: 2` keeps that many places: "1,175.50"
+  // ("1 175,50" in French).
+  fn format(decimals: Int? = none) -> String
+  fn floor() -> Int
+  fn ceil() -> Int
+  fn round() -> Int
+  fn clamp(range: Range<Float>) -> Float
+  fn abs() -> Float
+  fn min(other: Float) -> Float
+  fn max(other: Float) -> Float
+}
+
+extern module float {
+  fn parse(text: String) -> Float ! ParseError
+}
+
+interface Bool {
+}
+
+interface String {
+  count: Int
+  isEmpty: Bool
+  fn trim() -> String
+  fn lowercase() -> String
+  fn uppercase() -> String
+  fn contains(text: String) -> Bool
+  fn startsWith(text: String) -> Bool
+  fn endsWith(text: String) -> Bool
+  fn split(separator: String) -> List<String>
+  fn replacing(text: String, with: String) -> String
+  // Escaped for a web address: "a&b c" is "a%26b%20c".
+  fn urlEncoded() -> String
+}
+
+interface Id {
+}
+
+extern module id {
+  fn init(value: String) -> Id
+  fn new() -> Id
+}
+
+// `b - a` is a Duration; `a + time.hours(2)` and `a - d` are Dates.
+interface Date {
+  year: Int
+  month: Int
+  day: Int
+  hour: Int
+  minute: Int
+  // 1 is Monday, 7 Sunday.
+  weekday: Int
+  iso: String
+  // "4 Dec 2026" ("Dec 4, 2026" in the US, "4 déc. 2026" in French);
+  // `.long`, `.time`, `.relative`: see `DateStyle`.
+  fn format(style: DateStyle = .date) -> String
+  fn adding(duration: Duration) -> Date
+}
+
+// How `date.format(style)` writes a date, as the app's language does.
+enum DateStyle {
+  // "8 Dec 2026"
+  date
+  // "Tuesday, 8 December 2026"
+  long
+  // "Tuesday"
+  weekday
+  // "2:30 PM", "14:30" in French
+  time
+  // "8 Dec 2026, 2:30 PM"
+  dateAndTime
+  // From now: "just now", "5 min ago", "yesterday", "in 3 days"; a week
+  // or more away, the date.
+  relative
+}
+
+extern module date {
+  fn now() -> Date
+  fn parse(text: String) -> Date ! ParseError
+}
+
+// `a + b`, `a - b`, `d * 2`, `d / 2`; compare with `<`.
+interface Duration {
+  seconds: Float
+  minutes: Float
+  hours: Float
+  days: Float
+  // "1 h 5 min", "45 s", "2 days"; in the phone's language ("2 jours").
+  fn format() -> String
+}
+
+interface Money {
+  amount: Float
+  currency: String
+  // "GHS 1,295.50", or "1 295,50 GHS" in French.
+  fn format() -> String
+}
+
+interface Color {
+}
+
+extern module color {
+  fn rgb(red: Int, green: Int, blue: Int) -> Color
+}
+
+interface Point {
+  x: Float
+  y: Float
+  fn offset(by: Float) -> Point
+}
+
+// A place on Earth, in degrees: `Location(latitude: 5.6037, longitude: -0.187)`
+// is Accra. North and east are positive.
+interface Location {
+  latitude: Float
+  longitude: Float
+  // How far off a reading from the phone may be, in metres: 0 for a
+  // place the app made.
+  accuracy: Float
+  // How far it is to `to`, in metres, over the Earth's surface.
+  fn distance(to: Location) -> Float
+}
+
+// `Location.current()` asks the phone where it is. A screen (or the app)
+// with `on location(here)` hears where the phone is, and again each time it
+// moves 10 m or so, while it shows and location is allowed. Only
+// `Location.current()` (or `Permissions.ask(.location)`) asks for it, so
+// ask when the person can see why; the reason is twila.toml's
+// `[permissions] location = "..."`.
+extern module location {
+  fn init(latitude: Float, longitude: Float, accuracy: Float = 0) -> Location
+  // Where the phone is now, asking for `.location` the first time. `none`
+  // if the person doesn't allow it or the phone can't tell within
+  // `timeout` seconds. `precise: false` is quicker and kinder to the
+  // battery: within a few hundred metres.
+  fn current(precise: Bool = true, timeout: Float = 15) async -> Location?
+  // Watch a region: the app's `on region(crossing)` runs each time the
+  // phone goes in or out of it, the app open, behind or closed (ADR-037).
+  // The phone keeps watching after the app closes and after a restart.
+  // Watching another region with the same id moves it. A phone watches
+  // 20 at most (iOS's limit, kept on Android too): a 21st is an error.
+  // Crossings come once the person allows `.locationAlways`.
+  fn watch(region: Region)
+  // Stop watching the region with this id.
+  fn stopWatching(id: String)
+  // The regions watched now, oldest first.
+  fn watching() -> List<Region>
+  // Follow the places the phone goes, for a travel journal (ADR-044): the
+  // app's `on visit(place)` runs each time it arrives in another city or
+  // country, the app open, behind or closed. The phone notices moves of a
+  // kilometre or so, a few times an hour at most, and names the place on
+  // the phone itself. It keeps on after a restart, until
+  // `stopWatchingVisits()`. Visits come once the person allows
+  // `.locationAlways`.
+  fn watchVisits()
+  fn stopWatchingVisits()
+  // `watchVisits()` is on.
+  fn watchingVisits() -> Bool
+}
+
+// Where the phone arrived, for the app's `on visit(place)`: the city and
+// the country, named by the phone in the person's language.
+interface Visit {
+  // None out at sea, or where the phone can't name one.
+  city: String?
+  // "Ghana", "Portugal".
+  country: String
+  // The country's ISO code: "GH", "PT".
+  countryCode: String
+  // Where the phone was, within a few hundred metres. Keep only the city
+  // and country if that's all the app needs.
+  location: Location
+  // When the phone was there.
+  at: Date
+}
+
+// A circle on the Earth the phone can watch: `Region("osu", center: osu,
+// radius: 200)`. The radius is in metres; below 100 the phone may notice
+// late or not at all.
+interface Region {
+  id: String
+  center: Location
+  radius: Float
+}
+
+extern module region {
+  fn init(id: String, center: Location, radius: Float = 150) -> Region
+}
+
+// What the app's `on region(crossing)` hears: the phone went into the
+// watched region `id` (`entered`) or out of it.
+interface RegionCrossing {
+  id: String
+  entered: Bool
+  region: Region
+}
+
+// `1..10` (with 10) or `1..<10` (without). A range of whole numbers
+// works as the list of them: `(1..12).map { "Month {it}" }`.
+interface Range<T> {
+  start: T
+  end: T
+  fn toList() -> List<T>
+  fn map<U>(transform: fn(T) -> U) -> List<U>
+  fn filter(keep: fn(T) -> Bool) -> List<T>
+  fn find(test_: fn(T) -> Bool) -> T?
+  fn sum<U>(value: fn(T) -> U) -> U
+  fn count(test_: fn(T) -> Bool) -> Int
+  fn any(test_: fn(T) -> Bool) -> Bool
+  fn all(test_: fn(T) -> Bool) -> Bool
+  fn contains(item: T) -> Bool
+}
+
+interface List<T> {
+  count: Int
+  isEmpty: Bool
+  first: T?
+  last: T?
+  fn get(index: Int) -> T?
+  fn map<U>(transform: fn(T) -> U) -> List<U>
+  fn filter(keep: fn(T) -> Bool) -> List<T>
+  fn find(test_: fn(T) -> Bool) -> T?
+  fn sum<U>(value: fn(T) -> U) -> U
+  fn count(test_: fn(T) -> Bool) -> Int
+  fn any(test_: fn(T) -> Bool) -> Bool
+  fn all(test_: fn(T) -> Bool) -> Bool
+  fn contains(item: T) -> Bool
+  // Each item as text, with `separator` between: `["a", "b"].join()` is "a, b".
+  fn join(separator: String = ", ") -> String
+  fn sorted<K>(by: fn(T) -> K) -> List<T>
+  // Last first: `txns.sorted(by: .date).reversed()` is newest first.
+  fn reversed() -> List<T>
+  // The first `count` items, or all of them when there are fewer.
+  fn take(count: Int) -> List<T>
+  fn append(item: T)
+  fn insert(item: T, at: Int)
+  fn remove(at: Int) -> T
+  fn removeWhere(test_: fn(T) -> Bool)
+  fn clear()
+}
+
+interface Map<K, V> {
+  count: Int
+  isEmpty: Bool
+  keys: List<K>
+  values: List<V>
+  fn get(key: K) -> V?
+  fn set(key: K, value: V)
+  fn remove(key: K)
+}
+
+interface Set<T> {
+  count: Int
+  isEmpty: Bool
+  fn contains(item: T) -> Bool
+  fn insert(item: T)
+  fn remove(item: T)
+}
+
+// The records of a `stored entity`, kept on the phone (ADR-027). The
+// entity's name is its table: `Payee.all`, `Payee.filter { it.name == q }`,
+// `Payee.insert(p)`. A change to a record it holds is saved at the end of
+// the event, and views that read the table show it.
+interface Table<T> {
+  all: List<T>
+  count: Int
+  isEmpty: Bool
+  fn get(id: Id) -> T?
+  fn filter(keep: fn(T) -> Bool) -> List<T>
+  fn find(test_: fn(T) -> Bool) -> T?
+  fn count(test_: fn(T) -> Bool) -> Int
+  fn contains(record: T) -> Bool
+  fn insert(record: T)
+  fn remove(record: T)
+  fn removeWhere(test_: fn(T) -> Bool)
+  fn clear()
+}
+
+interface ParseError {
+  message: String
+}
+
+// ------------------------------------------------------------ standard library modules
+
+// A request that failed. `status` is the server's (404, 500, ...), or 0
+// when no answer came at all: offline, timed out, or the server can't be
+// reached.
+interface HttpError {
+  message: String
+  status: Int
+}
+
+interface Response {
+  status: Int
+  // Header names are lowercase: `res.headers["etag"]`.
+  headers: Map<String, String>
+  // It came from the phone's cache (`get(..., cache:)`), not the server
+  // just now.
+  cached: Bool
+  // A write made with `queue: true` that waits for the connection: it goes
+  // when the phone is back online.
+  queued: Bool
+  fn json<T>() -> T ! HttpError
+  fn text() -> String
+}
+
+interface Request {
+  url: String
+}
+
+// Requests. Each call takes the same options:
+// - `query:` is added to the address, escaped: `query: ["q": "rice & beans"]`
+// - `headers:` go with the request (`Accept: application/json` unless said)
+// - `timeout:` in seconds for each try (15 unless said)
+// - `retries:` how many more tries when no answer comes or the server is
+//   busy or down (408, 429, 500, 502-504), waiting 0.5 s, then 1 s, 2 s...
+//   GET, PUT and DELETE try twice more unless said; POST and PATCH only
+//   when the call gives `retries:`, as they may not be safe to repeat.
+// - `cache:` (GET) keeps the answer for that many seconds: a call within
+//   them gets it at once, with no request. After them it still comes at
+//   once, and the request goes too; if the server's answer differs, the
+//   lines after `await` run again with it (stale while revalidate).
+//   Offline, the kept answer comes. `res.cached` says which.
+// - `queue: true` (POST, PUT, PATCH, DELETE) keeps a write that can't go
+//   (offline, or the server can't be reached) and sends it when the phone
+//   is back online, in order, even after a restart. The call gives a
+//   `Response` with `queued` true at once. One that timed out may have
+//   arrived, so it fails as usual. Give it an `Idempotency-Key` header
+//   so the server can tell a repeat.
+// A request in flight when its screen goes away is cancelled.
+extern module http {
+  fn get(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, cache: Float = 0) async -> Response ! HttpError
+  fn post<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn put<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, queue: Bool = false) async -> Response ! HttpError
+  fn patch<B>(url: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn delete(url: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, queue: Bool = false) async -> Response ! HttpError
+  // A multipart form: `files` maps each field to a file's path (in the
+  // app's folder, or one the camera gave), `fields` are plain text.
+  // `progress` hears how much has gone, 0 to 1.
+  fn upload(url: String, files: Map<String, String>, fields: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int = 0, progress: (fn(Float))? = none) async -> Response ! HttpError
+  // Saves the response's body to `to`, a path in the app's folder.
+  // `progress` hears how much has come, 0 to 1.
+  fn download(url: String, to: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int = 2, progress: (fn(Float))? = none) async -> Response ! HttpError
+  // A client for one server: addresses start at `base`, and `headers`,
+  // `timeout` and `retries` are each call's unless it says otherwise.
+  // On a 401, `refresh` runs once (a request waiting on it waits for the
+  // one already running), its headers replace those of the same name, and
+  // the request goes again. If it fails, the request fails with the 401.
+  fn client(base: String, headers: Map<String, String> = [:], timeout: Float = 15, retries: Int = 2, refresh: (fn() async -> Map<String, String> ! HttpError)? = none) -> HttpClient
+  // A WebSocket (`wss://...`): `receive` hears each message. When the
+  // connection drops it connects again by itself, after 0.5 s, then 1 s,
+  // 2 s... up to 30 s, and at once when the phone is back online. It
+  // closes with the screen that opened it (an app's stays open).
+  fn socket(url: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> Socket
+  // Server-sent events (`text/event-stream`): `receive` hears each event.
+  // It connects again as a socket does, saying the last event's id.
+  fn events(url: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> EventStream
+  // How many `queue: true` writes wait for the connection. Views that ask
+  // draw again when it changes.
+  fn queued() -> Int
+}
+
+// Where a socket or an event stream is.
+enum Connection {
+  // Connecting, or waiting to connect again after the connection dropped.
+  connecting
+  open
+  // `close()` was called.
+  closed
+}
+
+// A message from a socket or an event stream.
+interface Message {
+  // An event stream's event name ("message" unless the server names one);
+  // always "message" from a socket.
+  event: String
+  fn text() -> String
+  fn json<T>() -> T ! JsonError
+}
+
+// `http.socket(url, receive:)`. Views that read `status` draw again when
+// it changes.
+interface Socket {
+  url: String
+  status: Connection
+  // Sends now, or as soon as the socket is open again.
+  fn send(text: String)
+  fn close()
+}
+
+// `http.events(url, receive:)`. Views that read `status` draw again when
+// it changes.
+interface EventStream {
+  url: String
+  status: Connection
+  fn close()
+}
+
+// `http.client(base:)`: the same calls as `http`, with paths after `base`
+// (`api.get("/rates")`); a full address is used as it is.
+interface HttpClient {
+  base: String
+  headers: Map<String, String>
+  fn get(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, cache: Float = 0) async -> Response ! HttpError
+  fn post<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn put<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, queue: Bool = false) async -> Response ! HttpError
+  fn patch<B>(path: String, json: B, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int = 0, queue: Bool = false) async -> Response ! HttpError
+  fn delete(path: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float? = none, retries: Int? = none, queue: Bool = false) async -> Response ! HttpError
+  fn upload(path: String, files: Map<String, String>, fields: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int = 0, progress: (fn(Float))? = none) async -> Response ! HttpError
+  fn download(path: String, to: String, query: Map<String, String> = [:], headers: Map<String, String> = [:], timeout: Float = 60, retries: Int? = none, progress: (fn(Float))? = none) async -> Response ! HttpError
+  // Server-sent events from `path`, with the client's headers.
+  fn events(path: String, headers: Map<String, String> = [:], receive: (fn(Message))? = none) -> EventStream
+}
+
+interface Json {
+}
+
+interface JsonError {
+  message: String
+}
+
+extern module json {
+  fn encode<T>(value: T) -> String
+  fn decode<T>(text: String) -> T ! JsonError
+}
+
+interface StorageError {
+  message: String
+}
+
+extern module storage {
+  fn clear() async ! StorageError
+}
+
+interface File {
+  name: String
+}
+
+interface FileError {
+  message: String
+}
+
+// What `files.pick(types:)` offers.
+enum FileKind {
+  any
+  pdf
+  image
+  video
+  audio
+  // Plain text, CSV and JSON.
+  text
+}
+
+// Paths are in the app's folder (`"notes/today.txt"`). `read` also takes
+// a full path the phone gave: a picked file, a photo the camera took.
+extern module files {
+  fn read(path: String) async -> String ! FileError
+  fn write(path: String, text: String) async ! FileError
+  // The phone's document picker (Files on iOS, the system picker on
+  // Android), showing `types`. The picked files are copied into the app's
+  // folder, each keeping its name: their full paths, for `files.read`,
+  // `http.upload` or `Image`. Empty if the person cancelled.
+  fn pick(types: List<FileKind> = [.any], limit: Int = 1) async -> List<String>
+}
+
+interface Clock {
+}
+
+extern module time {
+  fn sleep(seconds: Float) async
+  fn seconds(count: Float) -> Duration
+  fn minutes(count: Float) -> Duration
+  fn hours(count: Float) -> Duration
+  fn days(count: Float) -> Duration
+}
+
+extern module money {
+  fn GHS(amount: Float) -> Money
+  fn NGN(amount: Float) -> Money
+  fn KES(amount: Float) -> Money
+  fn ZAR(amount: Float) -> Money
+  fn XOF(amount: Float) -> Money
+  fn USD(amount: Float) -> Money
+  fn EUR(amount: Float) -> Money
+  fn GBP(amount: Float) -> Money
+}
+
+interface Hash {
+  hex: String
+}
+
+extern module crypto {
+  fn sha256(text: String) -> Hash
+}
+
+// A link that opened the app, for the app's `on open(link)`:
+// `ridge://card/9967`, or `https://ridge.example/card/9967` for a domain in
+// twila.toml.
+interface Link {
+  // The whole link, as it came.
+  url: String
+  // What it points at, without the scheme, the domain or what follows `?`:
+  // `card/9967`. Match it with a text pattern: `"card/{last4}" => ...`.
+  path: String
+  // The values after `?`: `link.query["ref"]`.
+  query: Map<String, String>
+}
+
+// The phone: `model` "iPhone17,1" or "Pixel 8", `os` "ios" or "android"
+// ("dev" and "twila" in tests and the preview).
+interface DeviceInfo {
+  model: String
+  os: String
+}
+
+// The space the app has, in points. Views that ask draw again when it
+// changes: the phone turns, or the app shares an iPad's screen.
+interface Window {
+  width: Float
+  height: Float
+  // Room for two panes side by side (600 points and wider): a tablet, or
+  // a big phone on its side.
+  wide: Bool
+  landscape: Bool
+}
+
+// The language and region the app shows: the phone's, or a test's
+// `launch(..., locale: "fr")`.
+interface Locale {
+  // "fr-FR", "ar", "en-GH": as the phone gives it.
+  code: String
+  // "fr", "ar", "en".
+  language: String
+  // Arabic, Hebrew, Persian and Urdu read from the right: rows run
+  // the other way, and leading is on the right.
+  rightToLeft: Bool
+}
+
+// The app's settings for the environment it was built for: dev, staging
+// or production. `[env]` tables in twila.toml give the keys
+// (`env.apiBase`); the checker knows each one's type (ADR-028).
+extern module env {
+}
+
+// Feature flags (ADR-030): the app sets them, often from its server, and
+// views read them. They're kept between launches; one never set is off.
+extern module flags {
+  fn enabled(name: String) -> Bool
+  // These flags take these values (others stay as they were), and every
+  // view draws again with them: `flags.set(["newHome": true])`.
+  fn set(values: Map<String, Bool>)
+}
+
+extern module device {
+  fn info() -> DeviceInfo
+  // `if device.window().wide { Row { list; detail } } else { list }`
+  fn window() -> Window
+  // Views that ask draw again when the person changes language.
+  fn locale() -> Locale
+  // The phone has a connection. Views that ask draw again when it comes
+  // or goes: `if !device.online() { Banner("You're offline") }`.
+  fn online() -> Bool
+}
+
+// ------------------------------------------------------------ docs/02 §12 views
+
+// What the app's `on crash(report)` gets when its code crashes: send it
+// where you keep crash reports (ADR-029). A report the handler didn't
+// finish with comes again at the next launch.
+interface CrashReport {
+  message: String
+  // The screen showing when it crashed.
+  screen_: String
+  // The functions it went through, innermost first, with the `.twl` file
+  // and line each starts on: `Send.pay (send.twl:29)`.
+  trace: List<String>
+  // The app's last `log(...)` lines, oldest first, each with its time.
+  logs: List<String>
+  at: Date
+  // All of it as text, as `twila crashes` shows it.
+  text: String
+}
+
+// What the app's `on track(event)` gets from `track(...)` (ADR-030).
+interface Tracked {
+  name: String
+  props: Map<String, String>
+}
+
+// A push notification from the app's server, for the app's
+// `on push(message)` while the app is open (ADR-034).
+interface PushMessage {
+  title: String
+  body: String
+  // What the server put in the message's data: `message.data["amount"]`.
+  data: Map<String, String>
+  // `data["link"]` as a link. Tapping the notification opens it through
+  // the app's `on open(link)`.
+  link: Link?
+}
+
+// A drag on a component: `on drag(d)` as the finger moves, `on dragEnd(d)`
+// when it lifts. In points, from the component's top left.
+interface Drag {
+  // How far the finger has moved since the drag began.
+  translation: Point
+  // Where the finger is.
+  location: Point
+  // How fast it moves, in points per second: use it to fling.
+  velocity: Point
+}
+
+// A pinch on a component: `on pinch(p)`.
+interface Pinch {
+  // 1 at the start; above 1 the fingers spread, below they close.
+  scale: Float
+  // How fast the scale changes, per second.
+  velocity: Float
+}
+
+// Which way a swipe went: `on swipe(dir)`.
+enum Direction {
+  left
+  right
+  up
+  down
+}
+
+interface View {
+}
+
+// A marked place on a `Map`: `Pin("Osu", location: osu, subtitle: "Oxford Street")`.
+// Its title is what a screen reader says, and what a test finds it by.
+interface Pin {
+  title: String
+  location: Location
+  subtitle: String?
+}
+
+extern module pin {
+  fn init(title: String, location: Location, subtitle: String? = none) -> Pin
+}
+
+interface Binding<T> {
+}
+
+// Theme tokens. Any `.name` is accepted: unset tokens fall back to the
+// platform's defaults (docs/02 §12).
+interface TextStyle {
+}
+
+interface ButtonStyle {
+}
+
+enum Align {
+  start
+  center
+  end
+  stretch
+}
+
+// Where a view sits in its parent: `place: .topTrailing` puts a badge in a
+// `Stack`'s corner; in a `Column`, only the side counts.
+enum Place {
+  topLeading
+  top
+  topTrailing
+  leading
+  center
+  trailing
+  bottomLeading
+  bottom
+  bottomTrailing
+}
+
+enum Justify {
+  start
+  center
+  end
+  spaceBetween
+}
+
+// Where a `List` rests: `.bottom` opens at its last item and follows new
+// ones while the user is at the end (chats, logs).
+enum ListAnchor {
+  top
+  bottom
+}
+
+// `Scroll(.horizontal)` scrolls sideways (docs/02 §12).
+enum Axis {
+  vertical
+  horizontal
+}
+
+// What a `DatePicker` picks.
+enum DateParts {
+  date
+  // The time of day; the date stays.
+  time
+  dateAndTime
+}
+
+enum PickerStyle {
+  // A button that opens the choices.
+  menu
+  // All choices side by side, one selected: for two to four short ones.
+  segmented
+}
+
+// How a screen comes onto the stack (ADR-020). Any screen above the first
+// covers the tab bar.
+enum Presentation {
+  // Slides in from the trailing edge, with a back button.
+  push
+  // A card from the bottom over the screen below; swipe down to close.
+  modal
+  // Covers the whole screen from the bottom; closes with its own button.
+  fullScreen
+  // A sheet over the lower part of the screen below. With
+  // `Screen(expands: true)` the person can drag it up to full height.
+  sheet
+}
+
+// How a screen, or a view shown by `if` or `for`, comes and goes.
+enum Transition {
+  // What the platform does: for a screen, what its presentation does;
+  // for a view, a fade.
+  platform
+  // In from the trailing edge.
+  slide
+  fade
+  // In from the bottom.
+  slideUp
+  // Grows in from a little smaller, fading.
+  scale
+  // At once, without moving.
+  instant
+}
+
+// How `animate { }` moves what its changes move, resize or recolour.
+enum Animation {
+  // Eases in and out: the default.
+  smooth
+  // A spring that settles without overshooting.
+  spring
+  // A spring that overshoots a little, for something playful.
+  bouncy
+  // Fast and plain, for small things.
+  quick
+}
+
+// A screen's bar: its title, back button and `leading:`/`trailing:` buttons.
+enum ScreenBar {
+  // The title in the bar.
+  standard
+  // A big title under the bar, as a top-level screen often has.
+  large
+  // No bar: the content starts at the top. Back still works by gesture.
+  hidden
+  // The bar over the content, with nothing behind it: for a photo or a map.
+  transparent
+}
+
+// The keyboard a `TextField` brings up.
+enum Keyboard {
+  text
+  number
+  decimal
+  phone
+  email
+}
+
+// What a `TextField` holds, so the phone can fill it in: saved
+// passwords, the code from a text message, the person's own details.
+enum AutoFill {
+  name
+  email
+  phone
+  username
+  password
+  newPassword
+  oneTimeCode
+  address
+  postalCode
+}
+
+// What a screen reader calls a view (`role:`).
+enum Role {
+  header
+  button
+  link
+  image
+  // Only for looks: a screen reader skips it.
+  decoration
+}
+
+enum BannerKind {
+  info
+  success
+  warning
+  error
+}
+
+// How `Progress` shows how far along it is.
+enum ProgressStyle {
+  // A thin line that fills from the leading edge.
+  bar
+  // A ring that fills clockwise from the top, its `label:` in the middle.
+  ring
+}
+
+// How a `Chart` draws its values.
+enum ChartStyle {
+  // A bar per value.
+  bar
+  // A line through the values.
+  line
+  // A line with the space under it filled.
+  area
+}
+
+interface ViewArgs {
+  gap: Float
+  padding: Float
+  align: Align
+  justify: Justify
+  width: Float
+  height: Float
+  // At least and at most so wide or tall.
+  minWidth: Float
+  maxWidth: Float
+  minHeight: Float
+  maxHeight: Float
+  // Width over height: `aspectRatio: 16 / 9`.
+  aspectRatio: Float
+  place: Place
+  grow: Float
+  color: Color
+  background_: Color
+  radius: Float
+  border: Color
+  shadow: Float
+  style: TextStyle
+  // How it comes and goes when an `if` or `for` shows or hides it.
+  transition: Transition
+  // A name it shares with a view on another screen: when a screen goes
+  // on or comes back, the view on the screen leaving grows or shrinks into
+  // the one with the same name on the screen arriving, as a list row's
+  // card turns into the card on its detail screen: `shared: "card {c.id}"`.
+  shared: String
+  // These four move it after layout, without moving what's around it;
+  // inside `animate { }` they animate.
+  // See-through, from 0 (invisible) to 1.
+  opacity: Float
+  // Bigger or smaller, around its centre: 1 is as laid out.
+  scale: Float
+  // Turned clockwise, in degrees.
+  rotation: Float
+  // Moved by (x, y) points.
+  offset: Point
+  // What a screen reader says for it, in place of what it shows. On a
+  // Row or Column, the whole group is read as one: `says: "Balance GHS 40"`.
+  says: String
+  // What happens when it's used, read after a pause: "Opens your cards".
+  hint: String
+  // What a screen reader calls it. `.decoration` is skipped.
+  role: Role
+  // Buttons the platform's own menu shows when the person presses and
+  // holds it (right-clicks in the web preview):
+  // `menu: { Button("Copy") { ... } }`.
+  menu: fn() -> View
+}
+
+extern module views {
+  fn Column(content: fn() -> View) -> View
+  // `wrap: true`: what doesn't fit goes on to the next line, like tags.
+  fn Row(wrap: Bool = false, content: fn() -> View) -> View
+  fn Stack(content: fn() -> View) -> View
+  // A few views in columns. For many items, `List(items, columns: 3)`
+  // only builds the ones on screen.
+  fn Grid(columns: Int = 2, content: fn() -> View) -> View
+  fn Scroll(axis: Axis = .vertical, paging: Bool = false, content: fn() -> View) -> View
+  // `more:` loads the next page: it runs when the last rows come near the
+  // screen, never twice at once, with a spinner under the rows meanwhile.
+  fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, more: (fn() async)? = none, anchor: ListAnchor = .top, sections: (fn(T) -> String)? = none, columns: Int = 1, row: fn(T) -> View) -> View
+  fn Spacer() -> View
+  fn Divider() -> View
+  // `lines:` at most that many lines, the last cut short with "…".
+  // `markdown: true`: **bold**, *italic*, ~~struck~~, `code` and
+  // [links](https://twila.dev) in the text.
+  fn Text(value: String, strike: Bool = false, lines: Int? = none, markdown: Bool = false, at: Point? = none) -> View
+  // An article's HTML in the app's own fonts and colors, not a web page:
+  // paragraphs, headings, bold, italic and underlined words, links, quotes,
+  // lists, images, figures, tables and YouTube or Vimeo videos (a card that
+  // opens the video). Scripts and styles are left out; other tags show
+  // their words. `base:` is the page it came from, for relative addresses.
+  // A tapped link runs `open` with it (route the app's own pages, and
+  // `Link.open(link.url)` the rest); without `open`, the phone opens it.
+  fn RichText(html: String, base: String? = none, open: (fn(Link) async)? = none) -> View
+  // A video from the web or the app's assets, with the phone's own player
+  // and controls. 16:9 unless given a height. `autoplay: true` starts it
+  // muted (tap for sound); `loops: true` plays it again from the start.
+  fn Video(source: String, autoplay: Bool = false, loops: Bool = false) -> View
+  // The phone's own map around `center`, with `pins` on it. `$center`
+  // follows the person as they pan; set it and the map moves there.
+  // `zoom` is how close: 3 a continent, 10 a city, 14 a neighbourhood,
+  // 18 a street. Tapping a pin runs `pick` with it. It takes the space
+  // left, like a List, unless given a height.
+  fn Map(center: Binding<Location>, zoom: Float = 14, pins: List<Pin> = [], pick: (fn(Pin) async)? = none) -> View
+  // A Lottie animation (a .json file from the app's assets or the web),
+  // drawn by the platform's Lottie player. Square unless given a height;
+  // the picture fits inside. It plays once when it shows; `loops: true`
+  // plays it again and again; `playing: false` holds it still. With
+  // reduced motion it shows its last frame.
+  fn Lottie(source: String, loops: Bool = false, playing: Bool = true) -> View
+  // A web page inside the screen: help, terms, a receipt. It takes the
+  // space left, like a List. Only http and https addresses load.
+  // `headers` go with the first page's request: a YouTube embed wants
+  // `["Referer": "https://your.site"]`.
+  fn WebView(url: String, headers: Map<String, String> = [:]) -> View
+  // A web address or an asset's name. Kept on the phone once loaded; a
+  // soft pulse while it loads, a picture glyph if it can't. `description:`
+  // is what a screen reader says (none: it's decoration). `fit: .cover`
+  // (the default) fills the frame and crops; `.contain` shows all of it;
+  // `.fill` stretches it to the frame.
+  fn Image(source: String, description: String? = none, fit: Fit = .cover) -> View
+  fn Icon(name: String, size: Float = 24) -> View
+  fn Spinner(label: String? = none) -> View
+  // Grey lines that pulse where text will be, while it loads:
+  // `if loading { Skeleton(lines: 3) }`.
+  fn Skeleton(lines: Int = 1) -> View
+  // A small pill: a count or a word like "New". `background:` and
+  // `color:` change it.
+  fn Badge(value: String) -> View
+  // Text that opens `to` (a web address, `mailto:` or `tel:`) when tapped.
+  fn Link(value: String, to: String) -> View
+  // How far along, from 0 to 1. `style: .ring` is a ring with `label:`
+  // in the middle, like data left on a plan:
+  // `Progress(0.62, style: .ring, label: "3.1 GB left")`.
+  // `color:` fills it (the theme's primary color by default).
+  fn Progress(value: Float, style: ProgressStyle = .bar, label: String? = none) -> View
+  // Values as bars, a line or an area, each over its label. Scaled from 0
+  // to the largest value. `selection: $day` picks a bar or point when it's
+  // tapped (none: nothing picked). `color:` draws it (the theme's primary
+  // color by default). A screen reader says a summary, then each value.
+  fn Chart(values: List<Float>, labels: List<String> = [], style: ChartStyle = .bar, selection: Binding<Int?>? = none) -> View
+  // A QR code of `value`, with the quiet zone round it that scanners need.
+  // 200 points square unless given a `width:`; black on white unless
+  // given `color:` and `background:`.
+  fn QRCode(value: String) -> View
+  fn Banner(message: String, kind: BannerKind = .info, actions: (fn() -> View)? = none) -> View
+  fn Button(label: String, style: ButtonStyle = .standard, enabled: Bool = true, action: fn() async) -> View
+  // `error:` shows under the field in red (none: it's fine). `autofill:`
+  // lets the phone fill it in. `mask: "### ### ####"` shapes what's typed:
+  // `#` a digit, `A` a letter, `*` either, anything else as written.
+  // The return key moves to the next field; on the last, it runs `submit:`.
+  fn TextField(placeholder: String, text: Binding<String>, keyboard: Keyboard = .text, secure: Bool = false, error: String? = none, autofill: AutoFill? = none, mask: String? = none, submit: (fn() async)? = none) -> View
+  fn TextArea(placeholder: String, text: Binding<String>) -> View
+  fn Toggle(label: String, on_: Binding<Bool>) -> View
+  fn Checkbox(checked: Binding<Bool>) -> View
+  fn Slider(value: Binding<Float>, range: Range<Float> = 0..1) -> View
+  // − and + buttons that change a whole number by `step`, within `range`:
+  // `Stepper("Guests: {guests}", value: $guests, range: 1..10)`.
+  fn Stepper(label: String, value: Binding<Int>, range: Range<Int> = 0..100, step: Int = 1) -> View
+  fn Picker<T>(label: String, selection: Binding<T>, options: List<T>, style: PickerStyle = .menu) -> View
+  // `shows: .time` picks the time of day, `.dateAndTime` both.
+  fn DatePicker(label: String, date: Binding<Date>, shows: DateParts = .date) -> View
+  // The root of a `widget`'s view (ADR-045): its name and description in
+  // the phone's widget gallery, the `sizes` it comes in, and the `link`
+  // a tap opens (through the app's `on open(link)`). `background:` fills
+  // the whole widget.
+  fn Widget(title: String = "", description: String = "", sizes: List<WidgetSize> = [.small, .medium], link: String? = none, content: fn() -> View) -> View
+  fn Screen(title: String, subtitle: String? = none, search: Binding<String>? = none, presentation: Presentation = .push, transition: Transition = .platform, confirmLeave: String? = none, expands: Bool = false, bar: ScreenBar = .standard, leading: (fn() -> View)? = none, trailing: (fn() -> View)? = none, content: fn() -> View) -> View
+  // `stacks: true`: each tab keeps its own navigation stack, under the bar.
+  fn Tabs(selection: Binding<Int>? = none, stacks: Bool = false, content: fn() -> View) -> View
+  fn Tab(title: String, icon: String? = none, badge: String? = none, content: fn() -> View) -> View
+  fn Sheet(isPresented: Binding<Bool>, content: fn() -> View) -> View
+  fn Alert(title: String, message: String = "", isPresented: Binding<Bool>) -> View
+  fn Menu(label: String, content: fn() -> View) -> View
+  fn Canvas<G>(game_: G) -> View
+  fn Background(image: String) -> View
+}
+
+// ------------------------------------------------------------ docs/02 §13 games
+
+// How a picture or a game's canvas meets its frame: `.contain` shows all
+// of it, `.cover` fills the frame and crops, `.fill` stretches.
+enum Fit {
+  contain
+  cover
+  fill
+}
+
+// `canvas(...)` in a `game` (`game` is a keyword, so the module is `stage`).
+extern module stage {
+  fn canvas(width: Float, height: Float, fit: Fit = .contain, tick: Int = 60)
+}
+
+// `x`, `y` is the centre. `rotation` is in degrees.
+interface Sprite {
+  x: Float
+  y: Float
+  width: Float
+  height: Float
+  rotation: Float
+  alpha: Float
+  visible: Bool
+  position: Point
+  fn hits(other: Sprite) -> Bool
+  fn move(by: Point)
+}
+
+extern module sprite {
+  fn init(image: String, at: Point) -> Sprite
+}
+
+interface Shape {
+  x: Float
+  y: Float
+  width: Float
+  height: Float
+  color: Color
+  fn hits(other: Sprite) -> Bool
+}
+
+extern module shape {
+  fn circle(radius: Float, at: Point, color: Color? = none) -> Shape
+  fn rect(width: Float, height: Float, at: Point, color: Color? = none) -> Shape
+}
+
+// An emitter: `burst()` throws particles out from where it is. With no
+// image they are dots of its `color`.
+interface Particles {
+  x: Float
+  y: Float
+  color: Color
+  fn burst(count: Int = 24)
+}
+
+extern module particles {
+  fn init(image: String = "", at: Point, color: Color? = none) -> Particles
+}
+
+interface Timer {
+  fn fire(dt: Float) -> Bool
+}
+
+extern module timer {
+  fn init(every: Float) -> Timer
+}
+
+interface Sound {
+}
+
+// The modules below are answered by the phone (ADR-017): `sound`,
+// `haptics`, `share`, `camera`, `photos`, `scanner`, `audio`,
+// `notifications`, `biometrics`, `permissions`, `clipboard`, `phone`,
+// `store`, `link`, `contacts`, `calendar` and `esim` go to the host's
+// native code, as do
+// `Location.current` and `files.pick`. Headless runs and previews log each
+// call and answer from mocks; tests stand in for the phone's permissions,
+// hand-offs, location, pickers and scanner (ADR-025, ADR-032).
+
+extern module sound {
+  // A sound from the app's `assets` folder (WAV, or the phone's own formats).
+  fn play(file: String, volume: Float = 1.0)
+}
+
+enum ImpactStyle {
+  light
+  medium
+  heavy
+}
+
+enum Feedback {
+  success
+  warning
+  error
+}
+
+interface Haptics {
+}
+
+extern module haptics {
+  // A tap felt in the hand, for a press or a snap into place.
+  fn impact(style: ImpactStyle = .medium)
+  // How something turned out: a payment went through, a form has errors.
+  fn notify(kind: Feedback)
+  // A choice moved: a picker's value, a tab.
+  fn selection()
+}
+
+interface Share {
+}
+
+extern module share {
+  // The phone's share sheet with `text` (and a link). True when the person
+  // shared it, false when they closed the sheet.
+  fn text(text: String, url: String? = none) async -> Bool
+  // The share sheet with a file (a full path: a photo from
+  // `Camera.takePhoto`, a PDF the app saved), and `text` with it.
+  fn file(path: String, text: String = "") async -> Bool
+  // A view drawn as a picture, as the phone draws it, at the screen's
+  // sharpness, and shared: `Share.image { TripCard(trip: t) }`. It's as
+  // wide as its content, at most the screen, and as tall as it needs. It
+  // isn't shown on the screen (ADR-044).
+  fn image(text: String = "", content: fn() -> View) async -> Bool
+}
+
+interface Camera {
+}
+
+// Files the camera and the photo library give are full paths in the app's
+// folder: show them with `Image` or `Video`, send them with `http.upload`.
+extern module camera {
+  // The phone's camera. The photo's file path (for `Image`), or `none` if
+  // the person cancelled or didn't allow the camera.
+  fn takePhoto() async -> String?
+  // The phone's camera, filming. The video's file path (for `Video`), or
+  // `none` if the person cancelled or didn't allow the camera. Needs
+  // `camera` and `microphone` reasons in twila.toml.
+  fn recordVideo() async -> String?
+}
+
+// What `Photos.pick` offers.
+enum Media {
+  images
+  videos
+  // Both.
+  any
+}
+
+interface Photos {
+}
+
+extern module photos {
+  // The phone's photo picker, showing `kind`: up to `limit` picked, copied
+  // into the app's folder. Their paths, or an empty list if the person
+  // cancelled. The picker shows only what the person picks, so it needs no
+  // permission.
+  fn pick(kind: Media = .images, limit: Int = 1) async -> List<String>
+}
+
+// What a barcode can be.
+enum CodeKind {
+  qr
+  ean13
+  ean8
+  upcE
+  code128
+  code39
+  pdf417
+  aztec
+  dataMatrix
+}
+
+interface Scanner {
+}
+
+extern module scanner {
+  // The camera full screen until it reads a code of one of `kinds`: the
+  // code's text (`"ridge://pay?to=..."`), or `none` if the person closed it
+  // or didn't allow the camera.
+  fn scan(kinds: List<CodeKind> = [.qr]) async -> String?
+}
+
+interface Audio {
+}
+
+// Longer sound than `Sound.play`: a voice note, a podcast, a song from the
+// app's assets, a file or the web. One plays at a time: a new one takes the
+// place of the one playing. It keeps on as screens change.
+extern module audio {
+  fn play(source: String)
+  fn pause()
+  // Go on from where `pause` stopped.
+  fn resume()
+  fn stop()
+  // Jump to `to` seconds from the start.
+  fn seek(to: Float)
+  // How far it has played, in seconds: 0 when nothing plays.
+  fn position() -> Float
+  // How long the one playing is, in seconds: 0 when nothing plays or it
+  // isn't known yet.
+  fn duration() -> Float
+  // Record from the microphone, asking for `.microphone` the first time.
+  // True when it started.
+  fn record() async -> Bool
+  // Stop recording: the recording's file path (AAC in an .m4a), or `none`
+  // when nothing was recording.
+  fn stopRecording() async -> String?
+}
+
+interface Notifications {
+}
+
+extern module notifications {
+  // Ask to show notifications (once; later calls give the answer). The
+  // same as `Permissions.ask(.notifications)`.
+  fn ask() async -> Bool
+  // A local notification `after` from now. Its id, to cancel it.
+  fn schedule(title: String, body: String, after: Duration) -> String
+  fn cancel(id: String)
+  fn cancelAll()
+}
+
+// What the app can ask the person to allow. Each needs a reason in
+// twila.toml's `[permissions]` (`camera = "To scan a QR code to pay"`),
+// which the phone shows when it asks.
+enum Permission {
+  camera
+  photos
+  notifications
+  microphone
+  location
+  // Location with the app behind or closed too: watching regions needs
+  // it. Asking for it asks for `.location` first.
+  locationAlways
+  contacts
+}
+
+enum PermissionStatus {
+  granted
+  denied
+  // The app hasn't asked yet: `Permissions.ask` shows the phone's prompt.
+  notAsked
+  // The person can't allow it, as with parental controls.
+  restricted
+}
+
+interface Permissions {
+}
+
+extern module permissions {
+  // Where `kind` stands, without asking.
+  fn status(kind: Permission) async -> PermissionStatus
+  // Ask the person to allow `kind`: the phone's prompt the first time,
+  // the answer they gave after that. True when it's allowed.
+  fn ask(kind: Permission) async -> Bool
+  // The app's page in the phone's Settings, to allow what they said no to.
+  fn openSettings()
+}
+
+interface Clipboard {
+}
+
+extern module clipboard {
+  // Put `text` on the clipboard, to paste elsewhere.
+  fn copy(text: String)
+  // What's on the clipboard, or `none`. The phone may say the app pasted.
+  fn text() async -> String?
+}
+
+interface Phone {
+}
+
+extern module phone {
+  // The phone app, ready to call `number`; the person taps to call.
+  fn call(number: String)
+  // A new text message to `to`, with `body` written in; the person sends it.
+  fn text(to: String, body: String = "")
+}
+
+interface Store {
+}
+
+extern module store {
+  // The App Store's or Google Play's rating prompt, without leaving the
+  // app. The store decides whether it shows (a few times a year at most),
+  // so ask after something went well, never from a button.
+  fn askForReview()
+  // In-app purchases (ADR-036). The products with these ids, as App Store
+  // Connect or the Play Console sells them, priced in the person's money.
+  // Ids the store doesn't know are left out.
+  fn products(ids: List<String>) async -> List<Product>
+  // Buy `product`: the store's sheet asks the person to confirm and pay.
+  fn buy(product: Product) async -> Purchase
+  // What the person owns now: products bought once, and subscriptions
+  // that haven't run out.
+  fn entitlements() async -> List<Transaction>
+  // Ask the store again for what the person bought (on another phone, or
+  // before reinstalling), for a "Restore purchases" button. What they
+  // own after.
+  fn restore() async -> List<Transaction>
+}
+
+// Something the app sells: `Store.products(["ridge.premium"])`.
+interface Product {
+  id: String
+  title: String
+  description: String
+  // The price as the store shows it, in the person's money: "GH₵25.00".
+  price: String
+  // How often a subscription renews: "week", "month" or "year". None for
+  // a product bought once.
+  period: String?
+}
+
+// How a `Store.buy` turned out.
+enum PurchaseStatus {
+  purchased
+  // Waiting on someone else: a parent's approval (Ask to Buy) or a
+  // payment that clears later. The app's `on purchase(t)` runs if it
+  // goes through.
+  pending
+  // The person closed the store's sheet.
+  cancelled
+  failed
+}
+
+// What `Store.buy` gives.
+interface Purchase {
+  status: PurchaseStatus
+  // What was bought, when it was.
+  transaction: Transaction?
+  // What went wrong, when it failed, in words for a person.
+  error: String?
+}
+
+// A purchase the store recorded: from `Store.buy`, `Store.entitlements()`,
+// or the app's `on purchase(t)` for one that completes later.
+interface Transaction {
+  // The store's id for it.
+  id: String
+  // The product's id.
+  product: String
+  at: Date
+  // When a subscription runs out; none for a product bought once.
+  expires: Date?
+  // Proof for the app's server to check with the store before it trusts
+  // the purchase: the signed transaction (a JWS) from the App Store, the
+  // purchase token from Google Play.
+  receipt: String
+  // "appStore", "googlePlay", or "test" where the runtime stands in.
+  store: String
+}
+
+// `Link.open(url)`: open a web address in the browser, or another app by
+// its link (`https://wa.me/233500000000`, `mailto:`, `tel:`).
+// `Link.parse(text)`: a link's parts, as `on open(link)` gives them: a
+// scanned code (`ridge://pay?to=0244123456` has path "pay" and
+// `query["to"]`).
+extern module link {
+  fn open(url: String)
+  fn parse(url: String) -> Link
+}
+
+// Contacts and calendar (ADR-036): the phone's own picker and editor,
+// so the app needs no permission to read either.
+interface Contacts {
+}
+
+// Someone from the phone's contacts, with the number the person picked.
+interface Contact {
+  name: String
+  phone: String
+}
+
+extern module contacts {
+  // The phone's contact picker: the person picks someone's phone number.
+  // None when they close it.
+  fn pick() async -> Contact?
+}
+
+interface Calendar {
+}
+
+extern module calendar {
+  // The phone's new-event editor, filled in; the person saves it to the
+  // calendar they choose. True when they saved it (Android doesn't say:
+  // there it's true once the calendar opened).
+  fn add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool
+}
+
+// How an `ESim.install` turned out (ADR-044).
+enum ESimInstall {
+  // The eSIM is on the phone.
+  installed
+  // The phone's own eSIM setup took over (Apple's, or Android's settings):
+  // the person finishes there, and the app can't tell how it ended.
+  handedOff
+  // The person said no on the phone's screen.
+  cancelled
+  // The phone tried and couldn't: a used or wrong code, no connection, or
+  // a phone locked to a carrier.
+  failed
+  // This phone has no eSIM, or can't install one from an app (iPhones
+  // before iOS 17.4).
+  unsupported
+}
+
+interface ESim {
+}
+
+// Installing an eSIM a traveller bought in the app (ADR-044).
+extern module esim {
+  // The phone has an eSIM and an app can start installing one on it.
+  fn available() -> Bool
+  // Install the eSIM with this activation code, as its QR code reads:
+  // "LPA:1$smdp.example.com$MATCHING-ID". The phone asks the person
+  // first.
+  fn install(code: String) async -> ESimInstall
+  // The phone's mobile data settings: lines, roaming and which one
+  // carries data.
+  fn openSettings()
+}
+
+// What the phone unlocks with.
+enum Biometry {
+  face
+  fingerprint
+}
+
+interface Biometrics {
+}
+
+extern module biometrics {
+  // Face ID, Touch ID or the fingerprint reader the person has set up, or
+  // `none` when there's nothing set up (or the phone has neither).
+  fn kind() -> Biometry?
+  // Ask the person to prove it's them, saying why: `reason` shows under
+  // the prompt. True when they did; false when it failed, they cancelled
+  // or nothing is set up.
+  fn check(reason: String) async -> Bool
+}
+
+// Who signed in, and the tokens their provider gave (ADR-033). Keep it in
+// `secure stored state` to stay signed in between launches.
+interface Credential {
+  // The `[auth.<name>]` it came from: "google", "apple", "ridge".
+  provider: String
+  // The provider's id for the person: the same each time they sign in.
+  user: String
+  email: String?
+  name: String?
+  // Send this to your server, which checks it with the provider: an
+  // OpenID Connect id token (a JWT), from Apple too.
+  idToken: String?
+  // What calls the provider's own APIs. Empty from Apple, which gives
+  // the app no access token.
+  accessToken: String
+  // Gets a new access token without asking the person (`Auth.refresh`).
+  refreshToken: String?
+  // When the access token stops working.
+  expires: Date?
+  // Sign in with Apple's one-time code, for your server to exchange.
+  code: String?
+}
+
+// Sign-in failed: the provider said no, the network was down, or twila.toml
+// doesn't set the provider up for this phone.
+interface AuthError {
+  message: String
+}
+
+interface Auth {
+}
+
+// Sign-in through the phone's browser (OAuth with PKCE, OpenID Connect),
+// and Sign in with Apple on an iPhone. Providers are twila.toml's
+// `[auth.<name>]` tables: `[auth.google]`, `[auth.apple]`, or any OpenID
+// Connect provider with its `issuer` and `client`.
+extern module auth {
+  // Ask the person to sign in with `provider`: the provider's page in a
+  // browser sheet (Apple's own sheet on an iPhone). `none` when they
+  // closed it.
+  fn signIn(provider: String) async -> Credential? ! AuthError
+  // New tokens for `credential` with its refresh token, without asking
+  // the person. Fails when the provider says no: sign them in again.
+  fn refresh(credential: Credential) async -> Credential ! AuthError
+  // `provider` can sign the person in on this phone. Sign in with Apple
+  // is iPhone only (ADR-033).
+  fn available(provider: String) -> Bool
+}
+
+// Where a `widget` shows, and how big (ADR-045). On the home screen:
+// `small` (a square of four app icons), `medium` (two squares wide) and
+// `large` (four squares). In a Live Activity: `lockScreen` (the banner on
+// the lock screen, and Android's notification), and the Dynamic Island's
+// `expanded`, `compactLeading`, `compactTrailing` and `minimal`.
+enum WidgetSize {
+  small
+  medium
+  large
+  lockScreen
+  expanded
+  compactLeading
+  compactTrailing
+  minimal
+}
+
+interface Widgets {
+}
+
+// Home screen widgets (ADR-045). A `widget` is drawn by the app when it
+// calls `update`, for each of its sizes, and the phone keeps the picture:
+// it shows with the app closed.
+extern module widgets {
+  // Show this widget on the home screen: `Widgets.update(DataLeft(plan: p))`.
+  // `at:` shows it from then on instead (a timeline: tomorrow's "2 days
+  // left"); without it, it shows now and replaces what was planned.
+  fn update(widget: View, at: Date? = none)
+  // Every widget goes back to its defaults, as after a fresh install
+  // (signing out).
+  fn clear()
+}
+
+// A Live Activity on the lock screen and in the Dynamic Island (iOS), or
+// an ongoing notification (Android): an order on its way, an eSIM
+// installing (ADR-045).
+interface LiveActivity {
+  id: String
+  // Show it with new values: `a.update(Install(step: 2))`.
+  fn update(widget: View) async
+  // It goes; with `widget`, it shows that a last time first.
+  fn end(widget: View? = none) async
+}
+
+extern module liveactivity {
+  // Start one with a `widget` (its `lockScreen` and Dynamic Island sizes).
+  // `none` when the phone doesn't allow it: Live Activities turned off,
+  // or an iPhone before iOS 16.2.
+  fn start(widget: View) async -> LiveActivity?
+  // The ones showing, oldest first.
+  fn all() -> List<LiveActivity>
+}
+
+interface Browser {
+}
+
+// Web pages over the app (ADR-043): the phone's own browser sheet, with
+// the person's saved passwords and cards, and the address bar showing
+// whose page it is.
+extern module browser {
+  // Show `url` in the in-app browser (Safari's sheet on an iPhone, a
+  // Custom Tab on Android). Finishes when the person closes it.
+  fn open(url: String) async
+  // A page that sends the person back to the app when it's done: a
+  // payment provider's hosted checkout, a bank's 3-D Secure page, an
+  // identity check. The sheet closes when the page goes to an address in
+  // `returnsTo`'s scheme ("click://payment" ends at any click:// address),
+  // and gives that address: read `path` and `query` for how it went.
+  // `none` when the person closed the sheet.
+  fn checkout(url: String, returnsTo: String) async -> Link?
+}
+
+// What Apple Pay or Google Pay gives for a payment the person approved
+// (ADR-043). Nothing has been charged yet: send `token` to your server,
+// which charges it through its payment provider (Stripe, Adyen, Paystack...).
+interface WalletPayment {
+  // The encrypted card, for your payment provider: Apple Pay's payment
+  // data (JSON), or the token Google Pay made with twila.toml's
+  // `[pay.gateway]` (a Stripe token's JSON for `gateway = "stripe"`).
+  token: String
+  // "applePay", "googlePay", or "test" where the runtime stands in.
+  wallet: String
+  // The card as the wallet shows it: "Visa 4242".
+  card: String
+  // "visa", "mastercard", "amex"...
+  network: String
+}
+
+// The wallet couldn't take the payment: no card set up, twila.toml's
+// `[pay]` doesn't fit this phone, or the card was declined.
+interface PayError {
+  message: String
+}
+
+interface Pay {
+}
+
+// Apple Pay on an iPhone, Google Pay on Android, for real-world goods and
+// services (digital goods go through `Store.buy`). twila.toml's `[pay]`
+// says who's paid: the Apple Pay merchant id, the country, the cards
+// taken, and Google Pay's gateway.
+extern module pay {
+  // The phone has Apple Pay or Google Pay with a card the app takes:
+  // show the pay button only then.
+  fn available() async -> Bool
+  // Show the wallet's sheet for `amount`, with `label` saying what it's
+  // for. The person approves it with Face ID, a fingerprint or their PIN.
+  // `none` when they closed it.
+  fn request(amount: Money, label: String) async -> WalletPayment? ! PayError
+}
+
+interface Touch {
+  position: Point
+}
+
+interface Input {
+  tilt: Point
+  touches: List<Touch>
+}
+
+// ------------------------------------------------------------ functions
+
+// What `launch(...)` gives a test (docs/05 §4). A test fails when it
+// crashes: a `tap` or `enter` that finds nothing, a `waitFor` that times
+// out, or `fail(...)`.
+interface TestApp {
+  fn tap(label: String)
+  fn enter(text: String, into: String)
+  // Press return on the field `field` (its `submit:`).
+  fn submit(field: String)
+  // Pull the list showing down (its `refresh`).
+  fn refresh()
+  // Scroll the list showing to its end: its `more` loads the next page.
+  fn scrollToEnd()
+  // Swipe the list row showing `row` and tap its button `action`; with no
+  // action, swipe what shows `row` the way `to` says (its `on swipe`).
+  fn swipe(row: String, action: String = "", to: Direction = .left)
+  // Press and hold what shows `label` (its `on longPress`).
+  fn longPress(label: String)
+  // Open the `menu:` of what shows `label` and tap its button `action`.
+  fn menu(label: String, action: String)
+  fn doubleTap(label: String)
+  // Drag what shows `label` by `by` points, then let go: its `on drag`
+  // and `on dragEnd`.
+  fn drag(label: String, by: Point)
+  fn pinch(label: String, scale: Float)
+  // Go back as the person would: a `Screen(confirmLeave:)` asks first.
+  fn goBack()
+  // The window as this size, as on a tablet or a turned phone.
+  fn resize(width: Float, height: Float)
+  // Close the modal or sheet showing, as its close mark does.
+  fn dismiss()
+  // Open the app with a link, as tapping it elsewhere would: runs the
+  // app's `on open(link)`.
+  fn open(url: String)
+  fn sees(text: String) -> Bool
+  // The screen runs from the right, as it does in Arabic or Hebrew.
+  fn rightToLeft() -> Bool
+  // What a screen reader says on the screen showing, one item per swipe:
+  // `["Welcome back, heading", "Sign in, button"]`.
+  fn spoken() -> List<String>
+  // Compare the screen with the one saved as `name`, beside the test file
+  // in `snapshots/`. The first run saves it; `twila test --update` saves it
+  // again after a change you meant.
+  fn snapshot(name: String)
+  fn waitFor(text: String, timeout: Float = 5)
+  // Where the person stands on `kind`, as if they changed it in Settings
+  // and came back (the app's `on resume` runs). Each starts `.notAsked`;
+  // asked then, the person allows it.
+  fn setPermission(kind: Permission, to: PermissionStatus)
+  // What the app handed to the phone, oldest first: `"asked for camera"`,
+  // `"opened settings"`, `"copied 1020 4471 0063"`, `"opened https://..."`,
+  // `"called 0302000000"`, `"texted 1515: BAL"`, `"asked for a review"`,
+  // `"bought ridge.premium"`, `"restored purchases"`, `"picked Ama Mensah"`,
+  // `"added Rent due to the calendar"`, `"took a photo"`,
+  // `"picked 2 images"`, `"scanned ridge://pay?to=..."`,
+  // `"playing intro.m4a"`, `"recorded audio"`, `"sign in with google"`,
+  // `"watching osu"`, `"stopped watching osu"`, `"watching visits"`,
+  // `"shared receipt.pdf"`, `"shared a picture: Paid GHS 120.00"`,
+  // `"installed an eSIM"`, `"opened the eSIM setup"`,
+  // `"opened mobile data settings"`, `"browsed https://..."`,
+  // `"checkout https://..."`, `"paid GHS 25.00 for Ghana 5 GB"`,
+  // `"tried to pay GHS 25.00 for Ghana 5 GB: cancel"`.
+  // Tests stand in for the phone, so nothing is really called or opened.
+  fn handedOff() -> List<String>
+  // Put the phone at `to`, as a simulator's location does: `Location.current()`
+  // gives it, and each `on location` showing hears it. Call it again to move
+  // the phone. Until a test says, the phone can't tell where it is. Moving
+  // it into or out of a watched region runs the app's `on region`, once
+  // `.locationAlways` is allowed.
+  fn setLocation(to: Location)
+  // What the person picks next in a photo or document picker, or takes with
+  // the camera or the recorder: these paths, or `[]` to cancel. Without it
+  // each gives a small sample file (`photo-1.png`, `document-1.pdf`...).
+  fn willPick(files: List<String>)
+  // The code the scanner reads from now on; `none` (as when a test doesn't
+  // say) closes it unread.
+  fn willScan(code: String?)
+  // From now on the app's requests get no answer, as with no connection:
+  // each fails with status 0 ("You're offline"). `goOnline()` ends it.
+  fn goOffline()
+  fn goOnline()
+  // Let `seconds` pass at once, as if the test waited: sleeps end,
+  // retries and reconnects go, cached answers age and `date.now()` moves.
+  fn wait(seconds: Float)
+  // The server sends `text` on the open socket or event stream whose
+  // address starts with `from`; `event` names an event stream's event.
+  fn receive(text: String, from: String, event: String = "message")
+  // From now on Face ID or the fingerprint reader answers as told, without
+  // asking anyone: `.pass`, `.reject`, or `.unavailable` (nothing set up,
+  // as when a test doesn't say). Views that ask `Biometrics` draw again.
+  fn biometrics(outcome: BiometricOutcome, kind: Biometry = .face)
+  // The next sign-ins with `provider` turn out as told, without a browser:
+  // `.pass` signs in as `email`, `.cancel` closes the page, `.reject` is an
+  // error, `.unavailable` is a phone without it. A sign-in a test doesn't
+  // answer is cancelled. Views that ask `Auth.available` draw again.
+  fn willSignIn(provider: String, outcome: SignInOutcome = .pass, email: String = "ama@example.com", name: String = "Ama Mensah")
+  // How the next `Pay.request` sheets turn out, without a wallet:
+  // `.pass` gives a `WalletPayment` with `token`, `.cancel` closes the
+  // sheet, `.decline` is a `PayError`, `.unavailable` is a phone without
+  // a wallet (`Pay.available()` is false too). A sheet a test doesn't
+  // answer is closed.
+  fn willPay(outcome: PayOutcome = .pass, token: String = "tok_test")
+  // Where the next `Browser.checkout` pages come back to, without a
+  // browser: `"click://payment/success?ref=r-1"`. `none` closes the sheet,
+  // as when a test doesn't say.
+  fn willCheckout(returning: String?)
+  // The names the app gave `track(...)` since launch, oldest first.
+  fn tracked() -> List<String>
+  // Set feature flags as the app's `flags.set(...)` would.
+  fn flags(values: Map<String, Bool>)
+  // In-app purchases (ADR-036). The store sells only these product ids,
+  // each at "$0.99"; until a test says, it sells any id asked for.
+  fn products(ids: List<String>)
+  // How the next `Store.buy` turns out, and every one after: `.purchased`
+  // (as when a test doesn't say), `.pending`, `.cancelled` or `.failed`.
+  fn willBuy(outcome: PurchaseStatus)
+  // `product` is bought outside `Store.buy`, as when a parent approves a
+  // pending purchase: the person owns it, and the app's `on purchase(t)`
+  // runs.
+  fn completePurchase(product: String)
+  // The person picks this contact the next time the app shows the contact
+  // picker. Until a test says, they close it.
+  fn willPickContact(name: String, phone: String)
+  // A push notification comes from the app's server. The app is open, so
+  // its `on push(message)` runs; with `tap: true` the person taps the
+  // notification instead, which opens `data["link"]` through `on open(link)`.
+  fn push(title: String, body: String = "", data: Map<String, String> = [:], tap: Bool = false)
+  // The phone gives the app a moment in the background, as it does every
+  // so often once the app has left the screen: its `on backgroundRefresh`
+  // runs to the end.
+  fn backgroundRefresh()
+  // How the next `ESim.install` turns out, and every one after:
+  // `.installed` (as when a test doesn't say), `.handedOff`, `.cancelled`,
+  // `.failed`, or `.unsupported` (`ESim.available()` is false then too).
+  fn willInstallESim(outcome: ESimInstall)
+  // The phone arrives somewhere, named as the phone names it: the app's
+  // `on visit(place)` runs, once it watches visits and `.locationAlways`
+  // is allowed. `city: ""` is a place with no city.
+  fn visit(city: String, country: String, countryCode: String = "")
+  // What the widget `name` shows at `size`, as the app last updated it:
+  // its words in order, `"Balance, GHS 1,250.00, Updated 09:30"`. Empty
+  // when the app hasn't updated it.
+  fn widget(name: String, size: WidgetSize = .small) -> String
+  // The Live Activities showing, oldest first, as their lock screen
+  // banners read: `"Install: Installing your eSIM, 2 of 3"`.
+  fn liveActivities() -> List<String>
+}
+
+// How a test's biometric check turns out (`app.biometrics(.pass)`).
+enum BiometricOutcome {
+  pass
+  // Not the person's face or finger, or they cancelled.
+  reject
+  unavailable
+}
+
+// How a test's sign-in turns out (`app.willSignIn("google", outcome: .cancel)`).
+enum SignInOutcome {
+  pass
+  // The person closed the provider's page.
+  cancel
+  // The provider said no, or no answer came: an `AuthError`.
+  reject
+  unavailable
+}
+
+// How a test's payment sheet turns out (`app.willPay(.decline)`).
+enum PayOutcome {
+  pass
+  // The person closed the sheet.
+  cancel
+  // The card was declined: a `PayError`.
+  decline
+  // No Apple Pay or Google Pay on the phone.
+  unavailable
+}
+
+extern module global {
+  fn random<T>(range: Range<T>) -> T
+  // The changes `change` makes animate on the phone: what they move,
+  // resize or recolour (`animate(.spring) { expanded = !expanded }`).
+  // `duration` in seconds; 0 keeps the animation's own.
+  fn animate(style: Animation = .smooth, duration: Float = 0, change: fn())
+  // A color that runs from `from` to `to`, toward `toward`:
+  // `background: gradient(.primary, to: .gold)`.
+  fn gradient(from: Color, to: Color, toward: Place = .bottom) -> Color
+  // A short message near the bottom of the screen that goes away by
+  // itself: `toast("Copied")`. A newer one takes its place.
+  fn toast(message: String)
+  // Words for a count, in the forms the language has:
+  // `plural(n, one: "{n} account", other: "{n} accounts")`. `zero:`, if
+  // given, is for none. A translation gives a form per category (ADR-024).
+  fn plural(count: Int, one: String, other: String, zero: String? = none) -> String
+  // A line for the app's log: `log("sent {amount} to {payee.name}")`.
+  // `twila dev` shows it; every build keeps the last 100 lines, and a
+  // crash report carries them (`on crash(report)`, `report.logs`).
+  fn log(message: String)
+  // Something happened that analytics should hear of:
+  // `track("sent money", props: ["network": "mtn"])`. The app's `on track(event)`
+  // sends it where it likes; a test sees it with `app.tracked()`.
+  fn track(event: String, props: Map<String, String> = [:])
+  // `locale: "fr"` starts the app in that language (else English).
+  fn launch<S>(screen_: S, locale: String? = none) -> TestApp
+  // In a test: fails it unless `condition` holds, saying what was
+  // expected and, for a comparison, what each side was:
+  // `expect(bank.handedOff() == ["called 0302000000"])`.
+  fn expect(condition: Bool)
+}

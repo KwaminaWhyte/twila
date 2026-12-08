@@ -1,35 +1,35 @@
-kente 0.0.0 doctor: checking the tools for Android and iOS builds
+twila 0.0.0 doctor: checking the tools for Android and iOS builds
 
 Rust
   ✗ Rust
       error[E0701]: Rust isn't installed
-      Kente compiles your app to native code with Rust.
+      Twila compiles your app to native code with Rust.
       help: install Rust with rustup, then open a new terminal
         │ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-      = more: kente explain E0701
+      = more: twila explain E0701
   - Android targets: skipped, needs rustup
   - iOS targets: skipped, needs rustup
 
 Android
   ✗ JDK
-      error[E0704]: Kente can't find a Java JDK
+      error[E0704]: Twila can't find a Java JDK
       The Android build tools (Gradle) run on Java.
       help: install JDK 17 and point `JAVA_HOME` at it
         │ brew install --cask zulu@17
         │ export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-      = more: kente explain E0704
+      = more: twila explain E0704
   ✗ Android SDK
-      error[E0705]: Kente can't find the Android SDK
+      error[E0705]: Twila can't find the Android SDK
       `ANDROID_HOME` isn't set and there's no SDK in ~/Library/Android/sdk.
       help: install Android Studio (https://developer.android.com/studio), open it once so it downloads the SDK, then set `ANDROID_HOME`
         │ export ANDROID_HOME="$HOME/Library/Android/sdk"
-      = more: kente explain E0705
+      = more: twila explain E0705
   ✗ Android NDK
-      error[E0706]: Kente can't find the Android NDK
+      error[E0706]: Twila can't find the Android NDK
       It compiles your app's native code for Android phones.
       help: install it with the SDK manager
         │ sdkmanager --install "ndk;27.1.12297006"
-      = more: kente explain E0706
+      = more: twila explain E0706
   - cargo-ndk: skipped, needs cargo
 
 iOS
@@ -38,7 +38,7 @@ iOS
       Building for iPhone needs the full Xcode app.
       help: if Xcode is installed, select it
         │ sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
-      = more: kente explain E0707
+      = more: twila explain E0707
   - Signing: skipped, needs Xcode
 
-✗ 5 problems. Run the commands under each ✗, then `kente doctor` again.
+✗ 5 problems. Run the commands under each ✗, then `twila doctor` again.

@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0202]: `Button` has no argument called `onClick`
 
-   ┌─ E0202_onclick.kn:5:19
+   ┌─ E0202_onclick.twl:5:19
    │
  5 │     Button("Add", onClick: { count += 1 })
    │                   ^^^^^^^ this goes in a `{ }` block after the `( )`
@@ -13,4 +13,4 @@ help: move it into a block after the call
  5 │     Button("Add") { count += 1 }
    │
    = a button's action goes in a `{ }` block after it: `Button("Save") { save() }`
-   = more: kente explain E0202
+   = more: twila explain E0202

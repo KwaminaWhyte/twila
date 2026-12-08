@@ -3,12 +3,12 @@ title: "Standard library"
 description: "Built-in types, their fields and methods, and the library modules."
 lastUpdated: 1796688000000
 prev: {"text":"Built-in views","link":"/docs/built-in-views"}
-next: {"text":"The kente CLI","link":"/docs/cli"}
+next: {"text":"The twila CLI","link":"/docs/cli"}
 ---
 
 # Standard library
 
-The built-in types and the library modules, with every field and function, as the checker sees them in [`core.kn`](%GITHUB%/blob/main/crates/kente-types/std/core.kn). Views are in [Built-in views](/docs/built-in-views).
+The built-in types and the library modules, with every field and function, as the checker sees them in [`core.twl`](%GITHUB%/blob/main/crates/twila-types/std/core.twl). Views are in [Built-in views](/docs/built-in-views).
 
 Built-in types need no import, and every type the built-ins give can be named in your own code: `state alerts: PermissionStatus = .notAsked`, `fn size() -> TextStyle`. Modules need `use`, such as `use http`, and so do the types only a module gives, such as `HttpError`. A static function such as `Int.parse` is called on the type's name.
 
@@ -121,13 +121,13 @@ A range of whole numbers works as the list of them, so `(1..12).map { "Month {it
 
 Only `start`, `end` and `contains` work on a range that isn't whole numbers. Asking `0.5..1.5` for its numbers, with `toList()` or `map`, stops the program with a message that it needs whole numbers.
 
-<<< @/snippets/standalone/ranges.kn
+<<< @/snippets/standalone/ranges.twl
 
 ## Other values
 
 | Type | Members |
 | --- | --- |
-| `Id` | `Id.new()` makes a fresh one; `Id("kente-01")` wraps text |
+| `Id` | `Id.new()` makes a fresh one; `Id("twila-01")` wraps text |
 | `Date` | `year`, `month`, `day`, `hour`, `minute`, `weekday` (1 is Monday), `iso`, `format(style: DateStyle = .date)` ("8 Dec 2026", "8 déc. 2026" in French), `adding(duration)`; `date + d` and `date - d` are dates, `later - earlier` a `Duration`; `Date.now()`, `Date.parse(text)` (fails with `ParseError`). See [Write a date for people](/docs/time-money#write-a-date-for-people) |
 | `DateStyle` | `.date` ("8 Dec 2026"), `.long` ("Tuesday, 8 December 2026"), `.weekday` ("Tuesday"), `.time` ("2:30 PM", "14:30" in French), `.dateAndTime` ("8 Dec 2026, 2:30 PM"), `.relative` ("5 min ago", "yesterday", "in 3 days"; the date when a week or more away) |
 | `Duration` | `seconds`, `minutes`, `hours`, `days` (each a `Float`), `format()` ("1 h 5 min", "2 jours" in French); `+`, `-`, `* n`, `/ n`, compared with `<` |
@@ -154,7 +154,7 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `money` | `GHS`, `NGN`, `KES`, `ZAR`, `XOF`, `USD`, `EUR`, `GBP`, each `(amount) -> Money` | |
 | `device` | `info()`, `window()`, `locale()`, `online() -> Bool` (views that ask draw again when it changes) | `DeviceInfo` (`model`, `os`); `Window` (`width`, `height`, `wide`, `landscape`), see [Fit the screen](/docs/views#fit-the-screen-tablets-and-turned-phones); `Locale` (`code` such as "fr-FR", `language` such as "fr", `rightToLeft`), see [Localization](/docs/localization#language-and-region) |
 | `crypto` | `sha256(text)` | `Hash` (`hex`) |
-| `env` | No functions: `env.name` reads a key from kente.toml's `[env]` tables, typed from its value; see [Environments and secrets](/docs/environments) | |
+| `env` | No functions: `env.name` reads a key from twila.toml's `[env]` tables, typed from its value; see [Environments and secrets](/docs/environments) | |
 | `flags` | `enabled(name) -> Bool`, `set(values: Map<String, Bool>)`; see [Analytics and flags](/docs/analytics-flags#feature-flags) | |
 
 Guides: [HTTP and JSON](/docs/http-json), [Realtime and offline](/docs/realtime), [Storage and files](/docs/storage-files), [Local database](/docs/local-database), [Environments and secrets](/docs/environments), [Secure storage](/docs/secure-storage), [Time and money](/docs/time-money).
@@ -196,7 +196,7 @@ What the app's `on crash(report)`, `on track(event)`, `on push(message)` and `on
 
 | Type | Members |
 | --- | --- |
-| `CrashReport` | `message`, `screen`, `trace: List<String>` (innermost first, with `.kn` file and line), `logs: List<String>`, `at: Date`, `text`; see [Crash reports and logs](/docs/crashes#send-a-report) |
+| `CrashReport` | `message`, `screen`, `trace: List<String>` (innermost first, with `.twl` file and line), `logs: List<String>`, `at: Date`, `text`; see [Crash reports and logs](/docs/crashes#send-a-report) |
 | `Tracked` | `name`, `props: Map<String, String>`; see [Analytics and flags](/docs/analytics-flags#track-events) |
 | `PushMessage` | `title`, `body`, `data: Map<String, String>` (what the server put in the message's data), `link: Link?` (`data["link"]`, which a tap opens through `on open(link)`); see [Push and background refresh](/docs/push#a-message-while-the-app-is-open) |
 
@@ -256,7 +256,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `Contacts` | `pick() async -> Contact?` (`none` when the person closed the picker) |
 | `Calendar` | `add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool` (`true` when saved; on Android, once the editor opened) |
 | `Biometrics` | `kind() -> Biometry?`, `check(reason: String) async -> Bool` |
-| `Auth` | `signIn(provider: String) async -> Credential? ! AuthError` (`none` when the person closed the page), `refresh(credential: Credential) async -> Credential ! AuthError`, `available(provider: String) -> Bool`. A provider is an `[auth.<name>]` in kente.toml |
+| `Auth` | `signIn(provider: String) async -> Credential? ! AuthError` (`none` when the person closed the page), `refresh(credential: Credential) async -> Credential ! AuthError`, `available(provider: String) -> Bool`. A provider is an `[auth.<name>]` in twila.toml |
 | `Browser` | `open(url: String) async`, `checkout(url: String, returnsTo: String) async -> Link?` (`none` when the person closed it). See [Card payments and the in-app browser](/docs/payments) |
 | `Pay` | `available() async -> Bool`, `request(amount: Money, label: String) async -> WalletPayment? ! PayError` (`none` when the person closed the sheet) |
 | `ESim` | `available() -> Bool`, `install(code: String) async -> ESimInstall`, `openSettings()`. See [Travel eSIMs](/docs/esim) |
@@ -293,7 +293,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `gradient(from: Color, to: Color, toward: Place = .bottom) -> Color` | A color that runs from one color to another: `background: gradient(.primary, to: .gold)`; see [Gradients and material](/docs/theming#gradients-and-material) |
 | `plural(count: Int, one: String, other: String, zero: String? = none) -> String` | Words for a count, in the forms the app's language has: `plural(n, one: "{n} account", other: "{n} accounts")`. See [Plurals](/docs/localization#plurals) |
 | `toast(message: String)` | A short message near the bottom of the screen that goes away by itself; a newer one replaces it. See [Toasts](/docs/views#toasts) |
-| `log(message: String)` | A line for the app's log: `kente dev` shows it, every build keeps the last 100, and a crash report carries them. See [Crash reports and logs](/docs/crashes) |
+| `log(message: String)` | A line for the app's log: `twila dev` shows it, every build keeps the last 100, and a crash report carries them. See [Crash reports and logs](/docs/crashes) |
 | `track(event: String, props: Map<String, String> = [:])` | Hands an event to the app's `on track(event)`. See [Analytics and flags](/docs/analytics-flags) |
 | `launch(screen, locale: String? = none)` | Starts an app in a test and gives a `TestApp`; only inside `test`. `locale: "fr"` starts it in that language, else English |
 | `fail("reason")` | Stops the program: for bugs and impossible states |
@@ -312,7 +312,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `sees(text) -> Bool` | Whether the text shows now |
 | `rightToLeft() -> Bool` | Whether the screen runs from the right, as in Arabic or Hebrew |
 | `spoken() -> List<String>` | What a screen reader says on the screen showing, one item per swipe |
-| `snapshot(name: String)` | Compares the screen with the one saved as `name` beside the test file in `snapshots/`; the first run saves it, `kente test --update` saves it again. See [Snapshots](/docs/tests#snapshots) |
+| `snapshot(name: String)` | Compares the screen with the one saved as `name` beside the test file in `snapshots/`; the first run saves it, `twila test --update` saves it again. See [Snapshots](/docs/tests#snapshots) |
 | `refresh()` | Pulls the list showing down |
 | `swipe(row, action:)` | Taps a row's swipe action |
 | `swipe(label, to: Direction)` | Swipes what shows the text that way (its `on swipe`) |
@@ -351,4 +351,4 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `liveActivities() -> List<String>` | The Live Activities showing, oldest first, each as `Name: words` |
 
 
-**Next:** every command in [The kente CLI](/docs/cli).
+**Next:** every command in [The twila CLI](/docs/cli).

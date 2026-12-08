@@ -1,0 +1,7 @@
+# Written by `twila add`, `remove` and `install`: commit it, don't edit it.
+version = 1
+
+[[package]]
+name = "tally"
+version = "1.0.0"
+source = "path+../tally"

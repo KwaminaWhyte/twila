@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0107]: `on change` watches values; they don't take names
 
-   ┌─ E0107_change_named.kn:5:13
+   ┌─ E0107_change_named.twl:5:13
    │
  5 │   on change(value: query) {
    │             ^^^^^ remove this name
@@ -12,4 +12,4 @@ help: remove `value:`
    │
  5 │   on change(query) {
    │
-   = more: kente explain E0107
+   = more: twila explain E0107

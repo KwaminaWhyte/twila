@@ -12,11 +12,11 @@ Search, forms, pull to refresh, swipe actions, context menus, segmented pickers,
 
 This excerpt comes from the Payees app in the runtime's fixtures:
 
-<<< @/snippets/payees-controls.kn
+<<< @/snippets/payees-controls.twl
 
 ## Search
 
-`Screen(search: $query)` adds the platform's search field to the screen and writes what's typed to `query`. It doesn't filter anything by itself: your code decides what to show, for example with a `derived` list that filters on `query`. Tests and `kente drive` call the field `Search`.
+`Screen(search: $query)` adds the platform's search field to the screen and writes what's typed to `query`. It doesn't filter anything by itself: your code decides what to show, for example with a `derived` list that filters on `query`. Tests and `twila drive` call the field `Search`.
 
 ## Segments and menus
 
@@ -32,7 +32,7 @@ This excerpt comes from the Payees app in the runtime's fixtures:
 
 A sign-in form needs more than a box to type in. `TextField` takes four more arguments for that:
 
-<<< @/snippets/standalone/forms.kn
+<<< @/snippets/standalone/forms.twl
 
 - `error:` shows a message under the field in red and turns its border red. A screen reader reads it with the field. Pass `none` when the field is fine.
 - `mask:` shapes what's typed. `#` is a digit, `A` a letter, `*` either, and anything else is written as it is. With `mask: "### ### ####"`, typing 0244801122 shows 024 480 1122. Text the app puts in the field is shaped the same way: a number picked from [contacts](/docs/purchases#pick-a-contact), set as 5555648583, shows 555 564 8583. The bound value stays as the app set it.
@@ -40,7 +40,7 @@ A sign-in form needs more than a box to type in. `TextField` takes four more arg
 - The return key moves to the next field on the screen, in the order they're written. On the last field it says Done and runs `submit:`. Number pads on iPhone have no return key, so they get a bar above them with Next or Done.
 - In a test, `submit("PIN")` presses return on the field named PIN.
 
-Ridge Bank's [sign-in screen](%GITHUB%/blob/main/examples/bank/app/screens/signin.kn) works the same way.
+Ridge Bank's [sign-in screen](%GITHUB%/blob/main/examples/bank/app/screens/signin.twl) works the same way.
 
 ## Scroll sideways and page
 
@@ -48,7 +48,7 @@ Ridge Bank's [sign-in screen](%GITHUB%/blob/main/examples/bank/app/screens/signi
 
 ## Refresh and act on a row
 
-<<< @/snippets/payees-actions.kn
+<<< @/snippets/payees-actions.twl
 
 - `refresh:` takes an `async` function. The platform's spinner stays until it returns, so await the real reload inside it.
 - When rows arrive above and the person is at the top, as after a refresh, the new rows show. If they've scrolled down, what's on screen stays put. A list with `anchor: .bottom` keeps its [chat behaviour](/docs/lists#keep-a-chat-at-the-bottom).
@@ -62,7 +62,7 @@ iOS uses its own refresh control and trailing swipe actions. Android uses `Swipe
 
 `menu:` on any view adds the platform's own menu of actions, shown when the person presses and holds the view. Ridge Bank gives each transaction row one:
 
-<<< @/snippets/bank-txn-menu.kn
+<<< @/snippets/bank-txn-menu.twl
 
 - The block lists `Button`s, like a view's content. A tap on one runs its handler and closes the menu.
 - An `if` can leave a button out: Send again only shows when the other party is a saved payee.
@@ -79,7 +79,7 @@ Each platform gives a screen its own ways out, with nothing to write: a back but
 
 ## Test it
 
-| In a test | With `kente drive` | Does |
+| In a test | With `twila drive` | Does |
 | --- | --- | --- |
 | `enter("es", into: "Search")` | `type "Search" "es"` | Types into the search field |
 | `submit("PIN")` | `submit "PIN"` | Presses return on the field, running its `submit:` |
@@ -89,10 +89,10 @@ Each platform gives a screen its own ways out, with nothing to write: a back but
 
 These run the handlers; they don't reproduce the physical swipe animation, the menu opening or the keyboard a phone shows. After a refresh, `waitFor` the new content. After an action that changes a row's text, use the new text: once Kofi is starred, the row reads `★ Kofi`. Ridge Bank's menu test opens a payment's menu and checks that Send again starts a payment to the same person:
 
-<<< @/snippets/bank-menu-test.kn
+<<< @/snippets/bank-menu-test.twl
 
 If the menu has no button with that label, the call fails and lists the ones it has: `the menu of "Rent" has "Copy", "Delete", not "Share"`. See [Tests](/docs/tests) and [Driving an app](/docs/drive).
 
-The full source of the Payees excerpts is the [Payees fixture](%GITHUB%/blob/main/crates/kente-runtime/fixtures/viewargs.kn).
+The full source of the Payees excerpts is the [Payees fixture](%GITHUB%/blob/main/crates/twila-runtime/fixtures/viewargs.twl).
 
 **Next:** open the app from outside with [Links](/docs/links).

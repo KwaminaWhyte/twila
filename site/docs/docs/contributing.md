@@ -28,8 +28,8 @@ From the repository root:
 cargo fmt --all -- --check
 cargo clippy --workspace -- -D warnings
 cargo test --workspace
-kente check examples/
-kente fmt --check examples/
+twila check examples/
+twila fmt --check examples/
 ```
 
 A new diagnostic needs an error code, a snapshot test, an `explain` entry and a fix-it where possible. A feature is done when it works on both the VM and the generated Rust backend. No `unsafe` outside the FFI modules, and no raised performance budget without a decision record.

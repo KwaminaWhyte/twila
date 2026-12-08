@@ -3,7 +3,7 @@
 Read the repository's root `AGENTS.md`, then `site/README.md`. This npm project is independent of the Rust compiler build.
 
 - Keep the product name, tagline, GitHub URL and install command in `site.config.json`. Read them in components; use the existing Markdown substitutions in authored docs.
-- Preserve the supplied `.kn` samples and E0204 message. Use verbatim excerpts or a TODO comment when a verified example is missing. Do not invent language syntax.
+- Preserve the supplied `.twl` samples and E0204 message. Use verbatim excerpts or a TODO comment when a verified example is missing. Do not invent language syntax.
 - Keep future features labelled Coming later. Keep performance numbers labelled as goals. There is no public compiler release or installer yet.
 - Authored website copy uses no em or en dashes. Keep assets and fonts local or use system fonts. Do not add analytics or third-party scripts.
 - Run `npm run check` for website changes. Run `npm run report:todos` after editing TODO comments. Continue to follow the root example checks before committing.

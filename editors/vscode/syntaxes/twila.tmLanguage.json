@@ -1,0 +1,382 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Twila",
+  "scopeName": "source.twila",
+  "fileTypes": [
+    "twl"
+  ],
+  "patterns": [
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "code": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#declarations"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#calls"
+        },
+        {
+          "include": "#names"
+        },
+        {
+          "include": "#operators"
+        },
+        {
+          "include": "#braces"
+        }
+      ]
+    },
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.documentation.twila",
+          "match": "///.*$"
+        },
+        {
+          "name": "comment.line.double-slash.twila",
+          "match": "//.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.triple.twila",
+          "begin": "\"\"\"",
+          "end": "\"\"\"",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.twila"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.twila"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.twila",
+          "begin": "\"",
+          "end": "\"|$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.twila"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.twila"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#escapes"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        }
+      ]
+    },
+    "escapes": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.unicode.twila",
+          "match": "\\\\u\\{[0-9A-Fa-f]{1,6}\\}"
+        },
+        {
+          "name": "constant.character.escape.twila",
+          "match": "\\\\[nrt\"\\\\{}]"
+        },
+        {
+          "name": "invalid.illegal.escape.twila",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "interpolation": {
+      "name": "meta.interpolation.twila",
+      "contentName": "source.twila.embedded",
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.begin.twila"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.end.twila"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#code"
+        }
+      ]
+    },
+    "braces": {
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.block.begin.twila"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.twila"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#code"
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(extern)\\s+(module)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.twila"
+            },
+            "2": {
+              "name": "storage.type.twila"
+            },
+            "3": {
+              "name": "entity.name.namespace.twila"
+            }
+          }
+        },
+        {
+          "match": "\\b(app|screen|component|game|type|enum|entity|interface)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.twila"
+            },
+            "2": {
+              "name": "entity.name.type.twila"
+            }
+          }
+        },
+        {
+          "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.twila"
+            },
+            "2": {
+              "name": "entity.name.function.twila"
+            }
+          }
+        },
+        {
+          "match": "\\b(let|var|state|derived)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.twila"
+            },
+            "2": {
+              "name": "variable.other.declaration.twila"
+            }
+          }
+        },
+        {
+          "match": "\\b(on)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.on.twila"
+            },
+            "2": {
+              "name": "entity.name.function.event.twila"
+            }
+          }
+        },
+        {
+          "match": "\\b(test)\\s+(?=\")",
+          "captures": {
+            "1": {
+              "name": "storage.type.test.twila"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.twila",
+          "match": "\\b(if|else|match|for|in|while|break|continue|return|try|catch|await|async|background|go|replace|back|fail|with|as)\\b"
+        },
+        {
+          "name": "storage.type.twila",
+          "match": "\\b(app|screen|component|game|test|type|enum|entity|interface|theme|fn|let|var|state|stored|derived|view|on|use|pub|extern|returns|secure)\\b"
+        },
+        {
+          "name": "constant.language.twila",
+          "match": "\\b(true|false|none)\\b"
+        },
+        {
+          "name": "variable.language.twila",
+          "match": "\\b(it|self)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.other.color.twila",
+          "match": "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?\\b"
+        },
+        {
+          "name": "constant.numeric.float.twila",
+          "match": "\\b[0-9][0-9_]*\\.[0-9][0-9_]*\\b"
+        },
+        {
+          "name": "constant.numeric.integer.twila",
+          "match": "\\b[0-9][0-9_]*\\b"
+        }
+      ]
+    },
+    "calls": {
+      "patterns": [
+        {
+          "match": "\\b([A-Z][A-Za-z0-9_]*)\\s*(?=[({])",
+          "captures": {
+            "1": {
+              "name": "entity.name.type.twila"
+            }
+          }
+        },
+        {
+          "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.call.twila"
+            }
+          }
+        }
+      ]
+    },
+    "names": {
+      "patterns": [
+        {
+          "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(:)(?!:)",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.twila"
+            },
+            "2": {
+              "name": "punctuation.separator.colon.twila"
+            }
+          }
+        },
+        {
+          "match": "(?<![A-Za-z0-9_)\\]\"])(\\.)([a-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.twila"
+            },
+            "2": {
+              "name": "variable.other.enummember.twila"
+            }
+          }
+        },
+        {
+          "match": "(\\??\\.)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.twila"
+            },
+            "2": {
+              "name": "variable.other.property.twila"
+            }
+          }
+        },
+        {
+          "name": "entity.name.type.twila",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        },
+        {
+          "match": "(\\$)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.binding.twila"
+            },
+            "2": {
+              "name": "variable.other.binding.twila"
+            }
+          }
+        },
+        {
+          "name": "variable.other.twila",
+          "match": "\\b[a-z_][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.arrow.twila",
+          "match": "->|=>"
+        },
+        {
+          "name": "keyword.operator.range.twila",
+          "match": "\\.\\.<|\\.\\."
+        },
+        {
+          "name": "keyword.operator.optional.twila",
+          "match": "\\?\\?|\\?"
+        },
+        {
+          "name": "keyword.operator.comparison.twila",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.assignment.twila",
+          "match": "\\+=|-=|\\*=|/=|="
+        },
+        {
+          "name": "keyword.operator.logical.twila",
+          "match": "&&|\\|\\||!"
+        },
+        {
+          "name": "keyword.operator.arithmetic.twila",
+          "match": "[-+*/%]"
+        },
+        {
+          "name": "punctuation.separator.comma.twila",
+          "match": ","
+        }
+      ]
+    }
+  }
+}

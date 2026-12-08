@@ -10,7 +10,7 @@ next: {"text":"Realtime and offline","link":"/docs/realtime"}
 
 `use http` to send requests and decode the replies into your own types; every request can fail, and the type says so. Checkout sends a payment and expects a receipt:
 
-<<< @/snippets/pay-function.kn
+<<< @/snippets/pay-function.twl
 
 `json: request` sends the `PayRequest` as JSON. `await` waits for the reply and `try` passes a network failure up to the caller. `res.json<Receipt>()` builds a `Receipt` from the body, and fails if the body doesn't fit.
 
@@ -43,7 +43,7 @@ A `Response` also has `cached`, true when the answer came from the cache, and `q
 
 `http.client(base:)` keeps a server's address and the options every call to it shares. Ridge Bank has one, with the address from [`[env]`](/docs/environments):
 
-<<< @/snippets/bank-api-client.kn
+<<< @/snippets/bank-api-client.twl
 
 Calls through a client take a path after `base`, like `api.get("/rates")`; a full address is used as it is. `headers:`, `timeout:` and `retries:` given to the client apply to each call, and a call's own options win. A client also has `patch`, `upload` and `download`.
 
@@ -51,13 +51,13 @@ A client's `headers:` and `refresh:` are for its own server only: the scheme, ho
 
 This whole program loads rates through a client, with `query:` and three retries, and reads a header from the reply. Offline, it says so:
 
-<<< @/snippets/standalone/rates/rates.kn
+<<< @/snippets/standalone/rates/rates.twl
 
 ### Refresh a token
 
 `refresh:` is an `async` function that gives new headers. On a 401, it runs once, and other requests that get a 401 meanwhile wait for the same run. Its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the person out. From the [language reference](%GITHUB%/blob/main/docs/02-language.md):
 
-```kn
+```twl
 let api = http.client(base: "https://api.ridge.bank", headers: ["Authorization": "Bearer {token}"], timeout: 10, refresh: renew)
 ```
 
@@ -68,7 +68,7 @@ Decoding checks every field against your type:
 - A missing field takes its default, or `none` if it's optional. Any other missing field fails.
 - A field of the wrong kind fails with where it is: "`.lines[0].qty` should be a whole number, but it's text".
 - An enum case is its name, `"open"`, or `{"case": "shipped", "carrier": "DHL"}` when it carries data.
-- A key that's a Kente keyword, such as `"type"`, is a field of that name: `type: String` reads and writes the key `"type"`, and code calls it `story.type` and `Story(type: "video")`. See [the News example](/examples/news#types-for-the-api).
+- A key that's a Twila keyword, such as `"type"`, is a field of that name: `type: String` reads and writes the key `"type"`, and code calls it `story.type` and `Story(type: "video")`. See [the News example](/examples/news#types-for-the-api).
 - A `Date` is ISO 8601 text or seconds since 1970. A `Duration` is a number of seconds. `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`.
 
 For JSON that doesn't come from a request, `use json`: `json.decode<T>(text)` can fail with `JsonError`, and `json.encode(value)` writes the same forms back, so encoding then decoding gives the value back.
@@ -77,7 +77,7 @@ For JSON that doesn't come from a request, `use json`: `json.decode<T>(text)` ca
 
 Load in `on appear`, and show a [`Skeleton`](/docs/views#loading-states) until the reply comes in. The Bank example's Forex screen starts with `loading = true` and fetches today's rates. Rates seen in the last five minutes come from the cache at once (`cache: 300`). With none to show, or when the body doesn't decode, it falls back to the rates the app shipped with:
 
-<<< @/snippets/bank-forex-retry.kn
+<<< @/snippets/bank-forex-retry.twl
 
 Each way out sets `loading = false`, so the Skeleton never stays up. `return` ends the handler early after the fallback. `offline` is true then, or when the rates came from the cache with the phone offline, and shows a line saying these are earlier rates.
 
@@ -85,15 +85,15 @@ Each way out sets `loading = false`, so the Skeleton never stays up. `return` en
 
 Each try waits 15 seconds for an answer unless the call or its client gives `timeout:`. A request is tried again when no answer comes or the server is busy or down (408, 429, 500, 502, 503 or 504). It waits 0.5 seconds, then 1, then 2, or as long as the server's `Retry-After` header says.
 
-GET, PUT and DELETE try twice more unless the call says otherwise. POST and PATCH only retry when the call gives `retries:`, because sending a payment twice is worse than failing once. To retry a POST safely, make it idempotent: send a key the server can recognise, such as `headers: ["Idempotency-Key": key]`. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. That is a queue in your app. For one Kente keeps for you, even across a restart, give the call [`queue: true`](/docs/realtime#writes-made-offline).
+GET, PUT and DELETE try twice more unless the call says otherwise. POST and PATCH only retry when the call gives `retries:`, because sending a payment twice is worse than failing once. To retry a POST safely, make it idempotent: send a key the server can recognise, such as `headers: ["Idempotency-Key": key]`. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. That is a queue in your app. For one Twila keeps for you, even across a restart, give the call [`queue: true`](/docs/realtime#writes-made-offline).
 
-Retries, backoff and timeouts run on Kente's own clock, the same on every phone and in tests, so a mock can show a retry or a timeout exactly as a phone would see it.
+Retries, backoff and timeouts run on Twila's own clock, the same on every phone and in tests, so a mock can show a retry or a timeout exactly as a phone would see it.
 
 ## Uploads and downloads
 
 `http.upload(url, files:, fields:)` sends a multipart form: `files` maps each field to a file in the app's folder, or one the camera gave, and `fields` are plain text. `http.download(url, to:)` saves the body to a file in the app's folder. Both take `progress:`, a function that hears how far it has got, from 0 to 1. From the language reference:
 
-```kn
+```twl
 let up = try await http.upload("https://files.ridge.bank/receipts", files: ["receipt": photo], fields: ["note": "lunch"], progress: { p in uploaded = p })
 let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf", progress: { p in got = p })
 ```
@@ -114,7 +114,7 @@ A `.mocks.json` file beside the app answers requests in dev mode and tests, and 
 
 <<< @/snippets/standalone/rates/rates.mocks.json
 
-The first entry answers one request (`"times": 1`) with a 503 and a `Retry-After` header, so the screen's retry gets the 200. `"offline": true` gives no answer at all, and a `delay` longer than the call's `timeout` times out. In a test, `goOffline()` cuts the connection and `goOnline()` brings it back; `kente drive offline on` does the same. Mocks can also script a [socket or an event stream](/docs/realtime#mock-a-socket-or-an-event-stream). See [Tests](/docs/tests#mock-requests-and-native-calls).
+The first entry answers one request (`"times": 1`) with a 503 and a `Retry-After` header, so the screen's retry gets the 200. `"offline": true` gives no answer at all, and a `delay` longer than the call's `timeout` times out. In a test, `goOffline()` cuts the connection and `goOnline()` brings it back; `twila drive offline on` does the same. Mocks can also script a [socket or an event stream](/docs/realtime#mock-a-socket-or-an-event-stream). See [Tests](/docs/tests#mock-requests-and-native-calls).
 
 To try real failures, run Notes against the local demo server. From the repository root, start the server in one terminal:
 
@@ -125,7 +125,7 @@ python3 bench/syncserver.py
 and the app in another:
 
 ```sh
-kente dev --android examples/notes.kn --api https://api.example.com=http://localhost:8788
+twila dev --android examples/notes.twl --api https://api.example.com=http://localhost:8788
 ```
 
 `--api` sends requests for one origin to another, before mocks are matched. Stop the server, save a note, then start it again and watch the note sync. The demo server keeps data in memory, so a restart clears it. [Dev mode](/docs/dev-mode#use-a-local-api) covers `--api` on each platform.

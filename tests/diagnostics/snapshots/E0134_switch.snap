@@ -1,12 +1,12 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
-error[E0134]: Kente writes `match`, not `switch`
+error[E0134]: Twila writes `match`, not `switch`
 
-   ┌─ E0134_switch.kn:2:3
+   ┌─ E0134_switch.twl:2:3
    │
  2 │   switch count {
-   │   ^^^^^^ `switch` isn't a Kente keyword
+   │   ^^^^^^ `switch` isn't a Twila keyword
    │
    = write `match value { ... }` with one arm per line, like `0 => "none"`, and `_ => ...` for the rest
-   = more: kente explain E0134
+   = more: twila explain E0134

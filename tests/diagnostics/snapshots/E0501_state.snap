@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0501]: `count` is screen state, so a background thread can't use it
 
-   ┌─ E0501_state.kn:7:7
+   ┌─ E0501_state.twl:7:7
    │
  7 │       count * 2
    │       ^^^^^ the screen could change it at the same time
@@ -14,4 +14,4 @@ help: copy `count` before the background work
  7 │     total = await background {
  8 │       countNow * 2
    │
-   = more: kente explain E0501
+   = more: twila explain E0501

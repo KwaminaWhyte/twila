@@ -1,5 +1,5 @@
 // Loads the grammar the way VS Code does (vscode-textmate with Oniguruma)
-// and tokenizes every examples/**/*.kn: each file must end where it began
+// and tokenizes every examples/**/*.twl: each file must end where it began
 // (no string or block left open), and known spots must get their scopes.
 
 const fs = require("fs");
@@ -18,10 +18,10 @@ const registry = new vsctm.Registry({
     createOnigString: (s) => new oniguruma.OnigString(s),
   })),
   loadGrammar: async (scope) => {
-    if (scope !== "source.kente") {
+    if (scope !== "source.twila") {
       return null;
     }
-    const file = path.join(__dirname, "..", "syntaxes", "kente.tmLanguage.json");
+    const file = path.join(__dirname, "..", "syntaxes", "twila.tmLanguage.json");
     return vsctm.parseRawGrammar(fs.readFileSync(file, "utf8"), file);
   },
 });
@@ -31,7 +31,7 @@ function files(dir, out = []) {
     const p = path.join(dir, e.name);
     if (e.isDirectory() && !e.name.startsWith(".") && e.name !== "target") {
       files(p, out);
-    } else if (e.name.endsWith(".kn")) {
+    } else if (e.name.endsWith(".twl")) {
       out.push(p);
     }
   }
@@ -60,9 +60,9 @@ function expect(tokens, text, scope) {
 }
 
 (async () => {
-  const grammar = await registry.loadGrammar("source.kente");
+  const grammar = await registry.loadGrammar("source.twila");
   const all = files(path.join(root, "examples")).concat([
-    path.join(root, "crates", "kente-types", "std", "core.kn"),
+    path.join(root, "crates", "twila-types", "std", "core.twl"),
   ]);
   let n = 0;
   for (const f of all) {

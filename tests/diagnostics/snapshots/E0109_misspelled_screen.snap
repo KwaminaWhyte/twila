@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0109]: `scren` isn't a keyword
 
-   ┌─ E0109_misspelled_screen.kn:1:1
+   ┌─ E0109_misspelled_screen.twl:1:1
    │
  1 │ scren Home {
    │ ^^^^^ did you mean `screen`?
@@ -12,4 +12,4 @@ help: use `screen`
    │
  1 │ screen Home {
    │
-   = more: kente explain E0109
+   = more: twila explain E0109

@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0126]: `type` is a keyword, so it can't be a name
 
-   ┌─ E0126_keyword_param.kn:1:10
+   ┌─ E0126_keyword_param.twl:1:10
    │
  1 │ fn label(type: String) -> String {
    │          ^^^^ pick another name here
@@ -13,4 +13,4 @@ help: use `type_`
  1 │ fn label(type_: String) -> String {
    │
    = a `_` after a keyword makes it a name: `type_`, still given as `type:`
-   = more: kente explain E0126
+   = more: twila explain E0126

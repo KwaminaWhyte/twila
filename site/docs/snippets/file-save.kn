@@ -1,9 +1,0 @@
-Button("Save") {
-  await files.write("notes/today.txt", text: "buy kente") catch e {
-    shown = e.message
-    return
-  }
-  shown = await files.read("notes/today.txt") catch e {
-    e.message
-  }
-}

@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0106]: there's no screen called `Chekout`
 
-   ┌─ E0106_unknown_screen.kn:3:24
+   ┌─ E0106_unknown_screen.twl:3:24
    │
  3 │     Button("Pay") { go Chekout }
    │                        ^^^^^^^ did you mean `Checkout`?
@@ -13,4 +13,4 @@ help: use `Checkout`
  3 │     Button("Pay") { go Checkout }
    │
    = the screens are `Cart`, `Checkout`
-   = more: kente explain E0106
+   = more: twila explain E0106

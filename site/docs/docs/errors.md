@@ -8,9 +8,9 @@ next: {"text":"Async and threads","link":"/docs/async"}
 
 # Errors
 
-A function that can fail says so in its type, and Kente won't let a caller ignore it. There are no exceptions.
+A function that can fail says so in its type, and Twila won't let a caller ignore it. There are no exceptions.
 
-<<< @/snippets/standalone/errors.kn
+<<< @/snippets/standalone/errors.twl
 
 `parseAge` gives an `Int` or fails with a `ParseError`. `check()` handles the failure by showing a message.
 
@@ -36,7 +36,7 @@ Calling something that can fail without `try` or `catch` is error [E0302](/docs/
 
 Handle failures where the person can see them. Checkout's handler sets a status before paying, and records the failure in it:
 
-<<< @/snippets/pay-submit.kn
+<<< @/snippets/pay-submit.twl
 
 `await` waits for the payment and `catch` handles its failure; they do different jobs. A call that can fail but doesn't wait needs only `try` or `catch`, and a call that waits but can't fail needs only `await`.
 

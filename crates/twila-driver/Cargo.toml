@@ -1,0 +1,17 @@
+[package]
+name = "twila-driver"
+description = "Incremental query database; only recompiles what changed."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+twila-syntax.workspace = true
+twila-hir.workspace = true
+twila-types.workspace = true
+twila-diagnostics.workspace = true
+salsa.workspace = true
+
+[lints]
+workspace = true

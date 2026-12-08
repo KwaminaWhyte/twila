@@ -1,13 +1,13 @@
 ---
-source: crates/kente-syntax/tests/diagnostics.rs
-input_file: tests/diagnostics/E0126_code_outside_handler.kn
+source: crates/twila-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0126_code_outside_handler.twl
 ---
 error[E0126]: expected `state`, `derived`, `view`, `on` or `fn` here
 
-   ┌─ E0126_code_outside_handler.kn:3:3
+   ┌─ E0126_code_outside_handler.twl:3:3
    │
  3 │   count += 1
    │   ^^^^^ found this instead
    │
    = code that runs goes inside `on appear { }`, a `fn`, or a button's `{ }`
-   = more: kente explain E0126
+   = more: twila explain E0126

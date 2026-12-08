@@ -1,6 +1,6 @@
 ---
 title: "Widgets and Live Activities"
-description: "Home screen widgets and Live Activities from a widget component: Widgets.update with planned entries, LiveActivity.start, update and end, what kente build adds on iOS and Android, and app.widget and app.liveActivities in tests."
+description: "Home screen widgets and Live Activities from a widget component: Widgets.update with planned entries, LiveActivity.start, update and end, what twila build adds on iOS and Android, and app.widget and app.liveActivities in tests."
 lastUpdated: 1796774400000
 prev: {"text":"Push and background refresh","link":"/docs/push"}
 next: {"text":"In-app purchases, contacts and calendar","link":"/docs/purchases"}
@@ -8,7 +8,7 @@ next: {"text":"In-app purchases, contacts and calendar","link":"/docs/purchases"
 
 # Widgets and Live Activities
 
-A widget shows a little of your app outside it: a balance on the home screen, or a transfer on its way on the lock screen and in the Dynamic Island. You write it in Kente, as a `widget`, and the app draws it. The phone keeps the drawing, so it shows with the app closed (ADR-045). No Swift, Kotlin or second project.
+A widget shows a little of your app outside it: a balance on the home screen, or a transfer on its way on the lock screen and in the Dynamic Island. You write it in Twila, as a `widget`, and the app draws it. The phone keeps the drawing, so it shows with the app closed (ADR-045). No Swift, Kotlin or second project.
 
 | Call | Does |
 | --- | --- |
@@ -25,13 +25,13 @@ A widget shows a little of your app outside it: a balance on the home screen, or
 
 A travel data app with a home screen widget for the data left, drawn now and planned for tomorrow, and a Live Activity while an eSIM installs. The highlighted lines draw the widget:
 
-<<< @/snippets/standalone/roam.kn{46-60}
+<<< @/snippets/standalone/roam.twl{46-60}
 
 ## Declare a widget
 
 Ridge Bank's balance widget:
 
-<<< @/snippets/examples/bank-widgets/balance.kn
+<<< @/snippets/examples/bank-widgets/balance.twl
 
 A `widget` is a component in every way but one: the phone can show it outside the app.
 
@@ -39,11 +39,11 @@ A `widget` is a component in every way but one: the phone can show it outside th
 - **Its root is `Widget`.** `title:` and `description:` are what the widget gallery says, `sizes:` the sizes it comes in, and `link:` what a tap opens.
 - **A `size: WidgetSize` parameter** is set to the size being drawn, so one widget can show more when it's bigger. Ridge's medium size adds the number of accounts.
 
-<<< @/snippets/widget-root-api.kn
+<<< @/snippets/widget-root-api.twl
 
 ## Sizes
 
-<<< @/snippets/widget-size-api.kn
+<<< @/snippets/widget-size-api.twl
 
 | Size | Where | Drawn at |
 | --- | --- | --- |
@@ -69,11 +69,11 @@ The rest of the language works as usual, because your app does the drawing: text
 
 ## Draw it
 
-<<< @/snippets/widgets-api.kn
+<<< @/snippets/widgets-api.twl
 
 `Widgets.update` draws the widget in the app, at each of its sizes, in light and dark, and hands the drawing to the phone. It shows at once and stays until the app draws it again. Ridge Bank draws its balance whenever it changes:
 
-<<< @/snippets/examples/bank-widgets/draw-balance.kn
+<<< @/snippets/examples/bank-widgets/draw-balance.twl
 
 `drawBalance()` runs after sign-in, when money comes in, after a transfer, and when **Hide** or **Show** is tapped on Home. A widget is only as fresh as the last time the app drew it: no code runs when the phone shows it.
 
@@ -95,57 +95,57 @@ Taps and gestures inside a widget are ignored. A tap anywhere on it opens its `l
 
 ## Live Activities
 
-<<< @/snippets/live-activity-api.kn
+<<< @/snippets/live-activity-api.twl
 
 A Live Activity is a widget too. Ridge Bank's transfer is one, `sizes: [.lockScreen]` so it's never on the home screen:
 
-<<< @/snippets/examples/bank-widgets/transfer.kn
+<<< @/snippets/examples/bank-widgets/transfer.twl
 
 The Review screen starts it when **Send** is tapped, so the person can leave the app while the money goes:
 
-<<< @/snippets/examples/bank-widgets/live-start.kn
+<<< @/snippets/examples/bank-widgets/live-start.twl
 
 When the transfer is through, it shows "Sent to Ama Mensah" a last time and goes:
 
-<<< @/snippets/examples/bank-widgets/live-end.kn
+<<< @/snippets/examples/bank-widgets/live-end.twl
 
 A failed or queued transfer ends it with `await l.end()`, which closes it at once.
 
 - **iOS** shows it on the lock screen and, on an iPhone with one, in the Dynamic Island. It needs iOS 16.2 or later. `start` gives `none` when the person has turned Live Activities off for the app.
-- **Android** shows an ongoing notification, on the channel `kente.live`, drawn from the `.lockScreen` size.
+- **Android** shows an ongoing notification, on the channel `twila.live`, drawn from the `.lockScreen` size.
 
 In the Dynamic Island's small sizes, check `size` and show less: `Text("{step}/3")` instead of a column, as `Install` does in [the whole example](#a-whole-example). ActivityKit takes up to 4 KB per update, so keep a Live Activity's widget small.
 
 ## Preview it while you build
 
-A screen can show a widget like any component: it draws as a card the size its `size` says, as `DataLeft(plan: plan, size: .medium)` does in [the whole example](#a-whole-example). That's its preview in `kente dev`, in the browser or on a phone.
+A screen can show a widget like any component: it draws as a card the size its `size` says, as `DataLeft(plan: plan, size: .medium)` does in [the whole example](#a-whole-example). That's its preview in `twila dev`, in the browser or on a phone.
 
-The dev hosts don't have the widget extension or its receivers, so the widget itself shows on the home screen only in an app built with `kente build`.
+The dev hosts don't have the widget extension or its receivers, so the widget itself shows on the home screen only in an app built with `twila build`.
 
-## What `kente build` adds
+## What `twila build` adds
 
 An app with widgets gets the native parts at build time. An app without any gets none.
 
 ```sh
-kente build ios examples/bank --simulator
-kente build android examples/bank
+twila build ios examples/bank --simulator
+twila build android examples/bank
 ```
 
 **iOS:**
 
 - A WidgetKit extension target, `<app id>.widgets`, embedded in the app.
-- `Widgets/KenteWidgetList.swift`, with a widget for each home screen `widget`, and the Live Activity when the app calls `LiveActivity.start`.
-- `Widgets/KentePlaceholders.json`: each widget drawn with its defaults, for the gallery and a fresh install.
+- `Widgets/TwilaWidgetList.swift`, with a widget for each home screen `widget`, and the Live Activity when the app calls `LiveActivity.start`.
+- `Widgets/TwilaPlaceholders.json`: each widget drawn with its defaults, for the gallery and a fresh install.
 - The App Group `group.<app id>`, in both the app's and the extension's entitlements. The drawings go through it.
 - `NSSupportsLiveActivities` in the app's Info.plist, when it starts Live Activities.
 
 **Android:**
 
-- A `KenteWidget_<Name>` provider class for each home screen widget, with its `res/xml/kente_widget_<name>.xml` info.
+- A `TwilaWidget_<Name>` provider class for each home screen widget, with its `res/xml/twila_widget_<name>.xml` info.
 - A `<receiver>` for each in the manifest.
-- `res/values/kente_widgets.xml`, and `assets/kente-widgets.json` with each widget drawn with its defaults.
+- `res/values/twila_widgets.xml`, and `assets/twila-widgets.json` with each widget drawn with its defaults.
 
-Ridge Bank's build has `KenteWidget_Balance` on both phones and the Live Activity on iOS. `Transfer` is only a Live Activity, so it has no home screen widget.
+Ridge Bank's build has `TwilaWidget_Balance` on both phones and the Live Activity on iOS. `Transfer` is only a Live Activity, so it has no home screen widget.
 
 ### Signing on iOS
 
@@ -165,54 +165,54 @@ A parameter without a default is E0237:
 
 <<< @/snippets/e0238.txt
 
-`kente fix --all` applies all three. Run `kente explain E0236`, `E0237` or `E0238` for more.
+`twila fix --all` applies all three. Run `twila explain E0236`, `E0237` or `E0238` for more.
 
 ## Test it
 
 Tests stand in for the phone: nothing is sent, and you read what the phone would show.
 
-<<< @/snippets/widget-test-api.kn
+<<< @/snippets/widget-test-api.twl
 
 `widget(name, size:)` gives a widget's words as the app last drew them, joined with `, `. A planned entry counts once its time has come, so move the clock on with `wait(seconds:)`. `liveActivities()` gives each one showing as `Name: words`, read from its `.lockScreen` size.
 
 Ridge Bank's balance follows money in, and hides with the app:
 
-<<< @/snippets/examples/bank-widgets/test-balance.kn
+<<< @/snippets/examples/bank-widgets/test-balance.twl
 
 A transfer shows on the lock screen until it goes:
 
-<<< @/snippets/examples/bank-widgets/test-transfer.kn
+<<< @/snippets/examples/bank-widgets/test-transfer.twl
 
 ```sh
-kente test site/docs/snippets/standalone/roam.kn
+twila test site/docs/snippets/standalone/roam.twl
 ```
 
 ```text
-roam.kn
+roam.twl
   ✓ the widget shows the plan, and a day less tomorrow (0 ms)
   ✓ an install shows on the lock screen until it's done (0 ms)
 ✓ 2 passed
 ```
 
-Run it from a copy of `roam.kn` in an empty folder, since the snippets folder has a `kente.toml` of its own.
+Run it from a copy of `roam.twl` in an empty folder, since the snippets folder has a `twila.toml` of its own.
 
 ## Drive it
 
 A [driven app](/docs/drive) answers the same questions. From `examples/bank`, sign in:
 
 ```sh
-kente drive launch
-kente drive type PIN 1234
-kente drive tap "Sign in"
+twila drive launch
+twila drive type PIN 1234
+twila drive tap "Sign in"
 ```
 
 Then read the widget, hide the balance and read it again:
 
 ```sh
-kente drive widget Balance
-kente drive widget Balance medium
-kente drive tap Hide
-kente drive widget Balance
+twila drive widget Balance
+twila drive widget Balance medium
+twila drive tap Hide
+twila drive widget Balance
 ```
 
 ```text
@@ -225,13 +225,13 @@ Ridge, Total balance, GHS ••••••
 `widget` reads the small size unless you name another. Now send money and look at the lock screen while it goes:
 
 ```sh
-kente drive tap Show
-kente drive tap Send
-kente drive tap "Ama Mensah"
-kente drive type "Amount in GHS" 50
-kente drive tap Review
-kente drive tap "Send GHS 50.00"
-kente drive liveActivities
+twila drive tap Show
+twila drive tap Send
+twila drive tap "Ama Mensah"
+twila drive type "Amount in GHS" 50
+twila drive tap Review
+twila drive tap "Send GHS 50.00"
+twila drive liveActivities
 ```
 
 ```text
@@ -256,8 +256,8 @@ Once the receipt shows, `liveActivities` prints nothing and `widget Balance` rea
 
 ## What tests don't prove
 
-Tests read the words. They don't show how a widget looks at each size, in dark mode, or in the Dynamic Island. Check those on both phones, with a `kente build`, before you ship: add the widget from the gallery, then draw it from the app.
+Tests read the words. They don't show how a widget looks at each size, in dark mode, or in the Dynamic Island. Check those on both phones, with a `twila build`, before you ship: add the widget from the gallery, then draw it from the app.
 
-<!-- TODO: Add screenshots of Ridge Bank's Balance widget (small and medium) on the home screen and the Transfer Live Activity on the lock screen and in the Dynamic Island, from a kente build on a phone. -->
+<!-- TODO: Add screenshots of Ridge Bank's Balance widget (small and medium) on the home screen and the Transfer Live Activity on the lock screen and in the Dynamic Island, from a twila build on a phone. -->
 
 **Next:** sell in the app with [In-app purchases, contacts and calendar](/docs/purchases).

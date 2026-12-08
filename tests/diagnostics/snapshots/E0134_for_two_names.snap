@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
-error[E0134]: Kente's `for` takes one name
+error[E0134]: Twila's `for` takes one name
 
-   ┌─ E0134_for_two_names.kn:3:3
+   ┌─ E0134_for_two_names.twl:3:3
    │
  3 │   for (i, name) in names {
    │   ^^^ this loop names two things
@@ -14,4 +14,4 @@ help: loop over the places in `names`
  4 │     let name = names[i]
    │
    = for the place too, loop over the places: `for i in 0..<items.count { let item = items[i] ... }`
-   = more: kente explain E0134
+   = more: twila explain E0134

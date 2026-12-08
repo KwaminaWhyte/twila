@@ -10,31 +10,31 @@ next: {"text":"Dev mode and hot reload","link":"/docs/dev-mode"}
 
 A `test` block uses your app the way a person would, by tapping and typing what's on screen, and the same test runs headless or on a phone.
 
-<<< @/snippets/todos-test.kn
+<<< @/snippets/todos-test.twl
 
 `launch(Todos())` starts a fresh copy of the app and returns a driver for it. `enter` types into the field with that placeholder, `tap` taps what shows that text, and `waitFor` waits for text to appear. The test checks the count after adding a task, then again after ticking it off.
 
 ## Run tests
 
 ```sh
-kente test examples/
-kente test examples/notes.kn
-kente test examples/ --filter "note"
+twila test examples/
+twila test examples/notes.twl
+twila test examples/ --filter "note"
 ```
 
-Without a platform flag, tests run on the headless host: no window, no phone. `--filter` picks tests whose name contains the text. For an app split into files, `kente test app/app.kn` runs every test of the app and `kente test app/screens/send.kn` only that file's.
+Without a platform flag, tests run on the headless host: no window, no phone. `--filter` picks tests whose name contains the text. For an app split into files, `twila test app/app.twl` runs every test of the app and `twila test app/screens/send.twl` only that file's.
 
 On a phone, with its dev host installed:
 
 ```sh
-kente test --android examples/
-kente test --ios examples/
-kente test --ios --simulator examples/
+twila test --android examples/
+twila test --ios examples/
+twila test --ios --simulator examples/
 ```
 
-`--ios` prefers a connected iPhone and falls back to the simulator. The test code runs on your computer and drives the app on the phone; you don't need a `kente dev` session open.
+`--ios` prefers a connected iPhone and falls back to the simulator. The test code runs on your computer and drives the app on the phone; you don't need a `twila dev` session open.
 
-A cold emulator or simulator can take a while, so the runner waits up to 3 minutes for the dev host to connect, saying `waiting for the dev host to start and connect` every 10 seconds. A dev host built from other Kente sources than your `kente` (an older checkout, another branch) can run code its own way, so the runner refuses it and prints the command that rebuilds it: see [Android](/docs/android#a-dev-host-that-matches-your-kente) and [iOS](/docs/ios#keep-the-dev-host-current).
+A cold emulator or simulator can take a while, so the runner waits up to 3 minutes for the dev host to connect, saying `waiting for the dev host to start and connect` every 10 seconds. A dev host built from other Twila sources than your `twila` (an older checkout, another branch) can run code its own way, so the runner refuses it and prints the command that rebuilds it: see [Android](/docs/android#a-dev-host-that-matches-your-twila) and [iOS](/docs/ios#keep-the-dev-host-current).
 
 ## What a test can do
 
@@ -90,7 +90,7 @@ The gesture calls find the [component](/docs/animation#gestures) showing that te
 
 Check what you expect with `expect(condition)`. When it doesn't hold, the test fails with the condition and, for a comparison, the value of each side, so there's no message to write:
 
-```kn
+```twl
 expect(bank.sees("Paid"))
 expect(shop.handedOff().count == 2)
 ```
@@ -105,33 +105,33 @@ expected `shop.handedOff().count == 2`, but `shop.handedOff().count` is 1
 
 Leave a half-filled screen, and answer the question it asks:
 
-<<< @/snippets/bank-leave-test.kn
+<<< @/snippets/bank-leave-test.twl
 
 Tap a button in the screen's bar by its label, like any other button:
 
-<<< @/snippets/bank-bar-test.kn
+<<< @/snippets/bank-bar-test.twl
 
 Open the app with a link before sign-in:
 
-<<< @/snippets/bank-link-test.kn
+<<< @/snippets/bank-link-test.twl
 
 Switch tabs by tapping their labels; a bound `Tabs(selection:)` sees the taps:
 
-<<< @/snippets/bank-badge-test.kn
+<<< @/snippets/bank-badge-test.twl
 
 The tab bar's items are in `spoken()`, so a test can check a pushed screen covers the bar and that going back brings it back:
 
-<<< @/snippets/bank-tab-cover-test.kn
+<<< @/snippets/bank-tab-cover-test.twl
 
 With [a stack per tab](/docs/tabs-icons#a-stack-per-tab), the same taps switch stacks, and tapping the tab showing goes back to its first screen.
 
 Check a [toast](/docs/views#toasts) like any other text. After a pull to refresh, Activity says how many payments came in:
 
-<<< @/snippets/bank-toast-test.kn
+<<< @/snippets/bank-toast-test.twl
 
 Set a [stepper](/docs/views#steppers-and-sliders) with `enter`, by the start of its label. Here a card's daily limit goes from 1000 to 1100:
 
-<<< @/snippets/bank-limit-test.kn
+<<< @/snippets/bank-limit-test.twl
 
 A screen opened with `await go` hands back `none` when a test leaves it with `goBack()` or `dismiss()`. Tap the choice to hand a value back.
 
@@ -139,11 +139,11 @@ A screen opened with `await go` hands back `none` when a test leaves it with `go
 
 A headless test starts in a phone-sized window, 390 by 844 points. `resize` makes it any size, so you can test the layout a tablet or a turned phone gets from [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones):
 
-<<< @/snippets/bank-resize-test.kn
+<<< @/snippets/bank-resize-test.twl
 
 Views that read the window show again at once, so the next `waitFor` sees the new layout.
 
-On a phone (`kente test --ios` or `--android`) the window is the phone's screen, so a test that calls `resize` is skipped, not failed. The runner marks it with `○` and adds the skips to its last line:
+On a phone (`twila test --ios` or `--android`) the window is the phone's screen, so a test that calls `resize` is skipped, not failed. The runner marks it with `○` and adds the skips to its last line:
 
 ```text
 ✓ 21 passed, 1 skipped
@@ -155,12 +155,12 @@ Check the wide layout on a real tablet, or a phone on its side, before you ship.
 
 `snapshot("name")` saves the screen as text, so a test can catch a change to any view without a `sees` for each one:
 
-<<< @/snippets/standalone/snapshots.kn
+<<< @/snippets/standalone/snapshots.twl
 
 The first run saves the screen beside the test file, in `snapshots/<file>/<test> - <name>.txt`, and says so:
 
 ```text
-snapshots.kn
+snapshots.twl
     saved snapshot snapshots/snapshots/a short PIN shows its error - short PIN.txt
   ✓ a short PIN shows its error (1 ms)
 ✓ 1 passed
@@ -180,31 +180,31 @@ App
 Later runs compare the screen with the file and fail the test if it differs. The failure shows the first line that changed, `-` as saved and `+` as it is now. Here the error message was reworded:
 
 ```text
-snapshots.kn
+snapshots.twl
   ✗ a short PIN shows its error
     the screen isn't the snapshot "short PIN" (snapshots/snapshots/a short PIN shows its error - short PIN.txt):
       line 5:
       - TextField error="Your PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
       + TextField error="A PIN has 4 digits." keyboard=.number mask="####" placeholder="PIN" secure=true submits=true text="12"
-      (if this change is meant: `kente test --update`)
+      (if this change is meant: `twila test --update`)
 ✗ 1 failed, 0 passed
 ```
 
 If you meant the change, save the snapshots again and look at the new files in your diff:
 
 ```sh
-kente test --update examples/
+twila test --update examples/
 ```
 
 A test can take more than one snapshot. Ridge Bank's sign-in screen saves the empty form and then its short-PIN error:
 
-<<< @/snippets/bank-snapshot-test.kn
+<<< @/snippets/bank-snapshot-test.twl
 
-On a phone (`kente test --ios` or `--android`) the files end `.ios.txt` and `.android.txt`, since a phone's lists hold only the rows on screen. Each platform keeps its own snapshots. Commit the `snapshots` folder with the tests, so everyone compares with the same screens.
+On a phone (`twila test --ios` or `--android`) the files end `.ios.txt` and `.android.txt`, since a phone's lists hold only the rows on screen. Each platform keeps its own snapshots. Commit the `snapshots` folder with the tests, so everyone compares with the same screens.
 
 ## Mock requests and native calls
 
-A `.mocks.json` file beside the app's entry file answers its HTTP requests in tests and dev mode, so a test doesn't need a server. It has the app's name: `notes.mocks.json` for `notes.kn`, `app.mocks.json` for `app.kn` (in `app/` in a project `kente new` made). For a new project, prefer the `mocks/` folder below. The Notes example's mock:
+A `.mocks.json` file beside the app's entry file answers its HTTP requests in tests and dev mode, so a test doesn't need a server. It has the app's name: `notes.mocks.json` for `notes.twl`, `app.mocks.json` for `app.twl` (in `app/` in a project `twila new` made). For a new project, prefer the `mocks/` folder below. The Notes example's mock:
 
 ```json
 [
@@ -220,7 +220,7 @@ A `.mocks.json` file beside the app's entry file answers its HTTP requests in te
 
 Each entry can also give `headers` for its answer, `times` to answer only that many requests, and `"offline": true` to give no answer at all. An entry with `"socket"` or `"events"` for the address scripts a socket or an event stream: its `messages` are sent once it's connected, each after its `delay`; see [Mock a socket or an event stream](/docs/realtime#mock-a-socket-or-an-event-stream). A 503 for `"times": 1` followed by a 200 tests a retry; a `delay` over the call's `timeout` tests a timeout. Retries, backoff and timeouts run on the same clock as on a phone, so a test sees what the phone would. See [HTTP and JSON](/docs/http-json#work-without-a-real-server).
 
-A big app can split its mocks by area into a `mocks/` folder in its [project folder](/docs/glossary#project-folder), such as `mocks/articles.json` and `mocks/profile.json`. `kente test` and `kente dev` read the `.mocks.json` beside the entry file first, then every `.json` file in `mocks/`, sorted by name, as one list. Other files in the folder are skipped.
+A big app can split its mocks by area into a `mocks/` folder in its [project folder](/docs/glossary#project-folder), such as `mocks/articles.json` and `mocks/profile.json`. `twila test` and `twila dev` read the `.mocks.json` beside the entry file first, then every `.json` file in `mocks/`, sorted by name, as one list. Other files in the folder are skipped.
 
 `--mocks other.json` picks one file in place of all of these. The same list can answer [native calls](/docs/native-modules#mock-native-calls): `{"native": "Wallet.balance", "result": 120}`. A matching mock wins over a real implementation, so a test can choose the reply. Without one, a native call gets its type's empty value and a warning, so add mocks when a zero or `none` would hide a missing integration.
 
@@ -228,27 +228,27 @@ A big app can split its mocks by area into a `mocks/` folder in its [project fol
 
 `goOffline()` makes the app's requests get no answer, as with no connection: each fails with status 0. Requests already out fail too. `goOnline()` ends it. Ridge Bank's Forex screen shows the rates it shipped with when offline:
 
-<<< @/snippets/bank-offline-test.kn
+<<< @/snippets/bank-offline-test.twl
 
-`kente drive offline on` and `off` do the same for a [driven app](/docs/drive). Offline, sockets drop and wait, writes made with `queue: true` are kept, and `device.online()` is `false`.
+`twila drive offline on` and `off` do the same for a [driven app](/docs/drive). Offline, sockets drop and wait, writes made with `queue: true` are kept, and `device.online()` is `false`.
 
 ## Time, sockets and events
 
 `wait(seconds)` moves the app's clock on at once, so a test needn't sleep for a reconnect, a retry or a cache to age. `receive(text, from:, event:)` sends a message as the server would. Ridge Bank hears a credit on its live feed:
 
-<<< @/snippets/bank-live-test.kn
+<<< @/snippets/bank-live-test.twl
 
 And a transfer made offline waits, then goes once the phone is back online:
 
-<<< @/snippets/bank-queued-test.kn
+<<< @/snippets/bank-queued-test.twl
 
-`kente drive pass` and `kente drive receive` do the same for a driven app. See [Realtime and offline](/docs/realtime#test-it).
+`twila drive pass` and `twila drive receive` do the same for a driven app. See [Realtime and offline](/docs/realtime#test-it).
 
 ## Analytics and flags
 
 `tracked()` lists the names given to `track(...)` since launch, so a test can check an event was sent. `flags([...])` turns features on or off, and every view draws again:
 
-<<< @/snippets/bank-flag-test.kn
+<<< @/snippets/bank-flag-test.twl
 
 See [Analytics and flags](/docs/analytics-flags#test-it).
 
@@ -268,7 +268,7 @@ A test can't show a face, so it says how the check turns out. Without it, as in 
 
 Views that ask `Biometrics` draw again at once. Ridge Bank locks and unlocks with Face ID:
 
-<<< @/snippets/bank-unlock-test.kn
+<<< @/snippets/bank-unlock-test.twl
 
 Each `launch` starts without any `secure stored state`, on a phone too, so the phone's own Keychain is left alone. See [Secure storage and biometrics](/docs/secure-storage#test-it).
 
@@ -276,7 +276,7 @@ Each `launch` starts without any `secure stored state`, on a phone too, so the p
 
 A test never opens a sign-in page. `willSignIn(provider, ...)` says how sign-ins with that provider turn out from then on; a sign-in the test didn't answer is cancelled, on a phone too. Each adds a `handedOff()` line, `sign in with google`. Ridge Bank signs in with Google:
 
-<<< @/snippets/bank-auth-test.kn
+<<< @/snippets/bank-auth-test.twl
 
 See [Sign-in](/docs/sign-in#test-it) for every outcome.
 
@@ -284,7 +284,7 @@ See [Sign-in](/docs/sign-in#test-it) for every outcome.
 
 Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `shared text: Paid https://ridge.example/r/1` (a `Share.text`, its text then its link), `asked for a review`, `sign in with google`, `bought ridge.premium.monthly` and `restored purchases`.
 
-<<< @/snippets/bank-call-test.kn
+<<< @/snippets/bank-call-test.twl
 
 See [Permissions and hand-offs](/docs/permissions#test-it).
 
@@ -294,15 +294,15 @@ A test never waits on a GPS fix, a camera or a picker. The phone is nowhere unti
 
 Ridge Bank's QR code payment:
 
-<<< @/snippets/bank-scan-test.kn
+<<< @/snippets/bank-scan-test.twl
 
 See [Location, photos, scanning and audio](/docs/location-media#test-it) for every line.
 
 ## Push and background refresh
 
-A launched app gets the push token `"kente-test-push-token"`, so its `on pushToken` runs as on a phone. `push(...)` delivers a message, or taps it with `tap: true`. `backgroundRefresh()` runs `on backgroundRefresh` to the end on the test's clock, 30 seconds at most. Ridge Bank's payment alert, tapped before sign-in, then one that comes while it's open:
+A launched app gets the push token `"twila-test-push-token"`, so its `on pushToken` runs as on a phone. `push(...)` delivers a message, or taps it with `tap: true`. `backgroundRefresh()` runs `on backgroundRefresh` to the end on the test's clock, 30 seconds at most. Ridge Bank's payment alert, tapped before sign-in, then one that comes while it's open:
 
-<<< @/snippets/bank-push-test.kn
+<<< @/snippets/bank-push-test.twl
 
 See [Push and background refresh](/docs/push#test-it).
 
@@ -310,15 +310,15 @@ See [Push and background refresh](/docs/push#test-it).
 
 A test never shows the store's sheet, the contact picker or the calendar editor. The store sells any product at `"$0.99"` and each buy goes through, the contact picker is closed and each event is saved, until the test says otherwise with `products`, `willBuy`, `completePurchase` or `willPickContact`. Each adds a `handedOff()` line, such as `bought ridge.premium.monthly`, `picked Akua Sarpong` or `added Pay Electricity: Prepaid meter 0417 to the calendar`. Ridge Bank picks a recipient from the contacts:
 
-<<< @/snippets/bank-contacts-test.kn
+<<< @/snippets/bank-contacts-test.twl
 
 See [In-app purchases, contacts and calendar](/docs/purchases#test-it) for every outcome.
 
 ## Payments, eSIMs and visits
 
-A test never shows a wallet's sheet or a checkout page, and never installs an eSIM. A sheet or page the test didn't answer is closed; each eSIM install goes through. `willPay`, `willCheckout` and `willInstallESim` change that, and `visit` moves the phone to a new city. Each adds a `handedOff()` line, such as `paid GHS 295.00 for Kente shop`, `checkout https://pay.example.com/c/abc`, `browsed https://...`, `installed an eSIM` or `watching visits`. Sharing adds `shared statement.csv`, or `shared a picture: ` and the picture's words. The Checkout example pays with a wallet:
+A test never shows a wallet's sheet or a checkout page, and never installs an eSIM. A sheet or page the test didn't answer is closed; each eSIM install goes through. `willPay`, `willCheckout` and `willInstallESim` change that, and `visit` moves the phone to a new city. Each adds a `handedOff()` line, such as `paid GHS 295.00 for Twila shop`, `checkout https://pay.example.com/c/abc`, `browsed https://...`, `installed an eSIM` or `watching visits`. Sharing adds `shared statement.csv`, or `shared a picture: ` and the picture's words. The Checkout example pays with a wallet:
 
-<<< @/snippets/examples/checkout/test-wallet.kn
+<<< @/snippets/examples/checkout/test-wallet.twl
 
 See [Card payments](/docs/payments#test-it), [Travel eSIMs](/docs/esim#test-it), [Watching places](/docs/geofencing#test-it) and [Share](/docs/device-apis#share).
 
@@ -326,7 +326,7 @@ See [Card payments](/docs/payments#test-it), [Travel eSIMs](/docs/esim#test-it),
 
 A test never sends a widget to the phone. `widget(name, size:)` gives a widget's words as the app last drew it, and `liveActivities()` the Live Activities showing, as `Name: words`. A widget planned with `at:` counts once its time has come, so move the clock on with `wait(seconds:)`. Ridge Bank's transfer shows on the lock screen until it goes:
 
-<<< @/snippets/examples/bank-widgets/test-transfer.kn
+<<< @/snippets/examples/bank-widgets/test-transfer.twl
 
 See [Widgets and Live Activities](/docs/widgets#test-it).
 
@@ -334,7 +334,7 @@ See [Widgets and Live Activities](/docs/widgets#test-it).
 
 `launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. `rightToLeft()` says whether the screen runs from the right:
 
-<<< @/snippets/bank-locale-test.kn
+<<< @/snippets/bank-locale-test.twl
 
 See [Localization](/docs/localization#test-it).
 

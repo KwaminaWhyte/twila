@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0211]: `Product` says it's `Priced`, but it has no `price`
 
-   ┌─ E0211_conformance.kn:5:15
+   ┌─ E0211_conformance.twl:5:15
    │
  5 │ type Product: Priced {
    │               ^^^^^^ `Priced` needs `price: Float`
@@ -12,4 +12,4 @@ help: add the missing fields
    │
  7 │   price: Float
    │
-   = more: kente explain E0211
+   = more: twila explain E0211

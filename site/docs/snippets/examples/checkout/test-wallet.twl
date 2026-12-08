@@ -1,0 +1,28 @@
+test "Apple Pay or Google Pay pays with the wallet's token" {
+  let shop = launch(Checkout(cart: sampleCart))
+  shop.willPay(.pass, token: "tok_visa")
+  shop.waitFor(text: "Pay with Apple Pay or Google Pay")
+  shop.tap("Pay with Apple Pay or Google Pay")
+  shop.waitFor(text: "Receipt r-789")
+  expect(shop.handedOff().contains("paid GHS 295.00 for Twila shop"))
+}
+
+test "a declined card says so, and a closed sheet changes nothing" {
+  let shop = launch(Checkout(cart: sampleCart))
+  shop.willPay(.decline)
+  shop.waitFor(text: "Pay with Apple Pay or Google Pay")
+  shop.tap("Pay with Apple Pay or Google Pay")
+  shop.waitFor(text: "The card was declined")
+  shop.tap("Try again")
+  shop.willPay(.cancel)
+  shop.tap("Pay with Apple Pay or Google Pay")
+  shop.waitFor(text: "Pay with card")
+}
+
+test "a wallet with no card set up says so" {
+  let shop = launch(Checkout(cart: sampleCart))
+  shop.willPay(.unavailable)
+  shop.waitFor(text: "Pay with Apple Pay or Google Pay")
+  shop.tap("Pay with Apple Pay or Google Pay")
+  shop.waitFor(text: "aren't set up on this phone")
+}

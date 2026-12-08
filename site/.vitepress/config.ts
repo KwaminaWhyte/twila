@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import settings from '../site.config.json'
 import groups from './navigation.json'
 import exampleGroups from './examples.json'
-import grammar from './kente.tmLanguage.json'
+import grammar from './twila.tmLanguage.json'
 
 export default defineConfig({
   srcDir: 'docs',

@@ -1,10 +1,10 @@
 ---
-source: crates/kente-syntax/tests/diagnostics.rs
-input_file: tests/diagnostics/E0123_semicolon.kn
+source: crates/twila-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0123_semicolon.twl
 ---
-error[E0123]: Kente doesn't use semicolons
+error[E0123]: Twila doesn't use semicolons
 
-   ┌─ E0123_semicolon.kn:2:18
+   ┌─ E0123_semicolon.twl:2:18
    │
  2 │   state count = 0;
    │                  ^ a line break ends a statement
@@ -13,4 +13,4 @@ help: remove the `;`
    │
  2 │   state count = 0
    │
-   = more: kente explain E0123
+   = more: twila explain E0123

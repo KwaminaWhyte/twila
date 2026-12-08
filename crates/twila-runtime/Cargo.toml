@@ -1,0 +1,21 @@
+[package]
+name = "twila-runtime"
+description = "Reactive cells, end-of-event flush, navigation stack, screen lifecycle and crash boundaries."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+twila-layout = { path = "../twila-layout" }
+twila-vm = { path = "../twila-vm" }
+twila-ui-proto = { path = "../twila-ui-proto" }
+twila-canvas = { path = "../twila-canvas" }
+qrcodegen.workspace = true
+
+[dev-dependencies]
+twila-types.workspace = true
+twila-mir.workspace = true

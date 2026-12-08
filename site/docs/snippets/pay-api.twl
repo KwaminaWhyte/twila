@@ -1,0 +1,38 @@
+// What Apple Pay or Google Pay gives for a payment the person approved
+// (ADR-043). Nothing has been charged yet: send `token` to your server,
+// which charges it through its payment provider (Stripe, Adyen, Paystack...).
+interface WalletPayment {
+  // The encrypted card, for your payment provider: Apple Pay's payment
+  // data (JSON), or the token Google Pay made with twila.toml's
+  // `[pay.gateway]` (a Stripe token's JSON for `gateway = "stripe"`).
+  token: String
+  // "applePay", "googlePay", or "test" where the runtime stands in.
+  wallet: String
+  // The card as the wallet shows it: "Visa 4242".
+  card: String
+  // "visa", "mastercard", "amex"...
+  network: String
+}
+
+// The wallet couldn't take the payment: no card set up, twila.toml's
+// `[pay]` doesn't fit this phone, or the card was declined.
+interface PayError {
+  message: String
+}
+
+interface Pay {
+}
+
+// Apple Pay on an iPhone, Google Pay on Android, for real-world goods and
+// services (digital goods go through `Store.buy`). twila.toml's `[pay]`
+// says who's paid: the Apple Pay merchant id, the country, the cards
+// taken, and Google Pay's gateway.
+extern module pay {
+  // The phone has Apple Pay or Google Pay with a card the app takes:
+  // show the pay button only then.
+  fn available() async -> Bool
+  // Show the wallet's sheet for `amount`, with `label` saying what it's
+  // for. The person approves it with Face ID, a fingerprint or their PIN.
+  // `none` when they closed it.
+  fn request(amount: Money, label: String) async -> WalletPayment? ! PayError
+}

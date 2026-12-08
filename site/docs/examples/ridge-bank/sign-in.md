@@ -8,7 +8,7 @@ prev: { text: "Ridge Bank: overview", link: /examples/ridge-bank }
 
 The first screen Ridge Bank shows. A person signs in with their phone number and a 4-digit PIN, or with an Apple or Google account. After that, Face ID or a fingerprint can unlock the app until they sign out.
 
-**Files:** [`screens/signin.kn`](%GITHUB%/blob/main/examples/bank/app/screens/signin.kn), parts of [`app.kn`](%GITHUB%/blob/main/examples/bank/app/app.kn), [`screens/profile.kn`](%GITHUB%/blob/main/examples/bank/app/screens/profile.kn) and [`kente.toml`](%GITHUB%/blob/main/examples/bank/kente.toml)
+**Files:** [`screens/signin.twl`](%GITHUB%/blob/main/examples/bank/app/screens/signin.twl), parts of [`app.twl`](%GITHUB%/blob/main/examples/bank/app/app.twl), [`screens/profile.twl`](%GITHUB%/blob/main/examples/bank/app/screens/profile.twl) and [`twila.toml`](%GITHUB%/blob/main/examples/bank/twila.toml)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-signin.webp" alt="Ridge Bank's sign-in screen with a phone number, a PIN field, a greyed Sign in button and Continue with Apple and Google buttons." width="390" height="848" loading="lazy"><figcaption>Sign-in on the iOS simulator. Sign in stays grey until the PIN has 4 digits.</figcaption></figure>
@@ -21,20 +21,20 @@ The PIN is compared on the phone with `"1234"`, and the "session" is a hash made
 ## Try it
 
 ```sh
-kente dev --web examples/bank
+twila dev --web examples/bank
 ```
 
 Type `1234` in the PIN field and press Return or tap **Sign in**. Try `12` to see the short-PIN error, and `9999` for a wrong PIN.
 
 ## The screen's state
 
-<<< @/snippets/examples/bank-signin/state.kn
+<<< @/snippets/examples/bank-signin/state.twl
 
 `SignIn` is a `screen` with three values: the phone number (filled in, as if the phone remembered it), the PIN typed so far, and an error to show.
 
 ## The fields
 
-<<< @/snippets/examples/bank-signin/fields.kn
+<<< @/snippets/examples/bank-signin/fields.twl
 
 Each `TextField` takes arguments that make it a good form field on a phone:
 
@@ -49,39 +49,39 @@ The **Sign in** button is enabled only when `pin.count == 4`. See [Views and lay
 
 ## Checking the PIN
 
-<<< @/snippets/examples/bank-signin/sign-in.kn
+<<< @/snippets/examples/bank-signin/sign-in.twl
 
 A short PIN gets one message, a wrong one another, and the PIN field is cleared. For the right PIN, the app stores a session and enters. `crypto.sha256` comes from `use crypto` at the top of the file.
 
 ## Keeping the session in the Keychain
 
-The session lives on the app, in `app.kn`:
+The session lives on the app, in `app.twl`:
 
-<<< @/snippets/examples/bank-signin/secure-state.kn
+<<< @/snippets/examples/bank-signin/secure-state.twl
 
 `secure stored state` is saved in the iOS Keychain or the Android Keystore, not in ordinary storage. It survives restarts, so the next launch knows this phone has signed in before. See [Secure storage and biometrics](/docs/secure-storage).
 
 ## Unlock with Face ID or a fingerprint
 
-<<< @/snippets/examples/bank-signin/biometrics.kn
+<<< @/snippets/examples/bank-signin/biometrics.twl
 
 The unlock button only shows when both are true: there's a saved session, and `Biometrics.kind()` says the phone has Face ID or a fingerprint set up. `await Biometrics.check(reason:)` shows the phone's own prompt and gives back `true` or `false`. A failure points the person to the PIN.
 
-<<< @/snippets/examples/bank-signin/enter.kn
+<<< @/snippets/examples/bank-signin/enter.twl
 
 `unlockLabel` uses `match` so the button says "Face ID" or "fingerprint" to match the phone. `enter()` marks the app signed in, draws the home screen [balance widget](/examples/ridge-bank/widgets) and uses `replace Main()`, so Back can't return to sign-in.
 
 ## Continue with Apple or Google
 
-The providers are named in `kente.toml`:
+The providers are named in `twila.toml`:
 
 <<< @/snippets/examples/bank-signin/auth.toml
 
 On the screen, each button only shows where that provider works. Sign in with Apple, for example, is iPhone only:
 
-<<< @/snippets/examples/bank-signin/auth-buttons.kn
+<<< @/snippets/examples/bank-signin/auth-buttons.twl
 
-<<< @/snippets/examples/bank-signin/continue-with.kn
+<<< @/snippets/examples/bank-signin/continue-with.twl
 
 `Auth.signIn(provider)` opens the provider's own sign-in and gives back one of three things:
 
@@ -95,31 +95,31 @@ See [Sign-in with Apple, Google and OAuth](/docs/sign-in).
 
 On Profile, two buttons end the session in different ways:
 
-<<< @/snippets/examples/bank-signin/lock.kn
+<<< @/snippets/examples/bank-signin/lock.twl
 
 **Lock** goes back to sign-in but keeps the session, so Face ID can unlock again. **Sign out** forgets the session and the linked account too. Profile also shows which Apple or Google account is linked.
 
 ## The tests
 
-<<< @/snippets/examples/bank-signin/test-pin.kn
+<<< @/snippets/examples/bank-signin/test-pin.twl
 
 `submit("PIN")` presses Return in that field. Tests can also act as the phone's Face ID:
 
-<<< @/snippets/examples/bank-signin/test-face-id.kn
+<<< @/snippets/examples/bank-signin/test-face-id.twl
 
 `biometrics(.pass)` or `.reject` sets how the next check answers, and `kind: .fingerprint` sets which kind the phone has. And as Apple or Google:
 
-<<< @/snippets/examples/bank-signin/test-google.kn
+<<< @/snippets/examples/bank-signin/test-google.twl
 
 `willSignIn("google", email: ...)` makes the next sign-in succeed as that person; `outcome:` can be `.cancel`, `.reject` or `.unavailable`. `handedOff()` lists what the app handed to the phone, here `"sign in with google"`. Run this screen's tests:
 
 ```sh
-kente test examples/bank/app/screens/signin.kn
+twila test examples/bank/app/screens/signin.twl
 ```
 
 ```text
-examples/bank/app/app.kn
-  screens/signin.kn
+examples/bank/app/app.twl
+  screens/signin.twl
     ✓ the right PIN opens Home (11 ms)
     ✓ return on the PIN signs in (5 ms)
     ✓ a phone number is spaced as it's typed (0 ms)
@@ -144,7 +144,7 @@ examples/bank/app/app.kn
 
 The snapshot test is explained in [Tests and snapshots](/examples/ridge-bank/tests#snapshots), the French ones in [Localization](/examples/ridge-bank/localization), and the payment alert ones in [Push and background](/examples/ridge-bank/push-background). The last one checks the order of payments after a refresh; see [Payments and activity](/examples/ridge-bank/payments-activity).
 
-## Kente features it uses
+## Twila features it uses
 
 | Feature | Here | Read more |
 | --- | --- | --- |
@@ -159,14 +159,14 @@ The snapshot test is explained in [Tests and snapshots](/examples/ridge-bank/tes
 
 1. **Change the demo PIN** in `signIn()`. Nine tests fail, because they enter `1234`; the failure shows what the screen showed instead.
 2. **Show how many tries are left.** Add a `state tries = 3`, count it down on a wrong PIN, and put it in the message.
-3. **Drive it.** With the preview running, `kente drive type PIN 1234` then `kente drive tap "Sign in"` from another terminal. See [Driving an app](/docs/drive).
+3. **Drive it.** With the preview running, `twila drive type PIN 1234` then `twila drive tap "Sign in"` from another terminal. See [Driving an app](/docs/drive).
 
 ## Full source
 
-::: details screens/signin.kn
-<<< @/snippets/examples/full/bank/app/screens/signin.kn
+::: details screens/signin.twl
+<<< @/snippets/examples/full/bank/app/screens/signin.twl
 :::
 
-::: details screens/profile.kn
-<<< @/snippets/examples/full/bank/app/screens/profile.kn
+::: details screens/profile.twl
+<<< @/snippets/examples/full/bank/app/screens/profile.twl
 :::

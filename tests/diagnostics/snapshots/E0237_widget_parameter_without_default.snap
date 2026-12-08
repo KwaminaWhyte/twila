@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0237]: the widget's `amount` needs a default
 
-   ┌─ E0237_widget_parameter_without_default.kn:1:16
+   ┌─ E0237_widget_parameter_without_default.twl:1:16
    │
  1 │ widget Balance(amount: String) {
    │                ^^^^^^ the phone shows the widget with its defaults first
@@ -13,4 +13,4 @@ help: give it `""`
  1 │ widget Balance(amount: String = "") {
    │
    = the widget gallery, and a fresh install until the app calls `Widgets.update(Balance(...))`, show `Balance` with its defaults: give each parameter one, like a sample
-   = more: kente explain E0237
+   = more: twila explain E0237

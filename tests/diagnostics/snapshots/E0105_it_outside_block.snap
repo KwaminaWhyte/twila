@@ -1,12 +1,12 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0105]: `it` only works inside a `{ }` block passed to a call
 
-   ┌─ E0105_it_outside_block.kn:2:3
+   ┌─ E0105_it_outside_block.twl:2:3
    │
  2 │   it
    │   ^^ there's no block here for `it` to come from
    │
    = for example `todos.filter { it.done }`: `it` is each todo in turn
-   = more: kente explain E0105
+   = more: twila explain E0105

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 100 rounds: launch, read the check, start writing, kill at a random moment.
-S=RFCX31B1WCX; P=dev.kente.app.durable; prev=0; bad=0; lost=0
+S=RFCX31B1WCX; P=dev.twila.app.durable; prev=0; bad=0; lost=0
 for i in $(seq 1 101); do
   adb -s $S shell am start -W -n $P/.MainActivity >/dev/null; sleep 1.5
   st=""

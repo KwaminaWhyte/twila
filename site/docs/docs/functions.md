@@ -10,7 +10,7 @@ next: {"text":"Errors","link":"/docs/errors"}
 
 A function gives a piece of work a name, typed inputs and a typed result.
 
-<<< @/snippets/standalone/functions.kn
+<<< @/snippets/standalone/functions.twl
 
 `greet` takes a name and an optional flag and gives back a `String`, written after `->`.
 
@@ -38,7 +38,7 @@ A long chain can continue on the next line, starting with the dot: `.filter { ..
 
 ## Key paths
 
-`.price` on its own is a key path: a short way to say "read the `price` field". `cart.map(.id)` gives the product IDs and `cart.sum(.price)` the total. Kente checks that the field exists on the list's element type.
+`.price` on its own is a key path: a short way to say "read the `price` field". `cart.map(.id)` gives the product IDs and `cart.sum(.price)` the total. Twila checks that the field exists on the list's element type.
 
 ## Function types
 
@@ -48,7 +48,7 @@ A long chain can continue on the next line, starting with the dot: `.filter { ..
 
 `async` marks a function that can wait, and `! HttpError` marks one that can fail. The order is always `async -> T ! E`. Checkout's `pay` is both:
 
-<<< @/snippets/pay-function.kn
+<<< @/snippets/pay-function.twl
 
 Read [Errors](/docs/errors) and [Async and threads](/docs/async) for `try` and `await`.
 

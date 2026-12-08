@@ -10,13 +10,13 @@ next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
 
 `Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint); selling in the app, the contact picker and the calendar editor in [In-app purchases, contacts and calendar](/docs/purchases); card payments, Apple Pay, Google Pay and the in-app browser in [Card payments and the in-app browser](/docs/payments); installing an eSIM in [Travel eSIMs](/docs/esim); home screen widgets and Live Activities in [Widgets and Live Activities](/docs/widgets).
 
-<<< @/snippets/standalone/device.kn
+<<< @/snippets/standalone/device.twl
 
 On Android and iOS, the phone answers each call. Headless runs, tests and the web preview log the call and answer it from mocks, or with an empty value. The camera is stood in for: it gives a small sample photo unless the test says what the person does, and `willPick([])` in this program's test closes it, so it gives `none`.
 
 ## Sound
 
-<<< @/snippets/sound-api.kn
+<<< @/snippets/sound-api.twl
 
 Put sound files in `assets/` in the app's [project folder](/docs/glossary#project-folder). For a voice note, a podcast or recording, use [`Audio`](/docs/location-media#longer-sound-and-recording). iOS plays them with AVAudioPlayer in an ambient session, which mixes with other audio and follows the silent switch. Android uses SoundPool, which loads each effect once and plays it when ready. This is for short effects, not music.
 
@@ -34,21 +34,21 @@ The person may have haptics turned off, so always show the result on screen too.
 
 ## Share
 
-<<< @/snippets/share-api.kn
+<<< @/snippets/share-api.twl
 
 `Share.text` opens the share sheet with your text and an optional link, `Share.file` with a file the app saved (a photo, a PDF, a CSV), and `Share.image` with a picture of a view (ADR-044). On iOS the result is `true` when the person shared. Android gives `true` once its chooser opens, because it can't tell whether they shared, so don't treat `true` as delivered. `false` means no sheet showed, or there was no such file.
 
 `Share.image(text:) { view }` lays the view out off the screen, at most the screen's width (give it a `width:` to make it narrower), has the phone draw it into a PNG, and shares that with `text`. It never shows on the screen. Because the phone draws it, the picture is the real thing, in the app's fonts and theme, and differs a little between iOS and Android. Pictures inside it that haven't loaded within 150 ms are left out. Ridge Bank shares a receipt this way:
 
-<<< @/snippets/examples/bank-send/share-receipt.kn
+<<< @/snippets/examples/bank-send/share-receipt.twl
 
-<<< @/snippets/examples/bank-send/receipt-card.kn
+<<< @/snippets/examples/bank-send/receipt-card.twl
 
 In tests nothing opens, on a phone too. `handedOff()` has `shared text: Paid https://ridge.example/r/1` for `Share.text("Paid", url: "https://ridge.example/r/1")` (the text, then the link), `shared statement.csv` for a file, and `shared a picture: ` with the picture's words for a view, so a test can check what it shows:
 
-<<< @/snippets/examples/bank-send/test-share.kn
+<<< @/snippets/examples/bank-send/test-share.twl
 
-[`help.kn`](/docs/payments#show-a-page-over-the-app) shares a file it saved with `files.write`.
+[`help.twl`](/docs/payments#show-a-page-over-the-app) shares a file it saved with `files.write`.
 
 ## Camera
 
@@ -71,9 +71,9 @@ These are local notifications, not push; for push, see [Push and background refr
 
 ## Every declaration
 
-<<< @/snippets/device-api.kn
+<<< @/snippets/device-api.twl
 
-<<< @/snippets/notifications-api.kn
+<<< @/snippets/notifications-api.twl
 
 ## Test them
 

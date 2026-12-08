@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0210]: `Status` has no case `.lodaing`
 
-   ┌─ E0210_unknown_case.kn:9:6
+   ┌─ E0210_unknown_case.twl:9:6
    │
  9 │     .lodaing => "Loading"
    │      ^^^^^^^ did you mean `.loading`?
@@ -13,4 +13,4 @@ help: use `.loading`
  9 │     .loading => "Loading"
    │
    = the cases are `.idle`, `.loading`
-   = more: kente explain E0210
+   = more: twila explain E0210

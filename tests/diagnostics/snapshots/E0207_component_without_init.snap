@@ -1,11 +1,11 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0207]: `Stars` has no `fn init(...)`, so it can't be shown
 
-   ┌─ E0207_component_without_init.kn:7:5
+   ┌─ E0207_component_without_init.twl:7:5
    │
  7 │     Stars()
    │     ^^^^^ an extern component is made by its `init`
    │
-   = more: kente explain E0207
+   = more: twila explain E0207

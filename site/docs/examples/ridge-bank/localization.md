@@ -7,7 +7,7 @@ description: How Ridge Bank speaks French and Arabic. Translation files keyed by
 
 Ridge Bank is written in English, with translations in `locales/fr.json` and `locales/ar.json`. On a phone set to French, the screens are in French, amounts are written the French way, and plurals follow French rules. In Arabic the whole screen lays out from the right.
 
-**Files:** [`locales/fr.json`](%GITHUB%/blob/main/examples/bank/locales/fr.json), [`locales/ar.json`](%GITHUB%/blob/main/examples/bank/locales/ar.json), and the tests in [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/app/screens/home.kn) and [`screens/signin.kn`](%GITHUB%/blob/main/examples/bank/app/screens/signin.kn)
+**Files:** [`locales/fr.json`](%GITHUB%/blob/main/examples/bank/locales/fr.json), [`locales/ar.json`](%GITHUB%/blob/main/examples/bank/locales/ar.json), and the tests in [`screens/home.twl`](%GITHUB%/blob/main/examples/bank/app/screens/home.twl) and [`screens/signin.twl`](%GITHUB%/blob/main/examples/bank/app/screens/signin.twl)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-fr-signin.webp" alt="The sign-in screen in French: Bon retour, Code PIN, Se connecter, Continuer avec Apple and Continuer avec Google." width="390" height="848" loading="lazy"><figcaption>Sign-in in French.</figcaption></figure>
@@ -17,21 +17,21 @@ Ridge Bank is written in English, with translations in `locales/fr.json` and `lo
 
 ## See it in another language
 
-In the preview, switch the running app's language from a second terminal with [`kente drive`](/docs/drive). Here the preview runs on port 7710:
+In the preview, switch the running app's language from a second terminal with [`twila drive`](/docs/drive). Here the preview runs on port 7710:
 
 ```sh
-kente dev --web examples/bank --port 7710
+twila dev --web examples/bank --port 7710
 ```
 
 ```sh
-kente drive --port 7710 locale fr
+twila drive --port 7710 locale fr
 ```
 
 ```text
 now in fr
 ```
 
-`kente drive --port 7710 locale ar-GH` switches to Arabic. Those are the commands behind the screenshots above.
+`twila drive --port 7710 locale ar-GH` switches to Arabic. Those are the commands behind the screenshots above.
 
 ## Translations are keyed by the English text
 
@@ -49,7 +49,7 @@ That's why some labels on the Arabic screenshot are in English.
 
 In the code, `plural(...)` gives the English forms:
 
-<<< @/snippets/examples/bank-l10n/plural.kn
+<<< @/snippets/examples/bank-l10n/plural.twl
 
 Each language's file gives the forms that language has. French has two:
 
@@ -61,14 +61,14 @@ Arabic has six, including a separate form for exactly two ("حسابان"):
 
 ## Money and numbers
 
-`cedis(amount)` in `model.kn` is `GHS(amount).format()`, and `format()` follows the language with no extra code: `GHS 15,740.55` in English, `15 740,55 GHS` in French. See [Localization](/docs/localization).
+`cedis(amount)` in `model.twl` is `GHS(amount).format()`, and `format()` follows the language with no extra code: `GHS 15,740.55` in English, `15 740,55 GHS` in French. See [Localization](/docs/localization).
 
 ## Keeping the files up to date
 
-`kente i18n extract` finds every piece of text in the app and adds the new ones to each language file, with empty translations. Run in a copy of the bank folder, it shows that the files have fallen behind the app's latest screens:
+`twila i18n extract` finds every piece of text in the app and adds the new ones to each language file, with empty translations. Run in a copy of the bank folder, it shows that the files have fallen behind the app's latest screens:
 
 ```sh
-kente i18n extract bank --locale fr
+twila i18n extract bank --locale fr
 ```
 
 ```text
@@ -76,19 +76,19 @@ bank/locales/ar.json: 233 strings, 32 new, 214 to translate
 bank/locales/fr.json: 233 strings, 32 new, 32 to translate
 ```
 
-Editing English text changes its key, so after you change a label, run it again and move the translation across. See [Write the files with kente i18n extract](/docs/localization#write-the-files-with-kente-i18n-extract).
+Editing English text changes its key, so after you change a label, run it again and move the translation across. See [Write the files with twila i18n extract](/docs/localization#write-the-files-with-twila-i18n-extract).
 
 ## The tests
 
-<<< @/snippets/examples/bank-l10n/test-home.kn
+<<< @/snippets/examples/bank-l10n/test-home.twl
 
 `launch(Main(), locale: "fr")` starts the app in French. The test checks a word, a plural, money and a sum written the French way, types into a field by its French name ("Période") and taps a French button. `rightToLeft()` says whether the screen is laid out from the right.
 
-<<< @/snippets/examples/bank-l10n/test-signin.kn
+<<< @/snippets/examples/bank-l10n/test-signin.twl
 
-These run with the rest of each file's tests: `kente test examples/bank/app/screens/home.kn` and `kente test examples/bank/app/screens/signin.kn`.
+These run with the rest of each file's tests: `twila test examples/bank/app/screens/home.twl` and `twila test examples/bank/app/screens/signin.twl`.
 
-## Kente features it uses
+## Twila features it uses
 
 | Feature | Here | Read more |
 | --- | --- | --- |
@@ -96,14 +96,14 @@ These run with the rest of each file's tests: `kente test examples/bank/app/scre
 | `plural(...)` | Account count | [Localization](/docs/localization) |
 | Money per language | Balances | [Time and money](/docs/time-money) |
 | Right-to-left layout | Arabic | [Localization](/docs/localization) |
-| `kente i18n extract` | Updating the files | [Localization](/docs/localization#write-the-files-with-kente-i18n-extract) |
+| `twila i18n extract` | Updating the files | [Localization](/docs/localization#write-the-files-with-twila-i18n-extract) |
 | `launch(..., locale:)`, `rightToLeft()` | Tests | [Tests](/docs/tests#languages) |
-| `kente drive locale` | The preview | [Driving an app](/docs/drive) |
+| `twila drive locale` | The preview | [Driving an app](/docs/drive) |
 
 ## Things to try
 
-1. **Translate a label.** Give `"Recent activity"` a French translation in `fr.json`, then `kente drive --port 7710 locale fr` in the preview.
-2. **Change an English label.** Change `"Total balance"` to `"Your balance"` in `home.kn` and run `kente test examples/bank/app/screens/home.kn`. Three tests fail: the English one looks for the old words, and the French and Arabic ones fail because their translations sit under the old key:
+1. **Translate a label.** Give `"Recent activity"` a French translation in `fr.json`, then `twila drive --port 7710 locale fr` in the preview.
+2. **Change an English label.** Change `"Total balance"` to `"Your balance"` in `home.twl` and run `twila test examples/bank/app/screens/home.twl`. Three tests fail: the English one looks for the old words, and the French and Arabic ones fail because their translations sit under the old key:
 
    ```text
        ✗ Home in French: its words, a plural and money as the French write it
@@ -114,7 +114,7 @@ These run with the rest of each file's tests: `kente test examples/bank/app/scre
          "Total balance" didn't show within 5 s
    ✗ 3 failed, 5 passed
    ```
-3. **Add a language.** Run `kente i18n extract` with another `--locale` in a copy of the folder and look at the file it starts.
+3. **Add a language.** Run `twila i18n extract` with another `--locale` in a copy of the folder and look at the file it starts.
 
 ## Full source
 

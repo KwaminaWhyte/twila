@@ -9,7 +9,7 @@ Home shows the week's spending as a bar chart. Tap a bar and the heading says wh
 
 All three are built-in views: `Chart`, `Progress(style: .ring)` and `QRCode`. They're drawn natively on both phones and in the web preview, with no Swift or Kotlin in the app (ADR-042).
 
-**Files:** [`screens/home.kn`](%GITHUB%/blob/main/examples/bank/app/screens/home.kn), [`screens/accounts.kn`](%GITHUB%/blob/main/examples/bank/app/screens/accounts.kn)
+**Files:** [`screens/home.twl`](%GITHUB%/blob/main/examples/bank/app/screens/home.twl), [`screens/accounts.twl`](%GITHUB%/blob/main/examples/bank/app/screens/accounts.twl)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/bank-chart-pick.webp" alt="Spending with Week chosen and seven bars from M to S. The F bar is dark and the others are grey; the header reads F: GHS 170.00." width="390" height="848" loading="lazy"><figcaption>Friday picked: the other days fade.</figcaption></figure>
@@ -19,7 +19,7 @@ All three are built-in views: `Chart`, `Progress(style: .ring)` and `QRCode`. Th
 
 ## The chart and the ring
 
-<<< @/snippets/examples/bank-charts/chart.kn
+<<< @/snippets/examples/bank-charts/chart.twl
 
 - `Chart(spending(), labels: spendingLabels(), ...)` draws one bar per value, each over its label. The values come from functions that read `period`, so switching Week to Month draws the month's four weeks.
 - `selection: $picked` binds the tapped bar's index to `state picked: Int?`. Tapping the picked bar again sets it back to `none`.
@@ -30,44 +30,44 @@ See [Charts, rings and QR codes](/docs/charts).
 
 ## The data behind them
 
-<<< @/snippets/examples/bank-charts/data.kn
+<<< @/snippets/examples/bank-charts/data.twl
 
 `spentLabel()` reads `picked`: with a bar picked, it says that bar's label and amount, `W: GHS 20.00`; with none, the week's or month's total. `budgetUsed()` is the month's spending over a GHS 10,000 budget, from 0 to 1, as `Progress` takes it.
 
 ## A QR code to be paid into
 
-<<< @/snippets/examples/bank-charts/receiving.kn
+<<< @/snippets/examples/bank-charts/receiving.twl
 
-<<< @/snippets/examples/bank-charts/qr.kn
+<<< @/snippets/examples/bank-charts/qr.twl
 
 `receiving` holds the number of the account showing its code. **Receive** shows it and the button becomes **Hide QR code**. The code holds `ridge://pay/` and the account number without spaces, drawn black on white so any scanner reads it, 180 points wide. `says:` names the account for a screen reader.
 
 ## The tests
 
-<<< @/snippets/examples/bank-charts/test-chart.kn
+<<< @/snippets/examples/bank-charts/test-chart.twl
 
 A test taps a bar by its label, `"W"`, as a person taps it on the phone. `spoken()` shows the chart is read as a whole first, then each bar as a button. With **Month** picked, the ring reads its label, then the percent.
 
-<<< @/snippets/examples/bank-charts/test-qr.kn
+<<< @/snippets/examples/bank-charts/test-qr.twl
 
 A test sees the text a QR code holds, so `waitFor` finds `ridge://pay/102044710063`.
 
 ```sh
-kente test examples/bank/app/screens/home.kn
-kente test examples/bank/app/screens/accounts.kn
+twila test examples/bank/app/screens/home.twl
+twila test examples/bank/app/screens/accounts.twl
 ```
 
 The first prints 12 passed, the second 4. To try them in a running app:
 
 ```sh
-kente drive tap W
-kente drive type Period Month
-kente drive wait "monthly budget"
+twila drive tap W
+twila drive type Period Month
+twila drive wait "monthly budget"
 ```
 
 `tap W` answers `tapped "W" on the chart`. See [Driving an app](/docs/drive).
 
-## Kente features it uses
+## Twila features it uses
 
 | Feature | Here | Read more |
 | --- | --- | --- |
@@ -85,10 +85,10 @@ kente drive wait "monthly budget"
 
 ## Full source
 
-::: details screens/home.kn
-<<< @/snippets/examples/full/bank/app/screens/home.kn
+::: details screens/home.twl
+<<< @/snippets/examples/full/bank/app/screens/home.twl
 :::
 
-::: details screens/accounts.kn
-<<< @/snippets/examples/full/bank/app/screens/accounts.kn
+::: details screens/accounts.twl
+<<< @/snippets/examples/full/bank/app/screens/accounts.twl
 :::

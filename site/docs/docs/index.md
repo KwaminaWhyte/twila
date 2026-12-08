@@ -3,7 +3,7 @@ title: Documentation
 description: Get started, follow the tutorial, then use the guides and reference.
 lastUpdated: 1796601600000
 prev: false
-next: { text: What is Kente?, link: /docs/introduction }
+next: { text: What is Twila?, link: /docs/introduction }
 ---
 
 # Documentation
@@ -11,7 +11,7 @@ next: { text: What is Kente?, link: /docs/introduction }
 Everything you need to build a native app with %PRODUCT%, in the order you'll need it. %STATUS%
 
 <div class="docs-welcome">
-<a href="/docs/introduction" class="welcome-card"><strong>New here? Start with one page.</strong><span>What Kente is, a whole app in 22 lines, and the five ideas behind it.</span></a>
+<a href="/docs/introduction" class="welcome-card"><strong>New here? Start with one page.</strong><span>What Twila is, a whole app in 22 lines, and the five ideas behind it.</span></a>
 <a href="/docs/tutorial" class="welcome-card examples-welcome"><strong>Build a market list.</strong><span>A five-step tutorial: state, a native list, saving, a second screen and a test.</span></a>
 </div>
 

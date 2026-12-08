@@ -1,0 +1,17 @@
+[package]
+name = "twila-codegen-rust"
+description = "Release backend: compiled Twila to Rust source."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+twila-bytecode = { path = "../twila-bytecode" }
+
+[dev-dependencies]
+twila-types.workspace = true
+twila-mir.workspace = true

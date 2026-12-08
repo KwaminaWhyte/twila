@@ -1,0 +1,57 @@
+{
+  "name": "twl",
+  "scopeName": "source.twl",
+  "aliases": [],
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.twl",
+      "match": "//.*$"
+    },
+    {
+      "name": "string.quoted.double.twl",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.twl",
+          "match": "\\\\."
+        },
+        {
+          "name": "meta.interpolation.twl",
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.twl",
+      "match": "\\b(app|screen|component|game|test|type|enum|entity|interface|theme|fn|let|var|state|stored|derived|view|on|use|pub|extern|if|else|match|for|in|while|break|continue|return|try|catch|async|await|background|go|replace|back|fail|true|false|none|it|self)\\b"
+    },
+    {
+      "name": "variable.other.twl",
+      "match": "\\$[a-zA-Z_]\\w*"
+    },
+    {
+      "name": "constant.other.enum.twl",
+      "match": "(?<![\\w.])\\.[a-zA-Z_]\\w*"
+    },
+    {
+      "name": "entity.name.type.twl",
+      "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+    },
+    {
+      "name": "constant.numeric.twl",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    {
+      "name": "keyword.operator.twl",
+      "match": "[!?:=+*/<>-]+"
+    }
+  ],
+  "repository": {}
+}

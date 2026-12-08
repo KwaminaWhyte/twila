@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0304]: `await` only works in an `async` fn or a handler, and `fn pause` isn't one
 
-   ┌─ E0304_await_outside.kn:4:3
+   ┌─ E0304_await_outside.twl:4:3
    │
  4 │   await time.sleep(1)
    │   ^^^^^^ this waits
@@ -12,4 +12,4 @@ help: make it `async`
    │
  3 │ fn pause() async {
    │
-   = more: kente explain E0304
+   = more: twila explain E0304

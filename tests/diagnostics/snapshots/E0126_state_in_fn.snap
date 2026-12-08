@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0126]: `state` goes at the top of a screen or component, not in here
 
-   ┌─ E0126_state_in_fn.kn:7:5
+   ┌─ E0126_state_in_fn.twl:7:5
    │
  7 │     state total = 1
    │     ^^^^^ this is inside a block of code
@@ -13,4 +13,4 @@ help: use `var`
  7 │     var total = 1
    │
    = a `var` keeps a value until the block ends; a `state` beside `view` keeps it while the screen shows
-   = more: kente explain E0126
+   = more: twila explain E0126

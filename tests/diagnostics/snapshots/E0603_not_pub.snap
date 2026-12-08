@@ -1,12 +1,12 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
-error[E0603]: `Todo` isn't `pub` in `./models.kn`
+error[E0603]: `Todo` isn't `pub` in `./models.twl`
 
-   ┌─ main.kn:1:18
+   ┌─ main.twl:1:18
    │
  1 │ use "./models" { Todo }
    │                  ^^^^ other files can only use what's marked `pub`
    │
-   = add `pub` before it in `./models.kn` line 1: `pub type Todo`
-   = more: kente explain E0603
+   = add `pub` before it in `./models.twl` line 1: `pub type Todo`
+   = more: twila explain E0603

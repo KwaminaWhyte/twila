@@ -1,4 +1,4 @@
-module KenteFFI {
-    header "kente.h"
+module TwilaFFI {
+    header "twila.h"
     export *
 }

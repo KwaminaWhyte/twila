@@ -1,12 +1,12 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0105]: `self` only works inside a method of a `type` or `entity`
 
-   ┌─ E0105_self_outside_method.kn:5:12
+   ┌─ E0105_self_outside_method.twl:5:12
    │
  5 │     Text("{self.count}")
    │            ^^^^ there's no `self` here
    │
    = in an app, screen, component or game, use state and parameters by name
-   = more: kente explain E0105
+   = more: twila explain E0105

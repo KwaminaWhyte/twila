@@ -15,7 +15,7 @@ Building a mobile app today means choosing which pain you'd rather have:
 
 Nobody offers **one beautiful language** that gives you **real native app UI and a game canvas**, compiles to **native code**, runs smoothly on **budget Android phones**, and is designed from day one so **humans and AI agents both get it right first time**.
 
-## Who Kente is for (in order)
+## Who Twila is for (in order)
 
 1. **Solo developers and small teams** shipping apps for markets like Ghana, Nigeria and Kenya, where phones are cheap, RAM is tight and data is expensive
 2. **AI agents** (and the people directing them) building apps from a prompt
@@ -46,7 +46,7 @@ Nobody offers **one beautiful language** that gives you **real native app UI and
 - Web and desktop targets (the architecture allows them later; a web *preview* exists for development)
 - 3D games and heavy physics
 - Compatibility with React Native or Flutter libraries
-- Server-side Kente
+- Server-side Twila
 - Visual drag-and-drop builder
 
 ## Success at alpha (week ~42)

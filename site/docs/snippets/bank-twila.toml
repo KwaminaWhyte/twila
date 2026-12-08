@@ -1,0 +1,5 @@
+[app]
+name = "Ridge Bank"
+id = "dev.twila.examples.bank"
+version = "1.0.0"
+scheme = "ridge"

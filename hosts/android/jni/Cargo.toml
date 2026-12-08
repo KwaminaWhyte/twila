@@ -1,6 +1,6 @@
 [package]
-name = "kente-android"
-description = "JNI glue between the Kente runtime and the Android host library."
+name = "twila-android"
+description = "JNI glue between the Twila runtime and the Android host library."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,22 +12,22 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # docs/03 §8: `jni` is how the Android host calls Rust and Rust measures text.
 jni = "0.21.1"
-kente-host = { path = "../../../crates/kente-host", default-features = false }
-kente-vm = { path = "../../../crates/kente-vm" }
-kente-runtime = { path = "../../../crates/kente-runtime" }
-kente-layout = { path = "../../../crates/kente-layout" }
-kente-std = { path = "../../../crates/kente-std" }
-kente-ui-proto = { path = "../../../crates/kente-ui-proto" }
-kente-canvas = { path = "../../../crates/kente-canvas", optional = true }
+twila-host = { path = "../../../crates/twila-host", default-features = false }
+twila-vm = { path = "../../../crates/twila-vm" }
+twila-runtime = { path = "../../../crates/twila-runtime" }
+twila-layout = { path = "../../../crates/twila-layout" }
+twila-std = { path = "../../../crates/twila-std" }
+twila-ui-proto = { path = "../../../crates/twila-ui-proto" }
+twila-canvas = { path = "../../../crates/twila-canvas", optional = true }
 
 [features]
-# Dev builds compile Kente source on the device (the dev host). Release
+# Dev builds compile Twila source on the device (the dev host). Release
 # builds leave the compiler out and run the program embedded at build time.
 default = ["dev", "game"]
-dev = ["kente-host/dev"]
+dev = ["twila-host/dev"]
 # Games: the wgpu canvas. Release builds turn it on only for apps with a
 # `game` (wgpu is a few MB).
-game = ["dep:kente-canvas", "kente-canvas/gpu"]
+game = ["dep:twila-canvas", "twila-canvas/gpu"]
 
 [lints]
 workspace = true

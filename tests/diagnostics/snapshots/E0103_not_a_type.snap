@@ -1,11 +1,11 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0103]: `limit` is a constant, not a type
 
-   ┌─ E0103_not_a_type.kn:3:17
+   ┌─ E0103_not_a_type.twl:3:17
    │
  3 │ fn check(count: limit) -> Bool {
    │                 ^^^^^ a type is expected here
    │
-   = more: kente explain E0103
+   = more: twila explain E0103

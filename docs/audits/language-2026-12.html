@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kente language audit, December 2026</title>
+<title>Twila language audit, December 2026</title>
 <style>
   :root { --bg:#fbfaf7; --fg:#1d1b16; --mute:#6b665c; --card:#fff; --line:#e6e1d6; --bad:#b3261e; --good:#1b7a3a; --code:#f4f1ea; }
   @media (prefers-color-scheme: dark) { :root { --bg:#15140f; --fg:#ece8de; --mute:#a39d90; --card:#1e1c16; --line:#34312a; --bad:#f2817a; --good:#6cd08f; --code:#26241d; } }
@@ -29,11 +29,11 @@
 </head>
 <body>
 <main>
-<h1>Kente language audit, December 2026</h1>
-<p class="lede">Five small apps (sign-in, chat, settings, a paged feed, an offline list) were written the way a newcomer or an AI agent writes them, then compared with SwiftUI, Compose, Flutter and React. About 140 one-line mistakes carried over from those frameworks went through <code>kente check</code>. These are the changes that came out of it, each on both backends, with tests, docs/02 and an ADR (ADR-051, ADR-052).</p>
+<h1>Twila language audit, December 2026</h1>
+<p class="lede">Five small apps (sign-in, chat, settings, a paged feed, an offline list) were written the way a newcomer or an AI agent writes them, then compared with SwiftUI, Compose, Flutter and React. About 140 one-line mistakes carried over from those frameworks went through <code>twila check</code>. These are the changes that came out of it, each on both backends, with tests, docs/02 and an ADR (ADR-051, ADR-052).</p>
 
 <nav><ol>
-  <li><a href="#idioms">Other frameworks' words get Kente's word</a></li>
+  <li><a href="#idioms">Other frameworks' words get Twila's word</a></li>
   <li><a href="#syntax">Other languages' syntax: E0134</a></li>
   <li><a href="#args">Arguments go where they belong</a></li>
   <li><a href="#text">Text mistakes: backticks, <code>\( )</code>, JSON, <code>+</code></a></li>
@@ -45,18 +45,18 @@
   <li><a href="#open">docs/02 section 17 settled</a></li>
 </ol></nav>
 
-<h2 id="idioms">1. Other frameworks' words get Kente's word</h2>
+<h2 id="idioms">1. Other frameworks' words get Twila's word</h2>
 <div class="pair">
 <div class="side before"><h3>Before</h3><pre>error[E0101]: there's no view called `VStack`
   VStack(spacing: 8) {
   ^^^^^^ did you mean `Stack`?</pre></div>
 <div class="side after"><h3>After</h3><pre>error[E0101]: there's no view called `VStack`
   VStack(spacing: 8) {
-  ^^^^^^ Kente's is `Column`
+  ^^^^^^ Twila's is `Column`
 help: use `Column`
   Column(gap: 8) {</pre></div>
 </div>
-<p class="why">The typo search found <code>Stack</code>, one letter away and wrong (it overlays). One table, <code>kente_diagnostics::idioms</code>, now maps views, names, arguments and members from SwiftUI, Compose, Flutter and React to Kente's, and the existing errors ask it before guessing a typo: <code>print</code> to <code>log</code>, <code>null</code> to <code>none</code>, <code>items.length</code> to <code>count</code>, <code>push</code> to <code>append</code>, <code>firstWhere</code> to <code>find</code>, <code>contains { }</code> to <code>any</code>. Codes don't change, so <code>kente explain</code> pages still match.</p>
+<p class="why">The typo search found <code>Stack</code>, one letter away and wrong (it overlays). One table, <code>twila_diagnostics::idioms</code>, now maps views, names, arguments and members from SwiftUI, Compose, Flutter and React to Twila's, and the existing errors ask it before guessing a typo: <code>print</code> to <code>log</code>, <code>null</code> to <code>none</code>, <code>items.length</code> to <code>count</code>, <code>push</code> to <code>append</code>, <code>firstWhere</code> to <code>find</code>, <code>contains { }</code> to <code>any</code>. Codes don't change, so <code>twila explain</code> pages still match.</p>
 
 <h2 id="syntax">2. Other languages' syntax: E0134</h2>
 <div class="pair">
@@ -68,19 +68,19 @@ error[E0126]: expected a value here
 
 func save() { }
 error[E0127]: two statements on one line</pre></div>
-<div class="side after"><h3>After</h3><pre>error[E0134]: Kente has no `? :`
+<div class="side after"><h3>After</h3><pre>error[E0134]: Twila has no `? :`
 help: write it as an `if`
   if done { "Done" } else { "Open" }
 
-error[E0134]: Kente has no `++`
+error[E0134]: Twila has no `++`
 help: use `+= 1`
   count += 1
 
-error[E0134]: Kente writes `fn`, not `func`
+error[E0134]: Twila writes `fn`, not `func`
 help: use `fn`
   fn save() { }</pre></div>
 </div>
-<p class="why">One new code for syntax that belongs to another language: <code>func</code>/<code>fun</code>/<code>def</code>/<code>function</code>, <code>const</code>/<code>val</code>, ternaries, <code>++</code>, <code>for (i, x) in</code> (with a fix to an index loop), <code>switch</code>/<code>when</code>, <code>guard</code>, force unwrap <code>x!</code>, and a <code>#hex</code> color in code (colors are named in the theme). Most carry a fix <code>kente fix</code> can apply.</p>
+<p class="why">One new code for syntax that belongs to another language: <code>func</code>/<code>fun</code>/<code>def</code>/<code>function</code>, <code>const</code>/<code>val</code>, ternaries, <code>++</code>, <code>for (i, x) in</code> (with a fix to an index loop), <code>switch</code>/<code>when</code>, <code>guard</code>, force unwrap <code>x!</code>, and a <code>#hex</code> color in code (colors are named in the theme). Most carry a fix <code>twila fix</code> can apply.</p>
 
 <h2 id="args">3. Arguments go where they belong</h2>
 <div class="pair">
@@ -119,7 +119,7 @@ help: write `"items: {count}"`</pre></div>
 }
 E0126 expected a value
 E0212 `label` ends without a result</pre></div>
-<div class="side after"><h3>After</h3><pre>E0134 Kente has no `? :`
+<div class="side after"><h3>After</h3><pre>E0134 Twila has no `? :`
 (nothing else)</pre></div>
 </div>
 <p class="why">A block ending in code the parser couldn't read no longer reports a missing result, and arguments of a call already reported don't report "can't tell what this is" (E0205). Every new diagnostic test checks that its file reports only its own code.</p>
@@ -182,9 +182,9 @@ name.endsWith(".pdf")</pre></div>
 <tr><th>Question</th><th>Settled as</th><th>Why</th></tr>
 <tr><td>Int overflow</td><td>Traps everywhere</td><td>The VM checks <code>+ - *</code>; the Rust backend calls the same function, so builds and backends agree.</td></tr>
 <tr><td><code>Money</code> literals</td><td><code>GHS(12.50)</code></td><td>What <code>use money</code>, checkout and Ridge Bank already use; no postfix rule per currency.</td></tr>
-<tr><td>Minimum OS</td><td>Android API 24, iOS 17</td><td>What the hosts and <code>kente build</code> already set.</td></tr>
+<tr><td>Minimum OS</td><td>Android API 24, iOS 17</td><td>What the hosts and <code>twila build</code> already set.</td></tr>
 <tr><td>Nested bindings</td><td><code>.field</code> and <code>[index]</code> steps; a map key binds an optional; not through <code>?.</code></td><td>What the checker already does.</td></tr>
-<tr><td>Name and <code>.kn</code></td><td>Still open</td><td>Needs a trademark search.</td></tr>
+<tr><td>Name and <code>.twl</code></td><td>Still open</td><td>Needs a trademark search.</td></tr>
 </table>
 
 <p class="mute">Not done, noted for later: icon buttons, routing an unnamed argument to the first required field, a clearer <code>if let a, let b</code> message.</p>

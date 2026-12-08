@@ -1,0 +1,26 @@
+[package]
+name = "twila-native-tests"
+description = "AGENTS.md rule 5: the examples behave the same on the VM and as generated Rust."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+twila-vm = { path = "../twila-vm" }
+twila-runtime = { path = "../twila-runtime" }
+
+[dev-dependencies]
+# `perf`: the hosts' own path (App, layout, op buffers), timed.
+twila-host = { path = "../twila-host", default-features = false }
+twila-layout = { path = "../twila-layout" }
+twila-ui-proto = { path = "../twila-ui-proto" }
+
+[build-dependencies]
+twila-types.workspace = true
+twila-mir.workspace = true
+twila-bytecode = { path = "../twila-bytecode" }
+twila-codegen-rust = { path = "../twila-codegen-rust" }

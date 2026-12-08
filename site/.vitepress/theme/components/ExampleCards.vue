@@ -10,7 +10,7 @@ const items = computed<Example[]>(() => props.group
   ? (groups.find(group => group.title === props.group)?.items ?? []).filter(item => item.slug)
   : groups.flatMap(group => group.items as Example[]).filter(item => item.level))
 const href = (item: Example) => item.slug ? `/examples/${item.slug}` : '/examples'
-const command = (item: Example) => item.file?.startsWith('examples/packages/') ? `kente check ${item.file.replace(/\/lib\.kn$/, '')}` : `kente dev --web ${item.file}`
+const command = (item: Example) => item.file?.startsWith('examples/packages/') ? `twila check ${item.file.replace(/\/lib\.twl$/, '')}` : `twila dev --web ${item.file}`
 </script>
 <template>
   <div :class="group ? 'docs-grid' : 'example-grid'">

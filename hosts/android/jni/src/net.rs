@@ -1,6 +1,6 @@
-//! Requests over `HttpURLConnection` (`dev.kente.KenteHttp`), on the
-//! `kente-std` worker's threads: Android's own TLS, nothing added to the APK.
-//! Sockets and server-sent events go to `dev.kente.KenteStreams` (OkHttp),
+//! Requests over `HttpURLConnection` (`dev.twila.TwilaHttp`), on the
+//! `twila-std` worker's threads: Android's own TLS, nothing added to the APK.
+//! Sockets and server-sent events go to `dev.twila.TwilaStreams` (OkHttp),
 //! on the main thread.
 
 use std::sync::{Arc, OnceLock};
@@ -8,20 +8,20 @@ use std::sync::{Arc, OnceLock};
 use jni::objects::{GlobalRef, JClass, JObject, JString, JValue};
 use jni::sys::{jboolean, jdouble, jlong};
 use jni::{JNIEnv, JavaVM};
-use kente_runtime::{HttpReply, HttpRequest, StreamRequest};
-use kente_std::http::{Streams, Worker};
+use twila_runtime::{HttpReply, HttpRequest, StreamRequest};
+use twila_std::http::{Streams, Worker};
 
-/// The JVM and `KenteHttp`, found on the main thread: a thread Rust starts
+/// The JVM and `TwilaHttp`, found on the main thread: a thread Rust starts
 /// can't look up the app's classes itself.
 static JAVA: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
-/// `KenteStreams`, found the same way.
+/// `TwilaStreams`, found the same way.
 static STREAMS: OnceLock<GlobalRef> = OnceLock::new();
 
-/// The network for the runtime, or `None` if `KenteHttp` isn't there.
+/// The network for the runtime, or `None` if `TwilaHttp` isn't there.
 pub fn worker(env: &mut JNIEnv) -> Option<Worker> {
     if JAVA.get().is_none() {
         let vm = env.get_java_vm().ok()?;
-        let class = match env.find_class("dev/kente/KenteHttp") {
+        let class = match env.find_class("dev/twila/TwilaHttp") {
             Ok(c) => c,
             Err(_) => {
                 // Pending, it would fail every JNI call after it.
@@ -33,7 +33,7 @@ pub fn worker(env: &mut JNIEnv) -> Option<Worker> {
         let _ = JAVA.set((vm, class));
     }
     if STREAMS.get().is_none() {
-        match env.find_class("dev/kente/KenteStreams") {
+        match env.find_class("dev/twila/TwilaStreams") {
             Ok(c) => {
                 if let Ok(g) = env.new_global_ref(c) {
                     let _ = STREAMS.set(g);
@@ -51,7 +51,7 @@ pub fn worker(env: &mut JNIEnv) -> Option<Worker> {
     })
 }
 
-/// Sockets and event streams through `KenteStreams`, on the main thread.
+/// Sockets and event streams through `TwilaStreams`, on the main thread.
 struct Phone;
 
 impl Streams for Phone {
@@ -100,7 +100,7 @@ impl Streams for Phone {
     }
 }
 
-/// Run `f` with the main thread's JNI env and `KenteStreams`; false when
+/// Run `f` with the main thread's JNI env and `TwilaStreams`; false when
 /// it couldn't (a Java exception, cleared).
 fn with_streams(f: impl FnOnce(&mut JNIEnv, &JClass) -> jni::errors::Result<()>) -> bool {
     let (Some((vm, _)), Some(class)) = (JAVA.get(), STREAMS.get()) else {
@@ -171,23 +171,23 @@ fn fetch(wire: u64, req: &HttpRequest) -> HttpReply {
     }
 }
 
-/// `KenteNative.httpProgress(id, fraction)`: how far request `id` has got.
+/// `TwilaNative.httpProgress(id, fraction)`: how far request `id` has got.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_httpProgress<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_httpProgress<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     id: jlong,
     fraction: jdouble,
 ) {
-    kente_std::http::progress(id as u64, fraction);
+    twila_std::http::progress(id as u64, fraction);
 }
 
-/// `KenteNative.httpCancelled(id)`: request `id`'s screen went away.
+/// `TwilaNative.httpCancelled(id)`: request `id`'s screen went away.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_httpCancelled<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_httpCancelled<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     id: jlong,
 ) -> jboolean {
-    kente_std::http::cancelled(id as u64) as jboolean
+    twila_std::http::cancelled(id as u64) as jboolean
 }

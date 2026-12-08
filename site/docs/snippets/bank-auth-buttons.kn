@@ -1,7 +1,0 @@
-// Or with an account the person already has (kente.toml's [auth]).
-if Auth.available("apple") {
-  Button("Continue with Apple") { await continueWith("apple") }
-}
-if Auth.available("google") {
-  Button("Continue with Google") { await continueWith("google") }
-}

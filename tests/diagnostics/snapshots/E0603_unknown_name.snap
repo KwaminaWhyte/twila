@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
-error[E0603]: `./models.kn` has nothing called `Tdo`
+error[E0603]: `./models.twl` has nothing called `Tdo`
 
-   ┌─ main.kn:1:18
+   ┌─ main.twl:1:18
    │
  1 │ use "./models" { Tdo }
    │                  ^^^ did you mean `Todo`?
@@ -12,4 +12,4 @@ help: use `Todo`
    │
  1 │ use "./models" { Todo }
    │
-   = more: kente explain E0603
+   = more: twila explain E0603

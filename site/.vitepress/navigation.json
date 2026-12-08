@@ -3,7 +3,7 @@
     "title": "Get started",
     "icon": "rocket",
     "items": [
-      { "slug": "introduction", "title": "What is Kente?", "description": "A small language for native Android and iOS apps, in one page.", "coming": false },
+      { "slug": "introduction", "title": "What is Twila?", "description": "A small language for native Android and iOS apps, in one page.", "coming": false },
       { "slug": "quick-start", "title": "Install and run", "description": "Build the CLI, run an app in the browser, check it and test it.", "coming": false },
       { "slug": "tutorial", "title": "Tutorial: a market list", "description": "Build a shopping list in five steps: state, a list, saving, a second screen and a test.", "coming": false }
     ]
@@ -23,7 +23,7 @@
       { "slug": "interfaces", "title": "Interfaces and generics", "description": "One function for every type that has what it needs.", "coming": false },
       { "slug": "entities", "title": "Entities", "description": "Shared, changing objects, and when to use them.", "coming": false },
       { "slug": "modules", "title": "Modules", "description": "Split an app into files and import the standard library.", "coming": false },
-      { "slug": "packages", "title": "Packages", "description": "Add Kente code from git, a folder or a registry with kente add, import it in quotes, and pin it in kente.lock.", "coming": false }
+      { "slug": "packages", "title": "Packages", "description": "Add Twila code from git, a folder or a registry with twila add, import it in quotes, and pin it in twila.lock.", "coming": false }
     ]
   },
   {
@@ -56,7 +56,7 @@
       { "slug": "storage-files", "title": "Storage and files", "description": "Saved state on the device, and text files in the app's folder.", "coming": false },
       { "slug": "local-database", "title": "Local database", "description": "Records kept in SQLite on the phone with stored entity: typed queries, indexes and migrations.", "coming": false },
       { "slug": "secure-storage", "title": "Secure storage and biometrics", "description": "Keep a session token or PIN in the Keychain or Keystore, and unlock with Face ID or a fingerprint.", "coming": false },
-      { "slug": "sign-in", "title": "Sign-in with Apple, Google and OAuth", "description": "Auth.signIn through the phone's browser with PKCE, Sign in with Apple on an iPhone, providers in kente.toml, refresh, and willSignIn in tests.", "coming": false },
+      { "slug": "sign-in", "title": "Sign-in with Apple, Google and OAuth", "description": "Auth.signIn through the phone's browser with PKCE, Sign in with Apple on an iPhone, providers in twila.toml, refresh, and willSignIn in tests.", "coming": false },
       { "slug": "time-money", "title": "Time and money", "description": "Dates, durations and amounts with their currency.", "coming": false }
     ]
   },
@@ -67,15 +67,15 @@
       { "slug": "tests", "title": "Tests", "description": "Tests that tap and type, headless or on a phone.", "coming": false },
       { "slug": "dev-mode", "title": "Dev mode and hot reload", "description": "Edit and see the change on save, in the browser or on a phone.", "coming": false },
       { "slug": "drive", "title": "Driving an app", "description": "Use a running app from the terminal, as a person or an agent would.", "coming": false },
-      { "slug": "crashes", "title": "Crash reports and logs", "description": "log() lines, a crash report with its .kn lines, on crash(report) to send it anywhere, and kente crashes.", "coming": false }
+      { "slug": "crashes", "title": "Crash reports and logs", "description": "log() lines, a crash report with its .twl lines, on crash(report) to send it anywhere, and twila crashes.", "coming": false }
     ]
   },
   {
     "title": "Ship",
     "icon": "send",
     "items": [
-      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions and map style in kente.toml.", "coming": false },
-      { "slug": "environments", "title": "Environments and secrets", "description": "Dev, staging and production values in kente.toml, read as env.name and checked when you build; build-time secrets.", "coming": false },
+      { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions and map style in twila.toml.", "coming": false },
+      { "slug": "environments", "title": "Environments and secrets", "description": "Dev, staging and production values in twila.toml, read as env.name and checked when you build; build-time secrets.", "coming": false },
       { "slug": "analytics-flags", "title": "Analytics and flags", "description": "track() events sent by the app's on track(event), and feature flags with flags.enabled and flags.set.", "coming": false },
       { "slug": "android", "title": "Building for Android", "description": "Set up the tools, run on a phone and build an APK or AAB.", "coming": false },
       { "slug": "ios", "title": "Building for iOS", "description": "Set up Xcode, run on an iPhone and export for the App Store.", "coming": false },
@@ -93,9 +93,9 @@
       { "slug": "location-media", "title": "Location, photos, scanning and audio", "description": "Where the phone is, photo and document pickers, filming, QR and barcode scanning, and longer sound with recording.", "coming": false },
       { "slug": "geofencing", "title": "Watching places", "description": "Geofencing with Location.watch, Region and on region, trips with Location.watchVisits and on visit, location all the time, location with the app behind, and testing crossings.", "coming": false },
       { "slug": "push", "title": "Push and background refresh", "description": "Push tokens and messages, a tap that opens a screen through on open, and on backgroundRefresh.", "coming": false },
-      { "slug": "widgets", "title": "Widgets and Live Activities", "description": "A widget component on the home screen, drawn with Widgets.update and planned entries; Live Activities on the lock screen and Dynamic Island; what kente build adds; app.widget and app.liveActivities in tests.", "coming": false },
+      { "slug": "widgets", "title": "Widgets and Live Activities", "description": "A widget component on the home screen, drawn with Widgets.update and planned entries; Live Activities on the lock screen and Dynamic Island; what twila build adds; app.widget and app.liveActivities in tests.", "coming": false },
       { "slug": "purchases", "title": "In-app purchases, contacts and calendar", "description": "Subscriptions and products with Store.buy, on purchase for late ones, the contact picker and the calendar editor, and willBuy in tests.", "coming": false },
-      { "slug": "payments", "title": "Card payments and the in-app browser", "description": "A provider's hosted checkout with Browser.checkout, Apple Pay and Google Pay with Pay.request, [pay] in kente.toml, and willPay in tests.", "coming": false },
+      { "slug": "payments", "title": "Card payments and the in-app browser", "description": "A provider's hosted checkout with Browser.checkout, Apple Pay and Google Pay with Pay.request, [pay] in twila.toml, and willPay in tests.", "coming": false },
       { "slug": "esim", "title": "Travel eSIMs", "description": "Install an eSIM the app sold with ESim.install, and hear honestly how it went.", "coming": false }
     ]
   },
@@ -105,7 +105,7 @@
     "items": [
       { "slug": "built-in-views", "title": "Built-in views", "description": "Every built-in view, its arguments and their defaults.", "coming": false },
       { "slug": "standard-library", "title": "Standard library", "description": "Built-in types, their fields and methods, and the library modules.", "coming": false },
-      { "slug": "cli", "title": "The kente CLI", "description": "Every command and option.", "coming": false },
+      { "slug": "cli", "title": "The twila CLI", "description": "Every command and option.", "coming": false },
       { "slug": "glossary", "title": "Glossary", "description": "The words these docs use, each defined once.", "coming": false },
       { "slug": "error-index", "title": "Error index", "description": "Every diagnostic code and what it means.", "coming": false }
     ]
@@ -114,9 +114,9 @@
     "title": "Editors and agents",
     "icon": "terminal",
     "items": [
-      { "slug": "agents", "title": "Using Kente with an agent", "description": "kente new with an AGENTS.md, kente docs --llm, check and fix, driving the app, and the MCP server.", "coming": false },
-      { "slug": "mcp", "title": "The MCP server", "description": "kente mcp: 48 tools for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors.", "coming": false },
-      { "slug": "editor", "title": "Editor support", "description": "kente lsp and the VS Code extension: errors as you type, quick fixes, completion, hover, rename and Run, Test and Check buttons.", "coming": false }
+      { "slug": "agents", "title": "Using Twila with an agent", "description": "twila new with an AGENTS.md, twila docs --llm, check and fix, driving the app, and the MCP server.", "coming": false },
+      { "slug": "mcp", "title": "The MCP server", "description": "twila mcp: 48 tools for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors.", "coming": false },
+      { "slug": "editor", "title": "Editor support", "description": "twila lsp and the VS Code extension: errors as you type, quick fixes, completion, hover, rename and Run, Test and Check buttons.", "coming": false }
     ]
   },
   {

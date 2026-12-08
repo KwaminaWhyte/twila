@@ -10,13 +10,13 @@ next: {"text":"Types","link":"/docs/types"}
 
 This page covers the everyday parts of the language: values, numbers, text, collections and loops.
 
-<<< @/snippets/standalone/basics.kn
+<<< @/snippets/standalone/basics.twl
 
 `summary` adds up a list with a loop and builds a sentence from the result. The app shows it, and the button adds a game.
 
 ## Files and statements
 
-A `.kn` file holds declarations: types, functions, an app, screens, components and tests. Braces group code; indentation is only for reading. Put one statement on each line, with no semicolons. `//` starts a comment, and `///` documents the declaration below it.
+A `.twl` file holds declarations: types, functions, an app, screens, components and tests. Braces group code; indentation is only for reading. Put one statement on each line, with no semicolons. `//` starts a comment, and `///` documents the declaration below it.
 
 ## Values
 
@@ -28,7 +28,7 @@ A `.kn` file holds declarations: types, functions, an app, screens, components a
 
 `let` and `var` live inside a function or handler. A `var` is not reactive: changing it doesn't update the screen. Use `state` for that.
 
-Kente works out types for you: `"Ama"` is a `String`, `0` an `Int`. Write a type after a colon when you want to, as in `let ratio: Float = 0.75`. Always write types on function parameters and results.
+Twila works out types for you: `"Ama"` is a `String`, `0` an `Int`. Write a type after a colon when you want to, as in `let ratio: Float = 0.75`. Always write types on function parameters and results.
 
 ## Numbers
 
@@ -38,7 +38,7 @@ Operators: `+ - * / %`, comparisons `== != < > <= >=`, and `&& || !` for conditi
 
 ## Text
 
-Put any expression inside `{ }` in a string: `"{scores.count} games"`. Three double quotes (`"""`) start and end a multi-line string, and Kente removes the indentation its lines share.
+Put any expression inside `{ }` in a string: `"{scores.count} games"`. Three double quotes (`"""`) start and end a multi-line string, and Twila removes the indentation its lines share.
 
 `String` has `count`, `isEmpty`, `trim()`, `lowercase()`, `uppercase()`, `contains`, `startsWith`, `split` and `replacing`. See the [standard library](/docs/standard-library#string).
 

@@ -1,8 +1,8 @@
 //! The Android host's way into the runtime.
 //!
-//! Kotlin's `dev.kente.KenteNative` makes one call per event or frame
+//! Kotlin's `dev.twila.TwilaNative` makes one call per event or frame
 //! (`tap`, `changeText`, `tick`, ...). Each runs the handler, re-renders,
-//! lays out (asking `dev.kente.TextMeasurer` only about text it hasn't
+//! lays out (asking `dev.twila.TextMeasurer` only about text it hasn't
 //! measured before) and gives back the mount ops, `Frame`s included, as a
 //! direct `ByteBuffer` over Rust's own buffer: no copy, valid until the
 //! next call. Everything runs on the main thread (ADR-006).
@@ -15,19 +15,19 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use jni::JNIEnv;
 use jni::objects::{JClass, JString, JValue};
 use jni::sys::{jboolean, jdouble, jfloat, jint, jobject};
-use kente_layout::Measure;
+use twila_layout::Measure;
 
-use kente_ui_proto::Prop;
-use kente_vm::bytecode::Module;
+use twila_ui_proto::Prop;
+use twila_vm::bytecode::Module;
 
 mod bridge;
 #[cfg(all(feature = "game", target_os = "android"))]
 mod game;
 mod net;
-pub use kente_host::App;
+pub use twila_host::App;
 #[cfg(feature = "dev")]
-use kente_host::Drive;
-use kente_host::FILES;
+use twila_host::Drive;
+use twila_host::FILES;
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
@@ -80,7 +80,7 @@ impl Measure for Jni<'_, '_> {
             let packed = self
                 .env
                 .call_static_method(
-                    "dev/kente/TextMeasurer",
+                    "dev/twila/TextMeasurer",
                     "measure",
                     "(Ljava/lang/String;FZLjava/lang/String;F)J",
                     &[
@@ -106,7 +106,7 @@ impl Measure for Jni<'_, '_> {
             None => {
                 // A Java exception: clear it and fall back to an estimate.
                 let _ = self.env.exception_clear();
-                kente_layout::Approx.text(text, font, max_width)
+                twila_layout::Approx.text(text, font, max_width)
             }
         }
     }
@@ -139,7 +139,7 @@ fn guard<T>(fallback: T, f: impl FnOnce() -> T) -> T {
                 .cloned()
                 .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
                 .unwrap_or_else(|| "the runtime stopped".into());
-            ERROR.set(Some(format!("Kente runtime bug: {msg}")));
+            ERROR.set(Some(format!("Twila runtime bug: {msg}")));
             fallback
         }
     }
@@ -148,7 +148,7 @@ fn guard<T>(fallback: T, f: impl FnOnce() -> T) -> T {
 /// `start(source, mocksJson, width, height)`: build and launch, answering
 /// HTTP requests from the mocks. Null if it doesn't build; `error()` says why.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_start<'l>(
     env: JNIEnv<'l>,
     class: JClass<'l>,
     source: JString<'l>,
@@ -165,21 +165,21 @@ pub extern "system" fn Java_dev_kente_KenteNative_start<'l>(
 /// picked. An update that panics before its first screen is rolled back
 /// at the next launch.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_startEmbedded<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_startEmbedded<'l>(
     env: JNIEnv<'l>,
     class: JClass<'l>,
     width: jfloat,
     height: jfloat,
 ) -> jobject {
     guard(None, || Some(start_embedded(env, class, width, height))).unwrap_or_else(|| {
-        kente_host::updates::failed_to_start();
+        twila_host::updates::failed_to_start();
         std::ptr::null_mut()
     })
 }
 
 /// `reload(source)`: new code, same state.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_reload<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_reload<'l>(
     env: JNIEnv<'l>,
     class: JClass<'l>,
     source: JString<'l>,
@@ -190,7 +190,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_reload<'l>(
 /// `updatesLaunch()`: after `setFilesDir`, before start, pick the program
 /// (an update, or the built-in one). The update's assets folder, or null.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_updatesLaunch<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_updatesLaunch<'l>(
     env: JNIEnv<'l>,
     class: JClass<'l>,
 ) -> jobject {
@@ -200,7 +200,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_updatesLaunch<'l>(
 /// `updatesWants(manifest)`: the bundle's address to download, or null.
 /// Any thread.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_updatesWants<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_updatesWants<'l>(
     env: JNIEnv<'l>,
     class: JClass<'l>,
     manifest: JString<'l>,
@@ -211,7 +211,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_updatesWants<'l>(
 /// `updatesStage(manifest, bundle)`: check the download and keep it for
 /// the next launch. Any thread.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_updatesStage<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_updatesStage<'l>(
     env: JNIEnv<'l>,
     class: JClass<'l>,
     manifest: JString<'l>,
@@ -250,7 +250,7 @@ fn prepare(env: &mut JNIEnv, app: &mut App) {
         }
     });
     if let Some(dir) = ASSETS.get() {
-        app.rt.assets = Some(std::rc::Rc::new(kente_runtime::canvas::Folder(dir.clone())));
+        app.rt.assets = Some(std::rc::Rc::new(twila_runtime::canvas::Folder(dir.clone())));
     }
 }
 
@@ -260,16 +260,16 @@ fn string(env: &mut JNIEnv, s: &JString) -> String {
 
 /// A release build's program (ADR-015): the module's bytes and its
 /// functions compiled to Rust.
-type Embedded = (&'static [u8], &'static [Option<kente_vm::Native>]);
+type Embedded = (&'static [u8], &'static [Option<twila_vm::Native>]);
 
 static EMBEDDED: std::sync::OnceLock<Embedded> = std::sync::OnceLock::new();
 
 /// Called by a release build's generated crate from its `JNI_OnLoad`.
-pub fn embed(module: &'static [u8], natives: &'static [Option<kente_vm::Native>]) {
+pub fn embed(module: &'static [u8], natives: &'static [Option<twila_vm::Native>]) {
     let _ = EMBEDDED.set((module, natives));
 }
 
-use kente_host::compile;
+use twila_host::compile;
 
 // ------------------------------------------------------------ entry points
 
@@ -290,7 +290,7 @@ fn start<'l>(
         Ok(module) => {
             ERROR.set(None);
             let mut app = App::new(module, width, height);
-            for m in kente_runtime::Mock::parse_list(&mocks).unwrap_or_default() {
+            for m in twila_runtime::Mock::parse_list(&mocks).unwrap_or_default() {
                 app.rt.add_mock(m);
             }
             if let Some(w) = net::worker(&mut env) {
@@ -314,7 +314,7 @@ fn start<'l>(
 
 /// `setFilesDir(path)`: call before `start`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setFilesDir<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setFilesDir<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     path: JString<'l>,
@@ -329,7 +329,7 @@ static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(
 /// `setDark(dark)`: before `start`, the mode to start in; after, the app
 /// switches and sends its whole tree again (the host has dropped its views).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setDark<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setDark<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     dark: jni::sys::jboolean,
@@ -346,7 +346,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_setDark<'l>(
 /// one to start in; after, the app shows itself in it and sends its whole
 /// tree again (ADR-024).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setLocale<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setLocale<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     code: JString<'l>,
@@ -361,7 +361,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_setLocale<'l>(
 
 /// `remount()`: the whole tree again (the theme changed in a reload).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_remount<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_remount<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -371,7 +371,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_remount<'l>(
 /// The phone's text size setting changed: measure all text again, and the
 /// whole tree for the host to draw at the new size.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_remeasure<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_remeasure<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -383,7 +383,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_remeasure<'l>(
 
 /// `palette()`: the theme's colors for the current mode, "name #hex" per line.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_palette<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_palette<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -396,31 +396,31 @@ pub extern "system" fn Java_dev_kente_KenteNative_palette<'l>(
 
 /// `setUtcOffset(seconds)`: the device's time zone now, for showing dates.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setUtcOffset<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setUtcOffset<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     seconds: jni::sys::jlong,
 ) {
-    kente_vm::value::set_utc_offset(seconds);
+    twila_vm::value::set_utc_offset(seconds);
 }
 
 /// `setDeviceModel(model)`: the phone's model ("Pixel 8"), for
 /// `device.info()`; its `os` is "android".
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setDeviceModel<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setDeviceModel<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     model: JString<'l>,
 ) {
     let model = string(&mut env, &model);
-    kente_vm::value::set_device(&model, "android");
+    twila_vm::value::set_device(&model, "android");
 }
 
 /// `setRewrites(lines)`: "from to" per line; requests to `from` go to `to`
 /// (dev builds against a local server). Call it before `start`, so the
 /// app's first requests go there too.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setRewrites<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setRewrites<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     lines: JString<'l>,
@@ -451,7 +451,7 @@ fn start_embedded<'l>(
         ERROR.set(Some("no program is built into this library".into()));
         return std::ptr::null_mut();
     };
-    // Where launch time goes, logged once (`kente bench` reads it).
+    // Where launch time goes, logged once (`twila bench` reads it).
     let t = std::time::Instant::now();
     let mut steps: Vec<(&str, f64)> = Vec::new();
     let lap = |name, steps: &mut Vec<(&str, f64)>| {
@@ -459,16 +459,16 @@ fn start_embedded<'l>(
     };
     // An over-the-air update (ADR-035) runs on the VM alone: the compiled
     // functions are the built-in program's.
-    let update = kente_host::updates::picked_program().and_then(|b| {
+    let update = twila_host::updates::picked_program().and_then(|b| {
         let m = Module::from_bytes(&b);
         if m.is_none() {
-            kente_host::updates::unusable();
+            twila_host::updates::unusable();
         }
         m
     });
     let updated = update.is_some();
     let vm = match update {
-        Some(module) => kente_vm::Vm::new(module),
+        Some(module) => twila_vm::Vm::new(module),
         None => {
             let Some(module) = Module::from_bytes(bytes) else {
                 ERROR.set(Some(
@@ -476,7 +476,7 @@ fn start_embedded<'l>(
                 ));
                 return std::ptr::null_mut();
             };
-            kente_vm::Vm::with_natives(module, natives)
+            twila_vm::Vm::with_natives(module, natives)
         }
     };
     lap("decode", &mut steps);
@@ -499,7 +499,7 @@ fn start_embedded<'l>(
     lap("layout+ops", &mut steps);
     if updated {
         let crashed = APP.with_borrow(|a| a.as_ref().is_some_and(|a| a.rt.crash.is_some()));
-        kente_host::updates::started(crashed);
+        twila_host::updates::started(crashed);
     }
     let line = steps
         .iter()
@@ -515,10 +515,10 @@ fn start_embedded<'l>(
     out
 }
 
-/// Called by a release build's generated crate when kente.toml has
+/// Called by a release build's generated crate when twila.toml has
 /// `[updates]` (ADR-035).
 pub fn embed_updates(url: &str, key: &str, channel: &str, app: &str, native: &str) {
-    kente_host::updates::configure(kente_host::updates::Config {
+    twila_host::updates::configure(twila_host::updates::Config {
         url: url.into(),
         key: key.into(),
         channel: channel.into(),
@@ -539,25 +539,25 @@ fn jstring_or_null(env: &JNIEnv, s: Option<String>) -> jobject {
 /// `updatesLaunch()`: after `setFilesDir`, before start, pick the program
 /// (an update, or the built-in one). The update's assets folder, or null.
 fn updates_launch<'l>(env: JNIEnv<'l>, _: JClass<'l>) -> jobject {
-    let dir = kente_host::updates::launch_here().map(|p| p.to_string_lossy().into_owned());
+    let dir = twila_host::updates::launch_here().map(|p| p.to_string_lossy().into_owned());
     jstring_or_null(&env, dir)
 }
 
 /// `updatesUrl()`: `<url>/<channel>/manifest.json`, or null when the app takes no
 /// updates.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_updatesUrl<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_updatesUrl<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
-    jstring_or_null(&env, kente_host::updates::manifest_url())
+    jstring_or_null(&env, twila_host::updates::manifest_url())
 }
 
 /// `updatesWants(manifest)`: the bundle's address to download, or null.
 /// Any thread.
 fn updates_wants<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, manifest: JString<'l>) -> jobject {
     let m = string(&mut env, &manifest);
-    jstring_or_null(&env, kente_host::updates::wants_here(&m))
+    jstring_or_null(&env, twila_host::updates::wants_here(&m))
 }
 
 /// `updatesStage(manifest, bundle)`: check the download and keep it for
@@ -573,13 +573,13 @@ fn updates_stage<'l>(
         return 0;
     };
     // Why one isn't kept goes nowhere on Android; the tests say it.
-    kente_host::updates::stage_here(&m, &bytes).map_or(0, |_| 1)
+    twila_host::updates::stage_here(&m, &bytes).map_or(0, |_| 1)
 }
 
 /// `crashReports()`: reports since the last call, for the host's log
-/// (they're already stored in `kente/crashes.log`); null if none.
+/// (they're already stored in `twila/crashes.log`); null if none.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_crashReports<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_crashReports<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -613,7 +613,7 @@ fn reload<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, source: JString<'l>) -> jobjec
 /// A gesture on a component: `kind` and the numbers as `Gesture::from_host`.
 #[unsafe(no_mangle)]
 #[allow(clippy::too_many_arguments)]
-pub extern "system" fn Java_dev_kente_KenteNative_gesture<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_gesture<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     node: jint,
@@ -625,14 +625,14 @@ pub extern "system" fn Java_dev_kente_KenteNative_gesture<'l>(
     e: jfloat,
     f: jfloat,
 ) -> jobject {
-    let Some(g) = kente_runtime::Gesture::from_host(kind as u32, [a, b, c, d, e, f]) else {
+    let Some(g) = twila_runtime::Gesture::from_host(kind as u32, [a, b, c, d, e, f]) else {
         return std::ptr::null_mut();
     };
     frame(&mut env, |app| app.event(|rt| rt.gesture(node as u32, g)))
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_tap<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_tap<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     node: jint,
@@ -641,7 +641,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_tap<'l>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_changeText<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_changeText<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     node: jint,
@@ -652,7 +652,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_changeText<'l>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_changeBool<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_changeBool<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     node: jint,
@@ -662,7 +662,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_changeBool<'l>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_changeNumber<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_changeNumber<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     node: jint,
@@ -675,7 +675,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_changeNumber<'l>(
 /// rendered into the cell `recycled` (or new nodes when it's -1). The
 /// buffer starts with the cell's id (4 bytes, little-endian), then the ops.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_bindRow<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_bindRow<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     list: jint,
@@ -707,7 +707,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_bindRow<'l>(
 /// `open(url)`: a link opened the app; the app's `on open(link)`. Before
 /// the app starts, it waits for it.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_open<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_open<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     url: JString<'l>,
@@ -727,7 +727,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_open<'l>(
 /// `lifecycle(event)`: the app came to the front (`resume`) or went behind
 /// (`background`): its `on resume` or `on background`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_lifecycle<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_lifecycle<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     event: JString<'l>,
@@ -752,7 +752,7 @@ fn follow_link(app: &mut App) {
 
 /// `back()`: null when there's nothing to go back to, so Android leaves.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_back<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_back<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -766,7 +766,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_back<'l>(
 /// `tick(seconds)`: time passed; finishes waits and timers. Null when
 /// nothing changed.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_tick<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_tick<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     seconds: jdouble,
@@ -779,7 +779,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_tick<'l>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_resize<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_resize<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     width: jfloat,
@@ -791,7 +791,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_resize<'l>(
 /// Seconds until the runtime needs a tick: -1 when nothing waits, 0 for
 /// every frame (a request or `background { }` is out).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_wakeIn<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_wakeIn<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jdouble {
@@ -799,19 +799,19 @@ pub extern "system" fn Java_dev_kente_KenteNative_wakeIn<'l>(
 }
 
 /// What this library was built from (`hosts/build_stamp.rs`): the dev host
-/// tells `kente dev`, which says when it doesn't match.
+/// tells `twila dev`, which says when it doesn't match.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_build<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_build<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
-    env.new_string(env!("KENTE_BUILD"))
+    env.new_string(env!("TWILA_BUILD"))
         .map_or(std::ptr::null_mut(), |s| s.into_raw())
 }
 
 /// Whether async work or timers are pending, so Kotlin keeps ticking.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_busy<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_busy<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jboolean {
@@ -820,7 +820,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_busy<'l>(
 
 /// The build error or crash to show, if any.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_error<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_error<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -844,7 +844,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_error<'l>(
 /// Runtime log lines since the last call (requests, failed events,
 /// reloads), one per line; null when there are none.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_logs<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_logs<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -870,20 +870,20 @@ pub extern "system" fn Java_dev_kente_KenteNative_logs<'l>(
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// `drive(["tap", "Add"])` (dev builds): one `kente drive` command on the
+/// `drive(["tap", "Add"])` (dev builds): one `twila drive` command on the
 /// device's runtime; gives the ops, and `driveReply()` the answer:
 /// `ok\n<text>`, `err\n<text>`, or `type\n<node>\n<text>` for Kotlin to
 /// type into the field.
 #[cfg(feature = "dev")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_drive<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_drive<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     command: JString<'l>,
 ) -> jobject {
     let command = string(&mut env, &command);
-    let args: Vec<String> = match kente_vm::json::parse(&command) {
-        Some(kente_vm::Value::List(items)) => items.iter().map(|v| v.to_string()).collect(),
+    let args: Vec<String> = match twila_vm::json::parse(&command) {
+        Some(twila_vm::Value::List(items)) => items.iter().map(|v| v.to_string()).collect(),
         _ => Vec::new(),
     };
     DRIVE.set("err\nthe app isn't running".into());
@@ -904,7 +904,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_drive<'l>(
 /// `tabShown(tabs, index)`: a person chose that tab; the driver sees
 /// only it, and with `Tabs(stacks: true)` that tab's stack shows.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_tabShown<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_tabShown<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     tabs: jint,
@@ -917,7 +917,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_tabShown<'l>(
 
 /// `tabAgain(tabs)`: a person tapped the tab already showing.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_tabAgain<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_tabAgain<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     tabs: jint,
@@ -926,10 +926,10 @@ pub extern "system" fn Java_dev_kente_KenteNative_tabAgain<'l>(
 }
 
 /// `relaunch()`: after a `relaunch` reply, once Kotlin has cleared its
-/// views, the app starts over (`kente test` on a device).
+/// views, the app starts over (`twila test` on a device).
 #[cfg(feature = "dev")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_relaunch<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_relaunch<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -938,7 +938,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_relaunch<'l>(
 
 #[cfg(feature = "dev")]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_driveReply<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_driveReply<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jobject {
@@ -953,7 +953,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_driveReply<'l>(
 /// `setAssetsDir(path)`: where the app's `assets` folder is on the phone;
 /// before `start`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setAssetsDir<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setAssetsDir<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     path: JString<'l>,
@@ -966,7 +966,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_setAssetsDir<'l>(
 /// (a `Canvas` node's `game`) into `surface`, `width` x `height` pixels at
 /// `scale` pixels a dp. False when the GPU couldn't start.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_canvasAttach<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_canvasAttach<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     game: jint,
@@ -993,7 +993,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_canvasAttach<'l>(
 
 /// `canvasResize(game, width, height, scale)`: the surface changed size.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_canvasResize<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_canvasResize<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     game: jint,
@@ -1010,7 +1010,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_canvasResize<'l>(
 /// `canvasFrame(game, seconds)`: every display frame, run the game on and
 /// draw it. Ops when the game changed the rest of the app, else null.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_canvasFrame<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_canvasFrame<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     game: jint,
@@ -1033,7 +1033,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_canvasFrame<'l>(
 /// `canvasTouch(game, phase, id, x, y)`: a finger in the canvas view, in
 /// dp; phase 0 down, 1 moved, 2 up.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_canvasTouch<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_canvasTouch<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     game: jint,
@@ -1050,7 +1050,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_canvasTouch<'l>(
 
 /// `canvasDetach(game)`: the surface is going; stop drawing into it.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_canvasDetach<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_canvasDetach<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     game: jint,
@@ -1063,7 +1063,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_canvasDetach<'l>(
 
 /// `setTilt(x, y)`: where the phone leans, gravity's x and y from -1 to 1.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setTilt<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setTilt<'l>(
     _: JNIEnv<'l>,
     _: JClass<'l>,
     x: jdouble,
@@ -1081,7 +1081,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_setTilt<'l>(
 /// (`event` an event stream's name or null, `eventId` its id or null), 2 it
 /// closed or couldn't connect (`text` says why).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_streamEvent<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_streamEvent<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     id: jni::sys::jlong,
@@ -1090,7 +1090,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_streamEvent<'l>(
     text: JString<'l>,
     event_id: JString<'l>,
 ) -> jobject {
-    use kente_runtime::StreamEvent;
+    use twila_runtime::StreamEvent;
     let e = match kind {
         0 => StreamEvent::Opened,
         1 => StreamEvent::Message {
@@ -1108,7 +1108,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_streamEvent<'l>(
 /// `setOnline(online)`: the phone's connection came or went
 /// (ConnectivityManager). Before start, how the app starts.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_setOnline<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_setOnline<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     online: jboolean,
@@ -1128,7 +1128,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_setOnline<'l>(
 /// the app a moment in the background; (ADR-036) `purchase` with a
 /// transaction. Before the app starts, they wait for it.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_deviceEvent<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     name: JString<'l>,
@@ -1151,7 +1151,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_deviceEvent<'l>(
 /// (`backgroundRefresh`, `region`) through `deviceEvent`. False when
 /// there's no program to start (the dev host).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_startBackground<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_startBackground<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
 ) -> jboolean {
@@ -1164,7 +1164,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_startBackground<'l>(
     let Some(module) = Module::from_bytes(bytes) else {
         return 0;
     };
-    let mut app = App::with_vm(kente_vm::Vm::with_natives(module, natives), 0.0, 0.0);
+    let mut app = App::with_vm(twila_vm::Vm::with_natives(module, natives), 0.0, 0.0);
     if let Some(w) = net::worker(&mut env) {
         app.rt.set_net(Box::new(w));
     }
@@ -1178,7 +1178,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_startBackground<'l>(
 /// `nativeReply(id, json)`: native code answers call `id` (posted after the
 /// call that asked returned, never from inside it).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_nativeReply<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_nativeReply<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     id: jni::sys::jlong,
@@ -1190,7 +1190,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_nativeReply<'l>(
 
 /// `nativeEvent(node, event, argsJson)`: a native view's event.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_nativeEvent<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_nativeEvent<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     node: jint,
@@ -1206,7 +1206,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_nativeEvent<'l>(
 
 /// `refresh(list)`: a list pulled down runs its `refresh`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_refresh<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_refresh<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     list: jint,
@@ -1217,7 +1217,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_refresh<'l>(
 /// `more(list)`: a list's last rows came near the screen; its `more` runs
 /// (ADR-041). Again while it runs does nothing.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_more<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_more<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     list: jint,
@@ -1227,7 +1227,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_more<'l>(
 
 /// `rowActions(list, index)`: "label\tstyle" per line, for a swiped row.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_rowActions<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_rowActions<'l>(
     env: JNIEnv<'l>,
     _: JClass<'l>,
     list: jint,
@@ -1251,7 +1251,7 @@ pub extern "system" fn Java_dev_kente_KenteNative_rowActions<'l>(
 
 /// `rowAction(list, index, k)`: a swiped row's button `k` was tapped.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_kente_KenteNative_rowAction<'l>(
+pub extern "system" fn Java_dev_twila_TwilaNative_rowAction<'l>(
     mut env: JNIEnv<'l>,
     _: JClass<'l>,
     list: jint,

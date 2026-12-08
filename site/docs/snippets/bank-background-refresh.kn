@@ -1,8 +1,0 @@
-// Now and then, once the app has left the screen, the phone gives it a
-// moment (kente.toml `[background]`): it fetches today's exchange rates,
-// so Forex shows them at once, offline too.
-on backgroundRefresh {
-  await api.get("/rates", retries: 3, cache: 300) catch e {
-    return
-  }
-}

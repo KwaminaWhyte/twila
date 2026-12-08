@@ -1,13 +1,13 @@
 ---
 title: "Example: Counter"
-description: The smallest Kente app. One piece of state, a label, two buttons and a test, in 24 lines.
+description: The smallest Twila app. One piece of state, a label, two buttons and a test, in 24 lines.
 ---
 
 # Counter
 
-The smallest Kente app: a label that counts taps, a button that adds one, and a Reset button that only shows once there's something to reset. It's 24 lines, including its test.
+The smallest Twila app: a label that counts taps, a button that adds one, and a Reset button that only shows once there's something to reset. It's 24 lines, including its test.
 
-**Level:** start here. **File:** [`examples/counter.kn`](%GITHUB%/blob/main/examples/counter.kn)
+**Level:** start here. **File:** [`examples/counter.twl`](%GITHUB%/blob/main/examples/counter.twl)
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/counter.webp" alt="The counter on the iOS simulator: Tapped 3 times, a Tap me button and a Reset link." width="390" height="246" loading="lazy"><figcaption>After three taps, on the iOS simulator.</figcaption></figure>
@@ -23,22 +23,22 @@ The smallest Kente app: a label that counts taps, a button that adds one, and a 
 
 ## Run it
 
-From the repository root, with `kente` built ([Install and run](/docs/quick-start)):
+From the repository root, with `twila` built ([Install and run](/docs/quick-start)):
 
 ```sh
-kente dev --web examples/counter.kn
+twila dev --web examples/counter.twl
 ```
 
-It prints `Previewing examples/counter.kn at http://localhost:7700`. Pass `--port 7710` to use another port. Open it, tap **Tap me** a few times, then **Reset**. Leave it running: when you save the file, the page updates and keeps the count.
+It prints `Previewing examples/counter.twl at http://localhost:7700`. Pass `--port 7710` to use another port. Open it, tap **Tap me** a few times, then **Reset**. Leave it running: when you save the file, the page updates and keeps the count.
 
 Run the test:
 
 ```sh
-kente test examples/counter.kn
+twila test examples/counter.twl
 ```
 
 ```text
-examples/counter.kn
+examples/counter.twl
   ✓ tapping counts, and reset starts over (0 ms)
 ✓ 1 passed
 ```
@@ -49,13 +49,13 @@ To run it on a phone, set up [Android](/docs/android) or [iOS](/docs/ios) first;
 
 ### The app and its state
 
-<<< @/snippets/examples/counter/state.kn
+<<< @/snippets/examples/counter/state.twl
 
-`app Counter` is the whole program. `state count = 0` is a value the screen shows. Kente works out its type (`Int`) from the `0`. When `count` changes, every part of the screen that reads it is drawn again. You never call a "refresh" yourself. See [State](/docs/state) and [Reactivity](/docs/reactivity).
+`app Counter` is the whole program. `state count = 0` is a value the screen shows. Twila works out its type (`Int`) from the `0`. When `count` changes, every part of the screen that reads it is drawn again. You never call a "refresh" yourself. See [State](/docs/state) and [Reactivity](/docs/reactivity).
 
 ### The view
 
-<<< @/snippets/examples/counter/view.kn
+<<< @/snippets/examples/counter/view.twl
 
 - `Column(gap: 16, align: .center)` stacks its children with 16 points between them, centred.
 - `Text("Tapped {count} times", style: .title)` puts `count` inside the text with `{...}`. Each time `count` changes, this label changes.
@@ -67,11 +67,11 @@ On a phone these are the platform's own views: on Android `Text` is a `TextView`
 
 ### The test
 
-<<< @/snippets/examples/counter/test.kn
+<<< @/snippets/examples/counter/test.twl
 
 A test starts the app with `launch(Counter())`, then uses it the way a person does: `tap` a button by its label, and `waitFor(text:)` until a text shows. If the text doesn't show in time, the test fails and prints what the screen shows instead. See [Tests](/docs/tests).
 
-## Kente features it uses
+## Twila features it uses
 
 | Feature | In this app | Read more |
 | --- | --- | --- |
@@ -83,10 +83,10 @@ A test starts the app with `launch(Counter())`, then uses it the way a person do
 
 ## Things to try
 
-1. **Break the test on purpose.** Change `count += 1` to `count += 2` and run `kente test examples/counter.kn`. The test fails and shows you the screen it saw:
+1. **Break the test on purpose.** Change `count += 1` to `count += 2` and run `twila test examples/counter.twl`. The test fails and shows you the screen it saw:
 
    ```text
-   counter.kn
+   counter.twl
      ✗ tapping counts, and reset starts over
        "Tapped 2 times" didn't show within 5 s
        the screen shows:
@@ -96,7 +96,7 @@ A test starts the app with `launch(Counter())`, then uses it the way a person do
                Text #4 style=.title value="Tapped 4 times"
                Button #5 label="Tap me"
                Button #6 label="Reset" style=.plain
-       in test "tapping counts, and reset starts over" (counter.kn:17)
+       in test "tapping counts, and reset starts over" (counter.twl:17)
    ✗ 1 failed, 0 passed
    ```
 
@@ -108,4 +108,4 @@ Next, [Todos](/examples/todos) adds a list, saving and a component.
 
 ## Full source
 
-<<< @/snippets/examples/full/counter.kn
+<<< @/snippets/examples/full/counter.twl

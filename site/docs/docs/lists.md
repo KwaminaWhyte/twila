@@ -10,7 +10,7 @@ next: {"text":"Articles from HTML","link":"/docs/rich-text"}
 
 `List` shows a collection as native rows that are reused as you scroll, so only the rows near the screen exist at once.
 
-<<< @/snippets/todo-list.kn
+<<< @/snippets/todo-list.twl
 
 The block describes one row. `$todos` gives each row a binding to its item, so `TodoRow` can tick it off, and `swipeToDelete: true` lets the person swipe a row away. On Android a `List` is a `RecyclerView`; on iOS a `UICollectionView`.
 
@@ -28,7 +28,7 @@ A list is as tall as the room it's given, not as tall as its rows, since it only
 - In a component that's straight in a `Screen`, it does the same: a component lays out as if its view were written where it's used, so one holding a list, a `Spacer` or a `grow:` view fills the column it's in.
 - A `Column` hugs what's in it, so a list in a plain `Column` gets no room and shows nothing. Give the column `grow: 1`, or the list a `height:`.
 
-```kn
+```twl
 Screen(title: "Payees") {
   Column(grow: 1) {
     Text("Recent")
@@ -49,7 +49,7 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 
 ## Change the collection
 
-<<< @/snippets/todo-add.kn
+<<< @/snippets/todo-add.twl
 
 | To | Use |
 | --- | --- |
@@ -71,9 +71,9 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 
 `more:` loads the next page when the person nears the end of the list (ADR-041). Paged APIs, such as Laravel's `{data, meta: {current_page, last_page}}`, need nothing more:
 
-<<< @/snippets/examples/news/stories.kn
+<<< @/snippets/examples/news/stories.twl
 
-<<< @/snippets/examples/news/next.kn
+<<< @/snippets/examples/news/next.twl
 
 - The phone runs `more` when one of the last three rows shows (the web preview, when the end comes within 300 pixels). A spinner shows under the rows while it runs, and a screen reader hears "Loading more".
 - It never runs twice at once, so a fast scroll doesn't load a page twice.
@@ -84,28 +84,28 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 
 A test reaches the end with `scrollToEnd()`, which runs the showing list's `more`, and fails if no list on the screen has one:
 
-<<< @/snippets/examples/news/test-more.kn
+<<< @/snippets/examples/news/test-more.twl
 
-`kente drive scrollToEnd` does the same in a [driven app](/docs/drive); on a phone it scrolls the real list to its last row, so the phone's own trigger runs. There's no "load earlier" at the top yet. The whole app is the [News example](/examples/news).
+`twila drive scrollToEnd` does the same in a [driven app](/docs/drive); on a phone it scrolls the real list to its last row, so the phone's own trigger runs. There's no "load earlier" at the top yet. The whole app is the [News example](/examples/news).
 
 ## Sections
 
 `sections:` groups rows under titles. It takes a function from an item to a `String` title. Each run of consecutive rows with the same title is one section. The title shows above its rows and stays pinned at the top while they scroll under it, on iOS, Android and the web preview.
 
-<<< @/snippets/standalone/sections.kn
+<<< @/snippets/standalone/sections.twl
 
 - The list doesn't sort. Sort the items first, so each title's rows sit together. Two runs with the same title make two sections.
 - Tests see section titles like any text: `payments.waitFor(text: "August 2026")`.
 
-Bank's Activity screen groups payments by month the same way, with `monthOf` in `model.kn` giving titles like "July 2026":
+Bank's Activity screen groups payments by month the same way, with `monthOf` in `model.twl` giving titles like "July 2026":
 
-<<< @/snippets/bank-activity-sections.kn
+<<< @/snippets/bank-activity-sections.twl
 
 ## Grids
 
 `columns:` lays rows side by side, `gap:` apart. It makes a gallery that only builds what's on screen, however many items there are:
 
-<<< @/snippets/standalone/gallery.kn
+<<< @/snippets/standalone/gallery.twl
 
 - Rows are built only as they show, like any `List`.
 - Each cell is a column's width. `aspectRatio: 1` makes square photos.

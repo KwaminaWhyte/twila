@@ -1,6 +1,6 @@
 [app]
 name = "Ridge Bank"
-id = "dev.kente.examples.bank"
+id = "dev.twila.examples.bank"
 version = "1.0.0"
 scheme = "ridge"
 icon = "icon.png"           # the home screen icon, and the splash screen's middle

@@ -1,21 +1,21 @@
 error[E0232]: the package `tally` isn't installed
 
-   ┌─ split.kn:2:5
+   ┌─ split.twl:2:5
    │
  2 │ use "tally" { share }
-   │     ^^^^^^^ there's no kente.lock: run `kente install`
+   │     ^^^^^^^ there's no twila.lock: run `twila install`
    │
-   = `kente install` fetches every package kente.toml asks for and writes kente.lock; `kente add tally` adds one
-   = more: kente explain E0232
+   = `twila install` fetches every package twila.toml asks for and writes twila.lock; `twila add tally` adds one
+   = more: twila explain E0232
 
 error[E0232]: the package `tally` isn't installed
 
-   ┌─ split.kn:3:5
+   ┌─ split.twl:3:5
    │
  3 │ use "tally/tips" { tip }
-   │     ^^^^^^^^^^^^ there's no kente.lock: run `kente install`
+   │     ^^^^^^^^^^^^ there's no twila.lock: run `twila install`
    │
-   = `kente install` fetches every package kente.toml asks for and writes kente.lock; `kente add tally` adds one
-   = more: kente explain E0232
+   = `twila install` fetches every package twila.toml asks for and writes twila.lock; `twila add tally` adds one
+   = more: twila explain E0232
 
 ✗ 2 errors in 1 file (checked 1 file)

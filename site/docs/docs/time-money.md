@@ -14,7 +14,7 @@ Dates, durations and money have their own types, so a time stays a time and an a
 
 Todos records when each to-do was made:
 
-<<< @/snippets/value-type.kn{5}
+<<< @/snippets/value-type.twl{5}
 
 `Date.now()` runs once, when the `Todo` is made, not each time a row is drawn.
 
@@ -53,7 +53,7 @@ With `use time`, `due + time.days(3)` is three days later and `due - time.hours(
 
 `use time` for durations and for waiting:
 
-<<< @/snippets/time-api.kn
+<<< @/snippets/time-api.twl
 
 A `Duration` has `seconds`, `minutes`, `hours` and `days` (each a `Float`), and `format()`: "1 h 5 min", "45 s", "3 days", in the phone's language: "2 jours" in French, "siku 2" in Swahili, "1 Std. 5 Min." in German (see [Localization](/docs/localization#numbers-money-and-dates)). Add and subtract durations, multiply or divide one by a number, and compare them with `<`. `time.sleep` takes seconds as a `Float`; Notes waits with `await time.sleep(3.0)` after a failed upload. Sleeping pauses only that task. It doesn't schedule anything to run after the app closes.
 

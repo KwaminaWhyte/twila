@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
-error[E0122]: Kente puts a value in text with `{ }`, not `\( )`
+error[E0122]: Twila puts a value in text with `{ }`, not `\( )`
 
-   ┌─ E0122_swift_interpolation.kn:2:11
+   ┌─ E0122_swift_interpolation.twl:2:11
    │
  2 │   "Hello, \(name)!"
    │           ^^ this is Swift's way
@@ -13,4 +13,4 @@ help: use `{ }`
  2 │   "Hello, {name}!"
    │
    = write the value in braces: "Hello, {name}"
-   = more: kente explain E0122
+   = more: twila explain E0122

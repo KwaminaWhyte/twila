@@ -1,0 +1,33 @@
+app Bank {
+  state accounts = sampleAccounts
+  state txns = sampleTxns
+  state cards = sampleCards
+  stored state hideBalance = false
+  stored state alerts = true
+  // The phone lets the app show payment alerts: checked at launch and on
+  // coming back (from Settings, say).
+  state alertsAllowed = true
+  // Asked for an App Store or Play rating once, after a transfer went through.
+  stored state askedForReview = false
+  state customer = "Efua"
+  // The tab showing: 0 is Home.
+  state tab = 0
+  state signedIn = false
+  // The session token from signing in with the PIN, kept in the Keychain
+  // (Android: the Keystore). While it's there, Face ID can unlock the app.
+  secure stored state session: String? = none
+  // Who signed in with Google or Apple instead of the PIN: the bank's
+  // server checks its id token. In the Keychain too.
+  secure stored state linked: Credential? = none
+  // A link that came before sign-in: followed once the PIN is in.
+  state waiting: String? = none
+  // Saved recipients are `Payee` records (model.twl); the first launch
+  // saves a few to start with.
+  stored state seeded = false
+  // Ridge Premium (screens/premium.twl): the store says whether the
+  // person has it, at launch and when a purchase completes later.
+  state premium = false
+  // Countries the person's trips took them to (screens/travel.twl), noted
+  // as the phone arrives in each.
+  stored state visited: List<String> = []
+  start SignIn()

@@ -9,8 +9,8 @@ reference phone in docs/06 §1.
 
 ## Runtime on the hosts' path (desktop, `perf` test)
 
-`cargo test -p kente-native-tests --release -- --ignored --nocapture perf`
-runs `bench/list10k.kn` and `bench/chat.kn` in `kente_host::App` (what the
+`cargo test -p twila-native-tests --release -- --ignored --nocapture perf`
+runs `bench/list10k.twl` and `bench/chat.twl` in `twila_host::App` (what the
 iOS and Android hosts call), with `Approx` text measurement. p50 in
 microseconds.
 
@@ -26,13 +26,13 @@ microseconds.
 | chat, launch to first frame, native | 1128 | 1176 |
 | copy one bind's op buffer (45-93 bytes) | < 0.05 | < 0.05 |
 
-## Sizes (`kente build android`, arm64 / armeabi-v7a APK, MiB)
+## Sizes (`twila build android`, arm64 / armeabi-v7a APK, MiB)
 
 | | before | after |
 |---|---|---|
-| examples/counter.kn (hello world, budget 4 per ABI) | 4.05 / 3.30 (already without MapLibre) | 3.92 / 3.23 |
-| bench/chat.kn | 16.82 / 12.79 | 3.90 / 3.20 |
-| bench/list10k.kn | | 3.91 |
+| examples/counter.twl (hello world, budget 4 per ABI) | 4.05 / 3.30 (already without MapLibre) | 3.92 / 3.23 |
+| bench/chat.twl | 16.82 / 12.79 | 3.90 / 3.20 |
+| bench/list10k.twl | | 3.91 |
 
 Before: every app carried MapLibre (12.47 MB arm64) whether it showed a
 `Map` or not.
@@ -51,7 +51,7 @@ Before: every app carried MapLibre (12.47 MB arm64) whether it showed a
 
 | | |
 |---|---|
-| `kente check examples/` (26 files, 3,687 lines) | 37 ms, median of 7 |
-| `kente check` dl-news app (2,620 lines) | 20 ms |
-| `kente lsp --bench 10000` (10,314 lines) | open 28 ms; keystroke to errors median 15.9 ms, p95 16.8 ms |
-| `kente build android bench/chat.kn`, warm cache | 69 s |
+| `twila check examples/` (26 files, 3,687 lines) | 37 ms, median of 7 |
+| `twila check` dl-news app (2,620 lines) | 20 ms |
+| `twila lsp --bench 10000` (10,314 lines) | open 28 ms; keystroke to errors median 15.9 ms, p95 16.8 ms |
+| `twila build android bench/chat.twl`, warm cache | 69 s |

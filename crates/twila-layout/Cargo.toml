@@ -1,0 +1,15 @@
+[package]
+name = "twila-layout"
+description = "Incremental flexbox and grid layout; text is measured by the native host."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# ADR-008: layout is computed in Rust with taffy. Flexbox and grid only.
+taffy = { version = "0.16.1", default-features = false, features = ["std", "flexbox", "grid", "taffy_tree", "content_size"] }
+twila-ui-proto = { path = "../twila-ui-proto" }

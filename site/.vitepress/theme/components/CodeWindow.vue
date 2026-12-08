@@ -25,7 +25,7 @@ function move(event: KeyboardEvent, index: number) {
         <button v-for="(tab, index) in tabs" :id="`${label}-tab-${index}`" :key="tab" role="tab" :aria-selected="selected === index" :aria-controls="`${label}-panel-${index}`" :tabindex="selected === index ? 0 : -1" @click="selected = index" @keydown="move($event, index)">{{ tab }}</button>
       </div>
       <span v-else class="code-file">{{ label }}</span>
-      <span class="code-language">{{ label === 'terminal' ? 'diagnostic' : '.kn' }}</span>
+      <span class="code-language">{{ label === 'terminal' ? 'diagnostic' : '.twl' }}</span>
     </div>
     <template v-if="tabs">
       <div v-for="(_, index) in tabs" :id="`${label}-panel-${index}`" :key="index" role="tabpanel" :aria-labelledby="`${label}-tab-${index}`" :hidden="selected !== index" tabindex="0" class="code-body"><slot :name="`panel-${index}`" /></div>

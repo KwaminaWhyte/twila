@@ -10,7 +10,7 @@ next: {"text":"State and stored state","link":"/docs/state"}
 
 A [view](/docs/glossary#view) describes what is on screen for the current state; you build a screen by nesting views inside each other.
 
-<<< @/snippets/standalone/layout.kn
+<<< @/snippets/standalone/layout.twl
 
 A `Screen` holds a column. The first row puts an icon beside a name and a city, and pushes the Edit button to the end with a `Spacer`. Below a divider, a two-column grid shows numbers.
 
@@ -54,7 +54,7 @@ The [built-in views reference](/docs/built-in-views) lists each view's own argum
 
 A card with a count in its corner, tags that wrap, and a banner that keeps its shape:
 
-<<< @/snippets/standalone/placing.kn
+<<< @/snippets/standalone/placing.twl
 
 - A `Stack` puts its children on top of each other, later ones in front. `place: .topTrailing` pins the count to the card's top right corner, like a badge.
 - `Row(wrap: true)` moves the tags that don't fit onto the next line.
@@ -69,7 +69,7 @@ A card with a count in its corner, tags that wrap, and a banner that keeps its s
 
 `Badge` is a small pill for a count or a word. `Link` is text that opens a web page, an email or a phone call.
 
-<<< @/snippets/standalone/badges.kn
+<<< @/snippets/standalone/badges.twl
 
 - `Badge("3")` uses the theme's `primary` color. `background:` and `color:` change it.
 - In a `Column`, a badge is only as wide as its words. In a `Stack` over an icon, `place: .topTrailing` puts it on the corner.
@@ -77,17 +77,17 @@ A card with a count in its corner, tags that wrap, and a banner that keeps its s
 
 In the Bank example, each card face shows its status as a badge:
 
-<<< @/snippets/bank-card-badge.kn
+<<< @/snippets/bank-card-badge.twl
 
 The Profile tab's help rows call the bank with `Phone.call` and open WhatsApp with `Link.open`, from their handlers, and a `Link` goes to the fees page:
 
-<<< @/snippets/bank-help-links.kn
+<<< @/snippets/bank-help-links.twl
 
 ## Toasts
 
 `toast("Saved")` shows a short message near the bottom of the screen. Call it from any handler:
 
-<<< @/snippets/standalone/toasts.kn
+<<< @/snippets/standalone/toasts.twl
 
 - It sits above a tab bar, and goes away by itself after 2 seconds, plus a little more for each word (6 seconds at most).
 - A newer toast replaces the one showing.
@@ -96,13 +96,13 @@ The Profile tab's help rows call the bank with `Phone.call` and open WhatsApp wi
 
 In the Bank example, pulling Activity to refresh says how many payments came in:
 
-<<< @/snippets/bank-refresh-toast.kn
+<<< @/snippets/bank-refresh-toast.twl
 
 ## Loading states
 
 `Skeleton(lines: 3)` stands where text will be while it loads. Show it behind an `if` until the data comes in:
 
-<<< @/snippets/standalone/loading.kn
+<<< @/snippets/standalone/loading.twl
 
 - Each line is grey and pulses. With several lines, the last one is shorter.
 - When the phone asks for less motion, the lines stay still.
@@ -112,7 +112,7 @@ In the Bank example, pulling Activity to refresh says how many payments came in:
 
 In the Bank example, the Forex screen shows two Skeletons while today's rates come in:
 
-<<< @/snippets/bank-forex-skeleton.kn
+<<< @/snippets/bank-forex-skeleton.twl
 
 [HTTP and JSON](/docs/http-json#show-a-loading-state) shows how it loads them.
 
@@ -120,7 +120,7 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 
 `Image` shows a picture from a web address or an asset's name. An asset is a file in the app's `assets` folder.
 
-<<< @/snippets/standalone/images.kn
+<<< @/snippets/standalone/images.twl
 
 - Once loaded, the picture is kept on the phone. Next time it shows at once, even offline.
 - It's decoded at the size it shows, so a big photo in a small frame stays light.
@@ -137,7 +137,7 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 
 `Video` plays a video from a web address or the app's assets, with the phone's own player and controls:
 
-<<< @/snippets/standalone/video.kn
+<<< @/snippets/standalone/video.twl
 
 - It's 16:9 unless you give it a `height:`.
 - `autoplay: true` starts it muted. A tap turns the sound on.
@@ -149,11 +149,11 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 
 `WebView` shows a web page inside the screen. Use it for help, terms or a receipt:
 
-<<< @/snippets/standalone/webview.kn
+<<< @/snippets/standalone/webview.twl
 
 - It takes the space left in the screen, like a `List`, unless you give it a `height:` or an `aspectRatio:`. Then it keeps that size on iOS, Android and the web preview, and views after it get the rest. A video embed above a story that scrolls:
 
-```kn
+```twl
 Screen(title: "Video") {
   WebView("https://www.youtube.com/embed/abc123", headers: ["Referer": "https://news.example.com"], aspectRatio: 1.78)
   Scroll {
@@ -169,7 +169,7 @@ Screen(title: "Video") {
 - In the web preview it's an iframe. Some sites refuse to be shown in a frame in a browser, so they stay blank there but work on a phone.
 - `headers:` go with each page it opens on the site of `url` (the same scheme, host and port), on iOS and Android. A YouTube embed refuses to play without a `Referer` (YouTube's error 153), so the [News example](/examples/news#a-video-in-the-app) sends the newsroom's:
 
-<<< @/snippets/examples/news/watch.kn
+<<< @/snippets/examples/news/watch.twl
 
 Links followed inside it on the same site carry `headers:` too; a link to another site doesn't, so a token can't leak out. They go with pages, not with a page's own pictures and scripts, and not with a form it posts. On Android, a page that moves itself on by script, with no tap, goes without them: Android doesn't ask the app about it. The web preview's iframe can't set headers, so it ignores them and sends the preview's own address as the referrer, which YouTube takes.
 
@@ -177,7 +177,7 @@ Links followed inside it on the same site carry `headers:` too; a link to anothe
 
 `Map` shows the phone's own map around a `Location`, with a `Pin` at each place you list:
 
-<<< @/snippets/standalone/map.kn
+<<< @/snippets/standalone/map.twl
 
 - `Location(latitude:, longitude:)` is a place in degrees; north and east are positive.
 - `center:` is a binding. It follows the person as they pan, and setting it moves the map there.
@@ -187,15 +187,15 @@ Links followed inside it on the same site carry `headers:` too; a link to anothe
 - A pin's title is what a screen reader says and what a test finds: `sees("Osu shop")`, and `tap("Osu shop")` taps the pin. `spoken()` reads "Map", then each pin.
 - iOS draws Apple's maps with MapKit. Android draws MapLibre with OpenFreeMap's tiles, which need no account or key. Pins take the theme's `primary` color.
 - The web preview draws MapLibre from a CDN. Offline, it shows the pins as a list that still answers taps.
-- To use another MapLibre style, such as a paid provider or your own tiles, set [`[maps] style`](/docs/app-configuration#maps) in `kente.toml`.
+- To use another MapLibre style, such as a paid provider or your own tiles, set [`[maps] style`](/docs/app-configuration#maps) in `twila.toml`.
 
-Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/app/screens/branches.kn) puts four Accra branches on a map and shows the hours of the one you tap. Once the person allows location, it also finds the nearest branch and follows them as they walk; see [Where the phone is](/docs/location-media#where-the-phone-is).
+Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/app/screens/branches.twl) puts four Accra branches on a map and shows the hours of the one you tap. Once the person allows location, it also finds the nearest branch and follows them as they walk; see [Where the phone is](/docs/location-media#where-the-phone-is).
 
 ## Steppers and sliders
 
 A `Stepper` shows a label with − and + buttons that change a whole number. A `Slider` picks any number in a range.
 
-<<< @/snippets/standalone/controls.kn
+<<< @/snippets/standalone/controls.twl
 
 - `Stepper` binds an `Int`. Each tap adds or takes away `step:` (1 unless you give one) and stays inside `range:` (0..100 unless you give one).
 - At either end of the range, that button dims.
@@ -206,13 +206,13 @@ A `Stepper` shows a label with − and + buttons that change a whole number. A `
 
 In the Bank example, a card's daily limit goes up and down in steps of GHS 100:
 
-<<< @/snippets/bank-card-limit.kn
+<<< @/snippets/bank-card-limit.twl
 
 ## Dates and times
 
 `DatePicker` picks a `Date` with the system's own picker. `shows:` says what it picks.
 
-<<< @/snippets/standalone/dates.kn
+<<< @/snippets/standalone/dates.twl
 
 | `shows:` | Picks | iOS | Android |
 | --- | --- | --- | --- |
@@ -228,7 +228,7 @@ In the Bank example, a card's daily limit goes up and down in steps of GHS 100:
 
 `use device`, then `device.window()` tells a view how much room the app has. Two panes on a tablet and one on a phone is a single `if`:
 
-<<< @/snippets/standalone/window.kn
+<<< @/snippets/standalone/window.twl
 
 | `device.window()` field | Is |
 | --- | --- |
@@ -240,15 +240,15 @@ A view that reads `device.window()` shows again when the window changes: the pho
 
 Use `wide` for layout choices, not a model name. A small change can be one argument: Ridge Bank's Accounts screen writes `Grid(columns: if device.window().wide { 2 } else { 1 }, gap: 12, padding: 16)`, so its account cards sit two to a row with room for them.
 
-An app turns with the phone unless [`orientation`](/docs/app-configuration#turning-and-tablets) in kente.toml keeps it one way. To test the wide layout, [`resize`](/docs/tests#a-wider-window) the window in a test.
+An app turns with the phone unless [`orientation`](/docs/app-configuration#turning-and-tablets) in twila.toml keeps it one way. To test the wide layout, [`resize`](/docs/tests#a-wider-window) the window in a test.
 
 ## Show views conditionally
 
 `if`, `for` and [`match`](/docs/match) work inside a view:
 
-<<< @/snippets/tutorial/step-2.kn{11-16}
+<<< @/snippets/tutorial/step-2.twl{11-16}
 
-`if` shows a view only while its condition holds. `for` repeats a view for each item; for long or editable data, use `List`. When `items` changes, Kente updates only what depends on it.
+`if` shows a view only while its condition holds. `for` repeats a view for each item; for long or editable data, use `List`. When `items` changes, Twila updates only what depends on it.
 
 ## Handlers
 
@@ -260,7 +260,7 @@ An `app` or screen can also handle its own events: `on appear` and `on disappear
 
 A `component` is a reusable view with typed parameters:
 
-<<< @/snippets/todo-row.kn
+<<< @/snippets/todo-row.twl
 
 Use it like a built-in view: `TodoRow($todo)`. A component can have its own `state` and functions. It can also handle touches with `on tap`, `on doubleTap`, `on longPress`, `on swipe(dir)`, `on drag(d)`, `on dragEnd(d)` and `on pinch(p)`; see [Gestures](/docs/animation#gestures). `bind` parameters let it edit its caller's data; see [Bindings](/docs/bindings). Use a `screen` instead when the piece is a page you navigate to.
 

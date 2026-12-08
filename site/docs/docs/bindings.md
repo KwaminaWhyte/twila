@@ -10,9 +10,9 @@ next: {"text":"Lists","link":"/docs/lists"}
 
 A [binding](/docs/glossary#binding), written `$name`, lets a control or component change a value that someone else owns.
 
-<<< @/snippets/todo-input.kn
+<<< @/snippets/todo-input.twl
 
-`text: $draft` gives the text field a place to write what's typed. Each key press updates `draft`, and `enabled:` reads the new value. Without the `$`, `TextField` would get a copy of the text and couldn't change it; Kente reports E0401.
+`text: $draft` gives the text field a place to write what's typed. Each key press updates `draft`, and `enabled:` reads the new value. Without the `$`, `TextField` would get a copy of the text and couldn't change it; Twila reports E0401.
 
 ## Controls that take a binding
 
@@ -33,11 +33,11 @@ A [binding](/docs/glossary#binding), written `$name`, lets a control or componen
 
 Give `List` a binding to the collection, and each row gets a binding to its item:
 
-<<< @/snippets/todo-list.kn
+<<< @/snippets/todo-list.twl
 
 `$todo` is a binding to one to-do inside `todos`. `TodoRow` declares that it edits its caller's to-do with `bind`:
 
-<<< @/snippets/todo-row.kn
+<<< @/snippets/todo-row.twl
 
 `$todo.done` narrows the binding to one field. Ticking the checkbox changes that field in the app's list: `left` recomputes, and because `todos` is stored state, the change is saved. `TodoRow` doesn't need to know any of that.
 
@@ -47,11 +47,11 @@ A plain parameter, without `bind`, is read-only. Use one when a component only s
 
 A binding names a place: a state value, then fields and list indexes. Ridge Bank's Profile tab binds app settings from inside a screen:
 
-<<< @/snippets/bank-app-bindings.kn
+<<< @/snippets/bank-app-bindings.twl
 
 Its card screen binds one field of one card:
 
-<<< @/snippets/bank-card-bindings.kn
+<<< @/snippets/bank-card-bindings.twl
 
 `i` comes from the screen's loop over the matching cards. Toggling changes `frozen` on that one card in `app.cards`. The index must be in range; resolve the item before you build its control.
 

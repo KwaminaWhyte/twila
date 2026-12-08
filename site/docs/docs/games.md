@@ -10,9 +10,9 @@ next: {"text":"Native modules","link":"/docs/native-modules"}
 
 <Badge type="warning" text="In development" />
 
-A `game` is a canvas scene with a tick loop, drawn on the GPU, that sits alongside your native screens. This is the game from the [Dodge example](%GITHUB%/blob/main/examples/dodge.kn):
+A `game` is a canvas scene with a tick loop, drawn on the GPU, that sits alongside your native screens. This is the game from the [Dodge example](%GITHUB%/blob/main/examples/dodge.twl):
 
-<<< @/snippets/dodge-play.kn
+<<< @/snippets/dodge-play.twl
 
 Tilt the phone to steer the ship. Rocks fall faster over time, and a hit plays a sound and replaces the game with the Game Over screen.
 
@@ -49,13 +49,13 @@ A game can be a screen of its own, as `Play` is, or sit inside any view with `Ca
 With the [Android](/docs/android) or [iOS](/docs/ios) dev host installed, from the repository root:
 
 ```sh
-kente dev --android examples/dodge.kn
-kente dev --ios examples/dodge.kn --simulator
+twila dev --android examples/dodge.twl
+twila dev --ios examples/dodge.twl --simulator
 ```
 
 A real phone gives real tilt. The browser preview doesn't run games. Images and sounds go in `assets/` in the [project folder](/docs/glossary#project-folder); [dev mode](/docs/dev-mode#native-code-and-assets) explains which files it sends while you work.
 
-Release builds include the game renderer when the program has a `game`, and copy `assets/`: `kente build android examples/dodge.kn`, or `kente build ios examples/dodge.kn --team ABCDE12345` with your own team ID.
+Release builds include the game renderer when the program has a `game`, and copy `assets/`: `twila build android examples/dodge.twl`, or `twila build ios examples/dodge.twl --team ABCDE12345` with your own team ID.
 
 ## Where it stands
 

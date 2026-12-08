@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0236]: a widget can't show a `Button`
 
-   ┌─ E0236_view_a_widget_cant_show.kn:7:9
+   ┌─ E0236_view_a_widget_cant_show.twl:7:9
    │
  7 │         Button("Send money") {
    │         ^^^^^^ `Balance` shows this outside the app
@@ -14,4 +14,4 @@ help: show its label as `Text`
    │
    = the phone draws a widget without running the app, so it shows only `Column`, `Row`, `Stack`, `Spacer`, `Divider`, `Text`, `Image`, `Icon`, `Progress`, `Badge` and `Link`
    = a tap on a widget opens its `Widget(link:)`, or a `Link`'s `to:`, in the app's `on open(link)`
-   = more: kente explain E0236
+   = more: twila explain E0236

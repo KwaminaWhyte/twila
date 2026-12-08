@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0202]: only the first argument can go without a name
 
-   ┌─ E0202_unnamed.kn:6:20
+   ┌─ E0202_unnamed.twl:6:20
    │
  6 │   let sum = add(1, 2)
    │                    ^ name this one
@@ -12,4 +12,4 @@ help: name it `b:`
    │
  6 │   let sum = add(1, b: 2)
    │
-   = more: kente explain E0202
+   = more: twila explain E0202

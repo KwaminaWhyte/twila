@@ -744,240 +744,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kente-android"
-version = "0.0.0"
-dependencies = [
- "jni",
- "kente-canvas",
- "kente-host",
- "kente-layout",
- "kente-runtime",
- "kente-std",
- "kente-ui-proto",
- "kente-vm",
-]
-
-[[package]]
-name = "kente-bytecode"
-version = "0.0.0"
-dependencies = [
- "kente-mir",
- "kente-reactive",
- "kente-types",
- "postcard",
- "serde",
-]
-
-[[package]]
-name = "kente-canvas"
-version = "0.0.0"
-dependencies = [
- "ab_glyph",
- "bytemuck",
- "png",
- "pollster",
- "wgpu",
-]
-
-[[package]]
-name = "kente-cli"
-version = "0.0.0"
-dependencies = [
- "ed25519-dalek",
- "kente-codegen-rust",
- "kente-diagnostics",
- "kente-driver",
- "kente-host",
- "kente-lsp",
- "kente-mcp",
- "kente-mir",
- "kente-runtime",
- "kente-std",
- "kente-syntax",
- "kente-types",
- "kente-ui-proto",
- "kente-vm",
-]
-
-[[package]]
-name = "kente-codegen-rust"
-version = "0.0.0"
-dependencies = [
- "kente-bytecode",
- "kente-mir",
- "kente-types",
-]
-
-[[package]]
-name = "kente-diagnostics"
-version = "0.0.0"
-
-[[package]]
-name = "kente-driver"
-version = "0.0.0"
-dependencies = [
- "kente-diagnostics",
- "kente-hir",
- "kente-syntax",
- "kente-types",
- "salsa",
-]
-
-[[package]]
-name = "kente-hir"
-version = "0.0.0"
-dependencies = [
- "kente-diagnostics",
- "kente-syntax",
- "rowan",
-]
-
-[[package]]
-name = "kente-host"
-version = "0.0.0"
-dependencies = [
- "ed25519-dalek",
- "kente-layout",
- "kente-mir",
- "kente-runtime",
- "kente-std",
- "kente-types",
- "kente-ui-proto",
- "kente-vm",
-]
-
-[[package]]
-name = "kente-ios"
-version = "0.0.0"
-dependencies = [
- "kente-canvas",
- "kente-host",
- "kente-layout",
- "kente-runtime",
- "kente-std",
- "kente-ui-proto",
- "kente-vm",
-]
-
-[[package]]
-name = "kente-layout"
-version = "0.0.0"
-dependencies = [
- "kente-ui-proto",
- "taffy",
-]
-
-[[package]]
-name = "kente-lsp"
-version = "0.0.0"
-dependencies = [
- "kente-diagnostics",
- "kente-driver",
- "kente-hir",
- "kente-syntax",
- "kente-types",
-]
-
-[[package]]
-name = "kente-mcp"
-version = "0.0.0"
-
-[[package]]
-name = "kente-mir"
-version = "0.0.0"
-dependencies = [
- "kente-diagnostics",
- "kente-hir",
- "kente-types",
- "serde",
-]
-
-[[package]]
-name = "kente-native-tests"
-version = "0.0.0"
-dependencies = [
- "kente-bytecode",
- "kente-codegen-rust",
- "kente-host",
- "kente-layout",
- "kente-mir",
- "kente-runtime",
- "kente-types",
- "kente-ui-proto",
- "kente-vm",
-]
-
-[[package]]
-name = "kente-reactive"
-version = "0.0.0"
-dependencies = [
- "kente-mir",
- "kente-types",
-]
-
-[[package]]
-name = "kente-runtime"
-version = "0.0.0"
-dependencies = [
- "kente-canvas",
- "kente-layout",
- "kente-mir",
- "kente-types",
- "kente-ui-proto",
- "kente-vm",
- "qrcodegen",
-]
-
-[[package]]
-name = "kente-std"
-version = "0.0.0"
-dependencies = [
- "kente-mir",
- "kente-runtime",
- "kente-types",
- "kente-ui-proto",
- "kente-vm",
- "rusqlite",
-]
-
-[[package]]
-name = "kente-syntax"
-version = "0.0.0"
-dependencies = [
- "insta",
- "kente-diagnostics",
- "logos",
- "rowan",
-]
-
-[[package]]
-name = "kente-tasks"
-version = "0.0.0"
-
-[[package]]
-name = "kente-types"
-version = "0.0.0"
-dependencies = [
- "insta",
- "kente-diagnostics",
- "kente-hir",
- "kente-syntax",
-]
-
-[[package]]
-name = "kente-ui-proto"
-version = "0.0.0"
-
-[[package]]
-name = "kente-vm"
-version = "0.0.0"
-dependencies = [
- "kente-bytecode",
- "kente-mir",
- "kente-types",
-]
-
-[[package]]
 name = "khronos-egl"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1907,6 +1673,240 @@ name = "ttf-parser"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
+
+[[package]]
+name = "twila-android"
+version = "0.0.0"
+dependencies = [
+ "jni",
+ "twila-canvas",
+ "twila-host",
+ "twila-layout",
+ "twila-runtime",
+ "twila-std",
+ "twila-ui-proto",
+ "twila-vm",
+]
+
+[[package]]
+name = "twila-bytecode"
+version = "0.0.0"
+dependencies = [
+ "postcard",
+ "serde",
+ "twila-mir",
+ "twila-reactive",
+ "twila-types",
+]
+
+[[package]]
+name = "twila-canvas"
+version = "0.0.0"
+dependencies = [
+ "ab_glyph",
+ "bytemuck",
+ "png",
+ "pollster",
+ "wgpu",
+]
+
+[[package]]
+name = "twila-cli"
+version = "0.0.0"
+dependencies = [
+ "ed25519-dalek",
+ "twila-codegen-rust",
+ "twila-diagnostics",
+ "twila-driver",
+ "twila-host",
+ "twila-lsp",
+ "twila-mcp",
+ "twila-mir",
+ "twila-runtime",
+ "twila-std",
+ "twila-syntax",
+ "twila-types",
+ "twila-ui-proto",
+ "twila-vm",
+]
+
+[[package]]
+name = "twila-codegen-rust"
+version = "0.0.0"
+dependencies = [
+ "twila-bytecode",
+ "twila-mir",
+ "twila-types",
+]
+
+[[package]]
+name = "twila-diagnostics"
+version = "0.0.0"
+
+[[package]]
+name = "twila-driver"
+version = "0.0.0"
+dependencies = [
+ "salsa",
+ "twila-diagnostics",
+ "twila-hir",
+ "twila-syntax",
+ "twila-types",
+]
+
+[[package]]
+name = "twila-hir"
+version = "0.0.0"
+dependencies = [
+ "rowan",
+ "twila-diagnostics",
+ "twila-syntax",
+]
+
+[[package]]
+name = "twila-host"
+version = "0.0.0"
+dependencies = [
+ "ed25519-dalek",
+ "twila-layout",
+ "twila-mir",
+ "twila-runtime",
+ "twila-std",
+ "twila-types",
+ "twila-ui-proto",
+ "twila-vm",
+]
+
+[[package]]
+name = "twila-ios"
+version = "0.0.0"
+dependencies = [
+ "twila-canvas",
+ "twila-host",
+ "twila-layout",
+ "twila-runtime",
+ "twila-std",
+ "twila-ui-proto",
+ "twila-vm",
+]
+
+[[package]]
+name = "twila-layout"
+version = "0.0.0"
+dependencies = [
+ "taffy",
+ "twila-ui-proto",
+]
+
+[[package]]
+name = "twila-lsp"
+version = "0.0.0"
+dependencies = [
+ "twila-diagnostics",
+ "twila-driver",
+ "twila-hir",
+ "twila-syntax",
+ "twila-types",
+]
+
+[[package]]
+name = "twila-mcp"
+version = "0.0.0"
+
+[[package]]
+name = "twila-mir"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "twila-diagnostics",
+ "twila-hir",
+ "twila-types",
+]
+
+[[package]]
+name = "twila-native-tests"
+version = "0.0.0"
+dependencies = [
+ "twila-bytecode",
+ "twila-codegen-rust",
+ "twila-host",
+ "twila-layout",
+ "twila-mir",
+ "twila-runtime",
+ "twila-types",
+ "twila-ui-proto",
+ "twila-vm",
+]
+
+[[package]]
+name = "twila-reactive"
+version = "0.0.0"
+dependencies = [
+ "twila-mir",
+ "twila-types",
+]
+
+[[package]]
+name = "twila-runtime"
+version = "0.0.0"
+dependencies = [
+ "qrcodegen",
+ "twila-canvas",
+ "twila-layout",
+ "twila-mir",
+ "twila-types",
+ "twila-ui-proto",
+ "twila-vm",
+]
+
+[[package]]
+name = "twila-std"
+version = "0.0.0"
+dependencies = [
+ "rusqlite",
+ "twila-mir",
+ "twila-runtime",
+ "twila-types",
+ "twila-ui-proto",
+ "twila-vm",
+]
+
+[[package]]
+name = "twila-syntax"
+version = "0.0.0"
+dependencies = [
+ "insta",
+ "logos",
+ "rowan",
+ "twila-diagnostics",
+]
+
+[[package]]
+name = "twila-tasks"
+version = "0.0.0"
+
+[[package]]
+name = "twila-types"
+version = "0.0.0"
+dependencies = [
+ "insta",
+ "twila-diagnostics",
+ "twila-hir",
+ "twila-syntax",
+]
+
+[[package]]
+name = "twila-ui-proto"
+version = "0.0.0"
+
+[[package]]
+name = "twila-vm"
+version = "0.0.0"
+dependencies = [
+ "twila-bytecode",
+ "twila-mir",
+ "twila-types",
+]
 
 [[package]]
 name = "typeid"

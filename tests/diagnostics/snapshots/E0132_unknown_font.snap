@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0132]: there's no font `bodl` in the app's `assets` folder
 
-   ┌─ E0132_unknown_font.kn:2:19
+   ┌─ E0132_unknown_font.twl:2:19
    │
  2 │   text title = 28 bodl
    │                   ^^^^ did you mean `bold`?
@@ -13,4 +13,4 @@ help: use `bold`
  2 │   text title = 28 bold
    │
    = after the size, a word names a font file: `text title = 28 bold Fraunces` uses `assets/Fraunces.ttf` or `.otf`. Weights are `regular`, `medium`, `semibold` and `bold`, and `italic` slants it
-   = more: kente explain E0132
+   = more: twila explain E0132

@@ -36,7 +36,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
-      - name: Examples pass kente check (AGENTS.md rule 3)
-        run: cargo run --locked -q -p kente-cli -- check examples/
+      - name: Examples pass twila check (AGENTS.md rule 3)
+        run: cargo run --locked -q -p twila-cli -- check examples/
       - name: Examples are formatted
-        run: cargo run --locked -q -p kente-cli -- fmt --check examples/
+        run: cargo run --locked -q -p twila-cli -- fmt --check examples/

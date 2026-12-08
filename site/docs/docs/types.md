@@ -10,7 +10,7 @@ next: {"text":"Enums","link":"/docs/enums"}
 
 A `type` gives a group of related values a name and checked fields. The Todos example's to-do:
 
-<<< @/snippets/value-type.kn
+<<< @/snippets/value-type.twl
 
 Each field has a name and a type. Fields with `=` have a default, so `Todo(title: "Buy plantain")` is a complete `Todo`: it gets a new ID, `done` starts `false`, and `created` is the time it was made.
 
@@ -20,7 +20,7 @@ Call the type like a function, with named fields: `Todo(title: draft.trim())`. A
 
 Types are values: assigning one gives the receiver its own copy, so nothing else can change your copy behind your back. A value held in `state` can have its fields written directly, and the screen updates:
 
-<<< @/snippets/standalone/types.kn{20,21}
+<<< @/snippets/standalone/types.twl{20,21}
 
 Through a [binding](/docs/bindings), a control can write a field for you: `Checkbox(checked: $todo.done)`.
 
@@ -30,7 +30,7 @@ To build a changed copy, call `with` and name only the fields that change: `todo
 
 Put functions inside the type's braces, as `label()` is above. They can read fields and call the type's other methods directly, but can't change fields: that is error E0208. Return a new value instead; `with(...)` on its own in a method is `self.with(...)`, a changed copy of this value:
 
-```kn
+```twl
 type Card {
   type: String
   title: String
@@ -50,7 +50,7 @@ An [entity](/docs/entities) is the one kind of declaration whose methods change 
 - An [enum](/docs/enums) field is one of a fixed set of cases.
 - A field may take a keyword's name: `type: String` is made as `Card(type: "news")`, read as `card.type` (`self.type` in its methods) and written as the key `"type"` in JSON. The same goes for `state:` and `theme:`. A function's parameter can't, so add a `_` there: `fn label(type_: String)`, still given as `label(type: "news")`.
 - Any type a built-in gives can be a field's type, such as `PermissionStatus` or `TextStyle`.
-- `Id` is an identity. `Id.new()` makes a fresh one; `Id("kente-01")` wraps text you already have.
+- `Id` is an identity. `Id.new()` makes a fresh one; `Id("twila-01")` wraps text you already have.
 
 ## Keep IDs stable
 

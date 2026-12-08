@@ -1,25 +1,25 @@
 // The build stamp of a dev host: a hash of the sources it's built from.
-// Included (`include!`) by the build scripts of kente-cli, kente-ios and
-// kente-android, so `kente dev` and `kente test` can tell a dev host built
+// Included (`include!`) by the build scripts of twila-cli, twila-ios and
+// twila-android, so `twila dev` and `twila test` can tell a dev host built
 // from other sources (an older checkout, another branch) from one that
 // matches them. Paths are from the repository's root.
 
-/// The runtime crates a dev host links (`cargo tree -p kente-ios`).
+/// The runtime crates a dev host links (`cargo tree -p twila-ios`).
 const STAMP_CRATES: &[&str] = &[
-    "kente-bytecode",
-    "kente-canvas",
-    "kente-diagnostics",
-    "kente-hir",
-    "kente-host",
-    "kente-layout",
-    "kente-mir",
-    "kente-reactive",
-    "kente-runtime",
-    "kente-std",
-    "kente-syntax",
-    "kente-types",
-    "kente-ui-proto",
-    "kente-vm",
+    "twila-bytecode",
+    "twila-canvas",
+    "twila-diagnostics",
+    "twila-hir",
+    "twila-host",
+    "twila-layout",
+    "twila-mir",
+    "twila-reactive",
+    "twila-runtime",
+    "twila-std",
+    "twila-syntax",
+    "twila-types",
+    "twila-ui-proto",
+    "twila-vm",
 ];
 
 /// Folders that never go into a host: tests, and what builds make.
@@ -44,13 +44,13 @@ fn stamp_platform(platform: &str) -> &'static [&'static str] {
             "hosts/ios/ffi/Cargo.toml",
             "hosts/ios/Sources",
             "hosts/ios/devhost/DevApp.swift",
-            "hosts/ios/devhost/app.kn",
+            "hosts/ios/devhost/app.twl",
             "hosts/ios/devhost/Info.plist",
         ],
         _ => &[
             "hosts/android/jni/src",
             "hosts/android/jni/Cargo.toml",
-            "hosts/android/kente/src",
+            "hosts/android/twila/src",
             "hosts/android/devhost/src",
         ],
     }

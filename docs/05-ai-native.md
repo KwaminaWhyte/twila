@@ -1,6 +1,6 @@
 # 05 — AI-Native by Design
 
-Goal: **an AI agent builds a working Kente app faster, cheaper and with fewer mistakes than in any other framework.** We measure it (section 7), not just claim it.
+Goal: **an AI agent builds a working Twila app faster, cheaper and with fewer mistakes than in any other framework.** We measure it (section 7), not just claim it.
 
 Everything here also helps humans. A language that's easy for a model to get right is easy for a beginner to get right.
 
@@ -21,24 +21,24 @@ Everything here also helps humans. A language that's easy for a model to get rig
 
 ## 2. A spec that fits in context
 
-- `kente docs --llm` prints the **complete reference**: the working rules and common mistakes, the language (docs/02), every view and std signature (std/core.kn), the CLI's help and every error code. It's put together from those sources, so it can't drift from them. **Budget: ≤ 25,000 tokens**, kept by a test (bytes / 4; about 24k today).
-- `kente docs --llm --out DIR` writes it as `DIR/llms-full.txt`, with an `llms.txt` index beside it (llmstxt.org), for the website. The reference says which `kente` version it's for.
+- `twila docs --llm` prints the **complete reference**: the working rules and common mistakes, the language (docs/02), every view and std signature (std/core.twl), the CLI's help and every error code. It's put together from those sources, so it can't drift from them. **Budget: ≤ 25,000 tokens**, kept by a test (bytes / 4; about 24k today).
+- `twila docs --llm --out DIR` writes it as `DIR/llms-full.txt`, with an `llms.txt` index beside it (llmstxt.org), for the website. The reference says which `twila` version it's for.
 - The "common mistakes" section is written from the diagnostics agents hit most; the eval suite (section 7) will grow it from real agent failures.
 
-The [VitePress site](../site/README.md) also generates `site/public/llms.txt` and a Markdown export of every docs page during `npm run dev` or `npm run build`. That file is an index of the guides; publishing `kente docs --llm` beside it with each release is still open (Phase 9).
+The [VitePress site](../site/README.md) also generates `site/public/llms.txt` and a Markdown export of every docs page during `npm run dev` or `npm run build`. That file is an index of the guides; publishing `twila docs --llm` beside it with each release is still open (Phase 9).
 
 ## 3. Machine-readable everything
 
 - Every CLI command accepts `--json`
 - Diagnostics carry fix-its with a `confidence` level (see 04-errors-and-dx.md)
-- `kente check` is fast enough to run after every edit: **< 300 ms** incremental on a 10k-line project
+- `twila check` is fast enough to run after every edit: **< 300 ms** incremental on a 10k-line project
 - Stable error codes, so agents (and their prompts) can learn specific fixes
 
 ## 4. The driver: agents can see and use the app
 
-A running Kente app (headless, emulator, simulator or real phone) can be controlled with `kente drive` or the MCP server:
+A running Twila app (headless, emulator, simulator or real phone) can be controlled with `twila drive` or the MCP server:
 
-`kente drive` and `kente mcp` are available. Android and iOS dev modes control the selected app on the phone or simulator; browser dev mode shares its preview session with the driver. Tab labels can be tapped to switch tabs, and views in inactive tabs are excluded from matching. The operations below describe the target API; `kente drive help` lists the commands implemented (`launch` is `kente drive launch`, `screenshot` is the MCP tool, `reload` happens on save). Working workflows are documented in the [offline Notes example](../examples/README.md#offline-first-notes) and [iOS host guide](../hosts/ios/README.md).
+`twila drive` and `twila mcp` are available. Android and iOS dev modes control the selected app on the phone or simulator; browser dev mode shares its preview session with the driver. Tab labels can be tapped to switch tabs, and views in inactive tabs are excluded from matching. The operations below describe the target API; `twila drive help` lists the commands implemented (`launch` is `twila drive launch`, `screenshot` is the MCP tool, `reload` happens on save). Working workflows are documented in the [offline Notes example](../examples/README.md#offline-first-notes) and [iOS host guide](../hosts/ios/README.md).
 
 | Operation | Example |
 |---|---|
@@ -53,9 +53,9 @@ A running Kente app (headless, emulator, simulator or real phone) can be control
 | `logs` | runtime logs and errors since the last call |
 | `reload` | hot reload after code changes |
 
-The same API powers `kente test` UI tests. A test an agent writes is a test a human can run in CI. On a phone (`kente test --ios`, `--android`), `tap`, `enter`, `swipe` and `refresh` wait up to 3 s for their target, because the phone draws a frame or more after the app changes; headless runs act at once.
+The same API powers `twila test` UI tests. A test an agent writes is a test a human can run in CI. On a phone (`twila test --ios`, `--android`), `tap`, `enter`, `swipe` and `refresh` wait up to 3 s for their target, because the phone draws a frame or more after the app changes; headless runs act at once.
 
-```kn
+```twl
 test "paying shows a receipt" {
   let shop = launch(Checkout(cart: [sampleProduct]))
   shop.tap("Pay with MoMo")
@@ -63,33 +63,33 @@ test "paying shows a receipt" {
 }
 ```
 
-## 5. MCP server (`kente mcp`)
+## 5. MCP server (`twila mcp`)
 
-`kente mcp` is an MCP server over stdio (JSON-RPC 2.0, protocol 2025-06-18; ADR-039). Add it to Claude Code with `claude mcp add kente -- kente mcp`, or to any client as the command `kente` with the argument `mcp`, started in the app's folder. Its tools run the same code as the CLI, so they give what the commands print:
+`twila mcp` is an MCP server over stdio (JSON-RPC 2.0, protocol 2025-06-18; ADR-039). Add it to Claude Code with `claude mcp add twila -- twila mcp`, or to any client as the command `twila` with the argument `mcp`, started in the app's folder. Its tools run the same code as the CLI, so they give what the commands print:
 
 | Tool | Does | CLI |
 |---|---|---|
-| `check` | diagnostics as JSON, with fixes | `kente check --json` |
-| `fix` | applies the `high` fixes (`all`: `medium` too), then checks | `kente fix --json` |
-| `build` | a release build for Android or iOS | `kente build` |
-| `run` | starts the app headless (default) and gives its view tree; `headless: false` starts `kente dev` on a phone, the simulator or the browser | `kente drive launch`, `kente dev` |
-| `drive_*` | one tool per `kente drive` command: `drive_tree`, `drive_tap`, `drive_type`, `drive_wait`, `drive_sees`, `drive_back`, `drive_swipe`, `drive_state`, `drive_logs` and the rest | `kente drive` |
+| `check` | diagnostics as JSON, with fixes | `twila check --json` |
+| `fix` | applies the `high` fixes (`all`: `medium` too), then checks | `twila fix --json` |
+| `build` | a release build for Android or iOS | `twila build` |
+| `run` | starts the app headless (default) and gives its view tree; `headless: false` starts `twila dev` on a phone, the simulator or the browser | `twila drive launch`, `twila dev` |
+| `drive_*` | one tool per `twila drive` command: `drive_tree`, `drive_tap`, `drive_type`, `drive_wait`, `drive_sees`, `drive_back`, `drive_swipe`, `drive_state`, `drive_logs` and the rest | `twila drive` |
 | `docs_search` | the best few sections of docs/02 and the website's guides, with their headings | |
-| `explain` | an error code's long explanation | `kente explain` |
+| `explain` | an error code's long explanation | `twila explain` |
 | `screenshot` | a PNG of the Android phone or emulator, or the iOS simulator, as MCP image content; headless and browser sessions say to use `drive_tree` | |
-| `bench` | times `check`, the build and the headless first screen; device benchmarks wait for `kente bench` (Phase 8) | |
+| `bench` | times `check`, the build and the headless first screen; device benchmarks wait for `twila bench` (Phase 8) | |
 
-Tool names use `_` where this doc first wrote `drive.*` and `docs.search`: model APIs only take letters, digits, `_` and `-` in tool names. The drive tools reach the session `.kente/drive-port` names, so they drive an app the server started or one a person started with `kente dev`. When the server ends it stops the sessions it started.
+Tool names use `_` where this doc first wrote `drive.*` and `docs.search`: model APIs only take letters, digits, `_` and `-` in tool names. The drive tools reach the session `.twila/drive-port` names, so they drive an app the server started or one a person started with `twila dev`. When the server ends it stops the sessions it started.
 
 An agent can then: write code → `check` → `fix` → `run` → `drive_tree` → `drive_tap` → `screenshot` on the simulator → iterate. No Xcode dialogs, no simulator juggling.
 
 ## 6. Project conventions for agents
 
-`kente new <name>` creates an app (two screens, a shared component, shared state, tests) laid out the way every Kente app is (`app.kn` at the root; `screens/`, `components/`, `model.kn`, `api.kn`, `assets/`, `mocks/`, `locales/` as they're needed). With it come a `README.md` for people, a `.mcp.json` that registers `kente mcp` so agents get its tools, and an `AGENTS.md` with a `CLAUDE.md` that imports it (`@AGENTS.md`, which works where symlinks don't):
-- that Kente isn't in a model's training data, so read `kente docs --llm` (or search it with the MCP `docs_search` tool) before writing any
+`twila new <name>` creates an app (two screens, a shared component, shared state, tests) laid out the way every Twila app is (`app.twl` at the root; `screens/`, `components/`, `model.twl`, `api.twl`, `assets/`, `mocks/`, `locales/` as they're needed). With it come a `README.md` for people, a `.mcp.json` that registers `twila mcp` so agents get its tools, and an `AGENTS.md` with a `CLAUDE.md` that imports it (`@AGENTS.md`, which works where symlinks don't):
+- that Twila isn't in a model's training data, so read `twila docs --llm` (or search it with the MCP `docs_search` tool) before writing any
 - how to run, check and test
 - the project's screens and where state lives, and the standard layout to keep to
-- "always run `kente check --json` after edits; fix all errors before continuing"
+- "always run `twila check --json` after edits; fix all errors before continuing"
 
 ## 7. Measuring it: the agent eval suite
 

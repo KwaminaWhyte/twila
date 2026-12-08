@@ -1,5 +1,5 @@
 //! Games on Android: each `Canvas` node is a `SurfaceView` the host makes;
-//! this draws the game's frames into its surface with `kente-canvas`
+//! this draws the game's frames into its surface with `twila-canvas`
 //! (Vulkan, or GLES on phones without it). The host calls `canvasFrame`
 //! on every `Choreographer` frame.
 
@@ -13,9 +13,9 @@ use std::rc::Rc;
 
 use jni::JNIEnv;
 use jni::objects::JObject;
-use kente_runtime::canvas::gpu::{Renderer, instance, wgpu};
-use kente_runtime::canvas::{Assets, Fit};
-use kente_vm::InstanceId;
+use twila_runtime::canvas::gpu::{Renderer, instance, wgpu};
+use twila_runtime::canvas::{Assets, Fit};
+use twila_vm::InstanceId;
 
 use crate::APP;
 
@@ -57,7 +57,7 @@ impl Drop for Window {
 
 pub fn assets() -> Option<Rc<dyn Assets>> {
     let dir = crate::ASSETS.get()?;
-    Some(Rc::new(kente_runtime::canvas::Folder(dir.clone())))
+    Some(Rc::new(twila_runtime::canvas::Folder(dir.clone())))
 }
 
 /// Draw game `game` into the `Surface` `surface`, `width` x `height`
@@ -77,7 +77,7 @@ pub fn attach(
         return false;
     };
     let assets: Rc<dyn Assets> =
-        assets().unwrap_or_else(|| Rc::new(kente_runtime::canvas::Folder(".".into())));
+        assets().unwrap_or_else(|| Rc::new(twila_runtime::canvas::Folder(".".into())));
     let r = GPU.with_borrow_mut(|gpu| {
         let gpu = gpu.get_or_insert_with(instance);
         let handle = wgpu::rwh::AndroidNdkWindowHandle::new(window.0);
@@ -197,9 +197,9 @@ pub fn touch(game: u32, phase: i32, id: u64, x: f32, y: f32) {
         let fit: Fit = g.fit;
         let (gx, gy) = fit.transform((g.width, g.height), view).to_game(x, y);
         let phase = match phase {
-            0 => kente_runtime::Touch::Down,
-            1 => kente_runtime::Touch::Move,
-            _ => kente_runtime::Touch::Up,
+            0 => twila_runtime::Touch::Down,
+            1 => twila_runtime::Touch::Move,
+            _ => twila_runtime::Touch::Up,
         };
         a.rt.game_touch(inst, phase, id, gx as f64, gy as f64);
     });

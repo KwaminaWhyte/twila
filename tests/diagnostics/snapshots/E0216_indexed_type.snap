@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0216]: only a `stored entity` has `indexed` fields
 
-   ┌─ E0216_indexed_type.kn:2:3
+   ┌─ E0216_indexed_type.twl:2:3
    │
  2 │   indexed name: String
    │   ^^^^^^^ this isn't kept on the phone, so there's nothing to index
@@ -13,4 +13,4 @@ help: remove `indexed`
  2 │   name: String
    │
    = `indexed` makes queries on a stored entity's field fast: `stored entity Payee { indexed name: String }`
-   = more: kente explain E0216
+   = more: twila explain E0216

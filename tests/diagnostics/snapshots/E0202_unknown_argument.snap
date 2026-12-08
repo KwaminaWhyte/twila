@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0202]: `Text` has no argument called `strik`
 
-   ┌─ E0202_unknown_argument.kn:3:18
+   ┌─ E0202_unknown_argument.twl:3:18
    │
  3 │     Text("Milk", strik: true)
    │                  ^^^^^ did you mean `strike`?
@@ -12,4 +12,4 @@ help: use `strike:`
    │
  3 │     Text("Milk", strike: true)
    │
-   = more: kente explain E0202
+   = more: twila explain E0202

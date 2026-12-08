@@ -1,17 +1,17 @@
 //! Games on iOS: each `Canvas` node is a `CAMetalLayer`-backed view the
-//! host makes; this draws the game's frames into it with `kente-canvas`.
-//! The host calls `kente_canvas_frame` on every display refresh.
+//! host makes; this draws the game's frames into it with `twila-canvas`.
+//! The host calls `twila_canvas_frame` on every display refresh.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
 
-use kente_runtime::canvas::gpu::{Renderer, instance, wgpu};
-use kente_runtime::canvas::{Assets, Fit};
-use kente_vm::InstanceId;
+use twila_runtime::canvas::gpu::{Renderer, instance, wgpu};
+use twila_runtime::canvas::{Assets, Fit};
+use twila_vm::InstanceId;
 
-use crate::{APP, KenteBytes, NONE, frame};
+use crate::{APP, NONE, TwilaBytes, frame};
 
 thread_local! {
     static GPU: RefCell<Option<wgpu::Instance>> = const { RefCell::new(None) };
@@ -29,7 +29,7 @@ struct Canvas {
 
 pub fn assets() -> Option<Rc<dyn Assets>> {
     let dir = crate::ASSETS.get()?;
-    Some(Rc::new(kente_runtime::canvas::Folder(dir.clone())))
+    Some(Rc::new(twila_runtime::canvas::Folder(dir.clone())))
 }
 
 /// Draw game `game` into the `CAMetalLayer` `layer`, `width` x `height`
@@ -39,11 +39,11 @@ pub fn attach(game: u32, layer: *mut c_void, width: f32, height: f32, scale: f32
         return false;
     }
     let assets: Rc<dyn Assets> =
-        assets().unwrap_or_else(|| Rc::new(kente_runtime::canvas::Folder(".".into())));
+        assets().unwrap_or_else(|| Rc::new(twila_runtime::canvas::Folder(".".into())));
     let r = GPU.with_borrow_mut(|gpu| {
         let gpu = gpu.get_or_insert_with(instance);
         // SAFETY: `layer` is the `CAMetalLayer` of the host's canvas view,
-        // which keeps it alive until it calls `kente_canvas_detach`.
+        // which keeps it alive until it calls `twila_canvas_detach`.
         let surface = unsafe {
             gpu.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::CoreAnimationLayer(layer))
         }
@@ -110,7 +110,7 @@ fn report(game: u32, (n, tick, draw): (u32, f64, f64)) {
 
 /// Run the game on by `dt` seconds and draw it. Gives ops when the game
 /// changed the rest of the app (it navigated, or app state changed).
-pub fn frame_of(game: u32, dt: f64) -> KenteBytes {
+pub fn frame_of(game: u32, dt: f64) -> TwilaBytes {
     let t0 = std::time::Instant::now();
     let scene = APP.with_borrow_mut(|a| {
         let a = a.as_mut()?;
@@ -148,9 +148,9 @@ pub fn touch(game: u32, phase: i32, id: u64, x: f32, y: f32) {
         let fit: Fit = g.fit;
         let (gx, gy) = fit.transform((g.width, g.height), view).to_game(x, y);
         let phase = match phase {
-            0 => kente_runtime::Touch::Down,
-            1 => kente_runtime::Touch::Move,
-            _ => kente_runtime::Touch::Up,
+            0 => twila_runtime::Touch::Down,
+            1 => twila_runtime::Touch::Move,
+            _ => twila_runtime::Touch::Up,
         };
         a.rt.game_touch(inst, phase, id, gx as f64, gy as f64);
     });

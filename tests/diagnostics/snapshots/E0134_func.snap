@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
-error[E0134]: Kente writes `fn`, not `func`
+error[E0134]: Twila writes `fn`, not `func`
 
-   ┌─ E0134_func.kn:1:1
+   ┌─ E0134_func.twl:1:1
    │
  1 │ func greet(name: String) -> String {
    │ ^^^^ `func` is Swift's
@@ -13,4 +13,4 @@ help: use `fn`
  1 │ fn greet(name: String) -> String {
    │
    = a function is `fn name(param: Type) -> Result { ... }`
-   = more: kente explain E0134
+   = more: twila explain E0134

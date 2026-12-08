@@ -10,13 +10,13 @@ next: {"text":"Optionals","link":"/docs/optionals"}
 
 `match` picks a branch for a value, and for an enum it makes you handle every case. This is the match in the Checkout example's view:
 
-<<< @/snippets/pay-match.kn
+<<< @/snippets/pay-match.twl
 
 Each arm is a pattern, `=>`, and what to do. `.idle` shows the three ways to pay, and `.paying` and `.confirming` a spinner each. An arm can be a whole view, like the `Column` of buttons. `.paid(receipt)` takes the receipt out of the case so the arm can show `receipt.id`; `.failed(message)` does the same with the message.
 
 ## Cover every case
 
-Leave a case out and `kente check` reports E0209, lists the missing cases and offers to add them. So when you add a case to an enum, the checker shows you every `match` that needs a new arm.
+Leave a case out and `twila check` reports E0209, lists the missing cases and offers to add them. So when you add a case to an enum, the checker shows you every `match` that needs a new arm.
 
 - Several patterns can share an arm: `.idle, .loading => Spinner()`.
 - `_` matches everything not listed yet. Use it when the remaining cases all mean the same thing; new cases will fall into it silently.
@@ -30,7 +30,7 @@ An arm with more than one statement takes braces, like the `"card/{last4}"` arm 
 
 `match` works on text too. A pattern in quotes matches that text, and each `{name}` in it takes what's there, as a new `String` for that arm. Ridge Bank routes the links that open it this way:
 
-<<< @/snippets/bank-follow-link.kn
+<<< @/snippets/bank-follow-link.twl
 
 - `"card/{last4}"` matches `card/9967` and binds `last4` to `"9967"`.
 - Each name takes at least one character, so `card/` alone falls through to `_`.

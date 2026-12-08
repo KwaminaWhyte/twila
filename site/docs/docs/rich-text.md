@@ -10,7 +10,7 @@ next: {"text":"Charts, rings and QR codes","link":"/docs/charts"}
 
 News and content apps get their articles as HTML from a CMS. `RichText(html)` shows that HTML as the app's own views, not a web page (ADR-040). The words use the theme's fonts and colors, the article scrolls with the rest of the screen, screen readers read it, and tests can see and tap it.
 
-<<< @/snippets/standalone/article.kn
+<<< @/snippets/standalone/article.twl
 
 The runtime reads the HTML once, in Rust, and turns it into views you already know: `Column`, `Row`, `Text`, `Image`, `Divider` and `Scroll`. It reads it again only when `html`, `base:` or what `open:` reads changes.
 
@@ -34,7 +34,7 @@ Scripts, styles and forms are dropped with what's inside them. Tags it doesn't k
 
 ## The declaration
 
-<<< @/snippets/richtext-api.kn
+<<< @/snippets/richtext-api.twl
 
 ## Links
 
@@ -44,7 +44,7 @@ Without `open:`, a tapped link opens in the phone's browser or the app it belong
 
 The [News example](/examples/news) opens its own stories and YouTube videos in the app and the rest in the browser:
 
-<<< @/snippets/examples/news/reader.kn
+<<< @/snippets/examples/news/reader.twl
 
 `match target.path` takes the newsroom's article links apart with a text pattern, as [links into the app](/docs/links) do. A tap on "the electoral commission's statement" opens that story's `Reader`. The video card links to YouTube's `watch?v=...`, so a tap on it opens a `Watch` screen that plays the embed in a [`WebView`](/docs/views#web-pages). A tap on "full judgment" leaves for the court's site.
 
@@ -52,11 +52,11 @@ The [News example](/examples/news) opens its own stories and YouTube videos in t
 
 Tests see an article's words, tap a link by its words, and hear its headings:
 
-<<< @/snippets/examples/news/test-html.kn
+<<< @/snippets/examples/news/test-html.twl
 
-<<< @/snippets/examples/news/test-links.kn
+<<< @/snippets/examples/news/test-links.twl
 
-A link the phone opens shows in `handedOff()` as `opened https://...`. `kente drive tap "full judgment"` does the same in a [driven app](/docs/drive), and answers `tapped the link https://judiciary.example.gov/judgments/2026-14`.
+A link the phone opens shows in `handedOff()` as `opened https://...`. `twila drive tap "full judgment"` does the same in a [driven app](/docs/drive), and answers `tapped the link https://judiciary.example.gov/judgments/2026-14`.
 
 ## What it doesn't do yet
 

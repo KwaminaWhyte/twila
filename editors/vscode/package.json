@@ -1,12 +1,12 @@
 {
-  "name": "kente",
-  "displayName": "Kente",
-  "description": "Kente: errors as you type, quick fixes, completion, hover, go to definition, rename, formatting, and buttons to run, test and check.",
+  "name": "twila",
+  "displayName": "Twila",
+  "description": "Twila: errors as you type, quick fixes, completion, hover, go to definition, rename, formatting, and buttons to run, test and check.",
   "version": "0.1.0",
-  "publisher": "kente",
+  "publisher": "twila",
   "repository": {
     "type": "git",
-    "url": "https://github.com/KwaminaWhyte/kente"
+    "url": "https://github.com/KwaminaWhyte/twila"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -18,94 +18,94 @@
   ],
   "main": "./out/extension.js",
   "activationEvents": [
-    "workspaceContains:**/*.kn"
+    "workspaceContains:**/*.twl"
   ],
   "contributes": {
     "languages": [
       {
-        "id": "kente",
+        "id": "twila",
         "aliases": [
-          "Kente",
-          "kente"
+          "Twila",
+          "twila"
         ],
         "extensions": [
-          ".kn"
+          ".twl"
         ],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "kente",
-        "scopeName": "source.kente",
-        "path": "./syntaxes/kente.tmLanguage.json"
+        "language": "twila",
+        "scopeName": "source.twila",
+        "path": "./syntaxes/twila.tmLanguage.json"
       }
     ],
     "commands": [
       {
-        "command": "kente.run",
+        "command": "twila.run",
         "title": "Run",
-        "category": "Kente",
+        "category": "Twila",
         "icon": "$(play)"
       },
       {
-        "command": "kente.test",
+        "command": "twila.test",
         "title": "Test",
-        "category": "Kente",
+        "category": "Twila",
         "icon": "$(beaker)"
       },
       {
-        "command": "kente.check",
+        "command": "twila.check",
         "title": "Check",
-        "category": "Kente",
+        "category": "Twila",
         "icon": "$(check)"
       },
       {
-        "command": "kente.restartServer",
+        "command": "twila.restartServer",
         "title": "Restart Language Server",
-        "category": "Kente"
+        "category": "Twila"
       }
     ],
     "menus": {
       "editor/title/run": [
         {
-          "command": "kente.run",
-          "when": "resourceLangId == kente",
+          "command": "twila.run",
+          "when": "resourceLangId == twila",
           "group": "navigation@1"
         },
         {
-          "command": "kente.test",
-          "when": "resourceLangId == kente",
+          "command": "twila.test",
+          "when": "resourceLangId == twila",
           "group": "navigation@2"
         }
       ],
       "editor/title": [
         {
-          "command": "kente.check",
-          "when": "resourceLangId == kente",
+          "command": "twila.check",
+          "when": "resourceLangId == twila",
           "group": "navigation"
         }
       ],
       "commandPalette": [
         {
-          "command": "kente.run",
-          "when": "editorLangId == kente"
+          "command": "twila.run",
+          "when": "editorLangId == twila"
         },
         {
-          "command": "kente.test",
-          "when": "editorLangId == kente"
+          "command": "twila.test",
+          "when": "editorLangId == twila"
         }
       ]
     },
     "configuration": {
-      "title": "Kente",
+      "title": "Twila",
       "properties": {
-        "kente.path": {
+        "twila.path": {
           "type": "string",
-          "default": "kente",
-          "description": "The `kente` command: a name on the PATH or a full path."
+          "default": "twila",
+          "description": "The `twila` command: a name on the PATH or a full path."
         },
-        "kente.run.target": {
+        "twila.run.target": {
           "type": "string",
           "enum": [
             "web",
@@ -113,17 +113,17 @@
             "android"
           ],
           "default": "web",
-          "description": "Where Kente: Run shows the app (`kente dev --web`, `--ios` or `--android`)."
+          "description": "Where Twila: Run shows the app (`twila dev --web`, `--ios` or `--android`)."
         },
-        "kente.formatOnSave": {
+        "twila.formatOnSave": {
           "type": "boolean",
           "default": true,
-          "description": "Format .kn files with `kente fmt` when they're saved."
+          "description": "Format .twl files with `twila fmt` when they're saved."
         }
       }
     },
     "configurationDefaults": {
-      "[kente]": {
+      "[twila]": {
         "editor.tabSize": 2,
         "editor.insertSpaces": true
       }

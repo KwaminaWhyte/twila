@@ -7,13 +7,13 @@
 | Phase | Weeks | Dates (approx.) | Outcome |
 |---|---|---|---|
 | 0 Spec and foundations | 1–2 | 7 – 20 Dec 2026 | Grammar frozen, repo + CI ready |
-| 1 Compiler front end | 3–6 | 21 Dec – 17 Jan 2027 | `kente check` with great errors |
+| 1 Compiler front end | 3–6 | 21 Dec – 17 Jan 2027 | `twila check` with great errors |
 | 2 Runtime, VM, preview | 7–10 | 18 Jan – 14 Feb | Apps run headless and in a browser preview, with hot reload |
 | 3 Android vertical slice | 11–15 | 15 Feb – 21 Mar | **Real native app on a cheap Android phone** · GO/NO-GO |
 | 4 Real apps on Android | 16–19 | 22 Mar – 18 Apr | Async, stdlib, offline storage, chat benchmark on Android |
 | 5 iOS | 20–24 | 19 Apr – 23 May | Everything on iPhone |
 | 6 Games + native modules | 25–29 | 24 May – 27 Jun | Game canvas, escape hatch to Swift/Kotlin |
-| C1–C6 Capability track | +24 | before Phase 8 | What a team needs to ship a real app without leaving Kente (below) |
+| C1–C6 Capability track | +24 | before Phase 8 | What a team needs to ship a real app without leaving Twila (below) |
 | 7 Tooling and AI | 30–34 | 28 Jun – 1 Aug | LSP, VS Code, MCP, agent evals |
 | 8 Benchmark and optimize | 35–38 | 2 – 29 Aug | Public scorecard; targets met |
 | 9 Alpha release | 39–42 | 30 Aug – 26 Sep | Docs, templates, showcase apps, launch |
@@ -28,9 +28,9 @@
 - [ ] Write 10 target programs in `examples/` (6 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
 - [x] Write the grammar (EBNF) in `docs/spec/grammar.md` (draft; awaiting review)
 - [ ] Draft the first 30 error messages (text + fix-it) in `docs/spec/errors.md`, using the format in 04
-- [ ] Name check: domain, GitHub org, trademark search; reserve `kente` on crates.io (or pick a new name)
+- [ ] Name check: domain, GitHub org, trademark search; reserve `twila` on crates.io (or pick a new name)
 - [x] Scaffold the Cargo workspace from `03-architecture.md` §7; CI on GitHub Actions (fmt, clippy, test)
-- [x] `kente doctor` skeleton: detect Rust, JDK, Android SDK/NDK, Xcode
+- [x] `twila doctor` skeleton: detect Rust, JDK, Android SDK/NDK, Xcode
 - [ ] Buy the low-end reference Android phone
 - [ ] Set up the comparison baseline: clone the video's open-source chat benchmark and run React Native on the Pixel/your phones
 
@@ -41,7 +41,7 @@
 
 ## Phase 1: Compiler front end (weeks 3–6)
 
-**Goal:** `kente check` understands the whole v0 language and explains every mistake beautifully.
+**Goal:** `twila check` understands the whole v0 language and explains every mistake beautifully.
 
 - [x] Lexer (`logos`) with string interpolation and good errors for unclosed strings and braces
 - [x] Error-recovering parser to a lossless CST (`rowan`)
@@ -49,65 +49,65 @@
 - [x] Type checker: inference, generics, optionals, enums, exhaustive `match`, `!` errors, `async`
 - [x] View checking: known views, argument names and types, bindings, E0411
 - [x] Thread-safety check for `background {}`
-- [x] `kente-diagnostics`: human renderer + JSON + fix-its
-- [x] `kente fmt` (idempotent, no options)
+- [x] `twila-diagnostics`: human renderer + JSON + fix-its
+- [x] `twila fmt` (idempotent, no options)
 - [x] Salsa-based incremental driver
-- [x] Fuzz targets for lexer and parser (also the type checker and `kente fmt`)
+- [x] Fuzz targets for lexer and parser (also the type checker and `twila fmt`)
 
 **Exit criteria**
 - All examples type-check; 40+ diagnostics have snapshot tests with working fix-its
-- `kente fmt` is idempotent on all examples and the test corpus
+- `twila fmt` is idempotent on all examples and the test corpus
 - 1 hour of fuzzing finds no crash
-- `kente check` on 10k generated lines: < 1 s cold, < 300 ms incremental
+- `twila check` on 10k generated lines: < 1 s cold, < 300 ms incremental
 
 **Demo:** break the counter example 10 different ways; every error is clear and fixable.
 
 **Exit check (done):**
 - All 4 examples type-check; 83 diagnostic cases, each with a snapshot and an explain entry; every first fix-it is applied and re-checked by the tests
-- `kente fmt` leaves the examples and test corpus unchanged, and formats scrambled copies back to the original
-- 1 hour per fuzz target with no crash: lexer (120M runs), parser (6.6M), checker (430k), fmt (9.3M). Earlier rounds found 5 crashes; all fixed, all kept in `crates/kente-syntax/test_data/fuzz/`
-- 13,500 lines (release): 55 ms cold, 44 ms incremental (`cargo run --release -p kente-driver --example bench -- folder/`)
-- Demo: 12 ways of breaking the counter each give exactly one error (a test in `kente-types`)
+- `twila fmt` leaves the examples and test corpus unchanged, and formats scrambled copies back to the original
+- 1 hour per fuzz target with no crash: lexer (120M runs), parser (6.6M), checker (430k), fmt (9.3M). Earlier rounds found 5 crashes; all fixed, all kept in `crates/twila-syntax/test_data/fuzz/`
+- 13,500 lines (release): 55 ms cold, 44 ms incremental (`cargo run --release -p twila-driver --example bench -- folder/`)
+- Demo: 12 ways of breaking the counter each give exactly one error (a test in `twila-types`)
 
 ## Phase 2: Runtime, VM and preview (weeks 7–10)
 
-**Goal:** Kente programs actually run, with hot reload, before touching native code.
+**Goal:** Twila programs actually run, with hot reload, before touching native code.
 
-- [x] MIR lowering; bytecode compiler; `kente-vm`
-- [x] `kente-runtime`: reactive cells, end-of-event flush, navigation stack, screen lifecycle
-- [x] `kente-ui-proto`: mount-op buffer format, versioned and fuzzed
-- [x] `kente-layout` with `taffy`
-- [x] Headless host: `kente run --headless` renders to a UI tree
-- [x] `kente drive` v0: `launch`, `tree`, `tap`, `type`, `wait`, `state`
-- [x] Web preview host: `kente dev --web` applies ops to HTML in the browser
+- [x] MIR lowering; bytecode compiler; `twila-vm`
+- [x] `twila-runtime`: reactive cells, end-of-event flush, navigation stack, screen lifecycle
+- [x] `twila-ui-proto`: mount-op buffer format, versioned and fuzzed
+- [x] `twila-layout` with `taffy`
+- [x] Headless host: `twila run --headless` renders to a UI tree
+- [x] `twila drive` v0: `launch`, `tree`, `tap`, `type`, `wait`, `state`
+- [x] Web preview host: `twila dev --web` applies ops to HTML in the browser
 - [x] Hot reload with state preservation
-- [x] `kente test` with UI tests on the headless host
+- [x] `twila test` with UI tests on the headless host
 
 **Exit criteria**
 - Counter, Todos and Checkout (with mocked `http`) run headless and in the web preview
 - UI tests for all three pass via the driver
 - Save → web preview updated in ≤ 300 ms, state preserved
 
-**Demo:** edit Todos live in the browser while an agent drives it with `kente drive`.
+**Demo:** edit Todos live in the browser while an agent drives it with `twila drive`.
 
 **Exit check (done):**
-- `kente run --headless` and `kente dev --web` run Counter, Todos and Checkout; Checkout pays through a mock (`--mocks`, or `checkout.mocks.json` beside the app). Checked in a browser: typing, adding, ticking and paying all work
-- `kente test examples/`: one UI test per app, 3 passed; `cargo test` runs them too
-- Save to browser: 15 ms on Todos (rebuild and reload 8 ms) with the list, draft and navigation kept; `kente dev --web` takes `kente drive` commands on the same session
-- `kente-layout` computes frames with taffy (`kente run --headless --frames`); text is measured through a `Measure` the host provides, cached per string. Headless runs use a fixed-width estimate
+- `twila run --headless` and `twila dev --web` run Counter, Todos and Checkout; Checkout pays through a mock (`--mocks`, or `checkout.mocks.json` beside the app). Checked in a browser: typing, adding, ticking and paying all work
+- `twila test examples/`: one UI test per app, 3 passed; `cargo test` runs them too
+- Save to browser: 15 ms on Todos (rebuild and reload 8 ms) with the list, draft and navigation kept; `twila dev --web` takes `twila drive` commands on the same session
+- `twila-layout` computes frames with taffy (`twila run --headless --frames`); text is measured through a `Measure` the host provides, cached per string. Headless runs use a fixed-width estimate
 - Known gaps for later phases: games don't draw yet, `?.` method calls stop the VM, `res.json<T>()` gives a map
 
 ## Phase 3: Android vertical slice (weeks 11–15) · GO/NO-GO
 
 **Goal:** prove "truly native, fast on cheap phones" for real.
 
-- [x] Android host library: `KenteActivity`, `ViewRenderer`, single JNI call per frame
+- [x] Android host library: `TwilaActivity`, `ViewRenderer`, single JNI call per frame
 - [x] Native text measurement + cache
 - [x] View mappings: Text, Button, TextField, Image, Column/Row/Stack, Scroll, Toggle, Checkbox, Screen (toolbar)
 - [x] `List` via `RecyclerView` with synchronous cell binding
 - [x] Dev mode on device: VM in a dev host app, `adb reverse`, hot reload
-- [x] **Release backend:** `kente-codegen-rust` → `cargo-ndk` → generated Gradle project → APK/AAB with R8
-- [x] `kente build android` + size report
+- [x] **Release backend:** `twila-codegen-rust` → `cargo-ndk` → generated Gradle project → APK/AAB with R8
+- [x] `twila build android` + size report
 - [x] arm64 + armv7 builds
 
 **Exit criteria (GO/NO-GO)**
@@ -125,19 +125,19 @@
 - [x] Compile-time reactivity (update plans) replaces runtime tracking in release builds
 - [x] `derived` values
 - [x] Structured async: tasks per screen, cancellation, `background {}` worker pool
-- [x] `kente-std`: `http` (timeouts, retries, offline detection), `json` (typed decode), `storage` (SQLite), `files`, `time`, `money`
+- [x] `twila-std`: `http` (timeouts, retries, offline detection), `json` (typed decode), `storage` (SQLite), `files`, `time`, `money`
 - [x] `stored state` with atomic persistence and schema migration warnings
 - [x] More views: Tabs, Sheet, Alert, Picker, DatePicker, Slider, Grid, Image loading + caching
 - [x] Theming + dark mode
 - [x] Crash boundaries + release crash reports
-- [x] Build the **chat benchmark app** in Kente (`bench/chat.kn`)
+- [x] Build the **chat benchmark app** in Twila (`bench/chat.twl`)
 
 **Exit criteria**
 - Checkout example works against a real test server, including the failure UI
 - Chat benchmark on Pixel 8a meets the Android targets in 06 within 1.2×
 - Kill the app mid-write 100 times: stored data never corrupts
 
-**Demo:** offline-first app: add items with no data, reconnect, it syncs. Done: [Notes](../examples/notes.kn) on the S24 ([device record](../bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect), [run instructions](../examples/README.md#offline-first-notes)).
+**Demo:** offline-first app: add items with no data, reconnect, it syncs. Done: [Notes](../examples/notes.twl) on the S24 ([device record](../bench/results/2026-12-04-phase4-exit.md#demo-offline-first-app-syncs-on-reconnect), [run instructions](../examples/README.md#offline-first-notes)).
 
 **Exit check status:** Checkout against a real test server, stored-state durability during repeated process kills, and the offline sync demo are recorded on the Galaxy S24. Phase 4 remains open until the required Pixel 8a benchmark run passes. The demo also led to fixes for repeated IDs across launches and API redirects missing the first request on Android cold starts.
 
@@ -145,12 +145,12 @@ The platform UI now also supports the view arguments in ADR-018: search, refresh
 
 ## Phase 5: iOS (weeks 20–24)
 
-- [x] iOS host: `KenteViewController`, `UIKitRenderer`, C ABI
+- [x] iOS host: `TwilaViewController`, `UIKitRenderer`, C ABI
 - [x] TextKit measurement; `UICollectionView` lists with synchronous cells
 - [x] All view mappings from Phases 3–4
-- [x] `.xcframework` build; generated Xcode project; signing checks in `kente doctor`
+- [x] `.xcframework` build; generated Xcode project; signing checks in `twila doctor`
 - [x] Dev mode on simulator and device with hot reload
-- [x] `kente build ios` → `.ipa`
+- [x] `twila build ios` → `.ipa`
 
 **Exit criteria**
 - All examples run on iPhone with identical UI tests passing on both platforms
@@ -159,13 +159,13 @@ The platform UI now also supports the view arguments in ADR-018: search, refresh
 
 **Exit check status:** the iOS host, view mappings, phone and simulator dev modes, signed release builds and device-test commands are implemented. Example UI tests are recorded as passing on iPhone. The [iPhone 17 benchmark record](../bench/results/2026-12-04-iphone-17.md) includes scrolling checks, but its 140 ms launch result misses the 90 ms goal and the 1.2× exit threshold. A successful TestFlight upload remains unrecorded in the [iOS host guide](../hosts/ios/README.md#not-yet). Phase 5 is not complete.
 
-Both release builders now read the app name, ID, version and icon from `kente.toml`. App Store export and upload tooling is implemented; its availability is separate from the successful-upload exit check. See the [app configuration](../site/docs/docs/app-configuration.md) and [iOS build](../site/docs/docs/ios.md) guides.
+Both release builders now read the app name, ID, version and icon from `twila.toml`. App Store export and upload tooling is implemented; its availability is separate from the successful-upload exit check. See the [app configuration](../site/docs/docs/app-configuration.md) and [iOS build](../site/docs/docs/ios.md) guides.
 
 ## Phase 6: Games and native modules (weeks 25–29)
 
 **Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: [Ridge Bank](../examples/bank/README.md) embedded `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones (it now uses the built-in `Chart`, ADR-042). The game performance run (Dodge on the low-end phone) is still unrecorded, so the game items stay open until it is. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
 
-- [ ] `kente-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
+- [ ] `twila-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
 - [ ] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits`
 - [ ] Audio on Android and iOS (implemented through platform players per ADR-019; verify in the native game demo)
 - [ ] `Canvas(...)` embedding a game inside native UI; navigation between game and screens
@@ -176,7 +176,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [ ] Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone
 - [x] A SwiftUI-only view and a Compose-only view embedded via `extern component`
 
-**Demo:** a game with a native menu, native store screen and saved high scores, all in one `.kn` project.
+**Demo:** a game with a native menu, native store screen and saved high scores, all in one `.twl` project.
 
 ## Capability track: no thin alpha (C1–C6)
 
@@ -198,7 +198,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Leaving guards: confirm before discarding a half-filled form (back, swipe and system back): `Screen(confirmLeave:)`
 - [x] Tabs: badges, switch tab from code, tap the current tab to scroll to top (`Tabs(selection:)`, `Tab(badge:)`)
 - [x] Optional stack per tab (tab bar stays under a detail) (`Tabs(stacks: true)`)
-- [x] Deep links and universal/app links: a URL opens a screen with its arguments; `kente.toml` declares the scheme and domains (`on open(link)`, text patterns `"card/{last4}"`)
+- [x] Deep links and universal/app links: a URL opens a screen with its arguments; `twila.toml` declares the scheme and domains (`on open(link)`, text patterns `"card/{last4}"`)
 - [x] Driver: `app.goBack()`, `app.dismiss()`, `app.open(url)`, screen stack in `drive tree` (`depth=`)
 
 **Demo:** Ridge Bank with a modal "New payment" flow, a payee picker that returns a payee, a deep link `ridge://card/9967` and a "discard this payment?" guard.
@@ -220,13 +220,13 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 ### C3: UI completeness: layout, forms, accessibility, localization (5 weeks)
 
 - [x] Layout: safe areas, keyboard avoidance, overlays and absolute positioning, z-order, aspect ratio, min/max sizes, wrapping rows
-- [x] Responsive: size classes, orientation, tablet layouts (two panes): `device.window()`, `orientation`/`tablets` in kente.toml, `app.resize` in tests
+- [x] Responsive: size classes, orientation, tablet layouts (two panes): `device.window()`, `orientation`/`tablets` in twila.toml, `app.resize` in tests
 - [x] Styling: custom fonts in `theme`, gradients, blur/material backgrounds, opacity, text truncation and line limits, rich text spans, dynamic type
 - [x] Views: ~~remote `Image` with caching and placeholder~~, ~~`Video`~~, ~~`WebView`~~, ~~`Map` (native maps)~~ (ADR-021), ~~`Badge`~~, ~~`Toast`/snackbar~~, ~~`Skeleton` loading~~, ~~`Stepper`~~, ~~time picker~~, ~~sectioned `List` with sticky headers~~, ~~lazy `Grid`~~ (`List(columns:)`), ~~`Link`~~, ~~`RichText` for HTML articles~~ (ADR-040), ~~`List(more:)` infinite scroll~~ (ADR-041) (struck: done)
 - [x] Forms (`TextField(error:, mask:, autofill:, submit:)`): validation with messages, focus order (next / done on the keyboard), submit on return, input masks (phone, money, card), one-time-code field with SMS autofill, autofill hints (password, email, name)
-- [x] Accessibility (`says:`, `hint:`, `role:`, `app.spoken()`, W0701, W0702): every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `kente check` warns on unlabelled icons and low contrast
-- [x] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
-- [x] Tests: `app.snapshot()` view snapshots (`kente test --update`); accessibility tree assertions (`app.spoken()`)
+- [x] Accessibility (`says:`, `hint:`, `role:`, `app.spoken()`, W0701, W0702): every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `twila check` warns on unlabelled icons and low contrast
+- [x] Localization: translatable strings with extraction (`twila i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
+- [x] Tests: `app.snapshot()` view snapshots (`twila test --update`); accessibility tree assertions (`app.spoken()`)
 - [x] Gaps from building dl-news (ADR-048): `on change(query)` with cancel-on-change for debounce, also for a component's parameters; `date.format(.long | .weekday | .time | .dateAndTime | .relative)` and `Duration.days`; `s.urlEncoded()`; every built-in type nameable (`PermissionStatus`, `TextStyle`); bare `with(...)` in a type's methods; `List + List`; `WebView(headers:)` for YouTube embeds
 - [x] Leftovers of ADR-048 (ADR-050): views that read the clock (`.relative`, `Date.now()`) draw again each minute while on screen; `WebView(headers:)` on every page of the url's own site on iOS and Android
 
@@ -240,18 +240,18 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
 - [x] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read (`post(..., queue: true)`, `http.queued()`, `device.online()`)
 - [x] Response caching with stale-while-revalidate (`get(..., cache: 300)`, `res.cached`)
-- [x] Auth: ~~OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google~~ (`Auth.signIn("google")`, `[auth.<name>]` in kente.toml, `app.willSignIn(...)` in tests, ADR-033), ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
+- [x] Auth: ~~OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google~~ (`Auth.signIn("google")`, `[auth.<name>]` in twila.toml, `app.willSignIn(...)` in tests, ADR-033), ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
 - [x] Background work: background fetch and tasks that run after the app leaves the screen (`on backgroundRefresh`, `[background] refresh`, `app.backgroundRefresh()`; ADR-034)
-- [x] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), ~~clock control~~ (`app.wait(30)`, `kente drive pass 30`)
+- [x] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `twila drive offline on`), ~~clock control~~ (`app.wait(30)`, `twila drive pass 30`)
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
 
 ### C5: Device, media and platform services (4 weeks)
 
-- [x] One permissions model: status, ask, open settings; `kente.toml` writes the usage strings and manifest entries (`Permissions.status/ask/openSettings`, `[permissions]`, `app.setPermission`, `on resume` wired on both phones)
+- [x] One permissions model: status, ask, open settings; `twila.toml` writes the usage strings and manifest entries (`Permissions.status/ask/openSettings`, `[permissions]`, `app.setPermission`, `on resume` wired on both phones)
 - [x] Location (one-off and updates), geofencing (P1)
   - [x] One-off and updates: `Location.current()`, `on location(here)`, `accuracy`, `distance(to:)`, `app.setLocation` in tests
-  - [x] Geofencing (P1), and location in the background (`Location.watch(Region(...))`, `stopWatching`, `watching()`, `on region(crossing)` with the app closed too, `Permissions.ask(.locationAlways)`, `[background] location = true`, `setLocation` across a boundary in tests, `kente drive region`; ADR-037)
+  - [x] Geofencing (P1), and location in the background (`Location.watch(Region(...))`, `stopWatching`, `watching()`, `on region(crossing)` with the app closed too, `Permissions.ask(.locationAlways)`, `[background] location = true`, `setLocation` across a boundary in tests, `twila drive region`; ADR-037)
 - [x] Photo library and file pickers (images, video, documents); camera video capture (`Photos.pick`, `files.pick`, `Camera.recordVideo`, `app.willPick`)
 - [x] QR and barcode scanning (MoMo and ticket flows) (`Scanner.scan`, `Link.parse`, `app.willScan`)
 - [x] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links) (`on pushToken`, `on push(message)`, `data.link` through `on open`, `[push] android`, `app.push(...)`; ADR-034)
@@ -261,55 +261,55 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Contacts and calendar (P2) (`Contacts.pick` and `Calendar.add` through the system's picker and editor, no permission; `app.willPickContact`, ADR-036)
 - [x] Sharing files and a view as a picture (`Share.file`, `Share.image { ... }`; ADR-044)
 - [x] eSIM install from the app (`ESim.available/install/openSettings`, `ESimInstall`, `app.willInstallESim`; ADR-044)
-- [x] Home screen widgets and Live Activities: `widget Name(...) { view { Widget(...) { ... } } }`, `Widgets.update(w, at:)`, `Widgets.clear()`, `LiveActivity.start/update/end/all`, drawn by the runtime and shown by WidgetKit/ActivityKit on iOS and RemoteViews/an ongoing notification on Android; `kente build` adds the widget extension and App Group, or a provider per widget; `app.widget(name, size:)`, `app.liveActivities()`; E0236-E0238 (ADR-045). Push-updated Live Activities are left for later
-- [x] Visits in the background: the city and country the phone arrives in (`Location.watchVisits()`, `stopWatchingVisits`, `watchingVisits`, `on visit(place)`, `app.visit(...)`, `kente drive visit`; ADR-044)
+- [x] Home screen widgets and Live Activities: `widget Name(...) { view { Widget(...) { ... } } }`, `Widgets.update(w, at:)`, `Widgets.clear()`, `LiveActivity.start/update/end/all`, drawn by the runtime and shown by WidgetKit/ActivityKit on iOS and RemoteViews/an ongoing notification on Android; `twila build` adds the widget extension and App Group, or a provider per widget; `app.widget(name, size:)`, `app.liveActivities()`; E0236-E0238 (ADR-045). Push-updated Live Activities are left for later
+- [x] Visits in the background: the city and country the phone arrives in (`Location.watchVisits()`, `stopWatchingVisits`, `watchingVisits`, `on visit(place)`, `app.visit(...)`, `twila drive visit`; ADR-044)
 - [x] Charts and QR codes without native code: `Chart(values, labels:, style: .bar | .line | .area, selection:)`, `Progress(style: .ring, label:)`, `QRCode(value)`, drawn natively on both phones and in the web preview, read by screen readers, seen by tests (ADR-042); Ridge Bank's spending chart is the built-in `Chart`
-- [x] Card payments for real-world goods (P1): ~~Apple Pay and Google Pay~~ (`Pay.available()`, `Pay.request(amount, label:)` giving a token for the app's server, `[pay]` and `[pay.gateway]` in kente.toml), ~~hosted checkout that returns to the app~~ (`Browser.checkout(url, returnsTo:)`), ~~in-app browser~~ (`Browser.open(url)`); `app.willPay`, `app.willCheckout` in tests (ADR-043)
+- [x] Card payments for real-world goods (P1): ~~Apple Pay and Google Pay~~ (`Pay.available()`, `Pay.request(amount, label:)` giving a token for the app's server, `[pay]` and `[pay.gateway]` in twila.toml), ~~hosted checkout that returns to the app~~ (`Browser.checkout(url, returnsTo:)`), ~~in-app browser~~ (`Browser.open(url)`); `app.willPay`, `app.willCheckout` in tests (ADR-043)
 
 **Demo:** a merchant app that scans a QR to pay, attaches a receipt photo, gets a push when the payment clears and opens its receipt from the push.
 
 ### C6: Packages, release and operations (3 weeks)
 
-- [x] Package manager: `kente add <package>`, versions and a lockfile, packages carrying Kente code plus native Swift/Kotlin (`kente add`/`remove`/`install`, `[dependencies]` from git, a folder or a git-hosted index, `kente.lock`, `use "charts" { X }`, E0231-E0233, ADR-035)
-- [x] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text) (`[env]`, `[env.staging]`, `[secrets]` in kente.toml, `env.apiBase`, `--env`, E0220, ADR-028)
-- [x] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules (`kente publish-update`, `kente updates promote/rollout/rollback`, channels and staged rollouts on any static host, ed25519, rollback after two starts that don't reach the first screen, E0234-E0235, ADR-035)
-- [x] Crash reports and logs from release builds (symbolicated to `.kn` lines), with a hook for Sentry and similar (`on crash(report)`, `log(...)`, ADR-029)
+- [x] Package manager: `twila add <package>`, versions and a lockfile, packages carrying Twila code plus native Swift/Kotlin (`twila add`/`remove`/`install`, `[dependencies]` from git, a folder or a git-hosted index, `twila.lock`, `use "charts" { X }`, E0231-E0233, ADR-035)
+- [x] Environments: dev, staging and production configs and build-time secrets (never in the bundle as plain text) (`[env]`, `[env.staging]`, `[secrets]` in twila.toml, `env.apiBase`, `--env`, E0220, ADR-028)
+- [x] Over-the-air updates of the app's bytecode, signed, with rollback, within store rules (`twila publish-update`, `twila updates promote/rollout/rollback`, channels and staged rollouts on any static host, ed25519, rollback after two starts that don't reach the first screen, E0234-E0235, ADR-035)
+- [x] Crash reports and logs from release builds (symbolicated to `.twl` lines), with a hook for Sentry and similar (`on crash(report)`, `log(...)`, ADR-029)
 - [x] Analytics and feature-flag hooks (`track(...)` and `on track(event)`, `flags.enabled`/`flags.set`, `app.tracked()`, `app.flags([...])`, ADR-030)
-- [x] App icon, splash screen and adaptive icon generated from one image in `kente.toml` (`icon`, `background`, optional `logo`)
+- [x] App icon, splash screen and adaptive icon generated from one image in `twila.toml` (`icon`, `background`, optional `logo`)
 
-**Demo:** ship a fix to an installed release build over the air; a crash in it shows up with its `.kn` line.
+**Demo:** ship a fix to an installed release build over the air; a crash in it shows up with its `.twl` line.
 
 **Exit criteria for the track**
 - [ ] Each C-phase demo runs on both phones and passes its driver tests on iOS, Android and headless
-- [ ] Rebuild three real apps end to end in Kente without `extern` for anything a mainstream app needs: Ridge Bank (fintech), a chat app, a delivery tracker (maps, location, push)
+- [ ] Rebuild three real apps end to end in Twila without `extern` for anything a mainstream app needs: Ridge Bank (fintech), a chat app, a delivery tracker (maps, location, push)
 - [ ] Every feature in [plans/capabilities.html](plans/capabilities.html) marked P0 is done
 
 ## Phase 7: Tooling and AI (weeks 30–34)
 
-- [x] `kente-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format (`kente lsp`, ADR-038; also references and the outline)
+- [x] `twila-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format (`twila lsp`, ADR-038; also references and the outline)
 - [x] VS Code extension (syntax highlighting, LSP client, run/debug buttons) (editors/vscode: Run, Test and Check buttons; no debugger yet)
-- [x] `kente mcp` with the tools from 05 (`check`, `fix`, `build`, `run`, `drive_*`, `docs_search`, `explain`, `screenshot`, `bench`; ADR-039)
-- [x] `kente docs --llm` ≤ 25k tokens; `llms.txt` (`--out DIR` writes `llms-full.txt` and `llms.txt`; a test keeps the budget)
-- [ ] Agent eval suite: 50 tasks in Kente + the same tasks in RN, Flutter, Nitro UI, Exact
-- [x] `AGENTS.md` template in `kente new` (with `CLAUDE.md` importing it)
-- [x] A project keeps its code in `app/` (entry `app/app.kn`) with kente.toml, `assets/`, `locales/` and `mocks/` beside it; commands find the app with no file named (ADR-046)
-- [x] `kente new` lays a project out as every Kente app is (`screens/`, `components/`, `model.kn`), with a `README.md`, a `.mcp.json` for `kente mcp`, and an `AGENTS.md` that sends agents to `kente docs --llm` first; mocks also come from a `mocks/` folder; `[ios] team` in kente.toml
+- [x] `twila mcp` with the tools from 05 (`check`, `fix`, `build`, `run`, `drive_*`, `docs_search`, `explain`, `screenshot`, `bench`; ADR-039)
+- [x] `twila docs --llm` ≤ 25k tokens; `llms.txt` (`--out DIR` writes `llms-full.txt` and `llms.txt`; a test keeps the budget)
+- [ ] Agent eval suite: 50 tasks in Twila + the same tasks in RN, Flutter, Nitro UI, Exact
+- [x] `AGENTS.md` template in `twila new` (with `CLAUDE.md` importing it)
+- [x] A project keeps its code in `app/` (entry `app/app.twl`) with twila.toml, `assets/`, `locales/` and `mocks/` beside it; commands find the app with no file named (ADR-046)
+- [x] `twila new` lays a project out as every Twila app is (`screens/`, `components/`, `model.twl`), with a `README.md`, a `.mcp.json` for `twila mcp`, and an `AGENTS.md` that sends agents to `twila docs --llm` first; mocks also come from a `mocks/` folder; `[ios] team` in twila.toml
 
 **Exit criteria**
-- LSP errors appear < 100 ms after a keystroke on a 10k-line project (`kente lsp --bench`: median 15 ms, p95 16 ms on 10,314 lines)
+- LSP errors appear < 100 ms after a keystroke on a 10k-line project (`twila lsp --bench`: median 15 ms, p95 16 ms on 10,314 lines)
 - Agent evals: ≥ 85 % first-try compile (target 90 % by alpha)
 
-**Website groundwork:** `site/` generates an `llms.txt` index and Markdown exports of the website docs; `kente docs --llm --out site/public` writes the complete reference beside them, which the site build doesn't call yet. Publishing it with each release is Phase 9. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).
+**Website groundwork:** `site/` generates an `llms.txt` index and Markdown exports of the website docs; `twila docs --llm --out site/public` writes the complete reference beside them, which the site build doesn't call yet. Publishing it with each release is Phase 9. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).
 
 ## Phase 8: Benchmark and optimize (weeks 35–38)
 
-- [ ] `kente bench` automation on real devices
+- [ ] `twila bench` automation on real devices
 - [ ] Full comparison vs React Native, Nitro UI, Exact, Flutter, KMP
 - [ ] Profile and optimize until every README target is met
 - [ ] Publish `bench/results/scorecard.md` with methods and raw data
 
 **Exit criteria**
-- Kente wins at least 6 of the 8 benchmark categories on both platforms
+- Twila wins at least 6 of the 8 benchmark categories on both platforms
 - All results reproducible from the repo with one command
 
 ## Phase 9: Alpha release (weeks 39–42)
@@ -331,7 +331,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 1. Read all docs in this folder; mark anything you disagree with
 2. Decide the name and the open questions in 02 §17
-3. `cargo new --lib` workspace with empty crates from 03 §7; push to GitHub (`KwaminaWhyte/kente`?)
+3. `cargo new --lib` workspace with empty crates from 03 §7; push to GitHub (`KwaminaWhyte/twila`?)
 4. CI: fmt + clippy + test on Linux and macOS
 5. Write 3 more example programs
 6. Start the grammar file

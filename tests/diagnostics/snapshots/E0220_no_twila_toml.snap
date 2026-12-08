@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0220]: twila.toml has no `greeting` in `[env]`
+
+   ┌─ E0220_no_twila_toml.twl:5:14
+   │
+ 5 │     Text(env.greeting)
+   │              ^^^^^^^^ no environment gives this a value
+   │
+   = add a twila.toml beside the app with `[env]` and a line `greeting = "..."`
+   = more: twila explain E0220

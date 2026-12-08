@@ -1,0 +1,40 @@
+extern module haptics {
+  // A tap felt in the hand, for a press or a snap into place.
+  fn impact(style: ImpactStyle = .medium)
+  // How something turned out: a payment went through, a form has errors.
+  fn notify(kind: Feedback)
+  // A choice moved: a picker's value, a tab.
+  fn selection()
+}
+
+interface Share {
+}
+
+extern module share {
+  // The phone's share sheet with `text` (and a link). True when the person
+  // shared it, false when they closed the sheet.
+  fn text(text: String, url: String? = none) async -> Bool
+  // The share sheet with a file (a full path: a photo from
+  // `Camera.takePhoto`, a PDF the app saved), and `text` with it.
+  fn file(path: String, text: String = "") async -> Bool
+  // A view drawn as a picture, as the phone draws it, at the screen's
+  // sharpness, and shared: `Share.image { TripCard(trip: t) }`. It's as
+  // wide as its content, at most the screen, and as tall as it needs. It
+  // isn't shown on the screen (ADR-044).
+  fn image(text: String = "", content: fn() -> View) async -> Bool
+}
+
+interface Camera {
+}
+
+// Files the camera and the photo library give are full paths in the app's
+// folder: show them with `Image` or `Video`, send them with `http.upload`.
+extern module camera {
+  // The phone's camera. The photo's file path (for `Image`), or `none` if
+  // the person cancelled or didn't allow the camera.
+  fn takePhoto() async -> String?
+  // The phone's camera, filming. The video's file path (for `Video`), or
+  // `none` if the person cancelled or didn't allow the camera. Needs
+  // `camera` and `microphone` reasons in twila.toml.
+  fn recordVideo() async -> String?
+}

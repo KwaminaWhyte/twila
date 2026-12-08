@@ -12,9 +12,9 @@ Text written in a view is already translatable. There is no syntax to add: put a
 
 This whole program greets the person, counts their accounts and shows an amount, in English, French or Arabic:
 
-<<< @/snippets/standalone/greeting/greeting.kn
+<<< @/snippets/standalone/greeting/greeting.twl
 
-Its French translation, `locales/fr.json` beside `greeting.kn`:
+Its French translation, `locales/fr.json` beside `greeting.twl`:
 
 <<< @/snippets/standalone/greeting/locales/fr.json
 
@@ -26,13 +26,13 @@ The words of the built-in views are looked up in the translation for the app's l
 - Text with no translation, or an empty one, shows as written. An app with no `locales` folder pays nothing.
 - Text that reaches a view from elsewhere (a `state`, a component's argument, a function's result) is looked up as it is when shown. With holes, it's matched to the template it fits, such as `"{cedis(values.sum { it })} this week"` in Ridge Bank's Home tab.
 - Two places that show the same words share one translation. Text that must read differently in two places needs different words in the source.
-- Editing the English text changes its key. Run `kente i18n extract` again and move the translation across.
+- Editing the English text changes its key. Run `twila i18n extract` again and move the translation across.
 
 ## Plurals
 
 `plural(n, one:, other:, zero:)` picks the words for a count. `zero:` is optional and is for none. Ridge Bank's Home tab:
 
-<<< @/snippets/bank-plural.kn
+<<< @/snippets/bank-plural.twl
 
 The key is the `other:` text. A translation gives an object with the forms its language has, using the CLDR names `zero`, `one`, `two`, `few`, `many` and `other`. French has two:
 
@@ -44,10 +44,10 @@ Arabic has six, so the sample's `locales/ar.json` gives all of them:
 
 <<< @/snippets/standalone/greeting/locales/ar.json
 
-## Write the files with `kente i18n extract`
+## Write the files with `twila i18n extract`
 
 ```sh
-kente i18n extract greeting.kn --locale fr
+twila i18n extract greeting.twl --locale fr
 ```
 
 It writes every string the views show into `locales/fr.json` in the project folder, starting the file if there isn't one. Run it again after changing the app: it keeps what's translated, adds new strings empty, and updates every other file in `locales` too. Strings no longer shown stay at the end for you to delete. A plural gets one empty form per category the language has.
@@ -85,7 +85,7 @@ The files are built into the program, so dev mode, hot reload, tests and release
 | `language` | `"fr"` |
 | `rightToLeft` | `true` for Arabic, Hebrew, Persian and Urdu |
 
-The app follows the phone's language and changes with it: views that ask draw again. On iOS it comes from the preferred languages, on Android from the configuration, and in `kente dev --web` from the browser.
+The app follows the phone's language and changes with it: views that ask draw again. On iOS it comes from the preferred languages, on Android from the configuration, and in `twila dev --web` from the browser.
 
 ## Right to left
 
@@ -95,20 +95,20 @@ In Arabic, Hebrew, Persian and Urdu the screen lays out from the right. Rows run
 
 `launch(Main(), locale: "fr")` starts the app in a language; without `locale:` it is English. `rightToLeft()` says whether the screen runs from the right. Ridge Bank checks Home in French and Arabic:
 
-<<< @/snippets/bank-locale-test.kn
+<<< @/snippets/bank-locale-test.twl
 
 Tests tap and type by what shows, so in French they use the French words:
 
-<<< @/snippets/bank-signin-fr-test.kn
+<<< @/snippets/bank-signin-fr-test.twl
 
 ## Try it in a running app
 
 ```sh
-kente drive locale ar
-kente drive locale
+twila drive locale ar
+twila drive locale
 ```
 
-`kente drive locale ar` shows a [driven app](/docs/drive) in another language, as if the phone's had changed; with no code it prints the current one, with `(right to left)` when it is. To see translations on screen, run `kente dev --web` with the browser's language set, or change the phone's language.
+`twila drive locale ar` shows a [driven app](/docs/drive) in another language, as if the phone's had changed; with no code it prints the current one, with `(right to left)` when it is. To see translations on screen, run `twila dev --web` with the browser's language set, or change the phone's language.
 
 ## What it doesn't do
 

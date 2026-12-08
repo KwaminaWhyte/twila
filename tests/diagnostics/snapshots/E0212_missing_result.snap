@@ -1,12 +1,12 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0212]: `fn double` should give a number (`Int`), but it ends without one
 
-   ┌─ E0212_missing_result.kn:3:1
+   ┌─ E0212_missing_result.twl:3:1
    │
  3 │ }
    │ ^ the last line here should be the result
    │
    = the last expression of a body is its result; `return x` leaves early with one
-   = more: kente explain E0212
+   = more: twila explain E0212

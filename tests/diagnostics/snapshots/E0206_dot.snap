@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0206]: `user` might be `none`
 
-   ┌─ E0206_dot.kn:6:14
+   ┌─ E0206_dot.twl:6:14
    │
  6 │   let name = user.name
    │              ^^^^ check it before using `.name`
@@ -13,4 +13,4 @@ help: use `?.`
  6 │   let name = user?.name
    │
    = `?.` gives `none` if it's `none`; `if let` checks it first
-   = more: kente explain E0206
+   = more: twila explain E0206

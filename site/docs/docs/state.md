@@ -10,7 +10,7 @@ next: {"text":"Reactivity","link":"/docs/reactivity"}
 
 [State](/docs/glossary#state) is the data an app, screen or component owns and shows; change it, and the views that read it update. The Todos example uses three kinds:
 
-<<< @/snippets/todo-state.kn
+<<< @/snippets/todo-state.twl
 
 - `todos` is saved on the device, so the list survives a restart.
 - `draft` is what's typed in the field right now. It starts empty on every launch.
@@ -27,11 +27,11 @@ next: {"text":"Reactivity","link":"/docs/reactivity"}
 | `derived` | A value computed from other state | Recomputed when what it reads changes |
 | `let`, `var` | Local values in a function or handler | Until the block ends |
 
-`List<Todo>` tells Kente what the empty list will hold. `[]` is the starting value when nothing has been saved yet.
+`List<Todo>` tells Twila what the empty list will hold. `[]` is the starting value when nothing has been saved yet.
 
 ## Change state in a handler
 
-<<< @/snippets/todo-add.kn
+<<< @/snippets/todo-add.twl
 
 A handler changes state; the screen updates after the handler finishes, with all its changes at once. A checkbox bound to a field of a stored item changes it the same way, and the change is saved.
 
@@ -41,7 +41,7 @@ Don't change state while drawing a view: that's E0411. If a value can be compute
 
 `on change(query) { ... }` runs after something changes `query`: a keystroke in a field bound to it, a handler, a reply. The News example searches as the reader types:
 
-<<< @/snippets/examples/news/search.kn
+<<< @/snippets/examples/news/search.twl
 
 - It doesn't run for the starting value, only when the value is different after an event.
 - **A newer change cancels a run that's still waiting.** Here each keystroke starts a run that sleeps for 0.3 seconds; the next keystroke cancels it, so only the last one reaches `http.get`. That's the whole debounce: a `time.sleep` first, nothing more.
@@ -56,7 +56,7 @@ Name the values plainly. A binding, a label or no values at all is [E0107](/docs
 ```text
 error[E0107]: `on change` watches a value, not a binding
 
-   ┌─ search.kn:5:13
+   ┌─ search.twl:5:13
    │
  5 │   on change($query) {
    │             ^^^^^^ this `$` makes a binding, for a control to change
@@ -65,7 +65,7 @@ help: remove the `$`
    │
  5 │   on change(query) {
    │
-   = more: kente explain E0107
+   = more: twila explain E0107
 ```
 
 ## Share state across screens

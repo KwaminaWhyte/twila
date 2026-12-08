@@ -16,7 +16,7 @@ Buy the low-end phone in Phase 0. It sits on the desk from day one.
 
 ### Benchmark targets (chat-style app, same method as the video)
 
-| Metric | Best in video | Kente target |
+| Metric | Best in video | Twila target |
 |---|---|---|
 | Time to content (cold), iPhone | 112 ms, Nitro UI | ≤ 90 ms |
 | Time to content (cold), Pixel 8a | 83 ms, Exact | ≤ 70 ms |
@@ -39,7 +39,7 @@ Buy the low-end phone in Phase 0. It sits on the desk from day one.
 | Frames on time while scrolling a 10k-row list, low-end Android | ≥ 99 % at 60 Hz |
 | Game: Dodge example, low-end Android | steady 60 fps, ≤ 60 MB memory |
 | Hot reload (save → visible on device) | ≤ 300 ms |
-| `kente check`, 10k lines, incremental | ≤ 300 ms |
+| `twila check`, 10k lines, incremental | ≤ 300 ms |
 | Release build, small app, warm cache | ≤ 90 s |
 | Program work while animations, transitions, shared views and Lottie play | 0 functions run per frame (`animations_cost_no_vm_work_per_frame`) |
 
@@ -52,7 +52,7 @@ Buy the low-end phone in Phase 0. It sits on the desk from day one.
 5. **One JNI crossing per frame** on Android (batched op buffer)
 6. **No GC:** reference counting with compiler-removed counts; copy-on-write values; per-frame scratch arena
 7. **Images decoded at display size,** with a bounded cache scaled to the device's memory class
-8. **Small binaries:** R8 on, dead-code elimination across Kente + runtime, LTO, `opt-level = "s"` for the runtime, assets compressed and deduplicated
+8. **Small binaries:** R8 on, dead-code elimination across Twila + runtime, LTO, `opt-level = "s"` for the runtime, assets compressed and deduplicated
 9. **Lazy screens:** code for screens not yet visited isn't initialized until needed
 
 ## 4. Benchmark method
@@ -65,10 +65,10 @@ Matches the video so results are comparable, then goes further.
 - **Memory and CPU:** app left open 60 s with one message arriving per second; Android via `dumpsys meminfo` (PSS) and `top`; iOS via Instruments
 - **Scrolling:** manual fling-to-top timing, plus the robot stress test (8 flings/s); frame stats via `dumpsys gfxinfo` / Instruments
 - **Agent cost:** same prompt, same model, track tokens and dollars until UI tests pass
-- Competitors: React Native, Nitro UI, Expo Exact, Flutter, KMP (Compose Multiplatform). Use the open-source chat benchmark from the video where possible; write the Kente version to the same spec.
-- `kente bench` automates all of the above on connected devices and writes `bench/results/<date>.md`
+- Competitors: React Native, Nitro UI, Expo Exact, Flutter, KMP (Compose Multiplatform). Use the open-source chat benchmark from the video where possible; write the Twila version to the same spec.
+- `twila bench` automates all of the above on connected devices and writes `bench/results/<date>.md`
 - **Regression gate:** any metric more than 5 % worse than `main` blocks the merge
-- **Runtime costs on the desktop:** `cargo test -p kente-native-tests --release -- --ignored --nocapture perf` times what the hosts call (launch, binding a list row, a state update, copying op buffers) for `bench/` programs on both backends. `KENTE_PERF_ONLY=chat KENTE_PERF_REPEAT=20` makes a run long enough for a profiler
+- **Runtime costs on the desktop:** `cargo test -p twila-native-tests --release -- --ignored --nocapture perf` times what the hosts call (launch, binding a list row, a state update, copying op buffers) for `bench/` programs on both backends. `TWILA_PERF_ONLY=chat TWILA_PERF_REPEAT=20` makes a run long enough for a profiler
 
 **Where we stand (8 Dec 2026):** [`docs/audits/performance-2026-12.html`](audits/performance-2026-12.html), raw numbers in `bench/results/2026-12-08-perf-audit.md`. Hello-world APK 3.92 MB arm64 (budget 4); state update in the chat 27 µs on a desktop; a tick in the 10,000-row list 462 µs on a desktop, most of it the program's own `rows.count { it.done }`, which is likely over the 2 ms budget on a low-end phone. Not yet measured on the reference phones.
 
@@ -102,8 +102,8 @@ Matches the video so results are comparable, then goes further.
 |---|---|---|
 | Compiler unit tests | `cargo test` | every commit |
 | Diagnostics snapshots | `insta` | every commit |
-| Kente programs, headless | `kente test` | every commit |
-| UI tests with the driver | `kente test --ios`, `kente test --android` | every merge to `main` |
-| Benchmarks | `kente bench` | nightly + before releases |
+| Twila programs, headless | `twila test` | every commit |
+| UI tests with the driver | `twila test --ios`, `twila test --android` | every merge to `main` |
+| Benchmarks | `twila bench` | nightly + before releases |
 | Fuzzing | `cargo-fuzz` | nightly, 1 h per target |
 | Agent evals | `bench/agent-evals` | monthly |

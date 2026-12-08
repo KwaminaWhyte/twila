@@ -1,13 +1,13 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 assertion_line: 126
 ---
 error[E0305]: `try` passes up a `ParseError`, but `fn parse` fails with `HttpError`
 
-   ┌─ E0305_error_mismatch.kn:4:7
+   ┌─ E0305_error_mismatch.twl:4:7
    │
  4 │   try Int.parse(text)
    │       ^^^^^^^^^^^^^^^ this can fail with `ParseError`
    │
    = handle it here with `catch`, or mark `fn parse` with `! ParseError`
-   = more: kente explain E0305
+   = more: twila explain E0305

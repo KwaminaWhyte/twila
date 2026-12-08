@@ -87,48 +87,48 @@ dependencies = [
 ]
 
 [[package]]
-name = "kente-diagnostics"
+name = "twila-diagnostics"
 version = "0.0.0"
 
 [[package]]
-name = "kente-fuzz"
+name = "twila-fuzz"
 version = "0.0.0"
 dependencies = [
- "kente-syntax",
- "kente-types",
- "kente-ui-proto",
+ "twila-syntax",
+ "twila-types",
+ "twila-ui-proto",
  "libfuzzer-sys",
 ]
 
 [[package]]
-name = "kente-hir"
+name = "twila-hir"
 version = "0.0.0"
 dependencies = [
- "kente-diagnostics",
- "kente-syntax",
+ "twila-diagnostics",
+ "twila-syntax",
  "rowan",
 ]
 
 [[package]]
-name = "kente-syntax"
+name = "twila-syntax"
 version = "0.0.0"
 dependencies = [
- "kente-diagnostics",
+ "twila-diagnostics",
  "logos",
  "rowan",
 ]
 
 [[package]]
-name = "kente-types"
+name = "twila-types"
 version = "0.0.0"
 dependencies = [
- "kente-diagnostics",
- "kente-hir",
- "kente-syntax",
+ "twila-diagnostics",
+ "twila-hir",
+ "twila-syntax",
 ]
 
 [[package]]
-name = "kente-ui-proto"
+name = "twila-ui-proto"
 version = "0.0.0"
 
 [[package]]

@@ -8,7 +8,7 @@ next: {"text":"Standard library","link":"/docs/standard-library"}
 
 # Built-in views
 
-Every built-in view, with its own arguments and their defaults, as the checker sees them in [`core.kn`](%GITHUB%/blob/main/crates/kente-types/std/core.kn). Every view also takes the [shared arguments](#arguments-every-view-takes).
+Every built-in view, with its own arguments and their defaults, as the checker sees them in [`core.twl`](%GITHUB%/blob/main/crates/twila-types/std/core.twl). Every view also takes the [shared arguments](#arguments-every-view-takes).
 
 How to read the tables: the first argument may be written without its name, as in `Text("Hi")`. The last argument, when it's a block (`content`, `row`, `action`), is written after the parentheses: `Button("Save") { save() }`. `T` stands for the item type of a list.
 

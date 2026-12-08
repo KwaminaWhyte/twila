@@ -1,10 +1,10 @@
 ---
-source: crates/kente-syntax/tests/diagnostics.rs
-input_file: tests/diagnostics/E0120_missing_quote_before_block.kn
+source: crates/twila-syntax/tests/diagnostics.rs
+input_file: tests/diagnostics/E0120_missing_quote_before_block.twl
 ---
 error[E0120]: this text never ends
 
-   ┌─ E0120_missing_quote_before_block.kn:5:12
+   ┌─ E0120_missing_quote_before_block.twl:5:12
    │
  5 │     Button("Tap me) { count += 1 }
    │            ^ this `"` has no closing `"`
@@ -13,4 +13,4 @@ help: close the text
    │
  5 │     Button("Tap me") { count += 1 }
    │
-   = more: kente explain E0120
+   = more: twila explain E0120

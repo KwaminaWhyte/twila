@@ -1,17 +1,17 @@
 error[E0131]: in a text pattern, `{ }` holds a name to take the text that's there
 
-   ┌─ links.kn:6:13
+   ┌─ links.twl:6:13
    │
  6 │       "card/{link.path}" => go Card(last4: link.path)
    │             ^^^^^^^^^^^ write a new name here, like `{id}`
    │
-   = more: kente explain E0131
+   = more: twila explain E0131
 
 error[E0131]: two names side by side in a text pattern can't be told apart
 
-   ┌─ links.kn:7:17
+   ┌─ links.twl:7:17
    │
  7 │       "pay/{who}{amount}" => go Pay(who: who)
    │                 ^^^^^^^^ put some text between them, like `{a}/{b}`
    │
-   = more: kente explain E0131
+   = more: twila explain E0131

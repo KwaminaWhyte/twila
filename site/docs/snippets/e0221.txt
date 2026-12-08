@@ -1,6 +1,6 @@
-error[E0221]: kente.toml has no sign-in provider `gogle`
+error[E0221]: twila.toml has no sign-in provider `gogle`
 
-    ┌─ club.kn:59:19
+    ┌─ club.twl:59:19
     │
  59 │   club.willSignIn("gogle", email: "kofi@example.com")
     │                   ^^^^^^^ did you mean `google`?
@@ -9,7 +9,7 @@ help: use "google"
     │
  59 │   club.willSignIn("google", email: "kofi@example.com")
     │
-    = add `[auth.gogle]` to kente.toml with its `issuer` and `client`
-    = more: kente explain E0221
+    = add `[auth.gogle]` to twila.toml with its `issuer` and `client`
+    = more: twila explain E0221
 
 ✗ 1 error in 1 file (checked 1 file)

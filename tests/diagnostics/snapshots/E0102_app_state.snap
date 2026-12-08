@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0102]: the app `Dodge` has no state called `bset`
 
-   ┌─ E0102_app_state.kn:8:22
+   ┌─ E0102_app_state.twl:8:22
    │
  8 │     Text("Best: {app.bset}s")
    │                      ^^^^ did you mean `app.best`?
@@ -12,4 +12,4 @@ help: use `app.best`
    │
  8 │     Text("Best: {app.best}s")
    │
-   = more: kente explain E0102
+   = more: twila explain E0102

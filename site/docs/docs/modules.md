@@ -8,17 +8,17 @@ next: {"text":"Packages","link":"/docs/packages"}
 
 # Modules
 
-Every `.kn` file is a module: `pub` shares a declaration with other files, and `use` brings one in. Ridge Bank's app file imports its model, sample data, screens and widget this way:
+Every `.twl` file is a module: `pub` shares a declaration with other files, and `use` brings one in. Ridge Bank's app file imports its model, sample data, screens and widget this way:
 
-<<< @/snippets/bank-uses.kn
+<<< @/snippets/bank-uses.twl
 
-`use "./screens/main" { Main }` reads `screens/main.kn` beside this file and brings in its public `Main`. The path is relative to the importing file, not to your terminal.
+`use "./screens/main" { Main }` reads `screens/main.twl` beside this file and brings in its public `Main`. The path is relative to the importing file, not to your terminal.
 
 ## Share with `pub`
 
-Only `pub` declarations can be imported. Ridge Bank's `model.kn` shares its helpers:
+Only `pub` declarations can be imported. Ridge Bank's `model.twl` shares its helpers:
 
-<<< @/snippets/bank-model-pub.kn
+<<< @/snippets/bank-model-pub.twl
 
 Importing a name that doesn't exist, or isn't `pub`, is E0603. A path to a file that isn't there is E0602.
 
@@ -26,7 +26,7 @@ Importing a name that doesn't exist, or isn't `pub`, is E0603. A path to a file 
 
 An app split into files is one program. The file with the `app` is its entry, and the rest are the files it imports, directly or through others. Files may import each other. Every file sees the app's `theme`, and `app.name` means that app's state from any of them.
 
-`kente dev` sends every file to the preview or phone and reloads when you save any of them. Given a folder, `kente check` checks each app in it with its own files. Given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` lives in the file of the screen it tests: `kente test app/app.kn` runs every test of the app, and `kente test app/screens/send.kn` runs only that file's.
+`twila dev` sends every file to the preview or phone and reloads when you save any of them. Given a folder, `twila check` checks each app in it with its own files. Given one file inside a folder with a `twila.toml`, it checks that whole app. A `test` lives in the file of the screen it tests: `twila test app/app.twl` runs every test of the app, and `twila test app/screens/send.twl` runs only that file's.
 
 ## The standard library
 
@@ -46,16 +46,16 @@ Without the `use`, the checker reports E0102 and offers to add it. The [standard
 
 ## Where names come from
 
-Kente looks for a name nearest first: locals in the current block, then the fields and methods of the type you're in, then the state, parameters and functions of the app, screen or component you're in, then the file's own declarations, then imports, then built-ins.
+Twila looks for a name nearest first: locals in the current block, then the fields and methods of the type you're in, then the state, parameters and functions of the app, screen or component you're in, then the file's own declarations, then imports, then built-ins.
 
 Declarations can be used above the line that declares them; locals can't. A `let` inside a block may reuse an outer name until the block ends. Declaring anything else twice in one place is E0104.
 
 ## Packages
 
-Code from someone else comes as a package. `kente add charts` adds it to kente.toml and kente.lock, and you import it in quotes, naming what you use:
+Code from someone else comes as a package. `twila add charts` adds it to twila.toml and twila.lock, and you import it in quotes, naming what you use:
 
-<<< @/snippets/bank-ghphone-use.kn
+<<< @/snippets/bank-ghphone-use.twl
 
-`"ghphone"` reads that package's `lib.kn`, and `"ghphone/prefixes"` would read its `prefixes.kn`. `use ghphone`, without quotes, is E0231: bare names are the standard library's. See [Packages](/docs/packages).
+`"ghphone"` reads that package's `lib.twl`, and `"ghphone/prefixes"` would read its `prefixes.twl`. `use ghphone`, without quotes, is E0231: bare names are the standard library's. See [Packages](/docs/packages).
 
 **Next:** add code from git or a folder with [Packages](/docs/packages).

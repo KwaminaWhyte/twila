@@ -1,6 +1,6 @@
-error[E0220]: kente.toml has no `pageSzie` in `[env]`
+error[E0220]: twila.toml has no `pageSzie` in `[env]`
 
-    ┌─ settings.kn:10:18
+    ┌─ settings.twl:10:18
     │
  10 │       Text("{env.pageSzie} items a page", padding: 16)
     │                  ^^^^^^^^ did you mean `pageSize`?
@@ -9,5 +9,5 @@ help: use `env.pageSize`
     │
  10 │       Text("{env.pageSize} items a page", padding: 16)
     │
-    = add `pageSzie = "..."` under `[env]` in kente.toml, or under `[env.dev]`, `[env.staging]` and `[env.production]`
-    = more: kente explain E0220
+    = add `pageSzie = "..."` under `[env]` in twila.toml, or under `[env.dev]`, `[env.staging]` and `[env.production]`
+    = more: twila explain E0220

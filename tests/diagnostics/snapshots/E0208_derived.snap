@@ -1,11 +1,11 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0208]: `count` can't be changed
 
-   ┌─ E0208_derived.kn:7:7
+   ┌─ E0208_derived.twl:7:7
    │
  7 │       count = 0
    │       ^^^^^ `count` is `derived`: it's worked out from other state
    │
-   = more: kente explain E0208
+   = more: twila explain E0208

@@ -1,9 +1,9 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0601]: there's no module called `htpp`
 
-   ┌─ E0601_unknown_module.kn:1:5
+   ┌─ E0601_unknown_module.twl:1:5
    │
  1 │ use htpp
    │     ^^^^ did you mean `http`?
@@ -12,5 +12,5 @@ help: use `http`
    │
  1 │ use http
    │
-   = the standard library has http, json, storage, files, time, money, crypto, env, flags, device; for a package, run `kente add htpp`
-   = more: kente explain E0601
+   = the standard library has http, json, storage, files, time, money, crypto, env, flags, device; for a package, run `twila add htpp`
+   = more: twila explain E0601

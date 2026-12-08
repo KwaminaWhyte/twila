@@ -8,11 +8,11 @@ next: {"text":"Local database","link":"/docs/local-database"}
 
 # Storage and files
 
-For app data, declare it `stored state` and Kente saves and restores it for you; for text documents, `use files` to read and write in the app's own folder.
+For app data, declare it `stored state` and Twila saves and restores it for you; for text documents, `use files` to read and write in the app's own folder.
 
 ## Saved app data
 
-<<< @/snippets/todo-state.kn{1}
+<<< @/snippets/todo-state.twl{1}
 
 That one word, `stored`, is the whole setup: no database to open, no SQL. The list is restored at launch and saved after every change, with atomic writes. On phones it lives in SQLite. See [State and stored state](/docs/state#what-stored-state-promises) for what that does and doesn't promise.
 
@@ -30,11 +30,11 @@ A session token or a PIN doesn't belong in plain stored state. Write `secure sto
 
 `use files` gives three functions:
 
-<<< @/snippets/file-api.kn
+<<< @/snippets/file-api.twl
 
 `read` and `write` are `async` and can fail with `FileError`; `pick` opens the phone's document picker, see [the pickers](/docs/location-media#photos-files-and-the-camera). This handler from the runtime's tests writes a file and reads it back:
 
-<<< @/snippets/file-save.kn
+<<< @/snippets/file-save.twl
 
 If the write fails, the handler records the error and returns, so it never reads. The read's `catch` shows the error message in place of the file's text.
 

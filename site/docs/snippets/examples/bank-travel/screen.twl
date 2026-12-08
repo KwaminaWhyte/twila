@@ -1,0 +1,43 @@
+// Travelling with Ridge (ADR-044): the countries the person's trips took
+// them to, noted by the phone as they arrive (`on visit` in app.twl), a
+// card of them to share as a picture, and travel data as an eSIM.
+pub screen Travel {
+  state installing = false
+  state said = ""
+
+  view {
+    Screen(title: "Travel") {
+      Column(gap: 12, padding: 16) {
+        Text("Your trips", style: .headline)
+        if Location.watchingVisits() {
+          if app.visited.isEmpty {
+            Text("Countries you visit show here as you arrive.", style: .caption)
+          } else {
+            TripsCard(countries: app.visited)
+            Button("Share my trips") {
+              await Share.image(text: "My trips with Ridge") { TripsCard(countries: app.visited) }
+            }
+          }
+          Button("Stop following my trips") { Location.stopWatchingVisits() }
+        } else {
+          Text("Ridge can note each country you arrive in, and welcome you with what your card does there. Only the city and country are kept.", style: .caption)
+          Button("Follow my trips", style: .primary) { await follow() }
+        }
+        Divider()
+        Text("Travel data", style: .headline)
+        if ESim.available() {
+          if installing {
+            Spinner(label: "Installing your eSIM…")
+          } else {
+            Button("Get travel data") { await getData() }
+          }
+        } else {
+          Text("This phone can't take an eSIM.", style: .caption)
+        }
+        if !said.isEmpty {
+          Text(said)
+        }
+        Button("Mobile data settings") { ESim.openSettings() }
+      }
+    }
+  }

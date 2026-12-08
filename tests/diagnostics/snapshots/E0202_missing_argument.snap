@@ -1,9 +1,9 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0202]: `Button` is missing `action:`
 
-   ┌─ E0202_missing_argument.kn:3:5
+   ┌─ E0202_missing_argument.twl:3:5
    │
  3 │     Button("Save")
    │     ^^^^^^ needs `action:` too
@@ -13,4 +13,4 @@ help: add an empty `{ }` block
  3 │     Button("Save") { }
    │
    = a `{ }` block after the `( )` gives it
-   = more: kente explain E0202
+   = more: twila explain E0202

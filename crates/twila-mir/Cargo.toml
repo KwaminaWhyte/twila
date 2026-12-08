@@ -1,0 +1,16 @@
+[package]
+name = "twila-mir"
+description = "Lowered, optimizable IR with reference-count insertion and elision."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+twila-diagnostics.workspace = true
+serde.workspace = true
+twila-hir.workspace = true
+twila-types.workspace = true

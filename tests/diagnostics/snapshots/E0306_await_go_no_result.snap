@@ -1,11 +1,11 @@
 ---
-source: crates/kente-types/tests/diagnostics.rs
+source: crates/twila-types/tests/diagnostics.rs
 ---
 error[E0306]: `await` isn't needed: this screen doesn't hand anything back
 
-   ┌─ E0306_await_go_no_result.kn:4:7
+   ┌─ E0306_await_go_no_result.twl:4:7
    │
  4 │       await go Details()
    │       ^^^^^^ to wait for a value, give it one: `screen Details returns T` and close it with `back with value`
    │
-   = more: kente explain E0306
+   = more: twila explain E0306

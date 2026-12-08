@@ -1,11 +1,11 @@
 ---
-source: crates/kente-hir/tests/diagnostics.rs
+source: crates/twila-hir/tests/diagnostics.rs
 ---
 error[E0102]: `input` only works inside a `game`
 
-   ┌─ E0102_game_only.kn:3:18
+   ┌─ E0102_game_only.twl:3:18
    │
  3 │     Text("Tilt: {input.tilt.x}")
    │                  ^^^^^ not available here
    │
-   = more: kente explain E0102
+   = more: twila explain E0102

@@ -10,7 +10,7 @@ next: {"text":"Interfaces and generics","link":"/docs/interfaces"}
 
 An `async` function can wait, for a network reply or a timer, without freezing the screen; `await` is where it waits. The Notes example uploads in a loop that starts when the app appears:
 
-<<< @/snippets/notes-loop.kn
+<<< @/snippets/notes-loop.twl
 
 When nothing is waiting, the loop sleeps for a second. Otherwise it sends one note, and after a failed send it waits three seconds. Each `await` lets the screen keep working in the meantime.
 
@@ -28,7 +28,7 @@ The Notes loop lives as long as the app is open. It is not an operating-system b
 
 `await go` opens a screen and waits for the value it hands back. Ridge Bank's Airtime screen opens a recipient picker and fills in the number from the person it gets:
 
-<<< @/snippets/bank-await-payee.kn
+<<< @/snippets/bank-await-payee.twl
 
 The picker says `returns Payee` in its header and closes with `back with p`. The result is `Payee?`: `none` if the person closes the picker without choosing. `await go` on a screen with no `returns` is [E0306](/docs/e0306). See [Hand a value back](/docs/navigation#hand-a-value-back).
 
@@ -36,7 +36,7 @@ The picker says `returns Payee` in its header and closes with `back with p`. The
 
 `await` doesn't move work to another thread; it only waits. For heavy computing, `background { }` runs its block on a worker thread and gives back its result. This app from the runtime's tests copies a value in and stores what comes back:
 
-<<< @/snippets/background-app.kn
+<<< @/snippets/background-app.twl
 
 Only values can go in or come out: `type`s, enums and primitives. Screen state and [entities](/docs/entities) can't, and the checker enforces it (E0501, E0503). That's why data races can't happen. A `background` block must give back a value (E0502).
 

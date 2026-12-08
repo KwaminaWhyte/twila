@@ -42,7 +42,7 @@ const later = settings.status.comingLater
       </div>
       <div class="hero-example">
         <div class="example-label"><span class="little-line"></span> A whole app. A few threads.</div>
-        <CodeWindow label="counter.kn"><slot name="counter" /></CodeWindow>
+        <CodeWindow label="counter.twl"><slot name="counter" /></CodeWindow>
         <p class="code-caption">Becomes a real TextView and Button on Android.<br>No JavaScript, no WebView.</p>
       </div>
       <a class="explore-cue" href="#start-title"><span>Discover the threads</span><span class="scroll-stitch" aria-hidden="true"></span></a><div class="hero-foot"><span>Ahead-of-time compiled</span><span>Real platform views</span><span>Made for everyday phones</span></div>
@@ -53,9 +53,9 @@ const later = settings.status.comingLater
     <section class="section-shell section-space reveal start-section" aria-labelledby="start-title">
       <div class="section-heading"><p class="eyebrow">Try it in a few minutes</p><h2 id="start-title">Build, run, test.<br>Three commands.</h2><p>No installer yet: build the CLI from source with Rust, then run Counter in your browser.</p></div>
       <ol class="three-grid start-steps">
-        <li><article><span class="card-label">1. BUILD</span><h3>Get the CLI.</h3><p>From a clone of the repository, with Rust 1.88 or newer.</p><code>cargo install --locked --path crates/kente-cli</code></article></li>
-        <li><article><span class="card-label">2. RUN</span><h3>See it live.</h3><p>Open the printed URL. Edit the file and save: the preview reloads and keeps its state.</p><code>kente dev --web examples/counter.kn</code></article></li>
-        <li><article><span class="card-label">3. TEST</span><h3>Check it works.</h3><p>Run the app's tests headless. Add <code>--android</code> or <code>--ios</code> to run them on a phone.</p><code>kente test examples/counter.kn</code></article></li>
+        <li><article><span class="card-label">1. BUILD</span><h3>Get the CLI.</h3><p>From a clone of the repository, with Rust 1.88 or newer.</p><code>cargo install --locked --path crates/twila-cli</code></article></li>
+        <li><article><span class="card-label">2. RUN</span><h3>See it live.</h3><p>Open the printed URL. Edit the file and save: the preview reloads and keeps its state.</p><code>twila dev --web examples/counter.twl</code></article></li>
+        <li><article><span class="card-label">3. TEST</span><h3>Check it works.</h3><p>Run the app's tests headless. Add <code>--android</code> or <code>--ios</code> to run them on a phone.</p><code>twila test examples/counter.twl</code></article></li>
       </ol>
       <p class="section-aside">Next: <a href="/docs/quick-start">Install and run</a> in detail, then build a market list in the <a href="/docs/tutorial">tutorial</a>.</p>
     </section>
@@ -80,14 +80,14 @@ const later = settings.status.comingLater
 
     <section class="tinted-section native-section"><div class="section-shell section-space reveal">
       <div class="split-heading"><div><p class="eyebrow">Small language. Real apps.</p><h2>Write it once,<br>it's native.</h2></div><p>A to-do list with memory, a native list and a test. The pieces belong together.</p></div>
-      <div class="demo-grid"><CodeWindow label="todos" :tabs="['todos.kn', 'test']"><template #panel-0><slot name="todos" /></template><template #panel-1><slot name="test" /></template></CodeWindow>
+      <div class="demo-grid"><CodeWindow label="todos" :tabs="['todos.twl', 'test']"><template #panel-0><slot name="todos" /></template><template #panel-1><slot name="test" /></template></CodeWindow>
         <div class="feature-stack"><article v-for="(feature, index) in features" :key="feature[0]"><span class="feature-glyph" aria-hidden="true">{{ ['▤', '☷', '$', '✓'][index] }}</span><div><h3>{{ feature[0] }}</h3><p>{{ feature[1] }}</p></div></article><a class="text-link" href="/examples/todos">Explore the full example</a></div>
       </div>
       <p class="section-aside">Compile-time reactivity updates only the views that read a value. <a href="/docs/reactivity">See how reactivity works</a></p>
     </div></section>
 
     <section class="section-shell section-space reveal split-section errors-section">
-      <div class="section-heading"><p class="eyebrow">A compiler on your side</p><h2>Errors that<br><span class="green-text">teach.</span></h2><p>Every error says what happened, why, and how to fix it, with a fix the editor can apply.</p><p class="muted-note">The same errors and fixes show in your editor as you type, through <a href="/docs/editor">kente lsp and the VS Code extension</a>.</p><a class="text-link" href="/docs/e0204">Read about E0204</a></div>
+      <div class="section-heading"><p class="eyebrow">A compiler on your side</p><h2>Errors that<br><span class="green-text">teach.</span></h2><p>Every error says what happened, why, and how to fix it, with a fix the editor can apply.</p><p class="muted-note">The same errors and fixes show in your editor as you type, through <a href="/docs/editor">twila lsp and the VS Code extension</a>.</p><a class="text-link" href="/docs/e0204">Read about E0204</a></div>
       <CodeWindow label="terminal"><slot name="error" /></CodeWindow>
     </section>
 
@@ -95,12 +95,12 @@ const later = settings.status.comingLater
 
     <section class="section-shell section-space reveal failures-section">
       <div class="split-heading"><div><p class="eyebrow">Make room for the unexpected</p><h2>Failures you<br>can't forget.</h2></div><p>A payment can fail. Your types say so. Your screen knows what to show next.</p></div>
-      <div class="demo-grid checkout-grid"><CodeWindow label="checkout.kn"><slot name="checkout" /></CodeWindow><div class="notes-stack"><article><code>! HttpError</code><h3>A failure has a type.</h3><p>The function tells you it can fail. The compiler makes sure you handle it.</p></article><article><code>catch</code><h3>Handle the hard part.</h3><p>Give the failure a place in your app, with a message and a way to try again.</p></article><article><code>match</code><h3>Every state, covered.</h3><p>Idle, paying, paid or failed. An exhaustive match connects each state to its UI.</p></article><p class="muted-note">Sample endpoint only. No payment provider is connected.</p></div></div>
+      <div class="demo-grid checkout-grid"><CodeWindow label="checkout.twl"><slot name="checkout" /></CodeWindow><div class="notes-stack"><article><code>! HttpError</code><h3>A failure has a type.</h3><p>The function tells you it can fail. The compiler makes sure you handle it.</p></article><article><code>catch</code><h3>Handle the hard part.</h3><p>Give the failure a place in your app, with a message and a way to try again.</p></article><article><code>match</code><h3>Every state, covered.</h3><p>Idle, paying, paid or failed. An exhaustive match connects each state to its UI.</p></article><p class="muted-note">Sample endpoint only. No payment provider is connected.</p></div></div>
     </section>
 
     <section class="agents-section"><div class="section-shell section-space reveal">
       <div class="section-heading"><p class="eyebrow">For your next pair programmer</p><h2>Built for AI agents.<br>Helpful for humans, too.</h2><p>A language that is easy to get right, with tools to check the work.</p></div>
-      <div class="three-grid"><article><span class="card-label">CONTEXT</span><h3>A spec that fits.</h3><p>A short language reference fits in a model's context. Start with the site's <a href="/llms.txt">llms.txt</a>.</p></article><article><span class="card-label">FEEDBACK</span><h3>Errors tools can read.</h3><p>Machine-readable diagnostics give an agent useful feedback after each edit.</p><code>kente check --json</code></article><article><span class="card-label">INTERACTION</span><h3>See it. Use it. Check it.</h3><p>Let an agent see and use the running app, the way a person would.</p><code>kente drive</code></article></div>
+      <div class="three-grid"><article><span class="card-label">CONTEXT</span><h3>A spec that fits.</h3><p>A short language reference fits in a model's context. Start with the site's <a href="/llms.txt">llms.txt</a>.</p></article><article><span class="card-label">FEEDBACK</span><h3>Errors tools can read.</h3><p>Machine-readable diagnostics give an agent useful feedback after each edit.</p><code>twila check --json</code></article><article><span class="card-label">INTERACTION</span><h3>See it. Use it. Check it.</h3><p>Let an agent see and use the running app, the way a person would.</p><code>twila drive</code></article></div>
       <p class="section-aside">The MCP server is coming later. <a href="/docs/agents">Read the agent guide</a></p>
     </div></section>
 
