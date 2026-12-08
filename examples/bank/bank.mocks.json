@@ -5,6 +5,7 @@
   { "method": "POST", "url": "https://api.example.com/transfers?to=0541000777", "status": 422, "body": { "error": "declined" }, "delay": 1.0 },
   { "method": "POST", "url": "https://api.example.com/transfers", "status": 200, "body": { "reference": "TX-830301" }, "delay": 1.2 },
   { "method": "POST", "url": "https://api.example.com/premium", "status": 200, "body": {} },
+  { "method": "POST", "url": "https://api.example.com/esims", "status": 200, "delay": 0.6, "body": { "code": "LPA:1$smdp.example.com$RIDGE-TRAVEL-5GB" } },
   { "native": "store.products", "result": [
     { "id": "ridge.premium.monthly", "title": "Ridge Premium", "description": "Your monthly statement, ready to share", "price": "GH₵25.00", "period": "month" }
   ] },

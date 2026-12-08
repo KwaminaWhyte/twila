@@ -422,6 +422,19 @@ impl TestHost<'_> {
                 h.rt.set_will_pick(&text(1), &text(2));
                 Ok(Value::Unit)
             }
+            // eSIMs and visits (ADR-044).
+            "willInstallESim" => {
+                h.rt.will_install_esim(&case(1)).map_err(Crash::new)?;
+                h.sync();
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "visit" => {
+                h.rt.visit(&text(1), &text(2), &text(3));
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             // The refresh runs to the end on the test's clock, as the
             // phone gives it time.
             "backgroundRefresh" => {
@@ -710,6 +723,14 @@ fn on_device(
             Err(e) => Err(fail(d, e)),
         },
         "willPickContact" => match d.drive(&["willPickContact", &text(1), &text(2)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "willInstallESim" => match d.drive(&["willInstallESim", text(1).trim_start_matches('.')]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "visit" => match act(d, &["visit", &text(1), &text(2), &text(3)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },

@@ -1191,6 +1191,11 @@ fn detached(parent_kind: &str, child_kind: &str) -> bool {
     child_kind == "Sheet" || parent_kind == "Menu"
 }
 
+/// How far off the screen a view drawn to share as a picture sits, in
+/// points, left and up: nobody sees it, and it never makes a screen
+/// scroll further.
+pub const SNAPSHOT_AWAY: f32 = 100_000.0;
+
 /// The height of a `Screen`'s search field (`search:`), under its title.
 pub const SEARCH_BAR: f32 = 52.0;
 /// A `bar: .large` screen's bar: the back button's row, then a big title.
@@ -1326,6 +1331,14 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             s.inset.left = length(16.0);
             s.inset.right = length(16.0);
             s.inset.bottom = length(TOAST_BOTTOM);
+        }
+        // `Share.image { ... }` (ADR-044): drawn far off the screen, as wide
+        // as its content and at most the screen, as tall as it needs.
+        "Snapshot" => {
+            s.position = Position::Absolute;
+            s.inset.left = length(-SNAPSHOT_AWAY);
+            s.inset.top = length(-SNAPSHOT_AWAY);
+            s.max_size.width = taffy::style_helpers::percent(1.0);
         }
         // `Screen(leading:, trailing:)`: a row of buttons at one end of the bar.
         "Bar" => {

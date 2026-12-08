@@ -270,8 +270,10 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
         if !error.isEmpty {
           Banner(error, kind: .warning)
         }
+        // A picture of the receipt, with the same words for apps that
+        // take text only (ADR-044).
         Button("Share receipt") {
-          await Share.text(text: if txn.kind == .received { "Received {cedis(txn.amount)} from {txn.party}. Reference {txn.reference}." } else { "Sent {cedis(txn.amount)} to {txn.party}. Reference {txn.reference}." })
+          await Share.image(text: if txn.kind == .received { "Received {cedis(txn.amount)} from {txn.party}. Reference {txn.reference}." } else { "Sent {cedis(txn.amount)} to {txn.party}. Reference {txn.reference}." }) { ReceiptCard(txn: txn) }
         }
         // Bills come monthly: the calendar's own editor, filled in with
         // the next one, a month on (ADR-036).
@@ -311,6 +313,21 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
       if app.txns[i].id == txn.id {
         app.txns[i].photo = path
       }
+    }
+  }
+}
+
+// The receipt as a picture to share: drawn off the screen, never shown.
+component ReceiptCard(txn: Txn) {
+  view {
+    Column(gap: 8, padding: 20, width: 320, background: .surface, radius: 18) {
+      Text("Ridge Bank", style: .caption)
+      Text(cedis(txn.amount), style: .amount)
+      Text(if txn.kind == .received { "Received from {txn.party}" } else { "{txn.title} to {txn.party}" }, style: .muted)
+      Divider()
+      Line(label: "Reference", value: txn.reference)
+      Line(label: "Date", value: txn.date.format())
+      Line(label: "Total", value: cedis(txn.amount + txn.fee))
     }
   }
 }
@@ -445,6 +462,20 @@ test "a bill's receipt adds the next one to the calendar" {
     fail("handed off: {bank.handedOff().join(" | ")}")
   }
 }
+test "a receipt shares as a picture" {
+  let bank = launch(Activity())
+  bank.tap("Electricity")
+  bank.tap("Share receipt")
+  let shared = bank.handedOff().first ?? ""
+  if !shared.startsWith("shared a picture: Ridge Bank, GHS 150.00, Electricity to Prepaid meter 0417") {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  // The picture is drawn off the screen, and gone once shared.
+  if bank.sees("Ridge Bank") {
+    fail("the picture showed on the screen")
+  }
+}
+
 test "a merchant's QR code fills in the shop and confirms the name" {
   let bank = launch(Recipients())
   bank.willScan("ridge://pay?to=0244987654&network=mtn&name=Kofi%27s%20Chop%20Bar")

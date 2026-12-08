@@ -368,6 +368,16 @@ impl App {
                     self.rt.set_will_pick(name, phone);
                     Ok(format!("picks {name}\n"))
                 }
+                // eSIM installs and visits in `kente test` (ADR-044).
+                ["willInstallESim", outcome] => self
+                    .rt
+                    .will_install_esim(outcome)
+                    .map(|()| format!("eSIM installs are {outcome}\n")),
+                ["visit", city, country, code @ ..] => {
+                    self.rt
+                        .visit(city, country, code.first().copied().unwrap_or(""));
+                    Ok(format!("at {city}, {country}\n"))
+                }
                 // `kente test`: where the phone is, what the pickers give and
                 // the code the scanner reads (ADR-032).
                 ["location", lat, lng, rest @ ..] => kente_runtime::standin::place(lat, lng, rest)

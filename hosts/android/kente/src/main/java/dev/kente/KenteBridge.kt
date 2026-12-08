@@ -173,6 +173,8 @@ internal object BuiltIns {
         Media.register()
         KenteWake.register()
         KenteRegions.register()
+        KenteVisits.register()
+        ESims.register()
         KenteAuth.register()
         KenteBridge.register("sound", "play") { args, _ ->
             play(args.optString("file"), args.optDouble("volume", 1.0).toFloat())
@@ -199,6 +201,52 @@ internal object BuiltIns {
             a.startActivity(Intent.createChooser(send, null))
             // Android doesn't say whether it was shared: the sheet showed.
             reply(true)
+            KenteBridge.Answer.Later
+        }
+        // `Share.file(path)`: a copy goes in the app's cache, where the
+        // share sheet's apps may read it (FileProvider, kente_files.xml).
+        KenteBridge.register("share", "file") { args, reply ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(false)
+            val from = File(args.optString("path"))
+            if (!from.isFile) return@register KenteBridge.Answer.Now(false)
+            val file = try {
+                from.copyTo(File(sharedDir(a), from.name), overwrite = true)
+            } catch (e: Exception) {
+                return@register KenteBridge.Answer.Now(false)
+            }
+            val type = android.webkit.MimeTypeMap.getSingleton()
+                .getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
+            shareFile(a, file, type, args.optString("text"))
+            reply(true)
+            KenteBridge.Answer.Later
+        }
+        // `Share.image { ... }` (ADR-044): the runtime laid the view out off
+        // the screen as node `node`; once this batch of ops is in, it's
+        // drawn into a PNG and shared.
+        KenteBridge.register("share", "view") { args, reply ->
+            val node = args.optInt("node")
+            val text = args.optString("text")
+            // A moment for the ops to land and pictures inside to load.
+            Handler(Looper.getMainLooper()).postDelayed({
+                val a = KenteBridge.activity
+                val v = a?.viewOf(node)
+                if (a == null || v == null || v.width <= 0 || v.height <= 0) return@postDelayed reply(false)
+                try {
+                    val bitmap = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    val canvas = android.graphics.Canvas(bitmap)
+                    // The screen's colour behind it, as the person saw it.
+                    canvas.drawColor(ViewRenderer.BG)
+                    v.draw(canvas)
+                    val file = File(sharedDir(a), "kente-share.png")
+                    file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    bitmap.recycle()
+                    shareFile(a, file, "image/png", text)
+                    reply(true)
+                } catch (e: Exception) {
+                    android.util.Log.w("Kente", "Share.image: couldn't draw it: ${e.message}")
+                    reply(false)
+                }
+            }, 150)
             KenteBridge.Answer.Later
         }
         KenteBridge.register("camera", "takePhoto") { _, reply ->
@@ -253,6 +301,21 @@ internal object BuiltIns {
             Biometrics.check(a, args.optString("reason"), reply)
             KenteBridge.Answer.Later
         }
+    }
+
+    /** Where shared files are copied, emptied of the last share's. */
+    private fun sharedDir(a: Activity): File = File(a.cacheDir, "shared").apply { mkdirs() }
+
+    /** The share sheet with [file] and, if there is some, [text]. */
+    private fun shareFile(a: Activity, file: File, type: String, text: String) {
+        val uri = androidx.core.content.FileProvider.getUriForFile(a, a.packageName + ".kente.files", file)
+        val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (text.isNotEmpty()) send.putExtra(Intent.EXTRA_TEXT, text)
+        val chooser = Intent.createChooser(send, null)
+        chooser.clipData = android.content.ClipData.newRawUri(null, uri)
+        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        a.startActivity(chooser)
     }
 
     /** The camera app, writing the photo into the app's folder. */

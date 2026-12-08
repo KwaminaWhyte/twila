@@ -146,6 +146,7 @@ impl Runtime {
         let Some(ret) = self.native_waits.remove(&id) else {
             return;
         };
+        self.snapshot_done(id);
         let vm = self.vm.clone();
         self.log.push(format!("native reply {id} {reply}"));
         match self.fit_reply(&vm, ret.as_ref(), reply, "native code") {

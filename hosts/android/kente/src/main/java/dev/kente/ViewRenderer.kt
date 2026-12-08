@@ -1257,6 +1257,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 alpha = 0f
                 animate().alpha(1f).setDuration(200).start()
             }, null)
+            // `Share.image { ... }` (ADR-044): drawn off the screen, where
+            // the host makes a picture of it; TalkBack skips it.
+            "Snapshot" -> KenteBox(c).let { b ->
+                b.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                b.isClickable = false
+                Node(id, kind, b, b)
+            }
             "Banner" -> {
                 val box = KenteBox(c).apply { background = rounded(INFO_BG) }
                 val msg = TextView(c).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f) }

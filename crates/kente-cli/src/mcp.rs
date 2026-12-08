@@ -402,6 +402,35 @@ const DRIVES: &[Drive] = &[
         read_only: false,
     },
     Drive {
+        name: "drive_will_install_esim",
+        verb: "willInstallESim",
+        description: "How `ESim.install` turns out from now on (ADR-044).",
+        params: &[(
+            "outcome",
+            Kind::Choice(&[
+                "installed",
+                "handedOff",
+                "cancelled",
+                "failed",
+                "unsupported",
+            ]),
+            true,
+            "The outcome; unsupported also makes `ESim.available()` false.",
+        )],
+        read_only: false,
+    },
+    Drive {
+        name: "drive_visit",
+        verb: "visit",
+        description: "The phone arrives in a city and country: the app's `on visit` runs, once it watches visits and location all the time is allowed (ADR-044).",
+        params: &[
+            ("city", Kind::Text, true, "The city, as the phone names it."),
+            ("country", Kind::Text, true, "The country's name."),
+            ("code", Kind::Text, false, "The country's ISO code: PT."),
+        ],
+        read_only: false,
+    },
+    Drive {
         name: "drive_background_refresh",
         verb: "backgroundRefresh",
         description: "Run the app's `on backgroundRefresh` to the end.",

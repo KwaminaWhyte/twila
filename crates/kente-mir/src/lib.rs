@@ -211,7 +211,9 @@ pub struct NativeParam {
 pub const NATIVE_STD: &[&str] = &[
     "sound",
     "haptics",
-    "share",
+    // `Share.image` is the runtime's: it draws the view first (ADR-044).
+    "share.text",
+    "share.file",
     "camera",
     "photos",
     "scanner",
@@ -227,6 +229,7 @@ pub const NATIVE_STD: &[&str] = &[
     "biometrics",
     "contacts",
     "calendar",
+    "esim",
 ];
 
 impl Program {

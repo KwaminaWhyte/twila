@@ -643,6 +643,13 @@ final class UIKitRenderer {
             node.scroll = scroll
         // `toast("Saved")`: a dark pill near the bottom that fades in;
         // VoiceOver reads it out.
+        // `Share.image { ... }` (ADR-044): laid out off the screen, drawn
+        // into a picture, never seen, touched or read aloud.
+        case "Snapshot":
+            let box = KenteBox()
+            box.isUserInteractionEnabled = false
+            box.accessibilityElementsHidden = true
+            node = Node(id, kind, box, box)
         case "Toast":
             let l = label(15, color: Palette.bg)
             l.textAlignment = .center

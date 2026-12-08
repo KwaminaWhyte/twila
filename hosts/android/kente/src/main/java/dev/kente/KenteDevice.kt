@@ -158,6 +158,7 @@ internal object DeviceServices {
             KenteBridge.activity?.let {
                 Locating.retry(it)
                 KenteRegions.apply(it.applicationContext)
+                KenteVisits.apply(it.applicationContext)
             }
         }
         reply(results.any { it == PackageManager.PERMISSION_GRANTED })

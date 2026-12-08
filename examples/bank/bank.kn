@@ -74,6 +74,9 @@ app Bank {
   // Ridge Premium (screens/premium.kn): the store says whether the
   // person has it, at launch and when a purchase completes later.
   state premium = false
+  // Countries the person's trips took them to (screens/travel.kn), noted
+  // as the phone arrives in each.
+  stored state visited: List<String> = []
   start SignIn()
 
   on appear {
@@ -144,6 +147,18 @@ app Bank {
     if crossing.entered {
       Notifications.schedule(title: "You're near {crossing.id}", body: "Start a transfer or a card request now, and skip the queue inside.", after: time.seconds(1))
       toast("You're near {crossing.id}")
+    }
+  }
+
+  // The phone arrived in another city or country, the app open, behind or
+  // closed (ADR-044). Only the country is kept.
+  on visit(place) {
+    if !visited.contains(place.country) {
+      visited.append(place.country)
+    }
+    if place.countryCode != "GH" {
+      Notifications.schedule(title: "Welcome to {place.country}", body: "Your Ridge card works here. Get travel data in Profile.", after: time.seconds(1))
+      toast("Welcome to {place.country}")
     }
   }
 

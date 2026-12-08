@@ -171,7 +171,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         push: push_config(&b.module, &config),
         refresh: crate::build::app_handles(&b.module, "backgroundRefresh")
             .then(|| config.refresh_minutes.unwrap_or(30)),
-        regions: crate::build::app_handles(&b.module, "region"),
+        regions: crate::build::app_handles(&b.module, "region")
+            || crate::build::app_handles(&b.module, "visit"),
         background_location: config.background_location,
     };
     println!(
@@ -256,8 +257,8 @@ struct Project {
     /// The app has `on backgroundRefresh`: the least minutes between
     /// refreshes (kente.toml `[background] refresh`).
     refresh: Option<u32>,
-    /// The app has `on region`: the phone watches its regions again after
-    /// a restart (ADR-037).
+    /// The app has `on region` or `on visit`: the phone watches its regions
+    /// and follows visits again after a restart (ADR-037, ADR-044).
     regions: bool,
     /// kente.toml `[background] location = true`: location updates go on
     /// with the app behind, in a foreground service (ADR-037).
@@ -304,7 +305,7 @@ impl Project {
             );
         }
         if self.regions {
-            out += "\n        <!-- `on region`: watched regions come back after a restart (ADR-037). -->\n        <receiver android:name=\"dev.kente.KenteRegionReceiver\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.BOOT_COMPLETED\" />\n            </intent-filter>\n        </receiver>";
+            out += "\n        <!-- `on region` and `on visit`: watched regions and visits come back after a restart (ADR-037, ADR-044). -->\n        <receiver android:name=\"dev.kente.KenteRegionReceiver\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.BOOT_COMPLETED\" />\n            </intent-filter>\n        </receiver>";
         }
         if self.background_location {
             out += "\n        <!-- `[background] location`: `on location` goes on with the app behind (ADR-037). -->\n        <meta-data android:name=\"dev.kente.background_location\" android:value=\"true\" />\n        <service android:name=\"dev.kente.KenteLocationService\" android:foregroundServiceType=\"location\" android:exported=\"false\" />";
@@ -905,8 +906,8 @@ dependencies {{
                 name = xml_escape(&self.name),
                 permissions = uses_permissions(&self.permissions)
                     + if self.refresh.is_some() || self.regions {
-                        // Background refreshes and watched regions go on
-                        // after the phone restarts.
+                        // Background refreshes, watched regions and
+                        // visits go on after the phone restarts.
                         "\n    <uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\" />"
                     } else {
                         ""

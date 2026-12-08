@@ -79,6 +79,12 @@ enum DeviceServices {
             Regions.set(args["regions"] as? [[String: Any]] ?? [])
             return .now(nil)
         }
+        // Whether the app watches visits (ADR-044), at launch and as it
+        // changes: followed once `.locationAlways` is allowed.
+        KenteBridge.register("location", "visits") { args, _ in
+            Visits.set(args["on"] as? Bool ?? false)
+            return .now(nil)
+        }
         Media.register()
         KenteBridge.register("store", "askForReview") { _, _ in
             DispatchQueue.main.async {
@@ -361,7 +367,87 @@ enum Regions {
         if !list.isEmpty { _ = Permissions.leftOut("locationAlways") }
     }
 }
+
+/// Visits need location too.
+enum Visits {
+    static func setUp() {}
+    static func set(_ on: Bool) {
+        if on { _ = Permissions.leftOut("locationAlways") }
+    }
+}
 #else
+/// Visits, for a travel journal (ADR-044): while the app watches them, iOS
+/// says when the phone has moved a good way (significant location
+/// changes: cell towers and Wi-Fi, about 500 m or more, a few times an
+/// hour at most), with the app closed too, and relaunches it for each.
+/// The place is named on the phone (`CLGeocoder`) and goes to the app's
+/// `on visit` as its city and country; the runtime drops one the same as
+/// the last. iOS follows only with "always" allowed.
+final class Visits: NSObject, CLLocationManagerDelegate {
+    static let shared = Visits()
+    private static let key = "kente.visits"
+    let manager = CLLocationManager()
+    private let geocoder = CLGeocoder()
+
+    /// As the app finishes launching: a move that relaunched the app is
+    /// handed to this manager once it starts following again.
+    static func setUp() { _ = shared }
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        apply()
+    }
+
+    static func set(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: key)
+        shared.apply()
+    }
+
+    private var on: Bool { UserDefaults.standard.bool(forKey: Visits.key) }
+
+    func apply() {
+        guard on, manager.authorizationStatus == .authorizedAlways,
+              CLLocationManager.significantLocationChangeMonitoringAvailable() else {
+            manager.stopMonitoringSignificantLocationChanges()
+            return
+        }
+        manager.startMonitoringSignificantLocationChanges()
+    }
+
+    func locationManagerDidChangeAuthorization(_: CLLocationManager) { apply() }
+
+    func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard on, let l = locations.last, l.horizontalAccuracy >= 0 else { return }
+        // Naming the place needs the network: time for it with the app behind.
+        let app = UIApplication.shared
+        var task = UIBackgroundTaskIdentifier.invalid
+        task = app.beginBackgroundTask(withName: "kente.visit") {
+            app.endBackgroundTask(task)
+            task = .invalid
+        }
+        geocoder.reverseGeocodeLocation(l) { places, error in
+            defer { if task != .invalid { app.endBackgroundTask(task); task = .invalid } }
+            guard let p = places?.first, let code = p.isoCountryCode else {
+                if let error { NSLog("Kente: visit: iOS couldn't name the place: %@", error.localizedDescription) }
+                return
+            }
+            var place: [String: Any] = [
+                "country": p.country ?? code, "countryCode": code,
+                "latitude": l.coordinate.latitude, "longitude": l.coordinate.longitude,
+                "accuracy": l.horizontalAccuracy, "at": l.timestamp.timeIntervalSince1970,
+            ]
+            if let city = p.locality { place["city"] = city }
+            KenteWake.wake("visit", KenteBridge.json(place))
+        }
+    }
+
+    func locationManager(_: CLLocationManager, didFailWithError error: Error) {
+        if (error as? CLError)?.code == .locationUnknown { return }
+        NSLog("Kente: visits: %@", error.localizedDescription)
+    }
+}
+
 /// One location manager: one-off fixes for `Location.current()`, and the
 /// updates `on location` hears while something showing has one.
 final class Follower: NSObject, CLLocationManagerDelegate {

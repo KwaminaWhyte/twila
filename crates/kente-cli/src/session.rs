@@ -1073,6 +1073,21 @@ impl Session {
                 self.h.rt.set_will_pick(name, phone);
                 Ok(format!("picks {name}\n"))
             }
+            // How eSIM installs turn out, and the phone arriving somewhere
+            // (ADR-044): `visit Lisbon Portugal PT`; `""` for no city.
+            ["willInstallESim", outcome] => {
+                self.h.rt.will_install_esim(outcome)?;
+                self.h.pass(0.0);
+                Ok(format!("eSIM installs are {outcome}\n"))
+            }
+            ["visit", city, country, code @ ..] => {
+                let city = city.trim_matches('"');
+                self.h
+                    .rt
+                    .visit(city, country, code.first().copied().unwrap_or(""));
+                self.h.pass(0.0);
+                Ok(format!("at {city}, {country}\n"))
+            }
             // Where the phone is, what pickers give, what the scanner reads
             // (ADR-032). The web preview sends the browser's location here.
             ["location", lat, lng, rest @ ..] => {

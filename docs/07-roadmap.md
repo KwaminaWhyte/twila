@@ -257,6 +257,9 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Audio and video playback outside games; recording audio (`Video`, `Audio.play/pause/resume/stop/seek/position/duration`, `Audio.record/stopRecording`)
 - [x] In-app purchases and subscriptions (P1) (`Store.products/buy/entitlements/restore`, `on purchase(t)`, `app.willBuy`, `app.completePurchase`, ADR-036)
 - [x] Contacts and calendar (P2) (`Contacts.pick` and `Calendar.add` through the system's picker and editor, no permission; `app.willPickContact`, ADR-036)
+- [x] Sharing files and a view as a picture (`Share.file`, `Share.image { ... }`; ADR-044)
+- [x] eSIM install from the app (`ESim.available/install/openSettings`, `ESimInstall`, `app.willInstallESim`; ADR-044)
+- [x] Visits in the background: the city and country the phone arrives in (`Location.watchVisits()`, `stopWatchingVisits`, `watchingVisits`, `on visit(place)`, `app.visit(...)`, `kente drive visit`; ADR-044)
 
 **Demo:** a merchant app that scans a QR to pay, attaches a receipt photo, gets a push when the payment clears and opens its receipt from the push.
 
