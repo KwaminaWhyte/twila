@@ -293,6 +293,10 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "goOffline" | "goOnline" => {
+                h.rt.set_offline(name == "goOffline");
+                Ok(Value::Unit)
+            }
             "sees" => Ok(Value::Bool(h.sees(&text(1)))),
             "spoken" => Ok(Value::list(
                 h.spoken().iter().map(|s| Value::str(s)).collect(),
@@ -401,6 +405,13 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
+        "goOffline" | "goOnline" => {
+            let on = if name == "goOffline" { "on" } else { "off" };
+            match d.drive(&["offline", on]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "spoken" => match d.drive(&["spoken"]) {
             Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
             Err(e) => Err(fail(d, e)),

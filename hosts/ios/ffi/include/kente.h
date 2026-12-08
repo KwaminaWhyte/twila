@@ -17,12 +17,20 @@ typedef struct {
 typedef void (*KenteMeasureFn)(const uint8_t *text, size_t len, float font, bool bold,
                                const uint8_t *family, size_t family_len,
                                float max_width, float *width, float *height);
-// "status\nbody", malloc'ed; status 0 means the request failed (body says why).
-typedef char *(*KenteFetchFn)(const char *method, const char *url, const char *body,
-                              int32_t timeout_ms);
+// One try of a request, on a worker thread. `headers`: "name: value" lines.
+// `body` may be NULL. `to` is NULL unless the body goes to that file (a
+// download). Returns malloc'ed "status\nname: value\n...\n\nbody"; status 0
+// means no answer (the body says why). `id` is for the two calls below.
+typedef char *(*KenteFetchFn)(uint64_t id, const char *method, const char *url,
+                              const char *headers, const uint8_t *body, size_t body_len,
+                              const char *to, int32_t timeout_ms);
 
 void kente_set_measure(KenteMeasureFn f);
 void kente_set_fetch(KenteFetchFn f);
+/// How far request `id` has got, 0 to 1. Any thread.
+void kente_http_progress(uint64_t id, double fraction);
+/// True when request `id` isn't wanted any more (its screen went): stop it.
+bool kente_http_cancelled(uint64_t id);
 
 /// Native code (ADR-017): runs `module.name` with `args` (JSON) on the main
 /// thread. Returns a malloc'ed string: "=" + the reply as JSON, or "~" to

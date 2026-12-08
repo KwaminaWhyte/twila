@@ -1,0 +1,1058 @@
+//! `http`: calls with their options, clients, retries with backoff, the
+//! 401 refresh, uploads, downloads and progress. One [`Call`] is one
+//! `http.get(...)`; each try of it goes to a mock or the [`Net`]
+//! (crate::Net), and its reply comes back to [`Runtime::answered`]. The
+//! waiting is on the runtime's clock, so tests see retries, timeouts and
+//! offline exactly as a phone does.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use kente_vm::{Crash, Object, Outcome, Value, Vm};
+
+use crate::net::{HttpReply, HttpRequest, OFFLINE, TIMED_OUT};
+use crate::{Runtime, Task, Timer};
+
+/// A call in flight, kept until it answers (for retries and refresh).
+pub(crate) struct Call {
+    method: String,
+    url: String,
+    /// The call's own; the client's go under them at each try.
+    headers: Vec<(String, String)>,
+    client: Option<Rc<RefCell<Object>>>,
+    body: Option<Vec<u8>>,
+    /// `download(to:)`, in the app's folder.
+    to: Option<String>,
+    timeout: f64,
+    retries: u32,
+    /// Before the next retry; doubles after each.
+    backoff: f64,
+    /// The 401 refresh ran for it already.
+    refreshed: bool,
+    progress: Option<Value>,
+    /// The last fraction `progress` heard.
+    heard: f64,
+    /// The 401 a refresh is for, to fail with if the refresh fails.
+    unauthorized: Option<HttpReply>,
+}
+
+/// The first wait before a retry, in seconds.
+const BACKOFF: f64 = 0.5;
+/// How long "offline" takes to fail, as a phone with no connection does.
+const OFFLINE_DELAY: f64 = 0.1;
+
+fn text(v: Option<&Value>) -> Option<String> {
+    match v {
+        Some(Value::Str(s)) => Some(s.to_string()),
+        _ => None,
+    }
+}
+
+/// A `Map<String, String>` argument as pairs; left out, none.
+fn pairs(v: Option<&Value>) -> Vec<(String, String)> {
+    match v {
+        Some(Value::Map(kv)) => kv
+            .iter()
+            .map(|(k, v)| {
+                let s = |v: &Value| {
+                    v.as_str()
+                        .map(String::from)
+                        .unwrap_or_else(|| v.to_string())
+                };
+                (s(k), s(v))
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn number(v: Option<&Value>) -> Option<f64> {
+    match v {
+        Some(Value::Int(n)) => Some(*n as f64),
+        Some(Value::Float(x)) => Some(*x),
+        _ => None,
+    }
+}
+
+fn function(v: Option<&Value>) -> Option<Value> {
+    match v {
+        None | Some(Value::Missing | Value::None | Value::Unit) => None,
+        Some(f) => Some(f.clone()),
+    }
+}
+
+/// `query` added to `url`, escaped.
+pub fn with_query(url: &str, query: &[(String, String)]) -> String {
+    if query.is_empty() {
+        return url.to_string();
+    }
+    let parts: Vec<String> = query
+        .iter()
+        .map(|(k, v)| format!("{}={}", escape(k), escape(v)))
+        .collect();
+    let sep = if url.contains('?') {
+        if url.ends_with('?') || url.ends_with('&') {
+            ""
+        } else {
+            "&"
+        }
+    } else {
+        "?"
+    };
+    format!("{url}{sep}{}", parts.join("&"))
+}
+
+/// Percent-encoding for a query's names and values.
+fn escape(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
+            b' ' => out.push_str("%20"),
+            b => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+/// `path` after a client's `base`; a full address stays as it is.
+pub fn join(base: &str, path: &str) -> String {
+    if path.starts_with("http://") || path.starts_with("https://") || base.is_empty() {
+        return path.to_string();
+    }
+    if path.is_empty() {
+        return base.to_string();
+    }
+    format!(
+        "{}/{}",
+        base.trim_end_matches('/'),
+        path.trim_start_matches('/')
+    )
+}
+
+/// A file's type, by its extension.
+fn content_type(name: &str) -> &'static str {
+    let ext = name.rsplit('.').next().unwrap_or("").to_lowercase();
+    match ext.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "gif" => "image/gif",
+        "heic" => "image/heic",
+        "webp" => "image/webp",
+        "pdf" => "application/pdf",
+        "json" => "application/json",
+        "txt" => "text/plain",
+        "csv" => "text/csv",
+        "mp4" => "video/mp4",
+        "mov" => "video/quicktime",
+        "m4a" => "audio/mp4",
+        _ => "application/octet-stream",
+    }
+}
+
+/// A `multipart/form-data` body and its boundary.
+pub fn multipart(
+    fields: &[(String, String)],
+    files: &[(String, String, Vec<u8>)],
+) -> (String, Vec<u8>) {
+    let boundary = format!("kente-{:016x}", {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for (n, _, b) in files {
+            for x in n.bytes().chain(b.iter().take(4096).copied()) {
+                h = (h ^ x as u64).wrapping_mul(0x100_0000_01b3);
+            }
+        }
+        h
+    });
+    let mut out = Vec::new();
+    let quote = |s: &str| s.replace('"', "%22").replace(['\r', '\n'], " ");
+    for (k, v) in fields {
+        out.extend_from_slice(
+            format!(
+                "--{boundary}\r\nContent-Disposition: form-data; name=\"{}\"\r\n\r\n{v}\r\n",
+                quote(k)
+            )
+            .as_bytes(),
+        );
+    }
+    for (field, path, bytes) in files {
+        let file = path.rsplit('/').next().unwrap_or(path);
+        out.extend_from_slice(
+            format!(
+                "--{boundary}\r\nContent-Disposition: form-data; name=\"{}\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n",
+                quote(field),
+                quote(file),
+                content_type(file)
+            )
+            .as_bytes(),
+        );
+        out.extend_from_slice(bytes);
+        out.extend_from_slice(b"\r\n");
+    }
+    out.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
+    (boundary, out)
+}
+
+/// Worth another try: no answer, or the server is busy or down.
+fn retryable(status: i64) -> bool {
+    matches!(status, 0 | 408 | 429 | 500 | 502 | 503 | 504)
+}
+
+/// A `Response`, or an `HttpError` for a failure status (0: no response).
+pub fn result(r: &HttpReply) -> Value {
+    if (200..400).contains(&r.status) {
+        let headers = r
+            .headers
+            .iter()
+            .map(|(k, v)| (Value::str(&k.to_lowercase()), Value::str(v)))
+            .collect();
+        return Object::value(
+            "Response",
+            vec![
+                ("status", Value::Int(r.status)),
+                ("headers", Value::Map(Rc::new(headers))),
+                ("body", Value::str(&r.body)),
+            ],
+        );
+    }
+    let message = if r.status == 0 {
+        r.body.clone()
+    } else {
+        message(r.status, &r.body)
+    };
+    Value::Err(Rc::new(Object::value(
+        "HttpError",
+        vec![
+            ("message", Value::str(&message)),
+            ("status", Value::Int(r.status)),
+        ],
+    )))
+}
+
+fn message(status: i64, body: &str) -> String {
+    let reason = match status {
+        400 => "bad request",
+        401 => "not signed in",
+        403 => "not allowed",
+        404 => "not found",
+        408 => "timed out",
+        429 => "too many requests",
+        500 => "server error",
+        502..=504 => "server unavailable",
+        _ => "request failed",
+    };
+    if body.trim().is_empty() || body.len() > 200 {
+        format!("HTTP {status}: {reason}")
+    } else {
+        format!("HTTP {status}: {}", body.trim())
+    }
+}
+
+impl Runtime {
+    /// `http.client(base:, headers:, timeout:, retries:, refresh:)`.
+    pub(crate) fn http_client(&mut self, args: &[Value]) -> Value {
+        let headers: Vec<(Value, Value)> = pairs(args.get(1))
+            .into_iter()
+            .map(|(k, v)| (Value::str(&k), Value::str(&v)))
+            .collect();
+        let or_none = |v: Option<&Value>| match v {
+            None | Some(Value::Missing) => Value::None,
+            Some(v) => v.clone(),
+        };
+        Object::value(
+            "HttpClient",
+            vec![
+                ("base", Value::str(&text(args.first()).unwrap_or_default())),
+                ("headers", Value::Map(Rc::new(headers))),
+                ("timeout", or_none(args.get(2))),
+                ("retries", or_none(args.get(3))),
+                ("refresh", or_none(args.get(4))),
+            ],
+        )
+    }
+
+    /// `http.get(...)` and the rest, or a client's (`client` its object).
+    pub(crate) fn http_call(
+        &mut self,
+        vm: &Vm,
+        client: Option<Rc<RefCell<Object>>>,
+        name: &str,
+        args: &[Value],
+    ) -> kente_vm::Result<Value> {
+        let a = |i: usize| args.get(i);
+        let has_body = matches!(name, "post" | "put" | "patch");
+        let method = match name {
+            "upload" => "POST".to_string(),
+            "download" => "GET".to_string(),
+            m => m.to_uppercase(),
+        };
+        if !matches!(
+            name,
+            "get" | "post" | "put" | "patch" | "delete" | "upload" | "download"
+        ) {
+            return Err(Crash::new(format!("`http` has no `{name}`")));
+        }
+        // Where each option is, by call (core.kn).
+        let (query, headers, timeout, retries, progress) = match name {
+            "upload" => (None, 3, 4, 5, Some(6)),
+            "download" => (Some(2), 3, 4, 5, Some(6)),
+            _ if has_body => (Some(2), 3, 4, 5, None),
+            _ => (Some(1), 2, 3, 4, None),
+        };
+        let mut url = text(a(0)).unwrap_or_default();
+        let from_client =
+            |field: &str| client.as_ref().and_then(|c| c.borrow().get(field).cloned());
+        if let Some(base) = from_client("base").as_ref().and_then(Value::as_str) {
+            url = join(base, &url);
+        }
+        url = with_query(&url, &pairs(query.and_then(a)));
+        if let Some((from, to)) = self.rewrites.iter().find(|r| url.starts_with(&r.0)) {
+            url = format!("{to}{}", &url[from.len()..]);
+        }
+        let mut own = pairs(a(headers));
+        let mut body = None;
+        if has_body {
+            body = a(1).map(|v| kente_vm::json::encode(vm, v).into_bytes());
+            own.push(("Content-Type".into(), "application/json".into()));
+        }
+        if name == "upload" {
+            let mut files = Vec::new();
+            for (field, path) in pairs(a(1)) {
+                match self.read_bytes(&path) {
+                    Ok(bytes) => files.push((field, path, bytes)),
+                    Err(m) => {
+                        return Ok(Value::Err(Rc::new(Object::value(
+                            "HttpError",
+                            vec![("message", Value::str(&m)), ("status", Value::Int(0))],
+                        ))));
+                    }
+                }
+            }
+            let (boundary, bytes) = multipart(&pairs(a(2)), &files);
+            own.push((
+                "Content-Type".into(),
+                format!("multipart/form-data; boundary={boundary}"),
+            ));
+            body = Some(bytes);
+        }
+        let to = if name == "download" {
+            let to = text(a(1)).unwrap_or_default();
+            if let Err(m) = self.inside(&to) {
+                return Ok(Value::Err(Rc::new(Object::value(
+                    "HttpError",
+                    vec![("message", Value::str(&m)), ("status", Value::Int(0))],
+                ))));
+            }
+            Some(to)
+        } else {
+            None
+        };
+        let default_timeout = if matches!(name, "upload" | "download") {
+            60.0
+        } else {
+            15.0
+        };
+        let timeout = number(a(timeout))
+            .or_else(|| number(from_client("timeout").as_ref()))
+            .unwrap_or(default_timeout);
+        // POST and PATCH aren't safe to repeat unless the call says so.
+        let idempotent = matches!(method.as_str(), "GET" | "PUT" | "DELETE");
+        let retries = number(a(retries)).or_else(|| {
+            if idempotent {
+                number(from_client("retries").as_ref()).or(Some(2.0))
+            } else {
+                None
+            }
+        });
+        self.next_pending += 1;
+        let id = self.next_pending;
+        self.calls.insert(
+            id,
+            Call {
+                method,
+                url,
+                headers: own,
+                client,
+                body,
+                to,
+                timeout: timeout.max(0.0),
+                retries: retries.unwrap_or(0.0).clamp(0.0, 10.0) as u32,
+                backoff: BACKOFF,
+                refreshed: false,
+                progress: progress.and_then(|i| function(a(i))),
+                heard: 0.0,
+                unauthorized: None,
+            },
+        );
+        self.try_call(id);
+        Ok(Value::Pending(id))
+    }
+
+    /// Send call `id` (again): to a mock if one matches, else the network.
+    pub(crate) fn try_call(&mut self, id: u64) {
+        let Some(call) = self.calls.get(&id) else {
+            return;
+        };
+        let method = call.method.clone();
+        let url = call.url.clone();
+        let timeout = call.timeout;
+        let watched = call.progress.is_some();
+        let download = call.to.is_some();
+        self.log.push(format!("{method} {url}"));
+        if self.offline {
+            self.timers.insert(
+                id,
+                (
+                    self.now + OFFLINE_DELAY.min(timeout),
+                    Timer::Http(HttpReply::failed(OFFLINE)),
+                ),
+            );
+            return;
+        }
+        let found = self.mocks.iter().enumerate().position(|(i, m)| {
+            m.method == method
+                && url.starts_with(&m.url)
+                && m.times
+                    .is_none_or(|n| self.mock_used.get(i).copied().unwrap_or(0) < n)
+        });
+        if let Some(i) = found {
+            if self.mock_used.len() <= i {
+                self.mock_used.resize(i + 1, 0);
+            }
+            self.mock_used[i] += 1;
+            let m = &self.mocks[i];
+            let (at, reply) = if m.delay > timeout {
+                (timeout, HttpReply::failed(TIMED_OUT))
+            } else if m.status == 0 {
+                (m.delay, HttpReply::failed(OFFLINE))
+            } else {
+                (
+                    m.delay,
+                    HttpReply {
+                        status: m.status,
+                        headers: m.headers.clone(),
+                        body: m.body.clone(),
+                    },
+                )
+            };
+            // Uploads and downloads move along as they go.
+            if watched && reply.status != 0 {
+                for k in 1..4 {
+                    self.next_pending += 1;
+                    let p = self.next_pending;
+                    let f = k as f64 / 4.0;
+                    self.timers
+                        .insert(p, (self.now + at * f, Timer::Progress(id, f)));
+                }
+            }
+            let reply = if download && (200..300).contains(&reply.status) {
+                Timer::Saved(reply)
+            } else {
+                Timer::Http(reply)
+            };
+            self.timers.insert(id, (self.now + at, reply));
+            return;
+        }
+        let headers = self.headers_of(id);
+        let call = &self.calls[&id];
+        let to = call.to.as_ref().map(|t| match &self.files_dir {
+            Some(dir) => dir.join(t),
+            None => std::env::temp_dir().join(t),
+        });
+        let req = HttpRequest {
+            method: call.method.clone(),
+            url: call.url.clone(),
+            headers,
+            body: call.body.clone(),
+            timeout: Duration::from_secs_f64(call.timeout),
+            to,
+        };
+        if let Some(net) = self.net.as_mut() {
+            net.send(id, req);
+            return;
+        }
+        self.timers.insert(
+            id,
+            (
+                self.now,
+                Timer::Http(HttpReply::new(
+                    503,
+                    "no network in this preview: add a mock for this request",
+                )),
+            ),
+        );
+    }
+
+    /// The client's headers, then the call's over them.
+    fn headers_of(&self, id: u64) -> Vec<(String, String)> {
+        let call = &self.calls[&id];
+        let mut out: Vec<(String, String)> = vec![("Accept".into(), "application/json".into())];
+        let client = call
+            .client
+            .as_ref()
+            .map(|c| pairs(c.borrow().get("headers")))
+            .unwrap_or_default();
+        for (k, v) in client.into_iter().chain(call.headers.iter().cloned()) {
+            out.retain(|h| !h.0.eq_ignore_ascii_case(&k));
+            out.push((k, v));
+        }
+        out
+    }
+
+    /// Call `id`'s try answered: retry, refresh, or hand the result on.
+    pub(crate) fn answered(&mut self, id: u64, reply: HttpReply) {
+        // Its screen went away: nothing waits for it.
+        if !self.tasks.contains_key(&id) {
+            self.calls.remove(&id);
+            return;
+        }
+        let Some(call) = self.calls.get_mut(&id) else {
+            return;
+        };
+        self.log.push(format!("reply {}", reply.status));
+        let refresh = call
+            .client
+            .as_ref()
+            .and_then(|c| function(c.borrow().get("refresh")));
+        if reply.status == 401 && !call.refreshed && refresh.is_some() {
+            call.refreshed = true;
+            call.unauthorized = Some(reply);
+            self.refresh_auth(id);
+            return;
+        }
+        if retryable(reply.status) && call.retries > 0 {
+            call.retries -= 1;
+            // The server's own wait, if it says one (in seconds, up to a minute).
+            let wait = reply
+                .header("retry-after")
+                .and_then(|s| s.trim().parse::<f64>().ok())
+                .map(|s| s.clamp(0.0, 60.0))
+                .unwrap_or(call.backoff);
+            call.backoff *= 2.0;
+            self.timers.insert(id, (self.now + wait, Timer::Retry));
+            return;
+        }
+        let call = self.calls.remove(&id).expect("found above");
+        if (200..400).contains(&reply.status)
+            && let Some(f) = call.progress
+            && call.heard < 1.0
+        {
+            self.hear(&f, 1.0);
+        }
+        self.complete(id, result(&reply));
+    }
+
+    /// A mock's download answered: its body goes to the file first.
+    pub(crate) fn saved(&mut self, id: u64, reply: HttpReply) {
+        if let Some(to) = self.calls.get(&id).and_then(|c| c.to.clone())
+            && let Err(m) = self.file("write", &to, reply.body.clone())
+        {
+            let m = m.to_string();
+            return self.answered(id, HttpReply::failed(m));
+        }
+        self.answered(id, reply);
+    }
+
+    /// How far call `id` has got, 0 to 1.
+    pub(crate) fn progressed(&mut self, id: u64, fraction: f64) {
+        if !self.tasks.contains_key(&id) {
+            return;
+        }
+        let Some(call) = self.calls.get_mut(&id) else {
+            return;
+        };
+        // Steps of 1% at least: a phone can say it hundreds of times a second.
+        let fraction = fraction.clamp(0.0, 1.0);
+        if fraction < 1.0 && fraction - call.heard < 0.01 {
+            return;
+        }
+        call.heard = fraction;
+        if let Some(f) = call.progress.clone() {
+            self.hear(&f, fraction);
+        }
+    }
+
+    fn hear(&mut self, f: &Value, fraction: f64) {
+        let vm = self.vm.clone();
+        self.guard(|rt| vm.call(f, vec![Value::Float(fraction)], rt));
+    }
+
+    /// A 401 on a client with `refresh`: run it (once for all who wait),
+    /// then try again.
+    fn refresh_auth(&mut self, id: u64) {
+        let Some(client) = self.calls.get(&id).and_then(|c| c.client.clone()) else {
+            return;
+        };
+        let key = Rc::as_ptr(&client) as usize;
+        if let Some((_, waiting)) = self.refreshing.get_mut(&key) {
+            waiting.push(id);
+            return;
+        }
+        self.refreshing.insert(key, (client.clone(), vec![id]));
+        let Some(f) = function(client.borrow().get("refresh")) else {
+            return;
+        };
+        // The client's, not a screen's: leaving the screen that hit the 401
+        // doesn't stop it for the others waiting.
+        let screen = self.app.or_else(|| self.tasks.get(&id).map(|t| t.screen));
+        let vm = self.vm.clone();
+        match vm.start(&f, Vec::new(), self) {
+            Ok(Outcome::Done(v)) => self.refreshed_auth(key, v),
+            Ok(Outcome::Waiting(fiber, next)) => {
+                if let Some(screen) = screen {
+                    self.tasks.insert(
+                        next,
+                        Task {
+                            fiber,
+                            screen,
+                            refresh: None,
+                            then: Some(key),
+                        },
+                    );
+                }
+            }
+            Err(c) => {
+                self.log.push(format!("crash: {c}"));
+                self.report(&c);
+                self.crash = Some(c);
+                self.dirty = true;
+            }
+        }
+    }
+
+    /// The refresh of client `key` finished with `v`: new headers, or a
+    /// failure that the calls waiting on it fail with.
+    pub(crate) fn refreshed_auth(&mut self, key: usize, v: Value) {
+        let Some((client, waiting)) = self.refreshing.remove(&key) else {
+            return;
+        };
+        let fresh = match &v {
+            Value::Map(_) => Some(pairs(Some(&v))),
+            _ => None,
+        };
+        if let Some(fresh) = &fresh {
+            let mut headers = pairs(client.borrow().get("headers"));
+            for (k, v) in fresh {
+                headers.retain(|h| !h.0.eq_ignore_ascii_case(k));
+                headers.push((k.clone(), v.clone()));
+            }
+            let map = headers
+                .iter()
+                .map(|(k, v)| (Value::str(k), Value::str(v)))
+                .collect();
+            client.borrow_mut().set("headers", Value::Map(Rc::new(map)));
+        }
+        for id in waiting {
+            match &fresh {
+                Some(_) => self.try_call(id),
+                None => {
+                    let r = self
+                        .calls
+                        .get_mut(&id)
+                        .and_then(|c| c.unauthorized.take())
+                        .unwrap_or_else(|| HttpReply::new(401, ""));
+                    self.answered(id, r);
+                }
+            }
+        }
+    }
+
+    /// The connection goes (or comes back). Going, requests in flight
+    /// fail as they would on a phone, and new ones get no answer.
+    pub fn set_offline(&mut self, offline: bool) {
+        self.offline = offline;
+        if !offline {
+            return;
+        }
+        let out: Vec<u64> = self
+            .calls
+            .keys()
+            .filter(|id| {
+                !matches!(self.timers.get(id), Some((_, Timer::Retry)))
+                    && !self.refreshing.values().any(|w| w.1.contains(id))
+            })
+            .copied()
+            .collect();
+        for id in out {
+            if let Some(net) = self.net.as_mut() {
+                net.cancel(id);
+            }
+            self.timers.insert(
+                id,
+                (
+                    self.now + OFFLINE_DELAY,
+                    Timer::Http(HttpReply::failed(OFFLINE)),
+                ),
+            );
+        }
+        self.timers
+            .retain(|_, t| !matches!(t.1, Timer::Progress(..)));
+    }
+
+    /// Calls nothing waits for any more (their screen went): stopped.
+    pub(crate) fn drop_calls(&mut self) {
+        let gone: Vec<u64> = self
+            .calls
+            .keys()
+            .filter(|id| !self.tasks.contains_key(id))
+            .copied()
+            .collect();
+        for id in gone {
+            self.calls.remove(&id);
+            self.timers.remove(&id);
+            if let Some(net) = self.net.as_mut() {
+                net.cancel(id);
+            }
+            for (_, waiting) in self.refreshing.values_mut() {
+                waiting.retain(|w| *w != id);
+            }
+        }
+        self.timers.retain(|_, t| match t.1 {
+            Timer::Progress(call, _) => self.calls.contains_key(&call),
+            _ => true,
+        });
+    }
+
+    /// A file's bytes for `upload`: a path in the app's folder, or a full
+    /// one (a photo the camera took).
+    fn read_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        let full = std::path::Path::new(path);
+        if full.is_absolute() {
+            return std::fs::read(full).map_err(|e| format!("couldn't read \"{path}\": {e}"));
+        }
+        self.inside(path)?;
+        match &self.files_dir {
+            Some(dir) => std::fs::read(dir.join(path)).map_err(|e| match e.kind() {
+                std::io::ErrorKind::NotFound => format!("there's no file \"{path}\""),
+                _ => format!("couldn't read \"{path}\": {e}"),
+            }),
+            None => self
+                .mem_files
+                .get(path)
+                .map(|t| t.as_bytes().to_vec())
+                .ok_or_else(|| format!("there's no file \"{path}\"")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::headless::Headless;
+    use crate::{MemoryStorage, Mock, Net, NetEvent};
+
+    fn mock(method: &str, url: &str, status: i64, body: &str) -> Mock {
+        Mock {
+            method: method.into(),
+            url: url.into(),
+            status,
+            body: body.into(),
+            delay: 0.2,
+            ..Mock::default()
+        }
+    }
+
+    fn run(src: &str, mocks: Vec<Mock>) -> Headless {
+        let c = kente_types::check_single(src);
+        let errors: Vec<String> = c
+            .user_files()
+            .flat_map(|(f, _)| c.diagnostics(f))
+            .map(|d| d.message.clone())
+            .collect();
+        assert!(errors.is_empty(), "{errors:?}");
+        let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        let mut h = Headless::new(m, Box::new(MemoryStorage::default()), mocks);
+        h.launch();
+        h
+    }
+
+    /// An app that shows what one call gave.
+    fn calling(call: &str) -> String {
+        format!(
+            r#"use http
+let api = http.client(base: "https://api.example.com/v1", headers: ["Authorization": "Bearer old"], timeout: 3)
+app A {{
+  state shown = "waiting"
+  view {{ Text(shown) }}
+  on appear {{
+    let res = await {call} catch e {{
+      shown = "failed {{e.status}}: {{e.message}}"
+      return
+    }}
+    shown = "got {{res.status}} {{res.text()}}"
+  }}
+}}"#
+        )
+    }
+
+    #[test]
+    fn clients_join_paths_and_send_their_headers_and_the_query() {
+        let mut h = run(
+            &calling(r#"api.get("/rates", query: ["q": "a b"], headers: ["X-Day": "mon"])"#),
+            vec![mock(
+                "GET",
+                "https://api.example.com/v1/rates?q=a%20b",
+                200,
+                "[1]",
+            )],
+        );
+        assert!(h.wait_for("got 200 [1]", 2.0), "{}", h.dump());
+        assert!(
+            h.rt.log
+                .iter()
+                .any(|l| l == "GET https://api.example.com/v1/rates?q=a%20b"),
+            "{:?}",
+            h.rt.log
+        );
+    }
+
+    #[test]
+    fn a_busy_server_is_tried_again_with_backoff() {
+        let mut busy = mock("GET", "https://api.example.com/v1/rates", 503, "");
+        busy.times = Some(2);
+        let mut h = run(
+            &calling(r#"api.get("/rates")"#),
+            vec![
+                busy,
+                mock("GET", "https://api.example.com/v1/rates", 200, "ok"),
+            ],
+        );
+        // 0.2 s, wait 0.5, 0.2 s, wait 1, 0.2 s.
+        assert!(!h.wait_for("got", 1.5), "{}", h.dump());
+        assert!(h.wait_for("got 200 ok", 1.0), "{}", h.dump());
+        let tries = h.rt.log.iter().filter(|l| l.starts_with("GET ")).count();
+        assert_eq!(tries, 3, "{:?}", h.rt.log);
+    }
+
+    #[test]
+    fn posts_are_not_repeated_unless_asked() {
+        let busy = mock("POST", "https://api.example.com/v1/pay", 503, "");
+        let mut h = run(&calling(r#"api.post("/pay", json: 1)"#), vec![busy.clone()]);
+        assert!(h.wait_for("failed 503", 2.0), "{}", h.dump());
+        let mut h = run(
+            &calling(r#"api.post("/pay", json: 1, retries: 1)"#),
+            vec![busy],
+        );
+        assert!(h.wait_for("failed 503", 5.0), "{}", h.dump());
+        assert_eq!(
+            h.rt.log.iter().filter(|l| l.starts_with("POST ")).count(),
+            2
+        );
+    }
+
+    #[test]
+    fn too_slow_times_out() {
+        let mut slow = mock("GET", "https://api.example.com/v1/rates", 200, "late");
+        slow.delay = 5.0;
+        let mut h = run(&calling(r#"api.get("/rates", retries: 0)"#), vec![slow]);
+        assert!(
+            h.wait_for("failed 0: The request timed out.", 3.5),
+            "{}",
+            h.dump()
+        );
+    }
+
+    #[test]
+    fn offline_fails_every_request_until_back_online() {
+        let ok = mock("GET", "https://api.example.com/v1/rates", 200, "ok");
+        let mut h = run(
+            &calling(r#"api.get("/rates", retries: 0)"#),
+            vec![ok.clone()],
+        );
+        assert!(h.wait_for("got 200", 1.0));
+        let mut h = Headless::new(
+            {
+                let c = kente_types::check_single(&calling(r#"api.get("/rates", retries: 0)"#));
+                kente_vm::bytecode::compile(kente_mir::lower(&c))
+            },
+            Box::new(MemoryStorage::default()),
+            vec![ok],
+        );
+        h.rt.set_offline(true);
+        h.launch();
+        assert!(h.wait_for("failed 0: You're offline", 1.0), "{}", h.dump());
+    }
+
+    #[test]
+    fn a_401_refreshes_once_then_goes_again() {
+        let src = r#"use http
+let api = http.client(base: "https://api.example.com", headers: ["Authorization": "Bearer old"], refresh: renew)
+fn renew() async -> Map<String, String> ! HttpError {
+  let res = try await http.post("https://auth.example.com/token", json: "r")
+  ["Authorization": "Bearer {res.text()}"]
+}
+app A {
+  state shown = "waiting"
+  view { Text(shown) }
+  on appear {
+    let res = await api.get("/me") catch e {
+      shown = "failed {e.status}"
+      return
+    }
+    shown = "got {res.text()} with {api.headers["Authorization"] ?? ""}"
+  }
+}"#;
+        let mut expired = mock("GET", "https://api.example.com/me", 401, "");
+        expired.times = Some(1);
+        let mut h = run(
+            src,
+            vec![
+                expired.clone(),
+                mock("POST", "https://auth.example.com/token", 200, "new"),
+                mock("GET", "https://api.example.com/me", 200, "ama"),
+            ],
+        );
+        assert!(h.wait_for("got ama with Bearer new", 2.0), "{}", h.dump());
+        // The refresh fails: the request fails with the 401.
+        let mut h = run(
+            src,
+            vec![
+                expired,
+                mock("POST", "https://auth.example.com/token", 400, ""),
+            ],
+        );
+        assert!(h.wait_for("failed 401", 2.0), "{}", h.dump());
+    }
+
+    #[test]
+    fn uploads_and_downloads_say_how_far_they_have_got() {
+        let src = r#"use http
+use files
+app A {
+  state heard: List<Float> = []
+  state shown = "waiting"
+  view {
+    Column {
+      Text(shown)
+      Text(heard.map { "{it}" }.join())
+    }
+  }
+  on appear {
+    await files.write("r.txt", text: "receipt") catch { return }
+    let up = await http.upload("https://x.io/up", files: ["receipt": "r.txt"], fields: ["note": "hi"], progress: { p in heard.append(p) }) catch e {
+      shown = e.message
+      return
+    }
+    let down = await http.download("https://x.io/f", to: "f.txt") catch e {
+      shown = e.message
+      return
+    }
+    let saved = await files.read("f.txt") catch { "" }
+    shown = "{up.status} {down.status} {saved}"
+  }
+}"#;
+        let mut h = run(
+            src,
+            vec![
+                mock("POST", "https://x.io/up", 201, ""),
+                mock("GET", "https://x.io/f", 200, "file body"),
+            ],
+        );
+        assert!(h.wait_for("201 200 file body", 2.0), "{}", h.dump());
+        assert!(h.sees("0.25, 0.5, 0.75, 1"), "{}", h.dump());
+    }
+
+    /// A network that only remembers what it's told.
+    #[derive(Default)]
+    struct Quiet(std::rc::Rc<std::cell::RefCell<Vec<String>>>);
+
+    impl Net for Quiet {
+        fn send(&mut self, id: u64, req: crate::HttpRequest) {
+            let headers: Vec<String> = req
+                .headers
+                .iter()
+                .map(|h| format!("{}={}", h.0, h.1))
+                .collect();
+            self.0
+                .borrow_mut()
+                .push(format!("send {id} {} {}", req.url, headers.join(",")));
+        }
+        fn poll(&mut self) -> Vec<(u64, NetEvent)> {
+            Vec::new()
+        }
+        fn cancel(&mut self, id: u64) {
+            self.0.borrow_mut().push(format!("cancel {id}"));
+        }
+    }
+
+    #[test]
+    fn leaving_the_screen_cancels_its_requests() {
+        let src = r#"use http
+app A {
+  view { Screen(title: "Home") { Button("Open") { go Rates() } } }
+}
+screen Rates {
+  state shown = "loading"
+  view { Screen(title: "Rates") { Text(shown) } }
+  on appear {
+    let res = await http.get("https://api.example.com/rates", headers: ["X-A": "1"]) catch { return }
+    shown = res.text()
+  }
+}"#;
+        let c = kente_types::check_single(src);
+        let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        let mut h = Headless::new(m, Box::new(MemoryStorage::default()), Vec::new());
+        let net = Quiet::default();
+        let seen = net.0.clone();
+        h.rt.set_net(Box::new(net));
+        h.launch();
+        h.tap("Open").unwrap();
+        h.rt.advance(0.1);
+        assert!(
+            seen.borrow()[0]
+                .contains("https://api.example.com/rates Accept=application/json,X-A=1"),
+            "{:?}",
+            seen.borrow()
+        );
+        h.back().unwrap();
+        assert!(
+            seen.borrow().iter().any(|l| l.starts_with("cancel ")),
+            "{:?}",
+            seen.borrow()
+        );
+        assert!(h.rt.calls.is_empty());
+    }
+
+    #[test]
+    fn queries_are_escaped_and_joined() {
+        let q = vec![
+            ("q".to_string(), "rice & beans".to_string()),
+            ("n".to_string(), "2".to_string()),
+        ];
+        assert_eq!(
+            with_query("https://a.io/s", &q),
+            "https://a.io/s?q=rice%20%26%20beans&n=2"
+        );
+        assert_eq!(
+            with_query("https://a.io/s?x=1", &q[1..]),
+            "https://a.io/s?x=1&n=2"
+        );
+        assert_eq!(with_query("https://a.io/s", &[]), "https://a.io/s");
+    }
+
+    #[test]
+    fn paths_join_the_base() {
+        assert_eq!(join("https://a.io/v1/", "/rates"), "https://a.io/v1/rates");
+        assert_eq!(join("https://a.io", "rates"), "https://a.io/rates");
+        assert_eq!(join("https://a.io", "https://b.io/x"), "https://b.io/x");
+    }
+
+    #[test]
+    fn multipart_has_fields_then_files() {
+        let (b, body) = multipart(
+            &[("note".into(), "lunch".into())],
+            &[("photo".into(), "/tmp/r.jpg".into(), vec![1, 2, 3])],
+        );
+        let text = String::from_utf8_lossy(&body);
+        assert!(text.starts_with(&format!(
+            "--{b}\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\nlunch\r\n"
+        )));
+        assert!(
+            text.contains("name=\"photo\"; filename=\"r.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
+        );
+        assert!(text.ends_with(&format!("--{b}--\r\n")));
+    }
+}

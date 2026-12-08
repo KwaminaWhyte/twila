@@ -115,32 +115,90 @@ private let measureText: KenteMeasureFn = { text, len, font, bold, family, famil
     height.pointee = Float(ceil(r.height))
 }
 
-/// A request over `URLSession`, on the runtime's worker thread: "status\nbody",
-/// or status 0 with what went wrong.
-private let fetch: KenteFetchFn = { method, url, body, timeoutMs in
+/// One try of a request over `URLSession`, on the runtime's worker thread:
+/// the status, header lines, a blank line and the body, or status 0 with
+/// what went wrong. A download goes straight to its file. Says how far it
+/// has got, and stops when the runtime no longer wants it.
+private let fetch: KenteFetchFn = { id, method, url, headers, body, bodyLen, to, timeoutMs in
     func reply(_ s: String) -> UnsafeMutablePointer<CChar>? { strdup(s) }
     guard let method, let url, let u = URL(string: String(cString: url)) else {
         return reply("0\nthe request couldn't be made")
     }
     var req = URLRequest(url: u, timeoutInterval: Double(timeoutMs) / 1000)
     req.httpMethod = String(cString: method)
-    req.setValue("application/json", forHTTPHeaderField: "Accept")
-    if let body {
-        req.httpBody = Data(String(cString: body).utf8)
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    if let headers {
+        for line in String(cString: headers).split(separator: "\n") {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let name = line[..<colon].trimmingCharacters(in: .whitespaces)
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            req.setValue(value, forHTTPHeaderField: name)
+        }
     }
+    let payload = body.map { Data(bytes: $0, count: bodyLen) }
+    let dest = to.map { URL(fileURLWithPath: String(cString: $0)) }
     let done = DispatchSemaphore(value: 0)
-    var out = "0\nYou're offline, or the server can't be reached."
-    URLSession.shared.dataTask(with: req) { data, response, error in
+    let result = FetchResult()
+    func finish(_ response: URLResponse?, _ data: Data?, _ error: Error?) {
         if let e = error as? URLError, e.code == .timedOut {
-            out = "0\nThe request timed out."
+            result.text = "0\nThe request timed out."
+        } else if let e = error as? URLError, e.code == .cancelled {
+            result.text = "0\ncancelled"
         } else if let r = response as? HTTPURLResponse {
-            out = "\(r.statusCode)\n" + String(decoding: data ?? Data(), as: UTF8.self)
+            var head = "\(r.statusCode)\n"
+            for (k, v) in r.allHeaderFields {
+                let value = "\(v)".replacingOccurrences(of: "\n", with: " ")
+                head += "\(k): \(value)\n"
+            }
+            result.text = head + "\n" + String(decoding: data ?? Data(), as: UTF8.self)
         }
         done.signal()
-    }.resume()
-    done.wait()
-    return reply(out)
+    }
+    let task: URLSessionTask
+    if let dest {
+        task = URLSession.shared.downloadTask(with: req) { file, response, error in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard let file, (200..<300).contains(status) else {
+                finish(response, file.flatMap { try? Data(contentsOf: $0) }, error)
+                return
+            }
+            let fm = FileManager.default
+            do {
+                try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                try fm.moveItem(at: file, to: dest)
+                finish(response, nil, nil)
+            } catch {
+                result.text = "0\ncouldn't save the download: \(error.localizedDescription)"
+                done.signal()
+            }
+        }
+    } else if let payload {
+        task = URLSession.shared.uploadTask(with: req, from: payload) { data, response, error in
+            finish(response, data, error)
+        }
+    } else {
+        task = URLSession.shared.dataTask(with: req) { data, response, error in
+            finish(response, data, error)
+        }
+    }
+    let watch = task.progress.observe(\.fractionCompleted) { p, _ in
+        kente_http_progress(id, p.fractionCompleted)
+    }
+    task.resume()
+    var stopped = false
+    while done.wait(timeout: .now() + 0.1) == .timedOut {
+        if !stopped && kente_http_cancelled(id) {
+            stopped = true
+            task.cancel()
+        }
+    }
+    watch.invalidate()
+    return reply(result.text)
+}
+
+/// What a request's completion handler hands back to the waiting thread.
+private final class FetchResult: @unchecked Sendable {
+    var text = "0\nYou're offline, or the server can't be reached."
 }
 
 /// The app's own fonts: files in its `assets` folder, by name without the

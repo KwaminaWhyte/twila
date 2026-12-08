@@ -281,6 +281,11 @@ impl App {
             }
             // What a screen reader says, a line per stop.
             ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
+            // Requests get no answer, as with no connection, until `off`.
+            ["offline", on @ ("on" | "off")] => {
+                self.rt.set_offline(*on == "on");
+                Ok(format!("offline {on}\n"))
+            }
             ["sees", text] => {
                 if screen.sees(text) {
                     Ok(format!("saw \"{text}\"\n"))

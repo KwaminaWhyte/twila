@@ -184,6 +184,26 @@ let thumbs = await background {                       // runs on a worker thread
 - **`background { }`** is the only way onto another thread. Only values (`type`, `enum`, primitives) can go in or come out. `entity` and UI state can't, and the compiler enforces it. **Data races are impossible.**
 - UI code runs on the main thread, compiled, in the same frame as the event.
 
+### Network requests
+
+```kn
+use http
+
+let api = http.client(base: "https://api.ridge.bank", headers: ["Authorization": "Bearer {token}"], timeout: 10, refresh: renew)
+
+let res = try await api.get("/rates", query: ["day": "today"], retries: 3)
+let sent = try await api.post("/transfers", json: payment, headers: ["Idempotency-Key": key])
+let up = try await http.upload("https://files.ridge.bank/receipts", files: ["receipt": photo], fields: ["note": "lunch"], progress: { p in uploaded = p })
+let pdf = try await api.download("/statements/2026-11", to: "statements/nov.pdf", progress: { p in got = p })
+```
+
+- `http.get`, `post`, `put`, `patch` and `delete` (`json:` for the body) each take `query:` (escaped onto the address), `headers:`, `timeout:` (seconds per try, 15 unless said) and `retries:`. The result is a `Response` (`status`, `headers` with lowercase names, `text()`, `json<T>()`) or an `HttpError` (`message`, `status`; 0 when no answer came: offline, timed out, unreachable).
+- **Retries** happen when no answer comes or the server is busy or down (408, 429, 500, 502-504): after 0.5 s, then 1 s, 2 s, or the server's `Retry-After`. GET, PUT and DELETE try twice more unless said; POST and PATCH only when the call gives `retries:`, since sending a payment twice is worse than failing once.
+- **`http.client(base:)`** keeps a server's address, `headers`, `timeout` and `retries` for every call through it; a call's own options win. `refresh:` is an `async` function giving new headers: on a 401 it runs once (requests hitting a 401 meanwhile wait for the same one), its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the person out.
+- **`http.upload(url, files:, fields:)`** sends a multipart form: `files` maps each field to a file in the app's folder or one the camera gave. **`http.download(url, to:)`** saves the body to a file in the app's folder. Both take `progress:`, a function that hears how far it has got, 0 to 1.
+- **Cancelled with the screen.** A request still out when its screen goes away is stopped on the phone, not just ignored.
+- **Mocks** (`app.mocks.json`) answer any method with any status: `{"method": "GET", "url": "https://api.ridge.bank/rates", "status": 503, "times": 1, "headers": {"Retry-After": "1"}, "delay": 0.5}`. `times` answers only that many requests, so a 503 then a 200 tests a retry; `"offline": true` gives no answer at all; a `delay` over the call's `timeout` times out. A test can cut the connection with `bank.goOffline()` (requests out fail, new ones get no answer) and bring it back with `bank.goOnline()`; `kente drive offline on` does the same.
+
 ## 9. Interfaces and generics
 
 ```kn

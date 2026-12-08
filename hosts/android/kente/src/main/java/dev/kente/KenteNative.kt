@@ -31,6 +31,10 @@ object KenteNative {
     /** The whole tree again, for a host that dropped its views. */
     external fun remount(): ByteBuffer?
     external fun remeasure(): ByteBuffer?
+    /** How far request [id] has got, 0 to 1 (any thread; [KenteHttp]). */
+    external fun httpProgress(id: Long, fraction: Double)
+    /** Request [id] isn't wanted any more: stop it (any thread; [KenteHttp]). */
+    external fun httpCancelled(id: Long): Boolean
     /** "from to" per line: requests to `from` go to `to` (dev builds). */
     external fun setRewrites(lines: String)
     /** Launch the program built into a release library. */

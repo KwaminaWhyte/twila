@@ -10,6 +10,7 @@
 
 mod game;
 pub mod headless;
+mod http;
 mod mock;
 mod native;
 pub mod net;
@@ -33,7 +34,7 @@ use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Root, Seg, UiRef
 pub use game::{GameState, Touch};
 pub use kente_canvas as canvas;
 pub use native::{Answer as NativeAnswer, Native};
-pub use net::{HttpReply, HttpRequest, Net};
+pub use net::{HttpReply, HttpRequest, Net, NetEvent};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
 
@@ -64,14 +65,20 @@ impl Storage for MemoryStorage {
 }
 
 /// A canned HTTP response for headless runs: the first mock whose method
-/// and URL match answers, after `delay` seconds of virtual time.
-#[derive(Clone, Debug)]
+/// and URL match answers, after `delay` seconds of virtual time. Status 0
+/// is no answer at all, as when offline.
+#[derive(Clone, Debug, Default)]
 pub struct Mock {
     pub method: String,
     pub url: String,
     pub status: i64,
     pub body: String,
     pub delay: f64,
+    /// Response headers.
+    pub headers: Vec<(String, String)>,
+    /// Answers only this many requests, then lets the next match answer:
+    /// a 503 `times: 1` before a 200 tests a retry.
+    pub times: Option<u32>,
 }
 
 #[derive(Debug)]
@@ -102,13 +109,20 @@ struct Task {
     screen: InstanceId,
     /// A pulled list's `refresh`: the host hears when it's done.
     refresh: Option<NodeId>,
+    /// An `http.client`'s `refresh` (the client, by address): the calls
+    /// waiting on it go again when it's done.
+    then: Option<usize>,
 }
 
 enum Timer {
-    Http {
-        status: i64,
-        body: String,
-    },
+    /// A try of an `http` call answered (a mock, offline, or no network).
+    Http(HttpReply),
+    /// A mock answered a `download`: its body goes to the file.
+    Saved(HttpReply),
+    /// An `http` call's next try.
+    Retry,
+    /// How far an `http` call (its id) has got: mocks move along too.
+    Progress(u64, f64),
     Sleep,
     /// A native call's answer (mocked, or given at once to an `async` fn).
     Native(Result<Value, String>),
@@ -127,8 +141,17 @@ pub struct Runtime {
     storage: Box<dyn Storage>,
     unsaved: HashSet<(InstanceId, u32)>,
     mocks: Vec<Mock>,
+    /// How many requests each mock has answered (for `times`).
+    mock_used: Vec<u32>,
     /// Where requests go when no mock answers them.
     net: Option<Box<dyn Net>>,
+    /// `http` calls in flight, by the id their task waits on.
+    calls: HashMap<u64, http::Call>,
+    /// Clients whose `refresh` is running, and the calls waiting on it.
+    refreshing: HashMap<usize, (Rc<std::cell::RefCell<Object>>, Vec<u64>)>,
+    /// No requests get an answer, as with no connection (tests'
+    /// `goOffline()`, `kente drive offline on`): see `set_offline`.
+    offline: bool,
     /// Workers for `background { }`; without them it runs inline.
     pool: Option<pool::Pool>,
     /// URL prefixes to send elsewhere (dev builds against a local server).
@@ -238,7 +261,11 @@ impl Runtime {
             storage,
             unsaved: HashSet::new(),
             mocks: Vec::new(),
+            mock_used: Vec::new(),
             net: None,
+            calls: HashMap::new(),
+            refreshing: HashMap::new(),
+            offline: false,
             pool: None,
             rewrites: Vec::new(),
             now: 0.0,
@@ -357,6 +384,7 @@ impl Runtime {
         let mut new = Runtime::on(self.vm.clone(), storage);
         new.mocks = self.mocks;
         new.net = self.net;
+        new.offline = self.offline;
         new.dark = self.dark;
         if self.pool.is_some() {
             new.start_workers();
@@ -561,6 +589,7 @@ impl Runtime {
                             fiber,
                             screen,
                             refresh: None,
+                            then: None,
                         },
                     );
                 }
@@ -597,6 +626,7 @@ impl Runtime {
                                 fiber,
                                 screen,
                                 refresh: None,
+                                then: None,
                             },
                         );
                     }
@@ -708,6 +738,7 @@ impl Runtime {
         let mut new = Runtime::new(module, self.storage);
         new.mocks = self.mocks;
         new.net = self.net;
+        new.offline = self.offline;
         new.files_dir = self.files_dir;
         new.dark = self.dark;
         new.mem_files = self.mem_files;
@@ -973,10 +1004,12 @@ impl Runtime {
     /// Let `seconds` of virtual time pass: finished requests and sleeps
     /// resume their tasks.
     pub fn advance(&mut self, seconds: f64) {
-        let replies = self.net.as_mut().map(|n| n.poll()).unwrap_or_default();
-        for (id, r) in replies {
-            self.log.push(format!("reply {}", r.status));
-            self.complete(id, http_result(r.status, &r.body));
+        let events = self.net.as_mut().map(|n| n.poll()).unwrap_or_default();
+        for (id, e) in events {
+            match e {
+                NetEvent::Progress(f) => self.progressed(id, f),
+                NetEvent::Done(r) => self.answered(id, r),
+            }
         }
         let finished = self.pool.as_ref().map(|p| p.poll()).unwrap_or_default();
         for (id, r) in finished {
@@ -1003,7 +1036,22 @@ impl Runtime {
             let (_, timer) = self.timers.remove(&id).expect("listed above");
             let result = match timer {
                 Timer::Sleep => Value::Unit,
-                Timer::Http { status, body } => http_result(status, &body),
+                Timer::Http(r) => {
+                    self.answered(id, r);
+                    continue;
+                }
+                Timer::Saved(r) => {
+                    self.saved(id, r);
+                    continue;
+                }
+                Timer::Retry => {
+                    self.try_call(id);
+                    continue;
+                }
+                Timer::Progress(call, f) => {
+                    self.progressed(call, f);
+                    continue;
+                }
                 Timer::Native(Ok(v)) => v,
                 Timer::Native(Err(e)) => {
                     self.fail_task(id, Crash::new(e));
@@ -1069,9 +1117,12 @@ impl Runtime {
         let vm = self.vm.clone();
         let refresh = task.refresh;
         match vm.resume(task.fiber, result, self) {
-            Ok(Outcome::Done(_)) => {
+            Ok(Outcome::Done(v)) => {
                 if let Some(list) = refresh {
                     self.refreshed(list);
+                }
+                if let Some(client) = task.then {
+                    self.refreshed_auth(client, v);
                 }
             }
             Ok(Outcome::Waiting(fiber, next)) => {
@@ -1081,6 +1132,7 @@ impl Runtime {
                         fiber,
                         screen: task.screen,
                         refresh: task.refresh,
+                        then: task.then,
                     },
                 );
             }
@@ -2469,6 +2521,7 @@ impl Runtime {
         // The screen and everything it owns goes, and so do its tasks.
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
+        self.drop_calls();
         self.shown_as.remove(&screen);
         // Closed without `back with`: the `await go` that opened it gets `none`.
         if let Some(wait) = self.waits.remove(&screen) {
@@ -2625,60 +2678,26 @@ fn prop(v: &Value) -> Option<Prop> {
     })
 }
 
-/// A `Response`, or an `HttpError` for a failure status (0: no response).
-fn http_result(status: i64, body: &str) -> Value {
-    if (200..400).contains(&status) {
-        return Object::value(
-            "Response",
-            vec![("status", Value::Int(status)), ("body", Value::str(body))],
-        );
-    }
-    let message = if status == 0 {
-        body.to_string()
-    } else {
-        http_message(status, body)
-    };
-    Value::Err(Rc::new(Object::value(
-        "HttpError",
-        vec![
-            ("message", Value::str(&message)),
-            ("status", Value::Int(status)),
-        ],
-    )))
-}
-
-fn http_message(status: i64, body: &str) -> String {
-    let reason = match status {
-        400 => "bad request",
-        401 => "not signed in",
-        403 => "not allowed",
-        404 => "not found",
-        408 => "timed out",
-        429 => "too many requests",
-        500 => "server error",
-        502..=504 => "server unavailable",
-        _ => "request failed",
-    };
-    if body.trim().is_empty() || body.len() > 200 {
-        format!("HTTP {status}: {reason}")
-    } else {
-        format!("HTTP {status}: {}", body.trim())
-    }
-}
-
 impl Runtime {
+    /// `path` is a relative one, inside the app's folder.
+    fn inside(&self, path: &str) -> Result<(), String> {
+        let inside = !path.is_empty()
+            && std::path::Path::new(path)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+        if inside {
+            Ok(())
+        } else {
+            Err(format!(
+                "\"{path}\" isn't inside the app's folder: use a relative path like \"notes/today.txt\""
+            ))
+        }
+    }
+
     /// `files.read(path)` / `files.write(path, text)`, inside the app's folder.
     fn file(&mut self, op: &str, path: &str, text: String) -> Result<Value, String> {
         let rel = std::path::Path::new(path);
-        let inside = !path.is_empty()
-            && rel
-                .components()
-                .all(|c| matches!(c, std::path::Component::Normal(_)));
-        if !inside {
-            return Err(format!(
-                "\"{path}\" isn't inside the app's folder: use a relative path like \"notes/today.txt\""
-            ));
-        }
+        self.inside(path)?;
         let Some(dir) = &self.files_dir else {
             return match op {
                 "read" => self
@@ -2946,37 +2965,14 @@ impl Host for Runtime {
             return Some(self.native_call(vm, &def, args));
         }
         match (module, name) {
-            ("http", method) => {
-                let method = method.to_uppercase();
-                let mut url = text(0);
-                if let Some((from, to)) = self.rewrites.iter().find(|r| url.starts_with(&r.0)) {
-                    url = format!("{to}{}", &url[from.len()..]);
+            ("http", "client") => Some(Ok(self.http_client(args))),
+            ("http", name) => Some(self.http_call(vm, None, name, args)),
+            ("HttpClient", name) => match args.first() {
+                Some(Value::Object(c)) => {
+                    Some(self.http_call(vm, Some(c.clone()), name, &args[1..]))
                 }
-                let mock = self
-                    .mocks
-                    .iter()
-                    .find(|m| m.method == method && url.starts_with(&m.url))
-                    .cloned();
-                self.log.push(format!("{method} {url}"));
-                if mock.is_none()
-                    && let Some(net) = self.net.as_mut()
-                {
-                    let body = args.get(1).map(|v| kente_vm::json::encode(vm, v));
-                    self.next_pending += 1;
-                    let id = self.next_pending;
-                    net.send(id, HttpRequest { method, url, body });
-                    return Some(Ok(Value::Pending(id)));
-                }
-                let (status, body, delay) = match mock {
-                    Some(m) => (m.status, m.body, m.delay),
-                    None => (
-                        503,
-                        "no network in this preview: add a mock for this request".to_string(),
-                        0.0,
-                    ),
-                };
-                Some(Ok(self.pending(delay, Timer::Http { status, body })))
-            }
+                _ => None,
+            },
             // The app's window; views that read it show again on a resize.
             ("device", "window") => {
                 let (w, h) = self.window;

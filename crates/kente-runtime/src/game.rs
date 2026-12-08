@@ -205,6 +205,7 @@ impl Runtime {
                         fiber,
                         screen,
                         refresh: None,
+                        then: None,
                     },
                 );
             }
