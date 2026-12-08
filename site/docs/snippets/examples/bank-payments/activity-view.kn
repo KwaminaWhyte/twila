@@ -1,0 +1,11 @@
+  view {
+    Screen(title: "Activity", subtitle: refreshed, search: $query, transition: .fade) {
+      Picker("Show", selection: $kind, options: ["All", "Transfers", "Cards", "Bills"], style: .segmented, padding: 12)
+      if shown().isEmpty {
+        Text("Nothing here yet. Payments you make show up here.", style: .muted, padding: 24)
+      }
+      List(shown(), refresh: { await reload() }, sections: { monthOf(it.date) }) { t in
+        TxnRow(txn: t)
+      }
+    }
+  }

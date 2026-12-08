@@ -1,0 +1,8 @@
+pub enum SendStatus {
+  idle
+  sending
+  failed(message: String)
+  unknown
+  // Offline: it goes when the phone is back online.
+  queued
+}

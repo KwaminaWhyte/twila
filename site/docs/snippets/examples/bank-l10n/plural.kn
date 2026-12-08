@@ -1,0 +1,1 @@
+            Text(plural(app.accounts.count, one: "{app.accounts.count} account", other: "{app.accounts.count} accounts"), color: .onInkMuted)

@@ -1,0 +1,24 @@
+test "a number with no wallet stops before any money moves" {
+  let bank = launch(Recipients())
+  bank.enter("0200 000 000", into: "Mobile number")
+  bank.tap("Continue")
+  bank.waitFor(text: "There's no MTN wallet")
+}
+
+test "a declined transfer says no money left" {
+  let bank = launch(Recipients())
+  bank.tap("Yaw Darko")
+  bank.enter("50", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 50.00")
+  bank.waitFor(text: "No money left your account")
+}
+
+test "no answer from the network means don't send it again" {
+  let bank = launch(Recipients())
+  bank.tap("Kofi Boateng")
+  bank.enter("20", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 20.00")
+  bank.waitFor(text: "Don't send it again")
+}

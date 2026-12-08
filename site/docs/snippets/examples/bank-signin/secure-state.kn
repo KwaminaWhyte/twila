@@ -1,0 +1,6 @@
+  // The session token from signing in with the PIN, kept in the Keychain
+  // (Android: the Keystore). While it's there, Face ID can unlock the app.
+  secure stored state session: String? = none
+  // Who signed in with Google or Apple instead of the PIN: the bank's
+  // server checks its id token. In the Keychain too.
+  secure stored state linked: Credential? = none

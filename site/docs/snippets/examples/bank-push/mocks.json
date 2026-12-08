@@ -1,0 +1,3 @@
+  { "method": "POST", "url": "https://api.example.com/devices", "status": 204, "delay": 0.3 },
+  { "method": "GET", "url": "https://api.example.com/transactions/TX-900002", "status": 200, "delay": 0.5, "body":
+    { "title": "Received", "party": "Kwame Asante", "amount": 50.0, "date": "2026-08-03T10:05:00", "kind": "received", "reference": "TX-900002" } },

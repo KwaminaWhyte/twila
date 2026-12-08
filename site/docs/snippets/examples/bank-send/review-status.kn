@@ -1,0 +1,14 @@
+        match status {
+          .idle => Button("Send {cedis(payment.amount)}", style: .primary) { await send() }
+          .sending => Spinner(label: "Sending. Please keep the app open…")
+          .failed(message) => Banner(message, kind: .error) {
+            Button("Try again") { await send() }
+            Button("Chat with us") { await Share.text(text: "My transfer to {payment.to.name} failed.") }
+          }
+          .unknown => Banner("We don't know yet if this went through. Don't send it again: check Activity in a few minutes, where it will show once the network confirms.", kind: .warning) {
+            Button("Go to Activity") { go Activity() }
+          }
+          .queued => Banner("You're offline. This transfer is saved and goes when you're back online, even if you close the app.", kind: .info) {
+            Button("Done") { back to Main }
+          }
+        }

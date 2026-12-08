@@ -1,0 +1,25 @@
+pub component CardsTab {
+  view {
+    Screen(title: "Cards") {
+      Scroll(.horizontal, paging: true) {
+        Row(gap: 12, padding: 16) {
+          for c in app.cards {
+            CardFace(card: c, width: 320, shared: "card {c.last4}")
+          }
+        }
+      }
+      Column(gap: 4, padding: 16) {
+        Text("Tap a card to freeze it, top it up or see its activity.", style: .caption)
+      }
+      Column(gap: 8, padding: 16) {
+        for c in app.cards {
+          ServiceRow(icon: "creditcard", title: "{c.label} •••• {c.last4}", detail: cardState(c)) { go CardDetail(cardId: c.id) }
+        }
+      }
+    }
+  }
+
+  fn cardState(c: Card) -> String {
+    if c.frozen { "Frozen" } else { "{cedis(c.balance)} available" }
+  }
+}

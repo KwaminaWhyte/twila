@@ -1,0 +1,76 @@
+use http
+
+use "../components" { TxnRow }
+use "../model" { Txn, api, monthOf }
+
+pub screen Activity {
+  state query = ""
+  state kind = "All"
+  state refreshed = "Updated just now"
+
+  view {
+    Screen(title: "Activity", subtitle: refreshed, search: $query, transition: .fade) {
+      Picker("Show", selection: $kind, options: ["All", "Transfers", "Cards", "Bills"], style: .segmented, padding: 12)
+      if shown().isEmpty {
+        Text("Nothing here yet. Payments you make show up here.", style: .muted, padding: 24)
+      }
+      List(shown(), refresh: { await reload() }, sections: { monthOf(it.date) }) { t in
+        TxnRow(txn: t)
+      }
+    }
+  }
+
+  fn shown() -> List<Txn> {
+    let q = query.lowercase()
+    app.txns
+      .filter { kind == "All" || (kind == "Transfers" && (it.kind == .transfer || it.kind == .received)) || (kind == "Cards" && it.kind == .card) || (kind == "Bills" && (it.kind == .bill || it.kind == .airtime)) }
+      .filter { q.isEmpty || it.party.lowercase().contains(q) || it.title.lowercase().contains(q) || it.reference.lowercase().contains(q) }
+  }
+
+  fn reload() async {
+    let res = await api.get("/transactions") catch e {
+      refreshed = "Offline: showing what we had"
+      return
+    }
+    let fresh = res.json<List<Txn>>() catch {
+      []
+    }
+    var added = 0
+    for t in fresh {
+      if !app.txns.any { it.reference == t.reference } {
+        app.txns.insert(t, at: 0)
+        added += 1
+      }
+    }
+    refreshed = "Updated just now"
+    toast(if added == 0 { "You're up to date" } else if added == 1 { "1 new payment" } else { "{added} new payments" })
+  }
+}
+
+test "activity searches, filters and refreshes" {
+  let bank = launch(Activity())
+  bank.waitFor(text: "August 2026")
+  bank.waitFor(text: "July 2026")
+  bank.enter("kofi", into: "Search")
+  bank.waitFor(text: "Kofi Boateng")
+  if bank.sees("Esi Owusu") {
+    fail("the search didn't filter")
+  }
+  bank.enter("", into: "Search")
+  bank.enter("Bills", into: "Show")
+  bank.waitFor(text: "Electricity")
+  bank.enter("All", into: "Show")
+  bank.refresh()
+  bank.waitFor(text: "Internet")
+  bank.waitFor(text: "1 new payment")
+  bank.refresh()
+  bank.waitFor(text: "You're up to date")
+}
+
+test "a payment's menu sends to the same person again" {
+  let bank = launch(Activity())
+  bank.waitFor(text: "Mobile money")
+  bank.menu("Mobile money", action: "Send again")
+  bank.waitFor(text: "Ama Mensah")
+  bank.waitFor(text: "Amount")
+}

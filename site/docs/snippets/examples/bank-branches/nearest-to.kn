@@ -1,0 +1,12 @@
+  fn nearestTo(place: Location?) -> Branch? {
+    if let p = place {
+      sampleBranches.sorted { it.location.distance(to: p) }.first
+    } else {
+      none
+    }
+  }
+
+  fn distance(b: Branch) -> String {
+    let metres = if let p = here { b.location.distance(to: p) } else { 0.0 }
+    if metres < 1000.0 { "{metres.round()} m away" } else { "{(metres / 1000.0).format(1)} km away" }
+  }

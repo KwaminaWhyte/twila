@@ -1,0 +1,214 @@
+// What the bank works with: accounts, payments, cards, and the helpers
+// that format and price them.
+
+use crypto
+use env
+use http
+use money
+use "ghphone" { digitsOnly, isMobile, networkOf }
+
+pub enum Network {
+  mtn
+  telecel
+  airteltigo
+}
+
+pub enum TxnKind {
+  transfer
+  received
+  card
+  airtime
+  bill
+}
+
+pub type Account {
+  id: Id = Id.new()
+  name: String
+  number: String
+  balance: Float
+}
+
+pub type Txn {
+  id: Id = Id.new()
+  title: String
+  party: String
+  amount: Float
+  fee: Float = 0.0
+  date: Date
+  kind: TxnKind
+  reference: String
+  // A photo of the paper receipt or invoice, kept on the phone.
+  photo: String? = none
+}
+
+// A saved recipient, kept on the phone: `Payee.all`, `Payee.insert(p)`.
+// Looking one up by name runs in SQLite, since `name` is indexed.
+pub stored entity Payee {
+  id: Id = Id.new()
+  indexed var name: String
+  var phone: String
+  var network: Network
+}
+
+pub type Card {
+  id: Id = Id.new()
+  label: String
+  last4: String
+  expiry: String
+  balance: Float
+  frozen: Bool = false
+  online: Bool = true
+  // The most it can spend in a day, in cedis.
+  dailyLimit: Int = 1000
+}
+
+// A branch or agent where people bank in person.
+pub type Branch {
+  name: String
+  address: String
+  hours: String
+  phone: String
+  location: Location
+}
+
+pub type Rate {
+  currency: String
+  buying: Float
+  selling: Float
+}
+
+// What the review screen sends.
+pub type Payment {
+  to: Payee
+  amount: Float
+  fee: Float
+  note: String
+  from: String
+}
+
+pub type Lookup {
+  name: String
+}
+
+pub type Sent {
+  reference: String
+}
+
+pub enum SendStatus {
+  idle
+  sending
+  failed(message: String)
+  unknown
+  // Offline: it goes when the phone is back online.
+  queued
+}
+
+// Money that came in, as the live feed says it.
+pub type Credit {
+  from: String
+  amount: Float
+  reference: String
+}
+
+// The bank's server, for the environment built for (kente.toml `[env]`).
+// Each request waits up to 10 s for an answer; reads get two more tries
+// when there's none.
+pub let api = http.client(base: env.apiBase, timeout: 10)
+
+// "July 2026": what Activity groups payments under.
+pub fn monthOf(d: Date) -> String {
+  let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  "{names[d.month - 1]} {d.year}"
+}
+
+pub fn day(text: String) -> Date {
+  Date.parse(text) catch { Date.now() }
+}
+
+pub fn cedis(amount: Float) -> String {
+  GHS(amount).format()
+}
+
+pub fn networkName(n: Network) -> String {
+  match n {
+    .mtn => "MTN"
+    .telecel => "Telecel"
+    .airteltigo => "AirtelTigo"
+  }
+}
+
+// 1%, at least GHS 0.50 and at most GHS 10.
+pub fn transferFee(amount: Float) -> Float {
+  (amount * 0.01).clamp(0.5..10.0)
+}
+
+pub fn digits(text: String) -> String {
+  digitsOnly(text)
+}
+
+// A number from the phone's contacts as Ghana dials it: "+233 24 498 7654"
+// is "0244987654".
+pub fn localPhone(text: String) -> String {
+  let d = digits(text).replacing("-", with: "").replacing("(", with: "").replacing(")", with: "")
+  if d.startsWith("+233") { "0" + d.replacing("+233", with: "") } else { d }
+}
+
+// Ridge Premium, sold as a monthly subscription in the App Store and
+// Google Play (ADR-036). Its id is set up in App Store Connect and the
+// Play Console; the app only names it.
+pub let premiumId = "ridge.premium.monthly"
+
+// A note to the payee, tidied: `none` when there's nothing to say.
+pub fn tidyNote(note: String?) -> String? {
+  note?.trim()
+}
+
+test "a payment changes with `with` and keeps the rest" {
+  let p = Payment(to: Payee(name: "Ama Mensah", phone: "0244 123 456", network: .mtn), amount: 100.0, fee: 1.0, note: "", from: "Current")
+  let more = p.with(amount: 250.0, note: "Rent")
+  if more.amount != 250.0 || more.note != "Rent" || more.fee != 1.0 || more.to.name != "Ama Mensah" {
+    fail("with changed the wrong fields: {more}")
+  }
+  if p.amount != 100.0 {
+    fail("with changed the original")
+  }
+}
+
+test "optional calls, none checks, maps and hashes" {
+  if tidyNote(" Rent  ") != "Rent" || tidyNote(none) != none {
+    fail("?. calls")
+  }
+  let none_: String? = none
+  if !(none_ == none) {
+    fail("== none")
+  }
+  let fees = ["mtn": 1.0, "telecel": 1.5]
+  if fees.count != 2 || fees.isEmpty || fees.keys != ["mtn", "telecel"] {
+    fail("map fields: {fees.count} {fees.keys}")
+  }
+  if crypto.sha256("abc").hex != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
+    fail("sha256")
+  }
+}
+
+test "phone numbers come from the ghphone package" {
+  if digits("024 412-3456") != "0244123456" || !isMobile("0244 123 456") || isMobile("12345") {
+    fail("digits and isMobile")
+  }
+  if networkOf("0201234567") != "telecel" || networkOf("0551234567") != "mtn" || networkOf("0311234567") != none {
+    fail("networkOf")
+  }
+}
+
+test "tests run against the dev server from kente.toml" {
+  if env.apiBase != "https://api.example.com" {
+    fail("env.apiBase is {env.apiBase}")
+  }
+}
+
+test "number sums where a Float is wanted are Floats" {
+  let ratio: Float = 16 / 9
+  if ratio < 1.7 {
+    fail("16 / 9 gave {ratio}")
+  }
+}

@@ -1,0 +1,12 @@
+  // The phone watches 150 m around the branch, even with the app closed:
+  // that needs location all the time, asked for here where the person
+  // sees why.
+  fn remindNear(b: Branch) async {
+    noReminders = !(await Permissions.ask(.locationAlways))
+    if noReminders {
+      return
+    }
+    Location.watch(Region(b.name, center: b.location, radius: 150))
+    await Notifications.ask()
+    toast("We'll remind you near {b.name}")
+  }

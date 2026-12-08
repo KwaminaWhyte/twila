@@ -1,0 +1,4 @@
+  fn matches() -> List<Payee> {
+    let q = query.lowercase()
+    Payee.filter { it.name.lowercase().contains(q) || digits(it.phone).contains(digits(query)) }
+  }

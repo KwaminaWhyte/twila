@@ -1,0 +1,15 @@
+  fn subscribe(p: Product) async {
+    busy = true
+    let r = await Store.buy(p)
+    busy = false
+    match r.status {
+      .purchased => {
+        if let t = r.transaction {
+          await turnOn(t)
+        }
+      }
+      .pending => status = "Waiting for approval. Premium turns on once it's through."
+      .cancelled => status = ""
+      .failed => status = r.error ?? "The store couldn't take the payment. Nothing was charged."
+    }
+  }

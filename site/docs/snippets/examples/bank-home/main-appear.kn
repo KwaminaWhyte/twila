@@ -1,0 +1,9 @@
+pub screen Main {
+  // A link that opened the app before sign-in (a card, a payment alert's
+  // receipt): followed once Main shows.
+  on appear {
+    if let path = app.waiting {
+      app.waiting = none
+      await app.follow(path)
+    }
+  }

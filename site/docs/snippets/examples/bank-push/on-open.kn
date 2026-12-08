@@ -1,0 +1,9 @@
+  // `ridge://card/9967` opens that card, `ridge://receipt/TX-900002` a
+  // receipt (a payment alert's link, when it's tapped).
+  on open(link) {
+    if signedIn {
+      await follow(link.path)
+    } else {
+      waiting = link.path
+    }
+  }

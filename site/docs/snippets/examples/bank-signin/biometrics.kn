@@ -1,0 +1,12 @@
+        // Signed in before on this phone: Face ID (or a fingerprint) will do.
+        if app.session != none {
+          if let kind = Biometrics.kind() {
+            Button(unlockLabel(kind)) {
+              if await Biometrics.check(reason: "Unlock Ridge Bank") {
+                enter()
+              } else {
+                error = "That didn't work. Sign in with your PIN instead."
+              }
+            }
+          }
+        }

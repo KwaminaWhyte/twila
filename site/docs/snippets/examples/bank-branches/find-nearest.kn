@@ -1,0 +1,10 @@
+  fn findNearest() async {
+    lost = false
+    looking = true
+    here = await Location.current(precise: false)
+    looking = false
+    lost = here == none
+    if let b = nearest {
+      center = b.location
+    }
+  }

@@ -1,0 +1,5 @@
+    Screen(title: "Branches and agents", subtitle: "Accra") {
+      Map(center: $center, zoom: 12, pins: sampleBranches.map { Pin(it.name, location: it.location, subtitle: it.hours) }, pick: { pin in
+        picked = pin.title
+        center = pin.location
+      })

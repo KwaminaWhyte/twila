@@ -1,0 +1,11 @@
+      if app.cards.any { it.frozen } {
+        Banner("A card is frozen: payments with it are declined.", kind: .warning) {
+          Button("Manage cards") { app.tab = 2 }
+        }
+      }
+      // Turned on from the bank's server, for some customers first.
+      if flags.enabled("savingsGoals") {
+        Banner("New: save toward a goal, a little each week.") {
+          Button("Start a goal") { go Accounts() as .fullScreen }
+        }
+      }

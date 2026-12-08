@@ -1,0 +1,8 @@
+  // Near a branch the person asked to be reminded about (Branches): the
+  // phone says so with the app open, behind or closed (ADR-037).
+  on region(crossing) {
+    if crossing.entered {
+      Notifications.schedule(title: "You're near {crossing.id}", body: "Start a transfer or a card request now, and skip the queue inside.", after: time.seconds(1))
+      toast("You're near {crossing.id}")
+    }
+  }

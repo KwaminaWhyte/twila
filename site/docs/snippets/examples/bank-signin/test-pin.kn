@@ -1,0 +1,26 @@
+test "the right PIN opens Home" {
+  let bank = launch(SignIn())
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "return on the PIN signs in" {
+  let bank = launch(SignIn())
+  bank.enter("1234", into: "PIN")
+  bank.submit("PIN")
+  bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "a phone number is spaced as it's typed" {
+  let bank = launch(SignIn())
+  bank.enter("0244801122", into: "Phone number")
+  bank.waitFor(text: "024 480 1122")
+}
+
+test "a wrong PIN says what happens next" {
+  let bank = launch(SignIn())
+  bank.enter("9999", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "2 tries left")
+}

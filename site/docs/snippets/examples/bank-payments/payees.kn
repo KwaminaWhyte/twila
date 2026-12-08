@@ -1,0 +1,21 @@
+pub screen Payees {
+  state query = ""
+
+  view {
+    Screen(title: "Saved recipients", search: $query, trailing: { Button("Add", style: .plain) { go Recipients() } }) {
+      Text("Swipe a recipient to send or remove.", style: .caption, padding: 16)
+      List(found(), swipeActions: { p in
+        Button("Send") { go Amount(payee: p) }
+        Button("Delete", style: .destructive) { Payee.remove(p) }
+      }) { p in
+        PayeeRow(payee: p)
+      }
+    }
+  }
+
+  // By name, any case, in A to Z order.
+  fn found() -> List<Payee> {
+    let q = query.lowercase()
+    Payee.filter { it.name.lowercase().contains(q) }.sorted(by: { it.name })
+  }
+}

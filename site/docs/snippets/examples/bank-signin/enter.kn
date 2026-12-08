@@ -1,0 +1,12 @@
+  fn unlockLabel(kind: Biometry) -> String {
+    match kind {
+      .face => "Unlock with Face ID"
+      .fingerprint => "Unlock with fingerprint"
+    }
+  }
+
+  // Main follows a link that came before sign-in.
+  fn enter() {
+    app.signedIn = true
+    replace Main()
+  }

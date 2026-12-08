@@ -1,0 +1,20 @@
+pub screen Branches {
+  state center = Location(latitude: 5.5900, longitude: -0.1850)
+  state picked = ""
+  // Where the phone is, once the person lets the app see it.
+  state here: Location? = none
+  state looking = false
+  state lost = false
+
+  derived chosen = sampleBranches.find { it.name == picked }
+  derived nearest = nearestTo(here)
+  // The branches the phone watches for the person (ADR-037): near one,
+  // the app's `on region` reminds them, the app open or closed.
+  derived reminding = Location.watching().map { it.id }
+  state noReminders = false
+
+  // While this shows, "nearest" follows the person as they walk. It never
+  // asks by itself: only "Find the nearest branch" does.
+  on location(at) {
+    here = at
+  }

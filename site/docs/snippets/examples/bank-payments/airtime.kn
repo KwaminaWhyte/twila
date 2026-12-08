@@ -1,0 +1,14 @@
+  // The saved recipient they pick fills the number and network.
+  fn choose() async {
+    if let p = await go PickPayee() {
+      phone = p.phone
+      network = networkName(p.network)
+    }
+  }
+
+  fn buy() {
+    app.accounts[0].balance -= value
+    app.txns.insert(Txn(title: "Airtime", party: phone, amount: value, date: Date.now(), kind: .airtime, reference: "TX-{app.txns.count + 830200}"), at: 0)
+    Haptics.notify(kind: .success)
+    status = "{cedis(value)} of {network} airtime is on {phone}."
+  }

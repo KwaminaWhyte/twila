@@ -1,0 +1,1 @@
+    premium = (await Store.entitlements()).any { it.product == premiumId }

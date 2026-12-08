@@ -1,0 +1,11 @@
+  on appear {
+    if !seeded {
+      for p in samplePayees() {
+        Payee.insert(p)
+      }
+      seeded = true
+    }
+    await checkAlerts()
+    premium = (await Store.entitlements()).any { it.product == premiumId }
+  }
+  on resume { await checkAlerts() }

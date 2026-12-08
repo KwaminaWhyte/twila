@@ -1,11 +1,13 @@
 site/
   .gitignore
   .vitepress/config.ts
+  .vitepress/examples.json
   .vitepress/kente.tmLanguage.json
   .vitepress/navigation.json
   .vitepress/theme/Layout.vue
   .vitepress/theme/components/CodeWindow.vue
   .vitepress/theme/components/DocsIndex.vue
+  .vitepress/theme/components/ExampleCards.vue
   .vitepress/theme/components/InstallCommand.vue
   .vitepress/theme/components/LandingPage.vue
   .vitepress/theme/components/Wordmark.vue
@@ -69,6 +71,7 @@ site/
   docs/docs/types.md
   docs/docs/views.md
   docs/examples.md
+  docs/examples/ (a page per example; ridge-bank/ holds its guide)
   docs/index.md
   docs/snippets/README.md
   docs/snippets/background-app.kn
@@ -83,6 +86,7 @@ site/
   docs/snippets/counter.kn
   docs/snippets/device-api.kn
   docs/snippets/error.txt
+  docs/snippets/examples/ (excerpts for the example guides; full/ holds whole files)
   docs/snippets/file-api.kn
   docs/snippets/file-save.kn
   docs/snippets/greet.kn
@@ -165,6 +169,7 @@ site/
   public/docs/time-money.md
   public/docs/types.md
   public/docs/views.md
+  public/examples/ (screenshots for the example guides)
   public/favicon.svg
   public/llms.txt
   public/social.svg

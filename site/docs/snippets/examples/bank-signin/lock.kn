@@ -1,0 +1,15 @@
+        if let who = app.linked {
+          Text("Signed in as {who.email ?? who.user}", style: .caption)
+        }
+        // Lock keeps the session, so Face ID can open the app again;
+        // signing out forgets it.
+        Button("Lock") {
+          app.signedIn = false
+          replace SignIn()
+        }
+        Button("Sign out", style: .destructive) {
+          app.signedIn = false
+          app.session = none
+          app.linked = none
+          replace SignIn()
+        }

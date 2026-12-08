@@ -1,0 +1,6 @@
+// A number from the phone's contacts as Ghana dials it: "+233 24 498 7654"
+// is "0244987654".
+pub fn localPhone(text: String) -> String {
+  let d = digits(text).replacing("-", with: "").replacing("(", with: "").replacing(")", with: "")
+  if d.startsWith("+233") { "0" + d.replacing("+233", with: "") } else { d }
+}

@@ -1,0 +1,106 @@
+use device
+use http
+
+use "../model" { Rate, api, cedis }
+use "../sample" { sampleRates }
+use "./main" { Main }
+
+pub screen Forex {
+  state amount = "100"
+  state currency = "USD"
+  state rates: List<Rate> = []
+  state loading = true
+  // The rates shown are the ones the app shipped with.
+  state offline = false
+
+  derived value = Float.parse(amount) catch { 0.0 }
+  derived rate = rates.find { it.currency == currency }
+
+  view {
+    Screen(title: "Exchange rates", subtitle: "Indicative, updated 9am today", presentation: .sheet) {
+      if loading {
+        // Where the rates go, while today's come in.
+        Column(gap: 24, padding: 16) {
+          Skeleton(lines: 2)
+          Skeleton(lines: 4)
+        }
+      } else {
+        Column(gap: 12, padding: 16) {
+          if offline {
+            Text("Offline: these are earlier rates", style: .caption)
+          }
+          TextField("Amount", text: $amount, keyboard: .decimal)
+          Picker("Currency", selection: $currency, options: rates.map(.currency), style: .segmented)
+          Text(converted(), style: .headline)
+        }
+        List(rates) { r in
+          Row(padding: 14) {
+            Text(r.currency, style: .headline, width: 60)
+            Text("Buy {r.buying.format(decimals: 2)}", grow: 1)
+            Text("Sell {r.selling.format(decimals: 2)}")
+          }
+        }
+      }
+    }
+  }
+
+  // Today's rates. Ones seen in the last 5 minutes show at once; older
+  // ones show at once too, then today's when they come. Offline, the last
+  // ones seen, or the ones the app shipped with. Rates are safe to ask for
+  // again, so a busy server gets three more tries.
+  on appear {
+    let res = await api.get("/rates", retries: 3, cache: 300) catch {
+      rates = sampleRates
+      offline = true
+      loading = false
+      return
+    }
+    rates = res.json<List<Rate>>() catch {
+      sampleRates
+    }
+    offline = res.cached && !device.online()
+    loading = false
+  }
+
+  fn converted() -> String {
+    if let r = rate {
+      return "{currency} {amount} costs {cedis(value * r.selling)}"
+    }
+    ""
+  }
+}
+
+test "rates convert at the selling rate" {
+  let bank = launch(Forex())
+  bank.waitFor(text: "USD 100 costs GHS 1,175.00")
+  bank.waitFor(text: "Buy 11.40")
+  bank.enter("EUR", into: "Currency")
+  bank.waitFor(text: "EUR 100 costs GHS 1,346.00")
+}
+
+test "rates seen before show at once, offline too" {
+  let bank = launch(Main())
+  bank.tap("Forex")
+  bank.waitFor(text: "Buy 11.40")
+  bank.dismiss()
+  bank.goOffline()
+  bank.tap("Forex")
+  bank.waitFor(text: "Offline: these are earlier rates", timeout: 1)
+  bank.waitFor(text: "Buy 11.40", timeout: 1)
+}
+
+test "offline, the rates shown are the earlier ones" {
+  let bank = launch(Forex())
+  bank.goOffline()
+  bank.waitFor(text: "Offline: these are earlier rates", timeout: 10)
+  bank.waitFor(text: "USD 100 costs GHS 1,175.00")
+}
+
+test "a background refresh has today's rates ready, offline too" {
+  let bank = launch(Main())
+  bank.backgroundRefresh()
+  bank.goOffline()
+  bank.tap("Forex")
+  bank.waitFor(text: "Offline: these are earlier rates", timeout: 1)
+  bank.waitFor(text: "Buy 11.40", timeout: 1)
+}

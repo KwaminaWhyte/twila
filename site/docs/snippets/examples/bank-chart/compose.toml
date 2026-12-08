@@ -1,0 +1,2 @@
+[android]
+compose = true              # native/android/SpendingChart.kt is a Compose view

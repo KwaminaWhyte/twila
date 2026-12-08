@@ -1,0 +1,3 @@
+  { "events": "https://api.example.com/live", "messages": [
+    { "event": "credit", "delay": 45, "body": { "from": "Kwame Asante", "amount": 50.0, "reference": "TX-900001" } }
+  ] },

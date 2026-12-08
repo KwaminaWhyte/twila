@@ -1,0 +1,108 @@
+use "./cards" { CardsTab }
+use "./home" { HomeTab }
+use "./payments" { PaymentsTab }
+use "./profile" { ProfileTab }
+
+pub screen Main {
+  // A link that opened the app before sign-in (a card, a payment alert's
+  // receipt): followed once Main shows.
+  on appear {
+    if let path = app.waiting {
+      app.waiting = none
+      await app.follow(path)
+    }
+  }
+
+  view {
+    Tabs(selection: $app.tab, stacks: true) {
+      Tab("Home", icon: "house") {
+        HomeTab()
+      }
+      Tab("Payments", icon: "arrow.left.arrow.right") {
+        PaymentsTab()
+      }
+      Tab("Cards", icon: "creditcard", badge: frozenBadge()) {
+        CardsTab()
+      }
+      Tab("Profile", icon: "person") {
+        ProfileTab()
+      }
+    }
+  }
+
+  // How many cards are frozen, on the Cards tab; nothing when none are.
+  fn frozenBadge() -> String? {
+    let n = app.cards.filter { it.frozen }.count
+    if n == 0 { none } else { "{n}" }
+  }
+}
+
+test "each tab shows its own page" {
+  let bank = launch(Main())
+  bank.tap("Payments")
+  bank.waitFor(text: "Send money")
+  bank.tap("Cards")
+  bank.waitFor(text: "Tap a card to freeze it")
+  bank.tap("Home")
+  bank.waitFor(text: "Recent activity")
+}
+
+test "a frozen card shows on the Cards tab and Home links to it" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.tap("Freeze card")
+  bank.goBack()
+  bank.tap("Home")
+  bank.waitFor(text: "A card is frozen")
+  bank.tap("Manage cards")
+  bank.waitFor(text: "Tap a card to freeze it")
+}
+
+test "a receipt opened from Home keeps the tab bar under it" {
+  let bank = launch(Main())
+  bank.tap("Card top up")
+  bank.waitFor(text: "TX-830114")
+  if bank.sees("Recent activity") {
+    fail("the receipt should cover Home's content")
+  }
+  if !bank.spoken().contains("Cards, tab") {
+    fail("the tab bar should stay under the receipt")
+  }
+  bank.goBack()
+  bank.waitFor(text: "Recent activity")
+}
+
+test "each tab keeps its own stack" {
+  let bank = launch(Main())
+  bank.tap("Card top up")
+  bank.waitFor(text: "TX-830114")
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.waitFor(text: "Freeze card")
+  bank.tap("Home")
+  bank.waitFor(text: "TX-830114")
+  bank.tap("Cards")
+  bank.waitFor(text: "Freeze card")
+}
+
+test "tapping the tab showing goes back to its first screen" {
+  let bank = launch(Main())
+  bank.tap("Card top up")
+  bank.waitFor(text: "TX-830114")
+  bank.tap("Home")
+  bank.waitFor(text: "Recent activity")
+}
+
+test "a sheet still covers the tab bar" {
+  let bank = launch(Main())
+  bank.tap("Profile")
+  bank.tap("Exchange rates")
+  bank.waitFor(text: "Indicative, updated 9am today")
+  if bank.spoken().contains("Home, tab") {
+    fail("the sheet should cover the tab bar")
+  }
+  bank.dismiss()
+  bank.tap("Payments")
+  bank.waitFor(text: "Send money")
+}

@@ -1,0 +1,25 @@
+test "a card's daily limit goes up in steps" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.waitFor(text: "Daily limit: GHS 1000")
+  bank.enter("1100", into: "Daily limit")
+  bank.waitFor(text: "Daily limit: GHS 1100")
+}
+
+test "a card freezes in one tap" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.tap("Freeze card")
+  bank.waitFor(text: "payments with this card are declined")
+}
+
+test "a card flies from the Cards tab into its own screen" {
+  let bank = launch(CardsTab())
+  bank.tap("Visa prepaid •••• 9967")
+  bank.waitFor(text: "Freeze card")
+  // The card on the tab and the card on its screen share a name: the phone
+  // grows one into the other as the screen comes in.
+  bank.snapshot("card detail")
+}

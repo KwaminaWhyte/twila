@@ -1,0 +1,6 @@
+  fn shown() -> List<Txn> {
+    let q = query.lowercase()
+    app.txns
+      .filter { kind == "All" || (kind == "Transfers" && (it.kind == .transfer || it.kind == .received)) || (kind == "Cards" && it.kind == .card) || (kind == "Bills" && (it.kind == .bill || it.kind == .airtime)) }
+      .filter { q.isEmpty || it.party.lowercase().contains(q) || it.title.lowercase().contains(q) || it.reference.lowercase().contains(q) }
+  }

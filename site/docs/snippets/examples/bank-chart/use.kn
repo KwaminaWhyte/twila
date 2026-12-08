@@ -1,0 +1,9 @@
+      Column(gap: 8, padding: 16) {
+        Row {
+          Text("Spending", style: .headline)
+          Spacer()
+          Text(spentLabel(), style: .caption)
+        }
+        Picker("Period", selection: $period, options: ["Week", "Month"], style: .segmented)
+        SpendingChart(values: spending(), labels: spendingLabels(), onPick: { i in picked = i }, height: 180, says: "Spending chart", hint: "Pick a bar to see what went out that day")
+      }

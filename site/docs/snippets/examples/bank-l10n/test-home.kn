@@ -1,0 +1,28 @@
+test "Home in French: its words, a plural and money as the French write it" {
+  let bank = launch(Main(), locale: "fr")
+  bank.waitFor(text: "Solde total")
+  bank.waitFor(text: "2 comptes")
+  bank.waitFor(text: "740,55 GHS")
+  bank.waitFor(text: "1 035,50 GHS cette semaine")
+  bank.enter("Mois", into: "Période")
+  bank.waitFor(text: "7 965,50 GHS ce mois-ci")
+  bank.tap("Masquer")
+  bank.waitFor(text: "Afficher")
+}
+
+test "Home in Arabic reads from the right" {
+  let bank = launch(Main(), locale: "ar-GH")
+  bank.waitFor(text: "الرصيد الإجمالي")
+  bank.waitFor(text: "حسابان")
+  if !bank.rightToLeft() {
+    fail("Arabic should lay the screen out from the right")
+  }
+}
+
+test "English reads from the left" {
+  let bank = launch(Main())
+  bank.waitFor(text: "Total balance")
+  if bank.rightToLeft() {
+    fail("English should lay the screen out from the left")
+  }
+}

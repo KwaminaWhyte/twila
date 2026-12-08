@@ -1,0 +1,18 @@
+    Screen(title: "Home", subtitle: "Welcome back, {app.customer}") {
+      Column(padding: 16) {
+        Column(gap: 10, padding: .gutter, background: .ink, radius: .card) {
+          Row {
+            Text("Total balance", color: .onInkMuted)
+            Spacer()
+            Button(if app.hideBalance { "Show" } else { "Hide" }, style: .plain, color: .gold) {
+              app.hideBalance = !app.hideBalance
+            }
+          }
+          Text(if app.hideBalance { "GHS ••••••" } else { cedis(total) }, style: .amount, color: .onInk)
+          Row {
+            Text(plural(app.accounts.count, one: "{app.accounts.count} account", other: "{app.accounts.count} accounts"), color: .onInkMuted)
+            Spacer()
+            Text(liveLabel(), style: .caption, color: .onInkMuted)
+          }
+        }
+      }

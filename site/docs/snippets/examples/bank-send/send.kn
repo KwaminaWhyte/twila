@@ -1,0 +1,46 @@
+  // The key tells the server a repeat from a new payment, so a transfer
+  // queued offline and sent later can't go twice.
+  let key = Id.new()
+
+  fn send() async {
+    status = .sending
+    let res = await api.post("/transfers", json: payment, query: ["to": digits(payment.to.phone)], headers: ["Idempotency-Key": "{key}"], queue: true) catch e {
+      // No answer, or the server broke mid-way: it may have gone through,
+      // so don't invite a second send. A 4xx says no: nothing moved.
+      log("transfer failed: status {e.status}")
+      if e.status == 0 || e.status >= 500 {
+        status = .unknown
+      } else {
+        status = .failed(message: "Not sent: the network turned it down. No money left your account.")
+        Haptics.notify(kind: .error)
+      }
+      return
+    }
+    if res.queued {
+      status = .queued
+      return
+    }
+    let sent = res.json<Sent>() catch {
+      Sent(reference: "pending")
+    }
+    log("transfer sent: {sent.reference}")
+    track("sent money", props: ["network": "{payment.to.network}"])
+    let txn = Txn(title: "Mobile money", party: payment.to.name, amount: payment.amount, fee: payment.fee, date: Date.now(), kind: .transfer, reference: sent.reference)
+    for i in 0..<app.accounts.count {
+      if app.accounts[i].name == payment.from {
+        app.accounts[i].balance -= payment.amount + payment.fee
+      }
+    }
+    app.txns.insert(txn, at: 0)
+    // Someone new is saved for next time.
+    if !Payee.contains(payment.to) {
+      Payee.insert(payment.to)
+    }
+    Haptics.notify(kind: .success)
+    replace Receipt(txn: txn, fresh: true)
+    // Right after something went well; the store decides if it shows.
+    if !app.askedForReview {
+      app.askedForReview = true
+      Store.askForReview()
+    }
+  }

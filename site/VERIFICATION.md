@@ -487,6 +487,17 @@ Documented ADR-038 and ADR-039 at `3aae898`. New page: The MCP server. Editor su
 
 Not checked: `claude mcp add` itself (it would change the user's Claude Code settings), the extension running inside VS Code, the LSP in another editor, `build` and `screenshot` on a phone or simulator. The iOS simulator run on the MCP page (Ridge Bank's `run`, `drive_type`, `drive_tap` and `screenshot`) was a hand check reported with the task, not run for this commit.
 
+## A guide per example (8 December)
+
+Examples moved from one page to an index at `/examples` and a page per example: Counter, Todos, Checkout, Offline Notes, Dodge and the ghphone package, plus a Ridge Bank overview and twelve Ridge Bank pages (sign-in, home, sending money, cards, payments and activity, branches, premium, push and background, packages, localization, tests, native chart). The sidebar comes from `.vitepress/examples.json`; the cards come from `ExampleCards.vue`. `scripts/prepare.mjs` exports every example page as Markdown and lists them in `llms.txt`.
+
+- 198 excerpts in `docs/snippets/examples/` are byte-for-byte copies of `examples/` at `7f54ec4`, checked by script against the source lines in the manifest. Every excerpt file is used by a page.
+- Every command and output came from a release build of `7f54ec4`: `kente check examples/` (24 files), `kente fmt --check examples/`, `kente test` for each example and each Ridge Bank file (86 passed for `bank.kn`), `kente add ghphone --path ../packages/ghphone` and E0602 in a copy without it, `kente i18n extract` in a copy, and each "Things to try" that names a result (changed PIN: 9 failed; no `stacks: true`: 3 failed; no background handler: 1 failed; card limit step: the snapshot diff shown; renamed label: 3 failed). Edits were made in scratch copies, never in `examples/`.
+- Screenshots are from `kente dev --web` on port 7710, driven with `kente drive --port 7710` (`type`, `tap`, `wait`, `offline`, `locale fr`, `locale ar`, `flags savingsGoals=on`, `open ridge://card/9967`). Dodge's image is composed from its art, and its caption says so; the preview doesn't run games.
+- `npm run check` passes. A script over `.vitepress/dist` found every internal link, anchor and image (7372 links). All 20 example pages have no horizontal overflow at 390 pixels, prev and next follow the sidebar, and the pages were looked at in light and dark mode. No em or en dashes in the changed files.
+
+Not checked: the examples on a phone or simulator (in use for other work), the native chart in a release build, and Offline Notes against a real server from the web preview (it didn't sync; offline was shown with `kente drive offline`). Found along the way: the bank's `locales` miss 63 strings `kente i18n extract` reports, and in the web preview list rows can sit over the tab bar and take its taps.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

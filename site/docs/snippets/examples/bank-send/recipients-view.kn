@@ -1,0 +1,28 @@
+  view {
+    Screen(title: "Send to", search: $query) {
+      Column(gap: 10, padding: 16) {
+        Text("New number", style: .headline)
+        TextField("Mobile number", text: $phone, keyboard: .phone, mask: "### ### ####")
+        // The phone's own picker: the app reads only the number picked,
+        // so it needs no contacts permission (ADR-036).
+        Button("Choose from contacts", style: .plain) { await fromContacts() }
+        Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)
+        if !error.isEmpty {
+          Banner(error, kind: .warning)
+        }
+        if looking {
+          Spinner(label: "Finding the wallet's name…")
+        } else {
+          Button("Continue", style: .primary, enabled: digits(phone).count == 10) { await lookUp() }
+          Button("Scan a merchant's QR code") { await scan() }
+        }
+        Text("Saved", style: .headline)
+      }
+      if matches().isEmpty {
+        Text("No saved recipient matches \"{query}\".", style: .muted, padding: 16)
+      }
+      List(matches()) { p in
+        PayeeRow(payee: p)
+      }
+    }
+  }

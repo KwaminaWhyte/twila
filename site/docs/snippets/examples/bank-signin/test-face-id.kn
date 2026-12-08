@@ -1,0 +1,22 @@
+test "Face ID unlocks the app after it locks" {
+  let bank = launch(SignIn())
+  bank.biometrics(.pass)
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.tap("Profile")
+  bank.tap("Lock")
+  bank.tap("Unlock with Face ID")
+  // Back where it locked.
+  bank.waitFor(text: "Payment alerts")
+}
+
+test "a failed Face ID falls back to the PIN" {
+  let bank = launch(SignIn())
+  bank.biometrics(.reject, kind: .fingerprint)
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.tap("Profile")
+  bank.tap("Lock")
+  bank.tap("Unlock with fingerprint")
+  bank.waitFor(text: "Sign in with your PIN instead")
+}

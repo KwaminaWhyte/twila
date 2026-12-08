@@ -1,0 +1,24 @@
+  // Kept with the payment on the phone, and sent to the bank with its
+  // reference.
+  fn attach(path: String) async {
+    error = ""
+    saving = true
+    await api.upload("/receipts", files: ["photo": path], fields: ["reference": txn.reference]) catch {
+      saving = false
+      error = "We couldn't save the photo to your account. It's kept on this phone; try again later."
+      keep(path)
+      return
+    }
+    saving = false
+    keep(path)
+    toast("Receipt photo saved")
+  }
+
+  fn keep(path: String) {
+    photo = path
+    for i in 0..<app.txns.count {
+      if app.txns[i].id == txn.id {
+        app.txns[i].photo = path
+      }
+    }
+  }

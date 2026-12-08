@@ -1,0 +1,24 @@
+  fn follow(path: String) async {
+    match path {
+      "card/{last4}" => {
+        if let card = cards.find { it.last4 == last4 } {
+          tab = 2
+          go CardDetail(cardId: card.id)
+        }
+      }
+      // One the app hasn't seen (it was closed when the money came) comes
+      // from the bank's server.
+      "receipt/{reference}" => {
+        var txn = txns.find { it.reference == reference }
+        if txn == none {
+          let res = await api.get("/transactions/{reference}") catch e { return }
+          txn = res.json<Txn>() catch { return }
+        }
+        if let t = txn {
+          tab = 0
+          go Receipt(txn: t, fresh: false)
+        }
+      }
+      _ => {}
+    }
+  }

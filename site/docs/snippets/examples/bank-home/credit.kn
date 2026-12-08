@@ -1,0 +1,6 @@
+// Money that came in, as the live feed says it.
+pub type Credit {
+  from: String
+  amount: Float
+  reference: String
+}

@@ -1,0 +1,17 @@
+  fn restorePurchases() async {
+    busy = true
+    let owned = await Store.restore()
+    busy = false
+    let premium = owned.find { it.product == premiumId }
+    if let t = premium {
+      await turnOn(t)
+    } else {
+      status = "No Ridge Premium to restore on this account."
+    }
+  }
+
+  fn turnOn(t: Transaction) async {
+    app.premium = true
+    toast("Ridge Premium is on")
+    await sendReceipt(t)
+  }

@@ -1,0 +1,4 @@
+        TextField("Phone number", text: $phone, keyboard: .phone, autofill: .phone, mask: "### ### ####")
+        // Return on the PIN signs in.
+        TextField("PIN", text: $pin, keyboard: .number, secure: true, error: if error.isEmpty { none } else { error }, mask: "####", submit: { signIn() })
+        Button("Sign in", style: .primary, enabled: pin.count == 4) { signIn() }

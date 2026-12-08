@@ -1,0 +1,162 @@
+---
+title: "Ridge Bank: overview"
+description: A full mobile bank written in Kente, split into 17 files. What it does, how the files fit together, and how to run it and its 86 tests.
+---
+
+# Ridge Bank
+
+Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push. It's in French and Arabic too, draws one chart with native code, and has 86 tests.
+
+It's a demonstration. The accounts are made up, the PIN is checked on the phone, and a mock file answers every request. No bank, mobile money network or payment provider is connected.
+
+**Level:** complete app. **Folder:** [`examples/bank/`](%GITHUB%/tree/main/examples/bank)
+
+<div class="example-shots">
+<figure class="example-shot"><img src="/examples/bank-signin.webp" alt="Ridge Bank's sign-in screen: Welcome back, a phone number, a PIN field, Sign in, Continue with Apple and Continue with Google." width="390" height="520" loading="lazy"><figcaption>Sign-in.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-home.webp" alt="Ridge Bank's Home tab: a dark balance card with GHS 15,740.55, Send, Airtime, Accounts and Forex shortcuts, and a Week and Month spending picker." width="390" height="744" loading="lazy"><figcaption>Home, with a live balance.</figcaption></figure>
+<figure class="example-shot"><img src="/examples/bank-review.webp" alt="The Review screen: GHS 200.00 to Ama Mensah, the account, amount, fee, total and note, and a Send GHS 200.00 button." width="390" height="744" loading="lazy"><figcaption>Reviewing a transfer.</figcaption></figure>
+</div>
+
+All screenshots in this guide come from the browser preview. On a phone the same views are native, and the spending chart is drawn by Swift Charts or Compose instead of the placeholder you see here.
+
+## Run it
+
+From the repository root, with `kente` built ([Install and run](/docs/quick-start)):
+
+```sh
+kente check examples/bank/bank.kn
+kente dev --web examples/bank/bank.kn
+```
+
+```text
+✓ checked 19 files: no errors
+```
+
+You give the commands `bank.kn`; it pulls in the rest. The 19 files are the bank's 17 and the 2 of the [ghphone package](/examples/ghphone). In the preview, enter the demo PIN **1234** and tap **Sign in**.
+
+Run every test:
+
+```sh
+kente test examples/bank/bank.kn
+```
+
+The output lists 86 tests, grouped by file, and ends with `✓ 86 passed`. To run one screen's tests, name its file: `kente test examples/bank/screens/cards.kn`. See [Tests and snapshots](/examples/ridge-bank/tests).
+
+To run it on a phone, install the Android or iOS dev host first ([Android](/docs/android), [iOS](/docs/ios)). The native chart needs a release build; see [Native chart](/examples/ridge-bank/native-chart).
+
+## The files
+
+| File | What it holds | Guide |
+| --- | --- | --- |
+| `bank.kn` | The app: theme, shared state, and the handlers for links, push, purchases, crashes and the background | This page, [Push and background](/examples/ridge-bank/push-background) |
+| `model.kn` | Types (accounts, payments, cards, branches) and helpers that format and price them | Throughout |
+| `sample.kn` | The made-up accounts, recipients, cards, rates and branches it starts with | This page |
+| `components.kn` | Rows and the card face the screens share | [Cards](/examples/ridge-bank/cards), [Payments](/examples/ridge-bank/payments-activity) |
+| `chart.kn` | The native `SpendingChart` declaration | [Native chart](/examples/ridge-bank/native-chart) |
+| `screens/signin.kn` | Sign-in | [Sign-in and security](/examples/ridge-bank/sign-in) |
+| `screens/main.kn` | The four tabs | [Home](/examples/ridge-bank/home) |
+| `screens/home.kn`, `accounts.kn` | Home and the accounts screen | [Home](/examples/ridge-bank/home) |
+| `screens/send.kn` | Recipients, amount, review and receipt | [Sending money](/examples/ridge-bank/send-money) |
+| `screens/cards.kn` | Cards and one card | [Cards](/examples/ridge-bank/cards) |
+| `screens/payments.kn`, `activity.kn` | Payments, airtime, saved recipients, activity | [Payments and activity](/examples/ridge-bank/payments-activity) |
+| `screens/branches.kn` | The branches map | [Branches](/examples/ridge-bank/branches) |
+| `screens/premium.kn`, `profile.kn` | Ridge Premium and the Profile tab | [Premium](/examples/ridge-bank/premium) |
+| `screens/forex.kn` | Exchange rates | [Push and background](/examples/ridge-bank/push-background) |
+| `kente.toml`, `kente.lock`, `stored.lock` | App settings, the pinned package, the saved record layout | Throughout |
+| `bank.mocks.json` | Answers to every request, for dev and tests | Throughout |
+| `locales/fr.json`, `ar.json` | French and Arabic | [Localization](/examples/ridge-bank/localization) |
+| `native/ios/`, `native/android/` | The chart in Swift and Kotlin | [Native chart](/examples/ridge-bank/native-chart) |
+| `assets/success.json` | The tick animation on a fresh receipt | [Sending money](/examples/ridge-bank/send-money) |
+
+Each screen file ends with the tests for its screens.
+
+## How the files connect
+
+Each file brings in what it uses, by path, and only names marked `pub` can be used from outside a file. `bank.kn` starts like this:
+
+<<< @/snippets/examples/bank/uses.kn
+
+`use device` and `use time` are standard library modules. `"./model"` is the file `model.kn` beside this one, and `{ ... }` lists the names it takes. Screens use `"../model"`, since they're one folder down. See [Modules](/docs/modules).
+
+## The theme
+
+<<< @/snippets/examples/bank/theme.kn
+
+One `theme` block names the app's colors, text styles, corner radius and spacing. `#F6F5F1 / #0E1420` is a light and a dark value: the app follows the phone's dark mode. Views then say `background: .ink`, `style: .amount` or `padding: .gutter` instead of raw values. See [Theming and dark mode](/docs/theming).
+
+## The app and its shared state
+
+<<< @/snippets/examples/bank/app-state.kn
+
+State on the `app` is shared by every screen, read and written as `app.accounts`, `app.tab` and so on. Four kinds are in use:
+
+- `state`: kept in memory while the app runs (the accounts, which tab shows).
+- `stored state`: saved on the phone (hide balances, alerts on, whether the sample recipients were saved).
+- `secure stored state`: saved in the Keychain or Keystore (the session, the linked account). See [Sign-in and security](/examples/ridge-bank/sign-in).
+- Records in a local database: saved recipients are a `stored entity`, `Payee`. See [Sending money](/examples/ridge-bank/send-money#saved-recipients-are-records).
+
+`start SignIn()` opens sign-in first.
+
+## When the app starts
+
+<<< @/snippets/examples/bank/on-appear.kn
+
+<<< @/snippets/examples/bank/check-alerts.kn
+
+On the first launch only, `on appear` saves four sample recipients. Each launch it checks whether the phone allows notifications, and asks the store whether this person has Premium. `on resume` checks notifications again when the app comes back, for example from Settings, where the person may have just turned them on.
+
+## Talking to the server
+
+<<< @/snippets/examples/bank/api.kn
+
+Every request goes through one `http.client`, so the base URL and timeout are set in one place. `env.apiBase` comes from `kente.toml`:
+
+<<< @/snippets/examples/bank/env.toml
+
+`[env]` gives every environment's value and `[env.staging]` overrides it for staging. `kente dev`, `run` and `test` use the `dev` environment and `kente build` uses `production`, so both get `https://api.example.com`; `kente build ... --env staging` gets the staging server. See [Environments and secrets](/docs/environments) and [A client for one server](/docs/http-json#a-client-for-one-server).
+
+Requests then look like `api.get("/rates")` or `api.post("/transfers", json: payment)`, and `bank.mocks.json` answers them during dev and tests.
+
+## Crash reports and analytics
+
+<<< @/snippets/examples/bank/on-crash.kn
+
+`on crash(report)` sends a crash, with the app's last log lines, to the bank's server. `on track(event)` receives every `track(...)` call; here it only logs it. See [Crash reports and logs](/docs/crashes) and [Analytics and flags](/docs/analytics-flags).
+
+## The app's identity
+
+<<< @/snippets/examples/bank/app.toml
+
+The `[app]` section names the app, its ID and version, the `ridge://` link scheme, the home-screen icon and the splash color. See [App configuration](/docs/app-configuration).
+
+## Guides by area
+
+<ExampleCards group="Ridge Bank" />
+
+<ExampleCards group="Under the hood" />
+
+## Full source of bank.kn
+
+The other files are at the end of each area's guide.
+
+<<< @/snippets/examples/full/bank/bank.kn
+
+::: details sample.kn: the made-up data
+<<< @/snippets/examples/full/bank/sample.kn
+:::
+
+::: details model.kn: types and helpers
+<<< @/snippets/examples/full/bank/model.kn
+:::
+
+::: details components.kn: shared rows and the card face
+<<< @/snippets/examples/full/bank/components.kn
+:::
+
+::: details kente.toml
+<<< @/snippets/examples/full/bank/kente.toml
+:::
+
+::: details bank.mocks.json
+<<< @/snippets/examples/full/bank/bank.mocks.json
+:::

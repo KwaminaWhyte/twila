@@ -1,0 +1,26 @@
+      Column(gap: 8, padding: 16) {
+        if let b = nearest {
+          Row(gap: 10) {
+            Icon("location", color: .primary)
+            Text("Nearest: {b.name}, {distance(b)}", style: .headline)
+          }
+          Button("Show {b.name}") {
+            picked = b.name
+            center = b.location
+          }
+          if reminding.contains(b.name) {
+            Button("Stop reminders near {b.name}") { Location.stopWatching(b.name) }
+          } else {
+            Button("Remind me near {b.name}") { await remindNear(b) }
+            if noReminders {
+              Text("To be reminded near a branch, let Ridge use your location all the time in Settings.", style: .caption)
+            }
+          }
+        } else if looking {
+          Spinner(label: "Finding where you are…")
+        } else {
+          Button("Find the nearest branch", style: .primary) { await findNearest() }
+          if lost {
+            Text("We couldn't tell where you are. Check that Location is on for Ridge in Settings, or pick a branch on the map.", style: .caption)
+          }
+        }

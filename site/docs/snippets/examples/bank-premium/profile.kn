@@ -1,0 +1,5 @@
+        if app.premium {
+          ServiceRow(icon: "doc.text", title: "Monthly statement", detail: "Ridge Premium: share this month's statement") { await shareStatement() }
+        } else {
+          PremiumOffer()
+        }

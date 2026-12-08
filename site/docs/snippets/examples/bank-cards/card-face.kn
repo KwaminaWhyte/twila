@@ -1,0 +1,17 @@
+pub component CardFace(card: Card) {
+  view {
+    Column(gap: 18, padding: .gutter, background: .ink, radius: .card) {
+      Row {
+        Text(card.label, color: .onInk)
+        Spacer()
+        Badge(if card.frozen { "Frozen" } else { "Active" }, background: .gold, color: .ink)
+      }
+      Text("•••• •••• •••• {card.last4}", style: .headline, color: .onInk)
+      Row(gap: 12) {
+        Text("Expires {card.expiry}", color: .onInkMuted)
+        Spacer()
+        Text(cedis(card.balance), color: .onInk)
+      }
+    }
+  }
+}

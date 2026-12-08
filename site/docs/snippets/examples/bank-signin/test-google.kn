@@ -1,0 +1,46 @@
+test "Continue with Google signs in without the PIN" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", email: "efua@example.com")
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "Welcome back, Efua")
+  if bank.handedOff() != ["sign in with google"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  bank.tap("Profile")
+  bank.waitFor(text: "Signed in as efua@example.com")
+  bank.tap("Sign out")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+}
+
+test "Continue with Apple signs in too" {
+  let bank = launch(SignIn())
+  bank.willSignIn("apple")
+  bank.tap("Continue with Apple")
+  bank.waitFor(text: "Welcome back, Efua")
+}
+
+test "closing the Google page leaves sign-in as it was" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", outcome: .cancel)
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+  if bank.sees("couldn't sign you in") {
+    fail("closing the page isn't an error")
+  }
+}
+
+test "a refused sign-in points to the PIN" {
+  let bank = launch(SignIn())
+  bank.willSignIn("google", outcome: .reject)
+  bank.tap("Continue with Google")
+  bank.waitFor(text: "We couldn't sign you in. Try again, or use your PIN.")
+}
+
+test "Apple isn't offered where the phone can't do it" {
+  let bank = launch(SignIn())
+  bank.willSignIn("apple", outcome: .unavailable)
+  if bank.sees("Continue with Apple") {
+    fail("Sign in with Apple is iPhone only")
+  }
+  bank.waitFor(text: "Continue with Google")
+}

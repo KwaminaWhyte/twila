@@ -1,0 +1,14 @@
+pub component PaymentsTab {
+  view {
+    Screen(title: "Payments", bar: .large) {
+      Column(gap: 12, padding: 16) {
+        Text("Send money", style: .headline)
+        ServiceRow(icon: "arrow.up.right", title: "Mobile money", detail: "To any MTN, Telecel or AirtelTigo wallet") { go Recipients() }
+        ServiceRow(icon: "phone", title: "Airtime", detail: "Top up any network") { go Airtime() }
+        Text("Manage", style: .headline)
+        ServiceRow(icon: "person.2", title: "Saved recipients", detail: "{Payee.count} saved") { go Payees() }
+        ServiceRow(icon: "list.bullet", title: "All activity", detail: "Search, filter and share receipts") { go Activity() }
+      }
+    }
+  }
+}

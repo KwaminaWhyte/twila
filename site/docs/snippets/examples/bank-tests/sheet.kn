@@ -1,0 +1,12 @@
+test "a sheet still covers the tab bar" {
+  let bank = launch(Main())
+  bank.tap("Profile")
+  bank.tap("Exchange rates")
+  bank.waitFor(text: "Indicative, updated 9am today")
+  if bank.spoken().contains("Home, tab") {
+    fail("the sheet should cover the tab bar")
+  }
+  bank.dismiss()
+  bank.tap("Payments")
+  bank.waitFor(text: "Send money")
+}

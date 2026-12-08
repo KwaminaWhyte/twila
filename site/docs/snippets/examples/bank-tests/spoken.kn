@@ -1,0 +1,9 @@
+test "a screen reader hears each shortcut as a button" {
+  let bank = launch(Main())
+  let heard = bank.spoken()
+  for name in ["Send, button", "Airtime, button", "Spending, heading", "Home, tab, selected"] {
+    if !heard.contains(name) {
+      fail("a screen reader doesn't say \"{name}\": it says {heard.join(" | ")}")
+    }
+  }
+}

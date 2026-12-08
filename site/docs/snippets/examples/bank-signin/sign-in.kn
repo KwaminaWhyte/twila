@@ -1,0 +1,14 @@
+  fn signIn() {
+    if pin.count < 4 {
+      error = "Your PIN has 4 digits."
+      return
+    }
+    if pin != "1234" {
+      error = "That PIN isn't right. You have 2 tries left before we lock the app for 30 minutes."
+      pin = ""
+      return
+    }
+    // What the bank's server would give back for the right PIN.
+    app.session = crypto.sha256("{phone}:{pin}").hex
+    enter()
+  }

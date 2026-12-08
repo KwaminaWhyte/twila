@@ -1,0 +1,27 @@
+test "activity searches, filters and refreshes" {
+  let bank = launch(Activity())
+  bank.waitFor(text: "August 2026")
+  bank.waitFor(text: "July 2026")
+  bank.enter("kofi", into: "Search")
+  bank.waitFor(text: "Kofi Boateng")
+  if bank.sees("Esi Owusu") {
+    fail("the search didn't filter")
+  }
+  bank.enter("", into: "Search")
+  bank.enter("Bills", into: "Show")
+  bank.waitFor(text: "Electricity")
+  bank.enter("All", into: "Show")
+  bank.refresh()
+  bank.waitFor(text: "Internet")
+  bank.waitFor(text: "1 new payment")
+  bank.refresh()
+  bank.waitFor(text: "You're up to date")
+}
+
+test "a payment's menu sends to the same person again" {
+  let bank = launch(Activity())
+  bank.waitFor(text: "Mobile money")
+  bank.menu("Mobile money", action: "Send again")
+  bank.waitFor(text: "Ama Mensah")
+  bank.waitFor(text: "Amount")
+}

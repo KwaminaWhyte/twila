@@ -1,0 +1,15 @@
+  fn liveLabel() -> String {
+    if !device.online() {
+      "Offline"
+    } else if live?.status == .open {
+      "Live"
+    } else {
+      "Connecting…"
+    }
+  }
+
+  // A credit from the live feed: the app adds it, and says so.
+  fn credited(c: Credit) {
+    app.credited(c)
+    toast("{c.from} sent you {cedis(c.amount)}")
+  }

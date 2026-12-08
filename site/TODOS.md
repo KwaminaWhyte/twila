@@ -22,6 +22,10 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 - Record the required Phase 6 low-end native game performance run.
 
+## docs/examples/ridge-bank/branches.md
+
+- link a guide page for Location.watch, Region and on region once the docs have one.
+
 ## site.config.json
 
 - Choose the public domain and replace the reserved siteUrl placeholder.

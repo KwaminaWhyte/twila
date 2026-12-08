@@ -1,0 +1,15 @@
+        if let p = photo {
+          Image(p, description: "Photo of the receipt", fit: .cover, height: 180, radius: 14)
+        }
+        if saving {
+          Spinner(label: "Saving the photo…")
+        } else {
+          Row(gap: 10) {
+            Button(if photo == none { "Photograph the receipt" } else { "Take another" }) {
+              if let p = await Camera.takePhoto() { await attach(p) }
+            }
+            Button("Choose a photo") {
+              if let p = (await Photos.pick(.images)).first { await attach(p) }
+            }
+          }
+        }

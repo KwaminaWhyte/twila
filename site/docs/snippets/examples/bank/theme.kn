@@ -1,0 +1,21 @@
+theme {
+  color primary = #0E1420 / #2A3648
+  color gold = #F5B723
+  color ink = #0E1420
+  color background = #F6F5F1 / #0E1420
+  color surface = #FFFFFF / #171C26
+  color line = #E7E4DC / #26303F
+  color muted = #6B6A66 / #9AA3B2
+  color text = #0E1420 / #F2F2F0
+  color success = #1E7A46 / #3DDC97
+  color danger = #B3261E / #FF8A80
+  color onInk = #FFFFFF
+  color onInkMuted = #9AA3B2
+  color onPrimary = #FFFFFF
+  text title = 28 bold
+  text headline = 17 semibold
+  text amount = 34 bold
+  text caption = 13
+  radius card = 18
+  space gutter = 20
+}

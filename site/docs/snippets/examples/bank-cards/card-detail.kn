@@ -1,0 +1,24 @@
+pub screen CardDetail(cardId: Id) {
+  state showNumber = false
+
+  view {
+    Screen(title: "Card") {
+      for i in indices() {
+        Column(gap: 14, padding: 16) {
+          CardFace(card: app.cards[i], shared: "card {app.cards[i].last4}")
+          Toggle("Freeze card", on: $app.cards[i].frozen)
+          Toggle("Online payments", on: $app.cards[i].online)
+          Stepper("Daily limit: GHS {app.cards[i].dailyLimit}", value: $app.cards[i].dailyLimit, range: 100..5000, step: 100)
+          if app.cards[i].frozen {
+            Banner("Frozen: payments with this card are declined until you unfreeze it. Your balance is safe.", kind: .info)
+          }
+          Button(if showNumber { "Hide details" } else { "Show card details" }) {
+            animate(.spring) { showNumber = !showNumber }
+          }
+          if showNumber {
+            Text("4839 8800 1888 {app.cards[i].last4} · CVV on the back of your welcome letter", style: .caption, transition: .slideUp)
+          }
+        }
+      }
+    }
+  }

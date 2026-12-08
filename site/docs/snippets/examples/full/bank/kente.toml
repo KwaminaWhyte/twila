@@ -1,0 +1,49 @@
+[app]
+name = "Ridge Bank"
+id = "dev.kente.examples.bank"
+version = "1.0.0"
+scheme = "ridge"
+icon = "icon.png"           # the home screen icon, and the splash screen's middle
+background = "#0E1420"      # the splash screen, and behind Android's adaptive icon
+
+# "Continue with Apple" and "Continue with Google" (ADR-033). Google's
+# client id comes from Google Cloud's console: an iOS client's works on
+# both phones, and sign-in comes back to
+# com.googleusercontent.apps.<id>:/oauthredirect. Tests answer with
+# `bank.willSignIn(...)`, so this placeholder is enough for them.
+[auth.google]
+client = "000000000000-ridgebank.apps.googleusercontent.com"
+
+# On an iPhone: the app's id and its Sign in with Apple capability.
+[auth.apple]
+
+[android]
+compose = true              # native/android/SpendingChart.kt is a Compose view
+
+# `env.apiBase` in the app. `kente dev`, `run` and `test` use dev;
+# `kente build` uses production unless `--env staging` says.
+[env]
+apiBase = "https://api.example.com"
+
+[env.staging]
+apiBase = "https://staging.api.example.com"
+
+[permissions]
+camera = "To scan a shop's QR code and photograph receipts"
+location = "To show the branches nearest you"
+locationAlways = "To remind you when you're near a branch you picked, even with Ridge closed"
+
+# Packages (ADR-035). `kente add` writes these and kente.lock.
+[dependencies]
+ghphone = { path = "../packages/ghphone" }
+
+# Payment alerts come by push (`on pushToken`, `on push`). Android's come
+# through Firebase Cloud Messaging: put the app's google-services.json from
+# the Firebase console beside this file and name it here.
+# [push]
+# android = "google-services.json"
+
+# `on backgroundRefresh` fetches the day's rates: at most every 30 minutes,
+# when the phone chooses.
+[background]
+refresh = 30

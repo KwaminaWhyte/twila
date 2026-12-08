@@ -1,0 +1,28 @@
+[
+  { "method": "GET", "url": "https://api.example.com/momo/lookup?phone=0200000000", "status": 404, "body": { "error": "no wallet" }, "delay": 0.4 },
+  { "method": "GET", "url": "https://api.example.com/momo/lookup?phone=", "status": 200, "body": { "name": "Akua Sarpong" }, "delay": 0.6 },
+  { "method": "POST", "url": "https://api.example.com/transfers?to=0209876543", "status": 504, "body": { "error": "timeout" }, "delay": 1.0 },
+  { "method": "POST", "url": "https://api.example.com/transfers?to=0541000777", "status": 422, "body": { "error": "declined" }, "delay": 1.0 },
+  { "method": "POST", "url": "https://api.example.com/transfers", "status": 200, "body": { "reference": "TX-830301" }, "delay": 1.2 },
+  { "method": "POST", "url": "https://api.example.com/premium", "status": 200, "body": {} },
+  { "native": "store.products", "result": [
+    { "id": "ridge.premium.monthly", "title": "Ridge Premium", "description": "Your monthly statement, ready to share", "price": "GH₵25.00", "period": "month" }
+  ] },
+  { "method": "POST", "url": "https://api.example.com/receipts", "status": 200, "body": {}, "delay": 0.8 },
+  { "method": "GET", "url": "https://api.example.com/rates", "status": 503, "times": 1, "headers": { "Retry-After": "0.5" }, "delay": 0.6 },
+  { "method": "GET", "url": "https://api.example.com/rates", "status": 200, "delay": 1.2, "body": [
+    { "currency": "USD", "buying": 11.40, "selling": 11.75 },
+    { "currency": "EUR", "buying": 13.05, "selling": 13.46 },
+    { "currency": "GBP", "buying": 15.30, "selling": 15.76 },
+    { "currency": "CAD", "buying": 8.15, "selling": 8.47 }
+  ] },
+  { "events": "https://api.example.com/live", "messages": [
+    { "event": "credit", "delay": 45, "body": { "from": "Kwame Asante", "amount": 50.0, "reference": "TX-900001" } }
+  ] },
+  { "method": "POST", "url": "https://api.example.com/devices", "status": 204, "delay": 0.3 },
+  { "method": "GET", "url": "https://api.example.com/transactions/TX-900002", "status": 200, "delay": 0.5, "body":
+    { "title": "Received", "party": "Kwame Asante", "amount": 50.0, "date": "2026-08-03T10:05:00", "kind": "received", "reference": "TX-900002" } },
+  { "method": "GET", "url": "https://api.example.com/transactions", "status": 200, "delay": 0.8, "body": [
+    { "title": "Internet", "party": "Fibre account 0021", "amount": 299.0, "date": "2026-08-02T09:15:00", "kind": "bill", "reference": "TX-830250" }
+  ] }
+]

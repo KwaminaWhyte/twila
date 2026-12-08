@@ -1,0 +1,15 @@
+test "a receipt photo is kept with the payment" {
+  let bank = launch(Recipients())
+  bank.tap("Ama Mensah")
+  bank.enter("20", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 20.00")
+  bank.waitFor(text: "is on its way to Ama Mensah")
+  bank.tap("Photograph the receipt")
+  bank.waitFor(text: "Receipt photo saved")
+  bank.waitFor(text: "Take another")
+  let said = bank.handedOff()
+  if !said.contains("took a photo") {
+    fail("{said}")
+  }
+}

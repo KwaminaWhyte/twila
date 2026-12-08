@@ -1,0 +1,21 @@
+test "a recipient can come from the phone's contacts" {
+  let bank = launch(Recipients())
+  bank.tap("Choose from contacts")
+  if bank.handedOff() != ["closed the contact picker"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  bank.willPickContact("Akua Sarpong", phone: "+233 24 498 7654")
+  bank.tap("Choose from contacts")
+  bank.tap("Continue")
+  bank.waitFor(text: "Send to Akua Sarpong")
+}
+
+test "a bill's receipt adds the next one to the calendar" {
+  let bank = launch(Activity())
+  bank.tap("Electricity")
+  bank.tap("Remind me of the next bill")
+  bank.waitFor(text: "Added to your calendar")
+  if bank.handedOff() != ["added Pay Electricity: Prepaid meter 0417 to the calendar"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}

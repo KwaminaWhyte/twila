@@ -1,0 +1,6 @@
+      if !device.online() {
+        Banner("You're offline. Balances are as they were when you were last connected.", kind: .warning)
+      }
+      if http.queued() > 0 {
+        Banner(plural(http.queued(), one: "1 transfer waits to send", other: "{http.queued()} transfers wait to send"), kind: .info)
+      }

@@ -1,0 +1,7 @@
+test "the sign-in screen and its PIN error look as saved" {
+  let bank = launch(SignIn())
+  bank.snapshot("empty")
+  bank.enter("12", into: "PIN")
+  bank.submit("PIN")
+  bank.snapshot("short PIN")
+}

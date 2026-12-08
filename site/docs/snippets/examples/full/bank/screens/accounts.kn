@@ -1,0 +1,46 @@
+use "../model" { cedis }
+use device
+
+pub screen Accounts {
+  view {
+    Screen(title: "Accounts") {
+      // Side by side when there's room: a tablet, or a phone on its side.
+      Grid(columns: if device.window().wide { 2 } else { 1 }, gap: 12, padding: 16) {
+        for a in app.accounts {
+          Column(gap: 4, padding: 16, radius: 16, background: .surface) {
+            Text(a.name, style: .headline)
+            Row(gap: 8) {
+              Text(a.number, style: .caption, grow: 1)
+              Button("Copy", says: "Copy the {a.name} account number") {
+                Clipboard.copy(a.number)
+                toast("Account number copied")
+              }
+            }
+            Text(if app.hideBalance { "GHS ••••••" } else { cedis(a.balance) }, style: .title)
+          }
+        }
+      }
+    }
+  }
+}
+
+test "each account shows its number and balance" {
+  let bank = launch(Accounts())
+  bank.waitFor(text: "1020 4471 0063")
+  bank.waitFor(text: "GHS 3,260.00")
+}
+
+test "an account number copies, and says so" {
+  let bank = launch(Accounts())
+  bank.tap("Copy")
+  bank.waitFor(text: "Account number copied")
+  if !bank.handedOff().contains("copied 1020 4471 0063") {
+    fail("copied: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "accounts sit side by side on a wide window" {
+  let bank = launch(Accounts())
+  bank.resize(width: 1024, height: 768)
+  bank.waitFor(text: "GHS 3,260.00")
+}

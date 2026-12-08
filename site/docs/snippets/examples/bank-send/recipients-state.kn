@@ -1,0 +1,6 @@
+pub screen Recipients {
+  state query = ""
+  state phone = ""
+  state network = "MTN"
+  state looking = false
+  state error = ""

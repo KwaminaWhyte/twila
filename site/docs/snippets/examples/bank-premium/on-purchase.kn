@@ -1,0 +1,9 @@
+  // A purchase that went through outside Subscribe: a parent approved it,
+  // or a payment cleared.
+  on purchase(t) {
+    if t.product == premiumId {
+      premium = true
+      toast("Ridge Premium is on")
+      await sendReceipt(t)
+    }
+  }

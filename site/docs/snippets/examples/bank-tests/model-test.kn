@@ -1,0 +1,10 @@
+test "a payment changes with `with` and keeps the rest" {
+  let p = Payment(to: Payee(name: "Ama Mensah", phone: "0244 123 456", network: .mtn), amount: 100.0, fee: 1.0, note: "", from: "Current")
+  let more = p.with(amount: 250.0, note: "Rent")
+  if more.amount != 250.0 || more.note != "Rent" || more.fee != 1.0 || more.to.name != "Ama Mensah" {
+    fail("with changed the wrong fields: {more}")
+  }
+  if p.amount != 100.0 {
+    fail("with changed the original")
+  }
+}

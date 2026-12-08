@@ -1,0 +1,34 @@
+test "saved recipients swipe to send or remove" {
+  let bank = launch(Payees())
+  bank.swipe("Yaw Darko", action: "Delete")
+  if bank.sees("Yaw Darko") {
+    fail("the recipient is still there")
+  }
+  bank.swipe("Esi Owusu", action: "Send")
+  bank.waitFor(text: "Send to Esi Owusu")
+}
+
+test "airtime comes off Savings with no fee" {
+  let bank = launch(Airtime())
+  bank.tap("Buy GHS 10.00 airtime")
+  bank.waitFor(text: "GHS 10.00 of MTN airtime is on 024 480 1122.")
+}
+
+test "airtime takes a saved recipient's number" {
+  let bank = launch(Airtime())
+  bank.tap("Choose a saved number")
+  bank.waitFor(text: "Choose a recipient")
+  bank.tap("Kofi Boateng")
+  bank.waitFor(text: "Buy GHS 10.00 airtime")
+  bank.tap("Buy GHS 10.00 airtime")
+  bank.waitFor(text: "GHS 10.00 of Telecel airtime is on 0209 876 543.")
+}
+
+test "saved recipients search by name" {
+  let bank = launch(Payees())
+  bank.enter("kofi", into: "Search")
+  bank.waitFor(text: "Kofi Boateng")
+  if bank.sees("Ama Mensah") {
+    fail("Ama Mensah doesn't match")
+  }
+}

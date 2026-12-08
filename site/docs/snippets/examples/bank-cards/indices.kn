@@ -1,0 +1,9 @@
+  fn indices() -> List<Int> {
+    var out: List<Int> = []
+    for i in 0..<app.cards.count {
+      if app.cards[i].id == cardId {
+        out.append(i)
+      }
+    }
+    out
+  }

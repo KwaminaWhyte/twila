@@ -1,0 +1,24 @@
+pub component PremiumOffer {
+  state offer: Product? = none
+  state status = ""
+  state busy = false
+
+  on appear {
+    offer = (await Store.products([premiumId])).first
+  }
+
+  view {
+    Column(gap: 8, padding: 14, background: .surface, radius: 14) {
+      Text("Ridge Premium", style: .headline)
+      Text("Your monthly statement, ready to share, every month.", style: .caption)
+      if let p = offer {
+        Button("Subscribe for {p.price} a {p.period ?? "month"}", style: .primary, enabled: !busy) { await subscribe(p) }
+      } else {
+        Text("Premium isn't on sale here right now.", style: .muted)
+      }
+      Button("Restore purchases", enabled: !busy) { await restorePurchases() }
+      if !status.isEmpty {
+        Text(status, style: .caption)
+      }
+    }
+  }

@@ -1,0 +1,16 @@
+      // Side by side when there's room: a tablet, or a phone on its side.
+      Grid(columns: if device.window().wide { 2 } else { 1 }, gap: 12, padding: 16) {
+        for a in app.accounts {
+          Column(gap: 4, padding: 16, radius: 16, background: .surface) {
+            Text(a.name, style: .headline)
+            Row(gap: 8) {
+              Text(a.number, style: .caption, grow: 1)
+              Button("Copy", says: "Copy the {a.name} account number") {
+                Clipboard.copy(a.number)
+                toast("Account number copied")
+              }
+            }
+            Text(if app.hideBalance { "GHS ••••••" } else { cedis(a.balance) }, style: .title)
+          }
+        }
+      }

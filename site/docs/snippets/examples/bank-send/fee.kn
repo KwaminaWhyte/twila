@@ -1,0 +1,4 @@
+// 1%, at least GHS 0.50 and at most GHS 10.
+pub fn transferFee(amount: Float) -> Float {
+  (amount * 0.01).clamp(0.5..10.0)
+}

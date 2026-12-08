@@ -1,0 +1,25 @@
+test "a merchant's QR code fills in the shop and confirms the name" {
+  let bank = launch(Recipients())
+  bank.willScan("ridge://pay?to=0244987654&network=mtn&name=Kofi%27s%20Chop%20Bar")
+  bank.tap("Scan a merchant's QR code")
+  bank.waitFor(text: "Send to Akua Sarpong")
+  if !bank.handedOff().contains("scanned ridge://pay?to=0244987654&network=mtn&name=Kofi%27s%20Chop%20Bar") {
+    fail("the scanner didn't open: {bank.handedOff()}")
+  }
+}
+
+test "a QR code that isn't a merchant's says so" {
+  let bank = launch(Recipients())
+  bank.willScan("https://example.com/menu")
+  bank.tap("Scan a merchant's QR code")
+  bank.waitFor(text: "isn't a mobile money merchant's")
+}
+
+test "closing the scanner changes nothing" {
+  let bank = launch(Recipients())
+  bank.tap("Scan a merchant's QR code")
+  bank.waitFor(text: "Saved")
+  if bank.handedOff() != ["asked for camera", "closed the scanner"] {
+    fail("{bank.handedOff()}")
+  }
+}

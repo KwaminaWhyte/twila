@@ -1,0 +1,4 @@
+pub screen SignIn {
+  state phone = "024 480 1122"
+  state pin = ""
+  state error = ""

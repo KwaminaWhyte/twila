@@ -1,0 +1,164 @@
+use "../components" { ServiceRow }
+use "../model" { cedis }
+use "./branches" { Branches }
+use "./forex" { Forex }
+use "./main" { Main }
+use "./payments" { Payees }
+use "./premium" { PremiumOffer }
+use "./signin" { SignIn }
+
+pub component ProfileTab {
+  view {
+    Screen(title: "Profile", subtitle: "Efua Asante · 024 480 1122") {
+      Column(gap: 12, padding: 16) {
+        Text("Settings", style: .headline)
+        Toggle("Hide balances on Home", on: $app.hideBalance)
+        Toggle("Payment alerts", on: $app.alerts)
+        if app.alerts && !app.alertsAllowed {
+          Banner("Payment alerts need notifications, which are off for Ridge.", kind: .warning) {
+            Button("Turn on") { await allowAlerts() }
+          }
+        }
+        ServiceRow(icon: "person.2", title: "Saved recipients", detail: "Add, remove or star") { go Payees() }
+        ServiceRow(icon: "dollarsign.circle", title: "Exchange rates", detail: "Today's buying and selling rates") { go Forex() }
+        if app.premium {
+          ServiceRow(icon: "doc.text", title: "Monthly statement", detail: "Ridge Premium: share this month's statement") { await shareStatement() }
+        } else {
+          PremiumOffer()
+        }
+        Text("Help", style: .headline)
+        ServiceRow(icon: "map", title: "Branches and agents", detail: "Find one near you, with its hours") { go Branches() }
+        ServiceRow(icon: "phone", title: "Call us", detail: "0302 000 000, any time, day or night") { Phone.call("0302000000") }
+        ServiceRow(icon: "message", title: "Chat with us", detail: "WhatsApp 050 000 0000, every day 7am to 10pm") { await Share.text(text: "Hello, I need help with my account.") }
+        Link("Fees and charges", to: "https://ridge.example/fees")
+        if let who = app.linked {
+          Text("Signed in as {who.email ?? who.user}", style: .caption)
+        }
+        // Lock keeps the session, so Face ID can open the app again;
+        // signing out forgets it.
+        Button("Lock") {
+          app.signedIn = false
+          replace SignIn()
+        }
+        Button("Sign out", style: .destructive) {
+          app.signedIn = false
+          app.session = none
+          app.linked = none
+          replace SignIn()
+        }
+      }
+    }
+  }
+
+  // Premium's unlock: this month's money in and out, to share.
+  fn shareStatement() async {
+    let out = app.txns.sum { it.amount + it.fee }
+    await Share.text(text: "Ridge statement for {app.customer}: {app.txns.count} payments, {cedis(out)} out.")
+  }
+
+  // The phone's prompt the first time; after a no, only Settings can
+  // turn them on.
+  fn allowAlerts() async {
+    if await Permissions.ask(.notifications) {
+      app.alertsAllowed = true
+    } else {
+      Permissions.openSettings()
+    }
+  }
+}
+
+test "help calls the bank and links to the fees" {
+  let bank = launch(ProfileTab())
+  bank.tap("Call us")
+  bank.tap("Fees and charges")
+  let want = ["called 0302000000", "opened https://ridge.example/fees"]
+  if bank.handedOff() != want {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "payment alerts ask for notifications when they're off" {
+  let bank = launch(ProfileTab())
+  bank.waitFor(text: "notifications, which are off")
+  bank.tap("Turn on")
+  if bank.handedOff() != ["asked for notifications"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  if bank.sees("notifications, which are off") {
+    fail("the warning stayed after notifications were allowed")
+  }
+}
+
+test "payment alerts said no to go to Settings" {
+  let bank = launch(ProfileTab())
+  bank.setPermission(.notifications, to: .denied)
+  bank.tap("Turn on")
+  if bank.handedOff() != ["opened settings"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "no warning when notifications are on" {
+  let bank = launch(ProfileTab())
+  bank.setPermission(.notifications, to: .granted)
+  if bank.sees("notifications, which are off") {
+    fail("it warns though notifications are on")
+  }
+}
+
+test "Profile opens the branches map" {
+  let bank = launch(Main())
+  bank.tap("Profile")
+  bank.tap("Branches and agents")
+  bank.waitFor(text: "East Legon branch")
+}
+
+test "sign out goes back to the PIN" {
+  let bank = launch(Main())
+  bank.tap("Profile")
+  bank.tap("Sign out")
+  bank.waitFor(text: "Sign in with the PIN you chose")
+}
+
+test "Ridge Premium is bought in the app and unlocks the statement" {
+  let bank = launch(ProfileTab())
+  bank.waitFor(text: "Subscribe for GH₵25.00 a month")
+  if bank.sees("Monthly statement") {
+    fail("the statement is Premium's")
+  }
+  bank.tap("Subscribe for GH₵25.00 a month")
+  bank.waitFor(text: "Monthly statement")
+  if bank.handedOff() != ["bought ridge.premium.monthly"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "a Premium purchase waiting for approval turns on when it's through" {
+  let bank = launch(ProfileTab())
+  bank.willBuy(.pending)
+  bank.waitFor(text: "Subscribe for GH₵25.00 a month")
+  bank.tap("Subscribe for GH₵25.00 a month")
+  bank.waitFor(text: "Waiting for approval")
+  bank.completePurchase("ridge.premium.monthly")
+  bank.waitFor(text: "Monthly statement")
+}
+
+test "a declined Premium payment says nothing was charged" {
+  let bank = launch(ProfileTab())
+  bank.willBuy(.failed)
+  bank.waitFor(text: "Subscribe for GH₵25.00 a month")
+  bank.tap("Subscribe for GH₵25.00 a month")
+  bank.waitFor(text: "The store couldn't take the payment")
+  if bank.sees("Monthly statement") {
+    fail("a failed purchase unlocked Premium")
+  }
+}
+
+test "restore finds nothing to restore on a new account" {
+  let bank = launch(ProfileTab())
+  bank.tap("Restore purchases")
+  bank.waitFor(text: "No Ridge Premium to restore")
+  if bank.handedOff() != ["restored purchases"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}

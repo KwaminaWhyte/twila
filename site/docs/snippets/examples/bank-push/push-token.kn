@@ -1,0 +1,7 @@
+  // The phone's push token (APNs on iPhone, FCM on Android): the bank's
+  // server sends payment alerts to it. It can change, and this runs again.
+  on pushToken(token) {
+    await api.post("/devices", json: ["token": token, "os": device.info().os]) catch e {
+      return
+    }
+  }

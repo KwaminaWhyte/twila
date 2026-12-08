@@ -1,0 +1,18 @@
+  fn reload() async {
+    let res = await api.get("/transactions") catch e {
+      refreshed = "Offline: showing what we had"
+      return
+    }
+    let fresh = res.json<List<Txn>>() catch {
+      []
+    }
+    var added = 0
+    for t in fresh {
+      if !app.txns.any { it.reference == t.reference } {
+        app.txns.insert(t, at: 0)
+        added += 1
+      }
+    }
+    refreshed = "Updated just now"
+    toast(if added == 0 { "You're up to date" } else if added == 1 { "1 new payment" } else { "{added} new payments" })
+  }

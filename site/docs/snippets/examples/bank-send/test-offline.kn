@@ -1,0 +1,17 @@
+test "a transfer made offline waits, then goes when back online" {
+  let bank = launch(Main())
+  bank.goOffline()
+  bank.tap("Send")
+  bank.tap("Ama Mensah")
+  bank.enter("50", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 50.00")
+  bank.waitFor(text: "goes when you're back online")
+  bank.tap("Done")
+  bank.waitFor(text: "1 transfer waits to send")
+  bank.goOnline()
+  bank.wait(3)
+  if bank.sees("1 transfer waits to send") {
+    fail("the queued transfer should have gone")
+  }
+}

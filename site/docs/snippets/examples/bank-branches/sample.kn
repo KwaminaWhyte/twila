@@ -1,0 +1,7 @@
+// Made-up branches at real places in Accra.
+pub let sampleBranches = [
+  Branch(name: "Osu branch", address: "Oxford Street, Osu", hours: "8am to 5pm, Saturday to 1pm", phone: "0302000101", location: Location(latitude: 5.5560, longitude: -0.1820)),
+  Branch(name: "Airport City branch", address: "Liberation Road, Airport City", hours: "8am to 5pm", phone: "0302000102", location: Location(latitude: 5.6050, longitude: -0.1710)),
+  Branch(name: "Makola agent", address: "Kojo Thompson Road, Makola", hours: "7am to 7pm, every day", phone: "0302000103", location: Location(latitude: 5.5490, longitude: -0.2090)),
+  Branch(name: "East Legon branch", address: "Lagos Avenue, East Legon", hours: "8am to 5pm", phone: "0302000104", location: Location(latitude: 5.6350, longitude: -0.1560)),
+]

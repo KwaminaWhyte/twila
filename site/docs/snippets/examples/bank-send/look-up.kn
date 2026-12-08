@@ -1,0 +1,20 @@
+  // The name on the wallet comes from the network, so a mistyped number
+  // shows a stranger's name (or none) before any money moves.
+  fn lookUp() async {
+    error = ""
+    looking = true
+    let res = await api.get("/momo/lookup", query: ["phone": digits(phone), "network": network.lowercase()]) catch e {
+      looking = false
+      error = if e.status == 404 {
+        "There's no {network} wallet on {phone}. Check the number and the network."
+      } else {
+        "We couldn't reach the network to check this number. Nothing was sent. Try again in a moment."
+      }
+      return
+    }
+    looking = false
+    let found = res.json<Lookup>() catch {
+      Lookup(name: "")
+    }
+    go Amount(payee: Payee(name: found.name, phone: phone, network: chosen()))
+  }

@@ -1,0 +1,11 @@
+test "a frozen card shows on the Cards tab and Home links to it" {
+  let bank = launch(Main())
+  bank.tap("Cards")
+  bank.tap("Visa prepaid •••• 9967")
+  bank.tap("Freeze card")
+  bank.goBack()
+  bank.tap("Home")
+  bank.waitFor(text: "A card is frozen")
+  bank.tap("Manage cards")
+  bank.waitFor(text: "Tap a card to freeze it")
+}

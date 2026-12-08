@@ -1,0 +1,131 @@
+---
+title: "Ridge Bank: tests and snapshots"
+description: How Ridge Bank's 86 tests are organised and what they can do. Tapping and typing, faking the phone, checking hand-offs and what a screen reader hears, and saving screens as snapshots.
+---
+
+# Tests and snapshots
+
+Ridge Bank has 86 tests. Each screen file ends with the tests for its screens, and `model.kn` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
+
+**Files:** the `test` blocks at the end of [`model.kn`](%GITHUB%/blob/main/examples/bank/model.kn) and of each file in [`screens/`](%GITHUB%/tree/main/examples/bank/screens), and the saved screens in [`screens/snapshots/`](%GITHUB%/tree/main/examples/bank/screens/snapshots)
+
+## Run them
+
+```sh
+kente test examples/bank/bank.kn
+```
+
+That runs every test, grouped by file, and ends with `✓ 86 passed`. Run one file's tests by naming it, or pick tests by name with `--filter`:
+
+```sh
+kente test examples/bank/bank.kn --filter "Face ID"
+```
+
+```text
+examples/bank/bank.kn
+  screens/signin.kn
+    ✓ Face ID unlocks the app after it locks (4 ms)
+    ✓ a failed Face ID falls back to the PIN (1 ms)
+    ✓ Face ID isn't offered without a session or without Face ID (2 ms)
+✓ 3 passed
+```
+
+| File | Tests | Covers | Guide |
+| --- | --- | --- | --- |
+| `model.kn` | 5 | Helpers, `with`, optionals, the package, `env` | [Packages](/examples/ridge-bank/packages) |
+| `screens/signin.kn` | 18 | PIN, Face ID, Apple and Google, French, push | [Sign-in](/examples/ridge-bank/sign-in) |
+| `screens/main.kn` | 6 | Tabs and their stacks, the badge, sheets | [Home](/examples/ridge-bank/home) |
+| `screens/home.kn` | 8 | Hide, live feed, offline, flag, screen reader, languages | [Home](/examples/ridge-bank/home) |
+| `screens/accounts.kn` | 3 | Numbers, copying, a wide window | [Home](/examples/ridge-bank/home#the-accounts-screen) |
+| `screens/send.kn` | 16 | The whole send flow and its outcomes | [Sending money](/examples/ridge-bank/send-money) |
+| `screens/cards.kn` | 3 | Limit, freeze, the shared card | [Cards](/examples/ridge-bank/cards) |
+| `screens/payments.kn` | 5 | Airtime, saved recipients | [Payments and activity](/examples/ridge-bank/payments-activity) |
+| `screens/activity.kn` | 2 | Search, filter, refresh, menu | [Payments and activity](/examples/ridge-bank/payments-activity) |
+| `screens/branches.kn` | 6 | Map, nearest branch, reminders | [Branches](/examples/ridge-bank/branches) |
+| `screens/profile.kn` | 10 | Hand-offs, notifications, Premium | [Premium](/examples/ridge-bank/premium) |
+| `screens/forex.kn` | 4 | Rates, cache, background refresh | [Push and background](/examples/ridge-bank/push-background) |
+
+To run them on a phone, see [Run tests](/docs/tests#run-tests).
+
+## The shape of a test
+
+Every UI test does the same three things: launch a screen, act like the person, then wait for what they'd see.
+
+<<< @/snippets/examples/bank-signin/test-pin.kn
+
+- `launch(SignIn())` starts at any screen or component, not only the first. `launch(Main())` starts signed in on the tabs.
+- `enter`, `tap`, `submit`, `swipe`, `menu`, `refresh`, `goBack` and `dismiss` act as the person would. They find things by the text a person sees.
+- `waitFor(text:)` waits until that text shows, and fails with the whole screen printed if it doesn't. `sees(...)` checks without waiting.
+- `fail(...)` stops the test with your message.
+
+A test for plain code needs no `launch`:
+
+<<< @/snippets/examples/bank-tests/model-test.kn
+
+## Playing the phone
+
+Tests answer for the phone and the outside world, so each outcome can be tested on purpose:
+
+| In a test | Plays | Used in |
+| --- | --- | --- |
+| `goOffline()`, `goOnline()` | The connection | Home, Send, Forex |
+| `receive(...)`, `push(...)`, `backgroundRefresh()`, `open(...)` | The server and the phone | Home, Sign-in, Forex |
+| `biometrics(.pass)` | Face ID or a fingerprint | Sign-in |
+| `willSignIn(...)` | Apple or Google | Sign-in |
+| `setPermission(...)`, `setLocation(...)` | Settings and GPS | Profile, Branches |
+| `willPick(...)`, `willPickContact(...)`, `willScan(...)` | Pickers and the scanner | Send |
+| `willBuy(...)`, `completePurchase(...)` | The store | Premium |
+| `flags([...])` | The flag server | Home |
+| `resize(...)`, `locale:` | A tablet, a language | Accounts, Home, Sign-in |
+| `wait(3)` | Time passing, at once | Send |
+
+See [Tests](/docs/tests) for the full list.
+
+## Hand-offs
+
+When the app hands something to the phone (a call, a link, the clipboard, a permission prompt), nothing really happens in a test. Instead `handedOff()` lists it, one line each:
+
+<<< @/snippets/examples/bank-tests/handed-off.kn
+
+Other tests check `"copied 1020 4471 0063"`, `"asked for camera"`, `"scanned ..."`, `"bought ridge.premium.monthly"` and more. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
+
+## What a screen reader hears
+
+`spoken()` lists what a screen reader would say for the screen, in order:
+
+<<< @/snippets/examples/bank-tests/spoken.kn
+
+Main's tests use it to check the tab bar is covered by a sheet but not by a pushed screen:
+
+<<< @/snippets/examples/bank-tests/sheet.kn
+
+See [Accessibility](/docs/accessibility).
+
+## Snapshots
+
+A snapshot saves the whole screen as text, and later runs fail if it changes:
+
+<<< @/snippets/examples/bank-tests/snapshot-test.kn
+
+The first run writes `screens/snapshots/signin/the sign-in screen and its PIN error look as saved - short PIN.txt`:
+
+<<< @/snippets/examples/bank-tests/snapshot.txt
+
+Each view with its arguments, indented under its parent. A change to any of them fails the test and prints the changed line, `-` as saved and `+` as now. If the change is meant, `kente test --update` saves the screens again; check the new files in your diff. Runs on a phone save `.ios.txt` and `.android.txt` files beside these, since each platform keeps its own. The [Cards page](/examples/ridge-bank/cards#things-to-try) shows a real failure. See [Snapshots](/docs/tests#snapshots).
+
+## Kente features it uses
+
+| Feature | Read more |
+| --- | --- |
+| `test`, `launch`, `tap`, `enter`, `waitFor` | [Tests](/docs/tests) |
+| Mocks for requests and native calls | [Mock requests and native calls](/docs/tests#mock-requests-and-native-calls) |
+| `handedOff()` | [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs) |
+| `spoken()` | [Accessibility](/docs/accessibility) |
+| `snapshot`, `--update` | [Snapshots](/docs/tests#snapshots) |
+| `kente drive`, for the same actions on a running app | [Driving an app](/docs/drive) |
+
+## Things to try
+
+1. **Break something and read the failure.** Change a label in any screen and run that file's tests. The failure prints what the screen showed instead.
+2. **Write a test.** Add one to `screens/accounts.kn` that taps Home's **Hide** and checks Accounts shows `GHS ••••••`.
+3. **Run one test** with `--filter` and a few words of its name.

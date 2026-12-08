@@ -1,0 +1,1 @@
+  "{app.accounts.count} accounts": {"zero": "لا حسابات", "one": "حساب واحد", "two": "حسابان", "few": "{app.accounts.count} حسابات", "many": "{app.accounts.count} حسابًا", "other": "{app.accounts.count} حساب"},
