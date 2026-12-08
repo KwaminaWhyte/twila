@@ -1370,6 +1370,9 @@ final class UIKitRenderer {
         guard let n = nodes[id], n.kind == "Tabs" else { return }
         n.selected = index
         tabBar(n)
+        // As a finger's pick: `Tabs(selection: $tab)` hears of it.
+        KenteNative.tabShown(n.id, index)
+        if n.props["selection"] != nil { send { KenteNative.changeNumber(n.id, Double(index)) } }
     }
 
     /// A tab's label: its `Tab("Home")` title, else the title of the first

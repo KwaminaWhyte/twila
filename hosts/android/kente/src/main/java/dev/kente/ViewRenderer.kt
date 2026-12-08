@@ -1790,6 +1790,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         if (n.kind != "Tabs") return
         n.selected = index
         tabBar(n)
+        // As a finger's pick: `Tabs(selection: $tab)` hears of it.
+        KenteNative.tabShown(n.id, index)
+        if (n.props.containsKey("selection")) send { KenteNative.changeNumber(n.id, index.toDouble()) }
     }
 
     /** A tab's label: the title of the first `Screen` in it (the tab
