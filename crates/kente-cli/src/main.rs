@@ -6,6 +6,7 @@ mod build;
 mod check;
 mod config;
 mod doctor;
+mod fix;
 mod fmt;
 mod i18n;
 mod ios;
@@ -33,6 +34,7 @@ Usage: kente <command>
 
 Commands:
   check [paths] [--json]  Check .kn files for errors (default: the current folder)
+  fix [paths] [--all] [--json]  Apply the fixes `check` suggests (`--all`: medium confidence ones too)
   fmt [paths] [--check]   Format .kn files (`--check` only reports)
   i18n extract [paths] [--locale fr]  Write the strings views show into locales/*.json (adds fr.json)
   run --headless <app.kn> [--mocks m.json]  Run the app without a screen and print what it shows
@@ -70,6 +72,7 @@ fn main() -> ExitCode {
         }
         ["doctor", rest @ ..] => doctor(rest),
         ["check", rest @ ..] => check::run(rest, color()),
+        ["fix", rest @ ..] => fix::run(rest, color()),
         ["fmt", rest @ ..] => fmt::run(rest),
         ["i18n", rest @ ..] => i18n::run(rest),
         ["run", rest @ ..] => run::run(rest, color()),
