@@ -782,10 +782,13 @@ impl Vm {
                     _ => Value::str(&text),
                 }
             }
-            ("device", "info") => Object::value(
-                "DeviceInfo",
-                vec![("model", Value::str("dev")), ("os", Value::str("kente"))],
-            ),
+            ("device", "info") => {
+                let (model, os) = crate::value::device();
+                Object::value(
+                    "DeviceInfo",
+                    vec![("model", Value::str(&model)), ("os", Value::str(&os))],
+                )
+            }
             _ => {
                 return Err(Crash::new(format!(
                     "`{module}.{name}` isn't available here"

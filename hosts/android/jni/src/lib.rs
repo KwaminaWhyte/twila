@@ -404,6 +404,18 @@ pub extern "system" fn Java_dev_kente_KenteNative_setUtcOffset<'l>(
     kente_vm::value::set_utc_offset(seconds);
 }
 
+/// `setDeviceModel(model)`: the phone's model ("Pixel 8"), for
+/// `device.info()`; its `os` is "android".
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_kente_KenteNative_setDeviceModel<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    model: JString<'l>,
+) {
+    let model = string(&mut env, &model);
+    kente_vm::value::set_device(&model, "android");
+}
+
 /// `setRewrites(lines)`: "from to" per line; requests to `from` go to `to`
 /// (dev builds against a local server). Call it before `start`, so the
 /// app's first requests go there too.

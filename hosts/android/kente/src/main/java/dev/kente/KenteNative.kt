@@ -23,6 +23,7 @@ object KenteNative {
     /** The app's files folder, for stored state; before [start]. */
     external fun setFilesDir(path: String)
     external fun setUtcOffset(seconds: Long)
+    external fun setDeviceModel(model: String)
     /** Over-the-air updates (ADR-035): after [setFilesDir], before start, pick
      *  the program. The update's assets folder, or null. */
     external fun updatesLaunch(): String?

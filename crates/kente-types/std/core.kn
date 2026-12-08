@@ -534,6 +534,8 @@ interface Link {
   query: Map<String, String>
 }
 
+// The phone: `model` "iPhone17,1" or "Pixel 8", `os` "ios" or "android"
+// ("dev" and "kente" in tests and the preview).
 interface DeviceInfo {
   model: String
   os: String

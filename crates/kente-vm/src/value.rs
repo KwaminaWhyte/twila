@@ -314,6 +314,25 @@ pub fn set_utc_offset(seconds: i64) {
     UTC_OFFSET.store(seconds, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// What `device.info()` gives: the phone's model ("iPhone17,1", "Pixel 8")
+/// and system ("ios", "android"), as its host says at start. Elsewhere
+/// (tests, the preview) it's "dev" and "kente".
+static DEVICE: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
+
+pub fn set_device(model: &str, os: &str) {
+    if let Ok(mut d) = DEVICE.lock() {
+        *d = Some((model.to_string(), os.to_string()));
+    }
+}
+
+pub fn device() -> (String, String) {
+    DEVICE
+        .lock()
+        .ok()
+        .and_then(|d| d.clone())
+        .unwrap_or_else(|| ("dev".into(), "kente".into()))
+}
+
 /// Local (year, month, day, hour, minute, second, weekday 1 = Monday).
 pub fn date_parts(t: f64) -> (i64, i64, i64, i64, i64, i64, i64) {
     let local = t.floor() as i64 + UTC_OFFSET.load(std::sync::atomic::Ordering::Relaxed);

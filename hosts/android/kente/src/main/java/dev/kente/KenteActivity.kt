@@ -97,6 +97,7 @@ abstract class KenteActivity : Activity() {
         // Purchases that completed while the app was away (ADR-036).
         Purchases.start(this)
         KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
+        KenteNative.setDeviceModel(android.os.Build.MODEL)
         dark = isDark(resources.configuration)
         KenteNative.setDark(dark)
         locale = localeOf(resources.configuration)

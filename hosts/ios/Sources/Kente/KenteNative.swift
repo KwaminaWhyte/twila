@@ -32,6 +32,14 @@ enum KenteNative {
 
     static func setFilesDir(_ path: String) { kente_set_files_dir(path) }
     static func setUtcOffset(_ seconds: Int) { kente_set_utc_offset(Int64(seconds)) }
+    /// The phone's model ("iPhone17,1"; the simulator says what it imitates).
+    static func setDeviceModel() {
+        var info = utsname()
+        uname(&info)
+        var model = withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        if let sim = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { model = sim }
+        kente_set_device_model(model)
+    }
     static func setRewrites(_ lines: String) { kente_set_rewrites(lines) }
     static func setDark(_ dark: Bool) -> Ops? { ops(kente_set_dark(dark)) }
     static func setLocale(_ code: String) -> Ops? { ops(kente_set_locale(code)) }

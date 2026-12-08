@@ -562,6 +562,12 @@ pub extern "C" fn kente_set_utc_offset(seconds: i64) {
     kente_vm::value::set_utc_offset(seconds);
 }
 
+/// The phone's model ("iPhone17,1"), for `device.info()`; its `os` is "ios".
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_device_model(model: *const c_char) {
+    kente_vm::value::set_device(&text(model), "ios");
+}
+
 /// Before start, the mode to start in; after, the whole tree again.
 #[unsafe(no_mangle)]
 pub extern "C" fn kente_set_dark(dark: bool) -> KenteBytes {

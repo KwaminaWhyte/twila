@@ -55,6 +55,7 @@ open class KenteViewController: UIViewController {
         let updated = KenteUpdates.launch()
         if let assets = updated ?? assetsDir() { KenteNative.setAssetsDir(assets) }
         KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
+        KenteNative.setDeviceModel()
         dark = traitCollection.userInterfaceStyle == .dark
         _ = KenteNative.setDark(dark)
         _ = KenteNative.setLocale(Self.phoneLocale())

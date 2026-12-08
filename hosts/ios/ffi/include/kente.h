@@ -67,6 +67,7 @@ KenteBytes kente_native_reply(uint64_t id, const char *reply);
 KenteBytes kente_native_event(uint32_t node, const char *event, const char *args);
 void kente_set_files_dir(const char *path);
 void kente_set_utc_offset(int64_t seconds);
+void kente_set_device_model(const char *model);
 void kente_set_rewrites(const char *lines);
 KenteBytes kente_set_dark(bool dark);
 /// The phone's language ("fr-FR"): before start, the one to start in.
