@@ -1,0 +1,43 @@
+// What Ridge shows outside the app (ADR-045): the balance on the home
+// screen, and a transfer on its way on the lock screen. The app draws
+// them with `Widgets.update` and `LiveActivity.start`; the phone keeps
+// the drawing, so they show with the app closed. The defaults are what
+// the widget gallery shows before the app has drawn one.
+
+use "./model" { cedis }
+
+pub widget Balance(total: String = "GHS ••••••", accounts: Int = 2, size: WidgetSize = .small) {
+  view {
+    Widget(title: "Balance", description: "Your total balance at a glance.", sizes: [.small, .medium], link: "ridge://home") {
+      Column(gap: 4, align: .start) {
+        Row(gap: 6) {
+          Icon("building.columns", size: 14)
+          Text("Ridge", style: .caption)
+        }
+        Spacer()
+        Text("Total balance", style: .caption)
+        Text(total, style: .headline)
+        if size == .medium {
+          Text(plural(accounts, one: "{accounts} account", other: "{accounts} accounts"), style: .caption)
+        }
+      }
+    }
+  }
+}
+
+// A transfer on its way, until the network says it went.
+pub widget Transfer(to: String = "Ama Mensah", amount: Float = 50.0, done: Bool = false) {
+  view {
+    Widget(title: "Transfer", sizes: [.lockScreen], link: "ridge://activity") {
+      Row(gap: 10) {
+        Icon(if done { "checkmark.circle" } else { "arrow.up.right" })
+        Column(gap: 2, align: .start) {
+          Text(if done { "Sent to {to}" } else { "Sending to {to}" }, style: .headline)
+          Text(cedis(amount), style: .caption)
+        }
+        Spacer()
+        Progress(if done { 1.0 } else { 0.5 }, style: .ring)
+      }
+    }
+  }
+}

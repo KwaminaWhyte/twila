@@ -599,6 +599,24 @@ Button("Share receipt") {
 }
 ```
 
+**Widgets and Live Activities** (ADR-045). A `widget` is a component the phone shows outside the app: on the home screen, and on the lock screen and Dynamic Island as a Live Activity. Its parameters are what it shows, and each needs a default (the widget gallery shows the defaults). Its root is `Widget(title:, description:, sizes:, link:)`; tapping it opens `link` through `on open(link)`. It can only use views the phone draws outside the app: `Column`, `Row`, `Stack`, `Spacer`, `Divider`, `Text`, `Image`, `Icon`, `Progress`, `Badge` and `Link` (anything else is error E0236). A `size: WidgetSize` parameter is set to the size being drawn. A widget with `sizes: [.lockScreen]` is only a Live Activity, not offered on the home screen.
+
+The app draws it with `Widgets.update(Balance(total: ...))`. The phone keeps the drawing, so it shows with the app closed; `at:` plans an entry for later, and `on backgroundRefresh` can draw it again. `LiveActivity.start(widget)` shows one on the lock screen (an ongoing notification on Android) and gives a `LiveActivity?`; `a.update(widget)` and `a.end(widget?)` change and close it. A screen can show a widget too, as a card its size: that's its preview while you build it. Tests read them: `bank.widget("Balance", size: .medium)` gives its words, `bank.liveActivities()` the ones showing.
+
+```kente
+widget Balance(total: String = "GHS ••••••", size: WidgetSize = .small) {
+  view {
+    Widget(title: "Balance", sizes: [.small, .medium], link: "ridge://home") {
+      Text("Total balance", style: .caption)
+      Text(total, style: .headline)
+    }
+  }
+}
+
+Widgets.update(Balance(total: cedis(total)))
+let live = await LiveActivity.start(Transfer(to: "Ama", amount: 50.0))
+```
+
 **eSIMs** (ADR-044). `ESim.available()` says whether this phone can install an eSIM from an app. `await ESim.install(code)` installs one from its activation code (`LPA:1$smdp.example.com$...`, as an eSIM seller's server gives it) and says how it went, an `ESimInstall`: `.installed`, `.handedOff` (the phone's own eSIM setup took over and the person finishes there), `.cancelled`, `.failed` or `.unsupported`. `ESim.openSettings()` opens the phone's mobile data settings, where the person turns the line and roaming on. On Android it installs in the app after Android's consent screen; on iOS 17.4 and later it hands off to Apple's eSIM setup unless the app has Apple's carrier entitlement, which installs in the app. In tests it's `.installed` unless `app.willInstallESim(.failed)` says, and `handedOff()` has `installed an eSIM` and the like.
 
 ```kente
@@ -1014,7 +1032,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 `app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
 
-**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
+**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `widget` (an item: a component the phone shows outside the app, ADR-045), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
 ## 16. Deliberately left out
 
