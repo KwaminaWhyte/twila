@@ -17,6 +17,6 @@ for (const file of await walk(path.join(root, 'docs'))) {
   const todos = [...body.matchAll(/<!--\s*TODO:\s*([\s\S]*?)-->/g)]
   if (todos.length) report += `## ${path.relative(root, file)}\n\n${todos.map(match => '- ' + match[1].trim()).join('\n')}\n\n`
 }
-report += '## site.config.json\n\n- Set a real installCommand when an alpha installer is published.\n'
+report += '## site.config.json\n\n- Nothing left in site.config.json.\n'
 await writeFile(path.join(root, 'notes', 'todos.md'), report)
 console.log('Wrote notes/todos.md')

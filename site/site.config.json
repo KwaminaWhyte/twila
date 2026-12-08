@@ -3,13 +3,13 @@
   "tagline": "One language for native mobile apps and games.",
   "githubUrl": "https://github.com/KwaminaWhyte/twila",
   "branch": "main",
-  "installCommand": null,
+  "installCommand": "curl -fsSL https://twila.dev/install.sh | sh",
   "siteUrl": "https://twila.dev",
   "updated": "2026-12-08",
   "license": "MIT OR Apache-2.0",
   "status": {
     "label": "Android and iOS",
-    "summary": "Android and iOS are available in development. No public release yet.",
+    "summary": "Android and iOS are available in development. The first alpha release is on its way.",
     "worksToday": [
       "Check, format, test, explain and doctor",
       "Browser, Android and iOS dev modes with hot reload",
@@ -38,12 +38,12 @@
       "Signed over-the-air updates with channels, rollouts and rollback",
       "A language server and a VS Code extension",
       "twila mcp, twila new, twila fix and twila docs --llm for agents",
-      "Starter templates: tabs, a game, offline-first, sign-in and chat"
+      "Starter templates: tabs, a game, offline-first, sign-in and chat",
+      "An install script and a Homebrew formula, no Rust needed"
     ],
     "comingLater": [
       "twila bench on real phones",
-      "A debugger in VS Code",
-      "Install script and Homebrew"
+      "A debugger in VS Code"
     ]
   }
 }

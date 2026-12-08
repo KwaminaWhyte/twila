@@ -1,7 +1,8 @@
 //! Stamps the build with what a matching dev host is built from
-//! (`hosts/build_stamp.rs`), one stamp per platform, and embeds the
-//! starter templates (`templates/`) so an installed `twila new` needs no
-//! copy of the repository.
+//! (`hosts/build_stamp.rs`), one stamp per platform, with the git commit
+//! it's built from (for `twila --version`), and embeds the starter
+//! templates (`templates/`) so an installed `twila new` needs no copy of
+//! the repository.
 
 include!("../../hosts/build_stamp.rs");
 
@@ -13,6 +14,7 @@ fn main() {
     }
     println!("cargo:rerun-if-changed=../../hosts/build_stamp.rs");
     embed_templates(&repo.join("templates"));
+    println!("cargo:rustc-env=TWILA_GIT_HASH={}", git_hash(&repo));
 }
 
 /// Writes `$OUT_DIR/templates.rs`: `TEMPLATE_FILES`, each file under
@@ -69,4 +71,38 @@ fn walk(
             out.push((rel, abs));
         }
     }
+}
+
+/// The short hash of the commit being built, or "" outside a git checkout
+/// (a source tarball, no `git` installed). `TWILA_GIT_HASH` overrides it.
+fn git_hash(repo: &std::path::Path) -> String {
+    println!("cargo:rerun-if-env-changed=TWILA_GIT_HASH");
+    if let Ok(h) = std::env::var("TWILA_GIT_HASH") {
+        return h;
+    }
+    let git = |args: &[&str]| -> Option<String> {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(args)
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+            .filter(|s| !s.is_empty())
+    };
+    // Build again when HEAD moves: HEAD itself, the branch it points at,
+    // and packed refs.
+    for path in ["HEAD", "packed-refs"] {
+        if let Some(p) = git(&["rev-parse", "--git-path", path]) {
+            println!("cargo:rerun-if-changed={}", repo.join(p).display());
+        }
+    }
+    if let Some(r) = git(&["symbolic-ref", "-q", "HEAD"])
+        && let Some(p) = git(&["rev-parse", "--git-path", &r])
+    {
+        println!("cargo:rerun-if-changed={}", repo.join(p).display());
+    }
+    git(&["rev-parse", "--short=7", "HEAD"]).unwrap_or_default()
 }

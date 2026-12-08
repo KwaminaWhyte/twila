@@ -31,7 +31,7 @@ With `prefers-reduced-motion: reduce`, content stays visible and custom animatio
 
 ## Configuration
 
-Edit `site.config.json` for the name, tagline, GitHub URL, branch, install command, public URL, fallback content date, licence and shared platform status. Components read these values. Markdown uses `%PRODUCT%`, `%GITHUB%`, `%PLATFORMS%` and `%STATUS%`, replaced at render time. Keep `installCommand` set to `null` until a real alpha installer exists. The `status` block supplies the platform label, release summary and landing-page availability lists. Update it when capabilities change so the hero, page status, social card and generated AI index stay consistent.
+Edit `site.config.json` for the name, tagline, GitHub URL, branch, install command, public URL, fallback content date, licence and shared platform status. Components read these values. Markdown uses `%PRODUCT%`, `%GITHUB%`, `%PLATFORMS%` and `%STATUS%`, replaced at render time. `installCommand` is the install script's one-liner; `public/install.sh` is a copy of the repository's `install.sh` (a test keeps them the same). The `status` block supplies the platform label, release summary and landing-page availability lists. Update it when capabilities change so the hero, page status, social card and generated AI index stay consistent.
 
 `siteUrl` is `https://twila.dev`, the public origin. It drives canonical URLs, social metadata and the sitemap. The GitHub URL comes from this repository's remote. The edit-link branch assumes `main`.
 

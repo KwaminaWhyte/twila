@@ -18,3 +18,4 @@ fuzz/target/
 /hosts/ios/vendor/
 .env
 .env.*
+/dist/

@@ -9,6 +9,7 @@ mod docs;
 mod doctor;
 mod fix;
 mod fmt;
+mod home;
 mod i18n;
 mod ios;
 mod mcp;
@@ -33,6 +34,17 @@ use std::process::ExitCode;
 use twila_diagnostics::explain;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The commit this `twila` is built from (`build.rs`); empty outside git.
+const GIT_HASH: &str = env!("TWILA_GIT_HASH");
+
+/// What `twila --version` prints: `twila 0.1.0-alpha.1 (1a2b3c4)`.
+fn long_version() -> String {
+    if GIT_HASH.is_empty() {
+        format!("twila {VERSION}")
+    } else {
+        format!("twila {VERSION} ({GIT_HASH})")
+    }
+}
 
 const USAGE: &str = "\
 Usage: twila <command>
@@ -89,7 +101,7 @@ fn main() -> ExitCode {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
         [] | ["--version" | "-V" | "version"] => {
-            println!("twila {VERSION}");
+            println!("{}", long_version());
             ExitCode::SUCCESS
         }
         ["help" | "--help" | "-h"] => {

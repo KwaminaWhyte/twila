@@ -16,4 +16,4 @@ Generated from HTML TODO comments in the authored Markdown. Run `npm run report:
 
 ## site.config.json
 
-- Set a real installCommand when an alpha installer is published.
+- Nothing left in site.config.json.

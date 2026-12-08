@@ -319,7 +319,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [ ] Publish the docs at twila.dev (the domain isn't registered yet)
 - [x] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat` (`twila new NAME --template T`, `--list`; in `templates/`, built into the binary; a test runs check, fmt and test on each)
 - [ ] Capability track C1–C6 done (no thin alpha)
-- [ ] Install script (`curl … | sh`) and Homebrew formula
+- [x] Install script (`curl … | sh`) and Homebrew formula: `install.sh` (served as twila.dev/install.sh), `packaging/homebrew/twila.rb` for the `KwaminaWhyte/homebrew-twila` tap, tarballs from `scripts/release.sh` and `.github/workflows/release.yml` on a `v*` tag. The first release needs the tap repository and a `v0.1.0-alpha.1` tag
 - [ ] 3 showcase apps on the Play Store (one offline-first app for patchy, expensive networks, one game, one mobile-money style checkout flow)
 - [x] Launch material drafted in the repo: [CHANGELOG.md](../CHANGELOG.md), the [launch post](../site/docs/blog/alpha.md) linking the scorecard, [release notes](launch/github-release.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), issue and discussion forms
 - [ ] Launch: publish the post with the scorecard, a demo video, the GitHub release, and turn on GitHub Discussions as the community channel ([checklist](launch/github-release.md#before-publishing))

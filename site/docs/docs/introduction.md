@@ -3,7 +3,7 @@ title: "What is Twila?"
 description: "A small language for native Android and iOS apps, in one page."
 lastUpdated: 1796688000000
 prev: {"text":"Documentation","link":"/docs/"}
-next: {"text":"Install and run","link":"/docs/quick-start"}
+next: {"text":"Install","link":"/docs/install"}
 ---
 
 # What is %PRODUCT%?

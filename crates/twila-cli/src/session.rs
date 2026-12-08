@@ -184,30 +184,12 @@ pub fn stale_host(platform: &str, build: Option<&str>, iphone: bool) -> Option<S
     if build == Some(want) {
         return None;
     }
-    let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .unwrap_or_else(|_| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../..")));
-    let (place, fix) = match (platform, iphone) {
-        ("ios", true) => (
-            "on the iPhone",
-            format!(
-                "TWILA_TEAM=<team ID> bash {}",
-                repo.join("hosts/ios/devhost/build.sh --device").display()
-            ),
-        ),
-        ("ios", false) => (
-            "in the simulator",
-            format!("bash {}", repo.join("hosts/ios/devhost/build.sh").display()),
-        ),
-        _ => (
-            "on the device",
-            format!(
-                "bash {}",
-                repo.join("hosts/android/devhost/build.sh").display()
-            ),
-        ),
+    let home = crate::home::home();
+    let (root, prebuilt) = match &home {
+        Some(h) => (h.root.clone(), h.dev_host(platform)),
+        None => (PathBuf::from("<Twila source folder>"), None),
     };
+    let (place, fix) = rebuild_hint(platform, iphone, &root, prebuilt.as_deref());
     let built = match build {
         Some(b) => {
             format!("was built from other Twila sources (build {b}, this `twila` wants {want})")
@@ -215,8 +197,41 @@ pub fn stale_host(platform: &str, build: Option<&str>, iphone: bool) -> Option<S
         None => "is older than this `twila` (it doesn't say what it was built from)".to_string(),
     };
     Some(format!(
-        "the Twila dev host {place} {built}, so it may not run this code as `twila` does. Rebuild and reinstall it:\n  {fix}"
+        "the Twila dev host {place} {built}, so it may not run this code as `twila` does. Reinstall it:\n  {fix}"
     ))
+}
+
+/// Where a stale dev host is, and the command that replaces it: the
+/// prebuilt one a release ships (`home.rs`), or a build from source.
+fn rebuild_hint(
+    platform: &str,
+    iphone: bool,
+    root: &std::path::Path,
+    prebuilt: Option<&std::path::Path>,
+) -> (&'static str, String) {
+    let script = |p: &str| root.join(p).display().to_string();
+    match (platform, iphone, prebuilt) {
+        ("ios", true, _) => (
+            "on the iPhone",
+            format!(
+                "TWILA_TEAM=<team ID> bash {} --device",
+                script("hosts/ios/devhost/build.sh")
+            ),
+        ),
+        ("ios", false, Some(app)) => (
+            "in the simulator",
+            format!("xcrun simctl install booted {}", app.display()),
+        ),
+        ("ios", false, None) => (
+            "in the simulator",
+            format!("bash {}", script("hosts/ios/devhost/build.sh")),
+        ),
+        (_, _, Some(apk)) => ("on the device", format!("adb install -r {}", apk.display())),
+        _ => (
+            "on the device",
+            format!("bash {}", script("hosts/android/devhost/build.sh")),
+        ),
+    }
 }
 
 /// The value of `key` in a request path's query (`/drive-next?v=3`).
@@ -1881,6 +1896,29 @@ mod unescape_tests {
             phone.contains("--device") && phone.contains("iPhone"),
             "{phone}"
         );
+    }
+
+    #[test]
+    fn an_installed_twila_offers_its_prebuilt_dev_host() {
+        let root = std::path::Path::new("/opt/twila/share/twila");
+        let app = root.join("devhost/TwilaDev.app");
+        let apk = root.join("devhost/twila-devhost.apk");
+        let (_, fix) = super::rebuild_hint("ios", false, root, Some(&app));
+        assert_eq!(
+            fix,
+            format!("xcrun simctl install booted {}", app.display())
+        );
+        let (_, fix) = super::rebuild_hint("android", false, root, Some(&apk));
+        assert_eq!(fix, format!("adb install -r {}", apk.display()));
+        // No prebuilt one (a checkout), or an iPhone: build from source.
+        let (_, fix) = super::rebuild_hint("ios", false, root, None);
+        assert!(
+            fix.ends_with("/opt/twila/share/twila/hosts/ios/devhost/build.sh"),
+            "{fix}"
+        );
+        let (place, fix) = super::rebuild_hint("ios", true, root, Some(&app));
+        assert_eq!(place, "on the iPhone");
+        assert!(fix.ends_with("build.sh --device"), "{fix}");
     }
 }
 

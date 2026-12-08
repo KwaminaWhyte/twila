@@ -24,7 +24,9 @@ twila doctor
 
 ## Install the dev host
 
-The dev host is an app on the phone that receives your code as you save. Build and install it once, and again after you pull or switch branches. Connect a phone with USB debugging on, or start an ARM emulator, then in the Twila repository:
+The dev host is an app on the phone that receives your code as you save. A [release of twila](/docs/install) carries one: the first `twila dev --android` installs it when the phone doesn't have it, and the stale-host warning below names `adb install -r` with its path.
+
+With `twila` built from source, build and install it once, and again after you pull or switch branches. Connect a phone with USB debugging on, or start an ARM emulator, then in the Twila repository:
 
 ```sh
 bash hosts/android/devhost/build.sh
@@ -39,7 +41,7 @@ It needs Android 7.0 (API 24) or newer. It contains ARM libraries only, so an x8
 Each dev host carries a stamp of the sources it was built from: the runtime and the host's own code, without the crates' unit test files (`tests.rs`, `tests_*.rs`), so a change to a test doesn't ask for a rebuild. When it connects, `twila` compares the stamp with its own. A host built from an older checkout or another branch may run your code differently, so `twila dev` warns and names the command that rebuilds it:
 
 ```text
-warning: the Twila dev host on the device was built from other Twila sources (build <stamp>, this `twila` wants <stamp>), so it may not run this code as `twila` does. Rebuild and reinstall it:
+warning: the Twila dev host on the device was built from other Twila sources (build <stamp>, this `twila` wants <stamp>), so it may not run this code as `twila` does. Reinstall it:
   bash <repository>/hosts/android/devhost/build.sh
 ```
 

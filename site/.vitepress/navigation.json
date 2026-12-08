@@ -4,7 +4,8 @@
     "icon": "rocket",
     "items": [
       { "slug": "introduction", "title": "What is Twila?", "description": "A small language for native Android and iOS apps, in one page.", "coming": false },
-      { "slug": "quick-start", "title": "Install and run", "description": "Build the CLI, run an app in the browser, check it and test it.", "coming": false },
+      { "slug": "install", "title": "Install", "description": "Install twila with one command or Homebrew, or build it from source.", "coming": false },
+      { "slug": "quick-start", "title": "Install and run", "description": "Install the CLI, run an app in the browser, check it and test it.", "coming": false },
       { "slug": "tutorial", "title": "Tutorial: a market list", "description": "Build a shopping list in five steps: state, a list, saving, a second screen and a test.", "coming": false },
       { "slug": "templates", "title": "Starter templates", "description": "twila new --template: tabs, a game, offline-first, sign-in and chat, each a small real app with tests.", "coming": false }
     ]
