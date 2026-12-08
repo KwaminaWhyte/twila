@@ -232,7 +232,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 ### C4: Data, network and auth (5 weeks)
 
-- [ ] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh)
+- [x] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh) (`query:`, `headers:`, `timeout:`, `retries:`, `http.client(base:, refresh:)`, `http.upload`, `http.download(progress:)`)
 - [ ] WebSocket and server-sent events, reconnecting
 - [ ] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations
 - [ ] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
@@ -240,7 +240,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [ ] Response caching with stale-while-revalidate
 - [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, biometric unlock (Face ID, fingerprint)
 - [ ] Background work: background fetch and tasks that run after the app leaves the screen
-- [ ] Driver: network mocks for every method and status (exists for JSON), offline simulation, clock control
+- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), clock control
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
 
