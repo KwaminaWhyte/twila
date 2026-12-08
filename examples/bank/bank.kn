@@ -13,6 +13,7 @@
 //   assets/        success.json, the Lottie tick on a fresh receipt
 
 use device
+use time
 
 use "./model" { Credit, Payee, Txn, api }
 use "./sample" { sampleAccounts, sampleCards, samplePayees, sampleTxns }
@@ -119,6 +120,15 @@ app Bank {
   on backgroundRefresh {
     await api.get("/rates", retries: 3, cache: 300) catch e {
       return
+    }
+  }
+
+  // Near a branch the person asked to be reminded about (Branches): the
+  // phone says so with the app open, behind or closed (ADR-037).
+  on region(crossing) {
+    if crossing.entered {
+      Notifications.schedule(title: "You're near {crossing.id}", body: "Start a transfer or a card request now, and skip the queue inside.", after: time.seconds(1))
+      toast("You're near {crossing.id}")
     }
   }
 

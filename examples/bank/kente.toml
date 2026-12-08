@@ -31,6 +31,7 @@ apiBase = "https://staging.api.example.com"
 [permissions]
 camera = "To scan a shop's QR code and photograph receipts"
 location = "To show the branches nearest you"
+locationAlways = "To remind you when you're near a branch you picked, even with Ridge closed"
 
 # Packages (ADR-035). `kente add` writes these and kente.lock.
 [dependencies]

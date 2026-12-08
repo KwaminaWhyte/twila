@@ -13,6 +13,10 @@ pub screen Branches {
 
   derived chosen = sampleBranches.find { it.name == picked }
   derived nearest = nearestTo(here)
+  // The branches the phone watches for the person (ADR-037): near one,
+  // the app's `on region` reminds them, the app open or closed.
+  derived reminding = Location.watching().map { it.id }
+  state noReminders = false
 
   // While this shows, "nearest" follows the person as they walk. It never
   // asks by itself: only "Find the nearest branch" does.
@@ -35,6 +39,14 @@ pub screen Branches {
           Button("Show {b.name}") {
             picked = b.name
             center = b.location
+          }
+          if reminding.contains(b.name) {
+            Button("Stop reminders near {b.name}") { Location.stopWatching(b.name) }
+          } else {
+            Button("Remind me near {b.name}") { await remindNear(b) }
+            if noReminders {
+              Text("To be reminded near a branch, let Ridge use your location all the time in Settings.", style: .caption)
+            }
           }
         } else if looking {
           Spinner(label: "Finding where you are…")
@@ -66,6 +78,19 @@ pub screen Branches {
     if let b = nearest {
       center = b.location
     }
+  }
+
+  // The phone watches 150 m around the branch, even with the app closed:
+  // that needs location all the time, asked for here where the person
+  // sees why.
+  fn remindNear(b: Branch) async {
+    noReminders = !(await Permissions.ask(.locationAlways))
+    if noReminders {
+      return
+    }
+    Location.watch(Region(b.name, center: b.location, radius: 150))
+    await Notifications.ask()
+    toast("We'll remind you near {b.name}")
   }
 
   fn nearestTo(place: Location?) -> Branch? {
@@ -122,4 +147,36 @@ test "without location, the map still works" {
   bank.waitFor(text: "We couldn't tell where you are")
   bank.tap("Osu branch")
   bank.waitFor(text: "Oxford Street, Osu")
+}
+
+test "near a branch the person picked, the app reminds them" {
+  let bank = launch(Branches())
+  bank.setLocation(Location(latitude: 5.5571, longitude: -0.1835))
+  bank.tap("Find the nearest branch")
+  bank.waitFor(text: "Nearest: Osu branch, 206 m away")
+  bank.tap("Remind me near Osu branch")
+  bank.waitFor(text: "Stop reminders near Osu branch")
+  if bank.handedOff() != ["asked for location", "asked for locationAlways", "watching Osu branch", "asked for notifications"] {
+    fail("{bank.handedOff()}")
+  }
+  // 206 m away is outside the 150 m watched; walking in is a crossing.
+  bank.setLocation(Location(latitude: 5.5562, longitude: -0.1822))
+  bank.waitFor(text: "You're near Osu branch")
+  bank.tap("Stop reminders near Osu branch")
+  bank.waitFor(text: "Remind me near Osu branch")
+  if !bank.handedOff().contains("stopped watching Osu branch") {
+    fail("{bank.handedOff()}")
+  }
+}
+
+test "without location all the time, there are no reminders" {
+  let bank = launch(Branches())
+  bank.setLocation(Location(latitude: 5.5571, longitude: -0.1835))
+  bank.setPermission(.locationAlways, to: .denied)
+  bank.tap("Find the nearest branch")
+  bank.tap("Remind me near Osu branch")
+  bank.waitFor(text: "let Ridge use your location all the time")
+  if bank.handedOff().contains("watching Osu branch") {
+    fail("{bank.handedOff()}")
+  }
 }
