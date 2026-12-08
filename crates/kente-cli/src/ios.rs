@@ -227,6 +227,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         refresh: crate::build::app_handles(&b.module, "backgroundRefresh")
             .then(|| config.refresh_minutes.unwrap_or(30)),
         background_location: config.background_location,
+        widgets: crate::widgets::placeholders(&b.module),
+        live: crate::widgets::live(&b.module),
     };
     let place = if simulator {
         "the iOS simulator"
@@ -315,6 +317,11 @@ struct Project {
     /// kente.toml `[background] location = true`: location updates go on
     /// with the app behind (ADR-037).
     background_location: bool,
+    /// The app's widgets, drawn with their defaults: a widget extension
+    /// and an App Group go in when there are any (ADR-045).
+    widgets: Vec<kente_runtime::widgets::Drawn>,
+    /// The app starts Live Activities.
+    live: bool,
 }
 
 /// Info.plist keys for work in the background: for `on
@@ -350,6 +357,7 @@ fn entitlements(
     store: bool,
     apple_sign_in: bool,
     apple_pay: Option<&str>,
+    app_group: Option<&str>,
 ) -> Option<String> {
     let mut keys = String::new();
     if !domains.is_empty() {
@@ -375,6 +383,13 @@ fn entitlements(
         keys += &format!(
             "    <key>com.apple.developer.in-app-payments</key><array><string>{}</string></array>\n",
             plist_escape(m)
+        );
+    }
+    // The App Group the app shares with its widgets (ADR-045).
+    if let Some(g) = app_group {
+        keys += &format!(
+            "    <key>com.apple.security.application-groups</key><array><string>{}</string></array>\n",
+            plist_escape(g)
         );
     }
     (!keys.is_empty()).then(|| {
@@ -710,13 +725,19 @@ opt-level = "s"
     </dict>
     <key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
     <key>UISupportedInterfaceOrientations</key><array>{phone}</array>
-    <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>{urls}{refresh}
+    <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>{urls}{refresh}{live}
 </dict>
 </plist>
 "#,
                 usage = usage_strings(&self.permissions)
                     + &picker_usage(&self.permissions, self.picks_contacts, self.adds_events),
                 refresh = background_keys(self.refresh, self.background_location),
+                // Live Activities (ADR-045).
+                live = if self.live {
+                    "\n    <key>NSSupportsLiveActivities</key><true/>"
+                } else {
+                    ""
+                },
                 phone = match self.orientation.as_deref() {
                     Some("portrait") => "<string>UIInterfaceOrientationPortrait</string>",
                     Some("landscape") =>
@@ -756,6 +777,7 @@ opt-level = "s"
                 build = plist_escape(&self.build_number),
             ),
         )?;
+        self.write_widgets()?;
         write(
             &self.dir.join("ExportOptions.plist"),
             &format!(
@@ -786,6 +808,37 @@ opt-level = "s"
 
     /// `App/Assets.xcassets` with the icon, one 1024-point image that Xcode
     /// makes every size from.
+    /// The widget extension's own files (ADR-045): its list of widgets,
+    /// what the build drew from their defaults, its Info.plist and its
+    /// App Group. An app without widgets has none.
+    fn write_widgets(&self) -> Result<(), String> {
+        let d = self.dir.join("Widgets");
+        if self.widgets.is_empty() {
+            let _ = std::fs::remove_dir_all(&d);
+            return Ok(());
+        }
+        write(
+            &d.join("KenteWidgetList.swift"),
+            &crate::widgets::swift_list(&self.widgets, self.live),
+        )?;
+        write(
+            &d.join("KentePlaceholders.json"),
+            &crate::widgets::placeholders_json(&self.widgets),
+        )?;
+        write(
+            &d.join("Info.plist"),
+            &crate::widgets::extension_plist(
+                &plist_escape(&self.name),
+                &plist_escape(&self.version),
+                &plist_escape(&self.build_number),
+            ),
+        )?;
+        write(
+            &d.join("Widgets.entitlements"),
+            &crate::widgets::extension_entitlements(&self.id),
+        )
+    }
+
     fn write_icon(&self) -> Result<(), String> {
         let assets = self.dir.join("App/Assets.xcassets");
         let _ = std::fs::remove_dir_all(&assets);
@@ -948,6 +1001,9 @@ opt-level = "s"
             self.store,
             self.apple_sign_in,
             self.apple_pay.as_deref(),
+            (!self.widgets.is_empty())
+                .then(|| crate::widgets::app_group(&self.id))
+                .as_deref(),
         ) {
             None => {
                 let _ = std::fs::remove_file(self.dir.join("App/App.entitlements"));
@@ -957,6 +1013,113 @@ opt-level = "s"
                 write(&self.dir.join("App/App.entitlements"), &text)?;
                 "\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n"
             }
+        };
+        // The widget extension (ADR-045): a second target, built first and
+        // embedded in the app.
+        let ext = !self.widgets.is_empty();
+        let (ext_target, ext_product, ext_embed) = (oid(5, 2), oid(2, 199), oid(1, 199));
+        let (ext_src, ext_res, ext_fw, ext_copy) = (oid(6, 4), oid(6, 5), oid(6, 6), oid(6, 7));
+        let (ext_cfgs, ext_debug, ext_release) = (oid(7, 3), oid(8, 5), oid(8, 6));
+        let (proxy, dependency) = (oid(9, 1), oid(10, 1));
+        let mut ext_objects = String::new();
+        if ext {
+            let files = [
+                self.home.join("hosts/ios/Widget/KenteWidget.swift"),
+                self.home
+                    .join("hosts/ios/Sources/Kente/KenteWidgetShared.swift"),
+                self.dir.join("Widgets/KenteWidgetList.swift"),
+            ];
+            let mut ext_sources = Vec::new();
+            for (k, path) in files.iter().enumerate() {
+                let (f, fb) = (oid(2, 200 + k), oid(1, 200 + k));
+                let name = path.file_name().unwrap().to_string_lossy();
+                file_refs += &format!(
+                    "\t\t{f} = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = {}; path = {}; sourceTree = \"<absolute>\"; }};\n",
+                    pbx(&format!("Widget {name}")),
+                    pbx(&path.display().to_string())
+                );
+                build_files += &format!("\t\t{fb} = {{isa = PBXBuildFile; fileRef = {f}; }};\n");
+                group.push(f);
+                ext_sources.push(fb);
+            }
+            let (json, json_build) = (oid(2, 210), oid(1, 210));
+            file_refs += &format!(
+                "\t\t{json} = {{isa = PBXFileReference; lastKnownFileType = text.json; path = Widgets/KentePlaceholders.json; sourceTree = SOURCE_ROOT; }};\n\
+                 \t\t{ext_product} = {{isa = PBXFileReference; explicitFileType = \"wrapper.app-extension\"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; }};\n"
+            );
+            build_files += &format!(
+                "\t\t{json_build} = {{isa = PBXBuildFile; fileRef = {json}; }};\n\
+                 \t\t{ext_embed} = {{isa = PBXBuildFile; fileRef = {ext_product}; settings = {{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};\n"
+            );
+            group.push(json);
+            let mut ext_resources = vec![json_build];
+            // Pictures in the app's assets show in widgets too.
+            if self.assets.is_some() {
+                let fb = oid(1, 211);
+                build_files += &format!(
+                    "\t\t{fb} = {{isa = PBXBuildFile; fileRef = {}; }};\n",
+                    oid(2, 104)
+                );
+                ext_resources.push(fb);
+            }
+            let ext_settings = |release: bool| {
+                format!(
+                    "\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\
+                     \t\t\t\tDEVELOPMENT_TEAM = {team};\n\
+                     \t\t\t\tGENERATE_INFOPLIST_FILE = NO;\n\
+                     \t\t\t\tINFOPLIST_FILE = Widgets/Info.plist;\n\
+                     \t\t\t\tCODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;\n\
+                     \t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 17.0;\n\
+                     \t\t\t\tARCHS = arm64;\n\
+                     \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = {id};\n\
+                     \t\t\t\tPRODUCT_NAME = Widgets;\n\
+                     \t\t\t\tSDKROOT = iphoneos;\n\
+                     \t\t\t\tSKIP_INSTALL = YES;\n\
+                     \t\t\t\tAPPLICATION_EXTENSION_API_ONLY = YES;\n\
+                     \t\t\t\tLD_RUNPATH_SEARCH_PATHS = \"$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks\";\n\
+                     \t\t\t\tSUPPORTED_PLATFORMS = \"iphoneos iphonesimulator\";\n\
+                     \t\t\t\tSWIFT_VERSION = 5.0;\n\
+                     \t\t\t\tSWIFT_OPTIMIZATION_LEVEL = {opt};\n\
+                     \t\t\t\tSWIFT_COMPILATION_MODE = wholemodule;\n\
+                     \t\t\t\tTARGETED_DEVICE_FAMILY = {family};\n",
+                    team = pbx(self.team.as_deref().unwrap_or("")),
+                    id = pbx(&format!("{}.widgets", self.id)),
+                    opt = if release { "\"-O\"" } else { "\"-Onone\"" },
+                    family = if self.tablets { "\"1,2\"" } else { "1" },
+                )
+            };
+            ext_objects = format!(
+                "\t\t{ext_src} = {{isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({sources}); runOnlyForDeploymentPostprocessing = 0; }};\n\
+                 \t\t{ext_res} = {{isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ({resources}); runOnlyForDeploymentPostprocessing = 0; }};\n\
+                 \t\t{ext_fw} = {{isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; }};\n\
+                 \t\t{ext_copy} = {{isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = \"\"; dstSubfolderSpec = 13; files = ({ext_embed}); name = \"Embed Foundation Extensions\"; runOnlyForDeploymentPostprocessing = 0; }};\n\
+                 \t\t{ext_target} = {{isa = PBXNativeTarget; buildConfigurationList = {ext_cfgs}; buildPhases = ({ext_src}, {ext_fw}, {ext_res}); buildRules = (); dependencies = (); name = Widgets; productName = Widgets; productReference = {ext_product}; productType = \"com.apple.product-type.app-extension\"; }};\n\
+                 \t\t{proxy} = {{isa = PBXContainerItemProxy; containerPortal = {project}; proxyType = 1; remoteGlobalIDString = {ext_target}; remoteInfo = Widgets; }};\n\
+                 \t\t{dependency} = {{isa = PBXTargetDependency; target = {ext_target}; targetProxy = {proxy}; }};\n\
+                 \t\t{ext_debug} = {{isa = XCBuildConfiguration; buildSettings = {{\n{debug}\t\t\t}}; name = Debug; }};\n\
+                 \t\t{ext_release} = {{isa = XCBuildConfiguration; buildSettings = {{\n{release}\t\t\t}}; name = Release; }};\n\
+                 \t\t{ext_cfgs} = {{isa = XCConfigurationList; buildConfigurations = ({ext_debug}, {ext_release}); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; }};\n",
+                sources = ext_sources.join(", "),
+                resources = ext_resources.join(", "),
+                project = oid(0, 1),
+                debug = ext_settings(false),
+                release = ext_settings(true),
+            );
+        }
+        let (app_phases, app_deps, targets, products_list) = if ext {
+            (
+                format!("{}, {}, {}, {ext_copy}", oid(6, 2), oid(6, 1), oid(6, 3)),
+                dependency.clone(),
+                format!("{}, {ext_target}", oid(5, 1)),
+                format!("{product}, {ext_product}"),
+            )
+        } else {
+            (
+                format!("{}, {}, {}", oid(6, 2), oid(6, 1), oid(6, 3)),
+                String::new(),
+                oid(5, 1),
+                product.clone(),
+            )
         };
         let settings = |release: bool| {
             format!(
@@ -991,14 +1154,14 @@ opt-level = "s"
         let text = format!(
             "// !$*UTF8*$!\n// Generated by `kente build ios`; rewritten on each build.\n{{\n\
              \tarchiveVersion = 1;\n\tclasses = {{\n\t}};\n\tobjectVersion = 56;\n\tobjects = {{\n\n\
-             {build_files}{file_refs}\
+             {build_files}{file_refs}{ext_objects}\
              \t\t{fw_phase} = {{isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = ({frameworks}); runOnlyForDeploymentPostprocessing = 0; }};\n\
              \t\t{src_phase} = {{isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = ({sources}); runOnlyForDeploymentPostprocessing = 0; }};\n\
              \t\t{res_phase} = {{isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ({resources}); runOnlyForDeploymentPostprocessing = 0; }};\n\
              \t\t{main_group} = {{isa = PBXGroup; children = ({group}, {products}); sourceTree = \"<group>\"; }};\n\
-             \t\t{products} = {{isa = PBXGroup; children = ({product}); name = Products; sourceTree = \"<group>\"; }};\n\
-             \t\t{target} = {{isa = PBXNativeTarget; buildConfigurationList = {target_cfgs}; buildPhases = ({src_phase}, {fw_phase}, {res_phase}); buildRules = (); dependencies = (); name = App; productName = App; productReference = {product}; productType = \"com.apple.product-type.application\"; }};\n\
-             \t\t{project} = {{isa = PBXProject; attributes = {{BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; }}; buildConfigurationList = {project_cfgs}; compatibilityVersion = \"Xcode 14.0\"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = {main_group}; productRefGroup = {products}; projectDirPath = \"\"; projectRoot = \"\"; targets = ({target}); }};\n\
+             \t\t{products} = {{isa = PBXGroup; children = ({products_list}); name = Products; sourceTree = \"<group>\"; }};\n\
+             \t\t{target} = {{isa = PBXNativeTarget; buildConfigurationList = {target_cfgs}; buildPhases = ({app_phases}); buildRules = (); dependencies = ({app_deps}); name = App; productName = App; productReference = {product}; productType = \"com.apple.product-type.application\"; }};\n\
+             \t\t{project} = {{isa = PBXProject; attributes = {{BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; }}; buildConfigurationList = {project_cfgs}; compatibilityVersion = \"Xcode 14.0\"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = {main_group}; productRefGroup = {products}; projectDirPath = \"\"; projectRoot = \"\"; targets = ({targets}); }};\n\
              \t\t{p_debug} = {{isa = XCBuildConfiguration; buildSettings = {{ SDKROOT = iphoneos; }}; name = Debug; }};\n\
              \t\t{p_release} = {{isa = XCBuildConfiguration; buildSettings = {{ SDKROOT = iphoneos; }}; name = Release; }};\n\
              \t\t{t_debug} = {{isa = XCBuildConfiguration; buildSettings = {{\n{debug}\t\t\t}}; name = Debug; }};\n\
@@ -1289,16 +1452,21 @@ mod tests {
                 "For payment alerts".to_string(),
             ),
         ];
-        let ent = entitlements(&[], true, true, false, None).unwrap();
+        let ent = entitlements(&[], true, true, false, None, None).unwrap();
         assert!(ent.contains("<key>aps-environment</key><string>production</string>"));
-        let ent = entitlements(&["ridge.example".into()], true, false, false, None).unwrap();
+        let ent = entitlements(&["ridge.example".into()], true, false, false, None, None).unwrap();
         assert!(ent.contains("applinks:ridge.example") && ent.contains("development"));
-        assert_eq!(entitlements(&[], false, true, false, None), None);
-        let ent = entitlements(&[], false, false, false, Some("merchant.com.example")).unwrap();
+        assert_eq!(entitlements(&[], false, true, false, None, None), None);
+        let ent =
+            entitlements(&[], false, false, false, Some("merchant.com.example"), None).unwrap();
         assert!(ent.contains(
             "<key>com.apple.developer.in-app-payments</key><array><string>merchant.com.example</string></array>"
         ));
-        let ent = entitlements(&[], false, true, true, None).unwrap();
+        let ent = entitlements(&[], false, false, false, None, Some("group.com.example")).unwrap();
+        assert!(ent.contains(
+            "<key>com.apple.security.application-groups</key><array><string>group.com.example</string></array>"
+        ));
+        let ent = entitlements(&[], false, true, true, None, None).unwrap();
         assert!(
             ent.contains("com.apple.developer.applesignin") && !ent.contains("aps-environment")
         );

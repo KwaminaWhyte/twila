@@ -175,6 +175,7 @@ internal object BuiltIns {
         KenteRegions.register()
         KenteVisits.register()
         ESims.register()
+        KenteWidgets.register()
         KenteAuth.register()
         KentePay.register()
         KenteBridge.register("sound", "play") { args, _ ->
