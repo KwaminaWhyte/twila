@@ -64,7 +64,7 @@ class DevActivity : KenteActivity() {
     override fun source(): String {
         var got: List<String?>? = null
         val t = Thread {
-            got = listOf(get("/version"), get("/source"), get("/mocks"), get("/rewrites"))
+            got = listOf(get("/version"), get("/source"), get("/mocks"), get("/rewrites"), get("/maps"))
             syncAssets()
         }
         t.start()
@@ -74,6 +74,8 @@ class DevActivity : KenteActivity() {
             version = g[0]
             mockJson = g[2]
             rewriteLines = g[3]
+            // kente.toml's `[maps] style`, as a release build has it.
+            g[4]?.trim()?.takeIf { it.startsWith("https://") }?.let { dev.kente.KenteMaps.style = it }
             return g[1]!!
         }
         // The bundled app; the server's code comes as a reload, and drive

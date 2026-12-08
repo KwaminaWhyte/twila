@@ -589,6 +589,27 @@ impl Vm {
                     ],
                 )
             }
+            ("location", "init") => Object::value(
+                "Location",
+                vec![
+                    ("latitude", Value::Float(f64_arg(a, 0, 0.0))),
+                    ("longitude", Value::Float(f64_arg(a, 1, 0.0))),
+                ],
+            ),
+            ("pin", "init") => Object::value(
+                "Pin",
+                vec![
+                    ("title", arg(a, 0)),
+                    ("location", arg(a, 1)),
+                    (
+                        "subtitle",
+                        match arg(a, 2) {
+                            Value::Missing => Value::None,
+                            v => v,
+                        },
+                    ),
+                ],
+            ),
             ("particles", "init") => {
                 let (x, y) = point(&arg(a, 1));
                 let image = match arg(a, 0) {

@@ -144,6 +144,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         scheme: config.scheme.clone(),
         domains: config.domains.clone(),
         orientation: config.orientation.clone(),
+        map_style: config.map_style().to_string(),
     };
     println!("Building {} for Android in {}", p.app, dir.display());
     if let Err(e) = p.write(&b.module) {
@@ -195,6 +196,8 @@ struct Project {
     orientation: Option<String>,
     /// kente.toml `domains`: verified app links.
     domains: Vec<String>,
+    /// kente.toml `[maps] style`, or OpenFreeMap's: what a `Map` draws.
+    map_style: String,
 }
 
 impl Project {
@@ -614,6 +617,8 @@ dependencies {{
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- What a `Map` draws with (kente.toml `[maps] style`). -->
+        <meta-data android:name="dev.kente.maps.style" android:value="{map_style}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -629,6 +634,7 @@ dependencies {{
 </manifest>
 "#,
                 name = xml_escape(&self.name),
+                map_style = xml_escape(&self.map_style),
                 links = self.link_filters(),
                 // Kept one way; Android 16 and later still turn tablets, as
                 // iPad does.

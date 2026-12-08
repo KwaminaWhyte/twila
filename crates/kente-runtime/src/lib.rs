@@ -1474,6 +1474,13 @@ impl Runtime {
                 self.set_prop(&mut m, name, n.props.remove(name));
             }
         }
+        if let Some(node) = &subs.map {
+            let mut n = RNode::new("Map", String::new());
+            self.map_view(node, &mut n);
+            for name in ["latitude", "longitude", "pins"] {
+                self.set_prop(&mut m, name, n.props.remove(name));
+            }
+        }
         match &subs.region {
             Some(r) if self.hits_region(r, &up.changed) => self.rerun(m, r, up),
             _ => {
@@ -1853,6 +1860,115 @@ impl Runtime {
         n.handlers.push(("options", Value::List(options)));
     }
 
+    /// A `Map`: the host gets its center as `latitude` and `longitude`,
+    /// and its pins as text, one per line: latitude, longitude, title and
+    /// subtitle, between tabs. It answers with `move` (the new center) and
+    /// `pick` (a pin's index): see [`Runtime::map_event`].
+    fn map_view(&mut self, node: &kente_vm::ViewNode, n: &mut RNode) {
+        let vm = self.vm.clone();
+        let get = |k: &str| node.props.iter().find(|p| &*p.0 == k).map(|p| p.1.clone());
+        let center = get("center").and_then(|c| vm.deref(c, self).ok());
+        let (lat, lng) = center.as_ref().map(location).unwrap_or((0.0, 0.0));
+        n.props.insert("latitude".into(), Prop::Num(lat));
+        n.props.insert("longitude".into(), Prop::Num(lng));
+        let pins = match get("pins").map(|p| vm.deref(p, self)) {
+            Some(Ok(Value::List(l))) => l,
+            _ => Rc::new(Vec::new()),
+        };
+        let clean = |s: String| s.replace(['\t', '\n'], " ");
+        let lines: Vec<String> = pins
+            .iter()
+            .map(|p| {
+                let (title, at, subtitle) = pin_parts(p);
+                let (lat, lng) = location(&at);
+                format!(
+                    "{lat}\t{lng}\t{}\t{}",
+                    clean(title),
+                    clean(subtitle.unwrap_or_default())
+                )
+            })
+            .collect();
+        n.props.insert("pins".into(), Prop::Str(lines.join("\n")));
+        n.handlers.retain(|h| h.0 != "pins" && h.0 != "center");
+        n.handlers.push(("pins", Value::List(pins)));
+        if let Some(b) = get("center").filter(|b| matches!(b, Value::Binding(_))) {
+            n.handlers.push(("center", b));
+        }
+        if let Some(f) = get("pick").filter(is_fn) {
+            n.handlers
+                .push(("event", Value::list(vec![Value::str("pick"), f])));
+            n.props.insert("picks".into(), Prop::Bool(true));
+        }
+    }
+
+    /// A `Map`'s answer: `move` with `[latitude, longitude]` when the
+    /// person has panned it, `pick` with `[index]` when they tap a pin.
+    pub(crate) fn map_event(
+        &mut self,
+        node: NodeId,
+        event: &str,
+        args: &str,
+    ) -> Result<(), String> {
+        let nums: Vec<f64> = match kente_vm::json::parse(args) {
+            Some(Value::List(l)) => l.iter().filter_map(Value::as_f64).collect(),
+            Some(v) => v.as_f64().into_iter().collect(),
+            None => Vec::new(),
+        };
+        match (event, nums.as_slice()) {
+            ("move", [lat, lng]) => {
+                let b = self
+                    .handler(node, "center")
+                    .ok_or_else(|| format!("node {node} has no center"))?;
+                // The map is there already: no need to send it back.
+                if let Some(m) = self.mounted_mut(node) {
+                    m.props.insert("latitude".into(), Prop::Num(*lat));
+                    m.props.insert("longitude".into(), Prop::Num(*lng));
+                }
+                self.log.push(format!("event Map.move {args}"));
+                self.crash = None;
+                let vm = self.vm.clone();
+                let at = Object::value(
+                    "Location",
+                    vec![
+                        ("latitude", Value::Float(*lat)),
+                        ("longitude", Value::Float(*lng)),
+                    ],
+                );
+                if let Err(c) = vm.set_binding(&b, at, self) {
+                    self.report(&c);
+                    self.crash = Some(c);
+                    self.dirty = true;
+                }
+            }
+            ("pick", [i]) => {
+                let f = self
+                    .handlers
+                    .get(&node)
+                    .into_iter()
+                    .flatten()
+                    .filter(|h| h.0 == "event")
+                    .find_map(|h| match &h.1 {
+                        Value::List(l) if l.first().and_then(Value::as_str) == Some("pick") => {
+                            l.get(1).cloned()
+                        }
+                        _ => None,
+                    })
+                    .ok_or_else(|| format!("the map {node} has no `pick:`"))?;
+                let pin = match self.handler(node, "pins") {
+                    Some(Value::List(l)) => l.get(*i as usize).cloned(),
+                    _ => None,
+                }
+                .ok_or_else(|| format!("the map {node} has no pin {i}"))?;
+                self.log.push(format!("event Map.pick {args}"));
+                self.crash = None;
+                self.run_handler(f, vec![pin]);
+            }
+            _ => return Err(format!("a map can't do `{event}` with {args}")),
+        }
+        self.end_event();
+        Ok(())
+    }
+
     /// Turn a view value into nodes. `owner` is the instance whose view
     /// this is; `path` names the spot, for component identity.
     fn expand(&mut self, v: Value, owner: InstanceId, path: &str, out: &mut Vec<RNode>) {
@@ -1889,6 +2005,8 @@ impl Runtime {
                 let mut parts = Vec::new();
                 for (name, val) in &node.props {
                     match (&**name, val) {
+                        // A map's center, pins and `pick:` cross together.
+                        ("center" | "pins" | "pick", _) if &*node.kind == "Map" => {}
                         (_, Value::Closure(c)) if vm.module.program.func(c.func).spot => {
                             match vm.call(val, Vec::new(), self) {
                                 Ok(v) => {
@@ -2010,6 +2128,10 @@ impl Runtime {
                 if &*node.kind == "Picker" {
                     self.picker(&node, &mut n);
                     n.subs.picker = Some(node.clone());
+                }
+                if &*node.kind == "Map" {
+                    self.map_view(&node, &mut n);
+                    n.subs.map = Some(node.clone());
                 }
                 if let (Some(items), Some(row)) = (items, row) {
                     parts.push(Part::Rows {
@@ -2417,6 +2539,37 @@ fn screen_style(n: &RNode) -> (Option<String>, Option<String>, bool) {
 
 /// What a host can show of a view's argument. A native view (`+Name`) also
 /// takes records, lists and cases, as JSON (ADR-017).
+/// A `Location`'s latitude and longitude.
+fn location(v: &Value) -> (f64, f64) {
+    match v {
+        Value::Object(o) => {
+            let o = o.borrow();
+            let f = |k| o.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+            (f("latitude"), f("longitude"))
+        }
+        _ => (0.0, 0.0),
+    }
+}
+
+/// A `Pin`'s title, location and subtitle.
+fn pin_parts(v: &Value) -> (String, Value, Option<String>) {
+    match v {
+        Value::Object(o) => {
+            let o = o.borrow();
+            let text = |k| match o.get(k) {
+                Some(Value::Str(s)) => Some(s.to_string()),
+                _ => None,
+            };
+            (
+                text("title").unwrap_or_default(),
+                o.get("location").cloned().unwrap_or(Value::None),
+                text("subtitle"),
+            )
+        }
+        _ => (v.to_string(), Value::None, None),
+    }
+}
+
 fn view_prop(vm: &Vm, kind: &str, v: &Value) -> Option<Prop> {
     match v {
         Value::Case(..)

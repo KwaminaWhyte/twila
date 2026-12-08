@@ -338,6 +338,7 @@ impl Headless {
         match self.screen().tap_target(query)? {
             Tap::Tap(id) => self.rt.tap(id)?,
             Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
+            Tap::Pin(id, i) => self.rt.native_event(id, "pick", &format!("[{i}]"))?,
             Tap::Tab(id, i) => {
                 show_tab(&mut self.tree, id, i);
                 // `Tabs(selection: $tab)` hears of it.
@@ -418,6 +419,8 @@ pub enum Tap {
     Flip(NodeId, bool),
     /// The tab bar (`Tabs`) shows this tab.
     Tab(NodeId, usize),
+    /// A `Map`'s pin, by its index: the map's `pick` runs with it.
+    Pin(NodeId, usize),
 }
 
 /// The prop the host's tab bar keeps on a `Tabs` node in the tree: which
@@ -615,6 +618,24 @@ impl Screen<'_> {
 
     /// What tapping `query` does: a disabled control is an error.
     pub fn tap_target(&self, query: &str) -> Result<Tap, String> {
+        // A pin on a map, by its title.
+        for exact in [true, false] {
+            for (id, n) in &self.tree.nodes {
+                if n.kind != "Map" || self.hidden(*id) {
+                    continue;
+                }
+                if let Some(i) =
+                    pin_titles(n).position(|t| if exact { t == query } else { t.contains(query) })
+                {
+                    if n.props.get("picks") != Some(&Prop::Bool(true)) {
+                        return Err(format!(
+                            "the pin \"{query}\" can't be tapped: its map has no `pick:`"
+                        ));
+                    }
+                    return Ok(Tap::Pin(*id, i));
+                }
+            }
+        }
         if let Ok(id) = self.find(query, "tap") {
             if self.tree.nodes[&id].props.get("enabled") == Some(&Prop::Bool(false)) {
                 return Err(format!("{} is disabled", self.describe(id)));
@@ -650,6 +671,12 @@ impl Screen<'_> {
     }
 
     fn shows(n: &Node, text: &str, exact: bool) -> bool {
+        // A map draws its pins itself.
+        if n.kind == "Map"
+            && pin_titles(n).any(|t| if exact { t == text } else { t.contains(text) })
+        {
+            return true;
+        }
         // A native list draws its section titles itself.
         if let Some(Prop::Str(sections)) = n.props.get("sections") {
             let titles = sections
@@ -1015,6 +1042,21 @@ impl Screen<'_> {
             "SectionHeader" => push(text("title"), Some("heading"), vec![]),
             "Video" => push(Some("Video".into()), None, vec![]),
             "WebView" => push(Some("Web page".into()), None, vec![]),
+            // The map, then each pin: "Osu, Oxford Street, button".
+            "Map" => {
+                push(Some("Map".into()), None, vec![]);
+                let kind = on("picks").then_some("button");
+                if let Some(Prop::Str(pins)) = n.props.get("pins") {
+                    for p in pins.lines() {
+                        let f: Vec<&str> = p.split('\t').collect();
+                        let mut l = f.get(2).copied().unwrap_or_default().to_string();
+                        if let Some(sub) = f.get(3).filter(|s| !s.is_empty()) {
+                            l.push_str(&format!(", {sub}"));
+                        }
+                        out.push(stop(l, kind, None));
+                    }
+                }
+            }
             _ => {
                 if let Some(l) = label {
                     out.push(stop(l, role_word(role), hint));
@@ -1074,6 +1116,16 @@ impl Screen<'_> {
         }
         false
     }
+}
+
+/// The titles of a `Map`'s pins, in order.
+fn pin_titles(n: &Node) -> impl Iterator<Item = &str> {
+    let pins = match n.props.get("pins") {
+        Some(Prop::Str(p)) => p.as_str(),
+        _ => "",
+    };
+    pins.lines()
+        .map(|l| l.split('\t').nth(2).unwrap_or_default())
 }
 
 /// The showing screen's name and state, one value per line.

@@ -95,6 +95,29 @@ fn floats_format_with_or_without_set_places() {
 }
 
 #[test]
+fn locations_and_pins() {
+    let f = |body: &str| show(&format!("fn main() -> String {{\n  {body}\n}}\n"));
+    assert_eq!(
+        f(
+            "let osu = Location(latitude: 5.556, longitude: -0.182)\n  \"{osu.latitude}, {osu.longitude}\""
+        ),
+        "5.556, -0.182"
+    );
+    assert_eq!(
+        f(
+            "let p = Pin(\"Osu\", location: Location(latitude: 5.5, longitude: 0.1))\n  \"{p.title} {p.location.latitude} {p.subtitle ?? \"-\"}\""
+        ),
+        "Osu 5.5 -"
+    );
+    assert_eq!(
+        f(
+            "let p = Pin(\"Osu\", location: Location(latitude: 5.5, longitude: 0.1), subtitle: \"Oxford Street\")\n  p.subtitle ?? \"\""
+        ),
+        "Oxford Street"
+    );
+}
+
+#[test]
 fn defaults_and_named_arguments() {
     let src = "fn greet(name: String, excited: Bool = false) -> String {\n  if excited { \"Hello, {name}!\" } else { \"Hello, {name}.\" }\n}\nfn main() -> String {\n  greet(\"Kofi\") + \" \" + greet(\"Ama\", excited: true)\n}\n";
     assert_eq!(show(src), "Hello, Kofi. Hello, Ama!");

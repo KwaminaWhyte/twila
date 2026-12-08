@@ -109,6 +109,17 @@ interface Point {
   fn offset(by: Float) -> Point
 }
 
+// A place on Earth, in degrees: `Location(latitude: 5.6037, longitude: -0.187)`
+// is Accra. North and east are positive.
+interface Location {
+  latitude: Float
+  longitude: Float
+}
+
+extern module location {
+  fn init(latitude: Float, longitude: Float) -> Location
+}
+
 // `1..10` (with 10) or `1..<10` (without). A range of whole numbers
 // works as the list of them: `(1..12).map { "Month {it}" }`.
 interface Range<T> {
@@ -323,6 +334,18 @@ enum Direction {
 }
 
 interface View {
+}
+
+// A marked place on a `Map`: `Pin("Osu", location: osu, subtitle: "Oxford Street")`.
+// Its title is what a screen reader says, and what a test finds it by.
+interface Pin {
+  title: String
+  location: Location
+  subtitle: String?
+}
+
+extern module pin {
+  fn init(title: String, location: Location, subtitle: String? = none) -> Pin
 }
 
 interface Binding<T> {
@@ -553,6 +576,12 @@ extern module views {
   // and controls. 16:9 unless given a height. `autoplay: true` starts it
   // muted (tap for sound); `loops: true` plays it again from the start.
   fn Video(source: String, autoplay: Bool = false, loops: Bool = false) -> View
+  // The phone's own map around `center`, with `pins` on it. `$center`
+  // follows the person as they pan; set it and the map moves there.
+  // `zoom` is how close: 3 a continent, 10 a city, 14 a neighbourhood,
+  // 18 a street. Tapping a pin runs `pick` with it. It takes the space
+  // left, like a List, unless given a height.
+  fn Map(center: Binding<Location>, zoom: Float = 14, pins: List<Pin> = [], pick: (fn(Pin) async)? = none) -> View
   // A web page inside the screen: help, terms, a receipt. It takes the
   // space left, like a List. Only http and https addresses load.
   fn WebView(url: String) -> View

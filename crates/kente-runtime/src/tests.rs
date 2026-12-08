@@ -1790,3 +1790,139 @@ app Bank {
         ]
     );
 }
+
+fn map_app() -> Headless {
+    let src = r#"
+app Branches {
+  state center = Location(latitude: 5.6, longitude: -0.19)
+  state picked = ""
+  let pins = [
+    Pin("Osu", location: Location(latitude: 5.556, longitude: -0.182), subtitle: "Oxford Street"),
+    Pin("Airport", location: Location(latitude: 5.605, longitude: -0.171)),
+  ]
+
+  view {
+    Column {
+      Text("Picked {picked}")
+      Text("At {center.latitude}, {center.longitude}")
+      Map(center: $center, zoom: 12, pins: pins, pick: { pin in
+        picked = pin.title
+        center = pin.location
+      })
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h
+}
+
+fn map_node(h: &Headless) -> kente_ui_proto::NodeId {
+    h.tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.kind == "Map")
+        .map(|(id, _)| *id)
+        .expect("the map is mounted")
+}
+
+#[test]
+fn a_map_sends_its_center_and_pins() {
+    let h = map_app();
+    let n = &h.tree.nodes[&map_node(&h)];
+    assert_eq!(n.props.get("latitude"), Some(&Prop::Num(5.6)));
+    assert_eq!(n.props.get("longitude"), Some(&Prop::Num(-0.19)));
+    assert_eq!(n.props.get("zoom"), Some(&Prop::Num(12.0)));
+    assert_eq!(n.props.get("picks"), Some(&Prop::Bool(true)));
+    assert_eq!(
+        n.props.get("pins"),
+        Some(&Prop::Str(
+            "5.556\t-0.182\tOsu\tOxford Street\n5.605\t-0.171\tAirport\t".into()
+        ))
+    );
+    // Tests and screen readers find pins by their titles.
+    assert!(h.sees("Airport"), "{}", h.dump());
+    let said = h.spoken();
+    assert!(
+        said.contains(&"Osu, Oxford Street, button".to_string()),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn tapping_a_pin_runs_pick_and_moves_the_map() {
+    let mut h = map_app();
+    h.tap("Airport").unwrap();
+    assert!(h.sees("Picked Airport"), "{}", h.dump());
+    assert!(h.sees("At 5.605, -0.171"), "{}", h.dump());
+    let n = &h.tree.nodes[&map_node(&h)];
+    assert_eq!(n.props.get("latitude"), Some(&Prop::Num(5.605)));
+}
+
+#[test]
+fn panning_a_map_moves_its_center() {
+    let mut h = map_app();
+    let id = map_node(&h);
+    h.take_applied();
+    h.rt.native_event(id, "move", "[5.7, -0.2]").unwrap();
+    h.sync();
+    assert!(h.sees("At 5.7, -0.2"), "{}", h.dump());
+    // The host is there already: the text changes, the map's center
+    // doesn't go back to it.
+    let ops = h.take_applied();
+    let set = |n: &str| {
+        ops.iter()
+            .any(|op| matches!(op, kente_ui_proto::Op::Set { name, .. } if name == n))
+    };
+    assert!(set("value") && !set("latitude"), "{ops:?}");
+    assert!(h.rt.native_event(id, "pick", "[9]").is_err());
+    assert!(h.rt.native_event(id, "fly", "[]").is_err());
+}
+
+#[test]
+fn a_map_shows_new_pins_when_its_list_changes() {
+    let src = r#"
+app Branches {
+  state center = Location(latitude: 5.6, longitude: -0.19)
+  state open = false
+  derived pins: List<Pin> = if open { [Pin("Osu", location: center)] } else { [] }
+
+  view {
+    Column {
+      Button("Show") { open = true }
+      Map(center: $center, pins: pins)
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(!h.sees("Osu"), "{}", h.dump());
+    h.tap("Show").unwrap();
+    assert!(h.sees("Osu"), "{}", h.dump());
+    // Without `pick:`, a pin shows but can't be tapped.
+    assert!(h.tap("Osu").unwrap_err().contains("no `pick:`"));
+}

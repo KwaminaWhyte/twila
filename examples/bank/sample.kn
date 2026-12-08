@@ -1,6 +1,6 @@
 // Made-up data the app starts with. Nothing here is a real account.
 
-use "./model" { Account, Card, Payee, Rate, Txn, day }
+use "./model" { Account, Branch, Card, Payee, Rate, Txn, day }
 
 pub let sampleAccounts = [
   Account(name: "Savings", number: "1020 4471 0063", balance: 12480.55),
@@ -35,4 +35,12 @@ pub let sampleRates = [
   Rate(currency: "EUR", buying: 13.05, selling: 13.46),
   Rate(currency: "GBP", buying: 15.30, selling: 15.76),
   Rate(currency: "CAD", buying: 8.15, selling: 8.47),
+]
+
+// Made-up branches at real places in Accra.
+pub let sampleBranches = [
+  Branch(name: "Osu branch", address: "Oxford Street, Osu", hours: "8am to 5pm, Saturday to 1pm", phone: "0302000101", location: Location(latitude: 5.5560, longitude: -0.1820)),
+  Branch(name: "Airport City branch", address: "Liberation Road, Airport City", hours: "8am to 5pm", phone: "0302000102", location: Location(latitude: 5.6050, longitude: -0.1710)),
+  Branch(name: "Makola agent", address: "Kojo Thompson Road, Makola", hours: "7am to 7pm, every day", phone: "0302000103", location: Location(latitude: 5.5490, longitude: -0.2090)),
+  Branch(name: "East Legon branch", address: "Lagos Avenue, East Legon", hours: "8am to 5pm", phone: "0302000104", location: Location(latitude: 5.6350, longitude: -0.1560)),
 ]
