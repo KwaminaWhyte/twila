@@ -234,7 +234,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 
 - [x] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh) (`query:`, `headers:`, `timeout:`, `retries:`, `http.client(base:, refresh:)`, `http.upload`, `http.download(progress:)`)
 - [ ] WebSocket and server-sent events, reconnecting
-- [ ] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations
+- [x] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations (`stored entity`, `indexed`, `was`, `stored.lock`, E0214-E0217; ADR-026)
 - [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
 - [ ] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read
 - [ ] Response caching with stale-while-revalidate

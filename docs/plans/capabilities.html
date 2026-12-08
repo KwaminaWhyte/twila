@@ -146,7 +146,7 @@ const rows = [
   ["HTTP headers, query, timeouts, cancel, retries, interceptors","have","get/post/put/patch/delete with query:, headers:, timeout:, retries: (backoff, Retry-After); http.client(base:, headers:, refresh:) refreshes on a 401; cancelled with its screen; mocks for any method and status, goOffline() in tests","fetch, axios","http, dio","C4","P0"],
   ["File upload (multipart) and download progress","have","http.upload(files:, fields:) and http.download(to:), each with progress:","fetch FormData, expo-file-system","dio","C4","P0"],
   ["WebSocket, server-sent events","miss","No","WebSocket","web_socket_channel","C4","P0"],
-  ["Local database with queries and migrations","part","stored state (key-value), files","expo-sqlite, WatermelonDB","sqflite, drift","C4","P0"],
+  ["Local database with queries and migrations","have","stored entity records in SQLite: Payee.all, filter/find/count/get, insert/remove; indexed fields answered by SQLite; fields added, removed or renamed (was) move over by themselves, stored.lock and E0217 catch the rest; in memory in tests","expo-sqlite, WatermelonDB","sqflite, drift","C4","P0"],
   ["Secure storage for tokens","have","secure stored state: Keychain on iOS, Keystore-encrypted on Android; in memory in tests and previews","expo-secure-store","flutter_secure_storage","C4","P0"],
   ["Offline write queue, connectivity state","part","Offline-first example; no built-in queue","NetInfo, TanStack Query","connectivity_plus","C4","P0"],
   ["OAuth / OIDC, Apple and Google sign-in","miss","No","expo-auth-session, expo-apple-authentication","flutter_appauth, google_sign_in","C4","P0"],

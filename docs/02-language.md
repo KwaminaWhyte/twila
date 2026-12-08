@@ -230,6 +230,32 @@ entity Player {
 
 An `entity` has identity and shared mutation. Use one for game objects and live shared models. Default to `type`.
 
+### Stored entities: records kept on the phone
+
+`stored entity` keeps its records in SQLite on the phone, beside stored state (ADR-026). The entity's name is its table:
+
+```kn
+stored entity Payee {
+  id: Id = Id.new()
+  indexed var name: String
+  var phone: String
+  var starred: Bool = false
+}
+
+Payee.insert(Payee(name: "Ama Mensah", phone: "0244 123 456"))
+let found = Payee.filter { it.name.contains(query) }.sorted(by: { it.name })
+if let ama = Payee.find { it.name == "Ama Mensah" } {
+  ama.starred = true          // saved at the end of the event
+}
+```
+
+- A table works like a list of its records: `Payee.all`, `Payee.count`, `Payee.isEmpty`, `Payee.get(id)`, `Payee.filter { }`, `Payee.find { }`, `Payee.count { }`, `Payee.contains(p)`. `Payee.insert(p)` adds a record, or replaces the one with its id; `Payee.remove(p)`, `Payee.removeWhere { }` and `Payee.clear()` take them away. A `Payee(...)` that isn't inserted is a draft and isn't kept.
+- Changing a field of a record the table holds saves it. Views and `derived` values that read a table show the change.
+- Every stored entity has `id: Id`, which never changes (E0214), and fields of plain data: text, numbers, dates, ids, enums, records and lists of them, not other entities (keep their id, E0215).
+- `indexed` makes queries on a field fast: in `Payee.filter { it.name == q }`, comparisons of an indexed field with a value (`==`, `!=`, `<`, `>`, `<=`, `>=`, `contains`, `startsWith`, joined with `&&`) are answered by SQLite. The rest of a test (`it.name.lowercase()`, `||`, fields that aren't indexed) is checked record by record, so the answer is the same either way. Index text, numbers, `Bool`, `Id`, `Date`, `Duration` or enum cases without values (E0216).
+- Changing the fields moves the records over on the next launch: a removed field goes, a new one takes its default, and a renamed one says what it `was`: `var mobile: String was phone`. `kente check` writes `stored.lock` beside the app (commit it) and stops changes saved records can't follow: a new field with no default that isn't optional, or a field whose type changed (E0217).
+- Records live on the main thread, so `background { }` can't read them (E0503): read them first and send the values. Tests reach them through the app they `launch`, which starts with no records, as just installed.
+
 ## 11. Modules and packages
 
 ```kn
@@ -613,7 +639,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 `app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
 
-**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
+**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
 ## 16. Deliberately left out
 
