@@ -83,6 +83,8 @@ Matches the video so results are comparable, then goes further.
 - Crash boundary per screen in release builds; the app survives a screen's failure
 - Stored state writes are atomic (SQLite transactions); a crash mid-write never corrupts data
 - Network: timeouts, retries with backoff and offline detection are on by default in `http`
+- Untrusted input can't overflow the stack: JSON nests at most 256 deep and `RichText` HTML 128 deep (deeper text fails to decode, or its tags are read as words); an update bundle's names and lengths are checked before anything is written (ADR-049)
+- A panic in the runtime never crosses into Swift or Kotlin: every entry point catches it and shows it as an error; an update that panics before its first screen is rolled back
 
 **From the process**
 - Parser, type checker and op-buffer decoder fuzzed continuously (`cargo-fuzz`)

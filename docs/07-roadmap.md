@@ -228,7 +228,7 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
 - [x] Tests: `app.snapshot()` view snapshots (`kente test --update`); accessibility tree assertions (`app.spoken()`)
 - [x] Gaps from building dl-news (ADR-048): `on change(query)` with cancel-on-change for debounce, also for a component's parameters; `date.format(.long | .weekday | .time | .dateAndTime | .relative)` and `Duration.days`; `s.urlEncoded()`; every built-in type nameable (`PermissionStatus`, `TextStyle`); bare `with(...)` in a type's methods; `List + List`; `WebView(headers:)` for YouTube embeds
-- [x] Leftovers of ADR-048 (ADR-049): views that read the clock (`.relative`, `Date.now()`) draw again each minute while on screen; `WebView(headers:)` on every page of the url's own site on iOS and Android
+- [x] Leftovers of ADR-048 (ADR-050): views that read the clock (`.relative`, `Date.now()`) draw again each minute while on screen; `WebView(headers:)` on every page of the url's own site on iOS and Android
 
 **Demo:** the bank app in English and French with right-to-left Arabic, with VoiceOver and TalkBack reading every control, a sign-up form with masks, validation, focus order and OTP autofill.
 

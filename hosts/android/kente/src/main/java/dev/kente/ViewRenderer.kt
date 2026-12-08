@@ -1086,7 +1086,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 setBackgroundColor(BG)
-                // Links open inside it; other schemes (tel:, mailto:) go to their apps.
+                // Links open inside it; other schemes (tel:, mailto:) go to their apps,
+                // but only when the person tapped one: a page can't open other apps
+                // (or their deep links) by itself.
                 webViewClient = object : android.webkit.WebViewClient() {
                     override fun shouldOverrideUrlLoading(
                         view: android.webkit.WebView, request: android.webkit.WebResourceRequest,
@@ -1100,6 +1102,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                             w.loadUrl(request.url.toString(), w.headers)
                             return true
                         }
+                        if (!request.hasGesture() || scheme == "intent" || scheme == "file" || scheme == "content") return true
                         try {
                             context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url))
                         } catch (_: Exception) {}
@@ -2898,7 +2901,7 @@ internal class Flight(
 
 /** `WebView`: `headers:` go with every page it opens on the site of its
  *  `url` (same scheme, host and port), not only the first, and never to
- *  another site (ADR-049). */
+ *  another site (ADR-050). */
 class KenteWebView(c: android.content.Context) : android.webkit.WebView(c) {
     var headers: Map<String, String> = emptyMap()
     /** The `url`'s origin: "https://www.youtube.com:443". */

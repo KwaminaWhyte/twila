@@ -284,7 +284,8 @@ pub fn open(
             match (&iphone, &lan) {
                 (Some(id), Some(ip)) => {
                     s.lan = Some(ip.clone());
-                    iphone_dev(id, ip, port, &host_id).map_err(err)?;
+                    let server = format!("http://{ip}:{port}/t/{}", s.token);
+                    iphone_dev(id, &server, &host_id).map_err(err)?;
                 }
                 _ => ios_dev(port, &host_id).map_err(err)?,
             }
@@ -374,12 +375,12 @@ fn lan_address() -> Option<String> {
 /// Start the dev host on a connected iPhone, pointed at this Mac over Wi-Fi.
 /// iOS won't open an app on a locked phone, so a locked one is waited for:
 /// the app starts as soon as it's unlocked.
-fn iphone_dev(id: &str, ip: &str, port: u16, host_id: &str) -> Result<(), String> {
+fn iphone_dev(id: &str, server: &str, host_id: &str) -> Result<(), String> {
     const WAIT: std::time::Duration = std::time::Duration::from_secs(120);
     let started = std::time::Instant::now();
     let mut said = false;
     loop {
-        match iphone_launch(id, ip, port, host_id) {
+        match iphone_launch(id, server, host_id) {
             Err(Locked) if started.elapsed() < WAIT => {
                 if !said {
                     eprintln!("Unlock the iPhone: the app starts as soon as it's unlocked.");
@@ -405,9 +406,10 @@ enum LaunchError {
 use LaunchError::{Failed, Locked};
 
 /// One try at [`iphone_dev`].
-fn iphone_launch(id: &str, ip: &str, port: u16, host_id: &str) -> Result<(), LaunchError> {
-    let env =
-        format!("{{\"KENTE_DEV_SERVER\":\"http://{ip}:{port}\",\"KENTE_DEV_ID\":\"{host_id}\"}}");
+/// `server` carries the session's token (`http://<ip>:<port>/t/<token>`):
+/// only this iPhone gets an answer over the network.
+fn iphone_launch(id: &str, server: &str, host_id: &str) -> Result<(), LaunchError> {
+    let env = format!("{{\"KENTE_DEV_SERVER\":\"{server}\",\"KENTE_DEV_ID\":\"{host_id}\"}}");
     let out = std::process::Command::new("xcrun")
         .args([
             "devicectl",

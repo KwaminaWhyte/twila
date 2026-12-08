@@ -589,7 +589,7 @@ fn git_out(dir: &Path, args: &[&str]) -> Option<String> {
 
 /// `url`'s version tags (`v1.2.0` or `1.2.0`) and their commits.
 fn tags(url: &str) -> Result<Vec<(Version, String)>, String> {
-    let out = git(&["ls-remote", "--tags", url], None)?;
+    let out = git(&["ls-remote", "--tags", "--", url], None)?;
     let mut found: BTreeMap<String, String> = BTreeMap::new();
     for line in out.lines() {
         let Some((rev, r)) = line.split_once('\t') else {
@@ -622,7 +622,7 @@ fn newest_tag(url: &str) -> Result<Option<(Version, String)>, String> {
 
 /// The commit tag `t` names.
 fn tag_rev(url: &str, t: &str) -> Result<String, String> {
-    let out = git(&["ls-remote", "--tags", url], None)?;
+    let out = git(&["ls-remote", "--tags", "--", url], None)?;
     let mut plain = None;
     for line in out.lines() {
         let Some((rev, r)) = line.split_once('\t') else {
@@ -640,6 +640,12 @@ fn tag_rev(url: &str, t: &str) -> Result<String, String> {
 
 /// The files of `url` at commit (or tag, or `HEAD`) `at`, in the cache.
 fn checkout(name: &str, url: &str, at: &str) -> Result<PathBuf, String> {
+    // Never a folder outside the cache, or an option for git (ADR-049).
+    if !packages::valid_name(name) || !packages::safe_git_url(url) || at.starts_with('-') {
+        return Err(format!(
+            "error: won't fetch `{name}` from `{url}` at `{at}`: not a package name, git address and commit"
+        ));
+    }
     if at.len() >= 12 && at.chars().all(|c| c.is_ascii_hexdigit()) {
         let dest = packages::git_dir(name, at);
         if dest.is_dir() {
@@ -652,7 +658,10 @@ fn checkout(name: &str, url: &str, at: &str) -> Result<PathBuf, String> {
     let tmp = root.join(format!(".fetch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
     let tmp_s = tmp.to_string_lossy().into_owned();
-    git(&["clone", "--quiet", "--no-checkout", url, &tmp_s], None)?;
+    git(
+        &["clone", "--quiet", "--no-checkout", "--", url, &tmp_s],
+        None,
+    )?;
     let done = (|| {
         git(&["checkout", "--quiet", at], Some(&tmp))?;
         let full = git_out(&tmp, &["rev-parse", "HEAD"]).unwrap_or_else(|| at.to_string());
@@ -687,7 +696,7 @@ fn registry_url(index: &str, name: &str) -> Result<String, String> {
             git(&["pull", "--quiet", "--ff-only"], Some(&folder))?;
         } else {
             let s = folder.to_string_lossy().into_owned();
-            git(&["clone", "--quiet", "--depth", "1", index, &s], None)?;
+            git(&["clone", "--quiet", "--depth", "1", "--", index, &s], None)?;
         }
         folder
     };

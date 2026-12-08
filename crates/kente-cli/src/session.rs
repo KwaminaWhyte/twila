@@ -85,6 +85,10 @@ pub struct Session {
     signing_in: Option<u64>,
     /// Served for a browser preview (`kente dev --web`), not only driven.
     web: bool,
+    /// What a phone on the network puts first in every path
+    /// (`/t/<token>/source`): only one this session started knows it, so
+    /// others on the Wi-Fi can't read the app (or its secrets) or drive it.
+    pub token: String,
 }
 
 /// The camera, pickers and scanner in the web preview: the browser
@@ -275,6 +279,7 @@ impl Session {
             uploaded: 0,
             signing_in: None,
             web: false,
+            token: random_token(),
         })
     }
 
@@ -480,8 +485,24 @@ impl Session {
     fn handle(&mut self, mut stream: TcpStream) {
         let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
-        let Some((method, path, raw)) = read_request(&mut stream) else {
+        let Some((method, path, headers, raw)) = read_request(&mut stream) else {
             return;
+        };
+        let local = stream.peer_addr().is_ok_and(|a| a.ip().is_loopback());
+        let port = stream.local_addr().map_or(0, |a| a.port());
+        let ask = Ask {
+            method: &method,
+            path: &path,
+            headers: &headers,
+            local,
+            port,
+        };
+        let path = match ask.allowed(&self.token, self.lan.as_deref()) {
+            Ok(p) => p,
+            Err(why) => {
+                answer(stream, "403 Forbidden", why);
+                return;
+            }
         };
         let body = String::from_utf8_lossy(&raw).to_string();
         let reply = |stream: &mut TcpStream, status: &str, kind: &str, body: &str| {
@@ -1420,8 +1441,114 @@ fn answer(mut stream: TcpStream, status: &str, body: &str) {
     let _ = stream.write_all(body.as_bytes());
 }
 
-/// Method, path and body of one HTTP request.
-fn read_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> {
+/// A random token, as hex: 128 bits from the system's random source.
+fn random_token() -> String {
+    use std::io::Read;
+    let mut b = [0u8; 16];
+    if std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut b))
+        .is_err()
+    {
+        // No random source: a phone on the network can't connect at all.
+        return String::new();
+    }
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// One request to the dev server, before it's answered: who may ask.
+struct Ask<'a> {
+    method: &'a str,
+    path: &'a str,
+    headers: &'a [(String, String)],
+    /// From this computer.
+    local: bool,
+    /// The server's own port.
+    port: u16,
+}
+
+impl Ask<'_> {
+    fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
+    }
+
+    /// The path to serve, or why not (ADR-049). The server reads the app
+    /// with its secrets and drives it, so:
+    ///
+    /// - **A phone on the network** gives the session's token first in
+    ///   the path (`/t/<token>/source`); nothing else from off this
+    ///   computer is answered.
+    /// - **A web page** can't reach it: the `Host` must be this
+    ///   computer's own name (no DNS rebinding), a request a page makes
+    ///   from another origin is refused (`Origin`), and so is a
+    ///   cross-site one (`Sec-Fetch-Site`) but for opening the preview
+    ///   and a sign-in coming back.
+    fn allowed(&self, token: &str, lan: Option<&str>) -> Result<String, &'static str> {
+        let path = if self.local {
+            self.path.to_string()
+        } else {
+            let rest = self
+                .path
+                .strip_prefix("/t/")
+                .and_then(|p| p.strip_prefix(token))
+                .filter(|_| !token.is_empty())
+                .ok_or("this dev server answers this computer and the phone it started")?;
+            if !(rest.is_empty() || rest.starts_with('/') || rest.starts_with('?')) {
+                return Err("this dev server answers this computer and the phone it started");
+            }
+            if rest.is_empty() {
+                "/".into()
+            } else {
+                rest.to_string()
+            }
+        };
+        let ours = |host: &str| {
+            let host = host.trim().to_ascii_lowercase();
+            let name = match host.strip_prefix('[') {
+                Some(v6) => v6.split(']').next().unwrap_or("").to_string(),
+                None => host
+                    .rsplit_once(':')
+                    .map_or(host.clone(), |(h, _)| h.to_string()),
+            };
+            matches!(name.as_str(), "localhost" | "127.0.0.1" | "::1")
+                || lan.is_some_and(|ip| name == ip)
+        };
+        if let Some(host) = self.header("host")
+            && !ours(host)
+        {
+            return Err("this dev server only answers to localhost");
+        }
+        if let Some(origin) = self.header("origin") {
+            let same = origin
+                .strip_prefix("http://")
+                .is_some_and(|h| ours(h) && h.ends_with(&format!(":{}", self.port)));
+            if !same {
+                return Err("pages from other sites can't use this dev server");
+            }
+        }
+        let navigation = self.method == "GET"
+            && (path == "/"
+                || path == "/auth"
+                || path.starts_with("/auth?")
+                || path == "/favicon.ico");
+        if matches!(
+            self.header("sec-fetch-site"),
+            Some("cross-site" | "same-site")
+        ) && !navigation
+        {
+            return Err("pages from other sites can't use this dev server");
+        }
+        Ok(path)
+    }
+}
+
+/// Method, path, headers and body of one HTTP request.
+#[allow(clippy::type_complexity)]
+fn read_request(
+    stream: &mut TcpStream,
+) -> Option<(String, String, Vec<(String, String)>, Vec<u8>)> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
     let head_end = loop {
@@ -1442,10 +1569,14 @@ fn read_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> {
     let mut first = lines.next()?.split_whitespace();
     let method = first.next()?.to_string();
     let path = first.next()?.to_string();
-    let len: usize = lines
+    let headers: Vec<(String, String)> = lines
         .filter_map(|l| l.split_once(':'))
+        .map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))
+        .collect();
+    let len: usize = headers
+        .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case("content-length"))
-        .and_then(|(_, v)| v.trim().parse().ok())
+        .and_then(|(_, v)| v.parse().ok())
         .unwrap_or(0)
         // A file the browser gave can be large (a video): 64 MiB at most.
         .min(64 << 20);
@@ -1457,7 +1588,7 @@ fn read_request(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> {
         }
         body.extend_from_slice(&chunk[..n]);
     }
-    Some((method, path, body))
+    Some((method, path, headers, body))
 }
 
 /// The type a browser needs to show a file.
@@ -1607,6 +1738,94 @@ fn unescape(s: &str) -> String {
 
 #[cfg(test)]
 mod unescape_tests {
+    #[test]
+    fn only_this_computer_and_its_phone_are_answered() {
+        let h = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
+            pairs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect()
+        };
+        let ask = |method: &'static str,
+                   path: &'static str,
+                   headers: &[(String, String)],
+                   local: bool| {
+            super::Ask {
+                method,
+                path,
+                headers,
+                local,
+                port: 7700,
+            }
+            .allowed("abc123", Some("192.168.1.20"))
+            .map_err(|_| ())
+        };
+        // The preview in a browser on this Mac, and `kente drive`.
+        let page = h(&[
+            ("Host", "localhost:7700"),
+            ("Origin", "http://localhost:7700"),
+            ("Sec-Fetch-Site", "same-origin"),
+        ]);
+        assert_eq!(ask("POST", "/tap", &page, true), Ok("/tap".into()));
+        assert_eq!(
+            ask("GET", "/source", &h(&[("Host", "127.0.0.1:7700")]), true),
+            Ok("/source".into())
+        );
+        // DNS rebinding: a page's own name for this computer.
+        assert!(ask("GET", "/source", &h(&[("Host", "evil.example:7700")]), true).is_err());
+        // Another site's page posting here.
+        let evil = h(&[
+            ("Host", "localhost:7700"),
+            ("Origin", "https://evil.example"),
+            ("Sec-Fetch-Site", "cross-site"),
+        ]);
+        assert!(ask("POST", "/drive", &evil, true).is_err());
+        assert!(
+            ask(
+                "POST",
+                "/drive",
+                &h(&[
+                    ("Host", "localhost:7700"),
+                    ("Origin", "http://localhost:3000")
+                ]),
+                true
+            )
+            .is_err()
+        );
+        assert!(
+            ask(
+                "GET",
+                "/drive-next?host=ios",
+                &h(&[("Host", "localhost:7700"), ("Sec-Fetch-Site", "same-site")]),
+                true
+            )
+            .is_err()
+        );
+        // A sign-in coming back from the provider is a cross-site navigation.
+        let back = h(&[("Host", "localhost:7700"), ("Sec-Fetch-Site", "cross-site")]);
+        assert_eq!(
+            ask("GET", "/auth?code=1", &back, true),
+            Ok("/auth?code=1".into())
+        );
+        // The iPhone on the Wi-Fi, with the token; anyone else there, without.
+        let phone = h(&[("Host", "192.168.1.20:7700")]);
+        assert_eq!(
+            ask("GET", "/t/abc123/source?build=x", &phone, false),
+            Ok("/source?build=x".into())
+        );
+        assert!(ask("GET", "/source", &phone, false).is_err());
+        assert!(ask("GET", "/t/abc12/source", &phone, false).is_err());
+        assert!(ask("GET", "/t/abc1234/source", &phone, false).is_err());
+        let no_token = super::Ask {
+            method: "GET",
+            path: "/t//source",
+            headers: &phone,
+            local: false,
+            port: 7700,
+        };
+        assert!(no_token.allowed("", None).is_err());
+    }
+
     #[test]
     fn decodes_escapes() {
         assert_eq!(super::unescape("ship%20big.png"), "ship big.png");

@@ -3227,7 +3227,7 @@ enum ImageLoader {
 /// `WebView`: links open inside it, other schemes (`tel:`, `mailto:`) in
 /// their apps. `headers:` go with every page it opens on the site of its
 /// `url` (same scheme, host and port), not only the first, and never to
-/// another site (ADR-049).
+/// another site (ADR-050).
 final class KenteWebView: WKWebView, WKNavigationDelegate {
     var headers: [(String, String)] = []
     /// The `url`'s origin: "https://www.youtube.com:443".
@@ -3268,8 +3268,10 @@ final class KenteWebView: WKWebView, WKNavigationDelegate {
         let r = action.request
         let main = action.targetFrame?.isMainFrame ?? true
         guard main, let url = r.url, let scheme = url.scheme?.lowercased() else { return decisionHandler(.allow) }
+        // Other schemes go to their apps, but only when the person tapped
+        // a link: a page can't open other apps (or their deep links) by itself.
         if !["http", "https", "about", "blob", "data"].contains(scheme) {
-            UIApplication.shared.open(url)
+            if action.navigationType == .linkActivated, scheme != "file" { UIApplication.shared.open(url) }
             return decisionHandler(.cancel)
         }
         if !headers.isEmpty, site != nil, KenteWebView.origin(url) == site,

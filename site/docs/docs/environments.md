@@ -49,7 +49,9 @@ An API key doesn't belong in kente.toml. Under `[secrets]`, name the environment
 mapsKey = "RIDGE_MAPS_KEY"     # read when building, never written here
 ```
 
-`env.mapsKey` is then a `String`. The value comes from that variable, else from a `RIDGE_MAPS_KEY=value` line in `.env.staging` (for the environment built) or `.env` beside kente.toml, in the [project folder](/docs/glossary#project-folder). Keep those files out of git.
+`env.mapsKey` is then a `String`. The value comes from that variable, else from a `RIDGE_MAPS_KEY=value` line in `.env.staging` (for the environment built) or `.env` beside kente.toml, in the [project folder](/docs/glossary#project-folder). Keep those files out of git: `kente new` ignores them, and `kente publish-update --new-key` adds `.env` to `.gitignore` when it's missing and makes the file readable by you alone.
+
+In `kente dev`, dev's values travel to the phone with the code. The [dev server](/docs/dev-mode#who-can-reach-the-dev-server) answers only this computer and the iPhone it started.
 
 A release build stops when a secret has no value. A dev build warns and gives `""`:
 
