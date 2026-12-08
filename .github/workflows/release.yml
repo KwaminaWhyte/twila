@@ -1,0 +1,144 @@
+# Builds the release tarballs on a version tag and publishes them as a
+# GitHub Release with SHA256SUMS. install.sh and the Homebrew formula
+# download from it.
+#
+#   git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1
+#
+# Both macOS tarballs build on Apple silicon: x86_64 is a cross target
+# (GitHub retired its Intel macOS images). Linux arm64 builds with
+# cargo-zigbuild.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  NDK_VERSION: "27.1.12297006"
+
+jobs:
+  android-devhost:
+    name: Android dev host
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Rust and cargo-ndk
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          cargo install --locked cargo-ndk
+      - name: Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - name: Build
+        run: TWILA_NO_INSTALL=1 sh hosts/android/devhost/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-devhost
+          path: hosts/android/devhost/build/outputs/apk/debug/devhost-debug.apk
+          if-no-files-found: error
+
+  macos:
+    name: macOS tarballs
+    needs: android-devhost
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-devhost
+          path: devhost
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios-sim x86_64-apple-ios
+      - name: Build
+        run: TWILA_ANDROID_APK="$PWD/devhost/devhost-debug.apk" scripts/release.sh aarch64-apple-darwin x86_64-apple-darwin
+      - name: Smoke test (arm64)
+        run: scripts/smoke-tarball.sh dist/twila-aarch64-apple-darwin.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarballs-macos
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  linux:
+    name: Linux tarballs
+    needs: android-devhost
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-devhost
+          path: devhost
+      - name: Rust, zig and cargo-zigbuild
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
+          python3 -m pip install --user ziglang
+          echo "$(python3 -m site --user-base)/bin" >> "$GITHUB_PATH"
+          cargo install --locked cargo-zigbuild
+      - name: Build
+        run: TWILA_ANDROID_APK="$PWD/devhost/devhost-debug.apk" scripts/release.sh x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
+      - name: Smoke test (x86_64)
+        run: scripts/smoke-tarball.sh dist/twila-x86_64-unknown-linux-gnu.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarballs-linux
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: GitHub Release
+    needs: [macos, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tarballs-*
+          path: dist
+          merge-multiple: true
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum twila-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Not marked a pre-release: install.sh asks for releases/latest,
+          # which skips pre-releases.
+          gh release create "$TAG" dist/*.tar.gz dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Twila ${TAG#v}" \
+            --notes "Install: \`curl -fsSL https://twila.dev/install.sh | sh\`, or \`brew install kwaminawhyte/twila/twila\`. Checksums are in SHA256SUMS."
+      - name: Homebrew formula values
+        working-directory: dist
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            echo "### Homebrew formula (packaging/homebrew/twila.rb)"
+            echo
+            echo '```ruby'
+            echo "version \"${TAG#v}\""
+            for t in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu; do
+              echo "# $t"
+              echo "sha256 \"$(awk -v f="twila-$t.tar.gz" '$2 == f { print $1 }' SHA256SUMS)\""
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
