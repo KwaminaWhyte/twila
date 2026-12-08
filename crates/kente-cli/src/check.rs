@@ -47,6 +47,12 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut n = 0;
     let mut seen = std::collections::HashSet::new();
     for roots in programs(&files) {
+        if let Some(entry) = roots.first()
+            && let Err(e) = crate::pkg::ensure(entry)
+        {
+            eprintln!("{e}");
+            return ExitCode::FAILURE;
+        }
         let checked = kente_types::check_files(&roots);
         // kente.toml's `[env]` (ADR-028) and `[auth]` (ADR-033) tables.
         let toml_errors: Vec<&String> = checked

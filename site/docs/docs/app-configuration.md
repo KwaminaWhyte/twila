@@ -1,7 +1,7 @@
 ---
 title: "App configuration"
 description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions and map style in kente.toml."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
 next: {"text":"Environments and secrets","link":"/docs/environments"}
 ---
@@ -92,10 +92,24 @@ contacts = "To pick who to send money to"
 
 The keys are the `Permission` cases: `camera`, `photos`, `notifications`, `microphone`, `location` and `contacts`. Another key, or an empty reason, is an error that names the line.
 
+Ridge Bank scans shops' QR codes, photographs receipts and finds the nearest branch:
+
+<<< @/snippets/bank-permissions.toml
+
+| Feature | Needs |
+| --- | --- |
+| `Camera.takePhoto`, `Scanner.scan` | `camera` |
+| `Camera.recordVideo` | `camera` and `microphone` |
+| `Audio.record` | `microphone` |
+| `Location.current`, `on location` | `location` (while the app is in use) |
+| `Photos.pick`, `files.pick` | Nothing: the system pickers show the app only what the person picks |
+
+See [Location, photos, scanning and audio](/docs/location-media).
+
 | Build | Writes |
 | --- | --- |
-| iOS | The Info.plist usage strings, such as `NSCameraUsageDescription`. The camera always has one, since `Camera.takePhoto` needs it. Code for photos, contacts and location the app doesn't name is left out, as the App Store wants |
-| Android | A `<uses-permission>` entry for each, such as `CAMERA`, `READ_MEDIA_IMAGES` for photos, `RECORD_AUDIO` for the microphone |
+| iOS | The Info.plist usage strings: `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSMicrophoneUsageDescription`, `NSLocationWhenInUseUsageDescription`, `NSContactsUsageDescription`. The camera always has one, since `Camera.takePhoto` needs it. Code for photos, contacts and location the app doesn't name is left out, as the App Store wants |
+| Android | A `<uses-permission>` entry for each: `CAMERA`, `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` for photos, `RECORD_AUDIO` for the microphone, `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` for location, `READ_CONTACTS` |
 
 Asking for a permission that isn't named is a no, not a crash, and the log says what to add. See [Permissions and hand-offs](/docs/permissions).
 
@@ -116,8 +130,8 @@ style = "https://tiles.example/style.json"
 | --- | --- |
 | `native/ios/*.swift` | Swift for [native modules](/docs/native-modules) |
 | `native/android/*.kt` | Kotlin for native modules, in package `kente.app` |
-| `assets/` | Images and sounds; release builds copy every non-hidden file and folder |
+| `assets/` | Images, sounds, videos and [Lottie](/docs/animation#play-a-lottie-animation) `.json` files; release builds copy every non-hidden file and folder |
 
-A program with a `game` turns on the game renderer by itself; there's no setting for it.
+A program with a `game` turns on the game renderer by itself; there's no setting for it. In the same way, `kente build android` adds lottie-android only to an app that shows a `Lottie`, and ZXing only to one that calls `Scanner.scan`; `kente build ios` leaves the Lottie framework out of an app without one.
 
 **Next:** give each environment its own values in [Environments and secrets](/docs/environments).

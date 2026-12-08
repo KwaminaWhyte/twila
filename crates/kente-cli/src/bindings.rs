@@ -50,14 +50,30 @@ pub fn native_files(
         .join(platform);
     // Absolute: Xcode resolves a project's file paths from its own folder.
     let dir = std::path::absolute(&dir).unwrap_or(dir);
-    let mut files: Vec<PathBuf> = match std::fs::read_dir(&dir) {
-        Ok(d) => d
-            .filter_map(|e| Some(e.ok()?.path()))
-            .filter(|f| f.extension().is_some_and(|x| x == ext))
-            .collect(),
-        Err(_) => Vec::new(),
-    };
-    files.sort();
+    let mut files: Vec<PathBuf> = Vec::new();
+    // The app's own, then each package's (ADR-035).
+    for d in std::iter::once(dir.clone()).chain(package_native_dirs(app, platform)) {
+        let mut found: Vec<PathBuf> = match std::fs::read_dir(&d) {
+            Ok(d) => d
+                .filter_map(|e| Some(e.ok()?.path()))
+                .filter(|f| f.extension().is_some_and(|x| x == ext))
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+        found.sort();
+        files.extend(found);
+    }
+    // Builds copy them into one folder: two with one name would collide.
+    let mut names = std::collections::HashSet::new();
+    for f in &files {
+        if !names.insert(f.file_name()) {
+            return Err(format!(
+                "two native files are called `{}`: rename one (the app's or a package's, in {})",
+                f.file_name().unwrap_or_default().to_string_lossy(),
+                f.parent().unwrap_or(Path::new("")).display()
+            ));
+        }
+    }
     let text: String = files
         .iter()
         .filter_map(|f| std::fs::read_to_string(f).ok())
@@ -77,6 +93,18 @@ pub fn native_files(
         }
     }
     Ok(files)
+}
+
+/// The `native/<platform>` folders of the app's packages (kente.lock),
+/// absolute, that exist.
+pub fn package_native_dirs(app: &Path, platform: &str) -> Vec<PathBuf> {
+    kente_types::packages_of(app)
+        .dirs
+        .values()
+        .map(|d| d.join("native").join(platform))
+        .filter(|d| d.is_dir())
+        .map(|d| std::path::absolute(&d).unwrap_or(d))
+        .collect()
 }
 
 // ---------------------------------------------------------------- Swift

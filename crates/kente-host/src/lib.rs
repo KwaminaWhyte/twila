@@ -2,6 +2,8 @@
 //! and `kente drive`, with no platform code. The Android (JNI) and iOS
 //! (C ABI) hosts wrap it, and it's tested on the desktop.
 
+pub mod updates;
+
 use kente_layout::{Layout, Measure};
 use kente_runtime::{MemoryStorage, Runtime};
 use kente_vm::bytecode::Module;
@@ -82,6 +84,9 @@ pub enum Drive {
     Relaunch,
     /// The host's tab bar (this `Tabs` node) shows this tab.
     SelectTab(u32, usize),
+    /// The host scrolls this native list to this row, as a person would to
+    /// reach it, then runs the same command again.
+    ScrollTo(u32, usize),
     Failed(String),
 }
 
@@ -174,6 +179,13 @@ impl App {
 
     pub fn launch(&mut self) {
         self.rt.launch(None);
+    }
+
+    /// Start with no screen and run the app's `on backgroundRefresh`: the
+    /// phone woke the app in the background (ADR-034).
+    pub fn launch_in_background(&mut self) {
+        self.rt.launch_in_background();
+        self.rt.background_refresh();
     }
 
     pub fn reload(&mut self, module: Module) {
@@ -304,235 +316,270 @@ impl App {
                 screen.dump(&|_| String::new())
             ));
         }
-        let r = match a.as_slice() {
-            ["tree"] => Ok(screen.dump(&|_| String::new())),
-            ["launch", at @ ..] => {
-                return match kente_runtime::testing::launch_target(self.rt.program(), at) {
-                    Ok(target) => {
-                        let (locale, _) = kente_runtime::testing::launch_locale(at);
-                        self.relaunch_locale = locale.map(str::to_string);
-                        self.relaunch_at = Some(target);
-                        Drive::Relaunch
-                    }
-                    Err(e) => Drive::Failed(e),
-                };
-            }
-            ["tree", "--frames"] => {
-                let layout = &self.layout;
-                Ok(screen.dump(&|id| match layout.frame(id) {
-                    Some(f) => format!(" {f}"),
-                    None => String::new(),
-                }))
-            }
-            // `kente test`: what the app handed to the phone, a line each,
-            // and where the person stands on a permission (ADR-025).
-            ["handedOff"] => Ok(self
-                .rt
-                .handed_off()
-                .iter()
-                .map(|s| format!("{s}\n"))
-                .collect()),
-            ["permission", kind, status] => self
-                .rt
-                .set_permission(kind, status)
-                .map(|()| format!("{kind} is {status}\n")),
-            // `kente test`: where the phone is, what the pickers give and
-            // the code the scanner reads (ADR-032).
-            ["location", lat, lng, rest @ ..] => {
-                kente_runtime::standin::place(lat, lng, rest).map(|(a, b, c)| {
-                    self.rt.set_location(a, b, c);
-                    format!("at {a}, {b}\n")
-                })
-            }
-            ["pick", files @ ..] => {
-                self.rt
-                    .will_pick(files.iter().map(|f| f.to_string()).collect());
-                Ok(format!("picks {}\n", files.len()))
-            }
-            ["scan", code @ ..] => {
-                let code = code.first().map(|c| c.to_string());
-                let said = format!("scans {}\n", code.as_deref().unwrap_or("nothing"));
-                self.rt.will_scan(code);
-                Ok(said)
-            }
-            // What a screen reader says, a line per stop.
-            ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
-            // Requests get no answer, as with no connection, until `off`.
-            ["offline", on @ ("on" | "off")] => {
-                self.rt.set_offline(*on == "on");
-                Ok(format!("offline {on}\n"))
-            }
-            // Move the clock on, as if this long went by (a test's `wait`).
-            ["pass", secs] => match secs.trim_end_matches('s').parse::<f64>() {
-                Ok(s) if s >= 0.0 => {
-                    self.rt.pass_time(s);
-                    Ok(format!("passed {s} s\n"))
+        let r =
+            match a.as_slice() {
+                ["tree"] => Ok(screen.dump(&|_| String::new())),
+                ["launch", at @ ..] => {
+                    return match kente_runtime::testing::launch_target(self.rt.program(), at) {
+                        Ok(target) => {
+                            let (locale, _) = kente_runtime::testing::launch_locale(at);
+                            self.relaunch_locale = locale.map(str::to_string);
+                            self.relaunch_at = Some(target);
+                            Drive::Relaunch
+                        }
+                        Err(e) => Drive::Failed(e),
+                    };
                 }
-                _ => Err(format!("`{secs}` isn't a number of seconds")),
-            },
-            // The server sends a message on an open socket or event stream.
-            ["receive", from, text, event @ ..] => self
-                .rt
-                .receive(text, from, event.first().copied().unwrap_or("message"))
-                .map(|()| format!("{from} sent {text}\n")),
-            ["sees", text] => {
-                if screen.sees(text) {
-                    Ok(format!("saw \"{text}\"\n"))
-                } else {
-                    Err(screen.dump(&|_| String::new()))
+                ["tree", "--frames"] => {
+                    let layout = &self.layout;
+                    Ok(screen.dump(&|id| match layout.frame(id) {
+                        Some(f) => format!(" {f}"),
+                        None => String::new(),
+                    }))
                 }
-            }
-            ["tap", q] => match screen.tap_target(q) {
-                Ok(Tap::Flip(id, _)) => return Drive::Toggle(id),
-                Ok(Tap::Tab(id, i)) => {
-                    let again = self
-                        .mirror
-                        .nodes
-                        .get(&id)
-                        .is_some_and(|n| kente_runtime::headless::shown_tab(n) == i);
-                    if again {
-                        self.tab_again(id);
-                    } else {
-                        self.tab_shown(id, i);
-                    }
-                    return Drive::SelectTab(id, i);
-                }
-                Ok(Tap::Tap(id)) => {
-                    let what = screen.describe(id);
-                    self.rt.tap(id).map(|()| format!("tapped {what}\n"))
-                }
-                Ok(Tap::Link(url)) => {
-                    self.rt.link_tapped(&url);
-                    Ok(format!("opened {url}\n"))
-                }
-                Ok(Tap::Pin(id, i)) => self
+                // `kente test`: what the app handed to the phone, a line each,
+                // and where the person stands on a permission (ADR-025).
+                ["handedOff"] => Ok(self
                     .rt
-                    .native_event(id, "pick", &format!("[{i}]"))
-                    .map(|()| format!("tapped the pin \"{q}\"\n")),
-                Err(e) => Err(e),
-            },
-            ["back"] => match screen.stacked() {
-                Ok(()) => {
-                    self.rt.back();
-                    Ok("went back\n".to_string())
-                }
-                Err(e) => Err(e),
-            },
-            ["open", url] => self.rt.open(url).map(|()| format!("opened {url}\n")),
-            ["dismiss"] => match screen.presented() {
-                Ok(()) => {
-                    self.rt.back();
-                    Ok("dismissed\n".to_string())
-                }
-                Err(e) => Err(e),
-            },
-            // Return pressed on a field: its `submit:`.
-            ["submit", q] => match screen.find(q, "event") {
-                Ok(id) => self
-                    .rt
-                    .native_event(id, "submit", "")
-                    .map(|()| "submitted\n".to_string()),
-                Err(e) => Err(e),
-            },
-            ["refresh"] => match screen.refreshable() {
-                Ok(list) => self
-                    .rt
-                    .pull_refresh(list)
-                    .map(|()| "refreshed\n".to_string()),
-                Err(e) => Err(e),
-            },
-            // A swipe gesture (`on swipe(dir)`), when something shows `row`
-            // and handles it; else a list row's swipe action.
-            ["swipe", q, dir @ ("left" | "right" | "up" | "down")]
-                if screen.gesture_target(q, "swipe").is_ok() =>
-            {
-                self.gesture(&screen.gesture_target(q, "swipe"), "swipe", &[dir])
-            }
-            ["menu", q, action] => match screen.menu_item(q, action) {
-                Ok(id) => self
-                    .rt
-                    .tap(id)
-                    .map(|()| format!("chose \"{action}\" in the menu of \"{q}\"\n")),
-                Err(e) => Err(e),
-            },
-            [
-                verb @ ("longPress" | "doubleTap" | "drag" | "pinch"),
-                q,
-                rest @ ..,
-            ] => self.gesture(&screen.gesture_target(q, verb), verb, rest),
-            ["swipe", row, action] => match screen.row(row) {
-                Ok((list, index)) => self
-                    .rt
-                    .row_actions(list, index)
-                    .and_then(|a| kente_runtime::headless::swipe_index(&a, row, action))
-                    .and_then(|k| self.rt.row_action(list, index, k))
-                    .map(|()| format!("swiped \"{row}\": {action}\n")),
-                Err(e) => Err(e),
-            },
-            ["type", q, text] => {
-                return match screen.find(q, "change") {
-                    Ok(id) => Drive::Type(id, text.to_string()),
-                    Err(e) => Drive::Failed(e),
-                };
-            }
-            // A test's `app.tracked()`: what the app gave `track(...)`.
-            ["tracked"] => Ok(self.rt.tracked().iter().map(|s| format!("{s}\n")).collect()),
-            // A test's `app.flags([...])`: `name=on` or `name=off` each.
-            ["flags", values @ ..] => {
-                let values: Vec<(String, bool)> = values
+                    .handed_off()
                     .iter()
-                    .filter_map(|v| {
-                        let (k, on) = v.rsplit_once('=')?;
-                        Some((k.to_string(), on == "on"))
-                    })
-                    .collect();
-                self.rt.set_flags(&values);
-                Ok(format!("flags {}\n", values.len()))
-            }
-            // A test's `app.biometrics(...)`: Face ID or the fingerprint
-            // reader answer as told, without asking the person.
-            ["biometrics", outcome, kind] => {
-                match kente_runtime::testing::biometrics(outcome, kind) {
-                    Ok((passes, kind)) => {
-                        self.rt.set_biometrics(passes, kind);
-                        Ok(format!("biometrics {outcome}\n"))
-                    }
-                    Err(e) => Err(e.to_string()),
+                    .map(|s| format!("{s}\n"))
+                    .collect()),
+                ["permission", kind, status] => self
+                    .rt
+                    .set_permission(kind, status)
+                    .map(|()| format!("{kind} is {status}\n")),
+                // `kente test`: where the phone is, what the pickers give and
+                // the code the scanner reads (ADR-032).
+                ["location", lat, lng, rest @ ..] => kente_runtime::standin::place(lat, lng, rest)
+                    .map(|(a, b, c)| {
+                        self.rt.set_location(a, b, c);
+                        format!("at {a}, {b}\n")
+                    }),
+                // A test's `app.push(...)` (ADR-034): a message as the phone
+                // gives it, with the app open, or tapped by the person.
+                ["push", how @ ("open" | "tap"), json] => kente_runtime::Push::parse(json)
+                    .and_then(|m| {
+                        self.rt
+                            .push(&m, *how == "tap")
+                            .map(|()| format!("pushed \"{}\"\n", m.title))
+                    }),
+                // A test's `app.backgroundRefresh()`: start it, then ask
+                // `refreshing` until it's done.
+                ["backgroundRefresh"] => {
+                    self.rt.background_refresh();
+                    Ok("refreshing\n".to_string())
                 }
-            }
-            // A test's `app.willSignIn(...)`: sign-ins with the provider
-            // turn out as told, without a browser (ADR-033).
-            ["willSignIn", provider, rest @ ..] => {
-                let at = |i: usize| rest.get(i).copied().unwrap_or("");
-                self.rt
-                    .will_sign_in(provider, at(0), at(1), at(2))
-                    .map(|_| format!("willSignIn {provider}\n"))
-            }
-            ["describe", n] => Ok(n.parse().map(|id| screen.describe(id)).unwrap_or_default()),
-            ["state"] => Ok(kente_runtime::headless::state(&mut self.rt)),
-            // Show the app in another language, as if the phone's changed.
-            ["locale"] => Ok(format!(
-                "{}{}\n",
-                self.rt.locale().code,
-                if self.layout.rtl() {
-                    " (right to left)"
+                ["refreshing"] => Ok(if self.rt.refreshing() {
+                    "yes\n"
                 } else {
-                    ""
+                    "no\n"
                 }
-            )),
-            ["locale", code] => {
-                self.set_locale(code);
-                Ok(format!("now in {}\n", self.rt.locale().code))
-            }
-            ["logs"] => {
-                let lines = std::mem::take(&mut self.drive_log);
-                Ok(lines.iter().map(|l| format!("{l}\n")).collect())
-            }
-            [] => Err("no command".into()),
-            [cmd, ..] => Err(format!(
-                "`kente drive` doesn't understand `{cmd}` on a device"
-            )),
-        };
+                .to_string()),
+                ["pick", files @ ..] => {
+                    self.rt
+                        .will_pick(files.iter().map(|f| f.to_string()).collect());
+                    Ok(format!("picks {}\n", files.len()))
+                }
+                ["scan", code @ ..] => {
+                    let code = code.first().map(|c| c.to_string());
+                    let said = format!("scans {}\n", code.as_deref().unwrap_or("nothing"));
+                    self.rt.will_scan(code);
+                    Ok(said)
+                }
+                // A test's `app.willSignIn(...)`: sign-ins with the provider
+                // turn out as told, without a browser (ADR-033).
+                ["willSignIn", provider, rest @ ..] => {
+                    let at = |i: usize| rest.get(i).copied().unwrap_or("");
+                    self.rt
+                        .will_sign_in(provider, at(0), at(1), at(2))
+                        .map(|_| format!("willSignIn {provider}\n"))
+                }
+                // What a screen reader says, a line per stop.
+                ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
+                // Requests get no answer, as with no connection, until `off`.
+                ["offline", on @ ("on" | "off")] => {
+                    self.rt.set_offline(*on == "on");
+                    Ok(format!("offline {on}\n"))
+                }
+                // Move the clock on, as if this long went by (a test's `wait`).
+                ["pass", secs] => match secs.trim_end_matches('s').parse::<f64>() {
+                    Ok(s) if s >= 0.0 => {
+                        self.rt.pass_time(s);
+                        Ok(format!("passed {s} s\n"))
+                    }
+                    _ => Err(format!("`{secs}` isn't a number of seconds")),
+                },
+                // The server sends a message on an open socket or event stream.
+                ["receive", from, text, event @ ..] => self
+                    .rt
+                    .receive(text, from, event.first().copied().unwrap_or("message"))
+                    .map(|()| format!("{from} sent {text}\n")),
+                ["sees", text] => {
+                    if screen.sees(text) {
+                        Ok(format!("saw \"{text}\"\n"))
+                    } else {
+                        Err(screen.dump(&|_| String::new()))
+                    }
+                }
+                ["tap", q] => match screen.tap_target(q) {
+                    Ok(Tap::Flip(id, _)) => return Drive::Toggle(id),
+                    Ok(Tap::Tab(id, i)) => {
+                        let again = self
+                            .mirror
+                            .nodes
+                            .get(&id)
+                            .is_some_and(|n| kente_runtime::headless::shown_tab(n) == i);
+                        if again {
+                            self.tab_again(id);
+                        } else {
+                            self.tab_shown(id, i);
+                        }
+                        return Drive::SelectTab(id, i);
+                    }
+                    Ok(Tap::Tap(id)) => {
+                        let what = screen.describe(id);
+                        self.rt.tap(id).map(|()| format!("tapped {what}\n"))
+                    }
+                    Ok(Tap::Link(url)) => {
+                        self.rt.link_tapped(&url);
+                        Ok(format!("opened {url}\n"))
+                    }
+                    Ok(Tap::Pin(id, i)) => self
+                        .rt
+                        .native_event(id, "pick", &format!("[{i}]"))
+                        .map(|()| format!("tapped the pin \"{q}\"\n")),
+                    Err(e) => {
+                        // A row of a list showing, not drawn yet: scroll to it.
+                        let lists: Vec<u32> = self
+                            .mirror
+                            .nodes
+                            .iter()
+                            .filter(|(id, n)| n.kind == "List" && !screen.hidden(**id))
+                            .map(|(id, _)| *id)
+                            .collect();
+                        for list in lists {
+                            if let Some(i) = self.rt.find_row(list, q) {
+                                return Drive::ScrollTo(list, i);
+                            }
+                        }
+                        Err(e)
+                    }
+                },
+                ["back"] => match screen.stacked() {
+                    Ok(()) => {
+                        self.rt.back();
+                        Ok("went back\n".to_string())
+                    }
+                    Err(e) => Err(e),
+                },
+                ["open", url] => self.rt.open(url).map(|()| format!("opened {url}\n")),
+                ["dismiss"] => match screen.presented() {
+                    Ok(()) => {
+                        self.rt.back();
+                        Ok("dismissed\n".to_string())
+                    }
+                    Err(e) => Err(e),
+                },
+                // Return pressed on a field: its `submit:`.
+                ["submit", q] => match screen.find(q, "event") {
+                    Ok(id) => self
+                        .rt
+                        .native_event(id, "submit", "")
+                        .map(|()| "submitted\n".to_string()),
+                    Err(e) => Err(e),
+                },
+                ["refresh"] => match screen.refreshable() {
+                    Ok(list) => self
+                        .rt
+                        .pull_refresh(list)
+                        .map(|()| "refreshed\n".to_string()),
+                    Err(e) => Err(e),
+                },
+                // A swipe gesture (`on swipe(dir)`), when something shows `row`
+                // and handles it; else a list row's swipe action.
+                ["swipe", q, dir @ ("left" | "right" | "up" | "down")]
+                    if screen.gesture_target(q, "swipe").is_ok() =>
+                {
+                    self.gesture(&screen.gesture_target(q, "swipe"), "swipe", &[dir])
+                }
+                ["menu", q, action] => match screen.menu_item(q, action) {
+                    Ok(id) => self
+                        .rt
+                        .tap(id)
+                        .map(|()| format!("chose \"{action}\" in the menu of \"{q}\"\n")),
+                    Err(e) => Err(e),
+                },
+                [
+                    verb @ ("longPress" | "doubleTap" | "drag" | "pinch"),
+                    q,
+                    rest @ ..,
+                ] => self.gesture(&screen.gesture_target(q, verb), verb, rest),
+                ["swipe", row, action] => match screen.row(row) {
+                    Ok((list, index)) => self
+                        .rt
+                        .row_actions(list, index)
+                        .and_then(|a| kente_runtime::headless::swipe_index(&a, row, action))
+                        .and_then(|k| self.rt.row_action(list, index, k))
+                        .map(|()| format!("swiped \"{row}\": {action}\n")),
+                    Err(e) => Err(e),
+                },
+                ["type", q, text] => {
+                    return match screen.find(q, "change") {
+                        Ok(id) => Drive::Type(id, text.to_string()),
+                        Err(e) => Drive::Failed(e),
+                    };
+                }
+                // A test's `app.tracked()`: what the app gave `track(...)`.
+                ["tracked"] => Ok(self.rt.tracked().iter().map(|s| format!("{s}\n")).collect()),
+                // A test's `app.flags([...])`: `name=on` or `name=off` each.
+                ["flags", values @ ..] => {
+                    let values: Vec<(String, bool)> = values
+                        .iter()
+                        .filter_map(|v| {
+                            let (k, on) = v.rsplit_once('=')?;
+                            Some((k.to_string(), on == "on"))
+                        })
+                        .collect();
+                    self.rt.set_flags(&values);
+                    Ok(format!("flags {}\n", values.len()))
+                }
+                // A test's `app.biometrics(...)`: Face ID or the fingerprint
+                // reader answer as told, without asking the person.
+                ["biometrics", outcome, kind] => {
+                    match kente_runtime::testing::biometrics(outcome, kind) {
+                        Ok((passes, kind)) => {
+                            self.rt.set_biometrics(passes, kind);
+                            Ok(format!("biometrics {outcome}\n"))
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                ["describe", n] => Ok(n.parse().map(|id| screen.describe(id)).unwrap_or_default()),
+                ["state"] => Ok(kente_runtime::headless::state(&mut self.rt)),
+                // Show the app in another language, as if the phone's changed.
+                ["locale"] => Ok(format!(
+                    "{}{}\n",
+                    self.rt.locale().code,
+                    if self.layout.rtl() {
+                        " (right to left)"
+                    } else {
+                        ""
+                    }
+                )),
+                ["locale", code] => {
+                    self.set_locale(code);
+                    Ok(format!("now in {}\n", self.rt.locale().code))
+                }
+                ["logs"] => {
+                    let lines = std::mem::take(&mut self.drive_log);
+                    Ok(lines.iter().map(|l| format!("{l}\n")).collect())
+                }
+                [] => Err("no command".into()),
+                [cmd, ..] => Err(format!(
+                    "`kente drive` doesn't understand `{cmd}` on a device"
+                )),
+            };
         match r {
             Ok(t) => Drive::Done(t),
             Err(e) => Drive::Failed(e),
@@ -667,6 +714,18 @@ mod tests {
             app.drive(&args(&["tap", "Nope"])),
             Drive::Failed(_)
         ));
+        // A row the list hasn't drawn yet: the phone scrolls to it first.
+        let Drive::Type(id, _) = app.drive(&args(&["type", "What needs doing?", "eggs"])) else {
+            panic!("type failed")
+        };
+        app.event(|rt| rt.change(id, kente_ui_proto::Prop::Str("eggs".into())));
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(app.drive(&args(&["tap", "Add"])), Drive::Done(_)));
+        app.flush(&mut kente_layout::Approx);
+        assert!(matches!(
+            app.drive(&args(&["tap", "eggs"])),
+            Drive::ScrollTo(l, 1) if l == list
+        ));
     }
 
     #[test]
@@ -763,6 +822,8 @@ mod tests {
                     Ok("flipped".into())
                 }
                 Drive::SelectTab(..) => Ok("tab".into()),
+                // Every row is bound here, so there's nothing to scroll to.
+                Drive::ScrollTo(..) => Err("the row isn't drawn".into()),
                 Drive::Relaunch => {
                     self.rows.clear();
                     self.app.relaunch();

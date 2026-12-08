@@ -1,0 +1,3 @@
+for c in app.cards {
+  CardFace(card: c, width: 320, shared: "card {c.last4}")
+}

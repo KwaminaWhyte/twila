@@ -1,7 +1,7 @@
 ---
 title: "Analytics and flags"
 description: "track() events sent by the app's on track(event), and feature flags with flags.enabled and flags.set."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Environments and secrets","link":"/docs/environments"}
 next: {"text":"Building for Android","link":"/docs/android"}
 ---
@@ -51,5 +51,12 @@ Flags aren't checked by name, so a misspelled flag reads as off.
 <<< @/snippets/bank-flag-test.kn
 
 Both work on the headless host and on phones (`kente test --ios`, `kente test --android`).
+
+In a [driven app](/docs/drive), `kente drive tracked` prints the names one per line, and `kente drive flags newHome=on beta=off` sets flags. Both work in a `kente dev` session and in an app started with `kente drive launch`:
+
+```sh
+kente drive flags newHome=on
+kente drive tracked
+```
 
 **Next:** build for a phone: [Android](/docs/android) or [iOS](/docs/ios).

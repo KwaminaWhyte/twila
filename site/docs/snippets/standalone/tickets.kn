@@ -1,0 +1,56 @@
+// The gate: scan a ticket's QR code, `gate://ticket?seat=...`.
+app Gate {
+  state seat = ""
+  state error = ""
+
+  view {
+    Screen(title: "Gate") {
+      Column(gap: 12, padding: 16) {
+        Button("Scan a ticket", style: .primary) { await scan() }
+        if !seat.isEmpty {
+          Text("Seat {seat}", style: .title)
+        }
+        if !error.isEmpty {
+          Banner(error, kind: .warning)
+        }
+      }
+    }
+  }
+
+  fn scan() async {
+    error = ""
+    if let text = await Scanner.scan(kinds: [.qr, .code128]) {
+      let link = Link.parse(text)
+      if link.path == "ticket" {
+        seat = link.query["seat"] ?? "?"
+      } else {
+        error = "That code isn't a ticket."
+      }
+    }
+  }
+}
+
+test "a ticket's code gives its seat" {
+  let gate = launch(Gate())
+  gate.willScan("gate://ticket?seat=B12")
+  gate.tap("Scan a ticket")
+  gate.waitFor(text: "Seat B12")
+  if gate.handedOff() != ["asked for camera", "scanned gate://ticket?seat=B12"] {
+    fail("{gate.handedOff()}")
+  }
+}
+
+test "another code is turned away" {
+  let gate = launch(Gate())
+  gate.willScan("https://example.com/menu")
+  gate.tap("Scan a ticket")
+  gate.waitFor(text: "That code isn't a ticket.")
+}
+
+test "closing the scanner changes nothing" {
+  let gate = launch(Gate())
+  gate.tap("Scan a ticket")
+  if gate.handedOff() != ["asked for camera", "closed the scanner"] {
+    fail("{gate.handedOff()}")
+  }
+}

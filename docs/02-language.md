@@ -291,13 +291,24 @@ if let ama = Payee.find { it.name == "Ama Mensah" } {
 ## 11. Modules and packages
 
 ```kn
-use http                       // standard library
-use charts                     // package from kente.toml
-use "./models" { User, Order } // local file
+use http                         // standard library
+use "charts" { Sparkline }       // package from kente.toml
+use "./models" { User, Order }   // local file
 ```
 
 - One file = one module. `pub` makes something visible outside it.
-- `kente add charts` adds a package. Lockfile is always committed.
+- **Packages** (ADR-035). A package is a folder with a kente.toml (`[package] name = "charts"`, `version = "1.2.0"`), `.kn` files and, if it needs them, `native/ios` and `native/android`. `use "charts" { Sparkline }` reads its `lib.kn`, `use "charts/bars" { Bars }` its `bars.kn`; only `pub` names can be imported. `use charts` is E0231, with a fix. `kente add` puts it in kente.toml's `[dependencies]` and writes `kente.lock` (commit it):
+
+  ```toml
+  [dependencies]
+  charts = { git = "https://github.com/kente-pkgs/charts", version = "^1.2" }  # newest fitting tag
+  sparkline = { git = "https://github.com/kente-pkgs/sparkline", tag = "v0.3.1" }
+  ghphone = { path = "../packages/ghphone" }                                 # a folder
+  money = "^2.0"                                       # from `[registry] index = "<git url>"`
+  ```
+
+  `kente add charts --git https://...`, `kente add ghphone --path ../packages/ghphone`, `kente add charts@^1.2` (registry), `kente remove charts`, and `kente install` (after a pull, or a line added by hand: E0232 until then). Ranges are Cargo's (`^1.2`, `~1.2.3`, `=1.2.3`, `>=1.2, <2`); the program gets one version of each package, the newest that fits everyone, and a conflict is E0233 with the `kente add` that fixes it. Release builds compile packages' Swift and Kotlin with the app's (§14). The bank example uses `examples/packages/ghphone`.
+- **Over-the-air updates** (ADR-035). A release app can take a new program and assets without the stores, from files on any static host: `[updates] url = "https://..."` in kente.toml, `kente publish-update --new-key bank.kn` once, then `kente publish-update bank.kn [--channel staging] [--rollout 10]` writes a signed bundle and the channel's `manifest.json` to upload. Apps follow the channel of the environment they were built for, look at launch and when they come back, download in the background, and switch at the next launch; an update that doesn't reach its first screen twice is rolled back for good. `kente updates list`, `promote 3 --to production`, `rollout 50` and `rollback` edit the manifests (re-signed), so staged rollouts and rollbacks need no portal. Native code, permissions and link schemes need a store build: `publish-update` refuses an update that changes them (E0234), and apps refuse one made against other native code or for a newer app version.
 - `use http` brings in the module's name for its functions (`http.get(...)`) and its types by name (`HttpError`). `use money` brings `GHS` and the other currencies.
 - `use "./models" { User }` reads `models.kn` next to this file. Files may import each other.
 - An app split into files is one program: the file with the `app` is its entry, and the rest are the files it imports, directly or through others. Every file of the program sees the app's `theme`, and `app.x` means that app (see [examples/bank](../examples/bank/README.md)). `kente dev` sends the phones every file and reloads on a save to any of them. `kente check` given a folder checks each entry with its own files; given one file inside a folder with a `kente.toml`, it checks that whole app. A `test` goes in the file of the screen it tests and runs in its app: `kente test bank.kn` runs every test of the app, file by file, and `kente test screens/send.kn` runs only that file's.
@@ -346,7 +357,7 @@ use "./models" { User, Order } // local file
 | `stored state` | Like `state`, but saved on the device automatically and restored on launch |
 | `secure stored state` | Stored state for secrets (a session token, a PIN): kept in the Keychain on iOS, encrypted with the Keystore on Android |
 | `derived` | Cached value computed from other state; recomputed only when its inputs change |
-| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app (below) |
+| `on …` | Lifecycle and events: `on appear`, `on disappear`, `on resume` and `on background` (the app came back to the front or went behind; they run on the `app` and the top screen), `on location(here)` (where the phone is, below), `on tick(dt)` (`dt` is seconds, a `Float`). In a `component`, `on tap` makes the whole component tappable. In the `app`, `on open(link)` runs when a link opens the app, `on pushToken(token)`, `on push(message)` and `on backgroundRefresh` when the phone wakes it (below) |
 | `fn` inside a screen | A method that can read and change that screen's state |
 
 State declared on the `app` is shared by every screen as `app.name` (e.g. `app.best` for a high score).
@@ -503,6 +514,44 @@ app Bank {
 ```
 
 The app's own `fn`s are called from screens as `app.showCard(last4)`. A test opens a link with `app.open("ridge://card/9967")`; `kente drive open URL` does the same.
+
+**Push notifications** (ADR-034). Three app events, no new syntax. `on pushToken(token)` gets the phone's push token (a `String`: APNs on iOS, Firebase Cloud Messaging on Android) at launch and whenever it changes; send it to your server. `on push(message)` runs when a push comes while the app is open: a `PushMessage` with `title`, `body`, `data` (a `Map<String, String>`) and `link`, which is `data["link"]` read as a `Link`. A message with a title shows as a banner too, open or closed. Tapping a notification opens its `link` through the app's `on open(link)`, the app closed or not, so a push opens a screen the way any link does. Showing notifications needs `Notifications.ask()` first; the token doesn't.
+
+```kente
+app Bank {
+  on pushToken(token) {
+    await api.post("/devices", json: ["token": token]) catch e { return }
+  }
+  on push(message) {
+    if message.data["kind"] == "credit" { await reloadBalances() }
+  }
+  on open(link) {
+    match link.path {
+      "receipt/{reference}" => showReceipt(reference)
+      _ => {}
+    }
+  }
+}
+```
+
+iOS builds of an app with `on push` or `on pushToken` get the push entitlement. Android's come through FCM: put the app's `google-services.json` from the Firebase console beside kente.toml and name it, and `kente build android` adds FCM to that app only.
+
+```toml
+[push]
+android = "google-services.json"
+```
+
+**Background refresh** (ADR-034). `on backgroundRefresh` runs when the phone gives the app a moment after it has left the screen: fetch what the next launch should show, warm the cache (`api.get("/rates", cache: 300)`), send what waits. The phone chooses when, at most every `[background] refresh` minutes (30 if not given, 15 at least), with a network; iOS gives about 30 seconds. If the app isn't running, it starts with no screen: stored state, records, `http` and the cache work as usual, and nothing is drawn. The handler should end when its work is done, and the phone is told.
+
+```kente
+app Bank {
+  on backgroundRefresh {
+    await api.get("/rates", cache: 300) catch e { return }
+  }
+}
+```
+
+Tests stand in for the phone: a launched app gets the token `"kente-test-push-token"`, `bank.push("You received GHS 50.00", body:, data: ["link": "ridge://receipt/TX-9"])` delivers a message to `on push` (`tap: true` taps it instead, opening its link), and `bank.backgroundRefresh()` runs `on backgroundRefresh` to the end. `kente drive push open|tap '{"title": ...}'` and `kente drive backgroundRefresh` do the same on a running app.
 
 **Permissions.** One model for everything the person must allow: `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location` or `.contacts`. `await Permissions.status(.camera)` is a `PermissionStatus` (`.granted`, `.denied`, `.notAsked`, `.restricted`) without asking. `await Permissions.ask(.camera)` shows the phone's prompt the first time and gives the answer after that: true when it's allowed. After a no, only Settings can change it: `Permissions.openSettings()` opens the app's page there, and the app's `on resume` runs when the person comes back. `Notifications.ask()` is `Permissions.ask(.notifications)`. Location asks for while the app is in use.
 

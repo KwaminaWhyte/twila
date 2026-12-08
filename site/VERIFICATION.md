@@ -420,6 +420,18 @@ New pages: Realtime and offline, Local database, Environments and secrets, Analy
 
 Not checked: a browser or device pass of the rendered pages, sockets, the queue and the cache on iOS or Android, and the splash screen and adaptive icon on a phone.
 
+## Shared views, Lottie, location, pickers, scanning and audio (8 December)
+
+Documented ADR-031 and ADR-032 at `f4f94a2`, with `a80b049` (`kente drive tracked` and `flags` in dev sessions) and `ddd9093` (the web preview in the app's theme, and a labelled placeholder for an `extern component`). New page: Location, photos, scanning and audio. Animation gained "Fly a view between screens" and "Play a Lottie animation". Built-in views, Standard library, Tests, Driving an app, App configuration, Device APIs, Permissions, Dev mode, Native modules, Analytics and flags, Links, Views, CLI and the Glossary were updated. The README status line now says C2 is done and lists what C5 has.
+
+- `standalone/nearby.kn`, `attach.kn`, `tickets.kn` and `voice.kn` were each checked with no errors or warnings, formatted and tested from their own empty folders with a release build at `f4f94a2`. `attach.kn`'s filming test fails when its expected `handedOff()` lines change.
+- `standalone/device.kn` failed its cancelled-photo test at `f4f94a2`, because the camera's stand-in now gives a sample photo; it calls `willPick([])` first and passes again. Every other standalone sample still checks and passes.
+- The 14 new Ridge Bank excerpts match `f4f94a2` at their recorded lines, with common indentation removed.
+- The `kente drive scan`, `tap`, `wait`, `handedOff`, `flags` and `location` lines were run against a copy of Ridge Bank.
+- `npm run check` passes; no em or en dashes in the changed files.
+
+Not checked: a browser or device pass of the rendered pages, flights, Lottie, the scanner, pickers, location and audio on iOS or Android, and the web preview's file chooser and location.
+
 ## Before public deployment
 
 Set the real public origin in `site.config.json`. Confirm the licence. Keep the install command unset until a real installer is available. Remaining reference content is intentionally marked with TODOs, as requested. No public hosting deployment was performed.

@@ -28,7 +28,9 @@
       "Sockets and server-sent events that reconnect, offline writes and cached answers",
       "Stored entity records in SQLite with indexes and migrations",
       "Environments, build-time secrets, icon and splash from one image",
-      "Crash reports with .kn lines, a log, analytics and feature flags"
+      "Crash reports with .kn lines, a log, analytics and feature flags",
+      "Shared views that fly between screens, and Lottie animations",
+      "Location, photo and document pickers, filming, QR scanning and audio"
     ],
     "comingLater": [
       "Language server and VS Code extension",

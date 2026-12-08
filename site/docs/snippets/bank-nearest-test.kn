@@ -1,0 +1,15 @@
+test "the nearest branch follows the person" {
+  let bank = launch(Branches())
+  // Near Osu: it asks once, then shows the nearest.
+  bank.setLocation(Location(latitude: 5.5571, longitude: -0.1835))
+  bank.tap("Find the nearest branch")
+  bank.waitFor(text: "Nearest: Osu branch, 206 m away")
+  if bank.handedOff() != ["asked for location"] {
+    fail("{bank.handedOff()}")
+  }
+  // Walking to Makola market: no more asking.
+  bank.setLocation(Location(latitude: 5.5500, longitude: -0.2100))
+  bank.waitFor(text: "Nearest: Makola agent, 157 m away")
+  bank.tap("Show Makola agent")
+  bank.waitFor(text: "Kojo Thompson Road, Makola")
+}

@@ -1,7 +1,7 @@
 ---
 title: "Driving an app"
 description: "Use a running app from the terminal, as a person or an agent would."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"Dev mode and hot reload","link":"/docs/dev-mode"}
 next: {"text":"Crash reports and logs","link":"/docs/crashes"}
 ---
@@ -54,6 +54,11 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `locale [code]` | Show the app in another language, as if the phone's changed (`fr`, `ar-EG`); without a code, print the current one. See [Localization](/docs/localization#try-it-in-a-running-app) |
 | `permission <kind> <status>` | Set a permission as if changed in Settings, such as `permission camera denied`; the app's `on resume` runs |
 | `handedOff` | Print what the app handed to the phone, one per line: `called 0302000000` |
+| `tracked` | Print the names the app gave `track(...)`, one per line; see [Analytics and flags](/docs/analytics-flags#test-it) |
+| `flags <name=on\|off>...` | Set feature flags as the app's server would: `flags newHome=on beta=off` |
+| `location <lat> <lng> [metres]` | Put the phone there, with that accuracy: `Location.current()` gives it and `on location` hears it |
+| `pick [file ...]` | What the camera and pickers give from now on; no files cancels |
+| `scan [code]` | The code the scanner reads from now on; no code closes it |
 | `logs` | Print requests, `log(...)` lines, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
 
@@ -134,6 +139,18 @@ kente drive handedOff
 ```
 
 `handedOff` prints what has been handed off so far; an `async` handler may still be waiting when `tap` returns, so `wait` for what the screen shows next before you read it.
+
+`location`, `pick` and `scan` stand in for the GPS, the camera, the pickers and the scanner, as `setLocation`, `willPick` and `willScan` do in a test. On Ridge Bank's Send screen:
+
+```sh
+kente drive scan "ridge://pay?to=0244987654&network=mtn"
+kente drive tap "Scan a merchant's QR code"
+kente drive wait "Send to Akua Sarpong"
+```
+
+See [Location, photos, scanning and audio](/docs/location-media#drive-it).
+
+`tracked` prints what the app gave `track(...)`, and `flags newHome=on` turns a feature flag on, in a `launch`ed app and in a `kente dev` session alike. A value other than `on` or `off` is an error.
 
 `state` shows the screen's state, which helps tell an input problem from a display problem. `logs` shows requests, the app's `log(...)` lines, crashes, reloads and [native calls](/docs/native-modules) with their arguments; see [Crash reports and logs](/docs/crashes). A logged native call shows the call reached the bridge, not that the phone finished the action.
 

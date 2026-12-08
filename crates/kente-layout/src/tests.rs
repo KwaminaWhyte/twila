@@ -906,3 +906,62 @@ fn a_screen_in_a_tab_stays_above_the_bar_right_to_left() {
     });
     assert_eq!(x, Some(0.0));
 }
+
+/// Under a bar that floats over a tab's page (iOS 26), each screen on the
+/// page runs down under the bar but ends its content above it: a map that
+/// fills the screen, or the last row, isn't hidden behind the bar.
+#[test]
+fn screens_on_a_tab_page_keep_room_for_a_floating_bar() {
+    let mut l = Layout::new(300.0, 600.0);
+    l.apply(&[
+        create(10, "App"),
+        create(1, "Tabs"),
+        create(2, "Tab"),
+        create(3, "HomeTab"),
+        create(4, "Screen"),
+        create(5, "Map"),
+        insert(4, 0, 5),
+        insert(3, 0, 4),
+        insert(2, 0, 3),
+        insert(1, 0, 2),
+        insert(10, 0, 1),
+        Op::Root { id: 10 },
+    ]);
+    l.set_tab_bar(-34.0);
+    l.compute(&mut Approx);
+    // No cover said: the map fills the page, down to the edge.
+    let full = l.frame(5).unwrap().height;
+    l.set_tab_cover(90.0);
+    l.compute(&mut Approx);
+    assert_eq!(
+        l.frame(4).unwrap().height,
+        634.0,
+        "the screen runs under the bar"
+    );
+    assert_eq!(
+        l.frame(5).unwrap().height,
+        full - 90.0,
+        "its content ends above it"
+    );
+
+    // Pushed in the tab (`Tabs(stacks: true)`), the same; a screen pushed
+    // over the whole app isn't under the bar.
+    l.apply(&[
+        create(6, "Branches"),
+        set(6, "depth", Prop::Num(2.0)),
+        set(6, "tab", Prop::Num(0.0)),
+        create(7, "Screen"),
+        create(8, "Map"),
+        insert(7, 0, 8),
+        insert(6, 0, 7),
+        insert(10, 1, 6),
+    ]);
+    l.compute(&mut Approx);
+    assert_eq!(l.frame(8).unwrap().height, full - 90.0);
+    l.apply(&[Op::Unset {
+        id: 6,
+        name: "tab".into(),
+    }]);
+    l.compute(&mut Approx);
+    assert_eq!(l.frame(8).unwrap().height, 600.0 - (634.0 - full));
+}

@@ -50,7 +50,10 @@ open class KenteViewController: UIViewController {
         KenteNative.setFilesDir(files.path)
         KenteBridge.filesDir = files
         KenteBridge.controller = self
-        if let assets = assetsDir() { KenteNative.setAssetsDir(assets) }
+        // A release app may run an update downloaded earlier, with its own
+        // assets (ADR-035); nil in dev builds and apps that take none.
+        let updated = KenteUpdates.launch()
+        if let assets = updated ?? assetsDir() { KenteNative.setAssetsDir(assets) }
         KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
         dark = traitCollection.userInterfaceStyle == .dark
         _ = KenteNative.setDark(dark)
@@ -87,6 +90,7 @@ open class KenteViewController: UIViewController {
 
     @objc private func cameBack() {
         if started { event { KenteNative.lifecycle("resume") } }
+        KenteUpdates.check()
     }
 
     @objc private func wentBehind() {
@@ -162,6 +166,7 @@ open class KenteViewController: UIViewController {
         afterCall()
         onStarted(ms: (CACurrentMediaTime() - t) * 1000)
         reportContent()
+        KenteUpdates.check()
         let bench = ProcessInfo.processInfo.environment["KENTE_BENCH"]
         if bench == "1" { benchmark() }
         if bench == "fling" || bench == "scroll" {
@@ -376,6 +381,10 @@ open class KenteViewController: UIViewController {
         }
     }
 
+    /// A tick now: the app is in the background, where the display link
+    /// doesn't run, and a refresh needs time to pass (ADR-034).
+    func tickNow() { frame() }
+
     @objc private func frame() {
         let now = CACurrentMediaTime()
         let dt = max(0, now - lastTick)
@@ -414,9 +423,23 @@ open class KenteViewController: UIViewController {
     /// `ok\n<text>` or `err\n<text>`. Typing goes into the real field, as a
     /// person's would.
     public func drive(_ command: String) -> String {
+        drive(command, scrolled: false)
+    }
+
+    private func drive(_ command: String, scrolled: Bool) -> String {
         guard started else { return "err\nthe app hasn't started yet" }
         call(KenteNative.drive(command))
         let reply = KenteNative.driveReply()
+        if reply.hasPrefix("scroll\n"), !scrolled {
+            // A row not drawn yet: scroll the real list to it, as a finger
+            // would, then do the same again.
+            let parts = reply.split(separator: "\n")
+            if parts.count == 3, let id = Int(parts[1]), let i = Int(parts[2]),
+               let list = renderer.view(of: id) as? KenteList {
+                list.reveal(i)
+                return drive(command, scrolled: true)
+            }
+        }
         if reply == "relaunch" {
             // `kente test`'s `launch(...)`: the app starts over in new views.
             renderer.reset()

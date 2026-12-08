@@ -1,7 +1,7 @@
 ---
 title: "Glossary"
 description: "The words these docs use, each defined once."
-lastUpdated: 1796601600000
+lastUpdated: 1796688000000
 prev: {"text":"The kente CLI","link":"/docs/cli"}
 next: {"text":"Error index","link":"/docs/error-index"}
 ---
@@ -81,6 +81,14 @@ A value that may be missing, written `T?`. The missing value is `none`. See [Opt
 ### Screen
 
 A page the person navigates to, declared with `screen`, with typed parameters, its own state and functions. Not to be confused with the `Screen(title: ...)` view, which draws a page's title bar. See [Navigation](/docs/navigation#two-kinds-of-screen).
+
+### Shared view
+
+A view given a name with `shared:`. When a screen goes on, a view on the screen leaving flies into the view with the same name on the screen arriving. See [Fly a view between screens](/docs/animation#fly-a-view-between-screens).
+
+### Stand-in
+
+What answers for the phone in tests, `kente drive` and headless runs: permissions, hand-offs, location, the camera, the pickers, the scanner and audio. Nothing is asked, opened or recorded for real, and `handedOff()` lists what the app asked for. See [Location, photos, scanning and audio](/docs/location-media#test-it).
 
 ### State
 

@@ -36,7 +36,7 @@
       { "slug": "platform-interactions", "title": "Search, refresh and input", "description": "Search fields, pull to refresh, swipe actions, context menus, paging and keyboards.", "coming": false },
       { "slug": "links", "title": "Links", "description": "Open the app from a link and route it with a text pattern.", "coming": false },
       { "slug": "theming", "title": "Theming and dark mode", "description": "Colors, text styles and spacing in one theme; your own fonts, gradients, material, markdown text and text size.", "coming": false },
-      { "slug": "animation", "title": "Animation", "description": "Animate a change, choose how views come and go, move views and respond to gestures.", "coming": false },
+      { "slug": "animation", "title": "Animation", "description": "Animate a change, choose how views come and go, fly a view between screens, play Lottie, move views and respond to gestures.", "coming": false },
       { "slug": "accessibility", "title": "Accessibility", "description": "What a screen reader says for each view, says:, hint: and role:, checking it in a test, and the check warnings.", "coming": false },
       { "slug": "localization", "title": "Localization", "description": "Translations keyed by the text as written, plurals, numbers and money per language, and right-to-left screens.", "coming": false }
     ]
@@ -76,8 +76,9 @@
     "items": [
       { "slug": "games", "title": "Games", "description": "A canvas, a tick loop, sprites and sound. In development.", "coming": false },
       { "slug": "native-modules", "title": "Native modules", "description": "Call your own Swift and Kotlin, and show native views.", "coming": false },
-      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications.", "coming": false },
-      { "slug": "permissions", "title": "Permissions and hand-offs", "description": "Ask for the camera, notifications and more; copy, open links, call, text and ask for a rating.", "coming": false }
+      { "slug": "device-apis", "title": "Device APIs", "description": "Sound, haptics, sharing, the camera and notifications; where to find location, pickers, scanning and audio.", "coming": false },
+      { "slug": "permissions", "title": "Permissions and hand-offs", "description": "Ask for the camera, notifications and more; copy, open links, call, text and ask for a rating.", "coming": false },
+      { "slug": "location-media", "title": "Location, photos, scanning and audio", "description": "Where the phone is, photo and document pickers, filming, QR and barcode scanning, and longer sound with recording.", "coming": false }
     ]
   },
   {

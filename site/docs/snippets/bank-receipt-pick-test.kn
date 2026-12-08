@@ -1,0 +1,15 @@
+test "a receipt photo that can't be sent stays on the phone" {
+  let bank = launch(Recipients())
+  bank.tap("Ama Mensah")
+  bank.enter("20", into: "Amount in GHS")
+  bank.tap("Review")
+  bank.tap("Send GHS 20.00")
+  bank.waitFor(text: "is on its way to Ama Mensah")
+  bank.willPick(["/gone/invoice.jpg"])
+  bank.tap("Choose a photo")
+  bank.waitFor(text: "It's kept on this phone")
+  bank.waitFor(text: "Take another")
+  if !bank.handedOff().contains("picked 1 image") {
+    fail("{bank.handedOff()}")
+  }
+}

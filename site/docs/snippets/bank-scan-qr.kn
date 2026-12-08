@@ -1,0 +1,21 @@
+// A shop's QR code: `ridge://pay?to=0244123456&network=mtn&name=...`.
+// The name in the code is the shop's; the network still confirms it.
+fn scan() async {
+  error = ""
+  let code = await Scanner.scan(kinds: [.qr])
+  if let text = code {
+    let link = Link.parse(text)
+    let to = link.query["to"] ?? ""
+    if link.path != "pay" || digits(to).count != 10 {
+      error = "That QR code isn't a mobile money merchant's. Ask the shop for theirs, or type the number."
+      return
+    }
+    phone = to
+    network = match link.query["network"] ?? "" {
+      "telecel" => "Telecel"
+      "airteltigo" => "AirtelTigo"
+      _ => "MTN"
+    }
+    await lookUp()
+  }
+}

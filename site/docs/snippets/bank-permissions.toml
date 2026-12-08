@@ -1,0 +1,3 @@
+[permissions]
+camera = "To scan a shop's QR code and photograph receipts"
+location = "To show the branches nearest you"

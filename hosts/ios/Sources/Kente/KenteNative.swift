@@ -75,12 +75,18 @@ enum KenteNative {
     static func open(_ url: String) -> Ops? { ops(kente_open(url)) }
     /// `resume` or `background`: the app's `on resume` / `on background`.
     static func lifecycle(_ event: String) -> Ops? { ops(kente_lifecycle(event)) }
+    /// Something the phone tells the app by itself, with its JSON:
+    /// `location` (ADR-032); `pushToken`, `push` or `backgroundRefresh` (ADR-034).
     static func deviceEvent(_ name: String, _ args: String) -> Ops? { ops(kente_device_event(name, args)) }
+    /// A background refresh: the app's `on backgroundRefresh`, starting the
+    /// built-in program with no screen if nothing runs. False with no program.
+    static func startBackground() -> Bool { kente_start_background() }
     static func tick(_ seconds: Double) -> Ops? { ops(kente_tick(seconds)) }
     static func resize(width: Float, height: Float) -> Ops? { ops(kente_resize(width, height)) }
     /// Room the tab bar takes under a tab's content; less than none reaches
     /// past the laid out screen.
     static func tabBar(room: Float) -> Ops? { ops(kente_tab_bar(room)) }
+    static func tabCover(_ cover: Float) -> Ops? { ops(kente_tab_cover(cover)) }
     /// Seconds until a tick is needed: -1 when nothing waits, 0 for every frame.
     static func wakeIn() -> Double { kente_wake_in() }
     static func busy() -> Bool { kente_busy() }

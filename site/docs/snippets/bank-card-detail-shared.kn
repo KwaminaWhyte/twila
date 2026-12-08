@@ -1,0 +1,1 @@
+CardFace(card: app.cards[i], shared: "card {app.cards[i].last4}")

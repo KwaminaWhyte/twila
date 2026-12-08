@@ -235,8 +235,12 @@ impl Session {
             return std::fs::read_to_string(&self.path);
         }
         let mut files = Vec::with_capacity(self.files.len() + 1);
+        // A package's files travel under `.packages/<name>/` (ADR-035).
+        let packages = kente_types::packages_of(&self.path);
+        let dir = self.path.parent().unwrap_or(std::path::Path::new(""));
         for (p, _) in &self.files {
-            files.push((p.clone(), std::fs::read_to_string(p)?));
+            let at = kente_types::bundle::place(dir, &packages, p);
+            files.push((at, std::fs::read_to_string(p)?));
         }
         if !self.env.is_empty() {
             let dir = self.path.parent().unwrap_or(std::path::Path::new(""));
@@ -964,6 +968,34 @@ impl Session {
                 self.h.pass(0.0);
                 Ok(format!("willSignIn {provider}\n"))
             }
+            // A push message as the phone gives it, with the app open or
+            // tapped by the person; a background refresh run to the end
+            // (ADR-034).
+            ["push", how @ ("open" | "tap"), json] => {
+                let m = kente_runtime::Push::parse(json)?;
+                self.h.rt.push(&m, *how == "tap")?;
+                self.h.pass(0.0);
+                Ok(format!("pushed \"{}\"\n", m.title))
+            }
+            ["backgroundRefresh"] => {
+                self.h.rt.background_refresh();
+                let mut waited = 0.0;
+                while self.h.rt.refreshing() && waited < kente_runtime::testing::REFRESH_TIME {
+                    self.h.pass(0.05);
+                    waited += 0.05;
+                }
+                self.h.pass(0.0);
+                if self.h.rt.refreshing() {
+                    return Err("`on backgroundRefresh` didn't finish within 30 s".into());
+                }
+                Ok("refreshed\n".into())
+            }
+            ["refreshing"] => Ok(if self.h.rt.refreshing() {
+                "yes\n"
+            } else {
+                "no\n"
+            }
+            .into()),
             // What the app gave `track(...)`, and flags as if its server
             // had set them (ADR-030): `name=on` or `name=off` each.
             ["tracked"] => Ok(self
@@ -1379,6 +1411,37 @@ mod drive_tests {
         assert!(s.h.dump().contains("kofi@example.com"), "{}", s.h.dump());
         assert!(drive(&mut s, "willSignIn google maybe").is_err());
         assert!(drive(&mut s, "willSignIn okta").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn drive_pushes_and_refreshes() {
+        let dir = std::env::temp_dir().join(format!("kente-drive-push-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let app = dir.join("app.kn");
+        std::fs::write(
+            &app,
+            "use time\n\napp Alerts {\n  state said = \"nothing\"\n  state runs = 0\n\n  on push(m) { said = m.title }\n  on open(link) { said = \"opened {link.path}\" }\n  on backgroundRefresh {\n    await time.sleep(2)\n    runs += 1\n  }\n\n  view {\n    Screen(title: \"Home\") {\n      Text(\"said {said}, {runs} runs\")\n    }\n  }\n}\n",
+        )
+        .unwrap();
+        let mut s = Session::start(app, Vec::new(), "[]".into(), Vec::new()).unwrap();
+        let push = |how: &str, json: &str| vec!["push".to_string(), how.into(), json.into()];
+        s.drive(&push("open", r#"{"title":"Money in"}"#)).unwrap();
+        assert!(s.h.dump().contains("said Money in"), "{}", s.h.dump());
+        s.drive(&push(
+            "tap",
+            r#"{"title":"Money in","data":{"link":"demo://receipt/7"}}"#,
+        ))
+        .unwrap();
+        assert!(
+            s.h.dump().contains("said opened receipt/7"),
+            "{}",
+            s.h.dump()
+        );
+        assert!(s.drive(&push("open", "[]")).is_err());
+        assert_eq!(drive(&mut s, "backgroundRefresh").unwrap(), "refreshed\n");
+        assert!(s.h.dump().contains("1 runs"), "{}", s.h.dump());
+        assert_eq!(drive(&mut s, "refreshing").unwrap(), "no\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

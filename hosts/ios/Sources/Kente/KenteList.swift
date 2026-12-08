@@ -42,6 +42,13 @@ final class KenteList: UICollectionView, UICollectionViewDataSource {
         starts.isEmpty ? path.item : starts[path.section] + path.item
     }
 
+    /// Scroll so row `i` shows, and draw it now (a driven tap reaching it).
+    func reveal(_ i: Int) {
+        guard i >= 0, i < count else { return }
+        scrollToItem(at: path(of: i), at: .centeredVertically, animated: false)
+        layoutIfNeeded()
+    }
+
     /// The item at index `i` as a row in its section.
     private func path(of i: Int) -> IndexPath {
         guard let s = starts.lastIndex(where: { $0 <= i }) else { return IndexPath(item: i, section: 0) }

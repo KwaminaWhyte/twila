@@ -76,14 +76,10 @@ pub screen SignIn {
     }
   }
 
+  // Main follows a link that came before sign-in.
   fn enter() {
     app.signedIn = true
     replace Main()
-    // A link that opened the app before sign-in.
-    if let path = app.waiting {
-      app.waiting = none
-      app.follow(path)
-    }
   }
 }
 
@@ -239,4 +235,25 @@ test "a short PIN is explained in French" {
   bank.enter("12", into: "Code PIN")
   bank.submit("Code PIN")
   bank.waitFor(text: "Votre code PIN a 4 chiffres.")
+}
+
+test "a payment alert tapped while the app was closed opens its receipt after sign-in" {
+  let bank = launch(SignIn())
+  bank.push("You received GHS 50.00", body: "From Kwame Asante", data: ["link": "ridge://receipt/TX-900002"], tap: true)
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "TX-900002")
+  bank.waitFor(text: "Received to Kwame Asante")
+}
+
+test "a payment alert adds the money, and tapping it opens the receipt" {
+  let bank = launch(SignIn())
+  bank.enter("1234", into: "PIN")
+  bank.tap("Sign in")
+  bank.waitFor(text: "Recent activity")
+  let alert = ["kind": "credit", "from": "Kwame Asante", "amount": "50", "reference": "TX-900002", "link": "ridge://receipt/TX-900002"]
+  bank.push("You received GHS 50.00", body: "From Kwame Asante", data: alert)
+  bank.waitFor(text: "GHS 15,790.55")
+  bank.push("You received GHS 50.00", body: "From Kwame Asante", data: alert, tap: true)
+  bank.waitFor(text: "TX-900002")
 }
