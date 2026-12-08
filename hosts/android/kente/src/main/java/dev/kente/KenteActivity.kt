@@ -91,6 +91,8 @@ abstract class KenteActivity : Activity() {
         KenteNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
         dark = isDark(resources.configuration)
         KenteNative.setDark(dark)
+        locale = localeOf(resources.configuration)
+        KenteNative.setLocale(locale)
         ViewRenderer.applyPalette(dark, "")
         root = FrameLayout(this).apply { setBackgroundColor(ViewRenderer.BG) }
         renderer = ViewRenderer(this, root)
@@ -133,6 +135,18 @@ abstract class KenteActivity : Activity() {
         if (intent?.action != android.content.Intent.ACTION_VIEW) return
         val url = intent.dataString ?: return
         KenteBridge.send { KenteNative.open(url) }
+    }
+
+    // `on resume` and `on background`: back from Settings, say. onRestart
+    // isn't called on the first start, only on coming back.
+    override fun onRestart() {
+        super.onRestart()
+        if (started) KenteBridge.send { KenteNative.lifecycle("resume") }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (started) KenteBridge.send { KenteNative.lifecycle("background") }
     }
 
     override fun onPause() {
@@ -221,6 +235,7 @@ abstract class KenteActivity : Activity() {
     }
 
     private var dark = false
+    private var locale = ""
     private var fontScale = android.content.res.Resources.getSystem().configuration.fontScale
     private var palette = ""
     private lateinit var shell: FrameLayout
@@ -259,6 +274,10 @@ abstract class KenteActivity : Activity() {
         }
     }
 
+    /** The language the person reads, as "fr-FR". */
+    private fun localeOf(c: Configuration): String =
+        c.locales[0].toLanguageTag()
+
     /** Rotation, resizing and dark mode don't restart the activity (the
      *  manifest says so); size changes come through layout, dark mode here. */
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -268,6 +287,16 @@ abstract class KenteActivity : Activity() {
             fontScale = newConfig.fontScale
             if (started) {
                 val ops = KenteNative.remeasure()
+                renderer.reset()
+                call(ops)
+            }
+        }
+        // Another language: the app shows itself in it.
+        val l = localeOf(newConfig)
+        if (l != locale) {
+            locale = l
+            val ops = KenteNative.setLocale(l)
+            if (started) {
                 renderer.reset()
                 call(ops)
             }
@@ -294,6 +323,7 @@ abstract class KenteActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         BuiltIns.permission(requestCode, grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        DeviceServices.permission(requestCode, grantResults)
     }
 
     override fun onDestroy() {

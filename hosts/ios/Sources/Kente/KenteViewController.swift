@@ -54,22 +54,43 @@ open class KenteViewController: UIViewController {
         KenteNative.setUtcOffset(TimeZone.current.secondsFromGMT())
         dark = traitCollection.userInterfaceStyle == .dark
         _ = KenteNative.setDark(dark)
+        _ = KenteNative.setLocale(Self.phoneLocale())
         Palette.textScale = textScale()
         _ = KenteNative.setTextScale(Palette.textScale)
         Palette.apply(dark: dark, theme: "")
         view.backgroundColor = Palette.bg
         view.addSubview(root)
         renderer = UIKitRenderer(host: root, controller: self)
-        renderer.send = { [weak self] call in self?.call(call()) }
-        KenteBridge.send = { [weak self] call in self?.call(call()) }
-        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
-        edge.edges = .left
-        view.addGestureRecognizer(edge)
+        renderer.send = { [weak self] call in self?.event(call) }
+        KenteBridge.send = { [weak self] call in self?.event(call) }
+        // Back is a swipe from the left, or the right in a right-to-left
+        // language: the renderer takes the one that fits.
+        for side in [UIRectEdge.left, .right] {
+            let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgeSwipe(_:)))
+            edge.edges = side
+            view.addGestureRecognizer(edge)
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(keyboardChanged(_:)),
             name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        // `on resume` and `on background`: back from Settings, say.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(cameBack), name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(wentBehind), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(localeChanged),
+            name: NSLocale.currentLocaleDidChangeNotification, object: nil)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.styleChanged() }
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in self.textSizeChanged() }
+    }
+
+    @objc private func cameBack() {
+        if started { event { KenteNative.lifecycle("resume") } }
+    }
+
+    @objc private func wentBehind() {
+        if started { event { KenteNative.lifecycle("background") } }
     }
 
     /// The phone's text size setting as a scale of the designed sizes, up
@@ -261,6 +282,21 @@ open class KenteViewController: UIViewController {
         return changed
     }
 
+    /// The language the person reads, as "fr-FR".
+    static func phoneLocale() -> String {
+        Locale.preferredLanguages.first ?? Locale.current.identifier
+    }
+
+    /// The person changed the phone's language or region: the app shows
+    /// itself in the new one, its tree sent fresh.
+    @objc private func localeChanged() {
+        let ops = KenteNative.setLocale(Self.phoneLocale())
+        if started, let ops {
+            renderer.reset()
+            call(ops)
+        }
+    }
+
     private func styleChanged() {
         let d = traitCollection.userInterfaceStyle == .dark
         guard d != dark else { return }
@@ -276,8 +312,25 @@ open class KenteViewController: UIViewController {
     override open var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
 
     func call(_ ops: KenteNative.Ops?) {
+        applying = true
+        defer { applying = false }
         renderer.apply(ops)
         afterCall()
+    }
+
+    /// Ops being applied: they're read from the runtime's buffer, which
+    /// the next call reuses.
+    private var applying = false
+
+    /// One event from a view. A view that reports something while ops are
+    /// being applied (a map selecting a pin as its pins change) waits until
+    /// they're done: running it then would overwrite the ops being read.
+    private func event(_ call: @escaping () -> KenteNative.Ops?) {
+        if applying {
+            DispatchQueue.main.async { [weak self] in self?.event(call) }
+            return
+        }
+        self.call(call())
     }
 
     private func afterCall() {

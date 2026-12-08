@@ -1,0 +1,47 @@
+use "../model" { Branch }
+use "../sample" { sampleBranches }
+
+// Where to bank in person: branches and agents on a map. Tap a pin for
+// its address and hours.
+pub screen Branches {
+  state center = Location(latitude: 5.5900, longitude: -0.1850)
+  state picked = ""
+
+  derived chosen = sampleBranches.find { it.name == picked }
+
+  view {
+    Screen(title: "Branches and agents", subtitle: "Accra") {
+      Map(center: $center, zoom: 12, pins: sampleBranches.map { Pin(it.name, location: it.location, subtitle: it.hours) }, pick: { pin in
+        picked = pin.title
+        center = pin.location
+      })
+      if let b = chosen {
+        Column(gap: 6, padding: 16) {
+          Text(b.name, style: .headline)
+          Text(b.address)
+          Text(b.hours, style: .caption)
+          Link("Call {b.name}", to: "tel:{b.phone}")
+        }
+      } else {
+        Text("Tap a pin to see a branch's hours.", style: .caption, padding: 16)
+      }
+    }
+  }
+}
+
+test "branches show on the map, and a pin shows its hours" {
+  let bank = launch(Branches())
+  bank.waitFor(text: "Osu branch")
+  bank.waitFor(text: "Makola agent")
+  bank.tap("Makola agent")
+  bank.waitFor(text: "Kojo Thompson Road, Makola")
+  bank.waitFor(text: "7am to 7pm, every day")
+}
+
+test "a screen reader hears each pin" {
+  let bank = launch(Branches())
+  let said = bank.spoken()
+  if !said.contains("Osu branch, 8am to 5pm, Saturday to 1pm, button") {
+    fail("the pins weren't spoken: {said}")
+  }
+}

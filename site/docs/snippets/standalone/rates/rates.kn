@@ -1,0 +1,52 @@
+use http
+
+type Rate {
+  currency: String
+  selling: Float
+}
+
+// One client for the server: every call starts at `base` and sends
+// these headers, and waits up to 10 s for each try.
+let api = http.client(base: "https://api.example.com", headers: ["Accept-Language": "en"], timeout: 10)
+
+app Rates {
+  state rates: List<Rate> = []
+  state note = "Loading rates"
+
+  view {
+    Screen(title: "Rates") {
+      Text(note, style: .caption, padding: 16)
+      List(rates) { r in
+        Text("{r.currency} {r.selling.format(decimals: 2)}", padding: 14)
+      }
+    }
+  }
+
+  // Rates are safe to ask for again, so a busy server gets three more tries.
+  on appear {
+    let res = await api.get("/rates", query: ["base": "GHS"], retries: 3) catch e {
+      if e.status == 0 {
+        note = "You're offline"
+      } else {
+        note = "No rates: {e.message}"
+      }
+      return
+    }
+    rates = res.json<List<Rate>>() catch {
+      []
+    }
+    note = "Updated {res.headers["x-updated"] ?? "today"}"
+  }
+}
+
+test "a busy server gets another try" {
+  let rates = launch(Rates())
+  rates.waitFor(text: "Updated 9am")
+  rates.waitFor(text: "USD 11.75")
+}
+
+test "offline, the screen says so" {
+  let rates = launch(Rates())
+  rates.goOffline()
+  rates.waitFor(text: "You're offline", timeout: 10)
+}

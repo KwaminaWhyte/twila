@@ -14,7 +14,7 @@ final class KenteCanvasView: UIView {
 
     let game: UInt32
     /// Runs a native call and applies its ops (the renderer's `send`).
-    var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
+    var send: ((@escaping () -> KenteNative.Ops?) -> Void) = { _ in }
     private var attached = false
     private var link: CADisplayLink?
     private var last: CFTimeInterval = 0

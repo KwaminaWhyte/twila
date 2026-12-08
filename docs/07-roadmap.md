@@ -222,36 +222,36 @@ Both release builders now read the app name, ID, version and icon from `kente.to
 - [x] Layout: safe areas, keyboard avoidance, overlays and absolute positioning, z-order, aspect ratio, min/max sizes, wrapping rows
 - [x] Responsive: size classes, orientation, tablet layouts (two panes): `device.window()`, `orientation`/`tablets` in kente.toml, `app.resize` in tests
 - [x] Styling: custom fonts in `theme`, gradients, blur/material backgrounds, opacity, text truncation and line limits, rich text spans, dynamic type
-- [ ] Views: ~~remote `Image` with caching and placeholder~~, ~~`Video`~~, ~~`WebView`~~, `Map` (native maps), ~~`Badge`~~, ~~`Toast`/snackbar~~, ~~`Skeleton` loading~~, ~~`Stepper`~~, ~~time picker~~, ~~sectioned `List` with sticky headers~~, ~~lazy `Grid`~~ (`List(columns:)`), ~~`Link`~~ (struck: done)
+- [x] Views: ~~remote `Image` with caching and placeholder~~, ~~`Video`~~, ~~`WebView`~~, ~~`Map` (native maps)~~ (ADR-021), ~~`Badge`~~, ~~`Toast`/snackbar~~, ~~`Skeleton` loading~~, ~~`Stepper`~~, ~~time picker~~, ~~sectioned `List` with sticky headers~~, ~~lazy `Grid`~~ (`List(columns:)`), ~~`Link`~~ (struck: done)
 - [x] Forms (`TextField(error:, mask:, autofill:, submit:)`): validation with messages, focus order (next / done on the keyboard), submit on return, input masks (phone, money, card), one-time-code field with SMS autofill, autofill hints (password, email, name)
 - [x] Accessibility (`says:`, `hint:`, `role:`, `app.spoken()`, W0701, W0702): every built-in view labelled by default; `label`, `hint`, role and traits arguments; focus order; screen-reader test API in the driver; `kente check` warns on unlabelled icons and low contrast
-- [ ] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
+- [x] Localization: translatable strings with extraction (`kente i18n extract`), plurals, right-to-left layout, locale-aware number, date and currency formatting
 - [x] Tests: `app.snapshot()` view snapshots (`kente test --update`); accessibility tree assertions (`app.spoken()`)
 
 **Demo:** the bank app in English and French with right-to-left Arabic, with VoiceOver and TalkBack reading every control, a sign-up form with masks, validation, focus order and OTP autofill.
 
 ### C4: Data, network and auth (5 weeks)
 
-- [ ] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh)
+- [x] `http`: headers, query parameters, timeouts, cancellation, retries with backoff, a base URL and default headers per client, multipart uploads, downloads with progress, interceptors (auth token refresh) (`query:`, `headers:`, `timeout:`, `retries:`, `http.client(base:, refresh:)`, `http.upload`, `http.download(progress:)`)
 - [ ] WebSocket and server-sent events, reconnecting
 - [ ] Local database: `entity` records stored in SQLite with typed queries, indexes and migrations
-- [ ] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
+- [x] Secure storage: `secure stored state` (Keychain / Keystore) for tokens and PINs
 - [ ] Offline: a queue of writes replayed when the connection returns; connectivity state as a value views can read
 - [ ] Response caching with stale-while-revalidate
-- [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, biometric unlock (Face ID, fingerprint)
+- [ ] Auth: OAuth/OIDC through the system browser (PKCE), Sign in with Apple and Google, ~~biometric unlock (Face ID, fingerprint)~~ (`Biometrics.check`, `app.biometrics(.pass)` in tests)
 - [ ] Background work: background fetch and tasks that run after the app leaves the screen
-- [ ] Driver: network mocks for every method and status (exists for JSON), offline simulation, clock control
+- [ ] Driver: ~~network mocks for every method and status (exists for JSON), offline simulation~~ (mocks take `headers`, `times`, `"offline": true`; `app.goOffline()`, `kente drive offline on`), clock control
 
 **Demo:** sign in with Google, a feed cached for offline use, posts written offline and synced later, a chat over WebSocket, a token kept in the Keychain.
 
 ### C5: Device, media and platform services (4 weeks)
 
-- [ ] One permissions model: status, ask, open settings; `kente.toml` writes the usage strings and manifest entries
+- [x] One permissions model: status, ask, open settings; `kente.toml` writes the usage strings and manifest entries (`Permissions.status/ask/openSettings`, `[permissions]`, `app.setPermission`, `on resume` wired on both phones)
 - [ ] Location (one-off and updates), geofencing (P1)
 - [ ] Photo library and file pickers (images, video, documents); camera video capture
 - [ ] QR and barcode scanning (MoMo and ticket flows)
 - [ ] Push notifications: APNs and FCM tokens, receiving, tapping one opens a screen (through C1 deep links)
-- [ ] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt
+- [x] Clipboard, open URL / other apps, phone call and SMS composer, app review prompt (`Clipboard`, `Link.open`, `Phone.call/text`, `Store.askForReview`, `app.handedOff()`)
 - [ ] Audio and video playback outside games; recording audio
 - [ ] In-app purchases and subscriptions (P1)
 - [ ] Contacts and calendar (P2)

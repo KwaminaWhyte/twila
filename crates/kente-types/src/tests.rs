@@ -206,3 +206,24 @@ fn a_plain_file_is_not_a_bundle() {
     let checked = crate::check_bundle("app Demo {\n  view {\n    Text(\"hi\")\n  }\n}\n");
     assert_eq!(checked.user_files().count(), 1);
 }
+
+/// A phone's dev build gets the translations in the bundle (ADR-024).
+#[test]
+fn a_bundle_carries_its_translations() {
+    use std::path::PathBuf;
+    let bundle = crate::bundle::encode(&[
+        (
+            PathBuf::from("app/bank.kn"),
+            "app A {\n  view {\n    Text(\"Hi\")\n  }\n}\n".into(),
+        ),
+        (
+            PathBuf::from("app/locales/fr.json"),
+            "{\"Hi\": \"Salut\"}".into(),
+        ),
+        (PathBuf::from("app/locales/ar.json"), "{}".into()),
+    ]);
+    let c = crate::check_bundle(&bundle);
+    let codes: Vec<&str> = c.translations.iter().map(|t| t.locale.as_str()).collect();
+    assert_eq!(codes, ["ar", "fr"]);
+    assert_eq!(c.translations[1].text, "{\"Hi\": \"Salut\"}");
+}

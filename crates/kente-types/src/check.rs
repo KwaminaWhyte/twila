@@ -979,6 +979,12 @@ impl<'p> Checker<'p> {
         }
         for (i, m) in ui.members.iter().enumerate() {
             match &m.kind {
+                MemberKind::State {
+                    secure: true, name, ..
+                } => {
+                    let t = self.member_ty(d, i as u32);
+                    self.secure_state(d, name, &t);
+                }
                 MemberKind::State { .. } | MemberKind::Derived { .. } | MemberKind::Let { .. } => {
                     self.member_ty(d, i as u32);
                 }
@@ -1126,6 +1132,41 @@ impl<'p> Checker<'p> {
         t
     }
 
+    /// E0213: `secure stored state` holds plain data (a token, a PIN), the
+    /// way a background thread takes it: no functions, views or entities.
+    fn secure_state(&mut self, ui: Def, name: &Name, t: &Ty) {
+        if t.is_error() || self.sendable(t) {
+            return;
+        }
+        let shown = self.show(t);
+        let inner = match self.t.shallow(t) {
+            Ty::Optional(inner) => *inner,
+            t => t,
+        };
+        let label = match &inner {
+            Ty::Fn(_) => "a function can't be saved".to_string(),
+            _ if self.is_entity(&inner) => format!(
+                "`{}` is an entity; keep the fields you need, or its id",
+                self.show(&inner)
+            ),
+            _ => format!("`{shown}` isn't plain data"),
+        };
+        let ctx = self.item_ctx(ui);
+        self.with_ctx(ctx, |this| {
+            this.report(
+                Diagnostic::error(
+                    "E0213",
+                    format!("`secure stored state` can't keep `{shown}`"),
+                    name.span,
+                )
+                .with_label(label)
+                .with_note(
+                    "the Keychain and Keystore keep small secrets: text, numbers, records and lists of them",
+                ),
+            )
+        });
+    }
+
     fn const_ty(&mut self, d: Def) -> Ty {
         if let Some(t) = self.consts.get(&d) {
             return t.clone();
@@ -1197,6 +1238,25 @@ impl<'p> Checker<'p> {
 
     fn infer(&mut self, e: ExprId) -> Ty {
         self.expr(e, None)
+    }
+
+    /// The type of what's before a `.`: as `infer`, except that a name
+    /// that is both a view and a type (`Link`) is the type there, for its
+    /// statics (`Link.open(url)`).
+    fn infer_base(&mut self, e: ExprId) -> Ty {
+        let m = self.m(self.ctx.file);
+        if let Expr::Name {
+            res: Res::Builtin(b),
+            ..
+        } = m.expr(e)
+            && b.kind == kente_hir::prelude::BuiltinKind::TypeAndView
+            && let Some(d) = self.std.types.get(b.name).copied()
+        {
+            let t = Ty::TypeValue(d);
+            self.expr_tys.insert((self.ctx.file, e), t.clone());
+            return t;
+        }
+        self.infer(e)
     }
 
     /// Work out `e`'s type with `exp` as the expected type, and report a mismatch.
@@ -1846,7 +1906,7 @@ impl<'p> Checker<'p> {
                 None => Ty::Error, // reported by name resolution
             };
         }
-        let bt = self.infer(base);
+        let bt = self.infer_base(base);
         let bt = self.t.shallow(&self.deref(&bt));
         let (target, wrap) = match (&bt, optional) {
             (Ty::Optional(inner), true) => ((**inner).clone(), true),
@@ -3750,7 +3810,7 @@ impl<'p> Checker<'p> {
                 name,
                 optional,
             } => {
-                let bt = self.infer(*base);
+                let bt = self.infer_base(*base);
                 self.expr_tys.insert((file, callee), Ty::Error);
                 // `x?.m()`: `m` of what's inside, and the call gives `none`
                 // when `x` is.

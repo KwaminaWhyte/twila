@@ -20,6 +20,13 @@
     </dict>
     <key>UIRequiresFullScreen</key><true/>
     <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+    <!-- Permissions.ask: any app may ask for any of them in the dev host. -->
+    <key>NSCameraUsageDescription</key><string>The app you're building asks to use the camera.</string>
+    <key>NSPhotoLibraryUsageDescription</key><string>The app you're building asks to use your photos.</string>
+    <key>NSMicrophoneUsageDescription</key><string>The app you're building asks to use the microphone.</string>
+    <key>NSLocationWhenInUseUsageDescription</key><string>The app you're building asks where you are.</string>
+    <key>NSContactsUsageDescription</key><string>The app you're building asks to use your contacts.</string>
+    <key>NSFaceIDUsageDescription</key><string>To try Face ID in the app you're building.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Kente Dev loads your app from `kente dev` on your Mac.</string>
     <key>NSAppTransportSecurity</key>
     <dict>

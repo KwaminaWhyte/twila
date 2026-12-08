@@ -28,7 +28,7 @@ pub screen Activity {
   }
 
   fn reload() async {
-    let res = await http.get("{api}/transactions") catch e {
+    let res = await api.get("/transactions") catch e {
       refreshed = "Offline: showing what we had"
       return
     }

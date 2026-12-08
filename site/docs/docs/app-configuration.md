@@ -1,6 +1,6 @@
 ---
 title: "App configuration"
-description: "Name, ID, version, icon, links, orientation and tablets in kente.toml."
+description: "Name, ID, version, icon, links, orientation, tablets and map style in kente.toml."
 lastUpdated: 1796601600000
 prev: {"text":"Crash reports","link":"/docs/crashes"}
 next: {"text":"Building for Android","link":"/docs/android"}
@@ -61,6 +61,17 @@ compose = true
 ```
 
 The default is `false`, and it's the only key in `[android]`. It adds the Compose plugin and libraries to the build; Kente's built-in controls stay native Android views.
+
+## Maps
+
+A [`Map`](/docs/views#maps) on Android and in the web preview draws OpenFreeMap's free style, which needs no account or key. To use another MapLibre style, such as a paid provider or your own tiles, give its `https` address:
+
+```toml
+[maps]
+style = "https://tiles.example/style.json"
+```
+
+`style` is the only key in `[maps]`, and it must start with `https://`. Release builds put it in the app, and the Android dev host gets it from `kente dev`. iOS draws Apple's maps and doesn't use it. OpenFreeMap is a free public service with no guarantees, so an app that depends on its map should set its own style.
 
 ## Native code and assets
 

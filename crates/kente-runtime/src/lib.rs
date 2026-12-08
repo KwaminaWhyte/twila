@@ -10,12 +10,14 @@
 
 mod game;
 pub mod headless;
+mod http;
 mod mock;
 mod native;
 pub mod net;
 mod persist;
 pub mod pool;
 mod render;
+pub mod standin;
 mod tabs;
 pub mod testing;
 pub mod theme;
@@ -34,7 +36,7 @@ use kente_vm::{Crash, Fiber, Host, InstanceId, Object, Outcome, Root, Seg, UiRef
 pub use game::{GameState, Touch};
 pub use kente_canvas as canvas;
 pub use native::{Answer as NativeAnswer, Native};
-pub use net::{HttpReply, HttpRequest, Net};
+pub use net::{HttpReply, HttpRequest, Net, NetEvent};
 pub use render::Mounted;
 use render::{Differ, Part, RNode, Region, Subs};
 
@@ -65,14 +67,20 @@ impl Storage for MemoryStorage {
 }
 
 /// A canned HTTP response for headless runs: the first mock whose method
-/// and URL match answers, after `delay` seconds of virtual time.
-#[derive(Clone, Debug)]
+/// and URL match answers, after `delay` seconds of virtual time. Status 0
+/// is no answer at all, as when offline.
+#[derive(Clone, Debug, Default)]
 pub struct Mock {
     pub method: String,
     pub url: String,
     pub status: i64,
     pub body: String,
     pub delay: f64,
+    /// Response headers.
+    pub headers: Vec<(String, String)>,
+    /// Answers only this many requests, then lets the next match answer:
+    /// a 503 `times: 1` before a 200 tests a retry.
+    pub times: Option<u32>,
 }
 
 #[derive(Debug)]
@@ -106,13 +114,20 @@ struct Task {
     screen: InstanceId,
     /// A pulled list's `refresh`: the host hears when it's done.
     refresh: Option<NodeId>,
+    /// An `http.client`'s `refresh` (the client, by address): the calls
+    /// waiting on it go again when it's done.
+    then: Option<usize>,
 }
 
 enum Timer {
-    Http {
-        status: i64,
-        body: String,
-    },
+    /// A try of an `http` call answered (a mock, offline, or no network).
+    Http(HttpReply),
+    /// A mock answered a `download`: its body goes to the file.
+    Saved(HttpReply),
+    /// An `http` call's next try.
+    Retry,
+    /// How far an `http` call (its id) has got: mocks move along too.
+    Progress(u64, f64),
     Sleep,
     /// A native call's answer (mocked, or given at once to an `async` fn).
     Native(Result<Value, String>),
@@ -141,10 +156,28 @@ pub struct Runtime {
     tab: usize,
     /// `stored state` and their keys, saved at the end of each event.
     storage: Box<dyn Storage>,
+    /// `secure stored state` when the host's keystore isn't used: tests,
+    /// previews, and a device's `kente test` runs.
+    secure: MemoryStorage,
+    /// Keep `secure stored state` in the host's Keychain / Keystore
+    /// (through [`Native`]) when it answers.
+    secure_native: bool,
+    /// What `biometrics` answers in a test (`app.biometrics(.pass)`): the
+    /// check passes, and the kind the phone has (`None`: none set up).
+    pub fake_biometrics: Option<(bool, Option<String>)>,
     unsaved: HashSet<(InstanceId, u32)>,
     mocks: Vec<Mock>,
+    /// How many requests each mock has answered (for `times`).
+    mock_used: Vec<u32>,
     /// Where requests go when no mock answers them.
     net: Option<Box<dyn Net>>,
+    /// `http` calls in flight, by the id their task waits on.
+    calls: HashMap<u64, http::Call>,
+    /// Clients whose `refresh` is running, and the calls waiting on it.
+    refreshing: HashMap<usize, (Rc<std::cell::RefCell<Object>>, Vec<u64>)>,
+    /// No requests get an answer, as with no connection (tests'
+    /// `goOffline()`, `kente drive offline on`): see `set_offline`.
+    offline: bool,
     /// Workers for `background { }`; without them it runs inline.
     pool: Option<pool::Pool>,
     /// URL prefixes to send elsewhere (dev builds against a local server).
@@ -230,6 +263,10 @@ pub struct Runtime {
     native_waits: HashMap<u64, Option<kente_vm::mir::Shape>>,
     /// Native functions already warned about (nothing answers them).
     native_warned: HashSet<String>,
+    /// Plays the phone's permissions and hand-offs where no phone does
+    /// (ADR-025). A phone's host sets it to `None`; `kente test` on a
+    /// phone puts it back for each `launch(...)`.
+    pub stand_in: Option<standin::StandIn>,
     image_sizes: HashMap<String, Option<(f64, f64)>>,
 }
 
@@ -259,9 +296,16 @@ impl Runtime {
             parked: BTreeMap::new(),
             tab: 0,
             storage,
+            secure: MemoryStorage::default(),
+            secure_native: true,
+            fake_biometrics: None,
             unsaved: HashSet::new(),
             mocks: Vec::new(),
+            mock_used: Vec::new(),
             net: None,
+            calls: HashMap::new(),
+            refreshing: HashMap::new(),
+            offline: false,
             pool: None,
             rewrites: Vec::new(),
             now: 0.0,
@@ -305,6 +349,7 @@ impl Runtime {
             native: None,
             native_waits: HashMap::new(),
             native_warned: HashSet::new(),
+            stand_in: Some(standin::StandIn::default()),
             image_sizes: HashMap::new(),
         }
     }
@@ -380,11 +425,18 @@ impl Runtime {
     /// same build and settings (mocks, network, rewrites, dark mode), new
     /// state, at `at` or the first screen. Node ids and request numbers
     /// carry on, so nothing left over from before is taken for new.
-    /// (`kente test` on a device: each `launch(...)`.)
-    pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>) -> Runtime {
+    /// (`kente test` on a device: each `launch(...)`, in `locale`.)
+    pub fn restart(self, storage: Box<dyn Storage>, at: Option<Value>, locale: &str) -> Runtime {
+        self.vm.set_locale(locale);
         let mut new = Runtime::on(self.vm.clone(), storage);
+        // A test's app starts with nothing kept, and leaves the phone's
+        // keystore as it was. No Face ID either, as in a headless test,
+        // until the test says (`app.biometrics(.pass)`).
+        new.secure_native = false;
+        new.fake_biometrics = Some((false, None));
         new.mocks = self.mocks;
         new.net = self.net;
+        // A launch starts online: a test's `goOffline()` ends with its app.
         new.dark = self.dark;
         if self.pool.is_some() {
             new.start_workers();
@@ -399,6 +451,8 @@ impl Runtime {
         new.release = self.release;
         new.assets = self.assets;
         new.native = self.native;
+        // A test: the stand-in answers, not the phone, from the start.
+        new.stand_in = Some(standin::StandIn::default());
         new.launch(at);
         new
     }
@@ -425,7 +479,10 @@ impl Runtime {
         for u in &self.vm.module.program.uis {
             for m in &u.members {
                 if let UiMember::State {
-                    stored: true, name, ..
+                    stored: true,
+                    secure: false,
+                    name,
+                    ..
                 } = m
                 {
                     out.push(format!("{}.{name}", u.name));
@@ -589,6 +646,7 @@ impl Runtime {
                             fiber,
                             screen,
                             refresh: None,
+                            then: None,
                         },
                     );
                 }
@@ -625,6 +683,7 @@ impl Runtime {
                                 fiber,
                                 screen,
                                 refresh: None,
+                                then: None,
                             },
                         );
                     }
@@ -654,13 +713,17 @@ impl Runtime {
         self.run_queued();
         let mut saved = false;
         for (inst, k) in std::mem::take(&mut self.unsaved) {
-            if let Some(key) = self.stored_key(inst, k)
+            if let Some((key, secure)) = self.stored_key(inst, k)
                 && let Some(Slot::Value(v)) =
                     self.instances.get(&inst).map(|i| &i.slots[k as usize])
             {
                 let text = persist::encode(&self.vm.module.program, v);
-                self.storage.set(&key, text);
-                saved = true;
+                if secure {
+                    self.secure_set(&key, Some(text));
+                } else {
+                    self.storage.set(&key, text);
+                    saved = true;
+                }
             }
         }
         if saved {
@@ -686,14 +749,94 @@ impl Runtime {
         }
     }
 
-    fn stored_key(&self, inst: InstanceId, k: u32) -> Option<String> {
+    /// Where state `k` is kept, and whether it's `secure`.
+    fn stored_key(&self, inst: InstanceId, k: u32) -> Option<(String, bool)> {
         let i = self.instances.get(&inst)?;
         let def = self.vm.module.program.ui(i.ui);
         match &def.members[k as usize] {
             UiMember::State {
-                stored: true, name, ..
-            } => Some(format!("{}.{name}", def.name)),
+                stored: true,
+                secure,
+                name,
+                ..
+            } => Some((format!("{}.{name}", def.name), *secure)),
             _ => None,
+        }
+    }
+
+    /// Every `secure stored state` key.
+    fn secure_keys(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for u in &self.vm.module.program.uis {
+            for m in &u.members {
+                if let UiMember::State {
+                    secure: true, name, ..
+                } = m
+                {
+                    out.push(format!("{}.{name}", u.name));
+                }
+            }
+        }
+        out
+    }
+
+    /// Call the host's keystore (`secure.get` / `set`), if it answers now.
+    fn keystore(&mut self, name: &str, args: String) -> Option<String> {
+        if !self.secure_native {
+            return None;
+        }
+        self.next_pending += 1;
+        let id = self.next_pending;
+        match self.native.as_mut()?.call(id, "secure", name, &args) {
+            native::Answer::Now(reply) => Some(reply),
+            native::Answer::Later => {
+                self.log
+                    .push("warning: the keystore must answer at once; kept in memory".into());
+                None
+            }
+            native::Answer::Missing => None,
+        }
+    }
+
+    /// A `secure stored state` value as saved, from the host's keystore
+    /// (Keychain, Keystore) or, without one, from memory.
+    fn secure_get(&mut self, key: &str) -> Option<String> {
+        let args = format!("{{\"key\":{}}}", kente_vm::json::quote(key));
+        match self.keystore("get", args) {
+            Some(reply) => match kente_vm::json::parse(&reply)? {
+                Value::Str(s) => Some(s.to_string()),
+                _ => None,
+            },
+            None => self.secure.get(key),
+        }
+    }
+
+    /// Save (or with `None`, remove) a `secure stored state` value. Never
+    /// logged: it's a secret.
+    fn secure_set(&mut self, key: &str, text: Option<String>) {
+        // `none` is removed rather than kept.
+        let text = text.filter(|t| t != "null");
+        let value = match &text {
+            Some(t) => kente_vm::json::quote(t),
+            None => "null".into(),
+        };
+        let args = format!(
+            "{{\"key\":{},\"value\":{value}}}",
+            kente_vm::json::quote(key)
+        );
+        if let Some(reply) = self.keystore("set", args) {
+            if reply != "true" {
+                self.log.push(format!(
+                    "warning: the keystore couldn't save `{key}`: {reply}"
+                ));
+            }
+            return;
+        }
+        match text {
+            Some(t) => self.secure.set(key, t),
+            None => {
+                self.secure.0.remove(key);
+            }
         }
     }
 
@@ -748,8 +891,13 @@ impl Runtime {
         let (tabbed, tab) = (self.tabbed.clone(), self.tab);
 
         let mut new = Runtime::new(module, self.storage);
+        new.secure = self.secure;
+        new.secure_native = self.secure_native;
+        new.fake_biometrics = self.fake_biometrics;
+        new.vm.set_locale(&self.vm.locale().code);
         new.mocks = self.mocks;
         new.net = self.net;
+        new.offline = self.offline;
         new.files_dir = self.files_dir;
         new.dark = self.dark;
         new.mem_files = self.mem_files;
@@ -770,6 +918,7 @@ impl Runtime {
         new.check_plans = self.check_plans;
         new.assets = self.assets.clone();
         new.native = self.native;
+        new.stand_in = self.stand_in;
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -881,6 +1030,33 @@ impl Runtime {
         Ok(())
     }
 
+    /// A `Link` view was tapped: the phone opens it. Where the runtime
+    /// stands in for the phone, it's noted with the app's other hand-offs.
+    pub fn link_tapped(&mut self, url: &str) {
+        self.log.push(format!("link {url}"));
+        if let Some(s) = self.stand_in.as_mut() {
+            s.handed_off.push(standin::HandOff::Opened(url.to_string()));
+        }
+    }
+
+    /// What the app handed to the phone so far (tests: `app.handedOff()`).
+    pub fn handed_off(&self) -> Vec<String> {
+        self.stand_in
+            .as_ref()
+            .map(|s| s.handed_off.iter().map(|h| h.to_string()).collect())
+            .unwrap_or_default()
+    }
+
+    /// A test sets where the person stands on a permission, as if they
+    /// changed it in Settings and came back: the app's `on resume` runs.
+    pub fn set_permission(&mut self, kind: &str, status: &str) -> Result<(), String> {
+        self.stand_in
+            .get_or_insert_with(Default::default)
+            .set_permission(kind, status)?;
+        self.lifecycle("resume");
+        Ok(())
+    }
+
     /// A gesture on a component: its `on doubleTap`, `on drag(d)`... runs.
     pub fn gesture(&mut self, node: NodeId, g: Gesture) -> Result<(), String> {
         let Some(f) = self.handler(node, g.event()) else {
@@ -931,9 +1107,13 @@ impl Runtime {
         };
         // A picker answers with an index; a date picker with seconds.
         if let (Some(Value::List(options)), Value::Str(s)) = (self.handler(node, "options"), &v) {
+            let locale = self.vm.locale();
             let i = options
                 .iter()
-                .position(|o| o.to_string() == **s)
+                .position(|o| {
+                    let t = o.to_string();
+                    t == **s || locale.translate(&t) == Some(&**s)
+                })
                 .ok_or_else(|| format!("there's no option \"{s}\""))?;
             v = Value::Float(i as f64);
         }
@@ -1000,6 +1180,25 @@ impl Runtime {
         Ok(())
     }
 
+    /// The app came back to the front (`"resume"`: from Settings, another
+    /// app, the lock screen) or went behind (`"background"`): the app's and
+    /// the top screen's `on resume` or `on background`.
+    pub fn lifecycle(&mut self, event: &str) {
+        let ids: Vec<InstanceId> = self
+            .app
+            .into_iter()
+            .chain(self.screens.last().copied())
+            .collect();
+        for id in ids {
+            let ui = self.instances[&id].ui;
+            if let Some(h) = self.vm.module.program.ui(ui).handler(event) {
+                self.queued.push((id, h, Vec::new()));
+            }
+        }
+        self.crash = None;
+        self.end_event();
+    }
+
     /// The platform's back gesture or button.
     pub fn back(&mut self) {
         self.crash = None;
@@ -1037,10 +1236,12 @@ impl Runtime {
     /// Let `seconds` of virtual time pass: finished requests and sleeps
     /// resume their tasks.
     pub fn advance(&mut self, seconds: f64) {
-        let replies = self.net.as_mut().map(|n| n.poll()).unwrap_or_default();
-        for (id, r) in replies {
-            self.log.push(format!("reply {}", r.status));
-            self.complete(id, http_result(r.status, &r.body));
+        let events = self.net.as_mut().map(|n| n.poll()).unwrap_or_default();
+        for (id, e) in events {
+            match e {
+                NetEvent::Progress(f) => self.progressed(id, f),
+                NetEvent::Done(r) => self.answered(id, r),
+            }
         }
         let finished = self.pool.as_ref().map(|p| p.poll()).unwrap_or_default();
         for (id, r) in finished {
@@ -1067,7 +1268,22 @@ impl Runtime {
             let (_, timer) = self.timers.remove(&id).expect("listed above");
             let result = match timer {
                 Timer::Sleep => Value::Unit,
-                Timer::Http { status, body } => http_result(status, &body),
+                Timer::Http(r) => {
+                    self.answered(id, r);
+                    continue;
+                }
+                Timer::Saved(r) => {
+                    self.saved(id, r);
+                    continue;
+                }
+                Timer::Retry => {
+                    self.try_call(id);
+                    continue;
+                }
+                Timer::Progress(call, f) => {
+                    self.progressed(call, f);
+                    continue;
+                }
                 Timer::Native(Ok(v)) => v,
                 Timer::Native(Err(e)) => {
                     self.fail_task(id, Crash::new(e));
@@ -1133,9 +1349,12 @@ impl Runtime {
         let vm = self.vm.clone();
         let refresh = task.refresh;
         match vm.resume(task.fiber, result, self) {
-            Ok(Outcome::Done(_)) => {
+            Ok(Outcome::Done(v)) => {
                 if let Some(list) = refresh {
                     self.refreshed(list);
+                }
+                if let Some(client) = task.then {
+                    self.refreshed_auth(client, v);
                 }
             }
             Ok(Outcome::Waiting(fiber, next)) => {
@@ -1145,6 +1364,7 @@ impl Runtime {
                         fiber,
                         screen: task.screen,
                         refresh: task.refresh,
+                        then: task.then,
                     },
                 );
             }
@@ -1244,6 +1464,30 @@ impl Runtime {
         self.end_event();
     }
 
+    /// The language the app shows changed (the phone's setting, or a
+    /// test's `launch(..., locale:)`): views show their words in it, a
+    /// right-to-left language lays out from the right, and the whole tree
+    /// is sent fresh (ADR-024).
+    pub fn set_locale(&mut self, code: &str) {
+        let before = self.vm.locale();
+        self.vm.set_locale(code);
+        let now = self.vm.locale();
+        if let Some(p) = &now.problem {
+            self.log.push(p.clone());
+        }
+        if before.code == now.code && before.file == now.file {
+            return;
+        }
+        invalidate(&mut self.instances);
+        self.full = true;
+        self.remount();
+    }
+
+    /// The language the app shows.
+    pub fn locale(&self) -> Rc<kente_vm::locale::Locale> {
+        self.vm.locale()
+    }
+
     pub fn set_dark(&mut self, dark: bool) {
         if self.dark != dark {
             self.dark = dark;
@@ -1253,6 +1497,16 @@ impl Runtime {
 
     pub fn dark(&self) -> bool {
         self.dark
+    }
+
+    /// A test's `app.biometrics(outcome, kind:)`: from now on `biometrics`
+    /// answers as a phone would with `kind` set up (`None`: nothing set up)
+    /// where the person's check `passes` or not. Views that ask draw again.
+    pub fn set_biometrics(&mut self, passes: bool, kind: Option<String>) {
+        self.fake_biometrics = Some((passes, kind));
+        self.full = true;
+        self.dirty = true;
+        self.end_event();
     }
 
     /// Send the whole tree again, as if new (the host dropped its views).
@@ -1335,6 +1589,10 @@ impl Runtime {
     /// tab, a scroll position).
     fn build(&mut self) -> RNode {
         let mut root = RNode::new("App", "app".into());
+        // Hosts and layout mirror the screen for a right-to-left language.
+        if self.vm.locale().rtl {
+            root.props.insert("rtl".into(), Prop::Bool(true));
+        }
         self.crash_shown = false;
         if let Some(c) = self.crash.clone() {
             let n = self.crash_node(&c);
@@ -1601,6 +1859,13 @@ impl Runtime {
             let mut n = RNode::new("Picker", String::new());
             self.picker(node, &mut n);
             for name in ["options", "selected"] {
+                self.set_prop(&mut m, name, n.props.remove(name));
+            }
+        }
+        if let Some(node) = &subs.map {
+            let mut n = RNode::new("Map", String::new());
+            self.map_view(node, &mut n);
+            for name in ["latitude", "longitude", "pins"] {
                 self.set_prop(&mut m, name, n.props.remove(name));
             }
         }
@@ -1973,14 +2238,128 @@ impl Runtime {
         let index = current
             .and_then(|c| options.iter().position(|o| *o == c))
             .map_or(-1.0, |i| i as f64);
+        // Shown in the app's language; the value stays the option.
+        let locale = vm.locale();
         let text: Vec<String> = options
             .iter()
-            .map(|o| o.to_string().replace('\n', " "))
+            .map(|o| {
+                let t = o.to_string();
+                locale.translate(&t).unwrap_or(&t).replace('\n', " ")
+            })
             .collect();
         n.props.insert("options".into(), Prop::Str(text.join("\n")));
         n.props.remove("selection");
         n.props.insert("selected".into(), Prop::Num(index));
         n.handlers.push(("options", Value::List(options)));
+    }
+
+    /// A `Map`: the host gets its center as `latitude` and `longitude`,
+    /// and its pins as text, one per line: latitude, longitude, title and
+    /// subtitle, between tabs. It answers with `move` (the new center) and
+    /// `pick` (a pin's index): see [`Runtime::map_event`].
+    fn map_view(&mut self, node: &kente_vm::ViewNode, n: &mut RNode) {
+        let vm = self.vm.clone();
+        let get = |k: &str| node.props.iter().find(|p| &*p.0 == k).map(|p| p.1.clone());
+        let center = get("center").and_then(|c| vm.deref(c, self).ok());
+        let (lat, lng) = center.as_ref().map(location).unwrap_or((0.0, 0.0));
+        n.props.insert("latitude".into(), Prop::Num(lat));
+        n.props.insert("longitude".into(), Prop::Num(lng));
+        let pins = match get("pins").map(|p| vm.deref(p, self)) {
+            Some(Ok(Value::List(l))) => l,
+            _ => Rc::new(Vec::new()),
+        };
+        let clean = |s: String| s.replace(['\t', '\n'], " ");
+        let lines: Vec<String> = pins
+            .iter()
+            .map(|p| {
+                let (title, at, subtitle) = pin_parts(p);
+                let (lat, lng) = location(&at);
+                format!(
+                    "{lat}\t{lng}\t{}\t{}",
+                    clean(title),
+                    clean(subtitle.unwrap_or_default())
+                )
+            })
+            .collect();
+        n.props.insert("pins".into(), Prop::Str(lines.join("\n")));
+        n.handlers.retain(|h| h.0 != "pins" && h.0 != "center");
+        n.handlers.push(("pins", Value::List(pins)));
+        if let Some(b) = get("center").filter(|b| matches!(b, Value::Binding(_))) {
+            n.handlers.push(("center", b));
+        }
+        if let Some(f) = get("pick").filter(is_fn) {
+            n.handlers
+                .push(("event", Value::list(vec![Value::str("pick"), f])));
+            n.props.insert("picks".into(), Prop::Bool(true));
+        }
+    }
+
+    /// A `Map`'s answer: `move` with `[latitude, longitude]` when the
+    /// person has panned it, `pick` with `[index]` when they tap a pin.
+    pub(crate) fn map_event(
+        &mut self,
+        node: NodeId,
+        event: &str,
+        args: &str,
+    ) -> Result<(), String> {
+        let nums: Vec<f64> = match kente_vm::json::parse(args) {
+            Some(Value::List(l)) => l.iter().filter_map(Value::as_f64).collect(),
+            Some(v) => v.as_f64().into_iter().collect(),
+            None => Vec::new(),
+        };
+        match (event, nums.as_slice()) {
+            ("move", [lat, lng]) => {
+                let b = self
+                    .handler(node, "center")
+                    .ok_or_else(|| format!("node {node} has no center"))?;
+                // The map is there already: no need to send it back.
+                if let Some(m) = self.mounted_mut(node) {
+                    m.props.insert("latitude".into(), Prop::Num(*lat));
+                    m.props.insert("longitude".into(), Prop::Num(*lng));
+                }
+                self.log.push(format!("event Map.move {args}"));
+                self.crash = None;
+                let vm = self.vm.clone();
+                let at = Object::value(
+                    "Location",
+                    vec![
+                        ("latitude", Value::Float(*lat)),
+                        ("longitude", Value::Float(*lng)),
+                    ],
+                );
+                if let Err(c) = vm.set_binding(&b, at, self) {
+                    self.report(&c);
+                    self.crash = Some(c);
+                    self.dirty = true;
+                }
+            }
+            ("pick", [i]) => {
+                let f = self
+                    .handlers
+                    .get(&node)
+                    .into_iter()
+                    .flatten()
+                    .filter(|h| h.0 == "event")
+                    .find_map(|h| match &h.1 {
+                        Value::List(l) if l.first().and_then(Value::as_str) == Some("pick") => {
+                            l.get(1).cloned()
+                        }
+                        _ => None,
+                    })
+                    .ok_or_else(|| format!("the map {node} has no `pick:`"))?;
+                let pin = match self.handler(node, "pins") {
+                    Some(Value::List(l)) => l.get(*i as usize).cloned(),
+                    _ => None,
+                }
+                .ok_or_else(|| format!("the map {node} has no pin {i}"))?;
+                self.log.push(format!("event Map.pick {args}"));
+                self.crash = None;
+                self.run_handler(f, vec![pin]);
+            }
+            _ => return Err(format!("a map can't do `{event}` with {args}")),
+        }
+        self.end_event();
+        Ok(())
     }
 
     /// Turn a view value into nodes. `owner` is the instance whose view
@@ -2019,6 +2398,8 @@ impl Runtime {
                 let mut parts = Vec::new();
                 for (name, val) in &node.props {
                     match (&**name, val) {
+                        // A map's center, pins and `pick:` cross together.
+                        ("center" | "pins" | "pick", _) if &*node.kind == "Map" => {}
                         (_, Value::Closure(c)) if vm.module.program.func(c.func).spot => {
                             match vm.call(val, Vec::new(), self) {
                                 Ok(v) => {
@@ -2140,6 +2521,10 @@ impl Runtime {
                 if &*node.kind == "Picker" {
                     self.picker(&node, &mut n);
                     n.subs.picker = Some(node.clone());
+                }
+                if &*node.kind == "Map" {
+                    self.map_view(&node, &mut n);
+                    n.subs.map = Some(node.clone());
                 }
                 if let (Some(items), Some(row)) = (items, row) {
                     parts.push(Part::Rows {
@@ -2477,6 +2862,7 @@ impl Runtime {
         // The screen and everything it owns goes, and so do its tasks.
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
+        self.drop_calls();
         self.shown_as.remove(&screen);
         self.tabbed.remove(&screen);
         self.fresh.remove(&screen);
@@ -2549,6 +2935,37 @@ fn screen_style(n: &RNode) -> (Option<String>, Option<String>, bool) {
 
 /// What a host can show of a view's argument. A native view (`+Name`) also
 /// takes records, lists and cases, as JSON (ADR-017).
+/// A `Location`'s latitude and longitude.
+fn location(v: &Value) -> (f64, f64) {
+    match v {
+        Value::Object(o) => {
+            let o = o.borrow();
+            let f = |k| o.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+            (f("latitude"), f("longitude"))
+        }
+        _ => (0.0, 0.0),
+    }
+}
+
+/// A `Pin`'s title, location and subtitle.
+fn pin_parts(v: &Value) -> (String, Value, Option<String>) {
+    match v {
+        Value::Object(o) => {
+            let o = o.borrow();
+            let text = |k| match o.get(k) {
+                Some(Value::Str(s)) => Some(s.to_string()),
+                _ => None,
+            };
+            (
+                text("title").unwrap_or_default(),
+                o.get("location").cloned().unwrap_or(Value::None),
+                text("subtitle"),
+            )
+        }
+        _ => (v.to_string(), Value::None, None),
+    }
+}
+
 fn view_prop(vm: &Vm, kind: &str, v: &Value) -> Option<Prop> {
     match v {
         Value::Case(..)
@@ -2604,60 +3021,26 @@ fn prop(v: &Value) -> Option<Prop> {
     })
 }
 
-/// A `Response`, or an `HttpError` for a failure status (0: no response).
-fn http_result(status: i64, body: &str) -> Value {
-    if (200..400).contains(&status) {
-        return Object::value(
-            "Response",
-            vec![("status", Value::Int(status)), ("body", Value::str(body))],
-        );
-    }
-    let message = if status == 0 {
-        body.to_string()
-    } else {
-        http_message(status, body)
-    };
-    Value::Err(Rc::new(Object::value(
-        "HttpError",
-        vec![
-            ("message", Value::str(&message)),
-            ("status", Value::Int(status)),
-        ],
-    )))
-}
-
-fn http_message(status: i64, body: &str) -> String {
-    let reason = match status {
-        400 => "bad request",
-        401 => "not signed in",
-        403 => "not allowed",
-        404 => "not found",
-        408 => "timed out",
-        429 => "too many requests",
-        500 => "server error",
-        502..=504 => "server unavailable",
-        _ => "request failed",
-    };
-    if body.trim().is_empty() || body.len() > 200 {
-        format!("HTTP {status}: {reason}")
-    } else {
-        format!("HTTP {status}: {}", body.trim())
-    }
-}
-
 impl Runtime {
+    /// `path` is a relative one, inside the app's folder.
+    fn inside(&self, path: &str) -> Result<(), String> {
+        let inside = !path.is_empty()
+            && std::path::Path::new(path)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+        if inside {
+            Ok(())
+        } else {
+            Err(format!(
+                "\"{path}\" isn't inside the app's folder: use a relative path like \"notes/today.txt\""
+            ))
+        }
+    }
+
     /// `files.read(path)` / `files.write(path, text)`, inside the app's folder.
     fn file(&mut self, op: &str, path: &str, text: String) -> Result<Value, String> {
         let rel = std::path::Path::new(path);
-        let inside = !path.is_empty()
-            && rel
-                .components()
-                .all(|c| matches!(c, std::path::Component::Normal(_)));
-        if !inside {
-            return Err(format!(
-                "\"{path}\" isn't inside the app's folder: use a relative path like \"notes/today.txt\""
-            ));
-        }
+        self.inside(path)?;
         let Some(dir) = &self.files_dir else {
             return match op {
                 "read" => self
@@ -2767,16 +3150,29 @@ impl Host for Runtime {
                 Ok(v)
             }
             (Slot::Fresh, member) => {
-                let (init, stored_key) = match member {
+                let (init, stored_key, secure) = match member {
                     UiMember::State {
-                        init, stored, name, ..
-                    } => (*init, stored.then(|| format!("{}.{name}", def.name))),
-                    UiMember::Let { init, .. } => (Some(*init), None),
-                    _ => (None, None),
+                        init,
+                        stored,
+                        secure,
+                        name,
+                        ..
+                    } => (
+                        *init,
+                        stored.then(|| format!("{}.{name}", def.name)),
+                        *secure,
+                    ),
+                    UiMember::Let { init, .. } => (Some(*init), None, false),
+                    _ => (None, None, false),
                 };
-                let saved = stored_key
-                    .as_ref()
-                    .and_then(|key| Some((key, self.storage.get(key)?)));
+                let saved = stored_key.as_ref().and_then(|key| {
+                    let text = if secure {
+                        self.secure_get(key)
+                    } else {
+                        self.storage.get(key)
+                    };
+                    Some((key, text?))
+                });
                 let restored = saved.as_ref().and_then(|(key, text)| {
                     let v = persist::decode(&vm.module.program, text);
                     if v.is_none() {
@@ -2942,37 +3338,14 @@ impl Host for Runtime {
             return Some(self.native_call(vm, &def, args));
         }
         match (module, name) {
-            ("http", method) => {
-                let method = method.to_uppercase();
-                let mut url = text(0);
-                if let Some((from, to)) = self.rewrites.iter().find(|r| url.starts_with(&r.0)) {
-                    url = format!("{to}{}", &url[from.len()..]);
+            ("http", "client") => Some(Ok(self.http_client(args))),
+            ("http", name) => Some(self.http_call(vm, None, name, args)),
+            ("HttpClient", name) => match args.first() {
+                Some(Value::Object(c)) => {
+                    Some(self.http_call(vm, Some(c.clone()), name, &args[1..]))
                 }
-                let mock = self
-                    .mocks
-                    .iter()
-                    .find(|m| m.method == method && url.starts_with(&m.url))
-                    .cloned();
-                self.log.push(format!("{method} {url}"));
-                if mock.is_none()
-                    && let Some(net) = self.net.as_mut()
-                {
-                    let body = args.get(1).map(|v| kente_vm::json::encode(vm, v));
-                    self.next_pending += 1;
-                    let id = self.next_pending;
-                    net.send(id, HttpRequest { method, url, body });
-                    return Some(Ok(Value::Pending(id)));
-                }
-                let (status, body, delay) = match mock {
-                    Some(m) => (m.status, m.body, m.delay),
-                    None => (
-                        503,
-                        "no network in this preview: add a mock for this request".to_string(),
-                        0.0,
-                    ),
-                };
-                Some(Ok(self.pending(delay, Timer::Http { status, body })))
-            }
+                _ => None,
+            },
             // The app's window; views that read it show again on a resize.
             ("device", "window") => {
                 let (w, h) = self.window;
@@ -3040,6 +3413,9 @@ impl Host for Runtime {
             ("storage", "clear") => {
                 self.storage.clear();
                 self.storage.commit();
+                for key in self.secure_keys() {
+                    self.secure_set(&key, None);
+                }
                 Some(Ok(Value::Unit))
             }
             ("sprite", "init") => {

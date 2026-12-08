@@ -52,6 +52,11 @@ pub struct App {
     /// once the host has cleared its views (see [`App::relaunch`]).
     #[cfg(feature = "dev")]
     relaunch_at: Option<Option<kente_vm::Value>>,
+    /// Dev builds: the language a test's `launch(..., locale:)` asked for.
+    #[cfg(feature = "dev")]
+    relaunch_locale: Option<String>,
+    /// The phone's language, as the host last said.
+    phone_locale: String,
 }
 
 /// What a `kente drive` command does on the device.
@@ -94,6 +99,9 @@ impl App {
         rt.start_workers();
         // Lists are RecyclerViews: rows are bound as they show.
         rt.virtual_lists = true;
+        // The phone answers permissions and hand-offs itself, except in
+        // `kente test` (`relaunch`), where the runtime stands in (ADR-025).
+        rt.stand_in = None;
         App {
             rt,
             layout: Layout::new(width, height),
@@ -104,7 +112,18 @@ impl App {
             drive_log: Vec::new(),
             #[cfg(feature = "dev")]
             relaunch_at: None,
+            #[cfg(feature = "dev")]
+            relaunch_locale: None,
+            phone_locale: "en".into(),
         }
+    }
+
+    /// The phone's language ("fr-FR"): before launch, the one to start in;
+    /// after, the person changed it, and the app shows itself in the new
+    /// one (ADR-024).
+    pub fn set_locale(&mut self, code: &str) {
+        self.phone_locale = code.to_string();
+        self.rt.set_locale(code);
     }
 
     /// The window changed size: layout fills it, and views that ask
@@ -271,8 +290,10 @@ impl App {
             ["tree"] => Ok(screen.dump(&|_| String::new())),
             ["launch", at @ ..] => {
                 return match kente_runtime::testing::launch_target(self.rt.program(), at) {
-                    Ok(at) => {
-                        self.relaunch_at = Some(at);
+                    Ok(target) => {
+                        let (locale, _) = kente_runtime::testing::launch_locale(at);
+                        self.relaunch_locale = locale.map(str::to_string);
+                        self.relaunch_at = Some(target);
                         Drive::Relaunch
                     }
                     Err(e) => Drive::Failed(e),
@@ -285,8 +306,25 @@ impl App {
                     None => String::new(),
                 }))
             }
+            // `kente test`: what the app handed to the phone, a line each,
+            // and where the person stands on a permission (ADR-025).
+            ["handedOff"] => Ok(self
+                .rt
+                .handed_off()
+                .iter()
+                .map(|s| format!("{s}\n"))
+                .collect()),
+            ["permission", kind, status] => self
+                .rt
+                .set_permission(kind, status)
+                .map(|()| format!("{kind} is {status}\n")),
             // What a screen reader says, a line per stop.
             ["spoken"] => Ok(screen.spoken().iter().map(|s| format!("{s}\n")).collect()),
+            // Requests get no answer, as with no connection, until `off`.
+            ["offline", on @ ("on" | "off")] => {
+                self.rt.set_offline(*on == "on");
+                Ok(format!("offline {on}\n"))
+            }
             ["sees", text] => {
                 if screen.sees(text) {
                     Ok(format!("saw \"{text}\"\n"))
@@ -313,6 +351,14 @@ impl App {
                     let what = screen.describe(id);
                     self.rt.tap(id).map(|()| format!("tapped {what}\n"))
                 }
+                Ok(Tap::Link(url)) => {
+                    self.rt.link_tapped(&url);
+                    Ok(format!("opened {url}\n"))
+                }
+                Ok(Tap::Pin(id, i)) => self
+                    .rt
+                    .native_event(id, "pick", &format!("[{i}]"))
+                    .map(|()| format!("tapped the pin \"{q}\"\n")),
                 Err(e) => Err(e),
             },
             ["back"] => match screen.stacked() {
@@ -379,8 +425,33 @@ impl App {
                     Err(e) => Drive::Failed(e),
                 };
             }
+            // A test's `app.biometrics(...)`: Face ID or the fingerprint
+            // reader answer as told, without asking the person.
+            ["biometrics", outcome, kind] => {
+                match kente_runtime::testing::biometrics(outcome, kind) {
+                    Ok((passes, kind)) => {
+                        self.rt.set_biometrics(passes, kind);
+                        Ok(format!("biometrics {outcome}\n"))
+                    }
+                    Err(e) => Err(e.to_string()),
+                }
+            }
             ["describe", n] => Ok(n.parse().map(|id| screen.describe(id)).unwrap_or_default()),
             ["state"] => Ok(kente_runtime::headless::state(&mut self.rt)),
+            // Show the app in another language, as if the phone's changed.
+            ["locale"] => Ok(format!(
+                "{}{}\n",
+                self.rt.locale().code,
+                if self.layout.rtl() {
+                    " (right to left)"
+                } else {
+                    ""
+                }
+            )),
+            ["locale", code] => {
+                self.set_locale(code);
+                Ok(format!("now in {}\n", self.rt.locale().code))
+            }
             ["logs"] => {
                 let lines = std::mem::take(&mut self.drive_log);
                 Ok(lines.iter().map(|l| format!("{l}\n")).collect())
@@ -407,7 +478,11 @@ impl App {
             Box::new(MemoryStorage::default()),
         );
         let old = std::mem::replace(&mut self.rt, placeholder);
-        self.rt = old.restart(Box::new(MemoryStorage::default()), at);
+        let locale = self
+            .relaunch_locale
+            .take()
+            .unwrap_or_else(|| self.phone_locale.clone());
+        self.rt = old.restart(Box::new(MemoryStorage::default()), at, &locale);
         self.mirror = Default::default();
         let (w, h) = self.layout.size();
         self.layout = Layout::new(w, h);
@@ -648,6 +723,33 @@ mod tests {
             why.contains("the screen shows:") && why.contains("Go"),
             "{why}"
         );
+    }
+
+    #[test]
+    fn biometrics_and_secure_state_on_a_phone() {
+        // Each launch starts with nothing kept and no Face ID, as installed.
+        let src = "app A {\n  secure stored state token: String? = none\n  state open = false\n\n  view {\n    Text(\"Token {token ?? \"none\"}\")\n    Text(if open { \"Open\" } else { \"Shut\" })\n    Button(\"Save\") { token = \"t\" }\n    Button(\"Unlock\") { open = await Biometrics.check(reason: \"Open\") }\n  }\n}\n\ntest \"unlocks\" {\n  let a = launch(A())\n  a.waitFor(text: \"Token none\")\n  a.tap(\"Unlock\")\n  a.waitFor(text: \"Shut\")\n  a.biometrics(.pass)\n  a.tap(\"Save\")\n  a.tap(\"Unlock\")\n  a.waitFor(text: \"Open\")\n}\n";
+        let module = crate::compile(src).unwrap();
+        let mut app = App::new(module.clone(), 390.0, 844.0);
+        app.launch();
+        let mut phone = Phone {
+            app,
+            rows: Default::default(),
+        };
+        for _ in 0..2 {
+            let rs = kente_runtime::testing::run_tests_on(
+                std::rc::Rc::new(module.clone()),
+                &mut phone,
+                None,
+            );
+            assert!(rs[0].failure.is_none(), "{:?}", rs[0].failure);
+        }
+        assert!(matches!(
+            phone
+                .app
+                .drive(&["biometrics", "maybe", "face"].map(String::from)),
+            Drive::Failed(_)
+        ));
     }
 
     #[test]

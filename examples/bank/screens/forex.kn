@@ -8,6 +8,8 @@ pub screen Forex {
   state currency = "USD"
   state rates: List<Rate> = []
   state loading = true
+  // The rates shown are the ones the app shipped with.
+  state offline = false
 
   derived value = Float.parse(amount) catch { 0.0 }
   derived rate = rates.find { it.currency == currency }
@@ -22,6 +24,9 @@ pub screen Forex {
         }
       } else {
         Column(gap: 12, padding: 16) {
+          if offline {
+            Text("Offline: these are earlier rates", style: .caption)
+          }
           TextField("Amount", text: $amount, keyboard: .decimal)
           Picker("Currency", selection: $currency, options: rates.map(.currency), style: .segmented)
           Text(converted(), style: .headline)
@@ -37,10 +42,12 @@ pub screen Forex {
     }
   }
 
-  // Today's rates; offline, the last ones the app shipped with.
+  // Today's rates; offline, the last ones the app shipped with. Rates are
+  // safe to ask for again, so a busy server gets three more tries.
   on appear {
-    let res = await http.get("{api}/rates") catch {
+    let res = await api.get("/rates", retries: 3) catch {
       rates = sampleRates
+      offline = true
       loading = false
       return
     }
@@ -64,4 +71,11 @@ test "rates convert at the selling rate" {
   bank.waitFor(text: "Buy 11.40")
   bank.enter("EUR", into: "Currency")
   bank.waitFor(text: "EUR 100 costs GHS 1,346.00")
+}
+
+test "offline, the rates shown are the earlier ones" {
+  let bank = launch(Forex())
+  bank.goOffline()
+  bank.waitFor(text: "Offline: these are earlier rates", timeout: 10)
+  bank.waitFor(text: "USD 100 costs GHS 1,175.00")
 }

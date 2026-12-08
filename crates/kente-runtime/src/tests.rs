@@ -97,6 +97,7 @@ fn checkout_pays_with_a_mocked_request() {
         status: 200,
         body: r#"{"id": "r-123", "total": {"amount": 295, "currency": "GHS"}}"#.into(),
         delay: 1.0,
+        ..Default::default()
     };
     let mut h = app("checkout.kn", MemoryStorage::default(), vec![mock]);
     assert!(h.sees("Kente stole"), "{}", h.dump());
@@ -117,6 +118,7 @@ fn checkout_shows_a_failure_and_retries() {
         status: 200,
         body: r#"{"id": "r-9", "total": "GHS 295.00"}"#.into(),
         delay: 0.5,
+        ..Default::default()
     });
     h.tap("Try again").unwrap();
     assert!(h.wait_for("Receipt r-9", 5.0), "{}", h.dump());
@@ -188,6 +190,7 @@ fn examples_ui_tests_pass() {
         status: 200,
         body: r#"{"id": "r-123", "total": "GHS 295.00"}"#.into(),
         delay: 1.5,
+        ..Default::default()
     };
     let mut ran = 0;
     for name in ["counter", "todos", "checkout"] {
@@ -1873,6 +1876,44 @@ fn tab_stacks(src: &str) -> Headless {
     h
 }
 
+fn map_app() -> Headless {
+    let src = r#"
+app Branches {
+  state center = Location(latitude: 5.6, longitude: -0.19)
+  state picked = ""
+  let pins = [
+    Pin("Osu", location: Location(latitude: 5.556, longitude: -0.182), subtitle: "Oxford Street"),
+    Pin("Airport", location: Location(latitude: 5.605, longitude: -0.171)),
+  ]
+
+  view {
+    Column {
+      Text("Picked {picked}")
+      Text("At {center.latitude}, {center.longitude}")
+      Map(center: $center, zoom: 12, pins: pins, pick: { pin in
+        picked = pin.title
+        center = pin.location
+      })
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    h
+}
+
 #[test]
 fn a_screen_pushed_in_a_tab_keeps_the_tab_bar() {
     let mut h = tab_stacks(TAB_STACKS);
@@ -2021,4 +2062,510 @@ fn without_stacks_a_pushed_screen_covers_the_bar() {
     assert!(h.screen().tap_target("Cards").is_err(), "{}", h.dump());
     assert!(!h.dump().contains("tab="), "{}", h.dump());
     assert_eq!(h.rt.tab_stacks(), (0, vec![]));
+}
+
+fn map_node(h: &Headless) -> kente_ui_proto::NodeId {
+    h.tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.kind == "Map")
+        .map(|(id, _)| *id)
+        .expect("the map is mounted")
+}
+
+#[test]
+fn a_map_sends_its_center_and_pins() {
+    let h = map_app();
+    let n = &h.tree.nodes[&map_node(&h)];
+    assert_eq!(n.props.get("latitude"), Some(&Prop::Num(5.6)));
+    assert_eq!(n.props.get("longitude"), Some(&Prop::Num(-0.19)));
+    assert_eq!(n.props.get("zoom"), Some(&Prop::Num(12.0)));
+    assert_eq!(n.props.get("picks"), Some(&Prop::Bool(true)));
+    assert_eq!(
+        n.props.get("pins"),
+        Some(&Prop::Str(
+            "5.556\t-0.182\tOsu\tOxford Street\n5.605\t-0.171\tAirport\t".into()
+        ))
+    );
+    // Tests and screen readers find pins by their titles.
+    assert!(h.sees("Airport"), "{}", h.dump());
+    let said = h.spoken();
+    assert!(
+        said.contains(&"Osu, Oxford Street, button".to_string()),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn tapping_a_pin_runs_pick_and_moves_the_map() {
+    let mut h = map_app();
+    h.tap("Airport").unwrap();
+    assert!(h.sees("Picked Airport"), "{}", h.dump());
+    assert!(h.sees("At 5.605, -0.171"), "{}", h.dump());
+    let n = &h.tree.nodes[&map_node(&h)];
+    assert_eq!(n.props.get("latitude"), Some(&Prop::Num(5.605)));
+}
+
+#[test]
+fn panning_a_map_moves_its_center() {
+    let mut h = map_app();
+    let id = map_node(&h);
+    h.take_applied();
+    h.rt.native_event(id, "move", "[5.7, -0.2]").unwrap();
+    h.sync();
+    assert!(h.sees("At 5.7, -0.2"), "{}", h.dump());
+    // The host is there already: the text changes, the map's center
+    // doesn't go back to it.
+    let ops = h.take_applied();
+    let set = |n: &str| {
+        ops.iter()
+            .any(|op| matches!(op, kente_ui_proto::Op::Set { name, .. } if name == n))
+    };
+    assert!(set("value") && !set("latitude"), "{ops:?}");
+    assert!(h.rt.native_event(id, "pick", "[9]").is_err());
+    assert!(h.rt.native_event(id, "fly", "[]").is_err());
+}
+
+#[test]
+fn a_map_shows_new_pins_when_its_list_changes() {
+    let src = r#"
+app Branches {
+  state center = Location(latitude: 5.6, longitude: -0.19)
+  state open = false
+  derived pins: List<Pin> = if open { [Pin("Osu", location: center)] } else { [] }
+
+  view {
+    Column {
+      Button("Show") { open = true }
+      Map(center: $center, pins: pins)
+    }
+  }
+}
+"#;
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(!h.sees("Osu"), "{}", h.dump());
+    h.tap("Show").unwrap();
+    assert!(h.sees("Osu"), "{}", h.dump());
+    // Without `pick:`, a pin shows but can't be tapped.
+    assert!(h.tap("Osu").unwrap_err().contains("no `pick:`"));
+}
+
+fn vault(storage: MemoryStorage, native: Option<Box<dyn crate::Native>>) -> Headless {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/secure.kn");
+    let c = kente_types::check_files(&[path]);
+    let problems: Vec<_> = c
+        .user_files()
+        .flat_map(|(id, _)| c.diagnostics(id))
+        .collect();
+    assert!(problems.is_empty(), "{problems:?}");
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(storage), Vec::new());
+    h.rt.native = native;
+    h.launch();
+    assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+    h
+}
+
+/// A phone's keystore: `secure.get` / `secure.set`, kept across launches.
+struct Keystore(std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, String>>>);
+
+impl crate::Native for Keystore {
+    fn call(&mut self, _: u64, module: &str, name: &str, args: &str) -> crate::NativeAnswer {
+        let Some(kente_vm::Value::Map(m)) = kente_vm::json::parse(args) else {
+            return crate::NativeAnswer::Missing;
+        };
+        let get = |k: &str| {
+            m.iter()
+                .find(|(n, _)| n.as_str() == Some(k))
+                .map(|(_, v)| v.clone())
+        };
+        let key = get("key").and_then(|v| v.as_str().map(String::from));
+        match (module, name, key) {
+            ("secure", "get", Some(key)) => {
+                crate::NativeAnswer::Now(match self.0.borrow().get(&key) {
+                    Some(v) => kente_vm::json::quote(v),
+                    None => "null".into(),
+                })
+            }
+            ("secure", "set", Some(key)) => {
+                match get("value").and_then(|v| v.as_str().map(String::from)) {
+                    Some(v) => self.0.borrow_mut().insert(key, v),
+                    None => self.0.borrow_mut().remove(&key),
+                };
+                crate::NativeAnswer::Now("true".into())
+            }
+            _ => crate::NativeAnswer::Missing,
+        }
+    }
+}
+
+#[test]
+fn secure_state_lives_in_the_keystore_not_with_stored_state() {
+    let keys = std::rc::Rc::new(std::cell::RefCell::new(std::collections::BTreeMap::new()));
+    let mut h = vault(
+        MemoryStorage::default(),
+        Some(Box::new(Keystore(keys.clone()))),
+    );
+    assert!(h.sees("Token none"), "{}", h.dump());
+    h.tap("Save").unwrap();
+    assert!(h.sees("Token t-42"), "{}", h.dump());
+    assert_eq!(
+        keys.borrow().get("Vault.token").map(String::as_str),
+        Some("\"t-42\"")
+    );
+    // Plain stored state has the visit, not the token.
+    let saved = h.rt.storage_snapshot();
+    assert!(saved.0.contains_key("Vault.visits"), "{:?}", saved.0);
+    assert!(!saved.0.contains_key("Vault.token"), "{:?}", saved.0);
+    // The secret never reaches the log.
+    assert!(
+        !h.rt.log.iter().any(|l| l.contains("t-42")),
+        "{:?}",
+        h.rt.log
+    );
+
+    // A restart reads it back from the keystore.
+    let mut h2 = vault(saved, Some(Box::new(Keystore(keys.clone()))));
+    assert!(
+        h2.sees("Token t-42") && h2.sees("Visits 1"),
+        "{}",
+        h2.dump()
+    );
+    // `none` removes it.
+    h2.tap("Forget").unwrap();
+    assert!(keys.borrow().is_empty(), "{:?}", keys.borrow());
+    h2.tap("Save").unwrap();
+    h2.tap("Clear").unwrap();
+    h2.pass(0.1);
+    assert!(
+        keys.borrow().is_empty(),
+        "storage.clear() forgets secure state too"
+    );
+}
+
+#[test]
+fn secure_state_without_a_keystore_is_kept_in_memory() {
+    let mut h = vault(MemoryStorage::default(), None);
+    h.tap("Save").unwrap();
+    assert!(h.sees("Token t-42"), "{}", h.dump());
+    assert!(!h.rt.storage_snapshot().0.contains_key("Vault.token"));
+    // A test's restart starts as if just installed: nothing kept, and the
+    // phone's keystore is left alone.
+    let keys = std::rc::Rc::new(std::cell::RefCell::new(std::collections::BTreeMap::new()));
+    h.rt.native = Some(Box::new(Keystore(keys.clone())));
+    let rt = std::mem::replace(
+        &mut h.rt,
+        crate::Runtime::new(
+            kente_vm::bytecode::compile(Default::default()),
+            Box::new(MemoryStorage::default()),
+        ),
+    );
+    h.rt = rt.restart(Box::new(MemoryStorage::default()), None, "en");
+    h.sync();
+    assert!(h.sees("Token none"), "{}", h.dump());
+    h.tap("Save").unwrap();
+    assert!(keys.borrow().is_empty(), "{:?}", keys.borrow());
+}
+
+#[test]
+fn biometrics_answer_as_a_test_says() {
+    let mut h = vault(MemoryStorage::default(), None);
+    // Nothing set up, as in a preview.
+    assert!(!h.sees("Has"), "{}", h.dump());
+    h.tap("Unlock").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Shut"), "{}", h.dump());
+
+    h.rt.set_biometrics(false, Some("fingerprint".into()));
+    h.sync();
+    assert!(h.sees("Has fingerprint"), "{}", h.dump());
+    h.tap("Unlock").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Shut"), "{}", h.dump());
+
+    h.rt.set_biometrics(true, Some("face".into()));
+    h.sync();
+    assert!(h.sees("Has face"), "{}", h.dump());
+    h.tap("Unlock").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Open"), "{}", h.dump());
+    assert!(
+        h.rt.log
+            .iter()
+            .any(|l| l == r#"native biometrics.check {"reason":"Open the vault"}"#),
+        "{:?}",
+        h.rt.log
+    );
+
+    assert!(crate::testing::biometrics("reject", "face") == Ok((false, Some("face".into()))));
+    assert!(crate::testing::biometrics(".unavailable", "") == Ok((false, None)));
+    assert!(crate::testing::biometrics("maybe", "").is_err());
+}
+
+/// An app with `locales/fr.json` (ADR-024), as a phone's dev build gets
+/// it: a bundle of its files.
+fn translated(app: &str, fr: &str) -> kente_types::Checked {
+    let bundle = kente_types::bundle::encode(&[
+        (PathBuf::from("app.kn"), app.to_string()),
+        (PathBuf::from("locales/fr.json"), fr.to_string()),
+    ]);
+    kente_types::check_bundle(&bundle)
+}
+
+const SHOP: &str = r#"
+use device
+
+component Tile(label: String) {
+  view {
+    Text(label)
+  }
+}
+
+app Shop {
+  state count = 1
+  state note = "Nothing yet"
+  view {
+    Screen(title: "Basket") {
+      Text("Hello {device.locale().language}")
+      Text(plural(count, one: "{count} item", other: "{count} items"))
+      Text(note)
+      Text(total())
+      Tile(label: "Fresh bread")
+      Text(1234.5.format())
+      Button(if count > 1 { "Empty" } else { "Add" }) { count += 1 }
+      Button("Note") { note = "Saved for later" }
+    }
+  }
+
+  fn total() -> String {
+    "{count} in total"
+  }
+}
+"#;
+
+const SHOP_FR: &str = r#"{
+  "Basket": "Panier",
+  "Hello {device.locale().language}": "Bonjour ({device.locale().language})",
+  "{count} items": {"one": "{count} article", "other": "{count} articles"},
+  "Nothing yet": "Rien pour l'instant",
+  "Saved for later": "Mis de côté",
+  "{count} in total": "{count} au total",
+  "Fresh bread": "Pain frais",
+  "Add": "Ajouter",
+  "Empty": "Vider"
+}"#;
+
+#[test]
+fn an_app_shows_itself_in_the_phones_language() {
+    let c = translated(SHOP, SHOP_FR);
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.set_locale("fr-CA");
+    h.launch();
+    for text in [
+        "Panier",
+        "Bonjour (fr)",
+        "1 article",
+        "Rien pour l'instant",
+        "1 au total",
+        "Pain frais",
+        "1\u{202f}234,5",
+        "Ajouter",
+    ] {
+        assert!(h.sees(text), "{text}: {}", h.dump());
+    }
+    h.tap("Ajouter").unwrap();
+    h.tap("Note").unwrap();
+    for text in ["2 articles", "Vider", "Mis de côté", "2 au total"] {
+        assert!(h.sees(text), "{text}: {}", h.dump());
+    }
+    // The phone goes back to English: the whole screen follows.
+    h.rt.set_locale("en-GB");
+    h.sync();
+    for text in [
+        "Basket",
+        "Hello en",
+        "2 items",
+        "Saved for later",
+        "1,234.5",
+    ] {
+        assert!(h.sees(text), "{text}: {}", h.dump());
+    }
+}
+
+#[test]
+fn extract_finds_what_views_show() {
+    let c = translated(SHOP, "{}");
+    let strings = kente_mir::i18n::strings(&kente_mir::lower_with(&c, true));
+    let keys: Vec<&str> = strings.iter().map(|e| e.key.as_str()).collect();
+    for k in [
+        "Basket",
+        "Hello {device.locale().language}",
+        "{count} items",
+        "Nothing yet",
+        "Saved for later",
+        "{count} in total",
+        "Fresh bread",
+        "Add",
+        "Empty",
+        "Note",
+    ] {
+        assert!(keys.contains(&k), "{k}: {keys:?}");
+    }
+    assert!(strings.iter().any(|e| e.key == "{count} items" && e.plural));
+    // Text only code reads isn't listed.
+    let c = translated(
+        "app A {\n  view {\n    Text(\"x\".uppercase())\n  }\n}\n",
+        "{}",
+    );
+    let strings = kente_mir::i18n::strings(&kente_mir::lower_with(&c, true));
+    assert!(strings.is_empty(), "{strings:?}");
+}
+
+#[test]
+fn arabic_lays_out_from_the_right() {
+    let c = translated(SHOP, "{}");
+    let module = kente_vm::bytecode::compile(kente_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.set_locale("ar");
+    h.launch();
+    assert!(h.layout.rtl());
+    h.rt.set_locale("fr");
+    h.sync();
+    assert!(!h.layout.rtl());
+}
+
+fn inline(src: &str) -> Headless {
+    let c = kente_types::check_single(src);
+    let errs: Vec<String> = c
+        .user_files()
+        .flat_map(|(f, _)| c.diagnostics(f))
+        .map(|d| d.message.clone())
+        .collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    let mut h = Headless::new(
+        kente_vm::bytecode::compile(kente_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    assert!(h.rt.crash.is_none(), "{:?}", h.rt.crash);
+    h
+}
+
+#[test]
+fn permissions_answer_as_cases_and_resume_checks_again() {
+    let mut h = inline(
+        r#"
+app Cam {
+  state camera = "?"
+  on appear { await check() }
+  on resume { await check() }
+
+  fn check() async {
+    let s = await Permissions.status(.camera)
+    camera = match s {
+      .granted => "on"
+      .denied => "off"
+      .notAsked => "not asked"
+      .restricted => "can't"
+    }
+  }
+
+  view {
+    Column {
+      Text("Camera {camera}")
+      Button("Allow") {
+        if await Permissions.ask(.camera) { camera = "on" }
+      }
+    }
+  }
+}
+"#,
+    );
+    assert!(h.wait_for("Camera not asked", 1.0), "{}", h.dump());
+    h.rt.set_permission("camera", "denied").unwrap();
+    assert!(h.wait_for("Camera off", 1.0), "{}", h.dump());
+    h.tap("Allow").unwrap();
+    h.pass(0.0);
+    assert!(h.sees("Camera off"), "{}", h.dump());
+    assert!(h.rt.handed_off().is_empty());
+    assert!(h.rt.set_permission("camera", "maybe").is_err());
+}
+
+#[test]
+fn hand_offs_are_noted_and_a_link_view_too() {
+    let mut h = inline(
+        r#"
+app Help {
+  state pasted = ""
+  view {
+    Column {
+      Text(pasted)
+      Button("Copy") { Clipboard.copy("1020") }
+      Button("Paste") {
+        if let t = await Clipboard.text() { pasted = "pasted {t}" }
+      }
+      Button("Call") { Phone.call("0302 000 000") }
+      Button("Text") { Phone.text(to: "1515") }
+      Button("Rate") { Store.askForReview() }
+      Button("Web") { Link.open("https://ridge.example") }
+      Button("Settings") { Permissions.openSettings() }
+      Link("Fees", to: "https://ridge.example/fees")
+    }
+  }
+}
+"#,
+    );
+    for b in [
+        "Copy", "Paste", "Call", "Text", "Rate", "Web", "Settings", "Fees",
+    ] {
+        h.tap(b).unwrap();
+    }
+    assert!(h.wait_for("pasted 1020", 1.0), "{}", h.dump());
+    assert_eq!(
+        h.rt.handed_off(),
+        [
+            "copied 1020",
+            "called 0302 000 000",
+            "texted 1515",
+            "asked for a review",
+            "opened https://ridge.example",
+            "opened settings",
+            "opened https://ridge.example/fees"
+        ]
+    );
+}
+
+#[test]
+fn a_phone_answers_for_itself() {
+    let mut h = inline(
+        r#"
+app Call {
+  view {
+    Button("Call") { Phone.call("0302000000") }
+  }
+}
+"#,
+    );
+    h.rt.stand_in = None;
+    h.tap("Call").unwrap();
+    assert!(h.rt.handed_off().is_empty());
+    assert!(
+        h.rt.log.iter().any(|l| l.contains("native phone.call")),
+        "{:?}",
+        h.rt.log
+    );
 }

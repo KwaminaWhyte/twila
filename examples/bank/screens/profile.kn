@@ -1,4 +1,5 @@
 use "../components" { ServiceRow }
+use "./branches" { Branches }
 use "./forex" { Forex }
 use "./main" { Main }
 use "./payments" { Payees }
@@ -11,24 +12,88 @@ pub component ProfileTab {
         Text("Settings", style: .headline)
         Toggle("Hide balances on Home", on: $app.hideBalance)
         Toggle("Payment alerts", on: $app.alerts)
+        if app.alerts && !app.alertsAllowed {
+          Banner("Payment alerts need notifications, which are off for Ridge.", kind: .warning) {
+            Button("Turn on") { await allowAlerts() }
+          }
+        }
         ServiceRow(icon: "person.2", title: "Saved recipients", detail: "Add, remove or star") { go Payees() }
         ServiceRow(icon: "dollarsign.circle", title: "Exchange rates", detail: "Today's buying and selling rates") { go Forex() }
         Text("Help", style: .headline)
+        ServiceRow(icon: "map", title: "Branches and agents", detail: "Find one near you, with its hours") { go Branches() }
+        ServiceRow(icon: "phone", title: "Call us", detail: "0302 000 000, any time, day or night") { Phone.call("0302000000") }
         ServiceRow(icon: "message", title: "Chat with us", detail: "WhatsApp 050 000 0000, every day 7am to 10pm") { await Share.text(text: "Hello, I need help with my account.") }
-        Row(gap: 16) {
-          Link("Fees and charges", to: "https://ridge.example/fees")
-          Link("Call 0302 000 000", to: "tel:0302000000")
+        Link("Fees and charges", to: "https://ridge.example/fees")
+        // Lock keeps the session, so Face ID can open the app again;
+        // signing out forgets it.
+        Button("Lock") {
+          app.signedIn = false
+          replace SignIn()
         }
-        Button("Sign out", style: .destructive) { replace SignIn() }
+        Button("Sign out", style: .destructive) {
+          app.signedIn = false
+          app.session = none
+          replace SignIn()
+        }
       }
+    }
+  }
+
+  // The phone's prompt the first time; after a no, only Settings can
+  // turn them on.
+  fn allowAlerts() async {
+    if await Permissions.ask(.notifications) {
+      app.alertsAllowed = true
+    } else {
+      Permissions.openSettings()
     }
   }
 }
 
-test "help links to the fees and the phone line" {
+test "help calls the bank and links to the fees" {
   let bank = launch(ProfileTab())
-  bank.waitFor(text: "Fees and charges")
-  bank.waitFor(text: "Call 0302 000 000")
+  bank.tap("Call us")
+  bank.tap("Fees and charges")
+  let want = ["called 0302000000", "opened https://ridge.example/fees"]
+  if bank.handedOff() != want {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "payment alerts ask for notifications when they're off" {
+  let bank = launch(ProfileTab())
+  bank.waitFor(text: "notifications, which are off")
+  bank.tap("Turn on")
+  if bank.handedOff() != ["asked for notifications"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+  if bank.sees("notifications, which are off") {
+    fail("the warning stayed after notifications were allowed")
+  }
+}
+
+test "payment alerts said no to go to Settings" {
+  let bank = launch(ProfileTab())
+  bank.setPermission(.notifications, to: .denied)
+  bank.tap("Turn on")
+  if bank.handedOff() != ["opened settings"] {
+    fail("handed off: {bank.handedOff().join(" | ")}")
+  }
+}
+
+test "no warning when notifications are on" {
+  let bank = launch(ProfileTab())
+  bank.setPermission(.notifications, to: .granted)
+  if bank.sees("notifications, which are off") {
+    fail("it warns though notifications are on")
+  }
+}
+
+test "Profile opens the branches map" {
+  let bank = launch(Main())
+  bank.tap("Profile")
+  bank.tap("Branches and agents")
+  bank.waitFor(text: "East Legon branch")
 }
 
 test "sign out goes back to the PIN" {

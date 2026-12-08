@@ -341,6 +341,23 @@ Right:
     }",
     },
     Entry {
+        code: "E0133",
+        title: "`secure` state must also be `stored`",
+        body: "\
+`secure stored state` is kept in the phone's Keychain (iOS) or encrypted
+with the Keystore (Android), for tokens and PINs. Only stored state is kept
+between launches, so `secure` goes with `stored state`; plain `state`
+lives in memory and is gone when the app closes.
+
+Wrong:
+
+    secure state token: String? = none
+
+Right:
+
+    secure stored state token: String? = none",
+    },
+    Entry {
         code: "E0201",
         title: "this value has the wrong type",
         body: "\
@@ -590,6 +607,29 @@ Right:
 
     fn double(n: Int) -> Int {
       n * 2
+    }",
+    },
+    Entry {
+        code: "E0213",
+        title: "`secure stored state` keeps plain data",
+        body: "\
+`secure stored state` is saved in the phone's Keychain or Keystore, which
+keep small secrets: text, numbers, records, enums and lists of them. An
+entity, a function or a view can't be saved there. Keep the value you need
+(the token itself, or the entity's id) instead.
+
+Wrong:
+
+    entity Session { token: String }
+
+    app Bank {
+      secure stored state session: Session? = none
+    }
+
+Right:
+
+    app Bank {
+      secure stored state token: String? = none
     }",
     },
     Entry {

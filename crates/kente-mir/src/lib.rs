@@ -11,12 +11,13 @@
 //!
 //! [`lower`] builds it from a [`kente_types::Checked`] program with no errors.
 
+pub mod i18n;
 mod lower;
 
 #[cfg(test)]
 mod tests;
 
-pub use lower::lower;
+pub use lower::{lower, lower_with};
 
 macro_rules! id {
     ($($name:ident),*) => {$(
@@ -58,6 +59,15 @@ pub struct Program {
     /// (ADR-017).
     #[serde(default)]
     pub natives: Vec<NativeDef>,
+    /// The app's translations (ADR-024): (locale code, the JSON text of
+    /// `locales/<code>.json`), by code.
+    #[serde(default)]
+    pub translations: Vec<(String, String)>,
+    /// With words on ([`lower_with`]): every text with holes the program
+    /// writes outside a view, by how it's written (`{total} this week`),
+    /// so `kente i18n extract` can name what reaches a view built.
+    #[serde(skip)]
+    pub templates: Vec<String>,
 }
 
 /// A native function or component (ADR-017).
@@ -91,7 +101,19 @@ pub struct NativeParam {
 
 /// The built-in modules whose functions native code answers: they go
 /// through the same bridge as an app's own (ADR-017).
-pub const NATIVE_STD: &[&str] = &["sound", "haptics", "share", "camera", "notifications"];
+pub const NATIVE_STD: &[&str] = &[
+    "sound",
+    "haptics",
+    "share",
+    "camera",
+    "notifications",
+    "permissions",
+    "clipboard",
+    "phone",
+    "store",
+    "link",
+    "biometrics",
+];
 
 impl Program {
     /// The native function `module.name`, if it is one.
@@ -159,6 +181,8 @@ pub enum Shape {
     /// object with `case` and the case's fields). Field shapes are on its
     /// `TypeDef`, so a type can contain itself.
     Type(TypeId),
+    /// A built-in `enum` (`PermissionStatus`): a case's name, as text.
+    Token,
 }
 
 impl Program {
@@ -313,6 +337,10 @@ pub enum UiMember {
         /// only if this stays the same.
         ty: String,
         stored: bool,
+        /// `secure stored state`: kept in the platform's keystore, not with
+        /// the rest of stored state.
+        #[serde(default)]
+        secure: bool,
         init: Option<FnId>,
     },
     Derived {

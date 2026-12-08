@@ -153,7 +153,10 @@ class KenteProps internal constructor(private val node: Int) {
 
 // ------------------------------------------------------------ built-ins
 
-/** `sound`, `haptics`, `share`, `camera` and `notifications` (core.kn). */
+/**
+ * `sound`, `haptics`, `share`, `camera`, `notifications` and `biometrics`
+ * (core.kn), and the Keystore for `secure stored state`.
+ */
 internal object BuiltIns {
     const val CAMERA = 0x4B01
     const val NOTIFY = 0x4B02
@@ -164,6 +167,7 @@ internal object BuiltIns {
     private var asked: ((Any?) -> Unit)? = null
 
     fun register() {
+        DeviceServices.register()
         KenteBridge.register("sound", "play") { args, _ ->
             play(args.optString("file"), args.optDouble("volume", 1.0).toFloat())
             KenteBridge.Answer.Now(null)
@@ -234,6 +238,27 @@ internal object BuiltIns {
         KenteBridge.register("notifications", "cancelAll") { _, _ ->
             KenteBridge.activity?.let { a -> KenteAlarm.pending(a).forEach { KenteAlarm.cancel(a, it) } }
             KenteBridge.Answer.Now(null)
+        }
+        // `secure stored state`: the runtime asks for and saves values as it
+        // needs them, so both answer now.
+        KenteBridge.register("secure", "get") { args, _ ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(null)
+            KenteBridge.Answer.Now(SecureStore.get(a, args.optString("key")))
+        }
+        KenteBridge.register("secure", "set") { args, _ ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now("the app isn't showing")
+            val key = args.optString("key")
+            val error = if (args.isNull("value")) SecureStore.remove(a, key) else SecureStore.set(a, key, args.optString("value"))
+            KenteBridge.Answer.Now(error ?: true)
+        }
+        KenteBridge.register("biometrics", "kind") { _, _ ->
+            KenteBridge.Answer.Now(KenteBridge.activity?.let { Biometrics.kind(it) })
+        }
+        KenteBridge.register("biometrics", "check") { args, reply ->
+            val a = KenteBridge.activity ?: return@register KenteBridge.Answer.Now(false)
+            if (Biometrics.kind(a) == null) return@register KenteBridge.Answer.Now(false)
+            Biometrics.check(a, args.optString("reason"), reply)
+            KenteBridge.Answer.Later
         }
     }
 
@@ -330,5 +355,114 @@ class KenteAlarm : BroadcastReceiver() {
             if (p != null) c.getSystemService(AlarmManager::class.java).cancel(p)
             remember(c, id, false)
         }
+    }
+}
+
+/**
+ * `secure stored state` on Android: each value encrypted with an AES key
+ * the Keystore holds (it never leaves the secure hardware where there is
+ * some), and kept as Base64 in the app's private preferences. Uninstalling
+ * the app removes both. No library: `EncryptedSharedPreferences` is
+ * deprecated, and the platform has all it needs.
+ */
+internal object SecureStore {
+    private const val ALIAS = "dev.kente.secure"
+    private const val PREFS = "kente-secure"
+
+    private fun key(): javax.crypto.SecretKey {
+        val ks = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(ALIAS, null) as? javax.crypto.SecretKey)?.let { return it }
+        val gen = javax.crypto.KeyGenerator.getInstance(android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        gen.init(
+            android.security.keystore.KeyGenParameterSpec.Builder(
+                ALIAS,
+                android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+            )
+                .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build(),
+        )
+        return gen.generateKey()
+    }
+
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun get(c: Context, name: String): String? {
+        val stored = prefs(c).getString(name, null) ?: return null
+        return try {
+            val bytes = android.util.Base64.decode(stored, android.util.Base64.NO_WRAP)
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, key(), javax.crypto.spec.GCMParameterSpec(128, bytes, 0, 12))
+            String(cipher.doFinal(bytes, 12, bytes.size - 12), Charsets.UTF_8)
+        } catch (_: Exception) {
+            // The key is gone (a restore onto another phone): it can't be read.
+            null
+        }
+    }
+
+    /** Null when saved, else what went wrong. */
+    fun set(c: Context, name: String, value: String): String? = try {
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key())
+        val sealed = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        val ok = prefs(c).edit().putString(name, android.util.Base64.encodeToString(sealed, android.util.Base64.NO_WRAP)).commit()
+        if (ok) null else "couldn't write the app's preferences"
+    } catch (e: Exception) {
+        e.message ?: e.toString()
+    }
+
+    fun remove(c: Context, name: String): String? =
+        if (prefs(c).edit().remove(name).commit()) null else "couldn't write the app's preferences"
+}
+
+/**
+ * `biometrics` on Android: the platform's `BiometricPrompt` (Android 9+),
+ * so the activity needn't be a `FragmentActivity` and no library is added.
+ * Older phones answer `none`.
+ */
+internal object Biometrics {
+    /** "face", "fingerprint", or null when nothing is set up. */
+    fun kind(a: Activity): String? {
+        if (Build.VERSION.SDK_INT < 28) return null
+        val pm = a.packageManager
+        val ready = if (Build.VERSION.SDK_INT >= 30) {
+            val m = a.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
+            m?.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+                android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS
+        } else if (Build.VERSION.SDK_INT >= 29) {
+            val m = a.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
+            @Suppress("DEPRECATION")
+            m?.canAuthenticate() == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS
+        } else {
+            // Android 9 can't say whether a finger is enrolled; the prompt
+            // fails at once if not.
+            pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_FINGERPRINT) &&
+                a.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true
+        }
+        if (!ready) return null
+        val face = Build.VERSION.SDK_INT >= 29 && pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_FACE)
+        val finger = pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_FINGERPRINT)
+        return if (face && !finger) "face" else "fingerprint"
+    }
+
+    fun check(a: Activity, reason: String, reply: (Any?) -> Unit) {
+        if (Build.VERSION.SDK_INT < 28) { reply(false); return }
+        val label = a.applicationInfo.loadLabel(a.packageManager).toString()
+        val prompt = android.hardware.biometrics.BiometricPrompt.Builder(a)
+            .setTitle(label)
+            .apply { if (reason.isNotEmpty()) setSubtitle(reason) }
+            .setNegativeButton(a.getString(android.R.string.cancel), a.mainExecutor) { _, _ -> reply(false) }
+            .build()
+        prompt.authenticate(
+            android.os.CancellationSignal(),
+            a.mainExecutor,
+            object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) = reply(true)
+                // Cancelled, locked out, or no finger enrolled. A single
+                // finger that doesn't match leaves the prompt up to try again.
+                override fun onAuthenticationError(code: Int, message: CharSequence) = reply(false)
+            },
+        )
     }
 }

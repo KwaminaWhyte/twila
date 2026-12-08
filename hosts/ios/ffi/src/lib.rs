@@ -14,7 +14,6 @@ use std::cell::RefCell;
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, OnceLock};
-use std::time::Duration;
 
 use kente_host::{App, FILES};
 use kente_layout::Measure;
@@ -41,9 +40,22 @@ const NONE: KenteBytes = KenteBytes {
 pub type MeasureFn =
     extern "C" fn(*const u8, usize, f32, bool, *const u8, usize, f32, *mut f32, *mut f32);
 
-/// `fetch(method, url, body or null, timeout_ms)`: a `malloc`ed
-/// "status\nbody" string, freed here; called on worker threads.
-pub type FetchFn = extern "C" fn(*const c_char, *const c_char, *const c_char, i32) -> *mut c_char;
+/// `fetch(id, method, url, headers, body, body_len, to, timeout_ms)`, on
+/// worker threads: `headers` are "name: value" lines, `body` may be null,
+/// `to` (null unless a download) is the file the body goes to. Gives a
+/// `malloc`ed reply, freed here: the status, header lines, a blank line,
+/// the body (see `HttpReply::parse`). `id` is for `kente_http_progress`
+/// and `kente_http_cancelled`.
+pub type FetchFn = extern "C" fn(
+    u64,
+    *const c_char,
+    *const c_char,
+    *const c_char,
+    *const u8,
+    usize,
+    *const c_char,
+    i32,
+) -> *mut c_char;
 
 /// `native(id, module, name, args)`: native code runs `module.name` with
 /// `args` (a JSON object) on the main thread. It gives a `malloc`ed string,
@@ -58,6 +70,8 @@ thread_local! {
     static ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
     static REWRITES: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     static DRIVE: RefCell<String> = const { RefCell::new(String::new()) };
+    /// The phone's language ("fr-FR"), kept for apps started later.
+    static LOCALE: RefCell<String> = const { RefCell::new(String::new()) };
     /// Room the tab bar takes under a tab's content (`kente_tab_bar`), for
     /// every app started from now on.
     static TAB_ROOM: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
@@ -208,28 +222,37 @@ fn frame(f: impl FnOnce(&mut App)) -> KenteBytes {
     }
 }
 
-fn fetch(req: &HttpRequest, timeout: Duration) -> HttpReply {
+fn fetch(wire: u64, req: &HttpRequest) -> HttpReply {
     let Some(f) = FETCH.get() else {
         return HttpReply::failed("the network isn't set up");
     };
-    let (Ok(method), Ok(url)) = (
+    let headers: String = req
+        .headers
+        .iter()
+        .map(|(k, v)| format!("{k}: {v}\n"))
+        .collect();
+    let to = req.to.as_ref().map(|p| p.to_string_lossy().into_owned());
+    let (Ok(method), Ok(url), Ok(headers)) = (
         CString::new(req.method.as_str()),
         CString::new(req.url.as_str()),
+        CString::new(headers),
     ) else {
         return HttpReply::failed("the request couldn't be made");
     };
-    let body = req
-        .body
-        .as_ref()
-        .and_then(|b| CString::new(b.as_str()).ok());
+    let to = to.and_then(|t| CString::new(t).ok());
+    let body = req.body.as_deref();
     let out = f(
+        wire,
         method.as_ptr(),
         url.as_ptr(),
-        body.as_ref().map_or(std::ptr::null(), |b| b.as_ptr()),
-        timeout.as_millis().min(i32::MAX as u128) as i32,
+        headers.as_ptr(),
+        body.map_or(std::ptr::null(), |b| b.as_ptr()),
+        body.map_or(0, |b| b.len()),
+        to.as_ref().map_or(std::ptr::null(), |t| t.as_ptr()),
+        req.timeout.as_millis().min(i32::MAX as u128) as i32,
     );
     if out.is_null() {
-        return HttpReply::failed("You're offline, or the server can't be reached.");
+        return HttpReply::failed(kente_runtime::net::OFFLINE);
     }
     // SAFETY: the host returns a `malloc`ed NUL-terminated string that it
     // gives up; it's read once here and freed with `free`.
@@ -238,14 +261,19 @@ fn fetch(req: &HttpRequest, timeout: Duration) -> HttpReply {
         .into_owned();
     // SAFETY: as above: `out` came from `malloc` and isn't used again.
     unsafe { free(out.cast()) };
-    let (status, body) = reply.split_once('\n').unwrap_or((&reply, ""));
-    match status.parse() {
-        Ok(0) | Err(_) => HttpReply::failed(body),
-        Ok(s) => HttpReply {
-            status: s,
-            body: body.to_string(),
-        },
-    }
+    HttpReply::parse(&reply)
+}
+
+/// How far request `id` has got (0 to 1): any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_http_progress(id: u64, fraction: f64) {
+    kente_std::http::progress(id, fraction);
+}
+
+/// Request `id`'s screen went away: stop it. Any thread.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_http_cancelled(id: u64) -> bool {
+    kente_std::http::cancelled(id)
 }
 
 fn prepare(app: &mut App) {
@@ -256,13 +284,16 @@ fn prepare(app: &mut App) {
         TEXT_SCALE.load(std::sync::atomic::Ordering::Relaxed),
     ));
     if FETCH.get().is_some() {
-        app.rt.set_net(Box::new(kente_std::http::Worker::new(
-            Arc::new(fetch),
-            kente_std::http::Policy::default(),
-        )));
+        app.rt
+            .set_net(Box::new(kente_std::http::Worker::new(Arc::new(fetch))));
     }
     app.rt
         .set_dark(DARK.load(std::sync::atomic::Ordering::Relaxed));
+    LOCALE.with_borrow(|l| {
+        if !l.is_empty() {
+            app.set_locale(l);
+        }
+    });
     // Before launch: the first screen's requests are redirected too.
     app.rt.rewrites = REWRITES.with_borrow(|r| r.clone());
     if let Some(f) = NATIVE.get() {
@@ -331,6 +362,19 @@ pub extern "C" fn kente_set_dark(dark: bool) -> KenteBytes {
         return NONE;
     }
     frame(|app| app.rt.set_dark(dark))
+}
+
+/// The phone's language ("fr-FR", from `Locale.preferredLanguages`):
+/// before start, the one to start in; after, the app shows itself in it
+/// (ADR-024).
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_set_locale(code: *const c_char) -> KenteBytes {
+    let code = text(code);
+    LOCALE.set(code.clone());
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.set_locale(&code))
 }
 
 /// "name #hex" per line, for the current mode.
@@ -539,6 +583,17 @@ pub extern "C" fn kente_open(url: *const c_char) -> KenteBytes {
     frame(|app| {
         let _ = app.rt.open(&url);
     })
+}
+
+/// The app came to the front (`resume`) or went behind (`background`):
+/// its `on resume` or `on background`.
+#[unsafe(no_mangle)]
+pub extern "C" fn kente_lifecycle(event: *const c_char) -> KenteBytes {
+    let event = text(event);
+    if APP.with_borrow(|a| a.is_none()) {
+        return NONE;
+    }
+    frame(|app| app.rt.lifecycle(&event))
 }
 
 /// A link that came before the app started (it launched the app): opened

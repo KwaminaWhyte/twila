@@ -1,0 +1,33 @@
+let osu = Location(latitude: 5.5560, longitude: -0.1820)
+let makola = Location(latitude: 5.5490, longitude: -0.2100)
+
+// Two shops on a map. Tapping a pin moves the map to it.
+app Shops {
+  state center = Location(latitude: 5.5600, longitude: -0.1950)
+  state picked = "Tap a shop"
+
+  view {
+    Screen(title: "Shops") {
+      Text(picked, style: .headline, padding: 16)
+      Map(center: $center, zoom: 13, pins: [Pin("Osu shop", location: osu, subtitle: "Oxford Street"), Pin("Makola shop", location: makola)], pick: { pin in
+        picked = "Going to {pin.title}"
+        center = pin.location
+      })
+    }
+  }
+}
+
+test "tapping a pin picks it" {
+  let shops = launch(Shops())
+  shops.waitFor(text: "Osu shop")
+  shops.tap("Makola shop")
+  shops.waitFor(text: "Going to Makola shop")
+}
+
+test "a screen reader hears each pin" {
+  let shops = launch(Shops())
+  let said = shops.spoken()
+  if !said.contains("Osu shop, Oxford Street, button") {
+    fail("the pins weren't spoken: {said}")
+  }
+}

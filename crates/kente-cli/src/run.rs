@@ -87,10 +87,9 @@ pub fn api_args(args: &[&str]) -> Result<Vec<(String, String)>, String> {
 
 /// Real requests for previews: `http://` servers answer; mocks still come first.
 pub fn connect(h: &mut Headless, rewrites: Vec<(String, String)>) {
-    h.rt.set_net(Box::new(kente_std::http::Worker::new(
-        std::sync::Arc::new(kente_std::http::plain),
-        kente_std::http::Policy::default(),
-    )));
+    h.rt.set_net(Box::new(kente_std::http::Worker::new(std::sync::Arc::new(
+        kente_std::http::plain,
+    ))));
     h.rt.rewrites = rewrites;
     h.rt.start_workers();
 }
@@ -525,6 +524,8 @@ Usage: kente drive <command>
   drag <text> <dx> <dy>           Drag by dx, dy points and let go (`on drag`, `on dragEnd`)
   pinch <text> <scale>            Pinch to this scale (its `on pinch`)
   state                           The showing screen's state
+  offline <on|off>                Requests get no answer, as with no connection
+  locale [code]                   The app's language, or show it in another (fr, ar-EG)
   logs                            Requests, crashes and reloads since the last call
   stop                            Stop the app
 

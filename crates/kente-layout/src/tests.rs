@@ -292,6 +292,31 @@ fn a_video_is_sixteen_by_nine_unless_given_a_height() {
 }
 
 #[test]
+fn a_map_takes_the_space_left_unless_given_a_height() {
+    let frame = |height: Option<f64>| {
+        let mut l = Layout::new(390.0, 844.0);
+        let mut ops = vec![
+            create(1, "Column"),
+            create(2, "Text"),
+            set(2, "value", Prop::Str("Branches".into())),
+            create(3, "Map"),
+            insert(1, 0, 2),
+            insert(1, 1, 3),
+            Op::Root { id: 1 },
+        ];
+        if let Some(h) = height {
+            ops.insert(4, set(3, "height", Prop::Num(h)));
+        }
+        l.apply(&ops);
+        l.compute(&mut Approx);
+        (l.frame(2).unwrap(), l.frame(3).unwrap())
+    };
+    let (text, map) = frame(None);
+    assert!((text.height + map.height - 844.0).abs() < 0.5, "{map:?}");
+    assert_eq!(frame(Some(160.0)).1.height, 160.0);
+}
+
+#[test]
 fn a_date_picker_has_room_for_what_it_shows() {
     let width = |shows: Option<&str>| {
         let mut l = Layout::default();
@@ -778,4 +803,83 @@ fn a_field_makes_room_for_its_error() {
     let (plain, wrong) = (height(""), height("That PIN isn't right."));
     assert!(plain >= 40.0, "{plain}");
     assert!(wrong > plain + crate::FIELD_ERROR_GAP, "{plain} {wrong}");
+}
+
+/// A right-to-left language: the root says `rtl`, and every frame is
+/// mirrored in its parent, so a row runs from the right.
+#[test]
+fn right_to_left_mirrors_rows() {
+    let mut ops = vec![create(9, "App"), set(9, "rtl", Prop::Bool(true))];
+    ops.extend(
+        screen()
+            .into_iter()
+            .filter(|o| !matches!(o, Op::Root { .. })),
+    );
+    ops.extend([insert(9, 0, 1), Op::Root { id: 9 }]);
+    let mut l = Layout::new(360.0, 640.0);
+    l.apply(&ops);
+    l.compute(&mut Approx);
+    assert!(l.rtl());
+    let (total, amount) = (l.frame(4).unwrap(), l.frame(6).unwrap());
+    // "Total" ends at the right padding; "GHS 5" starts at the left one.
+    assert!(
+        (total.x + total.width - (360.0 - 16.0)).abs() < 0.5,
+        "{total:?}"
+    );
+    assert!((amount.x - 16.0).abs() < 0.5, "{amount:?}");
+    // The frames hosts get are mirrored too, relative to the parent.
+    let frames = l.frame_ops();
+    let x_of = |id: u32| {
+        frames.iter().find_map(|o| match o {
+            Op::Frame { id: i, x, .. } if *i == id => Some(*x),
+            _ => None,
+        })
+    };
+    assert!(x_of(4).unwrap() > x_of(6).unwrap());
+    // Back to a left-to-right language.
+    l.apply(&[Op::Unset {
+        id: 9,
+        name: "rtl".into(),
+    }]);
+    l.compute(&mut Approx);
+    assert!(!l.rtl());
+    assert!((l.frame(4).unwrap().x - 16.0).abs() < 0.5);
+}
+
+/// A screen pushed inside a tab (`Tabs(stacks: true)`) sits above the tab
+/// bar in a right-to-left language too, filling the width.
+#[test]
+fn a_screen_in_a_tab_stays_above_the_bar_right_to_left() {
+    let mut l = Layout::new(360.0, 640.0);
+    l.apply(&[
+        create(1, "App"),
+        set(1, "rtl", Prop::Bool(true)),
+        create(2, "Main"),
+        set(2, "depth", Prop::Num(1.0)),
+        create(3, "Tabs"),
+        create(4, "Screen"),
+        insert(3, 0, 4),
+        insert(2, 0, 3),
+        insert(1, 0, 2),
+        create(5, "Detail"),
+        set(5, "depth", Prop::Num(2.0)),
+        set(5, "tab", Prop::Num(0.0)),
+        create(6, "Screen"),
+        insert(5, 0, 6),
+        insert(1, 1, 5),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    assert!(l.rtl());
+    let f = l.frame(5).unwrap();
+    assert_eq!(
+        (f.x, f.y, f.width, f.height),
+        (0.0, 0.0, 360.0, 640.0 - TAB_BAR)
+    );
+    let frames = l.frame_ops();
+    let x = frames.iter().find_map(|o| match o {
+        Op::Frame { id: 5, x, .. } => Some(*x),
+        _ => None,
+    });
+    assert_eq!(x, Some(0.0));
 }

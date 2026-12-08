@@ -1,6 +1,7 @@
 import AVKit
 import CryptoKit
 import ImageIO
+import MapKit
 import UIKit
 import WebKit
 
@@ -126,8 +127,14 @@ final class UIKitRenderer {
     /// The tab `leaving` was pushed inside, if it was.
     private var leavingTab: Int?
     private var swiped = false
+    /// The app is in a right-to-left language (its `App` says `rtl`): the
+    /// layout mirrors the frames; UIKit mirrors its own bars, chevrons and
+    /// the natural side of text.
+    private(set) var rtl = false
+    /// The trailing side: screens come in from it and go back to it.
+    private var lead: CGFloat { rtl ? -1 : 1 }
     /// Run one native call and apply what it returns; set by the controller.
-    var send: ((() -> KenteNative.Ops?) -> Void) = { _ in }
+    var send: ((@escaping () -> KenteNative.Ops?) -> Void) = { _ in }
 
     init(host: UIView, controller: UIViewController) {
         self.host = host
@@ -460,6 +467,15 @@ final class UIKitRenderer {
             node = Node(id, kind, KenteSkeleton(), nil)
         case "Video":
             node = Node(id, kind, KenteVideo(owner: controller), nil)
+        case "Map":
+            let m = KenteMap()
+            m.moved = { [weak self] c in
+                self?.send { KenteNative.nativeEvent(id, "move", "[\(c.latitude),\(c.longitude)]") }
+            }
+            m.picked = { [weak self] i in
+                self?.send { KenteNative.nativeEvent(id, "pick", "[\(i)]") }
+            }
+            node = Node(id, kind, m, nil)
         case "WebView":
             let w = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
             w.isOpaque = false
@@ -662,6 +678,19 @@ final class UIKitRenderer {
             node = Node(id, kind, box, box)
         }
         nodes[id] = node
+        // A new tree starts left to right, until its `App` says otherwise.
+        if kind == "App" { direction(false) }
+    }
+
+    /// Views made from now on, and the window's, run this way.
+    private func direction(_ rtl: Bool) {
+        self.rtl = rtl
+        let attr: UISemanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        UIView.appearance().semanticContentAttribute = attr
+        UINavigationBar.appearance().semanticContentAttribute = attr
+        UITabBar.appearance().semanticContentAttribute = attr
+        host.semanticContentAttribute = attr
+        controller?.view.semanticContentAttribute = attr
     }
 
     /// What VoiceOver says for it: `says:`, `hint:`, `role:`. A container
@@ -753,6 +782,10 @@ final class UIKitRenderer {
         if ["says", "hint", "role", "gestures", "style", "error"].contains(name) { accessibility(n) }
         switch name {
         case "says", "hint", "role": return
+        case "rtl" where n.kind == "App":
+            direction(value as? Bool ?? false)
+            n.view.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+            return
         case "background", "radius", "border":
             box(n)
             return
@@ -925,6 +958,16 @@ final class UIKitRenderer {
             case "source": video.source = value as? String
             case "autoplay": video.autoplay = value as? Bool == true
             case "loops": video.loops = value as? Bool == true
+            default: break
+            }
+        case "Map":
+            let m = v as! KenteMap
+            switch name {
+            case "latitude": m.latitude = (value as? Double) ?? 0
+            case "longitude": m.longitude = (value as? Double) ?? 0
+            case "zoom": m.zoom = (value as? Double) ?? 14
+            case "pins": m.pins = (value as? String) ?? ""
+            case "picks": m.picks = value as? Bool == true
             default: break
             }
         case "WebView":
@@ -1344,6 +1387,10 @@ final class UIKitRenderer {
         guard let n = nodes[id], n.kind == "Tabs" else { return }
         n.selected = index
         tabBar(n)
+        // As a finger's pick: `Tabs(selection: $tab)` hears of it, and with
+        // `stacks: true` the runtime shows that tab's stack.
+        send { KenteNative.tabShown(n.id, index) }
+        if n.props["selection"] != nil { send { KenteNative.changeNumber(n.id, Double(index)) } }
         settleStack()
     }
 
@@ -1833,7 +1880,7 @@ final class UIKitRenderer {
             switch s.move {
             case "fade": top.view.alpha = 0
             case "slideUp": top.view.transform = CGAffineTransform(translationX: 0, y: h)
-            default: top.view.transform = CGAffineTransform(translationX: w, y: 0)
+            default: top.view.transform = CGAffineTransform(translationX: lead * w, y: 0)
             }
             shadow(top.view, s.move == "slide")
             scrim?.alpha = 0
@@ -1841,7 +1888,7 @@ final class UIKitRenderer {
                 top.view.alpha = 1
                 top.view.transform = self.rest(top)
                 self.scrim?.alpha = 1
-                if s.move == "slide" { belowView.transform = CGAffineTransform(translationX: -w * 0.3, y: 0) }
+                if s.move == "slide" { belowView.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
             } completion: { _ in
                 belowView.transform = .identity
                 belowView.isHidden = self.stack.last != below.id && !(keepBelow && self.stack.last == top.id)
@@ -1875,13 +1922,13 @@ final class UIKitRenderer {
                 coverTabs()
                 return
             }
-            if s.move == "slide" { topView.transform = CGAffineTransform(translationX: -w * 0.3, y: 0) }
+            if s.move == "slide" { topView.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0) }
             shadow(gone, s.move == "slide")
             UIView.animate(withDuration: s.move == "fade" ? 0.2 : 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0) {
                 switch s.move {
                 case "fade": gone.alpha = 0
                 case "slideUp": gone.transform = CGAffineTransform(translationX: 0, y: h)
-                default: gone.transform = CGAffineTransform(translationX: w, y: 0)
+                default: gone.transform = CGAffineTransform(translationX: lead * w, y: 0)
                 }
                 topView.transform = topView === top.view ? self.rest(top) : .identity
                 if wasOver && !topOver { self.scrim?.alpha = 0 }
@@ -2136,30 +2183,34 @@ final class UIKitRenderer {
               style(top).present == "push",
               let under = nodes[stack[stack.count - 2]], let slot = nodes[rootId]?.slot
         else { return }
+        // Back is a swipe from the leading edge: the right one in a
+        // right-to-left language.
+        guard g.edges.contains(.right) == rtl else { return }
         // Inside a tab: the tab's content shows under it, not the whole
         // first screen with its bar.
         let below = (id: under.id, view: backdrop(under, under: top))
         let w = max(slot.bounds.width, 1)
-        let x = max(0, min(w, g.translation(in: slot).x))
+        let x = max(0, min(w, lead * g.translation(in: slot).x))
+        let fling = lead * g.velocity(in: slot).x > 500
         switch g.state {
         case .began, .changed:
             below.view.isHidden = false
             shadow(top.view, true)
-            top.view.transform = CGAffineTransform(translationX: x, y: 0)
-            below.view.transform = CGAffineTransform(translationX: -w * 0.3 * (1 - x / w), y: 0)
-        case .ended where (x > w / 2 || g.velocity(in: slot).x > 500) && guarded(top):
+            top.view.transform = CGAffineTransform(translationX: lead * x, y: 0)
+            below.view.transform = CGAffineTransform(translationX: -lead * w * 0.3 * (1 - x / w), y: 0)
+        case .ended where (x > w / 2 || fling) && guarded(top):
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
                 top.view.transform = .identity
-                below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+                below.view.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0)
             } completion: { _ in
                 below.view.transform = .identity
                 below.view.isHidden = self.stack.last != below.id
                 self.shadow(top.view, false)
             }
             goBack()
-        case .ended where x > w / 2 || g.velocity(in: slot).x > 500:
+        case .ended where x > w / 2 || fling:
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
-                top.view.transform = CGAffineTransform(translationX: w, y: 0)
+                top.view.transform = CGAffineTransform(translationX: lead * w, y: 0)
                 below.view.transform = .identity
             } completion: { _ in
                 self.swiped = true
@@ -2168,7 +2219,7 @@ final class UIKitRenderer {
         default:
             UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
                 top.view.transform = .identity
-                below.view.transform = CGAffineTransform(translationX: -w * 0.3, y: 0)
+                below.view.transform = CGAffineTransform(translationX: -lead * w * 0.3, y: 0)
             } completion: { _ in
                 below.view.transform = .identity
                 below.view.isHidden = self.stack.last != below.id
@@ -2316,7 +2367,7 @@ final class LabelButton: UIControl {
         super.init(frame: .zero)
         label.font = kfont(16)
         label.textColor = Palette.ink
-        label.textAlignment = centered ? .center : .left
+        label.textAlignment = centered ? .center : .natural
         addSubview(label)
     }
 
@@ -2764,6 +2815,107 @@ enum ImageLoader {
 
     private static func hash(_ s: String) -> String {
         SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// `Map`: Apple's map around the app's center, with its pins (ADR-021).
+/// The center and zoom come one at a time, so they're applied together at
+/// the next layout. It reports where the person panned to (`moved`) and
+/// which pin they tapped (`picked`); never a move the app made.
+final class KenteMap: UIView, MKMapViewDelegate {
+    private let map = MKMapView()
+    var moved: ((CLLocationCoordinate2D) -> Void)?
+    var picked: ((Int) -> Void)?
+    var picks = false
+    var latitude = 0.0 { didSet { if latitude != oldValue { stale = true } } }
+    var longitude = 0.0 { didSet { if longitude != oldValue { stale = true } } }
+    var zoom = 14.0 { didSet { if zoom != oldValue { stale = true } } }
+    var pins = "" { didSet { if pins != oldValue { placePins() } } }
+    /// The app's center or zoom changed since the map last moved there.
+    private var stale = true { didSet { if stale { setNeedsLayout() } } }
+    private var shown = false
+    /// The person is dragging or pinching the map.
+    private var touched = false
+
+    /// A pin, and where it is in the app's list.
+    final class Pin: MKPointAnnotation {
+        var index = 0
+    }
+
+    init() {
+        super.init(frame: .zero)
+        map.delegate = self
+        map.frame = bounds
+        map.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        clipsToBounds = true
+        addSubview(map)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard stale, bounds.width > 0, bounds.height > 0 else { return }
+        stale = false
+        // Kente's zoom counts 256-point tiles across the world, as Apple's
+        // and Google's maps do: zoom 0 shows all of it in 256 points.
+        let lngSpan = min(360, 360 * Double(bounds.width) / (256 * pow(2, zoom)))
+        let latSpan = min(170, lngSpan * Double(bounds.height / bounds.width) * cos(latitude * .pi / 180))
+        let center = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        guard CLLocationCoordinate2DIsValid(center) else { return }
+        let region = MKCoordinateRegion(center: center, span: MKCoordinateSpan(latitudeDelta: latSpan, longitudeDelta: lngSpan))
+        map.setRegion(map.regionThatFits(region), animated: shown)
+        shown = true
+    }
+
+    private func placePins() {
+        map.removeAnnotations(map.annotations.filter { $0 is Pin })
+        let all: [Pin] = pins.split(separator: "\n").enumerated().compactMap { i, line in
+            let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            guard f.count >= 3, let lat = Double(f[0]), let lng = Double(f[1]) else { return nil }
+            let p = Pin()
+            p.index = i
+            p.coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lng)
+            p.title = f[2]
+            if f.count > 3, !f[3].isEmpty { p.subtitle = f[3] }
+            return p
+        }
+        map.addAnnotations(all)
+    }
+
+    func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        guard annotation is Pin else { return nil }
+        let v = mapView.dequeueReusableAnnotationView(withIdentifier: "pin") as? MKMarkerAnnotationView
+            ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: "pin")
+        v.annotation = annotation
+        v.markerTintColor = Palette.primary
+        v.canShowCallout = true
+        v.accessibilityTraits = picks ? .button : .none
+        return v
+    }
+
+    func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+        guard picks, let p = view.annotation as? Pin else { return }
+        picked?(p.index)
+    }
+
+    func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+        // A move the person makes runs through the map's own gestures.
+        let gestures = mapView.subviews.first?.gestureRecognizers ?? []
+        if gestures.contains(where: { $0.state == .began || $0.state == .ended || $0.state == .changed }) {
+            touched = true
+        }
+    }
+
+    func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+        guard touched else { return }
+        touched = false
+        let c = mapView.centerCoordinate
+        // Where the app thinks it is now, so the answer doesn't move it again.
+        latitude = c.latitude
+        longitude = c.longitude
+        stale = false
+        moved?(c)
     }
 }
 
