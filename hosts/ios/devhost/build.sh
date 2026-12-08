@@ -8,6 +8,8 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
+# The `Lottie` view plays through lottie-ios (ADR-031): fetched once.
+lottie=$("$here/../lottie.sh")
 
 if [ "${1:-}" = "--device" ]; then
   : "${KENTE_TEAM:?set KENTE_TEAM to your Apple Developer team ID (Xcode > Settings > Accounts)}"
@@ -31,6 +33,7 @@ sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun --sdk iphonesimulator swiftc \
   -sdk "$sdk" -target arm64-apple-ios17.0-simulator -swift-version 5 -O \
   -I "$here/../ffi/include" \
+  -F "$lottie/ios-arm64_x86_64-simulator" \
   -L "$repo/target/$target/release" -lkente_ios \
   "$here/../Sources/Kente/"*.swift "$here/DevApp.swift" \
   -o "$app/KenteDev"

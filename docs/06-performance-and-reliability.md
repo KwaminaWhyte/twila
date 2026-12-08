@@ -41,6 +41,7 @@ Buy the low-end phone in Phase 0. It sits on the desk from day one.
 | Hot reload (save → visible on device) | ≤ 300 ms |
 | `kente check`, 10k lines, incremental | ≤ 300 ms |
 | Release build, small app, warm cache | ≤ 90 s |
+| Program work while animations, transitions, shared views and Lottie play | 0 functions run per frame (`animations_cost_no_vm_work_per_frame`) |
 
 ## 3. Where the speed comes from
 

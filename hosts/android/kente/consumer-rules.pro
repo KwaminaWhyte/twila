@@ -6,3 +6,5 @@
 # Store.askForReview: only apps that ask for a review carry Play's library.
 -dontwarn com.google.android.play.core.review.**
 -dontwarn com.google.android.gms.tasks.**
+# Lottie: only apps that show a `Lottie` carry Airbnb's library.
+-dontwarn com.airbnb.lottie.**

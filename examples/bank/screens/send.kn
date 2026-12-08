@@ -197,7 +197,13 @@ pub screen Receipt(txn: Txn, fresh: Bool) {
     Screen(title: if fresh { "Sent" } else { "Receipt" }) {
       Column(gap: 14, padding: .gutter) {
         Column(gap: 6, align: .center, padding: 12) {
-          Icon("checkmark.circle", size: 52, color: .success)
+          if fresh {
+            // assets/success.json: a tick drawn in a green disc, made for
+            // this example (same licence as Kente).
+            Lottie("success.json", width: 96, height: 96, says: "Payment sent")
+          } else {
+            Icon("checkmark.circle", size: 52, color: .success)
+          }
           Text(cedis(txn.amount), style: .amount)
           Text(if fresh { "is on its way to {txn.party}" } else { "{txn.title} to {txn.party}" }, style: .muted)
         }
@@ -230,6 +236,10 @@ test "sending to a new number shows the wallet's name first" {
   bank.tap("Review")
   bank.tap("Send GHS 200.00")
   bank.waitFor(text: "is on its way to Akua Sarpong")
+  // The tick plays once, as a Lottie; a screen reader hears what it means.
+  if !bank.spoken().contains("Payment sent") {
+    fail("the success animation should say what happened: {bank.spoken().join(" | ")}")
+  }
   if bank.tracked() != ["sent money"] {
     fail("analytics heard {bank.tracked()}")
   }

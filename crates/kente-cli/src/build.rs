@@ -180,6 +180,16 @@ pub fn calls(m: &kente_vm::bytecode::Module, module: &str, name: &str) -> bool {
     })
 }
 
+/// Whether the program draws the built-in view `kind` anywhere (`Lottie`):
+/// a release build leaves out the library it needs when it doesn't.
+pub fn makes_view(m: &kente_vm::bytecode::Module, kind: &str) -> bool {
+    use kente_vm::bytecode::Op;
+    m.code
+        .iter()
+        .flat_map(|c| &c.ops)
+        .any(|op| matches!(op, Op::MakeView(n, ..) if m.name(*n) == kind))
+}
+
 /// Copy the files of `from` (not hidden ones) into `to`, folders too.
 pub fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
     std::fs::create_dir_all(to).map_err(|e| format!("can't create `{}`: {e}", to.display()))?;
@@ -267,5 +277,10 @@ mod tests {
         let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
         assert!(super::calls(&m, "store", "askForReview"));
         assert!(!super::calls(&m, "phone", "call"));
+        assert!(!super::makes_view(&m, "Lottie"));
+        let src = "app A {\n  view {\n    Lottie(\"done.json\")\n  }\n}\n";
+        let c = kente_types::check_single(src);
+        let m = kente_vm::bytecode::compile(kente_mir::lower(&c));
+        assert!(super::makes_view(&m, "Lottie"));
     }
 }

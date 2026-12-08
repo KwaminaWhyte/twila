@@ -1480,6 +1480,13 @@ impl Runtime {
         self.end_event();
     }
 
+    /// The work the program has done so far: its functions entered, as
+    /// bytecode or native code. Animations, transitions and Lottie play on
+    /// the platform, so this stays still while they run (docs/06 §2).
+    pub fn work(&self) -> u64 {
+        self.vm.work()
+    }
+
     /// A test moved the clock on by `seconds` (`app.wait(30)`): sleeps,
     /// retries and reconnects due by then run, cached answers age, and
     /// `date.now()` moves with it.
