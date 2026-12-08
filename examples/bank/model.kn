@@ -142,6 +142,18 @@ pub fn digits(text: String) -> String {
   text.replacing(" ", with: "")
 }
 
+// A number from the phone's contacts as Ghana dials it: "+233 24 498 7654"
+// is "0244987654".
+pub fn localPhone(text: String) -> String {
+  let d = digits(text).replacing("-", with: "").replacing("(", with: "").replacing(")", with: "")
+  if d.startsWith("+233") { "0" + d.replacing("+233", with: "") } else { d }
+}
+
+// Ridge Premium, sold as a monthly subscription in the App Store and
+// Google Play (ADR-036). Its id is set up in App Store Connect and the
+// Play Console; the app only names it.
+pub let premiumId = "ridge.premium.monthly"
+
 // A note to the payee, tidied: `none` when there's nothing to say.
 pub fn tidyNote(note: String?) -> String? {
   note?.trim()
