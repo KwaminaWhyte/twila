@@ -36,7 +36,8 @@
       { "slug": "platform-interactions", "title": "Search, refresh and input", "description": "Search fields, pull to refresh, swipe actions, context menus, paging and keyboards.", "coming": false },
       { "slug": "links", "title": "Links", "description": "Open the app from a link and route it with a text pattern.", "coming": false },
       { "slug": "theming", "title": "Theming and dark mode", "description": "Colors, text styles and spacing in one theme; your own fonts, gradients, material, markdown text and text size.", "coming": false },
-      { "slug": "animation", "title": "Animation", "description": "Animate a change, choose how views come and go, move views and respond to gestures.", "coming": false }
+      { "slug": "animation", "title": "Animation", "description": "Animate a change, choose how views come and go, move views and respond to gestures.", "coming": false },
+      { "slug": "accessibility", "title": "Accessibility", "description": "What a screen reader says for each view, says:, hint: and role:, checking it in a test, and the check warnings.", "coming": false }
     ]
   },
   {

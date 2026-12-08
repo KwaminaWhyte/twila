@@ -33,7 +33,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Image` | `source: String`, `description: String? = none`, `fit: Fit = .cover` | A picture from a web address or the app's `assets` folder; kept on the phone once loaded. `description:` is what a screen reader says. `fit:` is `.cover`, `.contain` or `.fill`. See [Images](/docs/views#images) |
 | `Video` | `source: String`, `autoplay: Bool = false`, `loops: Bool = false` | A video from a web address or the app's assets, with the phone's own player and controls. 16:9 unless given a `height:`. See [Video](/docs/views#video) |
 | `WebView` | `url: String` | A web page inside the screen, taking the space left like a `List`. Only `http` and `https` addresses load. See [Web pages](/docs/views#web-pages) |
-| `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names) |
+| `Icon` | `name: String`, `size: Float = 24` | An SF Symbol name; see [icon names](/docs/tabs-icons#choose-icon-names). A screen reader says nothing for it unless you give it `says:` |
 | `Spinner` | `label: String? = none` | Work of unknown length |
 | `Skeleton` | `lines: Int = 1` | Grey lines that pulse where text will be while it loads; screen readers say "Loading". See [Loading states](/docs/views#loading-states) |
 | `Progress` | `value: Float` | Work you can measure, from 0 to 1 |
@@ -99,6 +99,11 @@ How to read the tables: the first argument may be written without its name, as i
 | `rotation` | `Float` | Turned clockwise, in degrees |
 | `offset` | `Point` | Moved by `(x, y)` points, without moving what's around it |
 | `menu` | `fn() -> View` | Buttons the platform's own menu shows when the person presses and holds the view; see [Context menus](/docs/platform-interactions#context-menus) |
+| `says` | `String` | What a screen reader says in place of what it shows. On a `Row` or `Column`, the group is read as one; see [Accessibility](/docs/accessibility) |
+| `hint` | `String` | What happens when it's used, read after a pause |
+| `role` | `Role` | What a screen reader calls it; `.decoration` is skipped |
+
+A component takes these arguments too, where it's used: `Trash(says: "Delete", padding: 4)`.
 
 `opacity`, `scale`, `rotation` and `offset` apply after layout, and inside `animate { }` they animate. Gestures such as `on drag` are handlers on a component rather than view arguments; see [Gestures](/docs/animation#gestures).
 
@@ -116,6 +121,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `Keyboard` | `.text`, `.number`, `.decimal`, `.phone`, `.email` |
 | `AutoFill` | `.name`, `.email`, `.phone`, `.username`, `.password`, `.newPassword`, `.oneTimeCode`, `.address`, `.postalCode` |
 | `BannerKind` | `.info`, `.success`, `.warning`, `.error` |
+| `Role` | `.header`, `.button`, `.link`, `.image`, `.decoration` |
 | `Presentation` | `.push`, `.modal`, `.fullScreen`, `.sheet` |
 | `Transition` | `.platform`, `.slide`, `.fade`, `.slideUp`, `.scale`, `.instant` |
 | `ScreenBar` | `.standard`, `.large`, `.hidden`, `.transparent` |

@@ -61,6 +61,7 @@ Built-in types need no import. Modules need `use`, such as `use http`. A static 
 | `get(index)` | `T?`; `list[i]` instead stops the program when `i` is out of range |
 | `find { test }` | `T?`, the first item that passes |
 | `contains(item)` | `Bool` |
+| `join(separator: String = ", ")` | `String`: each item as text, with the separator between. `["MTN", "Telecel"].join()` is `"MTN, Telecel"` |
 | `any { test }`, `all { test }` | `Bool` |
 | `count { test }` | `Int`, how many pass |
 | `map { transform }` | A new list |
@@ -153,6 +154,8 @@ Guides: [HTTP and JSON](/docs/http-json), [Storage and files](/docs/storage-file
 
 `Place` is where a view sits in its parent, given with `place:`: `.topLeading`, `.top`, `.topTrailing`, `.leading`, `.center`, `.trailing`, `.bottomLeading`, `.bottom` or `.bottomTrailing`. In a `Stack` both parts count, so `Text("3", place: .topTrailing)` is a badge in a corner; in a `Column` or `Row`, only the part across it. See [Size and place a view](/docs/views#size-and-place-a-view). The other enums views take are in [Built-in views](/docs/built-in-views#enums-the-views-take).
 
+`Role` is what a screen reader calls a view, given with `role:`: `.header`, `.button`, `.link`, `.image` or `.decoration`, which a screen reader skips. See [Accessibility](/docs/accessibility).
+
 ## Gestures
 
 What a component's gesture handlers receive; see [Gestures](/docs/animation#gestures).
@@ -189,6 +192,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `submit(field)` | Presses return on the field with that placeholder (its `submit:`) |
 | `waitFor(text:, timeout: Float = 5)` | Waits for the text |
 | `sees(text) -> Bool` | Whether the text shows now |
+| `spoken() -> List<String>` | What a screen reader says on the screen showing, one item per swipe |
 | `refresh()` | Pulls the list showing down |
 | `swipe(row, action:)` | Taps a row's swipe action |
 | `swipe(label, to: Direction)` | Swipes what shows the text that way (its `on swipe`) |

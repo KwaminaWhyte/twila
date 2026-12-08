@@ -14,7 +14,7 @@ Every `kente` command, grouped by what you're doing. `kente help` prints the sam
 
 | Command | Does |
 | --- | --- |
-| `kente check [paths]` | Checks `.kn` files for errors; the current folder if none given |
+| `kente check [paths]` | Checks `.kn` files for errors and warnings; the current folder if none given. Only errors fail it |
 | `kente check --json [paths]` | The same, as JSON for tools and agents |
 | `kente fmt [paths]` | Formats files in place |
 | `kente fmt --check [paths]` | Only reports files that need formatting |

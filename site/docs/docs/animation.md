@@ -3,7 +3,7 @@ title: "Animation"
 description: "Animate a change, choose how views come and go, move views and respond to gestures."
 lastUpdated: 1796601600000
 prev: {"text":"Theming and dark mode","link":"/docs/theming"}
-next: {"text":"HTTP and JSON","link":"/docs/http-json"}
+next: {"text":"Accessibility","link":"/docs/accessibility"}
 ---
 
 # Animation
@@ -150,4 +150,4 @@ You don't need to check the setting yourself. The state change still happens eit
 
 Tests and [drive](/docs/drive) sessions see the result of a change straight away, as if there were no animation. After tapping Ridge Bank's "Show card details", a test can look for the card number at once, without waiting. The same goes for `transition:`: a view an `if` hides is gone from the test's view of the screen straight away.
 
-**Next:** fetch data with [HTTP and JSON](/docs/http-json).
+**Next:** make every screen work with a screen reader in [Accessibility](/docs/accessibility).

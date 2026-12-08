@@ -14,7 +14,7 @@ Every diagnostic Kente reports has a stable code. Find it here, or run `kente ex
 kente explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `kente check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `kente explain` entries at `22e2d84`; the warnings at `9a4ab84`.
 
 ## Names and syntax
 
@@ -108,5 +108,14 @@ Each message says what happened, why, and how to fix it, often with a fix-it und
 | E0706 | The Android NDK is missing | `kente explain E0706` |
 | E0707 | Xcode isn't ready | `kente explain E0707` |
 | E0708 | No certificate to sign iPhone builds | [Page](/docs/e0708) |
+
+## Warnings
+
+A code starting with W is a warning. `kente check` prints it with a fix-it, but it doesn't fail the check, and the app still runs and builds. See [Accessibility](/docs/accessibility#warnings-from-kente-check).
+
+| Code | Means | More |
+| --- | --- | --- |
+| W0701 | A screen reader can't say what a tappable component does | `kente explain W0701` |
+| W0702 | Theme colors too close for text to be read | `kente explain W0702` |
 
 **Next:** read how the compiler explains a mistake in [E0204](/docs/e0204).

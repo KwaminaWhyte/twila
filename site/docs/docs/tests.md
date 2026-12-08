@@ -45,6 +45,7 @@ kente test --ios --simulator examples/
 | `enter("5", into: "Guests")` | Sets the [stepper](/docs/views#steppers-and-sliders) whose label starts with that text to 5 |
 | `waitFor(text: "Saved")` | Waits until the text shows; 5 seconds unless you pass `timeout:`. An [`Image`](/docs/views#images) shows its `description:` |
 | `sees("Saved")` | `true` if the text shows right now |
+| `spoken()` | What a screen reader says on the screen showing, one item per swipe: `["Home, heading", "Send, button", "Home, tab, selected"]`. See [Accessibility](/docs/accessibility#check-it-in-a-test) |
 | `refresh()` | Pulls the list showing down |
 | `swipe("Kofi", action: "Star")` | Taps one of a row's swipe actions |
 | `menu("Mobile money", action: "Send again")` | Opens the [`menu:`](/docs/platform-interactions#context-menus) of what shows that text and taps one of its buttons |

@@ -1,0 +1,54 @@
+component Shortcut(title: String, icon: String) {
+  view {
+    Column(gap: 4, align: .center) {
+      Icon(icon)
+      Text(title)
+    }
+  }
+
+  on tap {
+    toast("{title} opens here")
+  }
+}
+
+component Trash {
+  state gone = false
+
+  view {
+    Icon("trash", says: "Delete")
+  }
+
+  on tap {
+    gone = true
+  }
+}
+
+app Wallet {
+  view {
+    Screen(title: "Home") {
+      Column(gap: 16, padding: 16) {
+        Icon("sparkles", role: .decoration)
+        Row(gap: 8, says: "Balance, GHS 40.00") {
+          Text("Balance")
+          Text("GHS 40.00")
+        }
+        Text("Shortcuts", style: .headline)
+        Row(gap: 16) {
+          Shortcut(title: "Send", icon: "arrow.up")
+          Shortcut(title: "Airtime", icon: "phone")
+        }
+        Trash(hint: "Removes the card")
+        Text("Offers", role: .header)
+      }
+    }
+  }
+}
+
+test "a screen reader hears one stop per idea" {
+  let wallet = launch(Wallet())
+  let heard = wallet.spoken()
+  let expected = ["Home, heading", "Balance, GHS 40.00", "Shortcuts, heading", "Send, button", "Airtime, button", "Delete, button, Removes the card", "Offers, heading"]
+  if heard != expected {
+    fail("it says {heard.join(" | ")}")
+  }
+}

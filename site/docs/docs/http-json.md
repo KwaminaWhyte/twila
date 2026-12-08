@@ -2,7 +2,7 @@
 title: "HTTP and JSON"
 description: "Typed requests, responses and decoding."
 lastUpdated: 1796601600000
-prev: {"text":"Animation","link":"/docs/animation"}
+prev: {"text":"Accessibility","link":"/docs/accessibility"}
 next: {"text":"Storage and files","link":"/docs/storage-files"}
 ---
 

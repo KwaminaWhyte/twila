@@ -46,6 +46,7 @@ With `kente dev --web`, `--android` or `--ios` running, run `kente drive` comman
 | `drag <text> <dx> <dy>` | Drag by `dx`, `dy` points and let go, running `on drag` then `on dragEnd` |
 | `pinch <text> <scale>` | Pinch to this scale, running its `on pinch` |
 | `menu <text> <action>` | Press and hold what shows this text and tap `action` in its [`menu:`](/docs/platform-interactions#context-menus) |
+| `spoken` | Print what a screen reader says on the screen, one item per line; see [Accessibility](/docs/accessibility#check-it-in-a-test) |
 | `state` | Print the current screen's state |
 | `logs` | Print requests, native calls, crashes and reloads since the last call |
 | `stop` | Stop the app |
