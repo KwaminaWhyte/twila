@@ -3,7 +3,7 @@ title: "Tutorial: a market list"
 description: "Build a shopping list in five steps: state, a list, saving, a second screen and a test."
 lastUpdated: 1796601600000
 prev: {"text":"Install and run","link":"/docs/quick-start"}
-next: {"text":"Basics","link":"/docs/basics"}
+next: {"text":"Starter templates","link":"/docs/templates"}
 ---
 
 # Tutorial: a market list

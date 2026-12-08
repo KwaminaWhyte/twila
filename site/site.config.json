@@ -37,7 +37,8 @@
       "Packages from git, a folder or an index, pinned in twila.lock",
       "Signed over-the-air updates with channels, rollouts and rollback",
       "A language server and a VS Code extension",
-      "twila mcp, twila new, twila fix and twila docs --llm for agents"
+      "twila mcp, twila new, twila fix and twila docs --llm for agents",
+      "Starter templates: tabs, a game, offline-first, sign-in and chat"
     ],
     "comingLater": [
       "twila bench on real phones",

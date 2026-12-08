@@ -74,15 +74,18 @@ twila new market-list
 ```
 
 ```text
-Created market-list/ with 11 files.
+Created market-list/ from the `app` template, with 11 files.
 
   cd market-list
   twila check       # no errors
   twila test        # its tests pass
   twila dev --web   # see it in the browser
 
-README.md says how it's laid out; AGENTS.md is for AI agents.
+README.md says what it does and how to change it; AGENTS.md is for AI agents.
 ```
+
+For a bigger start, pick a [template](/docs/templates): `twila new my-app --template tabs`
+(or `game`, `offline-first`, `auth`, `chat`). `twila new --list` lists them.
 
 You get a two-screen shopping list. Its code is in an `app/` folder: `app/app.twl`, `app/model.twl`, `app/screens/` and `app/components/`, with a test for each screen. `twila.toml` and the docs sit beside `app/`. Run the three commands it prints in `market-list/`; they find the app in `app/` with no file named:
 
@@ -103,7 +106,7 @@ app/app.twl
 
 ```text
 market-list/
-  README.md               how to run it, and how it's laid out
+  README.md               what it does, how to change it, run it and lay it out
   AGENTS.md               rules and commands for AI agents
   CLAUDE.md               one line, @AGENTS.md, for Claude Code
   .mcp.json               registers `twila mcp` for agents that speak MCP

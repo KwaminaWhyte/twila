@@ -316,7 +316,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 
 - [x] Build the website and docs site: landing page, tour, guides, reference pages and error index ([setup](../site/README.md))
 - [ ] Fill the remaining reference content in [site/TODOS.md](../site/TODOS.md), confirm the public domain and licence, and publish the docs for the alpha
-- [ ] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat`
+- [x] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat` (`twila new NAME --template T`, `--list`; in `templates/`, built into the binary; a test runs check, fmt and test on each)
 - [ ] Capability track C1–C6 done (no thin alpha)
 - [ ] Install script (`curl … | sh`) and Homebrew formula
 - [ ] 3 showcase apps on the Play Store (one offline-first app for the Ghanaian market, one game, one MoMo-style checkout flow)
