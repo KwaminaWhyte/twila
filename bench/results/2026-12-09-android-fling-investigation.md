@@ -20,8 +20,10 @@ What it isn't:
 
 What it is, so far: Twila's render thread takes about twice as long on everything, not just drawing (`DrawFrames` 3.5 ms against 1.6 ms, `eglSwapBuffers` 2.1 against 0.7, even `reportMetricsWithPresentTime` 0.07 against 0.01). Frames over 12 ms: 23 against 0. That pattern suggests the render thread gets less CPU, or runs on a slower core, in Twila's process, rather than drawing more.
 
+Thread priorities: Twila's `twila-storage` and three `twila-background` threads run at nice -10, the render thread's priority (React Native's workers: -4 to 0). Over 20 flings they used no CPU, so they don't cause this jank, but they should drop to a background priority: a storage write or background job during a scroll would compete with drawing. The render thread and main thread used 155 and 135 ticks.
+
 Next steps:
 
 1. A Perfetto trace with `sched` to see where the render thread runs and what preempts it (the Rust runtime's threads, `twila-background`).
-2. Compare thread priorities: `RenderThread`'s nice value and CPU affinity in both apps.
+2. Lower the Rust worker threads to a background priority (above), then measure again.
 3. Repeat on a real low-end phone: the emulator encodes GL through the host, which can magnify a CPU difference.
