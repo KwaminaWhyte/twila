@@ -57,7 +57,7 @@ Commands:
   fix [paths] [--all] [--json]  Apply the fixes `check` suggests (`--all`: medium confidence ones too)
   fmt [paths] [--check]   Format .twl files (`--check` only reports)
   i18n extract [paths] [--locale fr]  Write the strings views show into locales/*.json (adds fr.json)
-  run --headless <app.twl> [--mocks m.json]  Run the app without a screen and print what it shows
+  run --headless <app.twl> [--mocks m.json] [--env E]  Run the app without a screen and print what it shows
   dev --web <app.twl> [--port 7700]          Preview in the browser; edits show on save, state kept
   dev --android <app.twl>                    Run on a phone or emulator (dev host app); edits show on save
   dev --ios <app.twl> [--simulator]          Run on a connected iPhone (over Wi-Fi) or the iOS simulator; edits show on save

@@ -35,6 +35,9 @@ Ridge Bank makes its client the same way:
 | `twila dev`, `twila run`, `twila test` | `dev` |
 | `twila build android`, `twila build ios` | `production` |
 | `twila build android --env staging` | `staging`, or any name you give |
+| `twila dev --ios --env production`, `twila run --headless --env production` | `production`, with the real servers |
+
+In `dev`, requests are answered from the app's mocks (`mocks/*.json`), so the app shows their sample data, and `twila dev` says so when it starts. To see real data while developing, add `--env production`: the mocks are dropped unless `--mocks` asks for them. The browser preview and headless runs reach only `http://` servers, so for an `https://` API run it on a phone or the simulator: `twila dev --ios --simulator --env production`.
 
 Tests run in `dev`, so a test can check `env.apiBase`, as the one above does. A key needs a value in the environment built, from `[env]` or that environment's table; if it has none, the build stops and says where to add it. Mistakes in twila.toml itself, such as a key with two types, are reported by `twila check` and stop a build.
 

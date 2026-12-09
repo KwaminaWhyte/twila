@@ -58,6 +58,20 @@ fn app_args_json(
     Ok((file, ms, text))
 }
 
+/// `--env NAME`: which of twila.toml's `[env]` settings to build with
+/// (default `dev`). Any other than `dev` also means the real servers.
+pub fn env_arg(args: &[&str], cmd: &str) -> Result<String, String> {
+    match args.iter().position(|a| *a == "--env") {
+        Some(i) => match args.get(i + 1) {
+            Some(e) if !e.starts_with('-') => Ok(e.to_string()),
+            _ => Err(format!(
+                "`--env` needs a name: `twila {cmd} --env production`"
+            )),
+        },
+        None => Ok("dev".to_string()),
+    }
+}
+
 /// `--api https://api.example.com=http://localhost:7701`, any number of
 /// times: requests to the first origin go to the second.
 pub fn api_args(args: &[&str]) -> Result<Vec<(String, String)>, String> {
@@ -113,7 +127,22 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         Ok(v) => v,
         Err(e) => return fail(&e),
     };
-    let b = match build(&file, color) {
+    let env = match env_arg(args, "run --headless") {
+        Ok(e) => e,
+        Err(e) => return fail(&e),
+    };
+    // As `dev`: another env means the real servers, unless `--mocks` asks.
+    let ms = if env != "dev" && !args.contains(&"--mocks") {
+        Vec::new()
+    } else {
+        ms
+    };
+    if env != "dev" {
+        eprintln!(
+            "note: headless runs reach only http:// servers; for https ones run it on a phone: `twila dev --ios --simulator --env {env}`"
+        );
+    }
+    let b = match crate::build::build_env(std::slice::from_ref(&file), color, &env, false) {
         Ok(b) => b,
         Err(e) => {
             eprint!("{e}");
@@ -189,18 +218,21 @@ pub fn dev(args: &[&str]) -> ExitCode {
     };
     // `--env production`: twila.toml's `[env]` (or `[env.NAME]`) values,
     // and the real servers: the mocks answer only when `--mocks` asks.
-    let env = match args.iter().position(|a| *a == "--env") {
-        Some(i) => match args.get(i + 1) {
-            Some(e) if !e.starts_with('-') => e.to_string(),
-            _ => return fail("`--env` needs a name: `twila dev --ios --env production`"),
-        },
-        None => "dev".to_string(),
+    let env = match env_arg(args, "dev --ios") {
+        Ok(e) => e,
+        Err(e) => return fail(&e),
     };
     let (ms, ms_json) = if env != "dev" && !args.contains(&"--mocks") {
         (Vec::new(), "[]".to_string())
     } else {
         (ms, ms_json)
     };
+    if env == "dev" && !ms.is_empty() {
+        // Easy to miss: what shows is the mocks' sample data, not a server's.
+        println!(
+            "Requests are answered from the mocks (sample data). For the real servers: `--env production`."
+        );
+    }
     if env != "dev" {
         println!("Using twila.toml's `{env}` settings and the real servers (no mocks).");
         if !android && !ios {
