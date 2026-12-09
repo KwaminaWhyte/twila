@@ -24,7 +24,9 @@ pub screen Checkout {
   // The number's problem shows once Pay was tapped, not while typing.
   state tried = false
   state status: PayStatus = .idle
-  state cancelled = false
+  // Each payment attempt has its number: a countdown left from one that
+  // was cancelled stops, and never speaks over the next.
+  state attempt = 0
   derived total = totalOf(app.cart)
 
   view {
@@ -89,7 +91,7 @@ pub screen Checkout {
     if numberProblem(number) != none || offline() {
       return
     }
-    cancelled = false
+    attempt += 1
     status = .sending(label: "Sending the payment request")
     await requestMobileMoney()
     status = .waiting(secondsLeft: approvalSeconds)
@@ -98,16 +100,16 @@ pub screen Checkout {
       .approve => await finish(.mobileMoney(number: number))
       .decline => status = .failed(title: "Payment declined", message: "The payment was declined on your phone. Nothing was charged.")
       .lowBalance => status = .failed(title: "Not enough money in the wallet", message: "Nothing was charged. Top up your wallet, or pay by card.")
-      .ignore => await waitForApproval()
+      .ignore => await waitForApproval(attempt)
     }
   }
 
   // No answer yet: count down, then give up. The person can cancel meanwhile.
-  fn waitForApproval() async {
+  fn waitForApproval(mine: Int) async {
     var left = approvalSeconds
     while left > 0 {
       await time.sleep(1.0)
-      if cancelled {
+      if attempt != mine {
         return
       }
       left -= 1
@@ -117,7 +119,7 @@ pub screen Checkout {
   }
 
   fn cancel() {
-    cancelled = true
+    attempt += 1
     status = .idle
     toast("Payment cancelled. Nothing was charged.")
   }
@@ -243,6 +245,23 @@ test "mobile money: not enough money in the wallet" {
   till.waitFor(text: "Your phone's prompt")
   till.tap("Not enough money")
   till.waitFor(text: "Not enough money in the wallet")
+}
+
+test "paying again right after cancelling keeps the new answer" {
+  let till = launch(Main())
+  toCheckout(till, with: "Mobile money")
+  till.enter("0244123456", into: "Wallet number")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Your phone's prompt")
+  till.tap("Ignore it")
+  till.tap("Cancel payment")
+  till.tap("Pay USD 16.00")
+  till.waitFor(text: "Your phone's prompt")
+  till.tap("Not enough money")
+  till.waitFor(text: "Not enough money in the wallet")
+  till.wait(3)
+  expect(till.sees("Not enough money in the wallet"))
+  expect(!till.sees("s left"))
 }
 
 test "mobile money: no approval within a minute times out" {

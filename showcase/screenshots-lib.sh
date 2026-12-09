@@ -45,6 +45,9 @@ shot() {
 
 DEV_PID=""
 start_app() {
+  # A fresh start: what an earlier run stored (a cart, notes) would change
+  # the pictures and the steps.
+  adb shell pm clear dev.twila.devhost >/dev/null 2>&1 || true
   "$TWILA" dev --android >/tmp/twila-screenshots-dev.log 2>&1 &
   DEV_PID=$!
   trap 'kill $DEV_PID 2>/dev/null || true; restore_status_bar' EXIT
