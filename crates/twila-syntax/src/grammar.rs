@@ -137,6 +137,10 @@ fn foreign_statement(p: &mut Parser) -> bool {
             "Twila has no `guard`".to_string(),
             "use `if let x = value { ... }`, or leave early with `if value == none { return }`; `value ?? fallback` gives a default",
         ),
+        "throw" | "raise" if !matches!(p.nth(1), EQ | DOT | PLUS_EQ | MINUS_EQ | L_PAREN) => (
+            format!("Twila has no `{word}`"),
+            "a function fails only by passing on a failure with `try`; for an outcome of your own, give back an enum such as `enum Load { loaded(f: Forecast), failed(message: String) }`, or an optional. `fail(\"reason\")` is for bugs",
+        ),
         _ => return false,
     };
     let span = p.current_span();
@@ -357,7 +361,7 @@ fn name(p: &mut Parser, after: &str) -> bool {
                     }],
                 });
         } else {
-            d = d.with_note("keywords are listed in docs/02 §15");
+            d = d.with_note("`twila explain E0126` lists the keywords");
         }
         p.report(d);
         false
@@ -417,7 +421,7 @@ fn keyword_local(p: &mut Parser) {
             span,
         )
         .with_label("pick another name here")
-        .with_note("keywords are listed in docs/02 §15")
+        .with_note("`twila explain E0126` lists the keywords")
         .with_fix(Fix {
             title: format!("call it `{new}`"),
             confidence: twila_diagnostics::Confidence::High,

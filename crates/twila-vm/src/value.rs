@@ -322,7 +322,9 @@ impl PartialEq for Value {
                 a == b
             }
             (Date(a), Date(b)) | (Duration(a), Duration(b)) => a == b,
-            (Money(a, c), Money(b, d)) => a == b && c == d,
+            // Money with no currency yet (an empty list's `sum`) is
+            // equal to the same amount in any currency.
+            (Money(a, c), Money(b, d)) => a == b && (c == d || c.is_empty() || d.is_empty()),
             (Point(a, b), Point(c, d)) => a == c && b == d,
             (Range(a, i), Range(b, j)) => a == b && i == j,
             (List(a), List(b)) | (Set(a), Set(b)) => a == b,
@@ -349,6 +351,7 @@ impl fmt::Display for Value {
             Value::Str(s) | Value::Id(s) | Value::Token(s) | Value::Color(s) => f.write_str(s),
             Value::Date(t) => write!(f, "{}", date(*t)),
             Value::Duration(s) => write!(f, "{}", duration_text(*s)),
+            Value::Money(a, c) if c.is_empty() => f.write_str(&money_text(*a, c)),
             Value::Money(a, c) => write!(f, "{c} {}", money_text(*a, c)),
             Value::Point(x, y) => write!(f, "({}, {})", float(*x), float(*y)),
             Value::Range(r, inc) => write!(f, "{}{}{}", r.0, if *inc { ".." } else { "..<" }, r.1),

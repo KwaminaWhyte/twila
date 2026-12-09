@@ -1,0 +1,53 @@
+// Money and durations summed over a list that may be empty, and money
+// compared with `<`. An empty list's sum used to be the Int 0, so
+// `share - paid` crashed with "can't use `Sub` on Money and an Int", and
+// `GHS(1) < GHS(2)` said "can't mix GHS and GHS". Run on both backends.
+
+use money
+use time
+
+type Expense {
+  amount: Money
+  paidBy: String
+  took: Duration
+}
+
+app Shares {
+  state expenses: List<Expense> = []
+
+  derived total = expenses.sum(.amount)
+  derived spent = expenses.sum(.took)
+
+  view {
+    Column {
+      for p in ["Ama", "Kofi"] {
+        Text("{p} owes {owes(p).format()}")
+      }
+      Text("Total {total.format()}, in {spent.format()}")
+      Text(if total < GHS(100) { "under budget" } else { "over budget" })
+      Button("Ama pays 120") { expenses.append(Expense(amount: GHS(120), paidBy: "Ama", took: time.minutes(5))) }
+    }
+  }
+
+  fn owes(person: String) -> Money {
+    let share = total / 2
+    let paid = expenses.filter { it.paidBy == person }.sum(.amount)
+    share - paid
+  }
+}
+
+test "nothing spent: everyone owes nothing" {
+  let s = launch(Shares())
+  s.waitFor(text: "Ama owes 0.00")
+  s.waitFor(text: "Total 0.00, in 0 s")
+  s.waitFor(text: "under budget")
+}
+
+test "one pays: the other owes half" {
+  let s = launch(Shares())
+  s.tap("Ama pays 120")
+  s.waitFor(text: "Kofi owes GHS 60.00")
+  s.waitFor(text: "Ama owes GHS -60.00")
+  s.waitFor(text: "Total GHS 120.00, in 5 min")
+  s.waitFor(text: "over budget")
+}

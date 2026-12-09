@@ -204,6 +204,8 @@ test "the evening reminder asks first, and can be turned off" {
   // One reminder, coming back each evening.
   expect(habits.handedOff().any { it.contains("Your habits (every day)") })
   habits.tap("Remind me every evening")
+  habits.waitFor(text: "Remind me every evening")
+  expect(habits.handedOff().last == "cancelled notification: Your habits (every day)")
 }
 
 test "nothing yet says how to start" {

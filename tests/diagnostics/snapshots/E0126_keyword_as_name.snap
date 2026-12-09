@@ -12,5 +12,5 @@ help: call it `page`
    │
  2 │   let page = "Home"
    │
-   = keywords are listed in docs/02 §15
+   = `twila explain E0126` lists the keywords
    = more: twila explain E0126

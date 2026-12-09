@@ -75,6 +75,9 @@ pub enum HandOff {
     /// A notification the app scheduled (`Notifications.schedule`), by its
     /// title.
     Notified(String),
+    /// A scheduled notification cancelled (`Notifications.cancel`), by
+    /// what `notified:` said; none for `cancelAll`.
+    Unnotified(Option<String>),
     Copied(String),
     Opened(String),
     Called(String),
@@ -163,6 +166,8 @@ impl fmt::Display for HandOff {
             HandOff::Asked(p) => write!(f, "asked for {p}"),
             HandOff::Settings => write!(f, "opened settings"),
             HandOff::Notified(title) => write!(f, "notified: {title}"),
+            HandOff::Unnotified(Some(title)) => write!(f, "cancelled notification: {title}"),
+            HandOff::Unnotified(None) => write!(f, "cancelled all notifications"),
             HandOff::Copied(t) => write!(f, "copied {t}"),
             HandOff::Opened(u) => write!(f, "opened {u}"),
             HandOff::Called(n) => write!(f, "called {n}"),
@@ -246,6 +251,8 @@ pub struct StandIn {
     made: usize,
     /// Notifications scheduled so far, for their ids.
     notified: usize,
+    /// Each pending notification's id and what `notified:` said.
+    pending: Vec<(String, String)>,
     /// What's playing, where it is in seconds, and whether it's paused.
     playing: Option<(String, f64, bool)>,
     recording: bool,
@@ -404,13 +411,31 @@ impl StandIn {
                 // `every: .day` shows as "Water (every day)".
                 let every = arg("every");
                 let title = arg("title");
-                self.handed_off.push(HandOff::Notified(if every.is_empty() {
+                let said = if every.is_empty() {
                     title
                 } else {
                     format!("{title} (every {every})")
-                }));
+                };
+                self.handed_off.push(HandOff::Notified(said.clone()));
                 self.notified += 1;
-                json(&format!("notification-{}", self.notified))
+                let id = format!("notification-{}", self.notified);
+                self.pending.push((id.clone(), said));
+                json(&id)
+            }
+            // A test sees which reminder went: "cancelled notification:
+            // Water (every day)". An id that isn't pending does nothing.
+            ("notifications", "cancel") => {
+                let id = arg("id");
+                if let Some(i) = self.pending.iter().position(|p| p.0 == id) {
+                    let (_, said) = self.pending.remove(i);
+                    self.handed_off.push(HandOff::Unnotified(Some(said)));
+                }
+                "null".into()
+            }
+            ("notifications", "cancelAll") => {
+                self.pending.clear();
+                self.handed_off.push(HandOff::Unnotified(None));
+                "null".into()
             }
             ("permissions", "openSettings") => {
                 self.handed_off.push(HandOff::Settings);
@@ -690,6 +715,34 @@ mod tests {
         );
         let said: Vec<String> = s.handed_off.iter().map(|h| h.to_string()).collect();
         assert_eq!(said, ["notified: Water (every day)", "notified: Once"]);
+    }
+
+    #[test]
+    fn a_cancelled_notification_says_which() {
+        let mut s = StandIn::default();
+        let water = s
+            .answer(
+                "notifications",
+                "schedule",
+                r#"{"title":"Water","body":"","after":60,"every":"day"}"#,
+            )
+            .unwrap();
+        s.answer("notifications", "schedule", r#"{"title":"Once"}"#);
+        let cancel = format!(r#"{{"id":{water}}}"#);
+        s.answer("notifications", "cancel", &cancel);
+        // Again: it's gone, so nothing.
+        s.answer("notifications", "cancel", &cancel);
+        s.answer("notifications", "cancelAll", "{}");
+        let said: Vec<String> = s.handed_off.iter().map(|h| h.to_string()).collect();
+        assert_eq!(
+            said,
+            [
+                "notified: Water (every day)",
+                "notified: Once",
+                "cancelled notification: Water (every day)",
+                "cancelled all notifications"
+            ]
+        );
     }
 
     #[test]

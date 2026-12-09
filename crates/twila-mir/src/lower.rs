@@ -1831,10 +1831,27 @@ impl<'c> Lower<'c> {
                             }
                             // An empty list's sum is a `Float`'s zero when
                             // the sum is a `Float`: `0.0`, not `0`.
-                            if name.text == "sum"
-                                && self.ty(e).is_some_and(|t| self.is_std(t, "Float"))
-                            {
-                                args.push(Some(Expr::Lit(Lit::Float(0.0))));
+                            // A `Duration`'s is no time, and a `Money`'s
+                            // a zero with no currency yet, which takes the
+                            // currency of what it meets: `share - paid`.
+                            if name.text == "sum" {
+                                let zero = |module: &str, f: &str| Expr::Call {
+                                    callee: Callee::Builtin(module.into(), f.into()),
+                                    args: vec![Some(Expr::Lit(Lit::Float(0.0)))],
+                                    extra: Vec::new(),
+                                };
+                                match self.ty(e) {
+                                    Some(t) if self.is_std(t, "Float") => {
+                                        args.push(Some(Expr::Lit(Lit::Float(0.0))));
+                                    }
+                                    Some(t) if self.is_std(t, "Duration") => {
+                                        args.push(Some(zero("time", "seconds")));
+                                    }
+                                    Some(t) if self.is_std(t, "Money") => {
+                                        args.push(Some(zero("money", "")));
+                                    }
+                                    _ => {}
+                                }
                             }
                             Callee::Method(name.text.clone())
                         } else {

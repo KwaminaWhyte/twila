@@ -63,6 +63,15 @@ A `Duration` has `seconds`, `minutes`, `hours` and `days` (each a `Float`), and 
 
 A `Money` has `amount`, `currency` and `format()`, which gives text such as `GHS 295.00`. A constructor labels an amount; it doesn't convert between currencies. Keep calculating with `Money` and format only for display.
 
+| Write | Gives |
+| --- | --- |
+| `a + b`, `a - b` | `Money`, in the same currency; mixing currencies stops the program |
+| `price * 3`, `total / 4` | `Money`, rounded to the smallest unit: `GHS(10) / 3` is GHS 3.33 |
+| `-a` | `Money`, the amount turned round |
+| `a < b`, `a == b` | `Bool`, in the same currency |
+
+A sum of an empty list, such as `paid.sum(.amount)` when nobody has paid, is zero with no currency yet. It takes the currency of what it meets, so `share - paid` is right either way, and on its own it formats as `0.00`.
+
 ## In JSON
 
 A `Date` is ISO 8601 text or seconds since 1970, a `Duration` is a number of seconds, and `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`. See [HTTP and JSON](/docs/http-json#decoding).

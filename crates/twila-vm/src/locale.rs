@@ -230,7 +230,10 @@ impl Locale {
         let d = money_decimals(currency);
         let scale = 10f64.powi(d as i32);
         let amount = self.places(minor as f64 / scale, d as usize);
-        if self.money_after {
+        // An empty list's `sum`: no currency yet.
+        if currency.is_empty() {
+            amount
+        } else if self.money_after {
             format!("{amount}\u{a0}{currency}")
         } else {
             format!("{currency} {amount}")

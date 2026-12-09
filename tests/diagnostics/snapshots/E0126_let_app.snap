@@ -8,5 +8,5 @@ error[E0126]: `app` is a keyword, so it can't be a name
  8 │   let app = launch(Mail())
    │       ^^^ pick another name here
    │
-   = keywords are listed in docs/02 §15
+   = `twila explain E0126` lists the keywords
    = more: twila explain E0126

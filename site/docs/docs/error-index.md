@@ -45,7 +45,7 @@ A word from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript gets T
 | E0131 | A text pattern's `{ }` needs a name | [Page](/docs/e0131) |
 | E0132 | A theme text token names a font the app doesn't have | [Page](/docs/e0132) |
 | E0133 | `secure` state must also be `stored` | [Secure storage](/docs/secure-storage#mistakes-the-checker-catches) |
-| E0134 | Syntax from another language: `func`, `const`, `a ? b : c`, `x++`, `switch`, `guard`, `value!`, `for (i, x) in`, a `#hex` color in code | `twila explain E0134` |
+| E0134 | Syntax from another language: `func`, `const`, `a ? b : c`, `x++`, `switch`, `guard`, `value!`, `for (i, x) in`, `throw`, a `#hex` color in code | `twila explain E0134` |
 
 ## Types
 

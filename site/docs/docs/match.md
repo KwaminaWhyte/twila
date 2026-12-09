@@ -22,6 +22,19 @@ Leave a case out and `twila check` reports E0209, lists the missing cases and of
 - `_` matches everything not listed yet. Use it when the remaining cases all mean the same thing; new cases will fall into it silently.
 - Payload names bind by position, so `.failed(msg)` works too. Write the label to be explicit: `.failed(message: msg)`.
 
+Each arm goes on its own line, with no comma between arms. For two cases in a short expression, an `if` often reads better: `if phase == .focus { "Focus" } else { "Break" }`.
+
+`if let` unwraps an [optional](/docs/optionals), not an enum case: to take a case's data, `match` it, with `_` for the rest:
+
+```twl
+fn forecast(load: Load) -> Forecast? {
+  match load {
+    .loaded(f) => f
+    _ => none
+  }
+}
+```
+
 ## Arms with several lines
 
 An arm with more than one statement takes braces, like the `"card/{last4}"` arm in the next section. In a view, an arm describes views; change state in handlers, not in the arm. In a function, an arm can do work or give a value.

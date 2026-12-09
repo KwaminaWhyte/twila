@@ -1218,6 +1218,12 @@ pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
             all.extend(y.iter().cloned());
             List(Rc::new(all))
         }
+        // An empty list's `sum` is money with no currency yet: it takes
+        // the other side's.
+        (op, Money(x, c), Money(y, d)) if c.is_empty() != d.is_empty() => {
+            let cur = if c.is_empty() { d } else { c };
+            return binary(op, Money(x, cur.clone()), Money(y, cur));
+        }
         (BinOp::Add, Money(x, c), Money(y, d)) if c == d => {
             Money(x.checked_add(y).ok_or_else(overflow)?, c)
         }
@@ -1228,7 +1234,7 @@ pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
             BinOp::Add | BinOp::Sub | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge,
             Money(_, c),
             Money(_, d),
-        ) => {
+        ) if c != d => {
             return std::result::Result::Err(Crash::new(format!(
                 "can't mix {c} and {d}: convert one first"
             )));
@@ -1296,7 +1302,7 @@ pub fn compare(a: &Value, b: &Value) -> Option<std::cmp::Ordering> {
         (Int(x), Int(y)) => Some(x.cmp(y)),
         (Str(x), Str(y)) | (Id(x), Id(y)) => Some(x.cmp(y)),
         (Date(x), Date(y)) | (Duration(x), Duration(y)) => x.partial_cmp(y),
-        (Money(x, c), Money(y, d)) if c == d => x.partial_cmp(y),
+        (Money(x, c), Money(y, d)) if c == d || c.is_empty() || d.is_empty() => x.partial_cmp(y),
         (Bool(x), Bool(y)) => Some(x.cmp(y)),
         (x, y) => x.as_f64()?.partial_cmp(&y.as_f64()?),
     }

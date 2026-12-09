@@ -50,6 +50,7 @@ Built-in types need no import, and every type the built-ins give can be named in
 | `split(separator)` | `List<String>` |
 | `replacing(text, with:)` | `String` |
 | `urlEncoded()` | `String`, escaped for a web address: `"a&b c".urlEncoded()` is `"a%26b%20c"`. Letters, digits and `-._~` stay as they are |
+| `take(n)` | `String`, the first `n` characters: `"Ama".take(1)` is `"A"` |
 
 ## Collections
 
@@ -131,7 +132,7 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `Date` | `year`, `month`, `day`, `hour`, `minute`, `weekday` (1 is Monday), `iso`, `format(style: DateStyle = .date)` ("8 Dec 2026", "8 déc. 2026" in French), `adding(duration)`; `date + d` and `date - d` are dates, `later - earlier` a `Duration`; `Date.now()`, `Date.parse(text)` (fails with `ParseError`). See [Write a date for people](/docs/time-money#write-a-date-for-people) |
 | `DateStyle` | `.date` ("8 Dec 2026"), `.long` ("Tuesday, 8 December 2026"), `.weekday` ("Tuesday"), `.time` ("2:30 PM", "14:30" in French), `.dateAndTime` ("8 Dec 2026, 2:30 PM"), `.relative` ("5 min ago", "yesterday", "in 3 days"; the date when a week or more away) |
 | `Duration` | `seconds`, `minutes`, `hours`, `days` (each a `Float`), `format()` ("1 h 5 min", "2 jours" in French); `+`, `-`, `* n`, `/ n`, compared with `<` |
-| `Money` | `amount: Float`, `currency: String`, `format()` ("GHS 1,295.50", "1 295,50 GHS" in French) |
+| `Money` | `amount: Float`, `currency: String`, `format()` ("GHS 1,295.50", "1 295,50 GHS" in French); `+`, `-`, `* n`, `/ n`, compared with `<`, in one currency. See [Money](/docs/time-money#money) |
 | `Color` | `Color.rgb(red:, green:, blue:)`, or `#RRGGBB` in a theme |
 | `Point` | `x`, `y`, `offset(by:)`; written `(180, 560)` |
 | `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive), `accuracy` (how far off a reading from the phone may be, in metres; 0 for a place the app made), `distance(to: Location) -> Float` (metres over the Earth's surface); `Location(latitude: 5.6037, longitude: -0.187)` is Accra. `Location.current(precise: Bool = true, timeout: Float = 15) async -> Location?` asks the phone; see [Where the phone is](/docs/location-media#where-the-phone-is) |

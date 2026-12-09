@@ -1,0 +1,7 @@
+fn age(text: String) -> Int ! ParseError {
+  let n = try Int.parse(text)
+  if n < 0 {
+    throw ParseError(message: "An age isn't below 0")
+  }
+  n
+}

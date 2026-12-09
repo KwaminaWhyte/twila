@@ -115,7 +115,7 @@ The app keeps three things on the phone: the habits, whether the reminder is on,
 
 - The first two add a habit, with the **Add** button and with the return key, then tick and untick it, watching the ring's label.
 - The third ticks a habit, then `wait(24 * 3600)` moves the app's clock on a whole day at once. The ring is back to "0 of 1", the streak still says "1 day" because yesterday counts until today is done, and ticking it again makes "2 days". See [Time, sockets and events](/docs/tests#time-sockets-and-events).
-- The fourth turns the reminder on and checks `handedOff()` says the app asked for notifications and scheduled a reminder that comes back every day, then turns it off. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
+- The fourth turns the reminder on and checks `handedOff()` says the app asked for notifications and scheduled a reminder that comes back every day, then turns it off and checks the last hand-off is `cancelled notification: Your habits (every day)`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
 
 ## Twila features it uses
 

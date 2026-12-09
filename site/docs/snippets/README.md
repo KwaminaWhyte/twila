@@ -178,7 +178,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/full/quiz.twl` | `examples/quiz.twl` | `22bfafe` | 1-124 |
 | `examples/full/gallery.twl` | `examples/gallery.twl` | `bd996ef` | 1-206 |
 | `examples/full/gallery.mocks.json` | `examples/gallery.mocks.json` | `bd996ef` | 1-13 |
-| `examples/full/habits.twl` | `examples/habits.twl` | `15c1b223` | 1-212 |
+| `examples/full/habits.twl` | `examples/habits.twl` | `dd619fb` | 1-214 |
 | `examples/full/ghphone/twila.toml` | `examples/packages/ghphone/twila.toml` | `8e13c72` | 1-5 |
 | `examples/full/ghphone/lib.twl` | `examples/packages/ghphone/lib.twl` | `8e13c72` | 1-31 |
 | `examples/full/ghphone/prefixes.twl` | `examples/packages/ghphone/prefixes.twl` | `8e13c72` | 1-6 |
@@ -261,7 +261,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/habits/events.twl` | `examples/habits.twl` | `15c1b223` | 92-106 |
 | `examples/habits/actions.twl` | `examples/habits.twl` | `15c1b223` | 108-136 |
 | `examples/habits/row.twl` | `examples/habits.twl` | `15c1b223` | 139-163 |
-| `examples/habits/test.twl` | `examples/habits.twl` | `15c1b223` | 165-212 |
+| `examples/habits/test.twl` | `examples/habits.twl` | `dd619fb` | 165-214 |
 | `examples/ghphone/use-prefixes.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 4 |
 | `examples/ghphone/digits-only.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 6-9 |
 | `examples/ghphone/is-mobile.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 11-15 |
