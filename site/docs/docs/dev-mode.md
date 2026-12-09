@@ -23,7 +23,7 @@ Pick one target per session:
 
 | Target | Runs on | Needs |
 | --- | --- | --- |
-| `--web` | A browser preview at port 7700 (`--port` to change) | Nothing more |
+| `--web` | A browser preview at port 7700 (`--port` to change; a busy port moves to the next free one, and `dev` says which) | Nothing more |
 | `--android` | A phone or emulator over USB, with `adb reverse` | The [Android dev host](/docs/android#install-the-dev-host) |
 | `--ios` | A connected iPhone over Wi-Fi, or the simulator | The [iOS dev host](/docs/ios#run-in-the-simulator) |
 

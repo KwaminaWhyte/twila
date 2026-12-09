@@ -26,7 +26,7 @@ A function that can fail says so in its type, and Twila won't let a caller ignor
 
 `catch` handles the failure where it happens:
 
-- `catch e { ... }` names the error. Most error types have a `message`.
+- `catch e { ... }` names the error. Most error types have a `message`. An `HttpError`'s message is written for people, so a `Banner` can show it as it is; see [HTTP and JSON](/docs/http-json#requests-and-responses).
 - The block can leave with `return`, as `check()` does. That matters: the code after the call should only run on success.
 - The block can give a fallback value instead: `let n = Int.parse(text) catch { 0 }`. Leave out the name when you don't use it.
 
@@ -46,7 +46,7 @@ Use error types for things that go wrong in normal use: no network, bad input, a
 
 ## Outcomes of your own
 
-A function fails only by passing on a failure it got, with `try`. Twila has no `throw`, so it can't make a failure of its own, such as "that city doesn't exist". Give back an [enum](/docs/enums) instead, with a case for each outcome, and handle the failures you got inside the function:
+A function fails only by passing on a failure it got, with `try`. Twila has no `throw`, so it can't make a failure of its own, such as "that city doesn't exist". Writing `throw` or `raise` is error [E0134](/docs/error-index#names-and-syntax), which points here. Give back an [enum](/docs/enums) instead, with a case for each outcome, and handle the failures you got inside the function:
 
 ```twl
 enum Load {

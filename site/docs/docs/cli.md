@@ -10,6 +10,19 @@ next: {"text":"Glossary","link":"/docs/glossary"}
 
 Every `twila` command, grouped by what you're doing. `twila help` prints the same list. To build the CLI, see [Install and run](/docs/quick-start).
 
+`twila` on its own says where to start: `twila new my-app`, `twila check`, `twila test` and `twila dev --web`. Every command has its own help, with its options and examples: `twila check --help` and `twila help check` print the same thing.
+
+A mistyped command or option names the one you likely meant, and exits with code 1:
+
+```text
+error: `twila` has no command `chek`
+
+help: did you mean `check`?
+  │ twila check
+```
+
+`twila check --jsn` says ``did you mean `--json`?``, and `twila dev --wbe` says ``did you mean `--web`?``.
+
 ## Start an app
 
 | Command | Does |
@@ -18,13 +31,13 @@ Every `twila` command, grouped by what you're doing. `twila help` prints the sam
 | `twila new <name> --template <t>` | The same, from a starter template: `app` (the default), `tabs`, `game`, `offline-first`, `auth` or `chat` |
 | `twila new --list` | Lists the templates, one line each |
 
-The new app checks and its tests pass, with no server: `mocks/` answers its requests. See [Starter templates](/docs/templates), [What twila new makes](/docs/quick-start#what-twila-new-makes) and [What twila new makes](/docs/quick-start#what-twila-new-makes) and [Using Twila with an agent](/docs/agents#_1-start-the-app-with-twila-new).
+The new app checks and its tests pass, with no server: `mocks/` answers its requests. See [Starter templates](/docs/templates), [What twila new makes](/docs/quick-start#what-twila-new-makes) and [Using Twila with an agent](/docs/agents#_1-start-the-app-with-twila-new).
 
 ## Check and format
 
 | Command | Does |
 | --- | --- |
-| `twila check [paths]` | Checks `.twl` files for errors and warnings; the current folder if none given. Only errors fail it |
+| `twila check [paths]` | Checks `.twl` files for errors and warnings; the current folder if none given. Only errors fail it, with exit code 1 |
 | `twila check --json [paths]` | The same, as JSON for tools and agents |
 | `twila fix [paths]` | Applies the `high` confidence fixes `check` suggests, then checks again |
 | `twila fix --all [--json] [paths]` | Applies the `medium` ones too, such as a misspelled name; `--json` gives the fixes applied and the new check |
@@ -35,6 +48,8 @@ The new app checks and its tests pass, with no server: `mocks/` answers its requ
 
 Given a folder, `check` checks each app in it with the files it imports. Given one file in a folder with a `twila.toml`, it checks that whole app.
 
+`check`, `fmt` and `run` refuse a file that isn't `.twl`, such as ``error: `notes.md` isn't a .twl file``, rather than reading it as Twila. Run in a folder with no `.twl` files, `check`, `fmt` and `test` say so and point at `twila new my-app`.
+
 ## Run and develop
 
 | Command | Does |
@@ -42,14 +57,20 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `twila dev --web [app] [--port 7700]` | Browser preview with hot reload |
 | `twila dev --android [app]` | Phone or emulator with hot reload |
 | `twila dev --ios [app] [--simulator]` | iPhone over Wi-Fi, or the simulator, with hot reload |
-| `twila run --headless [app] [--mocks m.json]` | Runs without a screen and prints what it shows |
+| `twila run --headless [app] [--mocks m.json] [--env E]` | Runs without a screen and prints its first screen as a tree of views |
 | `twila drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `pass`, `receive`, `locale`, `permission`, `handedOff`, `tracked`, `flags`, `location`, `pick`, `scan`, `willSignIn`, `products`, `willBuy`, `completePurchase`, `willPickContact`, `willPay`, `willCheckout`, `willInstallESim`, `visit`, `push`, `backgroundRefresh`, `widget` and `liveActivities`, and `scrollToEnd` for a list's `more:`; see [Driving an app](/docs/drive#commands) |
 
 `[app]` is the app's entry file, or a folder. Leave it out in a project folder. In a folder, a command takes `app/app.twl`, then `<folder>.twl`, then `app.twl`, so `twila dev --web` in a folder `twila new` made runs `app/app.twl`, and `twila dev --web examples/counter.twl` runs a lone file. The same goes for `twila drive launch`, the builds, `publish-update` and `updates`.
 
 With `--android` or `--ios`, `dev` warns when the phone's dev host was built from other Twila sources than this `twila`, and names the command that rebuilds it (`bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`); `drive` refuses such a host. See [Keep the phone dev hosts current](/docs/dev-mode#keep-the-phone-dev-hosts-current). In the web preview, the **Dark** button beside **Turn** switches light and dark.
 
-`run` and `dev` take `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, they answer from the `.mocks.json` named for the app beside its entry file (`app.mocks.json` for `app.twl`), then from every `.json` file in the project folder's `mocks/`, by name. See [Dev mode](/docs/dev-mode).
+When the `--port` you ask for is busy, say with another `twila dev` running, `dev --web` takes the next free one and says so:
+
+```text
+Port 7700 is busy (another `twila dev`?), so this one uses 7701.
+```
+
+`run` and `dev` take `--env` to pick an [environment](/docs/environments) (`dev --env production` uses twila.toml's values and the real servers), and `--api https://api.example.com=http://localhost:8788` to send one origin's requests elsewhere, before mocks are matched. Without `--mocks`, they answer from the `.mocks.json` named for the app beside its entry file (`app.mocks.json` for `app.twl`), then from every `.json` file in the project folder's `mocks/`, by name. See [Dev mode](/docs/dev-mode).
 
 ## Test
 
@@ -60,7 +81,7 @@ With `--android` or `--ios`, `dev` warns when the phone's dev host was built fro
 | `twila test --ios [--simulator] <paths>` | Runs them on an iPhone or the simulator |
 | `twila test --update [paths]` | Runs them and saves their snapshots again |
 
-On a phone, `test` waits up to 3 minutes for the dev host to connect, and refuses one built from other Twila sources. `--filter text` runs only tests whose name contains the text. `--mocks file.json` picks one mock file in place of `app.mocks.json` and `mocks/`. `--update` saves every [snapshot](/docs/tests#snapshots) the tests take again, after a change you meant. See [Tests](/docs/tests).
+On a phone, `test` waits up to 3 minutes for the dev host to connect, and refuses one built from other Twila sources. `--filter text` runs only tests whose name contains the text; when none does, the run fails with ``error: no test's name contains `text` ``, so a typo can't pass as a green run. A failing test prints its screen as a tree of views and where it failed, under its name. `--mocks file.json` picks one mock file in place of `app.mocks.json` and `mocks/`. `--update` saves every [snapshot](/docs/tests#snapshots) the tests take again, after a change you meant. See [Tests](/docs/tests).
 
 ## Build
 
@@ -107,8 +128,9 @@ Run them in the app's [project folder](/docs/glossary#project-folder), or below 
 | --- | --- |
 | `twila doctor [--json]` | Checks the tools for Android and iOS builds, with fixes |
 | `twila crashes [--clear]` | Prints crash reports from the connected Android phone; see [Crash reports and logs](/docs/crashes) |
-| `twila bench [app] [--android \| --ios] [--runs 10]` | Release build on the connected phone: launch time, size, memory and frames while flinging; see [Performance and benchmarks](/docs/performance) |
+| `twila bench [app] [--android \| --ios [--simulator]] [--runs 10]` | Release build on the connected phone: launch time, size, memory and frames while flinging. `--minute` measures memory after 60 seconds, `--no-build` skips the build, `--out file.md` picks where the results go; see [Performance and benchmarks](/docs/performance) |
 | `twila mock-server mocks.json [--port 7701]` | A real HTTP server that answers from a mock file |
+| `twila help [command]` | Every command, or one command's help; `twila <command> --help` is the same |
 | `twila --version` | Prints the version |
 
 ## Editors and agents
@@ -116,7 +138,7 @@ Run them in the app's [project folder](/docs/glossary#project-folder), or below 
 | Command | Does |
 | --- | --- |
 | `twila lsp` | The language server, over stdin and stdout; see [Editor support](/docs/editor) |
-| `twila lsp --bench` | Times errors after a keystroke on a generated 10,000-line project |
+| `twila lsp --bench [lines]` | Times errors after a keystroke on a generated project, 10,000 lines unless you say |
 | `twila mcp` | The MCP server for AI agents, over stdio: `claude mcp add twila -- twila mcp`; see [The MCP server](/docs/mcp) |
 | `twila docs --llm` | Prints the whole reference for agents as one Markdown file, about 21,000 tokens |
 | `twila docs --llm --out DIR` | Writes it as `DIR/llms-full.txt`, with an index in `DIR/llms.txt` |

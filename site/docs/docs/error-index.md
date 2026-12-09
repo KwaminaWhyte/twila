@@ -14,9 +14,47 @@ Every diagnostic Twila reports has a stable code. Find it here, or run `twila ex
 twila explain E0302
 ```
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `twila check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `twila explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`; E0107's `on change` cases at `c4ec475`; E0134 and the other frameworks' words below with ADR-051.
+A code with no explanation names the likely one: `twila explain E0299` asks whether you meant E0209, and `twila explain 204` finds E0204.
 
-A word from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript gets Twila's word, under the code the mistake already has: `VStack` (E0101) says `Column`, `print` and `null` (E0102) say `log` and `none`, `onClick:` and `spacing:` (E0202) say the `{ }` block and `gap:`, `items.length` and `push` (E0203) say `count` and `append`. When a rename is all it takes, `help:` has the fix.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `twila check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `twila explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`; E0107's `on change` cases at `c4ec475`; E0134 and the other frameworks' words below with ADR-051, and E0134's list as `twila explain E0134` gives it at `d034b50`.
+
+## Habits from other languages
+
+A word from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript gets Twila's word, under the code the mistake already has: `VStack` (E0101) says `Column`, `print` and `null` (E0102) say `log` and `none`, `onClick:` and `spacing:` (E0202) say the `{ }` block and `gap:`, `items.length` and `push` (E0203) say `count` and `append`. More get a fix the same way: `console.log` and `str(n)` (E0102) become `log` and `"{n}"`; `Array`, `Double`, `number`, `Void` and `Any` (E0103) name Twila's type, such as `Float`; `name || "Guest"` (E0204) becomes `name ?? "Guest"`; `Text("Hi").font(.title)` (E0203) moves into `Text("Hi", style: .title)`; and a method called on an optional (E0206) gets `?.`. When a rename is all it takes, `help:` has the fix.
+
+Syntax from Swift, JavaScript, Kotlin or Python is E0134, "Twila says this another way". The error names Twila's form, most have a fix that `twila fix` applies, and the checker reads on as if you'd written Twila's form, so one habit gives one error. `twila explain E0134` lists them all, side by side with Twila's way:
+
+| Habit | Twila |
+| --- | --- |
+| `func`, `function`, `fun`, `def` | `fn` |
+| `const`, `val` | `let` |
+| `let mut` | `var` |
+| `class`, `struct` | `type` |
+| `import http` | `use http` |
+| `c ? a : b` | `if c { a } else { b }` |
+| `count++` | `count += 1` |
+| `a and b`, `a or b`, `not a` | `a && b`, `a \|\| b`, `!a` |
+| `a === b`, `a !== b` | `a == b`, `a != b` |
+| `elif` | `else if` |
+| `switch`, `when` | `match value { 0 => a ... _ => b }` |
+| `case .idle:`, `.idle ->` | `.idle =>` |
+| `default:`, `else ->` | `_ =>` |
+| `enum S { case a; b, c }` | one case per line: `a`, `b`, `c` |
+| `guard let x = y else { ... }` | `if let x = y { ... }` |
+| `value!` | `if let x = value { ... }`, or `value ?? fallback` |
+| `for (i, x) in items` | `for i in 0..<items.count { let x = items[i] }` |
+| `for (var i = 0; i < n; i++)` | `for i in 0..<n` |
+| `new User(...)` | `User(...)` |
+| `f"Hi {name}"` | `"Hi {name}"` |
+| `(x) => x * 2`, `{ x -> x * 2 }` | `{ x in x * 2 }` |
+| `{ $0 > 1 }` | `{ it > 1 }` |
+| `fn f(): Int`, `throws` | `fn f() -> Int ! SomeError` |
+| `try { ... } catch (e) { ... }` | `call() catch e { ... }` |
+| `[Int]`, `string[]`, `[K: V]` | `List<Int>`, `List<String>`, `Map<K, V>` |
+| `let [a, b] = pair` | `let a = pair[0]`, each on its own line |
+| `color: #FF0000` | `color brand = #FF0000` in `theme { }`, then `.brand` |
+| `throw`, `raise` | an enum or optional result, see [Outcomes of your own](/docs/errors#outcomes-of-your-own); `fail("reason")` for bugs |
+
 
 ## Names and syntax
 
@@ -37,7 +75,7 @@ A word from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript gets T
 | E0123 | A character Twila doesn't use | `twila explain E0123` |
 | E0124 | A bracket is never closed | `twila explain E0124` |
 | E0125 | A closing bracket with nothing to close | `twila explain E0125` |
-| E0126 | Twila expected something else here | `twila explain E0126` |
+| E0126 | Twila expected something else here, such as a keyword used as a name; the explanation lists the keywords | `twila explain E0126` |
 | E0127 | Two statements on one line | `twila explain E0127` |
 | E0128 | Twila has no tuples | `twila explain E0128` |
 | E0129 | A number needs a digit before the dot | `twila explain E0129` |
@@ -45,7 +83,7 @@ A word from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript gets T
 | E0131 | A text pattern's `{ }` needs a name | [Page](/docs/e0131) |
 | E0132 | A theme text token names a font the app doesn't have | [Page](/docs/e0132) |
 | E0133 | `secure` state must also be `stored` | [Secure storage](/docs/secure-storage#mistakes-the-checker-catches) |
-| E0134 | Syntax from another language: `func`, `const`, `a ? b : c`, `x++`, `switch`, `guard`, `value!`, `for (i, x) in`, `throw`, a `#hex` color in code | `twila explain E0134` |
+| E0134 | Twila says this another way: syntax from another language, such as `func`, `class`, `a ? b : c`, `x++`, `switch`, `try { } catch`, `throw`; see [Habits from other languages](#habits-from-other-languages) | `twila explain E0134` |
 
 ## Types
 

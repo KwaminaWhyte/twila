@@ -130,6 +130,14 @@ A call that fails, such as a build error, a missing argument or no app running, 
 `drive_tap` needs `target`
 ```
 
+An argument the tool doesn't have is named rather than dropped, with the likely one and the arguments it takes. `drive_tap` given `targt` answers:
+
+```text
+`drive_tap` has no argument `targt`: did you mean `target`? it takes `target`
+```
+
+A tool name that doesn't exist is a JSON-RPC error with code -32602 that names the likely tool: ``there's no tool called `chek`: did you mean `check`?``
+
 `bench` with no arguments gives JSON:
 
 ```json

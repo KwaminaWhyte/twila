@@ -20,7 +20,7 @@ Three built-in views show numbers and codes (ADR-042). Each is drawn natively on
 
 ## Charts
 
-A chart is scaled from 0 to its largest value; a value below 0 sits on the axis. It's as wide as it's given and 180 points tall unless given a `height:`. It's drawn in the theme's `primary` color unless given `color:`.
+A chart is scaled from 0 to its largest value; a value below 0 sits on the axis. It's as wide as it's given and 180 points tall unless given a `height:`. It's drawn in the theme's `primary` color unless given `color:`. Every chart draws the line its values stand on, so a chart of zeros still reads as a chart, and a chart with no values says "No data yet" rather than showing an empty box.
 
 With `selection:`, a `state` holding an `Int?`, tapping a bar or a point picks its index, and tapping it again lets go (`none`). Read the pick to say more about it, as Ridge Bank does with the day's spending:
 

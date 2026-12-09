@@ -283,7 +283,7 @@ See [Sign-in](/docs/sign-in#test-it) for every outcome.
 
 ## Permissions and hand-offs
 
-Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `shared text: Paid https://ridge.example/r/1` (a `Share.text`, its text then its link), `notified: Water` and `cancelled notification: Water` (see [Notifications](/docs/device-apis#notifications)), `asked for a review`, `sign in with google`, `bought ridge.premium.monthly` and `restored purchases`.
+Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `shared text: Paid https://ridge.example/r/1` (a `Share.text`, its text then its link), `notified: Water`, `cancelled notification: Water` and `cancelled all notifications` (see [Notifications](/docs/device-apis#notifications)), `asked for a review`, `sign in with google`, `bought ridge.premium.monthly` and `restored purchases`.
 
 <<< @/snippets/bank-call-test.twl
 

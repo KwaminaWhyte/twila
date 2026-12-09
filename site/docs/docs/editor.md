@@ -19,7 +19,7 @@ The server is part of the `twila` command, so there's nothing else to install. A
 | Errors as you type | Exactly what `twila check` prints, with the same codes. Hover an error for its note |
 | Quick fixes | Every fix `twila check` suggests is a lightbulb action |
 | Completion | Names in scope, members after `.`, enum cases after a leading `.`, a view's named arguments (`gap:`, `padding:`) and the standard modules after `use` |
-| Hover | The declaration, its type and its comment, built-ins included |
+| Hover | The declaration, its type and its comment, built-ins included. Hovering the name where it's declared shows the same as hovering a use of it |
 | Go to definition and references | Across `use "./file"` imports and packages |
 | Rename | A name in every file of the app |
 | Formatting | `twila fmt`, on save by default |

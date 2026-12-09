@@ -24,7 +24,7 @@ next: {"text":"Realtime and offline","link":"/docs/realtime"}
 | `http.patch(url, json: value)` | A PATCH with a JSON body |
 | `http.delete(url)` | A DELETE |
 
-All five are `async` and fail with `HttpError`, which has a `message` and a `status`. The status is the server's (404, 500, ...), or 0 when no answer came at all: offline, timed out, or the server can't be reached. A `Response` has `status`, `headers`, `text()` and `json<T>()`. Header names are lowercase: `res.headers["etag"]`. Check `status` when your endpoint signals success with a particular code: Notes requires 200 before it marks a note as synced.
+All five are `async` and fail with `HttpError`, which has a `message` and a `status`. The status is the server's (404, 500, ...), or 0 when no answer came at all: offline, timed out, or the server can't be reached. The `message` is fine to show people as it is, in a `Banner` say: the server's own reason when its answer gives one (`{"error": "Card declined"}` or a short line of text), else a plain sentence for the status, never raw JSON or a web page. A `Response` has `status`, `headers`, `text()` and `json<T>()`. Header names are lowercase: `res.headers["etag"]`. Check `status` when your endpoint signals success with a particular code: Notes requires 200 before it marks a note as synced.
 
 Each call also takes these options:
 

@@ -22,6 +22,7 @@ Built-in views name themselves:
 | `Image` | Its `description:` |
 | `Icon` | Nothing |
 | `Tab` | Its title, then "tab"; "selected" on the tab showing |
+| `Banner` | Its message. An `.error` or `.warning` banner is read out as soon as it shows, so the person hears why a tap did nothing |
 
 A component with `on tap` is one button. Its name is the words inside it, so a shortcut made of an icon and the text "Send" is read as "Send, button".
 

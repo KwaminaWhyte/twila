@@ -20,7 +20,7 @@ Its French translation, `locales/fr.json` beside `greeting.twl`:
 
 ## What gets translated
 
-The words of the built-in views are looked up in the translation for the app's language: `Text`, a `Button`'s label, a `Screen`'s title, a field's placeholder and `error:`, a `Banner`'s message, `says:`, `hint:` and `toast`. The key is the text as written, holes and all: `Text("Welcome back, {name}")` is the key `Welcome back, {name}`.
+The words of the built-in views are looked up in the translation for the app's language: `Text`, a `Button`'s label, a `Screen`'s title, a field's placeholder and `error:`, a `Banner`'s message, a `Progress`'s `label:`, a [widget](/docs/widgets)'s `title:` and `description:`, `says:`, `hint:` and `toast`. The key is the text as written, holes and all: `Text("Welcome back, {name}")` is the key `Welcome back, {name}`.
 
 - A translation may move the holes, naming them as the key does: `"Bon retour, {name}"`.
 - Text with no translation, or an empty one, shows as written. An app with no `locales` folder pays nothing.

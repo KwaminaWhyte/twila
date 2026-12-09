@@ -102,6 +102,13 @@ twila drive tap "Saved stories"
 tapped @Saved #4
 ```
 
+When nothing matches, the error lists what on the screen can take that action, up to eight, so a typo is quick to spot. In the counter example:
+
+```text
+error: nothing to tap shows "Tap you"
+    on screen: Button #5 "Tap me"
+```
+
 Controls in hidden tabs are ignored, so a button with the same label on another tab can't take a tap. Tapping a tab's label switches to it, and sets a bound `Tabs(selection:)`. In a `twila dev --web` session, the browser preview switches to that tab too. A screen's search field is called `Search`: `twila drive type "Search" "es"`.
 
 `swipe "Kofi" "Star"` runs the row's declared action rather than faking a finger. After an action changes a row's text, use the new text; in the [Payees fixture](/docs/platform-interactions#test-it), starred Kofi reads `★ Kofi`.
