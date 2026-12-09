@@ -68,7 +68,7 @@ These are local notifications, not push; for push, see [Push and background refr
 
 A repeating one keeps its clock time: one first shown at 8:00 in the evening comes at 8:00 each evening, across daylight saving changes, with the app closed and after the phone restarts. Keep `after` under one `every`; iOS shows the first one at the next matching time. The [Habits example](/examples/habits) sets a reminder for 8 each evening this way.
 
-In tests, a repeating one reads `notified: Your habits (every day)` in `handedOff()`.
+In tests, a repeating one reads `notified: Your habits (every day)` in `handedOff()`. `Notifications.cancel(id)` adds `cancelled notification: Your habits (every day)`, naming the one it cancelled, and `cancelAll()` adds `cancelled all notifications`.
 
 ## The window
 
