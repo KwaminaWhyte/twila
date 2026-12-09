@@ -1,4 +1,4 @@
-# 07 — Roadmap: the plan we follow
+# 07: Roadmap: the plan we follow
 
 **Assumptions:** one developer (Kwamina) working with Claude, about 25 hours a week. Week 1 starts **Monday 7 Dec 2026**. Dates slip; **exit criteria don't**. A phase ends when its exit criteria pass, not when the calendar says so.
 
@@ -6,29 +6,29 @@
 
 | Phase | Weeks | Dates (approx.) | Outcome |
 |---|---|---|---|
-| 0 Spec and foundations | 1–2 | 7 – 20 Dec 2026 | Grammar frozen, repo + CI ready |
-| 1 Compiler front end | 3–6 | 21 Dec – 17 Jan 2027 | `twila check` with great errors |
-| 2 Runtime, VM, preview | 7–10 | 18 Jan – 14 Feb | Apps run headless and in a browser preview, with hot reload |
-| 3 Android vertical slice | 11–15 | 15 Feb – 21 Mar | **Real native app on a cheap Android phone** · GO/NO-GO |
-| 4 Real apps on Android | 16–19 | 22 Mar – 18 Apr | Async, stdlib, offline storage, chat benchmark on Android |
-| 5 iOS | 20–24 | 19 Apr – 23 May | Everything on iPhone |
-| 6 Games + native modules | 25–29 | 24 May – 27 Jun | Game canvas, escape hatch to Swift/Kotlin |
-| C1–C6 Capability track | +24 | before Phase 8 | What a team needs to ship a real app without leaving Twila (below) |
-| 7 Tooling and AI | 30–34 | 28 Jun – 1 Aug | LSP, VS Code, MCP, agent evals |
-| 8 Benchmark and optimize | 35–38 | 2 – 29 Aug | Public scorecard; targets met |
-| 9 Alpha release | 39–42 | 30 Aug – 26 Sep | Docs, templates, showcase apps, launch |
+| 0 Spec and foundations | 1-2 | 7-20 Dec 2026 | Grammar frozen, repo + CI ready |
+| 1 Compiler front end | 3-6 | 21 Dec-17 Jan 2027 | `twila check` with great errors |
+| 2 Runtime, VM, preview | 7-10 | 18 Jan-14 Feb | Apps run headless and in a browser preview, with hot reload |
+| 3 Android vertical slice | 11-15 | 15 Feb-21 Mar | **Real native app on a cheap Android phone** · GO/NO-GO |
+| 4 Real apps on Android | 16-19 | 22 Mar-18 Apr | Async, stdlib, offline storage, chat benchmark on Android |
+| 5 iOS | 20-24 | 19 Apr-23 May | Everything on iPhone |
+| 6 Games + native modules | 25-29 | 24 May-27 Jun | Game canvas, escape hatch to Swift/Kotlin |
+| C1-C6 Capability track | +24 | before Phase 8 | What a team needs to ship a real app without leaving Twila (below) |
+| 7 Tooling and AI | 30-34 | 28 Jun-1 Aug | LSP, VS Code, MCP, agent evals |
+| 8 Benchmark and optimize | 35-38 | 2-29 Aug | Public scorecard; targets met |
+| 9 Alpha release | 39-42 | 30 Aug-26 Sep | Docs, templates, showcase apps, launch |
 
 ---
 
-## Phase 0: Spec and foundations (weeks 1–2)
+## Phase 0: Spec and foundations (weeks 1-2)
 
 **Goal:** know exactly what we're building before writing the compiler.
 
-- [ ] Review `docs/02-language.md` together; settle the open questions in §17
-- [ ] Write 10 target programs in `examples/` (6 exist): add login form, tabs app, settings, image gallery, chat screen, quiz game
+- [x] Review `docs/02-language.md` together; settle the open questions in §17 (all settled, each with an ADR)
+- [x] Write 10 target programs in `examples/`: 10 now, with a sign-in form and tabs in [bank/](../examples/bank/README.md), settings and a chat screen in [chat/](../examples/chat/README.md), and [quiz.twl](../examples/quiz.twl). No separate image gallery: [chat/](../examples/chat/README.md) picks photos and sends them with upload progress
 - [x] Write the grammar (EBNF) in `docs/spec/grammar.md` (draft; awaiting review)
-- [ ] Draft the first 30 error messages (text + fix-it) in `docs/spec/errors.md`, using the format in 04
-- [ ] Name check: trademark search done, the name is Twila (ADR-053); still to do: register `twila.dev`, the GitHub org, and reserve `twila` on crates.io, npm and Homebrew
+- [x] Draft the first 30 error messages (text + fix-it), using the format in 04: 75 codes, each with a snapshot in `tests/diagnostics/` and a `twila explain` entry; the catalog is the [error index](../site/docs/docs/error-index.md), not `docs/spec/errors.md`
+- [ ] Name check: trademark search done, the name is Twila (ADR-053); `twila` reserved on crates.io and Homebrew (npm refuses the name for everyone; not needed). Still to do: register `twila.dev`, and the GitHub org
 - [x] Scaffold the Cargo workspace from `03-architecture.md` §7; CI on GitHub Actions (fmt, clippy, test)
 - [x] `twila doctor` skeleton: detect Rust, JDK, Android SDK/NDK, Xcode
 - [ ] Buy the low-end reference Android phone
@@ -39,7 +39,7 @@
 - `cargo test` green in CI on an empty workspace
 - Baseline React Native numbers recorded in `bench/results/`
 
-## Phase 1: Compiler front end (weeks 3–6)
+## Phase 1: Compiler front end (weeks 3-6)
 
 **Goal:** `twila check` understands the whole v0 language and explains every mistake beautifully.
 
@@ -69,7 +69,7 @@
 - 13,500 lines (release): 55 ms cold, 44 ms incremental (`cargo run --release -p twila-driver --example bench -- folder/`)
 - Demo: 12 ways of breaking the counter each give exactly one error (a test in `twila-types`)
 
-## Phase 2: Runtime, VM and preview (weeks 7–10)
+## Phase 2: Runtime, VM and preview (weeks 7-10)
 
 **Goal:** Twila programs actually run, with hot reload, before touching native code.
 
@@ -97,7 +97,7 @@
 - `twila-layout` computes frames with taffy (`twila run --headless --frames`); text is measured through a `Measure` the host provides, cached per string. Headless runs use a fixed-width estimate
 - Known gaps for later phases: games don't draw yet, `?.` method calls stop the VM, `res.json<T>()` gives a map
 
-## Phase 3: Android vertical slice (weeks 11–15) · GO/NO-GO
+## Phase 3: Android vertical slice (weeks 11-15) · GO/NO-GO
 
 **Goal:** prove "truly native, fast on cheap phones" for real.
 
@@ -118,7 +118,7 @@
 
 **Demo:** the same Todos app running natively on a budget Android phone, hot-reloading from VS Code.
 
-## Phase 4: Real apps on Android (weeks 16–19)
+## Phase 4: Real apps on Android (weeks 16-19)
 
 **Goal:** build real apps, not demos.
 
@@ -143,11 +143,11 @@
 
 The platform UI now also supports the view arguments in ADR-018: search, refresh, swipe actions, segmented pickers, horizontal paging and keyboard modes. The [interaction guide](../site/docs/docs/platform-interactions.md) describes native behavior and the browser preview.
 
-## Phase 5: iOS (weeks 20–24)
+## Phase 5: iOS (weeks 20-24)
 
 - [x] iOS host: `TwilaViewController`, `UIKitRenderer`, C ABI
 - [x] TextKit measurement; `UICollectionView` lists with synchronous cells
-- [x] All view mappings from Phases 3–4
+- [x] All view mappings from Phases 3-4
 - [x] `.xcframework` build; generated Xcode project; signing checks in `twila doctor`
 - [x] Dev mode on simulator and device with hot reload
 - [x] `twila build ios` → `.ipa`
@@ -161,7 +161,7 @@ The platform UI now also supports the view arguments in ADR-018: search, refresh
 
 Both release builders now read the app name, ID, version and icon from `twila.toml`. App Store export and upload tooling is implemented; its availability is separate from the successful-upload exit check. See the [app configuration](../site/docs/docs/app-configuration.md) and [iOS build](../site/docs/docs/ios.md) guides.
 
-## Phase 6: Games and native modules (weeks 25–29)
+## Phase 6: Games and native modules (weeks 25-29)
 
 **Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: [Ridge Bank](../examples/bank/README.md) embedded `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones (it now uses the built-in `Chart`, ADR-042). The game performance run (Dodge on the low-end phone) is still unrecorded, so the game items stay open until it is. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
 
@@ -170,7 +170,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [ ] Audio on Android and iOS (implemented through platform players per ADR-019; verify in the native game demo)
 - [ ] `Canvas(...)` embedding a game inside native UI; navigation between game and screens
 - [x] `extern module` / `extern component` with generated Swift and Kotlin bindings
-- [ ] First native modules: haptics, camera, share sheet, notifications
+- [x] First native modules: haptics, camera, share sheet, notifications (on both phones with the capability track's C5)
 
 **Exit criteria**
 - [ ] Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone
@@ -178,7 +178,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 
 **Demo:** a game with a native menu, native store screen and saved high scores, all in one `.twl` project.
 
-## Capability track: no thin alpha (C1–C6)
+## Capability track: no thin alpha (C1-C6)
 
 **Why:** the compiler, runtime, both phones and the escape hatch work, but an app team coming from React Native (with Expo) or Flutter would hit a wall in the first week: no modal or custom screen transitions, no animation, no gestures past `tap`, an `http` with no headers, no secure storage, no deep links, no accessibility, no localization. The alpha ships only when the everyday needs of a real app are covered *in the language*, not left to `extern`. The full gap analysis, with what RN/Expo and Flutter offer for each item, is in [plans/capabilities.html](plans/capabilities.html).
 
@@ -284,7 +284,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] Rebuild three real apps end to end in Twila without `extern` for anything a mainstream app needs: Ridge Bank (fintech), a chat app, a delivery tracker (maps, location, push) ([examples/bank](../examples/bank), [examples/chat](../examples/chat) (Natter), [examples/delivery](../examples/delivery) (Dispatch); no `extern` in any of them)
 - [x] Every feature in [plans/capabilities.html](plans/capabilities.html) marked P0 is done ([P0 audit](audits/p0-2026-12.html): 40 of 40, with evidence)
 
-## Phase 7: Tooling and AI (weeks 30–34)
+## Phase 7: Tooling and AI (weeks 30-34)
 
 - [x] `twila-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format (`twila lsp`, ADR-038; also references and the outline)
 - [x] VS Code extension (syntax highlighting, LSP client, run/debug buttons) (editors/vscode: Run, Test and Check buttons; no debugger yet)
@@ -301,7 +301,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 
 **Website groundwork:** `site/` generates an `llms.txt` index and Markdown exports of the website docs; `twila docs --llm --out site/public` writes the complete reference beside them, which the site build doesn't call yet. Publishing it with each release is Phase 9. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).
 
-## Phase 8: Benchmark and optimize (weeks 35–38)
+## Phase 8: Benchmark and optimize (weeks 35-38)
 
 - [x] `twila bench` automation on real devices (`twila bench app.twl`: a connected phone first, else an emulator or the simulator; run on the emulator and simulator so far, not yet on a phone)
 - [ ] Full comparison vs React Native, Nitro UI, Exact, Flutter, KMP (React Native and Flutter done: `bench/compare.sh`, `bench/competitors/`; Nitro UI, Exact and KMP left)
@@ -314,13 +314,13 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - Twila wins at least 6 of the 8 benchmark categories on both platforms
 - All results reproducible from the repo with one command
 
-## Phase 9: Alpha release (weeks 39–42)
+## Phase 9: Alpha release (weeks 39-42)
 
 - [x] Build the website and docs site: landing page, tour, guides, reference pages and error index ([setup](../site/README.md))
 - [x] Fill the remaining reference content, set the public domain (`https://twila.dev`) and the licence (MIT OR Apache-2.0, `LICENSE-MIT`, `LICENSE-APACHE`). What's left needs a phone: a low-end game performance run and widget screenshots, listed in [site/notes/todos.md](../site/notes/todos.md)
 - [ ] Publish the docs at twila.dev (the domain isn't registered yet)
 - [x] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat` (`twila new NAME --template T`, `--list`; in `templates/`, built into the binary; a test runs check, fmt and test on each)
-- [x] Capability track C1–C6 done (no thin alpha): all 40 P0 features ([audit](audits/p0-2026-12.html)), three real apps with no `extern`, every demo passing on both phones
+- [x] Capability track C1-C6 done (no thin alpha): all 40 P0 features ([audit](audits/p0-2026-12.html)), three real apps with no `extern`, every demo passing on both phones
 - [x] Install script (`curl … | sh`) and Homebrew formula: `install.sh` (served as twila.dev/install.sh), `packaging/homebrew/twila.rb` for the `KwaminaWhyte/homebrew-twila` tap, tarballs from `scripts/release.sh` and `.github/workflows/release.yml` on a `v*` tag. Released: [v0.1.0-alpha.1](https://github.com/KwaminaWhyte/twila/releases/tag/v0.1.0-alpha.1) (9 Dec 2026) with macOS and Linux tarballs and `SHA256SUMS`; `brew install kwaminawhyte/twila/twila` works from the tap. Until twila.dev is live the script is served from raw.githubusercontent.com
 - [x] 3 showcase apps ready to upload to Google Play ([showcase/](../showcase/README.md)): Jotter (offline-first notes), Rock Dodge (a game) and Till (a mobile money and card checkout demo), each with tests, a signed `twila build android --release` App Bundle, a store listing and a privacy page
 - [ ] The 3 showcase apps live on the Play Store (needs the owner's Play Console account, screenshots from `store/screenshots.sh`, and review)

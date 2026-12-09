@@ -1,0 +1,124 @@
+// Quiz: an enum with data driving the screen, `match` in a view, a stored
+// best score, and tests that play a whole round.
+
+type Question {
+  text: String
+  choices: List<String>
+  answer: Int
+}
+
+let questions = [
+  Question(text: "Which planet is closest to the Sun?", choices: ["Venus", "Mercury", "Mars", "Earth"], answer: 1),
+  Question(text: "How many legs does a spider have?", choices: ["Six", "Eight", "Ten", "Twelve"], answer: 1),
+  Question(text: "What do bees make?", choices: ["Milk", "Silk", "Honey", "Wax paper"], answer: 2),
+  Question(text: "Which is the largest ocean?", choices: ["Atlantic", "Indian", "Arctic", "Pacific"], answer: 3),
+  Question(text: "What is frozen water called?", choices: ["Ice", "Steam", "Fog", "Dew"], answer: 0),
+]
+
+enum Phase {
+  start
+  asking(index: Int)
+  answered(index: Int, picked: Int)
+  finished
+}
+
+app Quiz {
+  state phase: Phase = .start
+  state score = 0
+  stored state best = 0
+
+  view {
+    Screen(title: "Quiz") {
+      Column(gap: 16, padding: 24) {
+        match phase {
+          .start => {
+            Text("Five questions. How many can you get?", style: .title)
+            Text("Best so far: {best} of {questions.count}", style: .muted)
+            Button("Start", style: .primary) { begin() }
+          }
+          .asking(index) => {
+            Progress(value: index.toFloat() / questions.count.toFloat())
+            Text("Question {index + 1} of {questions.count}", style: .caption)
+            Text(questions[index].text, style: .title)
+            for i in 0..<questions[index].choices.count {
+              Button(questions[index].choices[i]) { pick(index, choice: i) }
+            }
+          }
+          .answered(index, picked) => {
+            Progress(value: (index + 1).toFloat() / questions.count.toFloat())
+            Text(questions[index].text, style: .title)
+            if picked == questions[index].answer {
+              Text("Right!", style: .headline, color: .green)
+            } else {
+              Text("Not quite. It's {questions[index].choices[questions[index].answer]}.", style: .headline, color: .red)
+            }
+            Button(if index + 1 < questions.count { "Next question" } else { "See your score" }, style: .primary) { next(index) }
+          }
+          .finished => {
+            Text("You got {score} of {questions.count}", style: .title)
+            if score == questions.count {
+              Text("A perfect round!", style: .headline)
+            }
+            Text("Best: {best} of {questions.count}", style: .muted)
+            Button("Play again", style: .primary) { begin() }
+          }
+        }
+      }
+    }
+  }
+
+  fn begin() {
+    score = 0
+    phase = .asking(index: 0)
+  }
+
+  fn pick(index: Int, choice: Int) {
+    if choice == questions[index].answer {
+      score += 1
+      Haptics.notify(.success)
+    } else {
+      Haptics.notify(.error)
+    }
+    phase = .answered(index: index, picked: choice)
+  }
+
+  fn next(index: Int) {
+    if index + 1 < questions.count {
+      phase = .asking(index: index + 1)
+    } else {
+      best = best.max(score)
+      phase = .finished
+    }
+  }
+}
+
+test "a right answer says so and counts" {
+  let quiz = launch(Quiz())
+  quiz.tap("Start")
+  quiz.waitFor(text: "Question 1 of 5")
+  quiz.tap("Mercury")
+  quiz.waitFor(text: "Right!")
+}
+
+test "a wrong answer shows the right one" {
+  let quiz = launch(Quiz())
+  quiz.tap("Start")
+  quiz.tap("Venus")
+  quiz.waitFor(text: "Not quite. It's Mercury.")
+}
+
+test "a perfect round, and the best score is kept" {
+  let quiz = launch(Quiz())
+  quiz.tap("Start")
+  for answer in ["Mercury", "Eight", "Honey", "Pacific"] {
+    quiz.tap(answer)
+    quiz.tap("Next question")
+  }
+  quiz.tap("Ice")
+  quiz.tap("See your score")
+  quiz.waitFor(text: "You got 5 of 5")
+  quiz.waitFor(text: "A perfect round!")
+  quiz.waitFor(text: "Best: 5 of 5")
+  quiz.tap("Play again")
+  quiz.waitFor(text: "Question 1 of 5")
+}
