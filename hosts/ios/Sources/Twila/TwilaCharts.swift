@@ -112,9 +112,21 @@ final class TwilaChart: UIView {
     }
 
     override func draw(_ rect: CGRect) {
-        guard let g = UIGraphicsGetCurrentContext(), !values.isEmpty else { return }
-        let k = grow.value
+        guard let g = UIGraphicsGetCurrentContext() else { return }
         let p = plot
+        // The line the values stand on, so a chart of zeros still reads as one.
+        Palette.line.setFill()
+        UIRectFill(CGRect(x: 0, y: p.maxY - 1, width: bounds.width, height: 1))
+        if values.isEmpty {
+            let style = NSMutableParagraphStyle()
+            style.alignment = .center
+            let words = "No data yet" as NSString
+            let attrs: [NSAttributedString.Key: Any] = [.font: kfont(14), .foregroundColor: Palette.muted, .paragraphStyle: style]
+            let h = words.size(withAttributes: attrs).height
+            words.draw(in: CGRect(x: 0, y: p.midY - h / 2, width: bounds.width, height: h), withAttributes: attrs)
+            return
+        }
+        let k = grow.value
         // A pick past the end (the values changed) is no pick.
         let dim = values.indices.contains(selection) && style == "bar"
         if style == "bar" {

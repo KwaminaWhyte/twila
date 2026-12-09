@@ -126,7 +126,15 @@ internal class TwilaChart(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (values.isEmpty()) return
+        // The line the values stand on, so a chart of zeros still reads as one.
+        fill.color = ViewRenderer.LINE
+        canvas.drawRect(0f, plotBottom - d, width.toFloat(), plotBottom, fill)
+        if (values.isEmpty()) {
+            text.color = ViewRenderer.MUTED
+            text.textSize = 14f * d * resources.configuration.fontScale.coerceAtMost(1.3f)
+            canvas.drawText("No data yet", width / 2f, (plotTop + plotBottom) / 2f, text)
+            return
+        }
         val k = grow.value
         if (style == "bar") {
             // A pick past the end (the values changed) is no pick.
