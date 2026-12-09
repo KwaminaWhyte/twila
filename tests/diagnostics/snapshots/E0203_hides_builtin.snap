@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0203]: `Photos` here is your own screen, not the built-in `Photos`
+
+    ┌─ E0203_hides_builtin.twl:11:31
+    │
+ 11 │     let picked = await Photos.pick(.images, limit: 5)
+    │                               ^^^^ your screen `Photos` hides the built-in one
+    │
+    = rename yours, like `PhotosScreen` or `MyPhotos`, and `Photos.pick` is the built-in one again
+    = more: twila explain E0203

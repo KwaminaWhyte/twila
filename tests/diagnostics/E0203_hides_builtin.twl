@@ -1,0 +1,13 @@
+app G {
+  start Photos()
+}
+
+screen Photos {
+  view {
+    Button("Add") { await add() }
+  }
+
+  fn add() async {
+    let picked = await Photos.pick(.images, limit: 5)
+  }
+}

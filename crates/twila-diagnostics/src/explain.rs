@@ -487,6 +487,10 @@ Names from other languages get Twila's: `length` and `size` are
 `count`, `push` is `append`, `forEach` is a `for` loop, `replace` is
 `replacing`, `toString()` is `\"{x}\"`.
 
+A screen, component or type of your own named like a built-in (`Photos`,
+`Share`, `Haptics`) hides it in that file, so `Photos.pick` looks for
+`pick` on yours. Rename yours, like `PhotosScreen`.
+
 Built-in types list their fields and methods in docs/02.",
     },
     Entry {

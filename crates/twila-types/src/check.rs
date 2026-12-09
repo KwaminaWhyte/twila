@@ -2360,6 +2360,33 @@ impl<'p> Checker<'p> {
             Ty::Module(d) => format!("the module `{}`", self.def_name(*d)),
             _ => self.describe(&t),
         };
+        // `screen Photos` hides the phone's `Photos`: say so, rather than
+        // "`Photos` has no `pick`" with a note that it has `pick`.
+        if let Ty::TypeValue(def) = &t
+            && matches!(self.item(*def).kind, ItemKind::Ui(_) | ItemKind::Adt(_))
+        {
+            let own = self.def_name(*def);
+            if self.module_fns(&own.to_lowercase()).contains(&name.text) {
+                let kind = self.item(*def).kind.describe();
+                let kind = kind
+                    .strip_prefix("an ")
+                    .or(kind.strip_prefix("a "))
+                    .unwrap_or(kind);
+                self.report(
+                    Diagnostic::error(
+                        "E0203",
+                        format!("`{own}` here is your own {kind}, not the built-in `{own}`"),
+                        name.span,
+                    )
+                    .with_label(format!("your {kind} `{own}` hides the built-in one"))
+                    .with_note(format!(
+                        "rename yours, like `{own}Screen` or `My{own}`, and `{own}.{}` is the built-in one again",
+                        name.text
+                    )),
+                );
+                return;
+            }
+        }
         let mut d = Diagnostic::error("E0203", format!("{what} has no `{}`", name.text), name.span);
         let on = match &t {
             Ty::Named(d, _) if *d == self.std.list || *d == self.std.set => Some(On::List),
