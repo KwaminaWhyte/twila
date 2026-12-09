@@ -1163,7 +1163,7 @@ fn bench(file: &Path) -> Reply {
     let views = h.dump().lines().count();
     let launch_ms = t.elapsed().as_secs_f64() * 1000.0;
     Reply::text(format!(
-        "{{\"file\":{},\"lines\":{lines},\"check_ms\":{check_ms:.1},\"check_budget_ms\":300,\"build_ms\":{build_ms:.1},\"headless_first_screen_ms\":{launch_ms:.1},\"views\":{views},\"device_benchmarks\":\"not available yet: `twila bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/.\"}}\n",
+        "{{\"file\":{},\"lines\":{lines},\"check_ms\":{check_ms:.1},\"check_budget_ms\":300,\"build_ms\":{build_ms:.1},\"headless_first_screen_ms\":{launch_ms:.1},\"views\":{views},\"device_benchmarks\":\"on a phone: `twila bench <file>` (launch, size, memory, frames). Recorded runs and the scorecard are in bench/results/.\"}}\n",
         twila_mcp::json::quote(&shown)
     ))
 }

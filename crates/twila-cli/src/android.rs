@@ -714,7 +714,9 @@ fn sdk() -> Option<PathBuf> {
     p.exists().then_some(p)
 }
 
-/// The newest NDK in the SDK, unless `ANDROID_NDK_HOME` names one.
+/// The newest NDK in the SDK, unless `ANDROID_NDK_HOME` names one. A
+/// folder without `source.properties` is still downloading (Gradle fetches
+/// NDKs on its own): skip it.
 fn ndk(sdk: &Path) -> Option<PathBuf> {
     if let Some(n) = std::env::var_os("ANDROID_NDK_HOME") {
         return Some(PathBuf::from(n));
@@ -722,7 +724,6 @@ fn ndk(sdk: &Path) -> Option<PathBuf> {
     let mut versions: Vec<PathBuf> = std::fs::read_dir(sdk.join("ndk"))
         .ok()?
         .filter_map(|e| Some(e.ok()?.path()))
-        // One the SDK Manager is still unpacking has no source.properties.
         .filter(|p| p.join("source.properties").is_file())
         .collect();
     versions.sort_by_key(|p| {
@@ -1261,6 +1262,8 @@ dependencies {{
         // output folder made absolute first.
         let jni = std::path::absolute(self.dir.join("app/src/main/jniLibs"))
             .map_err(|e| format!("can't find the build folder: {e}"))?;
+        let target = self.home.join("target/twila-release");
+        crate::build::claim_target(&target, &self.rust())?;
         cmd.current_dir(self.rust()).arg("ndk");
         for abi in ABIS {
             cmd.args(["-t", abi]);
@@ -1269,7 +1272,7 @@ dependencies {{
             .arg(&jni)
             .args(["build", "--release"])
             // One cache for every app's runtime build.
-            .env("CARGO_TARGET_DIR", self.home.join("target/twila-release"))
+            .env("CARGO_TARGET_DIR", &target)
             .env("ANDROID_NDK_HOME", ndk)
             .env("LIBSQLITE3_FLAGS", SQLITE_FLAGS);
         run_tool(

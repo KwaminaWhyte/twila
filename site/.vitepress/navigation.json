@@ -69,7 +69,8 @@
       { "slug": "tests", "title": "Tests", "description": "Tests that tap and type, headless or on a phone.", "coming": false },
       { "slug": "dev-mode", "title": "Dev mode and hot reload", "description": "Edit and see the change on save, in the browser or on a phone.", "coming": false },
       { "slug": "drive", "title": "Driving an app", "description": "Use a running app from the terminal, as a person or an agent would.", "coming": false },
-      { "slug": "crashes", "title": "Crash reports and logs", "description": "log() lines, a crash report with its .twl lines, on crash(report) to send it anywhere, and twila crashes.", "coming": false }
+      { "slug": "crashes", "title": "Crash reports and logs", "description": "log() lines, a crash report with its .twl lines, on crash(report) to send it anywhere, and twila crashes.", "coming": false },
+      { "slug": "performance", "title": "Performance and benchmarks", "description": "twila bench on your phone, and the scorecard against React Native and Flutter.", "coming": false }
     ]
   },
   {

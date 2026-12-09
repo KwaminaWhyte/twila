@@ -1,0 +1,90 @@
+run 1
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 188
+WaitTime: 191
+Complete
+12-08 23:08:55.536   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +191ms
+run 2
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 154
+WaitTime: 155
+Complete
+12-08 23:08:57.929   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +155ms
+run 3
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 150
+WaitTime: 153
+Complete
+12-08 23:09:00.270   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +152ms
+run 4
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 163
+WaitTime: 165
+Complete
+12-08 23:09:02.654   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +164ms
+run 5
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 171
+WaitTime: 172
+Complete
+12-08 23:09:05.055   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +174ms
+run 6
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 172
+WaitTime: 178
+Complete
+12-08 23:09:07.411   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +177ms
+run 7
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 179
+WaitTime: 182
+Complete
+12-08 23:09:09.813   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +181ms
+run 8
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 167
+WaitTime: 168
+Complete
+12-08 23:09:12.194   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +168ms
+run 9
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 160
+WaitTime: 162
+Complete
+12-08 23:09:14.540   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +162ms
+run 10
+Starting: Intent { cmp=dev.twila.app.counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.counter/.MainActivity
+TotalTime: 174
+WaitTime: 179
+Complete
+12-08 23:09:16.938   537   553 I ActivityTaskManager: Fully drawn dev.twila.app.counter/.MainActivity: +176ms

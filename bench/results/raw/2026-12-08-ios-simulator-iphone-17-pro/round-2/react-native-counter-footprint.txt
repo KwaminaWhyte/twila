@@ -1,0 +1,36 @@
+======================================================================
+Counter [60171]: 64-bit    Footprint: 27248728 B (16384 bytes per page)
+======================================================================
+
+      Dirty         Clean   Reclaimable    Regions    Category
+        ---           ---           ---        ---    ---
+  8139208 B       16384 B           0 B        692    __DATA_CONST
+  5750784 B           0 B     2834432 B          4    Malloc Small
+  4590188 B       32768 B           0 B        672    __DATA
+  2754604 B           0 B           0 B        924    unused dyld shared cache area
+  2195456 B           0 B           0 B          7    Untagged
+  1476696 B           0 B           0 B          1    page table
+   983040 B           0 B           0 B          9    Dyld Private Memory
+   409600 B           0 B       49152 B         18    Stack
+   327680 B           0 B           0 B          8    Malloc Metadata
+   180224 B           0 B           0 B          1    Malloc Tiny
+   142240 B           0 B           0 B         14    __DATA_DIRTY
+    81920 B           0 B           0 B          2    CoreAnimation
+    69632 B           0 B           0 B          3    __TPRO_CONST
+    32768 B           0 B           0 B          1    CG Raster Data
+    32768 B           0 B           0 B          1    __AUTH_CONST
+    32768 B           0 B           0 B          1    Activity Tracing
+    16384 B           0 B           0 B          1    Foundation
+    16384 B           0 B           0 B          1    OS Alloc Once
+    16384 B           0 B           0 B          1    Malloc Nano
+        0 B     9519104 B           0 B        706    __TEXT
+        0 B     4177920 B           0 B          8    mapped file
+        0 B      950272 B           0 B         19    __LINKEDIT
+        0 B           0 B           0 B          1    __FONT_DATA
+        ---           ---           ---        ---    ---
+ 27248728 B    14696448 B     2883584 B       3097    TOTAL
+
+Auxiliary data:
+    phys_footprint: 31508568 B
+    phys_footprint_peak: 31508568 B
+

@@ -1,0 +1,50 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 65569804 Realtime: 65569804
+
+** MEMINFO in pid 2871 [dev.twila.bench.rn.chat] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    33237    33164        0        0    36412    41976    36719     1755
+  Dalvik Heap     9009     8796        0        0    16780    10727     5364     5363
+ Dalvik Other     1010      684        0        0     2076                           
+        Stack      612      612        0        0      620                           
+       Ashmem       16        0        0        0      552                           
+    Other dev       20        0       20        0      256                           
+     .so mmap     1788      252        0        0    38648                           
+    .jar mmap     1170        0        0        0    28476                           
+    .apk mmap    12998      384    12468        0    14828                           
+    .ttf mmap      191        0        0        0     1156                           
+    .dex mmap     4299        4     4280        0     5044                           
+    .oat mmap      542        0        0        0    12696                           
+    .art mmap     2851     2132       16        0    28688                           
+   Other mmap       42        8        0        0     1160                           
+      Unknown    11933    11792      136        0    12548                           
+        TOTAL    79718    57828    16920        0   199940    52703    42083     7118
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    10944                          45468
+         Native Heap:    33164                          36412
+                Code:    17388                         101480
+               Stack:      612                            620
+            Graphics:        0                              0
+       Private Other:    12640
+              System:     4970
+             Unknown:                                   15960
+ 
+           TOTAL PSS:    79718            TOTAL RSS:   199940      TOTAL SWAP (KB):        0
+ 
+ Objects
+               Views:      530         ViewRootImpl:        1
+         AppContexts:        5           Activities:        1
+              Assets:       20        AssetManagers:        0
+       Local Binders:       16        Proxy Binders:       39
+       Parcel memory:        6         Parcel count:       24
+    Death Recipients:        0             WebViews:        0
+ 
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0
+ 

@@ -39,10 +39,10 @@
       "A language server and a VS Code extension",
       "twila mcp, twila new, twila fix and twila docs --llm for agents",
       "Starter templates: tabs, a game, offline-first, sign-in and chat",
-      "An install script and a Homebrew formula, no Rust needed"
+      "An install script and a Homebrew formula, no Rust needed",
+      "twila bench on a phone, and a scorecard against React Native and Flutter"
     ],
     "comingLater": [
-      "twila bench on real phones",
       "A debugger in VS Code"
     ]
   }

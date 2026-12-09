@@ -411,6 +411,15 @@ fn build_number() -> String {
     )
 }
 
+/// Today's date (UTC), `YYYY-MM-DD`.
+pub(crate) fn today() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let (y, m, d) = civil((now / 86_400) as i64);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
 /// Year, month and day of a day count since 1970 (Howard Hinnant's
 /// `civil_from_days`).
 fn civil(days: i64) -> (i64, i64, i64) {
@@ -1226,6 +1235,7 @@ opt-level = "s"
             "Compiling the program to native code ({})...",
             targets.join(", ")
         );
+        crate::build::claim_target(&self.target_dir(), &self.rust())?;
         for t in targets {
             let mut cmd = Command::new("cargo");
             cmd.args(["build", "--release", "--target", t, "--manifest-path"])

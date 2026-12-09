@@ -3,7 +3,7 @@ title: "Crash reports and logs"
 description: "log() lines, a crash report with its .twl lines, on crash(report) to send it anywhere, and twila crashes."
 lastUpdated: 1796601600000
 prev: {"text":"Driving an app","link":"/docs/drive"}
-next: {"text":"App configuration","link":"/docs/app-configuration"}
+next: {"text":"Performance and benchmarks","link":"/docs/performance"}
 ---
 
 # Crash reports and logs
@@ -76,4 +76,4 @@ A crash of the phone's own code (Swift, Kotlin, or Twila's runtime itself) isn't
 
 On an iPhone, those reports reach you two ways. From TestFlight and the App Store, open Xcode's **Window > Organizer > Crashes**; reports show up there once people who share analytics hit them. From a phone on your cable, open **Window > Devices and Simulators**, pick the phone and choose **View Device Logs**. Android's are in the Play Console under **Android vitals > Crashes and ANRs**, and on a phone on your cable through `adb logcat`.
 
-**Next:** set your app's name, ID and icon in [App configuration](/docs/app-configuration).
+**Next:** measure your app on a phone in [Performance and benchmarks](/docs/performance).

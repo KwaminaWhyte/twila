@@ -1,0 +1,62 @@
+---
+title: "Performance and benchmarks"
+description: "twila bench on your phone, and the scorecard against React Native and Flutter."
+lastUpdated: 1796774400000
+prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
+next: {"text":"App configuration","link":"/docs/app-configuration"}
+---
+
+# Performance and benchmarks
+
+Twila apps are native: the program is compiled ahead of time, views are the platform's own, and lists fill their rows as they scroll. This page shows how to measure your app on a phone, and how Twila compares with React Native and Flutter on the same three apps.
+
+## Measure your app
+
+`twila bench` builds the app for release, installs it on the connected phone and measures it:
+
+```sh
+twila bench app.twl            # a connected phone first, else an emulator or the simulator
+twila bench app.twl --android  # or --ios
+twila bench app.twl --runs 20 --minute
+```
+
+| Measure | Android | iPhone |
+| --- | --- | --- |
+| Cold launch | The median of `--runs` launches (10), each after a force stop: the first frame (`am start -W`) and the first frame with content (`Fully drawn`) | From process start to the first frame with content |
+| Size | The APK for the phone's ABI | The `.app` |
+| Memory | `dumpsys meminfo` total PSS, 10 s after launch (`--minute`: 60 s) | The footprint 5 s after launch (`--minute`: CPU and footprint over 60 s) |
+| Frames | For an app with a `List`: 40 flings, janky frames and frame times from `dumpsys gfxinfo` | |
+
+It writes the numbers and the raw output to `bench/results/<date>-<app>-<device>.md`. An emulator or the simulator runs on your computer's CPU and GPU, so the file says so: use those numbers to compare one change with another, not to promise anything about phones.
+
+## The scorecard
+
+`bench/compare.sh` builds the same three apps in Twila, React Native (Expo, release build) and Flutter (release build), and measures each the same way:
+
+- **counter**: a title and a button, like [examples/counter.twl](https://github.com/KwaminaWhyte/twila/blob/main/examples/counter.twl)
+- **list10k**: 10,000 rows, each a checkbox and a title, with a count of ticked rows
+- **chat**: 2,000 messages in a list that opens at the newest, a new message every second, and a field to send your own
+
+The full method, every number and the raw data are in [bench/results/scorecard.md](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/scorecard.md).
+
+### First results
+
+Measured on 8 December 2026 on an Android emulator (Android 14, arm64) and the iPhone 17 Pro simulator, on one Mac. **These are not phone numbers.** Emulators run on a fast computer, so read them as a comparison between frameworks, not as what a phone does. Medians of 3 rounds, each round's launch times the median of 10 cold launches.
+
+| Android emulator | Twila | React Native | Flutter |
+| --- | --- | --- | --- |
+| APK size, arm64 | **3.9 MiB** | 19.5 MiB | 14.2-15.5 MiB |
+| Cold start to content: counter, list10k, chat | **142, 162, 160 ms** | 180, 182, 193 ms | 204, 212, 207 ms |
+| Memory after load (PSS): counter, list10k, chat | **22, 29, 28 MiB** | 46, 71, 78 MiB | 54, 58, 63 MiB |
+| Chat CPU, a message a second | 0.83 % | 3.25 % | **0.75 %** |
+| Late frames while flinging: list10k, chat | 4.8 %, 2.7 % | **0 %, 0 %** | **0 %, 0 %** |
+
+| iOS simulator | Twila | React Native | Flutter |
+| --- | --- | --- | --- |
+| iPhone .app size | **4.3 MiB** | 27.7 MiB | 13.4-14.9 MiB |
+| Cold start to content, from process start | **414-462 ms** | 464-479 ms | no release mode on the simulator |
+| Memory after load: counter, list10k, chat | **24, 28, 30 MiB** | 26, 37, 82 MiB | no release mode on the simulator |
+
+Twila is smallest, shows content first and uses the least memory. It is behind on smooth flinging on Android, and Flutter's chat uses a little less CPU: both are open performance tasks. Phone numbers, above all on a low-end Android phone, come next.
+
+**Next:** settings for release builds in [App configuration](/docs/app-configuration).

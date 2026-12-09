@@ -619,3 +619,8 @@ Checked against a release build of `c2bf9e2` (`5cc9b00` and `c2bf9e2`).
 
 - The Agent evals page's scores are the tables in `evals/results/` from the runs on 8 December 2026 (`2026-12-08-claude-haiku-5-5`, `-after`, `-after2` and `2026-12-08-claude-sonnet-5-5`). The fixes it lists are in the snapshot tests in `tests/diagnostics/` and the check test `errors_in_files_the_app_left_behind_say_so`.
 - `npm run check` passes and the changed files have no em or en dashes.
+
+## Performance and benchmarks page (8 December)
+
+- Every number on the page is from `bench/results/scorecard.md`, the median of three `bench/compare.sh` rounds on the Android emulator (`emulator-5554`, Android 14) and the iPhone 17 Pro simulator; raw output under `bench/results/raw/2026-12-08-*`. The page says they are not phone numbers.
+- `twila bench` was run on the emulator (`bench/chat.twl --android --no-build --runs 3`) and the simulator (`examples/counter.twl --simulator --runs 3`). Not run on a phone: an iPhone was connected, so the run used `--simulator` to leave it alone.

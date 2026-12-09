@@ -77,7 +77,7 @@ test "paying shows a receipt" {
 | `docs_search` | the best few sections of docs/02 and the website's guides, with their headings | |
 | `explain` | an error code's long explanation | `twila explain` |
 | `screenshot` | a PNG of the Android phone or emulator, or the iOS simulator, as MCP image content; headless and browser sessions say to use `drive_tree` | |
-| `bench` | times `check`, the build and the headless first screen; device benchmarks wait for `twila bench` (Phase 8) | |
+| `bench` | times `check`, the build and the headless first screen; device benchmarks are `twila bench` in a terminal | |
 
 Tool names use `_` where this doc first wrote `drive.*` and `docs.search`: model APIs only take letters, digits, `_` and `-` in tool names. The drive tools reach the session `.twila/drive-port` names, so they drive an app the server started or one a person started with `twila dev`. When the server ends it stops the sessions it started.
 

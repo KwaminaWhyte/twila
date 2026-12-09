@@ -122,7 +122,7 @@ fn answer(s: TcpStream, file: &Path, used: &Mutex<Vec<u32>>) {
                 && path.starts_with(p)
                 && m.matches_body(Some(&body))
                 && m.times.is_none_or(|n| used[i] < n))
-                .then_some((i, p.len() * 2 + usize::from(!m.request.is_empty())))
+            .then_some((i, p.len() * 2 + usize::from(!m.request.is_empty())))
         }));
         if let Some(i) = i {
             used[i] += 1;

@@ -447,3 +447,68 @@ mod mock_file_tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+/// Every app's release build shares one Cargo target folder, and Cargo
+/// knows an app's crate by its name (`twila-app`), not its folder. So when
+/// the last build there was another app's, this app's sources are marked
+/// as changed: Cargo rebuilds them instead of reusing the other app's
+/// library (whose files are newer).
+pub fn claim_target(target: &Path, app_crate: &Path) -> Result<(), String> {
+    let me = std::path::absolute(app_crate)
+        .map_err(|e| format!("can't find `{}`: {e}", app_crate.display()))?
+        .to_string_lossy()
+        .to_string();
+    let stamp = target.join("twila-last-app");
+    if std::fs::read_to_string(&stamp).is_ok_and(|t| t == me) {
+        return Ok(());
+    }
+    let now = std::time::SystemTime::now();
+    for f in ["lib.rs", "program.rs", "program.bin", "Cargo.toml"] {
+        if let Ok(file) = std::fs::File::options().write(true).open(app_crate.join(f)) {
+            let _ = file.set_modified(now);
+        }
+    }
+    let _ = std::fs::create_dir_all(target);
+    std::fs::write(&stamp, me).map_err(|e| format!("can't write `{}`: {e}", stamp.display()))
+}
+
+#[cfg(test)]
+mod claim_tests {
+    use super::claim_target;
+    use std::path::Path;
+    use std::time::{Duration, SystemTime};
+
+    #[test]
+    fn another_apps_build_marks_this_app_changed() {
+        let root = std::env::temp_dir().join(format!("twila-claim-{}", std::process::id()));
+        let (target, a, b) = (root.join("target"), root.join("a"), root.join("b"));
+        for d in [&a, &b] {
+            std::fs::create_dir_all(d).unwrap();
+            std::fs::write(d.join("lib.rs"), "").unwrap();
+        }
+        let old = SystemTime::now() - Duration::from_secs(3600);
+        let age = |d: &Path| {
+            std::fs::metadata(d.join("lib.rs"))
+                .unwrap()
+                .modified()
+                .unwrap()
+        };
+        let set = |d: &Path| {
+            let f = std::fs::File::options()
+                .write(true)
+                .open(d.join("lib.rs"))
+                .unwrap();
+            f.set_modified(old).unwrap();
+        };
+        set(&a);
+        claim_target(&target, &a).unwrap();
+        assert!(age(&a) > old, "the first build marks the sources");
+        set(&a);
+        claim_target(&target, &a).unwrap();
+        assert_eq!(age(&a), old, "the same app again: left alone");
+        set(&b);
+        claim_target(&target, &b).unwrap();
+        assert!(age(&b) > old, "another app: marked");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}

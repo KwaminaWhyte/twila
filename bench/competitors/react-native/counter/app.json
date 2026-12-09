@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Counter",
+    "slug": "bench-counter",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "dev.twila.bench.rn.counter"
+    },
+    "android": {
+      "package": "dev.twila.bench.rn.counter",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
+    ]
+  }
+}

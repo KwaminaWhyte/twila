@@ -133,7 +133,7 @@ A call that fails, such as a build error, a missing argument or no app running, 
 `bench` with no arguments gives JSON:
 
 ```json
-{"file":"app/app.twl","lines":103,"check_ms":3.5,"check_budget_ms":300,"build_ms":2.4,"headless_first_screen_ms":0.1,"views":7,"device_benchmarks":"not available yet: `twila bench` on phones is Phase 8 (docs/07). Recorded device runs are in bench/results/."}
+{"file":"app/app.twl","lines":103,"check_ms":3.5,"check_budget_ms":300,"build_ms":2.4,"headless_first_screen_ms":0.1,"views":7,"device_benchmarks":"on a phone: `twila bench <file>` (launch, size, memory, frames). Recorded runs and the scorecard are in bench/results/."}
 ```
 
 ## Sessions
@@ -178,6 +178,6 @@ That's the first section of the answer for `{"query": "two-way binding"}`, short
 
 - No MCP resources, prompts, progress or cancellation. A long `build` holds the server until it ends.
 - Screenshots of a real iPhone and of the browser preview.
-- `bench` times what this computer can. Device benchmarks wait for `twila bench`.
+- `bench` times what this computer can. For a phone, run `twila bench` in a terminal; see [Performance and benchmarks](/docs/performance).
 
 **Next:** errors and fixes in your editor: [Editor support](/docs/editor).

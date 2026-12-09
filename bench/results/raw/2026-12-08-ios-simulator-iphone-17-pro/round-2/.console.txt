@@ -1,0 +1,7 @@
+2026-12-08 23:38:13.163 Chat[62637:6078216] You've implemented -[<UIApplicationDelegate> application:performFetchWithCompletionHandler:], but you still need to add "fetch" to the list of your supported UIBackgroundModes in your Info.plist.
+2026-12-08 23:38:13.163 Chat[62637:6078216] You've implemented -[<UIApplicationDelegate> application:didReceiveRemoteNotification:fetchCompletionHandler:], but you still need to add "remote-notification" to the list of your supported UIBackgroundModes in your Info.plist.
+2026-12-08 23:38:13.163 Chat[62637:6078216] _setUpFeatureFlags called with release level 2
+WARNING: Logging before InitGoogleLogging() is written to STDERR
+W1208 23:38:13.205802 1839296512 ReactInstance.cpp:312] ReactInstance: evaluateJavaScript() with JS bundle
+Bench: content in 478.8 ms
+dev.twila.bench.rn.chat: 62637

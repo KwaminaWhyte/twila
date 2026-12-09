@@ -66,11 +66,14 @@ Matches the video so results are comparable, then goes further.
 - **Scrolling:** manual fling-to-top timing, plus the robot stress test (8 flings/s); frame stats via `dumpsys gfxinfo` / Instruments
 - **Agent cost:** same prompt, same model, track tokens and dollars until UI tests pass
 - Competitors: React Native, Nitro UI, Expo Exact, Flutter, KMP (Compose Multiplatform). Use the open-source chat benchmark from the video where possible; write the Twila version to the same spec.
-- `twila bench` automates all of the above on connected devices and writes `bench/results/<date>.md`
+- `twila bench app.twl` measures one Twila app on the connected phone (a phone before an emulator or the simulator): release build, cold launch to content (median of 10), size, memory after load and frames over 40 flings; it writes `bench/results/<date>-<app>-<device>.md`
+- `bench/compare.sh` runs the comparison: the counter, list10k and chat apps in Twila, React Native and Flutter (`bench/competitors/`), measured the same way on Android and iOS, raw output under `bench/results/raw/`. Method and results: [`bench/results/scorecard.md`](../bench/results/scorecard.md)
 - **Regression gate:** any metric more than 5 % worse than `main` blocks the merge
 - **Runtime costs on the desktop:** `cargo test -p twila-native-tests --release -- --ignored --nocapture perf` times what the hosts call (launch, binding a list row, a state update, copying op buffers) for `bench/` programs on both backends. `TWILA_PERF_ONLY=chat TWILA_PERF_REPEAT=20` makes a run long enough for a profiler
 
-**Where we stand (8 Dec 2026):** [`docs/audits/performance-2026-12.html`](audits/performance-2026-12.html), raw numbers in `bench/results/2026-12-08-perf-audit.md`. Hello-world APK 3.92 MB arm64 (budget 4); state update in the chat 27 µs on a desktop; a tick in the 10,000-row list 462 µs on a desktop, most of it the program's own `rows.count { it.done }`, which is likely over the 2 ms budget on a low-end phone. Not yet measured on the reference phones.
+**Comparison (8 Dec 2026, emulator and simulator only):** [`bench/results/scorecard.md`](../bench/results/scorecard.md). Against React Native (Expo) and Flutter on the same three apps, Twila is smallest (3.9 MiB APK against 14-19.5; 4.3 MiB iPhone .app against 13-28), first to content (Android 142-162 ms against 179-212; simulator 414-462 ms against 464-479 for React Native) and lightest (22-28 MiB PSS against 46-78). It loses on smooth flinging on Android: 2.7-4.8 % late frames against 0 % for Flutter and React Native, all of them in the RenderThread's draw, filed as a perf task there; and Flutter's chat CPU is a hair lower (0.75 % against 0.83 %, inside the noise). No phone numbers yet.
+
+**Where we stood before it (8 Dec 2026):** [`docs/audits/performance-2026-12.html`](audits/performance-2026-12.html), raw numbers in `bench/results/2026-12-08-perf-audit.md`. Hello-world APK 3.92 MB arm64 (budget 4); state update in the chat 27 µs on a desktop; a tick in the 10,000-row list 462 µs on a desktop, most of it the program's own `rows.count { it.done }`, which is likely over the 2 ms budget on a low-end phone. Not yet measured on the reference phones.
 
 ## 5. Reliability guarantees
 

@@ -107,6 +107,7 @@ Run them in the app's [project folder](/docs/glossary#project-folder), or below 
 | --- | --- |
 | `twila doctor [--json]` | Checks the tools for Android and iOS builds, with fixes |
 | `twila crashes [--clear]` | Prints crash reports from the connected Android phone; see [Crash reports and logs](/docs/crashes) |
+| `twila bench [app] [--android \| --ios] [--runs 10]` | Release build on the connected phone: launch time, size, memory and frames while flinging; see [Performance and benchmarks](/docs/performance) |
 | `twila mock-server mocks.json [--port 7701]` | A real HTTP server that answers from a mock file |
 | `twila --version` | Prints the version |
 
@@ -122,6 +123,6 @@ Run them in the app's [project folder](/docs/glossary#project-folder), or below 
 
 ## Coming later
 
-`twila bench` on real phones, an install script and Homebrew.
+An install script and Homebrew.
 
 **Next:** the words these docs use, in the [Glossary](/docs/glossary).

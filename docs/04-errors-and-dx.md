@@ -162,7 +162,7 @@ Every command supports `--json`. Diagnostics follow one schema, shared with the 
 | `twila build android\|ios` | Release build + size report |
 | `twila explain E0204` | Long-form explanation |
 | `twila docs [--llm]` | Open the docs, or print the full compact reference for AI |
-| `twila bench` | Run the benchmark suite on connected devices |
+| `twila bench` | Release build on the connected phone: launch, size, memory, frames (`bench/compare.sh` for the comparison) |
 | `twila add <pkg>` | Add a package |
 | `twila mcp` | Start the MCP server for AI tools |
 
