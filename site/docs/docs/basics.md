@@ -60,4 +60,12 @@ An empty collection needs its type written once: `state items: List<String> = []
 
 `list[i]` with an index outside the list stops the program. When an index might be missing, use `list.get(i)`, which gives an [optional](/docs/optionals). `map[key]` gives an optional too.
 
+## Keywords
+
+These words are the language's own, so a value, function or parameter can't take one as its name:
+
+`app` `screen` `component` `game` `test` `type` `enum` `entity` `interface` `theme` `fn` `let` `var` `state` `stored` `derived` `view` `on` `use` `pub` `extern` `if` `else` `match` `for` `in` `while` `break` `continue` `return` `try` `catch` `async` `await` `background` `go` `replace` `back` `fail` `true` `false` `none` `it` `self`
+
+`let back = ...` is E0126, with a fix that renames it `back_`. A field of a `type` may still be called `type` or `state`, read as `card.type`. Words such as `start`, `bind`, `secure` and `to` mean something only in one place, so they stay free as names.
+
 **Next:** describe your own data with [Types](/docs/types).
