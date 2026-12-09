@@ -180,6 +180,27 @@ pub struct Mock {
     pub request: Vec<(String, String)>,
 }
 
+/// The entries [`Runtime::handed_off_lines`] wrote.
+pub fn handed_off_from_lines(text: &str) -> Vec<String> {
+    text.lines()
+        .map(|l| {
+            let mut out = String::new();
+            let mut chars = l.chars();
+            while let Some(c) = chars.next() {
+                match (c, c == '\\') {
+                    (_, true) => match chars.next() {
+                        Some('n') => out.push('\n'),
+                        Some(o) => out.push(o),
+                        None => out.push('\\'),
+                    },
+                    (c, false) => out.push(c),
+                }
+            }
+            out
+        })
+        .collect()
+}
+
 /// Of the mocks that match a request, given as (index, length of the
 /// address they match on), the one that answers: the longest address, so
 /// `/recipes/2` beats `/recipes` whatever their order; the first of equals,
@@ -1502,6 +1523,16 @@ impl Runtime {
             .as_ref()
             .map(|s| s.handed_off.iter().map(|h| h.to_string()).collect())
             .unwrap_or_default()
+    }
+
+    /// [`Runtime::handed_off`] as the driver sends it: a line each, with
+    /// `\` and line breaks escaped, so shared text of several lines stays
+    /// one entry. [`handed_off_from_lines`] reads it back.
+    pub fn handed_off_lines(&self) -> String {
+        self.handed_off()
+            .iter()
+            .map(|s| format!("{}\n", s.replace('\\', "\\\\").replace('\n', "\\n")))
+            .collect()
     }
 
     /// A test sets where the person stands on a permission, as if they
@@ -3604,6 +3635,12 @@ impl Runtime {
             .filter(|(_, (l, _, _))| *l == list)
             .map(|(c, (_, i, _))| (*c, *i))
             .collect()
+    }
+
+    /// The native list a bound cell is in: a cell has no parent in the
+    /// tree, so what holds it is found here.
+    pub fn cell_list(&self, cell: NodeId) -> Option<NodeId> {
+        self.bound.get(&cell).map(|(l, _, _)| *l)
     }
 
     pub fn bound_cells(&self) -> Vec<(NodeId, NodeId)> {

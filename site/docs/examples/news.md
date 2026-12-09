@@ -120,7 +120,7 @@ The reader loads one article, then shows its title, its author, the day it was p
 
 <<< @/snippets/examples/news/test-more.twl
 
-`scrollToEnd()` scrolls the list to its end, so its `more:` runs. Page 2 isn't there before it, and is after.
+`scrollToEnd()` scrolls the list to its end, so its `more:` runs, and page 2 shows. On a phone tall enough to show all of page 1, its end is already on screen, so page 2 may come before you scroll.
 
 <<< @/snippets/examples/news/test-search.twl
 

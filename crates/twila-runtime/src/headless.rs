@@ -1374,7 +1374,9 @@ impl Screen<'_> {
                     return true;
                 }
             }
-            at = n.parent;
+            // A list's cell has no parent: go on from its list, so a row
+            // in a tab that isn't showing doesn't show either.
+            at = n.parent.or_else(|| self.rt.cell_list(a));
         }
         false
     }

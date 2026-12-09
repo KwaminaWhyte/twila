@@ -170,8 +170,7 @@ test "chats seen before show offline too" {
 }
 
 test "no connection on the first launch says so and tries again" {
-  let natter = launch(Inbox())
-  natter.goOffline()
+  let natter = launch(Inbox(), offline: true)
   natter.waitFor(text: "We couldn't load your chats.")
   natter.goOnline()
   natter.tap("Try again")

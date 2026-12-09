@@ -82,8 +82,7 @@ test "while orders load, grey lines stand in for them" {
 }
 
 test "no connection says so and tries again" {
-  let dispatch = launch(Orders())
-  dispatch.goOffline()
+  let dispatch = launch(Orders(), offline: true)
   dispatch.waitFor(text: "We couldn't load your orders.")
   dispatch.waitFor(text: "You're offline")
   dispatch.goOnline()

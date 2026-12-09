@@ -1831,7 +1831,9 @@ extern module global {
   // sends it where it likes; a test sees it with `app.tracked()`.
   fn track(event: String, props: Map<String, String> = [:])
   // `locale: "fr"` starts the app in that language (else English).
-  fn launch<S>(screen_: S, locale: String? = none) -> TestApp
+  // `offline: true` starts it with no connection, so its first requests
+  // fail as they would on a phone in airplane mode (`goOnline()` ends it).
+  fn launch<S>(screen_: S, locale: String? = none, offline: Bool = false) -> TestApp
   // In a test: fails it unless `condition` holds, saying what was
   // expected and, for a comparison, what each side was:
   // `expect(bank.handedOff() == ["called 0302000000"])`.

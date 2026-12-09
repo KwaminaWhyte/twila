@@ -66,6 +66,8 @@ pub struct App {
     /// Dev builds: the language a test's `launch(..., locale:)` asked for.
     #[cfg(feature = "dev")]
     relaunch_locale: Option<String>,
+    /// `launch(..., offline: true)`: the app starts with no connection.
+    relaunch_offline: bool,
     /// Dev builds: the list and row count a `scrollToEnd` scrolled to, so
     /// the host's second run of it loads more instead of scrolling again.
     #[cfg(feature = "dev")]
@@ -134,6 +136,7 @@ impl App {
             scrolled_to_end: None,
             #[cfg(feature = "dev")]
             relaunch_locale: None,
+            relaunch_offline: false,
             phone_locale: "en".into(),
         }
     }
@@ -332,8 +335,9 @@ impl App {
                 ["launch", at @ ..] => {
                     return match twila_runtime::testing::launch_target(self.rt.program(), at) {
                         Ok(target) => {
-                            let (locale, _) = twila_runtime::testing::launch_locale(at);
+                            let (locale, offline, _) = twila_runtime::testing::launch_options(at);
                             self.relaunch_locale = locale.map(str::to_string);
+                            self.relaunch_offline = offline;
                             self.relaunch_at = Some(target);
                             Drive::Relaunch
                         }
@@ -349,12 +353,7 @@ impl App {
                 }
                 // `twila test`: what the app handed to the phone, a line each,
                 // and where the person stands on a permission (ADR-025).
-                ["handedOff"] => Ok(self
-                    .rt
-                    .handed_off()
-                    .iter()
-                    .map(|s| format!("{s}\n"))
-                    .collect()),
+                ["handedOff"] => Ok(self.rt.handed_off_lines()),
                 // A widget's words as the app last drew it, and the Live
                 // Activities showing, a line each (ADR-045).
                 ["widget", name, size] => Ok(format!("{}\n", self.rt.widget_words(name, size))),
@@ -713,6 +712,9 @@ impl App {
             .take()
             .unwrap_or_else(|| self.phone_locale.clone());
         self.rt = old.restart(Box::new(MemoryStorage::default()), at, &locale);
+        if std::mem::take(&mut self.relaunch_offline) {
+            self.rt.set_offline(true);
+        }
         self.mirror = Default::default();
         let (w, h) = self.layout.size();
         self.layout = Layout::new(w, h);

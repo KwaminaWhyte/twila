@@ -133,8 +133,7 @@ test "a change the server turns down isn't retried forever" {
 }
 
 test "with no connection at the first launch, the app still works" {
-  let todos = launch(Todos())
-  todos.goOffline()
+  let todos = launch(Todos(), offline: true)
   todos.enter("Call the landlord", into: "New to-do")
   todos.submit("New to-do")
   todos.waitFor(text: "Call the landlord")

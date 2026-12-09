@@ -4446,3 +4446,20 @@ app Watch {
         Some(&Prop::Str("Referer: https://news.example.com".into()))
     );
 }
+
+#[test]
+fn handed_off_text_of_several_lines_is_one_entry_on_the_wire() {
+    // A phone sends `handedOff` a line each: shared text with line breaks
+    // must come back as one entry.
+    let entries = [
+        "shared text: Plumber\nTuesday at 10",
+        "a \\ b",
+        "bought gold",
+    ];
+    let wire: String = entries
+        .iter()
+        .map(|s| format!("{}\n", s.replace('\\', "\\\\").replace('\n', "\\n")))
+        .collect();
+    assert_eq!(wire.lines().count(), 3);
+    assert_eq!(crate::handed_off_from_lines(&wire), entries);
+}

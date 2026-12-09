@@ -1176,13 +1176,7 @@ impl Session {
             ["open", url] => self.h.open(url).map(|()| format!("opened {url}\n")),
             // What the app handed to the phone, and a permission's status
             // as if the person had answered (ADR-025).
-            ["handedOff"] => Ok(self
-                .h
-                .rt
-                .handed_off()
-                .iter()
-                .map(|s| format!("{s}\n"))
-                .collect()),
+            ["handedOff"] => Ok(self.h.rt.handed_off_lines()),
             // A widget's words as the app last drew it (`small` unless
             // asked), and the Live Activities showing (ADR-045).
             ["widget", name, rest @ ..] => {

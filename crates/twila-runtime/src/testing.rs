@@ -60,11 +60,19 @@ pub fn run_tests_on(
 /// The command that starts the app on a phone at `at`: `["launch"]` for
 /// its first screen, else `["launch", "Checkout", <each argument as
 /// tagged JSON>]`. In a language other than the phone's, `--locale fr`
-/// comes first.
-pub fn launch_command(p: &Program, at: Option<&Value>, locale: Option<&str>) -> Vec<String> {
+/// comes first; with no connection from the start, `--offline`.
+pub fn launch_command(
+    p: &Program,
+    at: Option<&Value>,
+    locale: Option<&str>,
+    offline: bool,
+) -> Vec<String> {
     let mut cmd = vec!["launch".to_string()];
     if let Some(l) = locale {
         cmd.extend(["--locale".to_string(), l.to_string()]);
+    }
+    if offline {
+        cmd.push("--offline".to_string());
     }
     if let Some(Value::Ui(r)) = at
         && Some(r.ui) != p.app
@@ -77,9 +85,26 @@ pub fn launch_command(p: &Program, at: Option<&Value>, locale: Option<&str>) -> 
 
 /// The locale a `["launch", ...]` command asks for, and the rest of it.
 pub fn launch_locale<'a, 'b>(args: &'a [&'b str]) -> (Option<&'b str>, &'a [&'b str]) {
-    match args {
-        ["--locale", l, rest @ ..] => (Some(*l), rest),
-        _ => (None, args),
+    let (locale, _, rest) = launch_options(args);
+    (locale, rest)
+}
+
+/// A `["launch", ...]` command's options: its locale, whether it starts
+/// with no connection, and the rest of it.
+pub fn launch_options<'a, 'b>(mut args: &'a [&'b str]) -> (Option<&'b str>, bool, &'a [&'b str]) {
+    let (mut locale, mut offline) = (None, false);
+    loop {
+        match args {
+            ["--locale", l, rest @ ..] => {
+                locale = Some(*l);
+                args = rest;
+            }
+            ["--offline", rest @ ..] => {
+                offline = true;
+                args = rest;
+            }
+            _ => return (locale, offline, args),
+        }
     }
 }
 
@@ -682,7 +707,12 @@ fn on_device(
             }
         }
         "handedOff" => match d.drive(&["handedOff"]) {
-            Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
+            Ok(lines) => Ok(Value::list(
+                crate::handed_off_from_lines(&lines)
+                    .iter()
+                    .map(|s| Value::str(s))
+                    .collect(),
+            )),
             Err(e) => Err(fail(d, e)),
         },
         "biometrics" => {
@@ -841,11 +871,32 @@ fn on_device(
             Ok(lines) => Ok(Value::list(lines.lines().map(Value::str).collect())),
             Err(e) => Err(fail(d, e)),
         },
-        "sees" => match d.drive(&["sees", &text(1)]) {
-            Ok(_) => Ok(Value::Bool(true)),
-            Err(e) if e.starts_with("the app crashed") => Err(fail(d, e)),
-            Err(_) => Ok(Value::Bool(false)),
-        },
+        // A phone draws a list's rows a frame or two after the screen
+        // changes, and a removed row slides away: ask until the answer
+        // holds for 400 ms (up to two seconds), so `sees`
+        // means what the screen shows once it has settled, as headless.
+        "sees" => {
+            let mut last: Option<bool> = None;
+            let mut same = 0;
+            for _ in 0..40 {
+                let now = match d.drive(&["sees", &text(1)]) {
+                    Ok(_) => true,
+                    Err(e) if e.starts_with("the app crashed") => return Err(fail(d, e)),
+                    Err(_) => false,
+                };
+                if last == Some(now) {
+                    same += 1;
+                    if same >= 8 {
+                        break;
+                    }
+                } else {
+                    last = Some(now);
+                    same = 0;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            Ok(Value::Bool(last.unwrap_or(false)))
+        }
         "waitFor" => {
             let secs = args.get(2).and_then(Value::as_f64).unwrap_or(5.0);
             match d.drive(&["wait", &text(1), &secs.to_string()]) {
@@ -967,7 +1018,8 @@ impl Host for TestHost<'_> {
                     Some(Value::Str(l)) => Some(l.to_string()),
                     _ => None,
                 };
-                let cmd = launch_command(p, args.first(), locale.as_deref());
+                let offline = matches!(args.get(2), Some(Value::Bool(true)));
+                let cmd = launch_command(p, args.first(), locale.as_deref(), offline);
                 let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
                 let d = self.device.as_deref_mut()?;
                 if let Err(e) = d.drive(&cmd) {
@@ -993,6 +1045,9 @@ impl Host for TestHost<'_> {
                 };
                 if let Some(Value::Str(l)) = args.get(1) {
                     h.rt.set_locale(l);
+                }
+                if matches!(args.get(2), Some(Value::Bool(true))) {
+                    h.rt.set_offline(true);
                 }
                 h.launch_at(at);
                 let crash = h.rt.crash.as_ref().map(|c| c.to_string());

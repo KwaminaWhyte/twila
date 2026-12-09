@@ -245,10 +245,15 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource {
         setSections(newSections)
         let wasAtEnd = old == 0 || atEnd
         let oldHead = head
+        // What the collection view itself holds now (asked before `count`
+        // changes): a list that changed while off screen, in a tab not
+        // showing, can hold a count from before. Inserting on top of that
+        // is an invalid batch update, which UIKit stops the app for.
+        let held = numberOfSections > 0 ? numberOfItems(inSection: 0) : -1
         count = new
         head = newHead
         let added = new - old
-        if added > 0, old > 0, newHead == oldHead, !sectioned {
+        if added > 0, old > 0, newHead == oldHead, !sectioned, held == old {
             // Added at the end: the rows on screen stay as they are.
             UIView.performWithoutAnimation {
                 insertItems(at: (old..<new).map { IndexPath(item: $0, section: 0) })

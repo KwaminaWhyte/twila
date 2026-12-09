@@ -133,7 +133,7 @@ The tests run on a virtual clock, so a ride that takes 14 seconds takes millisec
 
 <<< @/snippets/examples/delivery/test-offline.twl
 
-`goOffline()` and `goOnline()` turn the network off and on. See [Tests](/docs/tests#offline).
+`launch(Orders(), offline: true)` starts the app with no connection, so its very first request fails, as in airplane mode. `goOffline()` and `goOnline()` turn the network off and on later. See [Tests](/docs/tests#offline).
 
 ## On a phone
 
