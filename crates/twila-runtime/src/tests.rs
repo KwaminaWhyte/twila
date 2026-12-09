@@ -771,12 +771,31 @@ fn a_release_crash_shows_try_again_and_reports_where() {
     let r = h.rt.crash_reports.join("\n");
     assert!(r.contains("crash on Pay: fail: card declined"), "{r}");
     assert!(r.contains("Pay.charge (main.twl:20)"), "{r}");
+    // A screen below: the view offers to go back as well.
+    assert!(h.sees("Go back"), "{}", h.dump());
     // Trying again starts that screen over; the screen below kept its state.
-    h.tap("Something went wrong").unwrap();
+    h.tap("Try again").unwrap();
     assert!(h.sees("tries 0"), "{}", h.dump());
     h.rt.back();
     h.sync();
     assert!(h.sees("visits 1"), "{}", h.dump());
+}
+
+#[test]
+fn a_crash_can_go_back_to_the_screen_below() {
+    let mut h = Headless::new(
+        test_app("crash.twl"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.rt.release = true;
+    h.launch();
+    h.tap("Add").unwrap();
+    h.tap("Open").unwrap();
+    h.tap("Pay").unwrap();
+    h.tap("Go back").unwrap();
+    assert!(h.sees("visits 1"), "{}", h.dump());
+    assert!(h.rt.crash.is_none());
 }
 
 #[test]
@@ -2933,7 +2952,7 @@ fn on_crash_gets_the_report_and_its_logs() {
     );
     h.tap("Boom").unwrap();
     h.rt.advance(1.0);
-    h.tap("Something went wrong").unwrap();
+    h.tap("Try again").unwrap();
     assert!(
         h.sees("sent 1 last Demo: fail: card declined lines 1"),
         "{}",
@@ -2991,7 +3010,7 @@ fn a_report_waits_while_on_crash_sends_it() {
     );
     h.tap("Boom").unwrap();
     h.rt.advance(1.0);
-    h.tap("Something went wrong").unwrap();
+    h.tap("Try again").unwrap();
     assert_eq!(h.rt.crashes_waiting(), 1);
     assert!(h.sees("sent 0"), "{}", h.dump());
     h.rt.advance(10.0);
@@ -3010,7 +3029,7 @@ fn a_crash_in_on_crash_is_not_reported_to_it() {
     );
     let mut h = crashy_with(&src, MemoryStorage::default(), "[]");
     h.tap("Boom").unwrap();
-    h.tap("Something went wrong").unwrap();
+    h.tap("Try again").unwrap();
     assert!(h.sees("sent 0"), "{}", h.dump());
     assert_eq!(h.rt.crashes_waiting(), 1);
     assert!(
@@ -3019,7 +3038,7 @@ fn a_crash_in_on_crash_is_not_reported_to_it() {
         h.rt.log
     );
     h.tap("Boom").unwrap();
-    h.tap("Something went wrong").unwrap();
+    h.tap("Try again").unwrap();
     assert_eq!(h.rt.crashes_waiting(), 2);
 }
 

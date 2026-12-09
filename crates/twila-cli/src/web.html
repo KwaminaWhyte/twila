@@ -251,8 +251,6 @@
           border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .k-Icon { display: inline-flex; align-items: center; justify-content: center; }
-  .k-Crash { margin: 16px; padding: 14px; border-radius: var(--radius); background: var(--errorBg);
-             color: var(--danger); font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
   .tappable { cursor: pointer; }
   .search { margin-top: 10px; width: 100%; font: inherit; font-size: 16px; padding: 8px 12px;
             border-radius: 10px; border: 0; background: var(--fill); color: var(--ink); }
@@ -780,9 +778,6 @@ function make(id, kind) {
       slot = document.createElement("div"); slot.className = "row"; slot.style.gap = "8px";
       el.append(slot);
       break;
-    case "Crash":
-      el = document.createElement("div");
-      break;
     case "Tabs":
       // The tabs in `slot`, one showing; the bar under them picks it.
       el = document.createElement("div"); el.className = "col";
@@ -1276,10 +1271,6 @@ function set(n, name, v) {
         el.className = "k-Banner kind-" + tok(v);
         el.setAttribute("role", ["error", "warning"].includes(tok(v)) ? "alert" : "status");
       }
-      return;
-    case "Crash":
-      if (name === "message") el.textContent = "Crash: " + v;
-      if (name === "trace") el.title = v;
       return;
   }
   if (name === "depth") el.dataset.depth = v;

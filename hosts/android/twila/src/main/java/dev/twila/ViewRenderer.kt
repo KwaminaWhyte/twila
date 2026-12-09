@@ -992,7 +992,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 setImageDrawable(IconDrawable(INK))
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }, null)
-            "Text", "Crash", "Badge", "Link" -> Node(id, kind, TextView(c).apply {
+            "Text", "Badge", "Link" -> Node(id, kind, TextView(c).apply {
                 includeFontPadding = true
                 setTextColor(INK)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
@@ -1464,7 +1464,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
         }
         when (n.kind) {
-            "Text", "Crash", "Badge", "Link" -> {
+            "Text", "Badge", "Link" -> {
                 val t = v as TextView
                 when (name) {
                     "value" -> t.text = value as? String ?: ""
@@ -1475,7 +1475,6 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         t.maxLines = if (k > 0) k else Int.MAX_VALUE
                         t.ellipsize = if (k > 0) android.text.TextUtils.TruncateAt.END else null
                     }
-                    "message", "retry" -> crashLook(n)
                     "style", "color", "fontSize", "fontWeight", "italic", "fontFamily" -> textStyle(n)
                     "strike" -> t.paintFlags = if (value == true)
                         t.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
@@ -1768,23 +1767,6 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     n.message?.setTextColor(fg)
                 }
             }
-        }
-    }
-
-    /** Dev builds: what went wrong. Release builds: a friendly message
-     *  filling the screen; tapping it tries the screen again. */
-    private fun crashLook(n: Node) {
-        val t = n.view as TextView
-        val msg = n.props["message"] as? String ?: ""
-        if (n.props["retry"] == true) {
-            t.text = "$msg\n\nTap to try again"
-            t.gravity = Gravity.CENTER
-            t.setTextColor(INK)
-            t.setPadding(dp(24f), dp(24f), dp(24f), dp(24f))
-            t.setOnClickListener { send { TwilaNative.tap(n.id) } }
-        } else {
-            t.text = "Crash: $msg"
-            t.setTextColor(DANGER)
         }
     }
 

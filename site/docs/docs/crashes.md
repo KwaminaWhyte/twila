@@ -55,7 +55,7 @@ crash: fail: paid more than the balance
 POST https://api.example.com/crashes
 ```
 
-In a release build, a crash boundary around each screen shows a recovery screen with "Try again" instead of closing the app, and stored state survives. A crash in a test fails the test, with the same trace.
+A crash boundary around each screen shows a recovery screen instead of closing the app: "Something went wrong", a **Try again** button that starts the screen over, and **Go back** when there is a screen to go back to. Stored state survives. In a release build it says so in friendly words; in a dev build it shows the message and where it happened. A crash in a test fails the test, with the same trace.
 
 ## Read reports from an Android phone
 

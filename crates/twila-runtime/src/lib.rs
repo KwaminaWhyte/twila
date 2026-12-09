@@ -653,20 +653,50 @@ impl Runtime {
         }
     }
 
-    /// The crash view: in a release build a friendly message to tap for
-    /// another try, in a dev build what went wrong and where.
+    /// The crash view, made of plain views so every host shows it alike
+    /// and a screen reader reads its buttons: what happened (in a dev
+    /// build, the message and where), **Try again**, and **Go back** when
+    /// there's a screen to go back to.
     fn crash_node(&mut self, c: &Crash) -> RNode {
         self.crash_shown = true;
-        let mut n = RNode::new("Crash", "crash".into());
-        if self.release {
-            n.props
-                .insert("message".into(), Prop::Str("Something went wrong".into()));
-            n.props.insert("retry".into(), Prop::Bool(true));
+        let text = |key: &str, value: String, style: &str| {
+            let mut t = RNode::new("Text", format!("crash/{key}"));
+            t.props.insert("value".into(), Prop::Str(value));
+            t.props.insert("style".into(), Prop::Token(style.into()));
+            t
+        };
+        let button = |label: &str, then: &str, style: &str| {
+            let mut b = RNode::new("Button", format!("crash/{then}"));
+            b.props.insert("label".into(), Prop::Str(label.into()));
+            b.props.insert("style".into(), Prop::Token(style.into()));
+            b.handlers.push(("tap", Value::Token(then.into())));
+            b
+        };
+        let mut n = RNode::new("Column", "crash".into());
+        for (k, v) in [("grow", 1.0), ("padding", 24.0), ("gap", 12.0)] {
+            n.props.insert(k.into(), Prop::Num(v));
+        }
+        n.props.insert("align".into(), Prop::Token("center".into()));
+        n.props
+            .insert("justify".into(), Prop::Token("center".into()));
+        n.children
+            .push(text("title", "Something went wrong".into(), "headline"));
+        n.children.push(if self.release {
+            text(
+                "detail",
+                "This part of the app ran into a problem. Try again, or go back.".into(),
+                "muted",
+            )
         } else {
-            n.props
-                .insert("message".into(), Prop::Str(c.message.clone()));
-            n.props
-                .insert("trace".into(), Prop::Str(c.trace.join(" < ")));
+            let mut said = c.message.clone();
+            if !c.trace.is_empty() {
+                said = format!("{said}\n  in {}", c.trace.join("\n  in "));
+            }
+            text("detail", said, "caption")
+        });
+        n.children.push(button("Try again", "retry", "primary"));
+        if self.screens.len() > 1 {
+            n.children.push(button("Go back", "back", "plain"));
         }
         n
     }
@@ -1449,6 +1479,24 @@ impl Runtime {
                 .and_then(|u| u.as_str().map(str::to_string))
                 .unwrap_or_default();
             return self.open_link(node, &url);
+        }
+        // The crash view's buttons.
+        if let Some(Value::Token(t)) = self.handler(node, "tap")
+            && (&*t == "retry" || &*t == "back")
+        {
+            if &*t == "retry" {
+                self.retry();
+                return Ok(());
+            }
+            self.crash = None;
+            self.full = true;
+            self.dirty = true;
+            if let Err(c) = self.nav(Nav::Back, Vec::new()) {
+                self.report(&c);
+                self.crash = Some(c);
+            }
+            self.end_event();
+            return Ok(());
         }
         // The leave guard's buttons: go back after all, or stay.
         if let Some(Value::Token(t)) = self.handler(node, "tap") {

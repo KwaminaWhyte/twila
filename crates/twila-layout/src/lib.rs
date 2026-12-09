@@ -1148,9 +1148,6 @@ pub const RING_SIZE: f32 = 120.0;
 /// Room beside each choice's words in a segmented picker.
 const SEGMENT_ROOM: f32 = 24.0;
 
-/// Under a release build's crash message; hosts show the same words.
-pub const CRASH_RETRY: &str = "Tap to try again";
-
 fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
     let c = |text: &str, font: f32, extra: (f32, f32)| {
         Some(Content {
@@ -1187,18 +1184,6 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
             })
         }
         "Button" | "Menu" => c(text(props, "label"), 16.0, (0.0, 20.0)),
-        // As hosts show it: a release build's view to try again (with 24 dp
-        // padding), a dev build's message.
-        "Crash" if props.get("retry") == Some(&Prop::Bool(true)) => c(
-            &format!("{}\n\n{CRASH_RETRY}", text(props, "message")),
-            16.0,
-            (48.0, 48.0),
-        ),
-        "Crash" => c(
-            &format!("Crash: {}", text(props, "message")),
-            16.0,
-            (0.0, 0.0),
-        ),
         "TextField" | "TextArea" => {
             let shown = match text(props, "text") {
                 "" => text(props, "placeholder"),
@@ -1351,10 +1336,6 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         "Row" => {
             s.flex_direction = FlexDirection::Row;
             s.align_items = AlignItems::CENTER;
-        }
-        // A release build's crash view fills the screen it replaced.
-        "Crash" if props.get("retry") == Some(&Prop::Bool(true)) => {
-            s.flex_grow = 1.0;
         }
         "Stack" => {
             // Children on top of each other, in one grid cell.

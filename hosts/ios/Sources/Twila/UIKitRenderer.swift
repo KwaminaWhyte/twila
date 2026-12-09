@@ -416,7 +416,7 @@ final class UIKitRenderer {
     private func create(_ id: Int, _ kind: String) {
         let node: Node
         switch kind {
-        case "Text", "Crash":
+        case "Text":
             node = Node(id, kind, label(), nil)
         // The layout pads it; the words sit in the middle.
         case "Badge":
@@ -877,7 +877,7 @@ final class UIKitRenderer {
                 box.bleeds = value as? Bool == true
                 statusBar()
             }
-        case "Text", "Crash", "Badge", "Link":
+        case "Text", "Badge", "Link":
             let t = v as! UILabel
             switch name {
             case "value": t.text = value as? String ?? ""
@@ -886,7 +886,6 @@ final class UIKitRenderer {
             case "lines":
                 t.numberOfLines = (value as? Double).map { max(0, Int($0)) } ?? 0
                 t.lineBreakMode = t.numberOfLines > 0 ? .byTruncatingTail : .byWordWrapping
-            case "message", "retry": crashLook(n)
             case "style", "color", "fontSize", "fontWeight", "italic", "fontFamily": textStyle(n)
             case "strike":
                 let s = t.text ?? ""
@@ -1205,24 +1204,6 @@ final class UIKitRenderer {
             }
         default:
             break
-        }
-    }
-
-    /// Dev builds: what went wrong. Release builds: a friendly message
-    /// filling the screen; tapping it tries the screen again.
-    private func crashLook(_ n: Node) {
-        let t = n.view as! UILabel
-        let msg = n.props["message"] as? String ?? ""
-        if n.props["retry"] as? Bool == true {
-            t.text = "\(msg)\n\nTap to try again"
-            t.textAlignment = .center
-            t.textColor = Palette.ink
-            t.isUserInteractionEnabled = true
-            let id = n.id
-            t.addGestureRecognizer(TapRecognizer { [weak self] in self?.send { TwilaNative.tap(id) } })
-        } else {
-            t.text = "Crash: \(msg)"
-            t.textColor = Palette.danger
         }
     }
 

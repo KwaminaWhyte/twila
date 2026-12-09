@@ -302,7 +302,10 @@ impl App {
             tree: &self.mirror,
             collapsed: &[],
         };
+        // The crash view's own buttons can be tapped, as a person would.
+        let recovering = matches!(a.as_slice(), ["tap", "Try again" | "Go back"]);
         if let Some(c) = &self.rt.crash
+            && !recovering
             && matches!(
                 a.first(),
                 Some(
