@@ -26,7 +26,7 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `native-demo.twl` | `crates/twila-runtime/fixtures/natives.twl` | `1fe045d` | 1-35 |
 | `sound-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1100-1103 |
 | `device-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1120-1159 |
-| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1233-1241 |
+| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `dd619fb` | 1240-1250 |
 | `bank-app-bindings.twl` | `examples/bank/app/screens/profile.twl` | `70f0598` | 16-17 |
 | `bank-card-bindings.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 39-40 |
 | `bank-go-as.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 61 |
@@ -49,7 +49,7 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `link-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 531-542 |
 | `bank-animate.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 45-50 |
 | `animation-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 776-786 |
-| `animate-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1811-1814 |
+| `animate-api.twl` | `crates/twila-types/std/core.twl` | `dd619fb` | 1820-1823 |
 | `transition-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 760-774 |
 | `counter-full.twl` | `examples/counter.twl` | `22e2d84` | 3-24 |
 | `bank-uses.twl` | `examples/bank/app/app.twl` | `70f0598` | 17-24 |
@@ -153,10 +153,10 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-calendar.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 285-293 |
 | `bank-calendar-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 463-471 |
 | `widget-root-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1004-1008 |
-| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1512-1526 |
-| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1531-1542 |
-| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1544-1562 |
-| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 1771-1777 |
+| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `dd619fb` | 1521-1535 |
+| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `dd619fb` | 1540-1551 |
+| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `dd619fb` | 1553-1571 |
+| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `dd619fb` | 1780-1786 |
 
 ## Example guides
 
@@ -178,7 +178,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/full/quiz.twl` | `examples/quiz.twl` | `22bfafe` | 1-124 |
 | `examples/full/gallery.twl` | `examples/gallery.twl` | `bd996ef` | 1-206 |
 | `examples/full/gallery.mocks.json` | `examples/gallery.mocks.json` | `bd996ef` | 1-13 |
-| `examples/full/habits.twl` | `examples/habits.twl` | `a2c8173` | 1-216 |
+| `examples/full/habits.twl` | `examples/habits.twl` | `dd619fb` | 1-214 |
 | `examples/full/ghphone/twila.toml` | `examples/packages/ghphone/twila.toml` | `8e13c72` | 1-5 |
 | `examples/full/ghphone/lib.twl` | `examples/packages/ghphone/lib.twl` | `8e13c72` | 1-31 |
 | `examples/full/ghphone/prefixes.twl` | `examples/packages/ghphone/prefixes.twl` | `8e13c72` | 1-6 |
@@ -255,13 +255,13 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/gallery/zoom.twl` | `examples/gallery.twl` | `bd996ef` | 137-148 |
 | `examples/gallery/test.twl` | `examples/gallery.twl` | `bd996ef` | 150-206 |
 | `examples/habits/days.twl` | `examples/habits.twl` | `a2c8173` | 5-32 |
-| `examples/habits/app.twl` | `examples/habits.twl` | `a2c8173` | 34-47 |
+| `examples/habits/app.twl` | `examples/habits.twl` | `dd619fb` | 34-47 |
 | `examples/habits/state.twl` | `examples/habits.twl` | `a2c8173` | 49-60 |
 | `examples/habits/view.twl` | `examples/habits.twl` | `a2c8173` | 62-90 |
-| `examples/habits/events.twl` | `examples/habits.twl` | `a2c8173` | 92-109 |
-| `examples/habits/actions.twl` | `examples/habits.twl` | `a2c8173` | 111-140 |
-| `examples/habits/row.twl` | `examples/habits.twl` | `a2c8173` | 143-167 |
-| `examples/habits/test.twl` | `examples/habits.twl` | `a2c8173` | 169-216 |
+| `examples/habits/events.twl` | `examples/habits.twl` | `dd619fb` | 92-106 |
+| `examples/habits/actions.twl` | `examples/habits.twl` | `dd619fb` | 108-136 |
+| `examples/habits/row.twl` | `examples/habits.twl` | `dd619fb` | 139-163 |
+| `examples/habits/test.twl` | `examples/habits.twl` | `dd619fb` | 165-214 |
 | `examples/ghphone/use-prefixes.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 4 |
 | `examples/ghphone/digits-only.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 6-9 |
 | `examples/ghphone/is-mobile.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 11-15 |
