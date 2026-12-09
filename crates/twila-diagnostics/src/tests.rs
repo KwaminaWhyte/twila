@@ -92,3 +92,13 @@ fn explain_codes_are_unique() {
         );
     }
 }
+
+#[test]
+fn a_missing_code_names_the_likely_one() {
+    // One digit off, and the number without its letter.
+    assert!(explain::missing("E0299").contains("did you mean `E0209`"));
+    assert!(explain::missing("204").contains("did you mean `E0204`"));
+    // Nothing near: every code, in order.
+    let m = explain::missing("hello");
+    assert!(m.contains("Codes with one: E0101, E0102"), "{m}");
+}

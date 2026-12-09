@@ -10,11 +10,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let json = args.contains(&"--json");
     let roots: Vec<&str> = args.iter().copied().filter(|a| *a != "--json").collect();
     if let Some(flag) = roots.iter().find(|a| a.starts_with('-')) {
-        eprintln!("error: `twila check` doesn't take `{flag}`");
-        eprintln!();
-        eprintln!("help: for example");
-        eprintln!("  │ twila check examples/ --json");
-        return ExitCode::FAILURE;
+        return crate::help::unknown_flag("check", flag, &["--json"]);
     }
     match report(&roots, json, color) {
         Ok((text, ok)) => {
@@ -43,7 +39,7 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
     };
     let files = gather(&roots).map_err(|e| format!("error: {e}"))?.all;
     if files.is_empty() {
-        return Err(format!("error: no `.twl` files in {}", roots.join(", ")));
+        return Err(no_files(&roots));
     }
 
     let style = Style { color };
@@ -224,6 +220,9 @@ pub(crate) fn gather(roots: &[&str]) -> Result<Gathered, String> {
         if !path.exists() {
             return Err(format!("`{root}` doesn't exist"));
         }
+        if path.is_file() && path.extension().is_none_or(|x| x != "twl") {
+            return Err(format!("`{root}` isn't a .twl file"));
+        }
         collect(path, &mut named);
         let app = app_folder(path);
         collect(app.as_deref().unwrap_or(path), &mut all);
@@ -254,6 +253,15 @@ fn app_folder(path: &Path) -> Option<PathBuf> {
 }
 
 pub(crate) use twila_driver::workspace::{collect, normalize};
+
+/// The error for roots with no `.twl` files in them, and what to do.
+pub(crate) fn no_files(roots: &[&str]) -> String {
+    if roots == ["."] {
+        "error: there are no .twl files here: run this in an app's folder, or make one with `twila new my-app`".to_string()
+    } else {
+        format!("error: there are no .twl files in {}", roots.join(", "))
+    }
+}
 
 #[cfg(test)]
 mod tests {

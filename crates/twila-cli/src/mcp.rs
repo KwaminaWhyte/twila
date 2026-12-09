@@ -856,13 +856,7 @@ impl Tools for Server {
                 let code = text("code").unwrap_or_default().trim().to_uppercase();
                 match explain::lookup(&code) {
                     Some(e) => Reply::text(explain::render(e)),
-                    None => {
-                        let known: Vec<&str> = explain::ENTRIES.iter().map(|e| e.code).collect();
-                        Reply::error(format!(
-                            "there's no explanation for `{code}` yet. Codes with explanations: {}",
-                            known.join(", ")
-                        ))
-                    }
+                    None => Reply::error(explain::missing(&code)),
                 }
             }
             "screenshot" => screenshot(),

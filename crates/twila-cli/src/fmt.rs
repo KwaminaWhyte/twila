@@ -10,11 +10,8 @@ pub fn run(args: &[&str]) -> ExitCode {
     let check = args.contains(&"--check");
     let mut roots: Vec<&str> = args.iter().copied().filter(|a| *a != "--check").collect();
     if let Some(flag) = roots.iter().find(|a| a.starts_with('-')) {
-        eprintln!("error: `twila fmt` doesn't take `{flag}`");
-        eprintln!();
-        eprintln!("help: `twila fmt` has no options (ADR-012); to check without changing files:");
-        eprintln!("  │ twila fmt --check");
-        return ExitCode::FAILURE;
+        // The one layout has no options (ADR-012); `--check` only reports.
+        return crate::help::unknown_flag("fmt", flag, &["--check"]);
     }
     if roots.is_empty() {
         roots.push(".");
@@ -26,9 +23,17 @@ pub fn run(args: &[&str]) -> ExitCode {
             eprintln!("error: `{root}` doesn't exist");
             return ExitCode::FAILURE;
         }
+        if path.is_file() && path.extension().is_none_or(|x| x != "twl") {
+            eprintln!("error: `{root}` isn't a .twl file");
+            return ExitCode::FAILURE;
+        }
         crate::check::collect(path, &mut files);
     }
     files.sort();
+    if files.is_empty() {
+        eprintln!("{}", crate::check::no_files(&roots));
+        return ExitCode::FAILURE;
+    }
 
     let mut changed = Vec::new();
     let mut broken = Vec::new();

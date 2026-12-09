@@ -1408,7 +1408,7 @@ impl Session {
                 Ok("stopped\n".into())
             }
             [] => Err("no command".into()),
-            [cmd, ..] => Err(format!("`twila drive` doesn't understand `{cmd}` here")),
+            [cmd, ..] => Err(crate::run::drive_misuse(cmd)),
         }
     }
 

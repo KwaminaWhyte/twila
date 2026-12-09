@@ -789,7 +789,15 @@ impl<'a> Analysis<'a> {
             return Some((o.span, format!("`{}`", o.target.path.display())));
         }
         let mut out = format!("```twila\n{}\n```", self.def_line(&o.target));
-        if let Some(t) = o.ty.as_ref().filter(|t| {
+        // A declaration has no type where it's named (`state count = 0`):
+        // take the one a use of it has.
+        let ty = o.ty.clone().or_else(|| {
+            self.occurrences()
+                .into_iter()
+                .find(|x| x.target == o.target && x.ty.is_some())
+                .and_then(|x| x.ty)
+        });
+        if let Some(t) = ty.as_ref().filter(|t| {
             !matches!(
                 t,
                 Ty::Fn(_) | Ty::TypeValue(_) | Ty::Module(_) | Ty::Unit | Ty::Never

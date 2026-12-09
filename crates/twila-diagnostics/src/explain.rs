@@ -1730,3 +1730,35 @@ pub fn lookup(code: &str) -> Option<&'static Entry> {
 pub fn render(entry: &Entry) -> String {
     format!("{}: {}\n\n{}\n", entry.code, entry.title, entry.body)
 }
+
+/// What to say when `code` has no explanation: the code it's likely a
+/// typo of, with its title, else every code there is, in order.
+pub fn missing(code: &str) -> String {
+    // `204`, `0204`: an error's number without its letter.
+    let digits = code.trim().trim_start_matches('0');
+    if !digits.is_empty()
+        && digits.chars().all(|c| c.is_ascii_digit())
+        && let Ok(n) = digits.parse::<u32>()
+        && let Some(e) = lookup(&format!("E{n:04}"))
+    {
+        return format!(
+            "there's no explanation for `{code}`; did you mean `{}` ({})?",
+            e.code, e.title
+        );
+    }
+    let upper = code.trim().to_ascii_uppercase();
+    if let Some(near) = crate::closest(&upper, ENTRIES.iter().map(|e| e.code))
+        && let Some(e) = lookup(near)
+    {
+        return format!(
+            "there's no explanation for `{code}`; did you mean `{}` ({})?",
+            e.code, e.title
+        );
+    }
+    let mut known: Vec<&str> = ENTRIES.iter().map(|e| e.code).collect();
+    known.sort_unstable();
+    format!(
+        "there's no explanation for `{code}` yet. Codes with one: {}",
+        known.join(", ")
+    )
+}

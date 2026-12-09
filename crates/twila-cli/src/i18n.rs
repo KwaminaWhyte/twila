@@ -31,8 +31,7 @@ pub fn run(args: &[&str]) -> ExitCode {
                 i += 1;
             }
             a if a.starts_with('-') => {
-                eprintln!("error: `twila i18n extract` doesn't take `{a}`");
-                return ExitCode::FAILURE;
+                return crate::help::unknown_flag("i18n extract", a, &["--locale"]);
             }
             a => roots.push(a),
         }

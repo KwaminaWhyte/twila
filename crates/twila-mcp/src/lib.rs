@@ -192,9 +192,25 @@ pub fn handle(tools: &mut dyn Tools, info: &Info, line: &str) -> Option<Json> {
             None => Err((-32602, "`tools/call` needs a tool `name`".to_string())),
             Some(name) => {
                 let args = params.get("arguments").unwrap_or(&empty);
-                match tools.call(name, args) {
-                    Some(reply) => Ok(reply.to_json()),
-                    None => Err((-32602, format!("there's no tool called `{name}`"))),
+                let list = tools.list();
+                let wrong = list
+                    .iter()
+                    .find(|t| t.name == name)
+                    .and_then(|t| wrong_arguments(t, args));
+                match wrong {
+                    Some(why) => Ok(Reply::error(why).to_json()),
+                    None => match tools.call(name, args) {
+                        Some(reply) => Ok(reply.to_json()),
+                        None => {
+                            let near = twila_diagnostics::closest(
+                                name,
+                                list.iter().map(|t| t.name.as_str()),
+                            )
+                            .map(|n| format!(": did you mean `{n}`?"))
+                            .unwrap_or_default();
+                            Err((-32602, format!("there's no tool called `{name}`{near}")))
+                        }
+                    },
                 }
             }
         },
@@ -243,6 +259,53 @@ pub fn schema(props: &[(&str, Json, bool)]) -> Json {
         out.insert("required", required.into());
     }
     out
+}
+
+/// Why `args` don't fit the tool's schema, if they don't: an argument it
+/// doesn't have (with the one it's likely a typo of), or one it needs
+/// that's missing. An agent that sends `path` for `paths` hears so,
+/// rather than having it ignored.
+fn wrong_arguments(tool: &Tool, args: &Json) -> Option<String> {
+    let names: Vec<&str> = match tool.input_schema.get("properties") {
+        Some(Json::Obj(kv)) => kv.iter().map(|(k, _)| k.as_str()).collect(),
+        _ => Vec::new(),
+    };
+    let takes = if names.is_empty() {
+        "it takes none".to_string()
+    } else {
+        format!(
+            "it takes {}",
+            names
+                .iter()
+                .map(|n| format!("`{n}`"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    if let Json::Obj(given) = args {
+        for (k, _) in given {
+            if !names.contains(&k.as_str()) {
+                let near = twila_diagnostics::closest(k, names.iter().copied())
+                    .map(|n| format!("did you mean `{n}`? "))
+                    .unwrap_or_default();
+                return Some(format!(
+                    "`{}` has no argument `{k}`: {near}{takes}",
+                    tool.name
+                ));
+            }
+        }
+    }
+    let required = tool
+        .input_schema
+        .get("required")
+        .and_then(Json::as_array)
+        .unwrap_or_default();
+    for r in required.iter().filter_map(Json::as_str) {
+        if args.get(r).is_none_or(|v| *v == Json::Null) {
+            return Some(format!("`{}` needs `{r}`", tool.name));
+        }
+    }
+    None
 }
 
 /// `{"type": "string", "description": ...}`
@@ -348,6 +411,20 @@ mod tests {
             r#"{"jsonrpc":"2.0","id":7,"method":"ping"}"#,
         ]);
         assert_eq!(out.len(), 8, "the notification gets no answer");
+        let text = |j: &Json| {
+            j.get("result")
+                .unwrap()
+                .get("content")
+                .unwrap()
+                .as_array()
+                .unwrap()[0]
+                .get("text")
+                .unwrap()
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
+        assert_eq!(text(&out[3]), "`echo` needs `text`");
         let init = out[0].get("result").unwrap();
         assert_eq!(
             init.get("protocolVersion").unwrap().as_str(),
@@ -369,6 +446,27 @@ mod tests {
         assert_eq!(code(&out[5]), Some(-32601.0));
         assert_eq!(code(&out[6]), Some(-32700.0));
         assert_eq!(out[7].get("result"), Some(&Json::Obj(Vec::new())));
+    }
+
+    #[test]
+    fn a_mistyped_argument_or_tool_is_named() {
+        let out = run(&[
+            r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"echo","arguments":{"txt":"hi"}}}"#,
+            r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"ecko","arguments":{}}}"#,
+        ]);
+        let result = out[0].get("result").unwrap();
+        assert_eq!(result.get("isError"), Some(&Json::Bool(true)));
+        assert!(
+            result
+                .to_string()
+                .contains("`echo` has no argument `txt`: did you mean `text`? it takes `text`"),
+            "{result}"
+        );
+        let error = out[1].get("error").unwrap().get("message").unwrap();
+        assert_eq!(
+            error.as_str(),
+            Some("there's no tool called `ecko`: did you mean `echo`?")
+        );
     }
 
     #[test]

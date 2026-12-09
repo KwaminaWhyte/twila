@@ -84,13 +84,7 @@ pub fn run(args: &[&str]) -> ExitCode {
                 out = Some(*dir);
                 i += 1;
             }
-            a => {
-                eprintln!("error: `twila docs` doesn't take `{a}`");
-                eprintln!();
-                eprintln!("help: for example");
-                eprintln!("  │ twila docs --llm > twila.md");
-                return ExitCode::FAILURE;
-            }
+            a => return crate::help::unknown_flag("docs", a, &["--llm", "--out"]),
         }
         i += 1;
     }
@@ -156,7 +150,7 @@ pub fn reference() -> String {
     );
     out.push_str(&std_surface());
     out.push_str("```\n\n# CLI\n\n```text\n");
-    out.push_str(crate::USAGE);
+    out.push_str(&crate::help::usage());
     out.push_str("\n```\n\n```text\n");
     out.push_str(crate::run::DRIVE_USAGE);
     out.push_str(

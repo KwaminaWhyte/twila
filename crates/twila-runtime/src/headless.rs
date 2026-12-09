@@ -1025,7 +1025,22 @@ impl Screen<'_> {
             .collapsed_note()
             .map(|n| format!("\n    {n}"))
             .unwrap_or_default();
-        Err(format!("{verb} shows \"{query}\"{note}"))
+        // What could have been meant: the views on screen that handle it.
+        let can: Vec<String> = order
+            .iter()
+            .filter(|id| self.rt.handler(**id, event).is_some())
+            .map(|id| self.describe(*id))
+            .collect();
+        let shown = match can.len() {
+            0 => String::new(),
+            n if n <= 8 => format!("\n    on screen: {}", can.join(", ")),
+            n => format!(
+                "\n    on screen: {}, and {} more",
+                can[..8].join(", "),
+                n - 8
+            ),
+        };
+        Err(format!("{verb} shows \"{query}\"{shown}{note}"))
     }
 
     /// Why rows that are in the tree don't show, when a list has no room.
