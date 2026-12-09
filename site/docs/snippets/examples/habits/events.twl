@@ -1,16 +1,13 @@
   // The day changes at midnight with the app open, or while it was away.
   on appear {
-    await remind(app.reminding)
     while true {
       await time.sleep(60)
       today = Date.now()
     }
   }
 
-  // Each time the app opens, the week of reminders starts again from today.
   on resume {
     today = Date.now()
-    await remind(app.reminding)
   }
 
   on change(app.reminding) {
