@@ -9,6 +9,7 @@
     --bg: #f2f1ee; --phone: #ffffff; --ink: #1d1d1b; --muted: #6b6a66;
     --line: #e4e2dc; --primary: #0b6e4f; --danger: #b3261e; --ok: #1e7a46;
     --warn: #8a5a00; --radius: 12px;
+    --infoBg: #eef4ff; --errorBg: #fdecea; --successBg: #e6f4ea; --warnBg: #fff4e0; --fill: #efeee9; --raised: #ffffff;
     --surface: #f7f6f3; --background: #ffffff; --onPrimary: #ffffff; --text: var(--ink); --border: var(--line);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
@@ -18,6 +19,9 @@
     --bg: #1b1b1a; --phone: #000000; --ink: #f2f1ee; --muted: #9a9893;
     --line: #2f2e2b; --surface: #1c1c1e; --background: #000000;
     --primary: #3ddc97; --onPrimary: #00281a; color-scheme: dark;
+    /* As the phones draw them (Palette on iOS, ViewRenderer on Android). */
+    --danger: #f2b8b5; --ok: #7dd3a0; --warn: #f5c26b;
+    --infoBg: #1e2a3d; --errorBg: #3b1f1d; --successBg: #1c3326; --warnBg: #3a2e14; --fill: #2c2c2e; --raised: #3a3a3c;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100vh;
@@ -69,7 +73,9 @@
   .k-Map.drawn > .pins { display: none; }
   .k-Map .pin { cursor: pointer; }
   /* Charts, rings and QR codes (ADR-042): drawn in the view color. */
-  .k-Chart { display: flex; flex-direction: column; width: 100%; height: 180px; }
+  /* Left to right in every language, as the phones draw it, so each label
+     stays under its own bar. */
+  .k-Chart { display: flex; flex-direction: column; width: 100%; height: 180px; direction: ltr; }
   .k-Chart > .plot { position: relative; flex: 1; min-height: 0; }
   .k-Chart > .plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .k-Chart .bar { all: unset; position: absolute; bottom: 0; border-radius: 6px 6px 0 0; background: currentColor;
@@ -80,6 +86,11 @@
   .k-Chart.picks .bar, .k-Chart.picks .pt { cursor: pointer; }
   .k-Chart.dim .bar:not(.on) { opacity: .35; }
   .k-Chart .bar:focus-visible, .k-Chart .pt:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; opacity: 1; }
+  /* The line the bars stand on, so all-zero values still read as a chart;
+     with no values at all, it says so. */
+  .k-Chart > .plot { border-bottom: 1px solid var(--line); }
+  .k-Chart > .plot > .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                             color: var(--muted); font-size: 15px; }
   .k-Chart > .labels { display: flex; height: 20px; align-items: flex-end; font-size: 12px; color: var(--muted); }
   .k-Chart > .labels > span { flex: 1; text-align: center; overflow: hidden; white-space: nowrap; }
   .k-Progress > progress { width: 100%; accent-color: currentColor; }
@@ -214,42 +225,43 @@
   .t-caption { font-size: 12px; color: var(--muted); }
   .strike { text-decoration: line-through; color: var(--muted); }
   button.k-Button { font: inherit; font-size: 16px; padding: 10px 16px; border-radius: var(--radius);
-                    border: 1px solid var(--line); background: #f7f6f3; color: var(--ink); cursor: pointer; }
-  button.k-Button.b-primary { background: var(--primary); color: white; border-color: var(--primary); }
+                    border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  button.k-Button.b-primary { background: var(--primary); color: var(--onPrimary); border-color: var(--primary); }
   button.k-Button.b-plain { background: none; border-color: transparent; color: var(--primary); padding-left: 0; padding-right: 0; }
-  button.k-Button.b-destructive { background: var(--danger); color: white; border-color: var(--danger); }
+  button.k-Button.b-destructive { background: var(--danger); color: var(--onPrimary); border-color: var(--danger); }
   button.k-Button:disabled { opacity: .45; cursor: default; }
   input.k-TextField, textarea.k-TextArea { font: inherit; font-size: 16px; padding: 10px 12px;
                     border-radius: var(--radius); border: 1px solid var(--line); min-width: 0; }
   .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   input.k-TextField.invalid { border-color: var(--danger); }
   .field-error { color: var(--danger); font-size: 13px; }
-  input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--primary); }
+  input[type=checkbox], input[type=range] { accent-color: var(--primary); }
+  input[type=checkbox] { width: 22px; height: 22px; }
   .k-List { display: flex; flex-direction: column; }
   .k-Cell { border-bottom: 1px solid var(--line); }
   .k-Spacer { flex: 1; }
   .k-Divider { border: 0; border-top: 1px solid var(--line); margin: 0; align-self: stretch; }
   .k-Banner { margin: 12px 16px; padding: 12px 14px; border-radius: var(--radius); display: flex;
-              flex-direction: column; gap: 8px; background: #eef4ff; }
-  .k-Banner.kind-error { background: #fdecea; color: var(--danger); }
-  .k-Banner.kind-success { background: #e6f4ea; color: var(--ok); }
-  .k-Banner.kind-warning { background: #fff4e0; color: var(--warn); }
+              flex-direction: column; gap: 8px; background: var(--infoBg); }
+  .k-Banner.kind-error { background: var(--errorBg); color: var(--danger); }
+  .k-Banner.kind-success { background: var(--successBg); color: var(--ok); }
+  .k-Banner.kind-warning { background: var(--warnBg); color: var(--warn); }
   .k-Spinner { display: flex; align-items: center; gap: 10px; padding: 16px; color: var(--muted); }
   .spin { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--primary);
           border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .k-Icon { display: inline-flex; align-items: center; justify-content: center; }
-  .k-Crash { margin: 16px; padding: 14px; border-radius: var(--radius); background: #fdecea;
+  .k-Crash { margin: 16px; padding: 14px; border-radius: var(--radius); background: var(--errorBg);
              color: var(--danger); font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
   .tappable { cursor: pointer; }
   .search { margin-top: 10px; width: 100%; font: inherit; font-size: 16px; padding: 8px 12px;
-            border-radius: 10px; border: 0; background: #efeee9; }
+            border-radius: 10px; border: 0; background: var(--fill); color: var(--ink); }
   select.k-Picker { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: var(--radius);
-                    border: 1px solid var(--line); background: #f7f6f3; }
-  .segments { display: flex; box-sizing: border-box; height: 100%; padding: 3px; border-radius: 9px; background: #efeee9; }
+                    border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .segments { display: flex; box-sizing: border-box; height: 100%; padding: 3px; border-radius: 9px; background: var(--fill); }
   .segments button { flex: 1; font: inherit; font-size: 14px; border: 0; padding: 0 8px; border-radius: 7px;
                      background: none; color: var(--muted); cursor: pointer; }
-  .segments button.on { background: white; color: var(--ink); font-weight: 600;
+  .segments button.on { background: var(--raised); color: var(--ink); font-weight: 600;
                         box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .pull { display: none; text-align: center; padding: 8px; color: var(--primary); font: inherit;
           background: none; border: 0; cursor: pointer; }
@@ -266,10 +278,10 @@
   .k-Scroll.paging { scroll-snap-type: x mandatory; }
   .k-Scroll.paging > * { scroll-snap-align: start; }
   .row-menu { position: absolute; right: 8px; z-index: 5; display: flex; gap: 6px; padding: 6px;
-              background: white; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+              background: var(--raised); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
   .row-menu button { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer;
-                     background: #efeee9; }
-  .row-menu button.destructive { background: var(--danger); color: white; }
+                     background: var(--fill); color: var(--ink); }
+  .row-menu button.destructive { background: var(--danger); color: var(--onPrimary); }
   #error { display: none; position: fixed; inset: auto 16px 16px 16px; max-height: 45vh; overflow: auto;
            background: #1d1d1b; color: #ffd7d2; padding: 14px 16px; border-radius: 12px;
            font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
@@ -507,6 +519,11 @@ function drawChart(n) {
     else { b.tabIndex = -1; b.setAttribute("role", "img"); }
     marks.push(b);
   });
+  if (!count) {
+    const none = Object.assign(document.createElement("div"), { className: "none", textContent: "No data yet" });
+    none.setAttribute("aria-hidden", "true");  // the chart's own label says "no values"
+    shapes.push(none);
+  }
   n.plot.replaceChildren(...shapes, ...marks);
   n.labels.replaceChildren(...(labels.length ? values.map((_, i) => Object.assign(document.createElement("span"), { textContent: label(i) })) : []));
   n.labels.hidden = !labels.length;
@@ -682,6 +699,7 @@ function make(id, kind) {
     case "Checkbox": case "Toggle":
       el = document.createElement("label"); el.className = "row";
       n.box = document.createElement("input"); n.box.type = "checkbox";
+      if (kind === "Toggle") n.box.setAttribute("role", "switch");
       n.box.onchange = () => send("/change", { id, value: n.box.checked });
       n.text = document.createElement("span");
       el.append(n.box, n.text);
@@ -756,7 +774,8 @@ function make(id, kind) {
       el = document.createElement("div"); el.className = "row bar-items";
       break;
     case "Banner":
-      el = document.createElement("div");
+      // Read out when it shows: at once for an error or a warning.
+      el = document.createElement("div"); el.setAttribute("role", "status");
       n.text = document.createElement("div"); el.append(n.text);
       slot = document.createElement("div"); slot.className = "row"; slot.style.gap = "8px";
       el.append(slot);
@@ -1253,7 +1272,10 @@ function set(n, name, v) {
       return;
     case "Banner":
       if (name === "message") n.text.textContent = v;
-      if (name === "kind") el.className = "k-Banner kind-" + tok(v);
+      if (name === "kind") {
+        el.className = "k-Banner kind-" + tok(v);
+        el.setAttribute("role", ["error", "warning"].includes(tok(v)) ? "alert" : "status");
+      }
       return;
     case "Crash":
       if (name === "message") el.textContent = "Crash: " + v;
@@ -1485,6 +1507,8 @@ function picker(n) {
   const choose = k => send("/change", { id: n.id, value: k });
   if (tok(n.props.style) === "segmented") {
     const row = document.createElement("div"); row.className = "segments";
+    row.setAttribute("role", "group");
+    if (n.props.label) row.setAttribute("aria-label", n.props.label);
     options.forEach((o, k) => {
       const b = Object.assign(document.createElement("button"), { textContent: o });
       if (k === i) b.className = "on";
@@ -1494,11 +1518,18 @@ function picker(n) {
     n.el.replaceChildren(row);
     return;
   }
+  // Its label, then the choice, as a phone shows "Country: Ghana".
   const sel = document.createElement("select"); sel.className = "k-Picker";
-  if (i < 0) sel.append(new Option(n.props.label || "Choose", "-1"));
+  if (i < 0) sel.append(new Option("Choose", "-1"));
   options.forEach((o, k) => sel.append(new Option(o, String(k), false, k === i)));
   sel.onchange = () => choose(Number(sel.value));
-  n.el.replaceChildren(sel);
+  const label = n.props.label || "";
+  if (!label) { n.el.replaceChildren(sel); return; }
+  const box = document.createElement("label"); box.className = "row datepick";
+  const words = Object.assign(document.createElement("span"), { textContent: label });
+  words.style.flex = "1";
+  box.append(words, sel);
+  n.el.replaceChildren(box);
 }
 
 // A row's swipe actions, as buttons over it.
