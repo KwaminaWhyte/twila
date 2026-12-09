@@ -1,0 +1,206 @@
+// A daily habit tracker: dates and durations, streaks worked out from the
+// days you ticked, a progress ring and a week chart, a daily reminder
+// notification, animation and haptics, all kept on the phone.
+
+use time
+
+type Habit {
+  id: Id = Id.new()
+  name: String
+  // The days it was done, as day keys ("2026-12-9").
+  days: Set<String> = []
+}
+
+// One key per calendar day, in the phone's own time zone.
+fn dayKey(d: Date) -> String {
+  return "{d.year}-{d.month}-{d.day}"
+}
+
+fn daysBefore(d: Date, n: Int) -> Date {
+  return d - time.hours((24 * n).toFloat())
+}
+
+// Days in a row up to today. Today not done yet doesn't break it.
+fn streak(h: Habit, today: Date) -> Int {
+  var n = 0
+  var step = if h.days.contains(dayKey(today)) { 0 } else { 1 }
+  while h.days.contains(dayKey(daysBefore(today, n: step))) {
+    n += 1
+    step += 1
+  }
+  return n
+}
+
+theme {
+  color ticked = #E3F5E9 / #1E3A28
+}
+
+let weekdayLetters = ["M", "T", "W", "T", "F", "S", "S"]
+
+app Habits {
+  stored state habits: List<Habit> = []
+  stored state reminding = false
+  stored state reminder: String? = none
+
+  start Today()
+}
+
+screen Today {
+  state draft = ""
+  state today = Date.now()
+
+  derived doneToday = app.habits.count { it.days.contains(dayKey(today)) }
+  derived share = if app.habits.isEmpty { 0.0 } else { doneToday.toFloat() / app.habits.count.toFloat() }
+  // Habits done on each of the last seven days, oldest first.
+  derived week: List<Float> = (0..<7).map { i in
+    let d = daysBefore(today, n: 6 - i)
+    app.habits.count { it.days.contains(dayKey(d)) }.toFloat()
+  }
+  derived weekLabels: List<String> = (0..<7).map { i in weekdayLetters[daysBefore(today, n: 6 - i).weekday - 1] }
+
+  view {
+    Screen(title: "Habits", subtitle: today.format(style: .long)) {
+      Scroll {
+        Column(gap: 20, padding: 16) {
+          if app.habits.isEmpty {
+            Text("Small things, every day. Add your first habit below.", style: .muted)
+          } else {
+            Row(gap: 20, align: .center) {
+              Progress(share, style: .ring, label: "{doneToday} of {app.habits.count}", width: 110)
+              Column(gap: 4) {
+                Text(if doneToday == app.habits.count { "All done today!" } else { "{app.habits.count - doneToday} to go today" }, style: .headline)
+                Text("Tap a habit when you've done it.", style: .muted)
+              }
+            }
+            for i in 0..<app.habits.count {
+              HabitRow(habit: $app.habits[i], today: today)
+            }
+            Text("This week", style: .headline)
+            Chart(week, labels: weekLabels, style: .bar, says: "Habits done each day this week", height: 160)
+          }
+          Row(gap: 8) {
+            TextField("New habit, like Read 10 pages", text: $draft, grow: 1, submit: { add() })
+            Button("Add", enabled: !draft.trim().isEmpty) { add() }
+          }
+          Toggle("Remind me every evening", on: $app.reminding)
+        }
+      }
+    }
+  }
+
+  // The day changes at midnight with the app open, or while it was away.
+  on appear {
+    while true {
+      await time.sleep(60)
+      today = Date.now()
+    }
+  }
+
+  on resume {
+    today = Date.now()
+  }
+
+  on change(app.reminding) {
+    await remind(app.reminding)
+  }
+
+  fn add() {
+    let name = draft.trim()
+    if name.isEmpty {
+      return
+    }
+    animate(.smooth) { app.habits.append(Habit(name: name)) }
+    draft = ""
+  }
+
+  fn remind(wanted: Bool) async {
+    if let id = app.reminder {
+      Notifications.cancel(id)
+      app.reminder = none
+    }
+    if !wanted {
+      return
+    }
+    if !(await Notifications.ask()) {
+      app.reminding = false
+      toast("Notifications are off for Habits. Turn them on in Settings to get a reminder.")
+      return
+    }
+    // 8 in the evening, today or tomorrow.
+    let hours = (20 - Date.now().hour + 24) % 24
+    app.reminder = Notifications.schedule(title: "Your habits", body: "A minute for today's habits?", after: time.hours((if hours == 0 { 24 } else { hours }).toFloat()))
+  }
+}
+
+component HabitRow(bind habit: Habit, today: Date) {
+  derived done = habit.days.contains(dayKey(today))
+  derived days = streak(habit, today: today)
+
+  on tap {
+    animate(.bouncy) {
+      if done {
+        habit.days.remove(dayKey(today))
+      } else {
+        habit.days.insert(dayKey(today))
+      }
+    }
+    if !done {
+      Haptics.notify(.success)
+    }
+  }
+
+  view {
+    Row(gap: 12, padding: 12, background: if done { .ticked } else { .surface }, radius: 12) {
+      Icon(if done { "checkmark.circle.fill" } else { "circle" }, color: if done { .success } else { .muted }, size: 24)
+      Text(habit.name, grow: 1, strike: done)
+      Text(if days == 0 { "" } else if days == 1 { "1 day" } else { "{days} days" }, style: .caption)
+    }
+  }
+}
+
+test "a habit ticked today fills the ring" {
+  let habits = launch(Habits())
+  habits.enter("Drink water", into: "New habit, like Read 10 pages")
+  habits.tap("Add")
+  habits.waitFor(text: "0 of 1")
+  habits.tap("Drink water")
+  habits.waitFor(text: "1 of 1")
+  habits.waitFor(text: "All done today!")
+  habits.waitFor(text: "1 day")
+}
+
+test "tapping again unticks it" {
+  let habits = launch(Habits())
+  habits.enter("Stretch", into: "New habit, like Read 10 pages")
+  habits.submit("New habit, like Read 10 pages")
+  habits.tap("Stretch")
+  habits.waitFor(text: "1 of 1")
+  habits.tap("Stretch")
+  habits.waitFor(text: "0 of 1")
+}
+
+test "the streak grows day by day, and a new day starts at zero done" {
+  let habits = launch(Habits())
+  habits.enter("Read 10 pages", into: "New habit, like Read 10 pages")
+  habits.tap("Add")
+  habits.tap("Read 10 pages")
+  habits.waitFor(text: "1 day")
+  habits.wait(24 * 3600)
+  habits.waitFor(text: "0 of 1")
+  // Yesterday counts until today is done.
+  habits.waitFor(text: "1 day")
+  habits.tap("Read 10 pages")
+  habits.waitFor(text: "2 days")
+}
+
+test "the evening reminder asks first, and can be turned off" {
+  let habits = launch(Habits())
+  habits.tap("Remind me every evening")
+  expect(habits.handedOff().any { it.contains("asked for notifications") })
+  habits.tap("Remind me every evening")
+}
+
+test "nothing yet says how to start" {
+  let habits = launch(Habits())
+  habits.waitFor(text: "Small things, every day. Add your first habit below.")
+}

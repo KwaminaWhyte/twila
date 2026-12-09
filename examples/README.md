@@ -10,6 +10,8 @@ These programs define what Twila v0 must accept **exactly as written**. They're 
 | `news.twl` | a paged `List` that loads more at the end (`more:`), `RichText` from an article's HTML with links opened in the app, `http` with mocks, `scrollToEnd` in tests |
 | `notes.twl` | offline-first sync: `stored state` as a queue, `http.post` with `catch`, a retry loop in `on appear`, `if let` |
 | `quiz.twl` | `enum` with data driving the screen, `match` in a view with a branch per phase, `if` as a value, `Progress`, haptics on right and wrong answers, a `stored state` best score, tests that play a whole round |
+| `gallery.twl` | a 3-column photo grid from `http` with a one-hour cache, pull to refresh, a segmented filter, a shared-element `Image` into a detail screen, `on pinch` and `on doubleTap` zoom through a `bind` parameter with `animate`, the photo picker (`Photos.pick`), `Share.text`, a `stored` `Set` of favourites, `willPick`, `pinch` and `handedOff` in tests; mocks in `gallery.mocks.json` |
+| `habits.twl` | dates and durations (`Date`, `time.hours`, day keys, weekdays), streaks worked out in plain functions, a `Progress` ring and a 7-day bar `Chart`, a daily reminder (`Notifications.ask`, `schedule`, `cancel`) driven by `on change`, a `theme` colour with a dark value, haptics, `on resume`, `wait` a whole day in tests |
 | `dodge.twl` | `game`, `canvas`, `on tick`, entities (`Sprite`), `Timer`, `input.tilt`, `Sound`, app-wide `stored state`, `go`, `replace`, mixing native screens with a game |
 | [bank/](bank/README.md) | a project folder (code in `app/`, entry `app/app.twl`, beside `twila.toml` and `mocks/`): labelled `Tab` wrappers around components with mapped icons, pushed and replaced screens, `List` with search, refresh and swipe actions, segmented pickers, `$app` bindings, `http` with mocks, a built-in `Chart` with a picked bar, a budget ring and QR codes, receipts shared as pictures (`Share.image`), trips followed with `on visit` and travel data as an eSIM (`ESim.install`), a home screen balance `widget` and a transfer Live Activity (`Widgets.update`, `LiveActivity.start`) |
 | [chat/](chat/README.md) | Natter, a chat app: sign-in with an SMS code (`autofill: .oneTimeCode`), conversations and messages as `stored entity` records, one live `http.socket` for the app, typing and unread badges, swipe to archive, photos with upload progress, messages written offline (`queue: true`), context menus, pushes and links that open a chat |
@@ -85,7 +87,7 @@ The site explains these in [Platform interactions](../site/docs/docs/platform-in
 - [x] Login: the sign-in screens in [bank/](bank/README.md) (PIN, phone number mask, Apple and Google) and [chat/](chat/README.md) (an SMS code)
 - [x] Tabs: [bank/](bank/README.md) and [chat/](chat/README.md)
 - [x] Settings: [chat/](chat/README.md)'s settings screen
-- [ ] Gallery: an image grid with loading and caching. Not written yet; `List(columns:)` and remote `Image` caching exist
+- [x] Gallery: `gallery.twl`, an image grid with loading, caching, pinch to zoom and the photo picker
 - [x] Chat: [chat/](chat/README.md), and the benchmark in `bench/chat.twl`
 - [x] `quiz.twl`: a casual game using only native views (no canvas)
 

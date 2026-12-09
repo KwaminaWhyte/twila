@@ -25,7 +25,7 @@
 **Goal:** know exactly what we're building before writing the compiler.
 
 - [x] Review `docs/02-language.md` together; settle the open questions in §17 (all settled, each with an ADR)
-- [x] Write 10 target programs in `examples/`: 10 now, with a sign-in form and tabs in [bank/](../examples/bank/README.md), settings and a chat screen in [chat/](../examples/chat/README.md), and [quiz.twl](../examples/quiz.twl). No separate image gallery: [chat/](../examples/chat/README.md) picks photos and sends them with upload progress
+- [x] Write 10 target programs in `examples/`: 10 now, with a sign-in form and tabs in [bank/](../examples/bank/README.md), settings and a chat screen in [chat/](../examples/chat/README.md), [quiz.twl](../examples/quiz.twl) and an image grid in [gallery.twl](../examples/gallery.twl). [habits.twl](../examples/habits.twl) adds dates, notifications and charts
 - [x] Write the grammar (EBNF) in `docs/spec/grammar.md` (draft; awaiting review)
 - [x] Draft the first 30 error messages (text + fix-it), using the format in 04: 75 codes, each with a snapshot in `tests/diagnostics/` and a `twila explain` entry; the catalog is the [error index](../site/docs/docs/error-index.md), not `docs/spec/errors.md`
 - [ ] Name check: trademark search done, the name is Twila (ADR-053); `twila` reserved on crates.io and Homebrew (npm refuses the name for everyone; not needed). Still to do: register `twila.dev`, and the GitHub org

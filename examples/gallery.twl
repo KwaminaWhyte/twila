@@ -1,0 +1,206 @@
+// A photo gallery: a grid that only builds what's on screen (`List(columns:)`),
+// remote pictures cached by the phone, a photo that flies into its own
+// screen (`shared:`), pinch and double tap to zoom, favourites kept on the
+// phone, photos added from the phone's library, and sharing.
+
+use http
+
+type Photo {
+  id: String
+  url: String
+  author: String
+  width: Int
+  height: Int
+}
+
+let api = "https://photos.example.com/api"
+
+app Gallery {
+  // Favourites and the photos added from the phone survive a restart.
+  stored state favourites: Set<String> = []
+  stored state mine: List<String> = []
+
+  start PhotoGrid()
+}
+
+screen PhotoGrid {
+  state photos: List<Photo> = []
+  state loading = true
+  state problem: String? = none
+  state showing = "All"
+
+  derived onlyFavourites = showing == "Favourites"
+  derived shown = if onlyFavourites {
+    photos.filter { app.favourites.contains(it.id) }
+  } else {
+    photos
+  }
+
+  view {
+    Screen(title: "Gallery", trailing: { Button("Add", style: .plain) { await add() } }) {
+      Picker("Show", selection: $showing, options: ["All", "Favourites"], style: .segmented, padding: 12)
+      if let p = problem {
+        Banner(p, kind: .error) {
+          Button("Try again") { await load() }
+        }
+      } else if loading {
+        Text("Loading photos", style: .muted, padding: 24)
+      } else if shown.isEmpty {
+        Text(if onlyFavourites { "No favourites yet. Open a photo and tap Favourite." } else { "No photos yet." }, style: .muted, padding: 24)
+      } else {
+        if !onlyFavourites && !app.mine.isEmpty {
+          Text("From your phone", style: .caption, padding: 12)
+          List(app.mine, columns: 3, gap: 2) { path in
+            Image(path, description: "A photo you added", aspectRatio: 1)
+          }
+        }
+        List(shown, columns: 3, gap: 2, refresh: { await load() }) { p in
+          Tile(photo: p)
+        }
+      }
+    }
+  }
+
+  on appear {
+    if photos.isEmpty {
+      await load()
+    }
+  }
+
+  fn load() async {
+    let res = await http.get("{api}/photos", cache: 3600) catch e {
+      problem = "Couldn't load the photos. Check your connection and try again."
+      loading = false
+      return
+    }
+    let list = res.json<List<Photo>>() catch {
+      problem = "The photos came back in a shape the app doesn't know."
+      loading = false
+      return
+    }
+    photos = list
+    problem = none
+    loading = false
+  }
+
+  fn add() async {
+    let picked = await Photos.pick(.images, limit: 5)
+    if picked.isEmpty {
+      return
+    }
+    app.mine = picked + app.mine
+    toast("Added {picked.count} photo{if picked.count == 1 { "" } else { "s" }}")
+  }
+}
+
+component Tile(photo: Photo) {
+  on tap { go PhotoScreen(photo: photo) }
+
+  view {
+    Image(photo.url, description: "Photo by {photo.author}", aspectRatio: 1, shared: "photo {photo.id}")
+  }
+}
+
+screen PhotoScreen(photo: Photo) {
+  state zoom = 1.0
+
+  derived favourite = app.favourites.contains(photo.id)
+
+  view {
+    Screen(title: photo.author) {
+      Column(gap: 16) {
+        Zoomable(photo: photo, zoom: $zoom)
+        Text(if zoom > 1.0 { "Zoomed {zoom.format(decimals: 1)}×" } else { "Pinch or double tap to zoom" }, style: .caption, padding: 16)
+        Row(gap: 12, padding: 16) {
+          Button(if favourite { "Unfavourite" } else { "Favourite" }) { toggle() }
+          Button("Share") { await share() }
+        }
+        Text("{photo.width} × {photo.height}, by {photo.author}", style: .caption, padding: 16)
+      }
+    }
+  }
+
+  fn toggle() {
+    if favourite {
+      app.favourites.remove(photo.id)
+    } else {
+      app.favourites.insert(photo.id)
+      Haptics.notify(.success)
+    }
+  }
+
+  fn share() async {
+    await Share.text("A photo by {photo.author}", url: photo.url)
+  }
+}
+
+// Pinch to zoom up to 4 times; a double tap goes in and out. `p.scale` is
+// measured from where the pinch started, so each pinch starts from the fit.
+component Zoomable(photo: Photo, bind zoom: Float) {
+  on pinch(p) { zoom = p.scale.clamp(1.0..4.0) }
+  on doubleTap {
+    animate(.spring) { zoom = if zoom > 1.0 { 1.0 } else { 2.0 } }
+  }
+
+  view {
+    Image(photo.url, description: "Photo by {photo.author}", aspectRatio: photo.width.toFloat() / photo.height.toFloat(), scale: zoom, shared: "photo {photo.id}")
+  }
+}
+
+test "the grid shows the photos" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  expect(gallery.sees("Photo by Kofi Mensah"))
+}
+
+test "a photo opens on its own screen, and a favourite is kept" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.tap("Photo by Ama Owusu")
+  gallery.waitFor(text: "Favourite")
+  gallery.tap("Favourite")
+  gallery.waitFor(text: "Unfavourite")
+  gallery.goBack()
+  gallery.tap("Favourites")
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  expect(!gallery.sees("Photo by Kofi Mensah"))
+}
+
+test "no favourites yet says what to do" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.tap("Favourites")
+  gallery.waitFor(text: "No favourites yet. Open a photo and tap Favourite.")
+}
+
+test "photos added from the phone show first" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.willPick(["/tmp/beach.jpg", "/tmp/market.jpg"])
+  gallery.tap("Add")
+  gallery.waitFor(text: "Added 2 photos")
+  gallery.waitFor(text: "From your phone")
+}
+
+test "sharing hands the photo to the share sheet" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.tap("Photo by Kofi Mensah")
+  gallery.tap("Share")
+  expect(gallery.handedOff().any { it.contains("shared") })
+}
+
+test "pinch and double tap zoom the photo" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.tap("Photo by Ama Owusu")
+  gallery.waitFor(text: "Pinch or double tap to zoom")
+  gallery.pinch("Photo by Ama Owusu", scale: 2)
+  gallery.waitFor(text: "Zoomed 2.0×")
+  gallery.pinch("Photo by Ama Owusu", scale: 10)
+  gallery.waitFor(text: "Zoomed 4.0×")
+  gallery.doubleTap("Photo by Ama Owusu")
+  gallery.waitFor(text: "Pinch or double tap to zoom")
+  gallery.doubleTap("Photo by Ama Owusu")
+  gallery.waitFor(text: "Zoomed 2.0×")
+}
