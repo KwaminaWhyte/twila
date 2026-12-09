@@ -297,7 +297,7 @@ Right:
       .idle => \"Idle\"
     }
 
-The keywords are listed in docs/02 §15.",
+`twila explain E0126` lists the keywords.",
     },
     Entry {
         code: "E0130",
@@ -1507,7 +1507,12 @@ message says what was expected, in context. Common cases:
     var name = \"\"             // in a screen: state name = \"\"
     for _ in 0..<3 { }        // a loop names its item: for _i in 0..<3
 
-The full list of keywords is in docs/02 §15.",
+The keywords, which can't be names (a field of a `type` may still be one):
+
+    app screen component game test type enum entity interface theme fn
+    let var state stored derived view on use pub extern if else match for
+    in while break continue return try catch async await background go
+    replace back fail true false none it self",
     },
     Entry {
         code: "E0127",

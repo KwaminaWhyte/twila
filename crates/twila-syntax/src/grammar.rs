@@ -361,7 +361,7 @@ fn name(p: &mut Parser, after: &str) -> bool {
                     }],
                 });
         } else {
-            d = d.with_note("keywords are listed in docs/02 §15");
+            d = d.with_note("`twila explain E0126` lists the keywords");
         }
         p.report(d);
         false
@@ -421,7 +421,7 @@ fn keyword_local(p: &mut Parser) {
             span,
         )
         .with_label("pick another name here")
-        .with_note("keywords are listed in docs/02 §15")
+        .with_note("`twila explain E0126` lists the keywords")
         .with_fix(Fix {
             title: format!("call it `{new}`"),
             confidence: twila_diagnostics::Confidence::High,

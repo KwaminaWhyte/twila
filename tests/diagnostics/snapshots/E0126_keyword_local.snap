@@ -14,5 +14,5 @@ help: call it `page`
   9 │   page.tap("Go")
  10 │   expect(page.sees("Go"))
     │
-    = keywords are listed in docs/02 §15
+    = `twila explain E0126` lists the keywords
     = more: twila explain E0126
