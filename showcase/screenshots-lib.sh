@@ -4,7 +4,8 @@
 #
 # Needs: an emulator or phone (`adb devices`), the Twila Android dev host
 # installed on it (`twila doctor`), and `twila` on PATH (or TWILA=path).
-# Use a 1080 x 2400 (or taller 9:16-ish) device: Play wants at least 1080 px.
+# The screen is set to 1080 x 1920 (9:16) while it runs, and put back after:
+# Play wants at least 1080 px, and the long side no more than twice the short.
 #
 # DRY=1 sh store/screenshots.sh runs the same steps headless, with no
 # phone, to check them before a real run: no pictures are taken.
@@ -24,6 +25,7 @@ drive() {
 
 # A clean status bar: full battery and signal, no notifications, 12:00.
 clean_status_bar() {
+  adb shell wm size 1080x1920
   adb shell settings put global sysui_demo_allowed 1
   adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200 >/dev/null
@@ -33,6 +35,7 @@ clean_status_bar() {
 }
 
 restore_status_bar() {
+  adb shell wm size reset >/dev/null || true
   adb shell am broadcast -a com.android.systemui.demo -e command exit >/dev/null || true
   adb shell cmd uimode night no >/dev/null || true
 }

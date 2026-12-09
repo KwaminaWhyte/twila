@@ -33,6 +33,8 @@ drive tap "Pay USD 52.00"
 drive wait "Your phone's prompt"
 drive tap "Not enough money"
 drive wait "Not enough money in the wallet"
+# Let the "Payment cancelled" toast from the cancel above fade first.
+sleep 4
 shot 06-declined
 
 drive tap "Try again"

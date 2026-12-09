@@ -53,13 +53,12 @@ Rock Dodge is a showcase app for Twila, a language for building native mobile ap
 | Feature graphic | `store/feature-graphic.png` | 1024 x 500 PNG |
 | Phone screenshots | `store/screenshots/*.png` from `store/screenshots.sh` | 2 to 8, 9:16, at least 1080 px tall |
 
-Screenshots to take (the script takes them in this order):
+Screenshots, in `store/screenshots/` (taken by `store/screenshots.sh`):
 
 1. `01-menu.png`: the title screen with a best time
 2. `02-play.png`: a run under way, rocks falling, the timer showing
-3. `03-play-later.png`: a later level, more rocks
-4. `04-game-over.png`: the result with "New best!"
-5. `05-how-to.png`: How to play
+3. `04-game-over.png`: the result with "New best!"
+4. `05-how-to.png`: How to play
 
 The web preview doesn't run games, so these come from the emulator only.
 

@@ -13,24 +13,21 @@ hold() {
   adb shell input swipe "$1" "$2" "$1" "$2" "$3"
 }
 
-size=$(adb shell wm size | sed 's/.*: //' | tr -d '\r')
+# The override line, when the screenshots set one, comes last.
+size=$(adb shell wm size | tail -n 1 | sed 's/.*: //' | tr -d '\r')
 w=${size%x*}
 h=${size#*x}
 
 drive wait "ROCK DODGE"
 drive tap "Play"
 hold $((w / 3)) $((h * 3 / 4)) 4000 &
+held=$!
 sleep 3
 shot 02-play
-wait
+# Only the finger: a bare `wait` would also wait for `twila dev`, forever.
+wait "$held"
 
-# Weave left and right for a while, for a later level.
-for _ in 1 2 3 4 5 6; do
-  hold $((w / 4)) $((h * 3 / 4)) 2500
-  hold $((w * 3 / 4)) $((h * 3 / 4)) 2500
-done
-shot 03-play-later
-
+# The run ends on its own; a later-level shot would need a pilot.
 drive wait "Game over" 120
 shot 04-game-over
 
