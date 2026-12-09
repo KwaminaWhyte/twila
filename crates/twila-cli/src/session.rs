@@ -345,8 +345,16 @@ impl Session {
                     *s = stamp(p);
                 }
                 let msg = format!("{{\"error\":{}}}", quote(&e));
+                eprintln!("{e}");
+                eprintln!("The app keeps running the last code that built.");
                 self.error = Some(e);
                 self.broadcast(&msg);
+                // Phones build it too, so their error box shows the same
+                // error over the app still running the last good code.
+                self.version += 1;
+                self.answer_waiting();
+                self.push_ops();
+                return None;
             }
         }
         self.push_ops();
