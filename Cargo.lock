@@ -1812,6 +1812,9 @@ dependencies = [
 [[package]]
 name = "twila-mcp"
 version = "0.1.0-alpha.1"
+dependencies = [
+ "twila-diagnostics",
+]
 
 [[package]]
 name = "twila-mir"
