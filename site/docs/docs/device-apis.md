@@ -60,10 +60,15 @@ In tests nothing opens, on a phone too. `handedOff()` has `shared text: Paid htt
 | --- | --- |
 | `await Notifications.ask()` | Asks once to show notifications; later calls give the answer. The same as `Permissions.ask(.notifications)` |
 | `Notifications.schedule(title:, body:, after:)` | Schedules a local notification after a `Duration`; gives an ID |
+| `Notifications.schedule(title:, body:, after:, every: .day)` | The same, coming again at that time every `.hour`, `.day` or `.week` until cancelled |
 | `Notifications.cancel(id)` | Cancels one |
 | `Notifications.cancelAll()` | Cancels all pending ones |
 
-These are local notifications, not push; for push, see [Push and background refresh](/docs/push). The delay is at least one second. Android uses an inexact alarm, so the time is approximate. Ask at a moment when the person can see why notifications help.
+These are local notifications, not push; for push, see [Push and background refresh](/docs/push). The delay is at least one second. Android may show one up to 10 minutes late, to save battery. Ask at a moment when the person can see why notifications help.
+
+A repeating one keeps its clock time: one first shown at 8:00 in the evening comes at 8:00 each evening, across daylight saving changes, with the app closed and after the phone restarts. Keep `after` under one `every`; iOS shows the first one at the next matching time. The [Habits example](/examples/habits) sets a reminder for 8 each evening this way.
+
+In tests, a repeating one reads `notified: Your habits (every day)` in `handedOff()`.
 
 ## The window
 
