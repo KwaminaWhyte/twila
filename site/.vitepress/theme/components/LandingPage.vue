@@ -101,7 +101,7 @@ const later = settings.status.comingLater
     <section class="agents-section"><div class="section-shell section-space reveal">
       <div class="section-heading"><p class="eyebrow">For your next pair programmer</p><h2>Built for AI agents.<br>Helpful for humans, too.</h2><p>A language that is easy to get right, with tools to check the work.</p></div>
       <div class="three-grid"><article><span class="card-label">CONTEXT</span><h3>A spec that fits.</h3><p>A short language reference fits in a model's context. Start with the site's <a href="/llms.txt">llms.txt</a>.</p></article><article><span class="card-label">FEEDBACK</span><h3>Errors tools can read.</h3><p>Machine-readable diagnostics give an agent useful feedback after each edit.</p><code>twila check --json</code></article><article><span class="card-label">INTERACTION</span><h3>See it. Use it. Check it.</h3><p>Let an agent see and use the running app, the way a person would.</p><code>twila drive</code></article></div>
-      <p class="section-aside">The MCP server is coming later. <a href="/docs/agents">Read the agent guide</a></p>
+      <p class="section-aside"><code>twila mcp</code> gives an agent 48 tools. <a href="/docs/mcp">Set it up</a></p>
     </div></section>
 
     <section class="section-shell section-space reveal split-section goals-section">
@@ -114,7 +114,7 @@ const later = settings.status.comingLater
       <div class="status-grid"><article class="today"><div class="status-heading"><h3>Works today</h3><span class="pill available">{{ settings.status.label }}</span></div><ul><li v-for="item in today" :key="item"><span aria-hidden="true">✓</span>{{ item }}</li></ul><a class="text-link" href="/docs/cli">Explore available commands</a></article><article class="later"><div class="status-heading"><h3>Coming later</h3><span class="pill">Planned</span></div><ul><li v-for="item in later" :key="item"><span aria-hidden="true">○</span>{{ item }}</li></ul></article></div>
     </div></section>
 
-    <section class="section-shell closing reveal"><span class="tiny-weave" aria-hidden="true"></span><p class="eyebrow">Pick up a thread</p><h2>Your next app<br>starts with a little code.</h2><div class="actions"><a class="button primary" href="/docs/tutorial">Start the tutorial</a><a class="button secondary" :href="settings.githubUrl">Star on GitHub</a></div><p>{{ settings.name }} is a working name. Apps and games, woven from the same threads.</p></section>
+    <section class="section-shell closing reveal"><span class="tiny-weave" aria-hidden="true"></span><p class="eyebrow">Pick up a thread</p><h2>Your next app<br>starts with a little code.</h2><div class="actions"><a class="button primary" href="/docs/tutorial">Start the tutorial</a><a class="button secondary" :href="settings.githubUrl">Star on GitHub</a></div><p>The name comes from twill, a woven fabric: apps and games, woven from the same threads.</p></section>
     </main><footer class="site-footer"><div class="section-shell"><div class="footer-main"><Wordmark /><p>Built for the phones people actually use.</p><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/tutorial">Tutorial</a><a href="/examples">Examples</a><a href="/docs/contributing">Contributing</a><a :href="settings.githubUrl">GitHub</a></nav></div><div class="footer-bottom"><span>{{ settings.tagline }}</span><span>{{ settings.license }}</span></div></div></footer>
   </div>
 </template>
