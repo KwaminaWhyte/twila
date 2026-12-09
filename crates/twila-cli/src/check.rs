@@ -10,11 +10,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     let json = args.contains(&"--json");
     let roots: Vec<&str> = args.iter().copied().filter(|a| *a != "--json").collect();
     if let Some(flag) = roots.iter().find(|a| a.starts_with('-')) {
-        eprintln!("error: `twila check` doesn't take `{flag}`");
-        eprintln!();
-        eprintln!("help: for example");
-        eprintln!("  │ twila check examples/ --json");
-        return ExitCode::FAILURE;
+        return crate::help::unknown_flag("check", flag, &["--json"]);
     }
     match report(&roots, json, color) {
         Ok((text, ok)) => {

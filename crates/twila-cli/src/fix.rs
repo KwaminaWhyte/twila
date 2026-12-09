@@ -29,11 +29,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         .filter(|a| !matches!(*a, "--json" | "--all"))
         .collect();
     if let Some(flag) = roots.iter().find(|a| a.starts_with('-')) {
-        eprintln!("error: `twila fix` doesn't take `{flag}`");
-        eprintln!();
-        eprintln!("help: for example");
-        eprintln!("  │ twila fix --all");
-        return ExitCode::FAILURE;
+        return crate::help::unknown_flag("fix", flag, &["--all", "--json"]);
     }
     match report(&roots, all, json, color) {
         Ok((text, ok)) => {

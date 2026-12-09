@@ -39,7 +39,14 @@ fn app_args_json(
             "--api" | "--env" => i += 1,
             a if extra.contains(&a) => {}
             a if a.starts_with("--port") => i += 1,
-            a if a.starts_with('-') => return Err(format!("`twila {cmd}` doesn't take `{a}`")),
+            a if a.starts_with('-') => {
+                let mut known = vec!["--mocks", "--api", "--env", "--port"];
+                known.extend(extra);
+                let hint = twila_diagnostics::closest(a, known.iter().copied())
+                    .map(|k| format!(": did you mean `{k}`?"))
+                    .unwrap_or_else(|| format!("; `twila {cmd} --help` lists what it takes"));
+                return Err(format!("`twila {cmd}` doesn't take `{a}`{hint}"));
+            }
             a => {
                 if file.is_some() {
                     return Err(format!("`twila {cmd}` runs one app file at a time"));
@@ -102,6 +109,15 @@ pub fn connect(h: &mut Headless, rewrites: Vec<(String, String)>) {
     h.rt.start_workers();
 }
 
+/// A flag in `args` that looks like a typo of one of `wanted`
+/// (`--headles`), as the error to show.
+fn typo_of(args: &[&str], cmd: &str, wanted: &[&str]) -> Option<String> {
+    args.iter().filter(|a| a.starts_with('-')).find_map(|a| {
+        twila_diagnostics::closest(a, wanted.iter().copied())
+            .map(|w| format!("`twila {cmd}` doesn't take `{a}`: did you mean `{w}`?"))
+    })
+}
+
 fn fail(msg: &str) -> ExitCode {
     eprintln!("error: {msg}");
     ExitCode::FAILURE
@@ -116,8 +132,11 @@ pub fn assets_for(file: &std::path::Path) -> std::rc::Rc<dyn twila_runtime::canv
 /// `twila run --headless app.twl`: run the app and print its screen.
 pub fn run(args: &[&str], color: bool) -> ExitCode {
     if !args.contains(&"--headless") {
+        if let Some(e) = typo_of(args, "run", &["--headless"]) {
+            return fail(&e);
+        }
         return fail(
-            "`twila run` needs `--headless` until the Android host lands (Phase 3); try `twila run --headless app.twl` or `twila dev --web app.twl`",
+            "`twila run` only runs headless: `twila run --headless`. To see the app, `twila dev --web` (browser), `--android` or `--ios`",
         );
     }
     if args.contains(&"--serve") {
@@ -190,8 +209,11 @@ pub fn dev(args: &[&str]) -> ExitCode {
     let android = args.contains(&"--android");
     let ios = args.contains(&"--ios");
     if !args.contains(&"--web") && !android && !ios {
+        if let Some(e) = typo_of(args, "dev", &["--web", "--android", "--ios"]) {
+            return fail(&e);
+        }
         return fail(
-            "`twila dev` needs a target: `twila dev --web app.twl` (browser), `twila dev --android app.twl` (phone or emulator) or `twila dev --ios app.twl` (simulator)",
+            "`twila dev` needs a target: `--web` (the browser), `--android` (a phone or emulator) or `--ios` (an iPhone, or `--ios --simulator`), like `twila dev --web`",
         );
     }
     let (file, ms, ms_json) =

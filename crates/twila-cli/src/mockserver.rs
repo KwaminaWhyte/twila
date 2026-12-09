@@ -33,8 +33,7 @@ pub fn run(args: &[&str]) -> ExitCode {
                 i += 1;
             }
             a if a.starts_with('-') => {
-                eprintln!("error: `twila mock-server` doesn't take `{a}`");
-                return ExitCode::FAILURE;
+                return crate::help::unknown_flag("mock-server", a, &["--port"]);
             }
             a => file = Some(PathBuf::from(a)),
         }

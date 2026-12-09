@@ -41,8 +41,7 @@ pub fn remove(args: &[&str]) -> ExitCode {
 
 pub fn install(args: &[&str]) -> ExitCode {
     if let Some(a) = args.first() {
-        eprintln!("error: `twila install` doesn't take `{a}`");
-        return ExitCode::FAILURE;
+        return crate::help::unknown_flag("install", a, &[]);
     }
     report(install_in(&project_dir()))
 }

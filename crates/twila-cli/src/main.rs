@@ -10,6 +10,7 @@ mod docs;
 mod doctor;
 mod fix;
 mod fmt;
+mod help;
 mod home;
 mod i18n;
 mod ios;
@@ -47,42 +48,6 @@ fn long_version() -> String {
     }
 }
 
-const USAGE: &str = "\
-Usage: twila <command>
-
-Commands:
-  new <name> [--template T]  A new app in its own folder, with tests and an AGENTS.md for AI agents
-                          (templates: app, tabs, game, offline-first, auth, chat; `twila new --list`)
-  check [paths] [--json]  Check .twl files for errors (default: the current folder)
-  fix [paths] [--all] [--json]  Apply the fixes `check` suggests (`--all`: medium confidence ones too)
-  fmt [paths] [--check]   Format .twl files (`--check` only reports)
-  i18n extract [paths] [--locale fr]  Write the strings views show into locales/*.json (adds fr.json)
-  run --headless <app.twl> [--mocks m.json] [--env E]  Run the app without a screen and print what it shows
-  dev --web <app.twl> [--port 7700]          Preview in the browser; edits show on save, state kept
-  dev --android <app.twl>                    Run on a phone or emulator (dev host app); edits show on save
-  dev --ios <app.twl> [--simulator]          Run on a connected iPhone (over Wi-Fi) or the iOS simulator; edits show on save
-  build android <app.twl> [--aab|--release] Release build: APK per ABI (or AAB) with a size report
-  build ios <app.twl> [--team ID]          Release build: signed .ipa (or --simulator, --store, --upload) with a size report
-  bench <app.twl> [--android | --ios [--simulator]] [--runs 10]  Release build on the connected phone: launch time, size, memory, frames
-  test [paths] [--mocks m.json] [--filter text] [--update]  Run `test` blocks on the headless host (`--update` saves snapshots again)
-  test --ios [--simulator] | --android <paths>  Run them on an iPhone, the simulator or an Android phone
-  drive <command>         Drive a running app like a user: `twila drive help`
-  crashes [--clear]       Crash reports from the connected phone's apps (`--clear` forgets them)
-  add <name>[@range] [--git URL [--tag T]] [--path DIR]  Add a package to twila.toml and twila.lock
-  remove <name>     Remove a package
-  install           Fetch every package twila.toml asks for; write twila.lock
-  publish-update <app.twl> [--channel C] [--rollout PCT]  Sign the program and assets as an over-the-air update (`--new-key` makes the key)
-  updates list | promote <v> --to <channel> | rollout <pct> | rollback  <app.twl>  Edit what each update channel runs
-  mock-server <mocks.json> [--port 7701]   A real HTTP server answering from mocks
-  (run and dev take `--api https://api.example.com=http://localhost:7701` to send requests elsewhere;
-   dev takes `--env production` to use twila.toml's [env] values and the real servers, no mocks)
-  doctor [--json]   Check the tools needed to build for Android and iOS
-  docs --llm [--out DIR]  The whole reference for AI agents in one Markdown file (`--out`: llms-full.txt, llms.txt)
-  mcp               The MCP server for AI agents, over stdio: `claude mcp add twila -- twila mcp`
-  explain <code>    Explain an error code, e.g. `twila explain E0702`
-  lsp               Language server for editors (stdin and stdout); `--bench` times errors after a keystroke
-  --version         Print the version";
-
 fn main() -> ExitCode {
     // `twila docs --llm | head` closes the pipe early: stop quietly, as a
     // tool killed by SIGPIPE would, instead of a panic message.
@@ -101,15 +66,29 @@ fn main() -> ExitCode {
     }));
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    // `twila <command> --help`, for the commands that don't print their
+    // own (bench, drive, build, publish-update and updates do).
+    if let [cmd, rest @ ..] = args.as_slice()
+        && help::asks(rest)
+        && !matches!(
+            *cmd,
+            "bench" | "drive" | "build" | "publish-update" | "updates"
+        )
+        && let Some(text) = help::command(cmd)
+    {
+        print!("{text}");
+        return ExitCode::SUCCESS;
+    }
     match args.as_slice() {
-        [] | ["--version" | "-V" | "version"] => {
+        [] => {
+            println!("{}", help::welcome(&long_version()));
+            ExitCode::SUCCESS
+        }
+        ["--version" | "-V" | "version"] => {
             println!("{}", long_version());
             ExitCode::SUCCESS
         }
-        ["help" | "--help" | "-h"] => {
-            println!("{USAGE}");
-            ExitCode::SUCCESS
-        }
+        ["help" | "--help" | "-h", rest @ ..] => help::help(rest),
         ["doctor", rest @ ..] => doctor(rest),
         ["new", rest @ ..] => new::run(rest),
         ["check", rest @ ..] => check::run(rest, color()),
@@ -119,9 +98,13 @@ fn main() -> ExitCode {
         ["run", rest @ ..] => run::run(rest, color()),
         ["build", "android", rest @ ..] => android::run(rest, color()),
         ["build", "ios", rest @ ..] => ios::run(rest, color()),
+        ["build", rest @ ..] if help::asks(rest) => {
+            print!("{}", help::command("build").unwrap_or_default());
+            ExitCode::SUCCESS
+        }
         ["build", ..] => usage_error(
-            "`twila build` needs a target: android or ios",
-            "twila build android app.twl",
+            "`twila build` needs a platform: android or ios",
+            "twila build android",
         ),
         ["dev", rest @ ..] => run::dev(rest),
         ["bench", rest @ ..] => bench::run(rest, color()),
@@ -138,11 +121,11 @@ fn main() -> ExitCode {
         ["crashes", rest @ ..] => crashes(rest),
         ["lsp", rest @ ..] => lsp(rest),
         ["explain", code] => explain(code),
-        ["explain"] => usage_error("`twila explain` needs an error code", "twila explain E0702"),
-        [other, ..] => usage_error(
-            &format!("`twila` doesn't have a command called `{other}`"),
-            "twila help",
+        ["explain", ..] => usage_error(
+            "`twila explain` takes one error code",
+            "twila explain E0702",
         ),
+        [other, ..] => help::unknown_command(other),
     }
 }
 
@@ -152,12 +135,7 @@ fn crashes(flags: &[&str]) -> ExitCode {
     let clear = match flags {
         [] => false,
         ["--clear"] => true,
-        [flag, ..] => {
-            return usage_error(
-                &format!("`twila crashes` doesn't take `{flag}`"),
-                "twila crashes",
-            );
-        }
+        [flag, ..] => return help::unknown_flag("crashes", flag, &["--clear"]),
     };
     let args: &[&str] = if clear {
         &["logcat", "-b", "main", "-c"]
@@ -200,12 +178,7 @@ fn doctor(flags: &[&str]) -> ExitCode {
     let json = match flags {
         [] => false,
         ["--json"] => true,
-        [flag, ..] => {
-            return usage_error(
-                &format!("`twila doctor` doesn't take `{flag}`"),
-                "twila doctor --json",
-            );
-        }
+        [flag, ..] => return help::unknown_flag("doctor", flag, &["--json"]),
     };
     let checks = doctor::run_checks(&probe::System);
     if json {
@@ -274,7 +247,7 @@ fn lsp(flags: &[&str]) -> ExitCode {
                 }
             }
         }
-        [flag, ..] => usage_error(&format!("`twila lsp` doesn't take `{flag}`"), "twila lsp"),
+        [flag, ..] => help::unknown_flag("lsp", flag, &["--stdio", "--bench"]),
     }
 }
 
@@ -290,21 +263,18 @@ fn explain(code: &str) -> ExitCode {
             ExitCode::SUCCESS
         }
         None => {
-            let known: Vec<&str> = explain::ENTRIES.iter().map(|e| e.code).collect();
-            eprintln!("error: there's no explanation for `{code}` yet");
-            eprintln!();
-            eprintln!("Codes with explanations so far: {}", known.join(", "));
+            eprintln!("error: {}", explain::missing(code));
             ExitCode::FAILURE
         }
     }
 }
 
+/// A command used the wrong way: what's wrong and an example of the
+/// right way.
 fn usage_error(headline: &str, example: &str) -> ExitCode {
     eprintln!("error: {headline}");
     eprintln!();
     eprintln!("help: for example");
     eprintln!("  │ {example}");
-    eprintln!();
-    eprintln!("{USAGE}");
     ExitCode::FAILURE
 }

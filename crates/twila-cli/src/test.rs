@@ -46,8 +46,18 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             "--update" => {}
             "--simulator" if args.contains(&"--ios") => {}
             a if a.starts_with('-') => {
-                eprintln!("error: `twila test` doesn't take `{a}`");
-                return ExitCode::FAILURE;
+                return crate::help::unknown_flag(
+                    "test",
+                    a,
+                    &[
+                        "--filter",
+                        "--mocks",
+                        "--update",
+                        "--ios",
+                        "--simulator",
+                        "--android",
+                    ],
+                );
             }
             a => roots.push(a),
         }
