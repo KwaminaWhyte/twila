@@ -7,7 +7,7 @@ The [release](https://github.com/KwaminaWhyte/twila/releases/tag/v0.1.0-alpha.1)
 - [ ] `twila.dev` registered and the site deployed there (`cd site && npm run build`; Netlify config in `site/netlify.toml`)
 - [x] `version` in the root `Cargo.toml` set to `0.1.0-alpha.1`, and `twila --version` prints it
 - [x] `bench/results/scorecard.md` committed, with methods and raw data
-- [x] The `twila` names reserved (9 Dec 2026): crates.io and npm (`twila` 0.0.1 on each, placeholders that point to brew and the install script), Homebrew (the `kwaminawhyte/twila` tap)
+- [ ] The `twila` names reserved: crates.io (done: `twila` 0.0.1, 9 Dec 2026, a placeholder that points to brew and the install script), Homebrew (done: the `kwaminawhyte/twila` tap), npm (still to do)
 - [x] GitHub Discussions turned on (Settings > General > Features > Discussions), with the categories **Q&A**, **Ideas** and **Show and tell**. The forms in `.github/DISCUSSION_TEMPLATE/` match those category slugs (`q-a`, `ideas`, `show-and-tell`). Discussions is the community channel for the alpha. Done 9 Dec 2026; GitHub's default categories include all three.
 - [x] Labels `alpha-feedback`, `bug` and `question` created, so the issue and discussion forms can apply them
 - [ ] `conduct@twila.dev` forwards to a person
