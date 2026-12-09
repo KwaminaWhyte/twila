@@ -5,14 +5,15 @@ The [release](https://github.com/KwaminaWhyte/twila/releases/tag/v0.1.0-alpha.1)
 ## Before publishing
 
 - [ ] `twila.dev` registered and the site deployed there (`cd site && npm run build`; Netlify config in `site/netlify.toml`)
-- [ ] `version` in the root `Cargo.toml` set to `0.1.0-alpha.1`, and `twila --version` prints it
-- [ ] `bench/results/scorecard.md` committed, with methods and raw data
+- [x] `version` in the root `Cargo.toml` set to `0.1.0-alpha.1`, and `twila --version` prints it
+- [x] `bench/results/scorecard.md` committed, with methods and raw data
 - [ ] The `twila` names reserved: crates.io, npm, Homebrew
-- [ ] GitHub Discussions turned on (Settings > General > Features > Discussions), with the categories **Q&A**, **Ideas** and **Show and tell**. The forms in `.github/DISCUSSION_TEMPLATE/` match those category slugs (`q-a`, `ideas`, `show-and-tell`). Discussions is the community channel for the alpha.
-- [ ] Labels `alpha-feedback`, `bug` and `question` created, so the issue and discussion forms can apply them
+- [x] GitHub Discussions turned on (Settings > General > Features > Discussions), with the categories **Q&A**, **Ideas** and **Show and tell**. The forms in `.github/DISCUSSION_TEMPLATE/` match those category slugs (`q-a`, `ideas`, `show-and-tell`). Discussions is the community channel for the alpha. Done 9 Dec 2026; GitHub's default categories include all three.
+- [x] Labels `alpha-feedback`, `bug` and `question` created, so the issue and discussion forms can apply them
 - [ ] `conduct@twila.dev` forwards to a person
-- [ ] The release is marked **pre-release**
-- [ ] The tag `v0.1.0-alpha.1` is on the commit the scorecard measured (the tag and release exist)
+- [x] A demo video: [demo.mp4](demo.mp4), 38 s, narrated, the bank, chat, delivery and game examples on the iOS simulator
+- [x] The release is **not** marked pre-release, on purpose: `install.sh` asks for `releases/latest`, which skips pre-releases. The version name says alpha.
+- [x] The tag `v0.1.0-alpha.1` is on the commit the scorecard measured (the tag and release exist). Released 9 Dec 2026, built locally with `scripts/release.sh` (Actions was unavailable) and uploaded with `gh release create`.
 
 ---
 
