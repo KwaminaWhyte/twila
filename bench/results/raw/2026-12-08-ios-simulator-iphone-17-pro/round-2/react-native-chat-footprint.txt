@@ -1,0 +1,36 @@
+======================================================================
+Chat [62637]: 64-bit    Footprint: 90785928 B (16384 bytes per page)
+======================================================================
+
+      Dirty         Clean   Reclaimable    Regions    Category
+        ---           ---           ---        ---    ---
+ 34701312 B           0 B     3702784 B         11    Malloc Small
+ 22511616 B           0 B           0 B         11    Untagged
+ 14221312 B           0 B       81920 B        283    CoreAnimation
+  8139208 B       16384 B           0 B        692    __DATA_CONST
+  4688484 B       32768 B           0 B        672    __DATA
+  2754612 B           0 B           0 B        924    unused dyld shared cache area
+  1509512 B           0 B           0 B          1    page table
+   983040 B           0 B           0 B          9    Dyld Private Memory
+   442368 B           0 B           0 B          8    Malloc Metadata
+   311296 B           0 B           0 B         14    Stack
+   163840 B           0 B           0 B          1    Malloc Tiny
+   142240 B           0 B           0 B         14    __DATA_DIRTY
+    69632 B           0 B           0 B          3    __TPRO_CONST
+    32768 B           0 B           0 B          1    CG Raster Data
+    32768 B           0 B           0 B          1    __AUTH_CONST
+    32768 B           0 B           0 B          1    Activity Tracing
+    16384 B           0 B           0 B          1    Foundation
+    16384 B           0 B           0 B          1    Malloc Nano
+    16384 B           0 B           0 B          1    OS Alloc Once
+        0 B     9764864 B           0 B        706    __TEXT
+        0 B     5636096 B           0 B         10    mapped file
+        0 B      950272 B           0 B         19    __LINKEDIT
+        0 B           0 B           0 B          1    __FONT_DATA
+        ---           ---           ---        ---    ---
+ 90785928 B    16400384 B     3784704 B       3387    TOTAL
+
+Auxiliary data:
+    phys_footprint: 95045768 B
+    phys_footprint_peak: 95946888 B
+

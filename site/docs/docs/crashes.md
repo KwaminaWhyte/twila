@@ -3,7 +3,7 @@ title: "Crash reports and logs"
 description: "log() lines, a crash report with its .twl lines, on crash(report) to send it anywhere, and twila crashes."
 lastUpdated: 1796601600000
 prev: {"text":"Driving an app","link":"/docs/drive"}
-next: {"text":"App configuration","link":"/docs/app-configuration"}
+next: {"text":"Performance and benchmarks","link":"/docs/performance"}
 ---
 
 # Crash reports and logs
@@ -76,4 +76,4 @@ A crash of the phone's own code (Swift, Kotlin, or Twila's runtime itself) isn't
 
 <!-- TODO: Document a verified workflow for collecting iOS crash reports outside on crash. -->
 
-**Next:** set your app's name, ID and icon in [App configuration](/docs/app-configuration).
+**Next:** measure your app on a phone in [Performance and benchmarks](/docs/performance).

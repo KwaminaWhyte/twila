@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Chat",
+    "slug": "bench-chat",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "dev.twila.bench.rn.chat"
+    },
+    "android": {
+      "package": "dev.twila.bench.rn.chat",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
+    ]
+  }
+}

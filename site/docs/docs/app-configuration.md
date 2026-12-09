@@ -2,7 +2,7 @@
 title: "App configuration"
 description: "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions, map style, sign-in providers, card payments, packages, push, background refresh and updates in twila.toml."
 lastUpdated: 1796774400000
-prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
+prev: {"text":"Performance and benchmarks","link":"/docs/performance"}
 next: {"text":"Environments and secrets","link":"/docs/environments"}
 ---
 

@@ -37,10 +37,10 @@
       "Packages from git, a folder or an index, pinned in twila.lock",
       "Signed over-the-air updates with channels, rollouts and rollback",
       "A language server and a VS Code extension",
-      "twila mcp, twila new, twila fix and twila docs --llm for agents"
+      "twila mcp, twila new, twila fix and twila docs --llm for agents",
+      "twila bench on a phone, and a scorecard against React Native and Flutter"
     ],
     "comingLater": [
-      "twila bench on real phones",
       "A debugger in VS Code",
       "Install script and Homebrew"
     ]

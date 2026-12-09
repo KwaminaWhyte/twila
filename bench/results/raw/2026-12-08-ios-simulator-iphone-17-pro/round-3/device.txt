@@ -1,0 +1,7 @@
+device: iPhone 17 Pro (5C12A53D-214A-4B95-B26C-C512B28C2D28, simulator)
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+Xcode 27.2
+Build version 27B52
+Apple M4 Pro

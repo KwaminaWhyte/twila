@@ -1,0 +1,35 @@
+======================================================================
+App [17766]: 64-bit    Footprint: 29477048 B (16384 bytes per page)
+======================================================================
+
+      Dirty         Clean   Reclaimable    Regions    Category
+        ---           ---           ---        ---    ---
+ 10473128 B           0 B           0 B        904    __DATA_CONST
+  7749632 B           0 B     3424256 B          5    Malloc Small
+  4347127 B       32768 B           0 B        876    __DATA
+  2318529 B           0 B           0 B       1015    unused dyld shared cache area
+  1542328 B           0 B           0 B          1    page table
+   966656 B           0 B           0 B          9    Dyld Private Memory
+   622592 B           0 B           0 B         15    CoreAnimation
+   557056 B           0 B       32768 B         28    Stack
+   344064 B           0 B           0 B          8    Malloc Metadata
+   196608 B           0 B           0 B          1    Malloc Tiny
+   142240 B           0 B           0 B         14    __DATA_DIRTY
+    69632 B           0 B           0 B          3    __TPRO_CONST
+    32768 B           0 B           0 B          1    __AUTH_CONST
+    32768 B           0 B           0 B          1    Malloc Nano
+    32768 B           0 B           0 B          1    Activity Tracing
+    16384 B           0 B           0 B          1    Foundation
+    16384 B           0 B           0 B          2    Untagged
+    16384 B           0 B           0 B          1    OS Alloc Once
+        0 B     7520256 B           0 B         11    mapped file
+        0 B     4128768 B           0 B        917    __TEXT
+        0 B      196608 B           0 B          9    __LINKEDIT
+        0 B           0 B           0 B          1    __FONT_DATA
+        ---           ---           ---        ---    ---
+ 29477048 B    11878400 B     3457024 B       3826    TOTAL
+
+Auxiliary data:
+    phys_footprint: 31312056 B
+    phys_footprint_peak: 31525048 B
+

@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "BigList",
+    "slug": "bench-list10k",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "dev.twila.bench.rn.list10k"
+    },
+    "android": {
+      "package": "dev.twila.bench.rn.list10k",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
+    ]
+  }
+}

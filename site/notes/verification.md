@@ -608,3 +608,8 @@ Checked against a release build of `c2bf9e2` (`5cc9b00` and `c2bf9e2`).
 - `npm run check` now starts with `scripts/check-excerpts.mjs`: it fails while any row in the two tables doesn't match its file today, and says where lines that only moved are now. 389 excerpts match.
 - The web preview's Image and WebView rules now match the phones; checked in Chrome with Playwright on a scratch app: a loaded asset picture has no background, a failed one keeps the surface, and `WebView`s with `aspectRatio: 1.78` and `height: 100` were 358x201 and 358x100 with `flex: 0 0 auto`. The pages say all three.
 - Relative time and `WebView(headers:)` follow ADR-050. Headers were checked on the iOS simulator and the Android emulator against a local server that logs them: the first page and a same-site page carry `X-Twila`, a page on `127.0.0.1` doesn't. On Android a page a script opens without a tap goes without them; the pages say so.
+
+## Performance and benchmarks page (8 December)
+
+- Every number on the page is from `bench/results/scorecard.md`, the median of three `bench/compare.sh` rounds on the Android emulator (`emulator-5554`, Android 14) and the iPhone 17 Pro simulator; raw output under `bench/results/raw/2026-12-08-*`. The page says they are not phone numbers.
+- `twila bench` was run on the emulator (`bench/chat.twl --android --no-build --runs 3`) and the simulator (`examples/counter.twl --simulator --runs 3`). Not run on a phone: an iPhone was connected, so the run used `--simulator` to leave it alone.

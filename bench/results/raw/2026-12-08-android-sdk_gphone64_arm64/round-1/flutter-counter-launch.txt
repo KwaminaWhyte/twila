@@ -1,0 +1,90 @@
+run 1
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 243
+WaitTime: 246
+Complete
+12-08 23:15:02.546   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +243ms
+run 2
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 210
+WaitTime: 213
+Complete
+12-08 23:15:04.960   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +210ms
+run 3
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 215
+WaitTime: 217
+Complete
+12-08 23:15:07.324   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +215ms
+run 4
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 182
+WaitTime: 188
+Complete
+12-08 23:15:09.692   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +182ms
+run 5
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 216
+WaitTime: 220
+Complete
+12-08 23:15:12.092   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +216ms
+run 6
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 214
+WaitTime: 217
+Complete
+12-08 23:15:14.493   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +214ms
+run 7
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 205
+WaitTime: 206
+Complete
+12-08 23:15:16.890   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +205ms
+run 8
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 201
+WaitTime: 202
+Complete
+12-08 23:15:19.279   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +201ms
+run 9
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 188
+WaitTime: 192
+Complete
+12-08 23:15:21.609   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +188ms
+run 10
+Starting: Intent { cmp=dev.twila.bench.flutter.bench_counter/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.flutter.bench_counter/.MainActivity
+TotalTime: 188
+WaitTime: 192
+Complete
+12-08 23:15:23.976   537   553 I ActivityTaskManager: Fully drawn dev.twila.bench.flutter.bench_counter/.MainActivity: +188ms

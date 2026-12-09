@@ -98,3 +98,5 @@ The site is not published and there is no public compiler release yet. Its refer
 | Cost for an agent to build the app | $13 (React Native) | **lowest of all** |
 
 Full method in [docs/06-performance-and-reliability.md](docs/06-performance-and-reliability.md).
+
+**Where we are (8 Dec 2026, emulator and simulator only, not phones):** the [scorecard](bench/results/scorecard.md) builds the same counter, 10,000-row list and chat apps in Twila, React Native (Expo) and Flutter. Twila's apps are the smallest (3.9 MiB APK against 14-19.5 MiB), show their content first (142-162 ms on the Android emulator against 179-212 ms) and use the least memory (22-28 MiB against 46-78 MiB). Twila is behind on smooth flinging on Android (2.7-4.8 % late frames against 0 % for both), which is a Phase 8 perf task. Real phone numbers are still to come; rerun it with `bench/compare.sh`.
