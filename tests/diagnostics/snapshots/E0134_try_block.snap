@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila has no `try { } catch` block
+
+   ┌─ E0134_try_block.twl:4:3
+   │
+ 4 │   try {
+   │   ^^^ this wraps a block the way JavaScript, Kotlin and Dart do
+   │
+   = put `catch` on the call that can fail: `let res = await api.get(url) catch e { ... }`; or write `try` before the call to pass the failure up
+   = more: twila explain E0134

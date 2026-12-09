@@ -1,0 +1,3 @@
+fn size(n: Int) -> String {
+  if n > 100 { "big" } elif n > 10 { "medium" } else { "small" }
+}

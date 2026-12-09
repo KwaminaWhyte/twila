@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: the name after `catch` goes without `( )`
+
+   ┌─ E0134_catch_parens.twl:4:67
+   │
+ 4 │   let res = await http.get("https://api.example.com/rates") catch (e) {
+   │                                                                   ^ `( )` here is JavaScript's and Dart's
+   │
+help: write `catch e`
+   │
+ 4 │   let res = await http.get("https://api.example.com/rates") catch e {
+   │
+   = `catch e { ... }`, or just `catch { ... }` when the block doesn't need it
+   = more: twila explain E0134

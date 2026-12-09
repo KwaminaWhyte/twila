@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `==`, not `===`
+
+   ┌─ E0134_triple_equals.twl:2:5
+   │
+ 2 │   n === 0
+   │     ^^^ `===` is JavaScript's
+   │
+help: use `==`
+   │
+ 2 │   n == 0
+   │
+   = `==` compares values, and both sides must be the same type
+   = more: twila explain E0134

@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes what can fail after `!`
+
+   ┌─ E0134_throws.twl:1:13
+   │
+ 1 │ fn answer() throws -> Int {
+   │             ^^^^^^ `throws` is Swift's
+   │
+help: remove `throws`
+   │
+ 1 │ fn answer() -> Int {
+   │
+   = name the error after the result: `fn load() -> User ! HttpError`, or `fn save() ! StorageError` with no result
+   = more: twila explain E0134

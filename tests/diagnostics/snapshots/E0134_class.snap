@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `type`, not `class`
+
+   ┌─ E0134_class.twl:2:1
+   │
+ 2 │ class User {
+   │ ^^^^^ `class` is how other languages start one
+   │
+help: use `type`
+   │
+ 2 │ type User {
+   │
+   = a `type` holds values: `type User { name: String }`; an `entity` is one that's shared and changes
+   = more: twila explain E0134

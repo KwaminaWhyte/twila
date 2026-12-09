@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `use`, not `import`
+
+   ┌─ E0134_import.twl:1:1
+   │
+ 1 │ import http
+   │ ^^^^^^ `import` is JavaScript's, Swift's and Python's
+   │
+help: use `use`
+   │
+ 1 │ use http
+   │
+   = `use http` brings in a module; `use "./models" { User }` takes names from a file
+   = more: twila explain E0134

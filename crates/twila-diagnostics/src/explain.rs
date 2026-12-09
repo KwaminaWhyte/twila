@@ -396,12 +396,30 @@ thing, and the error says which; most have a fix (`twila fix`).
     Swift, JavaScript, Kotlin       Twila
     func / function / fun / def     fn
     const / val                     let
+    let mut                         var
+    class / struct                  type
+    import http                     use http
     c ? a : b                       if c { a } else { b }
     count++                         count += 1
+    a and b, a or b, not a          a && b, a || b, !a
+    a === b, a !== b                a == b, a != b
+    elif                            else if
     switch / when                   match value { 0 => a ... _ => b }
+    case .idle:  /  .idle ->        .idle =>
+    default: / else ->              _ =>
+    enum S { case a; b, c }         one case per line: a, b, c
     guard let x = y else { ... }    if let x = y { ... }
     value!                          if let x = value { ... }, or value ?? fallback
     for (i, x) in items             for i in 0..<items.count { let x = items[i] }
+    for (var i = 0; i < n; i++)     for i in 0..<n
+    new User(...)                   User(...)
+    f\"Hi {name}\"                    \"Hi {name}\"
+    (x) => x * 2, { x -> x * 2 }    { x in x * 2 }
+    { $0 > 1 }                      { it > 1 }
+    fn f(): Int / throws            fn f() -> Int ! SomeError
+    try { ... } catch (e) { ... }   call() catch e { ... }
+    [Int], string[], [K: V]         List<Int>, List<String>, Map<K, V>
+    let [a, b] = pair               let a = pair[0], each on its own line
     color: #FF0000                  color brand = #FF0000 in theme { }, then .brand
 
 Wrong:
@@ -487,6 +505,10 @@ Names from other languages get Twila's: `length` and `size` are
 `count`, `push` is `append`, `forEach` is a `for` loop, `replace` is
 `replacing`, `toString()` is `\"{x}\"`.
 
+A view has no modifiers after it: its options go in its `( )`.
+`Text(\"Hi\").font(.title)` is `Text(\"Hi\", style: .title)`, and
+`.padding(16)` is `padding: 16`.
+
 A screen, component or type of your own named like a built-in (`Photos`,
 `Share`, `Haptics`) hides it in that file, so `Photos.pick` looks for
 `pick` on yours. Rename yours, like `PhotosScreen`.
@@ -511,7 +533,10 @@ Right:
 
     count += 1
 
-To put a number into text, use `\"{count} items\"`.",
+To put a number into text, use `\"{count} items\"`.
+
+`&&` and `||` take `true` or `false` on both sides. For a fallback when a
+value is `none`, write `??`: `name ?? \"Guest\"`, not `name || \"Guest\"`.",
     },
     Entry {
         code: "E0205",

@@ -1,0 +1,5 @@
+// Kotlin, TypeScript and Swift start a type with `class`.
+class User {
+  name: String
+  email: String?
+}

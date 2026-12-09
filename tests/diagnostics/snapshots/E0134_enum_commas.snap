@@ -1,0 +1,18 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: each case or field goes on its own line
+
+   ┌─ E0134_enum_commas.twl:2:7
+   │
+ 2 │   idle, loading, done
+   │       ^ Twila doesn't separate them with commas
+   │
+help: put each on its own line
+   │
+ 2 │   idle
+ 3 │   loading
+ 4 │   done
+   │
+   = write one per line, with no `,` between them
+   = more: twila explain E0134

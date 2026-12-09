@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `else if`, not `elif`
+
+   ┌─ E0134_elif.twl:2:24
+   │
+ 2 │   if n > 100 { "big" } elif n > 10 { "medium" } else { "small" }
+   │                        ^^^^ `elif` is Python's
+   │
+help: use `else if`
+   │
+ 2 │   if n > 100 { "big" } else if n > 10 { "medium" } else { "small" }
+   │
+   = more: twila explain E0134

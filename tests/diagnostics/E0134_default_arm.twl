@@ -1,0 +1,7 @@
+fn label(count: Int) -> String {
+  match count {
+    0 => "none"
+    1 => "one"
+    default => "many"
+  }
+}

@@ -1,0 +1,7 @@
+app Notes {
+  state notes: string[] = []
+
+  view {
+    Text("{notes.count} notes")
+  }
+}

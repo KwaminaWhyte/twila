@@ -1,0 +1,8 @@
+use http
+
+fn load() async -> String {
+  let res = await http.get("https://api.example.com/rates") catch (e) {
+    return "offline"
+  }
+  res.text()
+}

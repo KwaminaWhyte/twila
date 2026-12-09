@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila text needs no `f` in front
+
+   ┌─ E0134_fstring.twl:2:3
+   │
+ 2 │   f"Hello, {name}!"
+   │   ^ every string can hold values in `{ }`
+   │
+help: remove `f`
+   │
+ 2 │   "Hello, {name}!"
+   │
+   = write `"Hi {name}"`
+   = more: twila explain E0134

@@ -1,0 +1,3 @@
+fn big(xs: List<Int>) -> List<Int> {
+  xs.filter { $0 > 10 }
+}

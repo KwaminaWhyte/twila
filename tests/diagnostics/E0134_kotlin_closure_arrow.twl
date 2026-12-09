@@ -1,0 +1,3 @@
+fn doubled(xs: List<Int>) -> List<Int> {
+  xs.map { x -> x * 2 }
+}

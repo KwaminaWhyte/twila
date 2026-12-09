@@ -139,6 +139,13 @@ impl<'t> Parser<'t> {
         }
     }
 
+    /// [`Parser::read_as`] for the token at index `i`, ahead of the current one.
+    pub fn read_as_at(&mut self, i: usize, kind: SyntaxKind) {
+        if let Some(k) = self.kinds.get_mut(i) {
+            *k = kind;
+        }
+    }
+
     pub fn kind_at_index(&self, i: usize) -> SyntaxKind {
         self.kinds.get(i).copied().unwrap_or(EOF)
     }
@@ -267,6 +274,12 @@ impl<'t> Parser<'t> {
         if !self.gave_up && self.error_lines.insert(line) {
             self.errors.push(d);
         }
+    }
+
+    /// Whether an error was reported on the current token's line.
+    pub fn error_on_this_line(&self) -> bool {
+        self.error_lines
+            .contains(&self.lines.line(self.current_span().start))
     }
 
     /// E0126 at the current token: "expected ...".

@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: a `match` arm uses `=>`, not `->`
+
+   ┌─ E0134_kotlin_arm_arrow.twl:8:11
+   │
+ 8 │     .idle -> "Idle"
+   │           ^^ `->` is how Kotlin's `when` writes it
+   │
+help: use `=>`
+   │
+ 8 │     .idle => "Idle"
+   │
+   = `->` gives a function's result type; `=>` leads to what an arm does
+   = more: twila explain E0134

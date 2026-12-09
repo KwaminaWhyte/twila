@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `!`, not `not`
+
+   ┌─ E0134_not.twl:2:3
+   │
+ 2 │   not items.isEmpty
+   │   ^^^ `not` is Python's
+   │
+help: use `!`
+   │
+ 2 │   !items.isEmpty
+   │
+   = `&&` is and, `||` is or, `!` is not
+   = more: twila explain E0134

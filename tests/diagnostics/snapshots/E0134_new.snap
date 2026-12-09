@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila has no `new`
+
+   ┌─ E0134_new.twl:6:3
+   │
+ 6 │   new User(name: "Guest")
+   │   ^^^ `new` is how other languages make a value
+   │
+help: remove `new`
+   │
+ 6 │   User(name: "Guest")
+   │
+   = call the type like a function: `User(name: "Ama")`
+   = more: twila explain E0134

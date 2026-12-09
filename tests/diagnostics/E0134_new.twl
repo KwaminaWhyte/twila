@@ -1,0 +1,7 @@
+type User {
+  name: String
+}
+
+fn guest() -> User {
+  new User(name: "Guest")
+}

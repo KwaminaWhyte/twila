@@ -1,0 +1,3 @@
+fn isEmpty(items: List<String>) -> Bool {
+  not items.isEmpty
+}

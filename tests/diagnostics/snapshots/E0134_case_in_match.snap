@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: a `match` arm doesn't start with `case`
+
+   ┌─ E0134_case_in_match.twl:8:5
+   │
+ 8 │     case .idle: "Idle"
+   │     ^^^^ `case` is how `switch` writes it
+   │
+help: write it as a `match` arm
+   │
+ 8 │     .idle => "Idle"
+   │
+   = each arm is a pattern, `=>`, and what to do: `.idle => Spinner()`
+   = more: twila explain E0134
