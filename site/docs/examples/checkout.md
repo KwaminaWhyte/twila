@@ -144,10 +144,10 @@ No page opens in a test. `willCheckout(returning:)` says where the page comes ba
 
 ## Things to try
 
-1. **Make the payment fail.** In a copy of both files, change the first mock's `"status": 200` to `402` and run the tests. The `catch` shows the failed state, and the first test, still waiting for "Paid ✓", prints the screen. It ends with:
+1. **Make the payment fail.** In a copy of both files, change the first mock's `"status": 200` to `402` and run the tests. The `catch` shows the failed state, and the first test, still waiting for "Paid ✓", prints the screen. The banner shows a sentence for the status, not the server's JSON (a body like `{"error": "Card declined"}` would be shown instead). It ends with:
 
    ```text
-   Banner #24 kind=.error message="HTTP 402: {\"id\":\"r-123\",\"total\":\"GHS 295.00\"}"
+   Banner #24 kind=.error message="The request wasn't accepted."
      Button #25 label="Try again"
    ```
 

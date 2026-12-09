@@ -307,23 +307,70 @@ fn answer(r: &HttpReply, cached: bool) -> Value {
     )))
 }
 
+/// An `HttpError`'s `message`: words an app can show as they are, since
+/// many show `e.message` in a `Banner`. The server's own reason when it
+/// gives one (`{"error": "Card declined"}`, or a short line of text);
+/// never raw JSON or a web page. `status` keeps the number.
 fn message(status: i64, body: &str) -> String {
-    let reason = match status {
-        400 => "bad request",
-        401 => "not signed in",
-        403 => "not allowed",
-        404 => "not found",
-        408 => "timed out",
-        429 => "too many requests",
-        500 => "server error",
-        502..=504 => "server unavailable",
-        _ => "request failed",
-    };
-    if body.trim().is_empty() || body.len() > 200 {
-        format!("HTTP {status}: {reason}")
-    } else {
-        format!("HTTP {status}: {}", body.trim())
+    if let Some(reason) = server_reason(body) {
+        return reason;
     }
+    match status {
+        401 => "Please sign in again.",
+        403 => "You don't have access to this.",
+        404 => "This couldn't be found.",
+        408 => TIMED_OUT,
+        409 => "This changed elsewhere. Refresh and try again.",
+        413 => "This is too large to send.",
+        429 => "Too many tries. Wait a moment, then try again.",
+        502..=504 => "The service isn't available right now. Try again in a moment.",
+        500..=599 => "Something went wrong on the server. Try again in a moment.",
+        400..=499 => "The request wasn't accepted.",
+        _ => "The request failed.",
+    }
+    .to_string()
+}
+
+/// The reason a failed answer gives, if it's fit to show: a JSON object's
+/// `message`, `error` (or `error.message`), `detail` or `error_description`
+/// text; or a body that's one short line of plain text.
+fn server_reason(body: &str) -> Option<String> {
+    let body = body.trim();
+    let fit = |s: &str| {
+        let s = s.trim();
+        (!s.is_empty() && s.chars().count() <= 200 && !s.contains('\n')).then(|| {
+            let mut c = s.chars();
+            let first = c.next().map(|f| f.to_uppercase().collect::<String>());
+            first.unwrap_or_default() + c.as_str()
+        })
+    };
+    if body.starts_with('{') {
+        let Some(Value::Map(m)) = twila_vm::json::parse(body) else {
+            return None;
+        };
+        let get = |m: &[(Value, Value)], k: &str| {
+            m.iter()
+                .find(|(n, _)| n.as_str() == Some(k))
+                .map(|(_, v)| v.clone())
+        };
+        for k in ["message", "error", "detail", "error_description"] {
+            match get(&m, k) {
+                Some(Value::Str(s)) => return fit(&s),
+                Some(Value::Map(inner)) => {
+                    if let Some(Value::Str(s)) = get(&inner, "message") {
+                        return fit(&s);
+                    }
+                }
+                _ => {}
+            }
+        }
+        return None;
+    }
+    // Plain words, not JSON, a web page or a stack trace.
+    if body.starts_with(['[', '<']) || body.contains(['{', '<']) {
+        return None;
+    }
+    fit(body)
 }
 
 impl Runtime {
@@ -782,9 +829,10 @@ impl Runtime {
         } else {
             // The server said no: sending it again won't change that.
             self.log.push(format!(
-                "queued {} {} refused: {}",
+                "queued {} {} refused: HTTP {}: {}",
                 q.method,
                 q.url,
+                reply.status,
                 message(reply.status, &reply.body)
             ));
         }
@@ -1280,6 +1328,35 @@ mod tests {
     use crate::headless::Headless;
     use crate::{MemoryStorage, Mock, Net, NetEvent};
 
+    #[test]
+    fn a_failure_says_why_in_words_an_app_can_show() {
+        // The server's reason, from its JSON or a line of text.
+        assert_eq!(
+            message(402, r#"{"error": "insufficient funds"}"#),
+            "Insufficient funds"
+        );
+        assert_eq!(
+            message(422, r#"{"error": {"code": 7, "message": "Card declined"}}"#),
+            "Card declined"
+        );
+        assert_eq!(message(400, "Amount too small"), "Amount too small");
+        // Never raw JSON, a web page or a status line.
+        assert_eq!(
+            message(402, r#"{"id":"r-123","total":"GHS 295.00"}"#),
+            "The request wasn't accepted."
+        );
+        assert_eq!(
+            message(502, "<html><body>Bad Gateway</body></html>"),
+            "The service isn't available right now. Try again in a moment."
+        );
+        assert_eq!(
+            message(500, ""),
+            "Something went wrong on the server. Try again in a moment."
+        );
+        assert_eq!(message(401, ""), "Please sign in again.");
+        assert_eq!(message(404, "[1, 2]"), "This couldn't be found.");
+    }
+
     fn mock(method: &str, url: &str, status: i64, body: &str) -> Mock {
         Mock {
             method: method.into(),
@@ -1762,7 +1839,7 @@ app A {
         assert!(
             h.rt.log
                 .iter()
-                .any(|l| l.ends_with("refused: HTTP 422: declined")),
+                .any(|l| l.ends_with("refused: HTTP 422: Declined")),
             "{:?}",
             h.rt.log
         );
