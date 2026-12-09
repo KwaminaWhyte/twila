@@ -1202,8 +1202,24 @@ final class UIKitRenderer {
                 n.message?.textColor = fg
             default: break
             }
+            announce(n)
         default:
             break
+        }
+    }
+
+    /// An error or warning `Banner` that shows or changes is read out by
+    /// VoiceOver at once: it may be why the person's tap did nothing.
+    private var announcing: String?
+    private func announce(_ n: Node) {
+        guard UIAccessibility.isVoiceOverRunning,
+              let kind = (n.props["kind"] as? Tok)?.name, kind == "error" || kind == "warning",
+              let text = n.props["message"] as? String, !text.isEmpty, announcing != text
+        else { return }
+        announcing = text
+        DispatchQueue.main.async { [weak self] in
+            UIAccessibility.post(notification: .announcement, argument: text)
+            self?.announcing = nil
         }
     }
 

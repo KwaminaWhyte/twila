@@ -1765,6 +1765,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     }
                     v.background = rounded(bg)
                     n.message?.setTextColor(fg)
+                    // TalkBack reads an error or warning out as it shows or
+                    // changes: it may be why the person's tap did nothing.
+                    n.message?.accessibilityLiveRegion = when ((value as? Tok)?.name) {
+                        "error", "warning" -> View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE
+                        else -> View.ACCESSIBILITY_LIVE_REGION_POLITE
+                    }
                 }
             }
         }
