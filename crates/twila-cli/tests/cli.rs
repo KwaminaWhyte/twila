@@ -91,10 +91,92 @@ fn explain_knows_syntax_codes() {
 fn unknown_command_is_explained() {
     let (ok, out) = twila(&["chek"]);
     assert!(!ok);
-    assert!(
-        out.contains("doesn't have a command called `chek`"),
-        "{out}"
-    );
+    assert!(out.contains("has no command `chek`"), "{out}");
+    assert!(out.contains("did you mean `check`?"), "{out}");
+    // Short: no list of every command after it.
+    assert!(out.lines().count() < 6, "{out}");
+}
+
+#[test]
+fn twila_alone_says_where_to_start() {
+    let (ok, out) = twila(&[]);
+    assert!(ok, "{out}");
+    assert!(out.contains("twila new my-app"), "{out}");
+    assert!(out.contains("`twila help`"), "{out}");
+}
+
+#[test]
+fn every_command_answers_help() {
+    for cmd in [
+        "new",
+        "check",
+        "fix",
+        "fmt",
+        "test",
+        "run",
+        "dev",
+        "build",
+        "bench",
+        "drive",
+        "crashes",
+        "i18n",
+        "add",
+        "remove",
+        "install",
+        "publish-update",
+        "updates",
+        "mock-server",
+        "doctor",
+        "explain",
+        "docs",
+        "mcp",
+        "lsp",
+    ] {
+        let (ok, out) = twila(&[cmd, "--help"]);
+        assert!(ok, "twila {cmd} --help: {out}");
+        assert!(out.contains("Usage: twila"), "twila {cmd} --help: {out}");
+    }
+    let (ok, out) = twila(&["help", "check"]);
+    assert!(ok && out.starts_with("Usage: twila check"), "{out}");
+}
+
+#[test]
+fn a_mistyped_flag_gets_the_right_one() {
+    for (args, want) in [
+        (&["check", "--jsn"][..], "did you mean `--json`?"),
+        (&["test", "--filtr", "x"][..], "did you mean `--filter`?"),
+        (&["fmt", "--chek"][..], "did you mean `--check`?"),
+        (&["run", "--headles"][..], "did you mean `--headless`?"),
+        (&["dev", "--wbe"][..], "did you mean `--web`?"),
+        (&["doctor", "--jsn"][..], "did you mean `--json`?"),
+    ] {
+        let (ok, out) = twila(args);
+        assert!(!ok, "{args:?}: {out}");
+        assert!(out.contains(want), "{args:?}: {out}");
+    }
+}
+
+#[test]
+fn a_file_that_isnt_twila_is_named() {
+    for args in [
+        &["check", "README.md"][..],
+        &["fmt", "README.md"][..],
+        &["run", "--headless", "README.md"][..],
+    ] {
+        let (ok, out) = twila(args);
+        assert!(!ok, "{args:?}: {out}");
+        assert!(
+            out.contains("`README.md` isn't a .twl file"),
+            "{args:?}: {out}"
+        );
+    }
+}
+
+#[test]
+fn explain_suggests_the_likely_code() {
+    let (ok, out) = twila(&["explain", "E0299"]);
+    assert!(!ok);
+    assert!(out.contains("did you mean `E0209`"), "{out}");
 }
 
 fn scratch(name: &str) -> PathBuf {
@@ -154,6 +236,50 @@ fn new_writes_an_app_that_checks_with_agents_md() {
     // Not over an app that's there.
     let (ok, out) = twila_in(&dir, &["new", "market-list"]);
     assert!(!ok && out.contains("isn't empty"), "{out}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The unhappy paths a newcomer meets first, each with what to do next.
+#[test]
+fn a_new_app_s_mistakes_say_what_to_do() {
+    let dir = scratch("mistakes");
+    // Nothing here yet.
+    let (ok, out) = twila_in(&dir, &["check"]);
+    assert!(!ok && out.contains("`twila new my-app`"), "{out}");
+    let (ok, out) = twila_in(&dir, &["test"]);
+    assert!(!ok && out.contains("`twila new my-app`"), "{out}");
+
+    let (ok, out) = twila_in(&dir, &["new", "shop"]);
+    assert!(ok, "{out}");
+    let app = dir.join("shop");
+    // `app.twl` is `app/app.twl` in a project.
+    let (ok, out) = twila_in(&app, &["run", "--headless", "app.twl"]);
+    assert!(!ok && out.contains("did you mean `app/app.twl`?"), "{out}");
+    // A filter that matches nothing fails, rather than passing.
+    let (ok, out) = twila_in(&app, &["test", "--filter", "no such test"]);
+    assert!(
+        !ok && out.contains("no test's name contains `no such test`"),
+        "{out}"
+    );
+    // A failing test's lines all sit under it.
+    let home = app.join("app/screens/home.twl");
+    let text = std::fs::read_to_string(&home).unwrap();
+    std::fs::write(&home, text.replace("\"1 to do\"", "\"2 to do\"")).unwrap();
+    let (ok, out) = twila_in(&app, &["test"]);
+    assert!(!ok, "{out}");
+    let failed = out.lines().position(|l| l.contains("✗ adding")).unwrap();
+    let column = out.lines().nth(failed).unwrap().find('✗').unwrap();
+    for l in out
+        .lines()
+        .skip(failed + 1)
+        .take_while(|l| !l.starts_with('✗'))
+    {
+        assert!(
+            l.len() - l.trim_start().len() > column,
+            "`{l}` isn't under the test:\n{out}"
+        );
+    }
+    assert!(out.contains("the screen shows:"), "{out}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

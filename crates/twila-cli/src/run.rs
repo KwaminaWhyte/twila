@@ -263,6 +263,7 @@ pub fn dev(args: &[&str]) -> ExitCode {
             );
         }
     }
+    let asked = port;
     let (mut s, listener, port) =
         match open(file.clone(), ms, ms_json, rewrites, target, port, &env) {
             Ok(v) => v,
@@ -271,6 +272,9 @@ pub fn dev(args: &[&str]) -> ExitCode {
                 return ExitCode::FAILURE;
             }
         };
+    if port != asked {
+        println!("Port {asked} is busy (another `twila dev`?), so this one uses {port}.");
+    }
     match target {
         Target::Web => {}
         Target::Android => println!(
@@ -706,6 +710,41 @@ Usage: twila drive [--port N] <command>
 
 With `twila dev --android` running, commands go to the app on the phone.";
 
+/// The commands `twila drive help` lists, each with its usage lines.
+fn drive_verbs() -> Vec<(&'static str, &'static str)> {
+    DRIVE_USAGE
+        .lines()
+        .filter_map(|l| {
+            let usage = l.strip_prefix("  ")?;
+            let verb = usage.split(' ').next()?;
+            (!verb.is_empty() && verb.chars().all(|c| c.is_ascii_alphabetic()))
+                .then_some((verb, usage))
+        })
+        .collect()
+}
+
+/// The error for a drive command the session can't run: its usage when
+/// it's a command used the wrong way, else the command it's likely a typo of.
+pub fn drive_misuse(cmd: &str) -> String {
+    let verbs = drive_verbs();
+    let forms: Vec<String> = verbs
+        .iter()
+        .filter(|(v, _)| *v == cmd)
+        .map(|(_, usage)| {
+            // The usage without its description: up to the run of spaces.
+            let args = usage.split("  ").next().unwrap_or(usage).trim_end();
+            format!("`twila drive {args}`")
+        })
+        .collect();
+    if !forms.is_empty() {
+        return format!("`twila drive {cmd}` is used as {}", forms.join(" or "));
+    }
+    match twila_diagnostics::closest(cmd, verbs.iter().map(|(v, _)| *v)) {
+        Some(near) => format!("`twila drive` has no command `{cmd}`: did you mean `{near}`?"),
+        None => format!("`twila drive` has no command `{cmd}`: `twila drive help` lists them"),
+    }
+}
+
 /// `twila drive ...`
 pub fn drive(args: &[&str], color: bool) -> ExitCode {
     match args {
@@ -832,5 +871,24 @@ pub fn wait_for_session(limit: Duration) -> Option<u16> {
             return None;
         }
         std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_drive_command_used_wrongly_shows_how() {
+        assert_eq!(
+            drive_misuse("tap"),
+            "`twila drive tap` is used as `twila drive tap <text|#id>`"
+        );
+        assert!(drive_misuse("swipe").contains(" or "));
+        assert_eq!(
+            drive_misuse("tapp"),
+            "`twila drive` has no command `tapp`: did you mean `tap`?"
+        );
+        assert!(drive_misuse("xyzzy").contains("`twila drive help`"));
     }
 }

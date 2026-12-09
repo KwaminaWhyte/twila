@@ -73,6 +73,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if files.all.is_empty() {
+        eprintln!("{}", crate::check::no_files(&roots));
+        return ExitCode::FAILURE;
+    }
     let named: std::collections::HashSet<PathBuf> =
         files.named.iter().map(|f| normalize(f)).collect();
 
@@ -180,7 +184,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
                 }
                 Some(why) => {
                     failed += 1;
-                    println!("{pad}✗ {}\n{pad}  {why}", r.name);
+                    println!("{pad}✗ {}", r.name);
+                    println!("{}", indent_failure(&why, &format!("{pad}  ")));
                 }
             }
         }
@@ -192,7 +197,15 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         String::new()
     };
     if total == 0 {
-        println!("no tests found");
+        // A filter that matches nothing is most likely a typo: say so,
+        // and fail, so a script doesn't take it for a pass.
+        if let Some(text) = &only {
+            eprintln!("error: no test's name contains `{text}`");
+            return ExitCode::FAILURE;
+        }
+        println!(
+            "No tests yet. A test is a `test \"what it shows\" {{ ... }}` block in any .twl file: `twila docs --llm` has examples."
+        );
         return ExitCode::SUCCESS;
     }
     if failed == 0 {
@@ -202,6 +215,40 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         println!("✗ {failed} failed, {passed} passed{skips}");
         ExitCode::FAILURE
     }
+}
+
+/// A failure's lines under its test, all at `pad`: what went wrong, "the
+/// screen shows:" and "in test ..." lines, with the screen's tree two
+/// columns further in, keeping its own nesting.
+fn indent_failure(why: &str, pad: &str) -> String {
+    let heading = |l: &str| {
+        let t = l.trim();
+        t.ends_with(':') || t.starts_with("in ")
+    };
+    let mut lines = why.lines();
+    let first = lines.next().unwrap_or_default();
+    let rest: Vec<&str> = lines.collect();
+    let tree = rest
+        .iter()
+        .filter(|l| !l.trim().is_empty() && !heading(l))
+        .map(|l| l.len() - l.trim_start().len())
+        .min()
+        .unwrap_or(0);
+    let mut out = format!("{pad}{first}");
+    for l in rest {
+        out.push('\n');
+        if l.trim().is_empty() {
+            continue;
+        }
+        out.push_str(pad);
+        if heading(l) {
+            out.push_str(l.trim());
+        } else {
+            out.push_str("  ");
+            out.push_str(&l[tree.min(l.len())..]);
+        }
+    }
+    out
 }
 
 /// The dev host on a phone, reached through a `twila dev` session.
@@ -370,4 +417,16 @@ fn first_difference(saved: &str, now: &str) -> String {
         a.get(at).map_or("(nothing)", |l| l.trim()),
         b.get(at).map_or("(nothing)", |l| l.trim())
     )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_failure_sits_under_its_test() {
+        let why = "\"Done\" didn't show within 5 s\n    the screen shows:\n      App #1\n        Text #2\n  in test \"t\" (a.twl:3)";
+        assert_eq!(
+            super::indent_failure(why, "    "),
+            "    \"Done\" didn't show within 5 s\n    the screen shows:\n      App #1\n        Text #2\n    in test \"t\" (a.twl:3)"
+        );
+    }
 }

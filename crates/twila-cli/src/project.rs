@@ -11,12 +11,28 @@ use std::path::{Path, PathBuf};
 /// given, else the app in the current folder.
 pub fn entry(given: Option<&Path>, cmd: &str) -> Result<PathBuf, String> {
     match given {
+        Some(f) if f.is_file() && f.extension().is_none_or(|x| x != "twl") => Err(format!(
+            "`{}` isn't a .twl file: name the app's entry file, like app/app.twl",
+            f.display()
+        )),
         Some(f) if f.is_file() => Ok(f.to_path_buf()),
-        Some(f) if !f.exists() => Err(format!("`{}` doesn't exist", f.display())),
+        Some(f) if !f.exists() => {
+            // `app.twl` typed in a project folder, where it's `app/app.twl`.
+            let inside = Path::new("app").join(f);
+            Err(if f.is_relative() && inside.is_file() {
+                format!(
+                    "`{}` doesn't exist; did you mean `{}`? In a project folder you can leave the file out",
+                    f.display(),
+                    inside.display()
+                )
+            } else {
+                format!("`{}` doesn't exist", f.display())
+            })
+        }
         Some(dir) => app_in(dir, cmd),
         None => app_in(Path::new("."), cmd).map_err(|_| {
             format!(
-                "`twila {cmd}` needs an app: run it in a project folder (one with app/app.twl), or name the file: `twila {cmd} app/app.twl`"
+                "`twila {cmd}` needs an app: run it in a project folder (one with app/app.twl) or name the app's .twl file. No app yet? `twila new my-app`"
             )
         }),
     }

@@ -23,9 +23,17 @@ pub fn run(args: &[&str]) -> ExitCode {
             eprintln!("error: `{root}` doesn't exist");
             return ExitCode::FAILURE;
         }
+        if path.is_file() && path.extension().is_none_or(|x| x != "twl") {
+            eprintln!("error: `{root}` isn't a .twl file");
+            return ExitCode::FAILURE;
+        }
         crate::check::collect(path, &mut files);
     }
     files.sort();
+    if files.is_empty() {
+        eprintln!("{}", crate::check::no_files(&roots));
+        return ExitCode::FAILURE;
+    }
 
     let mut changed = Vec::new();
     let mut broken = Vec::new();
