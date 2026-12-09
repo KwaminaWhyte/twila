@@ -10,7 +10,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 const USAGE: &str = "\
-Usage: twila bench <app.twl> [--android | --ios [--simulator]] [--runs 10] [--minute] [--no-build] [--out file.md]
+Usage: twila bench [app.twl] [--android | --ios [--simulator]] [--runs 10] [--minute] [--no-build] [--out file.md]
 
   Builds the app for release, installs it on the connected phone and measures:
   cold launch to content (median of --runs launches, each after a force stop),

@@ -233,8 +233,9 @@ fn more(name: &str) -> &'static str {
              \x20 `--clear` forgets them."
         }
         "i18n" => {
-            "  Writes every string the app's views show into locales/en.json, and with\n\
-             \x20 `--locale fr` a locales/fr.json to translate.\n\
+            "  Updates each file in locales/ with every string the app's views show:\n\
+             \x20 new ones are added empty to translate, translations are kept.\n\
+             \x20 `--locale fr` starts locales/fr.json if there isn't one.\n\
              \n\
              Example:\n\
              \x20 twila i18n extract --locale fr"

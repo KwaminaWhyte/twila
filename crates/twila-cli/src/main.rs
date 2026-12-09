@@ -66,6 +66,19 @@ fn main() -> ExitCode {
     }));
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    // `twila help bench` is `twila bench --help`: the commands that print
+    // their own help say it the same way either way.
+    let args: Vec<&str> = match args.as_slice() {
+        ["help", cmd]
+            if matches!(
+                *cmd,
+                "bench" | "drive" | "build" | "publish-update" | "updates"
+            ) =>
+        {
+            vec![*cmd, "--help"]
+        }
+        _ => args,
+    };
     // `twila <command> --help`, for the commands that don't print their
     // own (bench, drive, build, publish-update and updates do).
     if let [cmd, rest @ ..] = args.as_slice()
