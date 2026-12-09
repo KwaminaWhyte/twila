@@ -871,6 +871,18 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** The tab whose stack a screen was pushed on, if it was pushed inside one. */
     private fun tabOf(n: Node): Int? = (n.props["tab"] as? Double)?.toInt()
 
+    private var barsPending = false
+
+    /** Bar rows moved: place the titles again, once per frame. */
+    private fun barsLaidOut() {
+        if (barsPending) return
+        barsPending = true
+        host.post {
+            barsPending = false
+            backButtons()
+        }
+    }
+
     private fun backButtons() {
         for (n in nodes.values) {
             val up = n.back ?: continue
@@ -1278,6 +1290,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 // `Screen(leading:, trailing:)`: their rows, over the bar.
                 val bars = TwilaBox(c)
                 frame.addView(bars, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                // The title's room depends on where the rows land, known only
+                // after layout: after a reset (dark mode, a new language) the
+                // rows are placed again with the screen still 0 wide.
+                bars.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> barsLaidOut() }
                 Node(id, kind, frame, content).also { it.title = title; it.subtitle = sub; it.back = up; it.bars = bars }
             }
             // `toast("Saved")`: a dark pill near the bottom that fades in;
