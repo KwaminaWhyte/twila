@@ -760,6 +760,21 @@ impl Screen<'_> {
                 }
             }
         }
+        // A segment of `Picker(style: .segmented)`, by its words: on a phone
+        // they show side by side and a tap picks one.
+        for (id, n) in &self.tree.nodes {
+            if n.kind != "Picker"
+                || n.props.get("style") != Some(&Prop::Token("segmented".into()))
+                || self.hidden(*id)
+            {
+                continue;
+            }
+            if let Some(Prop::Str(o)) = n.props.get("options")
+                && let Some(i) = o.lines().position(|t| t == query)
+            {
+                return Ok(Tap::Pick(*id, i as i64));
+            }
+        }
         // A pin on a map, by its title.
         for exact in [true, false] {
             for (id, n) in &self.tree.nodes {
