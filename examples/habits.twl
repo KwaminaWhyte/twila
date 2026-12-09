@@ -1,5 +1,5 @@
 // A daily habit tracker: dates and durations, streaks worked out from the
-// days you ticked, a progress ring and a week chart, a daily reminder
+// days you ticked, a progress ring and a week chart, an evening reminder
 // notification, animation and haptics, all kept on the phone.
 
 use time
@@ -40,7 +40,8 @@ let weekdayLetters = ["M", "T", "W", "T", "F", "S", "S"]
 app Habits {
   stored state habits: List<Habit> = []
   stored state reminding = false
-  stored state reminder: String? = none
+  // The evening reminders waiting on the phone, a week ahead.
+  stored state reminders: List<String> = []
 
   start Today()
 }
@@ -90,14 +91,17 @@ screen Today {
 
   // The day changes at midnight with the app open, or while it was away.
   on appear {
+    await remind(app.reminding)
     while true {
       await time.sleep(60)
       today = Date.now()
     }
   }
 
+  // Each time the app opens, the week of reminders starts again from today.
   on resume {
     today = Date.now()
+    await remind(app.reminding)
   }
 
   on change(app.reminding) {
@@ -114,10 +118,10 @@ screen Today {
   }
 
   fn remind(wanted: Bool) async {
-    if let id = app.reminder {
+    for id in app.reminders {
       Notifications.cancel(id)
-      app.reminder = none
     }
+    app.reminders = []
     if !wanted {
       return
     }
@@ -126,9 +130,13 @@ screen Today {
       toast("Notifications are off for Habits. Turn them on in Settings to get a reminder.")
       return
     }
-    // 8 in the evening, today or tomorrow.
-    let hours = (20 - Date.now().hour + 24) % 24
-    app.reminder = Notifications.schedule(title: "Your habits", body: "A minute for today's habits?", after: time.hours((if hours == 0 { 24 } else { hours }).toFloat()))
+    // 8 in the evening for the next seven evenings, starting today if
+    // it's not 8 yet. A phone keeps them even with the app closed.
+    let first = (20 - Date.now().hour + 24) % 24
+    let start = if first == 0 { 24 } else { first }
+    for day in 0..<7 {
+      app.reminders.append(Notifications.schedule(title: "Your habits", body: "A minute for today's habits?", after: time.hours((start + 24 * day).toFloat())))
+    }
   }
 }
 
@@ -197,6 +205,8 @@ test "the evening reminder asks first, and can be turned off" {
   let habits = launch(Habits())
   habits.tap("Remind me every evening")
   expect(habits.handedOff().any { it.contains("asked for notifications") })
+  // A week of evenings, waiting on the phone.
+  expect(habits.handedOff().count { it.contains("Your habits") } == 7)
   habits.tap("Remind me every evening")
 }
 

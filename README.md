@@ -87,7 +87,7 @@ Editor: the [VS Code extension](editors/vscode/README.md) and `twila lsp` for an
 | [examples/notes.twl](examples/notes.twl) | offline-first: saves on the phone, syncs when back online |
 | [examples/news.twl](examples/news.twl) | an API, paging, pull to refresh |
 | [examples/gallery.twl](examples/gallery.twl) | a photo grid: caching, pinch to zoom, the photo picker, sharing |
-| [examples/habits.twl](examples/habits.twl) | dates, streaks, a progress ring, a week chart, a daily reminder |
+| [examples/habits.twl](examples/habits.twl) | dates, streaks, a progress ring, a week chart, evening reminders |
 | [examples/quiz.twl](examples/quiz.twl) | a game made of plain views: enums with data, `match` |
 | [examples/bank](examples/bank/README.md) | a full banking app: tabs, charts, QR, widgets, sign-in, subscriptions |
 | [examples/chat](examples/chat) | a chat app with sockets and offline sending |
