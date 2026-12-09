@@ -30,13 +30,13 @@ let poem = """
 - No implicit conversions: `taps.toFloat()`, `ratio.round()`. Number *literals* adapt to the expected type (`let x: Float = 2` is fine); variables never convert silently.
 - No semicolons. One statement per line.
 - Operators: `+ - * / %`, `== != < > <= >=`, `&& || !`, `??`. Comparisons don't chain.
-- Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. `for i in 0..<items.count { }`. A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`, `(1..100).filter { it % 7 == 0 }`; `contains` works on any range: `(0.0..1.0).contains(x)`.
+- Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`; `contains` works on any range: `(0.0..1.0).contains(x)`.
 - `join` makes a list into text: `["MTN", "Telecel"].join()` is `"MTN, Telecel"`; `names.join(" / ")` picks what goes between. `+` joins two lists (`stories += page.items`); `q.urlEncoded()` escapes text for a web address; `name.take(2)` is its first two characters.
 - Dates and durations: `later - start` is a `Duration` (`.minutes`, `.days`); `due + time.days(3)` and `due - d` are dates.
 - Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list is a bug (it traps, like overflow); `list.get(i)` and `map[key]` give an optional. `txns.sorted(by: .date).reversed().take(5)` is the five newest; `name.endsWith(".pdf")`.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
 - `Location(latitude: 5.6037, longitude: -0.187)` is a place on Earth, in degrees (north and east positive). A `Map` takes one.
-- Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`.
+- Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`. `for i, x in xs` (index, item), `for k, v in map`, `for _ in 0..<3`.
 - Names may use any Unicode letters (`let ɔdɔ = 1`). Comments are `//`; `///` documents the item below it.
 
 ## 2. Types (values)
@@ -105,6 +105,7 @@ Forget a case and the compiler lists the missing ones and offers to add them.
 - Payloads bind by position (`.failed(msg)`); write the label to be explicit: `.failed(message: msg)`
 - `_` matches everything not listed yet
 - Text matches text. A `{name}` in a text pattern takes what's there, as a new `String`: `"card/{last4}" => showCard(last4)`. Each name takes at least one character; put some text between two names (E0131). A `match` on text always needs a `_` arm
+- One case: `if let .loaded(x) = s { }`
 - An arm with several lines uses a block:
 
 ```twl
@@ -161,8 +162,10 @@ let user = await loadUser(id) catch e {
 }
 ```
 
+- `throw .taken` fails with your own error, in a fn marked `! SignUpError`
+
 - Calling something that can fail without `try` or `catch` is a **compile error** (E0302)
-- `try` and `await` apply to the one call after them: `try a() + try b()`
+- `try` and `await` apply to the one call after them
 - A function with no result can still fail: `fn save(todo: Todo) async ! StorageError`. The order is always `async -> T ! E`.
 - The name after `catch` is optional, and the block can give a fallback value instead of leaving: `let n = Int.parse(text) catch { 0 }`
 - Decoding is typed: `res.json<User>()` and `json.decode(text)` build a real `User` (the type comes from `<User>` or from where the value goes). Missing fields take their defaults, or `none` if optional; anything else that doesn't fit fails with where it is: "`.lines[0].qty` should be a whole number, but it's text". An enum case is its name (`"open"`), or `{"case": "shipped", "carrier": "DHL"}` when it has fields. A `Date` is ISO 8601 text or seconds since 1970; `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`. A `Duration` is a number of seconds. `json.encode` writes the same forms, so encode then decode gives the value back. Text nested more than 256 arrays or objects deep doesn't decode: a server can't stop the app with `[[[[...`.
@@ -1047,7 +1050,7 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 A field may take a keyword's name: `type Card { type: String }`, given as `Card(type: "news")`, read as `card.type` (`self.type` in its methods), the key `"type"` in JSON. A parameter takes a `_` after it (`type_`), still given as `type:`.
 
-**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `widget` (an item: a component the phone shows outside the app, ADR-045), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
+**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `throw`, `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `widget` (an item: a component the phone shows outside the app, ADR-045), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
 ## 16. Deliberately left out
 

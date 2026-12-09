@@ -1,0 +1,10 @@
+enum AgeError {
+  negative
+}
+
+fn age(n: Int) -> Int ! AgeError {
+  if n < 0 {
+    raise AgeError.negative
+  }
+  n
+}

@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0201]: a `for` with two names goes through a list or a map, not a `Set<String>`
+
+   ┌─ E0201_for_two_names_set.twl:2:17
+   │
+ 2 │   for i, tag in seen {
+   │                 ^^^^ this is a `Set<String>`
+   │
+   = a list gives each place and item: `for i, item in items`; a map each key and value: `for key, value in prices` (a set or a range gives one thing each time: `for x in ...`)
+   = more: twila explain E0201

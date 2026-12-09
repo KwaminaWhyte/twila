@@ -141,10 +141,6 @@ fn foreign_statement(p: &mut Parser) -> bool {
             "Twila has no `guard`".to_string(),
             "use `if let x = value { ... }`, or leave early with `if value == none { return }`; `value ?? fallback` gives a default",
         ),
-        "throw" | "raise" if !matches!(p.nth(1), EQ | DOT | PLUS_EQ | MINUS_EQ | L_PAREN) => (
-            format!("Twila has no `{word}`"),
-            "a function fails only by passing on a failure with `try`; for an outcome of your own, give back an enum such as `enum Load { loaded(f: Forecast), failed(message: String) }`, or an optional. `fail(\"reason\")` is for bugs",
-        ),
         _ => return false,
     };
     let span = p.current_span();
@@ -1559,67 +1555,27 @@ fn end_of_line(p: &mut Parser) {
     }
 }
 
-/// `for (i, x) in items {` as `for i in 0..<items.count {` with
-/// `let x = items[i]` first in the block.
-fn indexed_for_fix(p: &Parser) -> Option<Fix> {
-    let paren = p.nth_at(1, L_PAREN);
-    let first = if paren { 2 } else { 1 };
-    if !(p.nth_at(first, IDENT) && p.nth_at(first + 1, COMMA) && p.nth_at(first + 2, IDENT)) {
-        return None;
+/// `throw .notFound`: a function fails with its own error. `throw` is a
+/// contextual word, so it stays a name everywhere else (`throw = 3`,
+/// `throw.speed`, `throw(ball)`).
+fn at_throw(p: &Parser) -> bool {
+    if !matches!(p.nth_text(0), "throw" | "raise") || p.newline_before_nth(1) {
+        return false;
     }
-    let (i, x) = (p.nth_text(first), p.nth_text(first + 2));
-    let mut k = first + 3;
-    if paren {
-        if !p.nth_at(k, R_PAREN) {
-            return None;
-        }
-        k += 1;
-    }
-    if !p.nth_at(k, IN_KW) {
-        return None;
-    }
-    let at = p.index();
-    let iter_start = p.span_at_index(at + k + 1).start;
-    let mut brace = k + 1;
-    while !p.nth_at(brace, L_BRACE) {
-        if matches!(p.nth(brace), NEWLINE | EOF) {
-            return None;
-        }
-        brace += 1;
-    }
-    let open = p.span_at_index(at + brace);
-    let mut iter = p.text[iter_start as usize..open.start as usize]
-        .trim()
-        .to_string();
-    for tail in [".enumerated()", ".withIndex()", ".entries()", ".indices"] {
-        if let Some(t) = iter.strip_suffix(tail) {
-            iter = t.to_string();
-        }
-    }
-    if iter.is_empty() {
-        return None;
-    }
-    let names_start = p.span_at_index(at + 1).start;
-    let indent = p.indent_of(p.current_span().start).to_string();
-    Some(Fix {
-        title: format!("loop over the places in `{iter}`"),
-        confidence: twila_diagnostics::Confidence::Medium,
-        edits: vec![
-            Edit {
-                span: Span::new(names_start, open.start),
-                insert: format!("{i} in 0..<{iter}.count "),
-            },
-            Edit {
-                span: Span::at(open.end),
-                insert: format!("\n{indent}  let {x} = {iter}[{i}]"),
-            },
-        ],
-    })
+    let next = p.nth(1);
+    let touching = p.span_at_index(p.index() + 1).start == p.current_span().end;
+    starts_expr(next) && next != MINUS && !(touching && matches!(next, DOT | L_PAREN | L_BRACK))
 }
 
-/// `for (i, x) in ...` or `for i, x in ...`.
-fn for_with_two_names(p: &Parser) -> bool {
-    p.nth_at(1, L_PAREN) || (p.nth_at(1, IDENT) && p.nth_at(2, COMMA))
+/// A `for` loop's name: `_` when the loop doesn't use it.
+fn loop_name(p: &mut Parser) {
+    if p.at(UNDERSCORE) {
+        let m = p.start();
+        p.bump();
+        m.complete(p, NAME);
+    } else {
+        name(p, "`for`");
+    }
 }
 
 fn starts_stmt_keyword(kind: SyntaxKind) -> bool {
@@ -1669,6 +1625,20 @@ pub(crate) fn stmt(p: &mut Parser) {
         misspelled_keyword(p, STMT_KEYWORDS, false);
     }
     let kind = match p.current() {
+        IDENT if at_throw(p) => {
+            // `raise` is Python's and Ruby's word for it.
+            if p.nth_text(0) == "raise" {
+                let span = p.current_span();
+                p.report(
+                    Diagnostic::error("E0134", "Twila writes `throw`, not `raise`", span)
+                        .with_label("`raise` is Python's and Ruby's")
+                        .with_fix(Fix::replace("use `throw`", span, "throw")),
+                );
+            }
+            p.bump();
+            expr(p);
+            THROW_STMT
+        }
         LET_KW => binding_decl(p, LET_DECL),
         VAR_KW => binding_decl(p, VAR_DECL),
         // `state x = 1` inside a `fn` or handler: a `var` lives there.
@@ -1690,44 +1660,48 @@ pub(crate) fn stmt(p: &mut Parser) {
             p.read_as(VAR_KW);
             binding_decl(p, VAR_DECL)
         }
-        FOR_KW if for_with_two_names(p) => {
-            let span = p.current_span();
-            let mut d = Diagnostic::error("E0134", "Twila's `for` takes one name", span)
-                .with_label("this loop names two things")
-                .with_note("for the place too, loop over the places: `for i in 0..<items.count { let item = items[i] ... }`");
-            if let Some(f) = indexed_for_fix(p) {
-                d = d.with_fix(f);
-            }
-            p.report(d);
-            p.skip_line();
-            ERROR
-        }
         FOR_KW => {
             p.bump();
-            if p.at(UNDERSCORE) {
-                // `for _ in 0..<3`: a loop names its item, used or not.
-                let span = p.current_span();
-                p.report(
-                    Diagnostic::error(
-                        "E0126",
-                        "a `for` loop names each item, even one it doesn't use",
-                        span,
-                    )
-                    .with_label("`_` only goes in a `match` pattern")
-                    .with_fix(Fix {
-                        title: "call it `_i`".into(),
+            // `for (i, x) in items`: the names go without `( )`.
+            let paren = p.at(L_PAREN).then(|| p.current_span());
+            if let Some(open) = paren {
+                let close = (1..8)
+                    .map(|k| p.nth(k))
+                    .position(|k| k == R_PAREN)
+                    .map(|k| p.span_at_index(p.index() + k + 1));
+                let mut d = Diagnostic::error(
+                    "E0134",
+                    "a `for` with two names writes them without `( )`",
+                    open,
+                )
+                .with_label("`( )` here is Swift's and Rust's")
+                .with_note("`for i, item in items` gives each place and item; `for key, value in map` each key and value");
+                if let Some(close) = close {
+                    d = d.with_fix(Fix {
+                        title: "remove the `( )`".into(),
                         confidence: twila_diagnostics::Confidence::High,
-                        edits: vec![Edit {
-                            span,
-                            insert: "_i".into(),
-                        }],
-                    }),
-                );
-                let m = p.start();
+                        edits: vec![
+                            Edit {
+                                span: open,
+                                insert: String::new(),
+                            },
+                            Edit {
+                                span: close,
+                                insert: String::new(),
+                            },
+                        ],
+                    });
+                }
+                p.report(d);
+                p.bump_error();
+            }
+            loop_name(p);
+            if p.at(COMMA) {
                 p.bump();
-                m.complete(p, NAME);
-            } else {
-                name(p, "`for`");
+                loop_name(p);
+            }
+            if paren.is_some() && p.at(R_PAREN) {
+                p.bump_error();
             }
             p.expect(
                 IN_KW,
@@ -2774,7 +2748,18 @@ fn if_expr(p: &mut Parser) -> SyntaxKind {
 
 /// An `if` after its keyword: the condition, the block and any `else`.
 fn if_rest(p: &mut Parser) -> SyntaxKind {
-    if p.at(LET_KW) {
+    if p.at(LET_KW) && matches!(p.nth(1), DOT | STRING_START) {
+        // `if let .loaded(feed) = state`: one `match` arm.
+        let c = p.start();
+        p.bump();
+        pattern(p);
+        p.expect(
+            EQ,
+            "expected `=` and the value to match, like `if let .loaded(feed) = state`",
+        );
+        cond_expr(p);
+        c.complete(p, CONDITION);
+    } else if p.at(LET_KW) {
         let c = p.start();
         p.bump();
         name(p, "`if let`");

@@ -1,0 +1,7 @@
+enum LoadError {
+  offline
+}
+
+fn load() -> Int {
+  throw LoadError.offline
+}

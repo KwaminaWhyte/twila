@@ -1,0 +1,5 @@
+fn tags(seen: Set<String>) {
+  for i, tag in seen {
+    log("{i} {tag}")
+  }
+}

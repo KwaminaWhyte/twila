@@ -538,8 +538,11 @@ pub enum Expr {
         target: ExprId,
         value: ExprId,
     },
+    /// `for x in xs`, `for i, x in xs` (each place and item), `for k, v in
+    /// map` (each key and value): `local` is the first name, `second` the other.
     For {
         local: LocalId,
+        second: Option<LocalId>,
         iter: ExprId,
         body: ExprId,
     },
@@ -550,6 +553,8 @@ pub enum Expr {
     Break,
     Continue,
     Return(Option<ExprId>),
+    /// `throw .notFound`: the function fails with this error.
+    Throw(ExprId),
     /// `go Screen(...)`, and how to show it (`as .sheet`) if not as the
     /// screen says.
     Go(ScreenRef, Option<ExprId>),
@@ -658,6 +663,7 @@ impl Expr {
             Expr::For { iter, body, .. } => vec![*iter, *body],
             Expr::While { cond, body } => vec![*cond, *body],
             Expr::Return(e) => e.iter().copied().collect(),
+            Expr::Throw(e) => vec![*e],
             Expr::Go(r, how) => {
                 let mut v = args(&r.args);
                 v.extend(how.iter().copied());
@@ -670,7 +676,8 @@ impl Expr {
     /// The locals this expression declares itself (not those of its children).
     pub fn declares(&self, m: &Module) -> Vec<LocalId> {
         match self {
-            Expr::Let { local, .. } | Expr::For { local, .. } => vec![*local],
+            Expr::Let { local, .. } => vec![*local],
+            Expr::For { local, second, .. } => std::iter::once(*local).chain(*second).collect(),
             Expr::Closure { params, .. } => params.clone(),
             Expr::Catch { binding, .. } => binding.iter().copied().collect(),
             Expr::If {

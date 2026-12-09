@@ -291,6 +291,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] `twila mcp` with the tools from 05 (`check`, `fix`, `build`, `run`, `drive_*`, `docs_search`, `explain`, `screenshot`, `bench`; ADR-039)
 - [x] `twila docs --llm` ≤ 25k tokens; `llms.txt` (`--out DIR` writes `llms-full.txt` and `llms.txt`; a test keeps the budget)
 - [x] Agent eval suite: 50 tasks in Twila + the same tasks in RN, Flutter, Nitro UI, Exact (`evals/`, `scripts/eval.sh`; the same requests run in Expo and Flutter projects with compile checks only, not run yet; Nitro UI and Exact not wired)
+- [x] What agents and newcomers reach for, in the language: `for i, x in list`, `for k, v in map`, `for _ in`, `if let .case(x) = value` and `throw` (ADR-054)
 - [x] `AGENTS.md` template in `twila new` (with `CLAUDE.md` importing it)
 - [x] A project keeps its code in `app/` (entry `app/app.twl`) with twila.toml, `assets/`, `locales/` and `mocks/` beside it; commands find the app with no file named (ADR-046)
 - [x] `twila new` lays a project out as every Twila app is (`screens/`, `components/`, `model.twl`), with a `README.md`, a `.mcp.json` for `twila mcp`, and an `AGENTS.md` that sends agents to `twila docs --llm` first; mocks also come from a `mocks/` folder; `[ios] team` in twila.toml

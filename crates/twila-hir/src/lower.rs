@@ -2113,16 +2113,27 @@ impl<'a> Lowerer<'a> {
                     Some(e) => self.lower_expr(&e),
                     None => self.alloc_expr(Expr::Missing, span),
                 };
-                let name = name_of(node)?;
-                let (local, body) = self.with_scope(|this| {
+                let mut names = node
+                    .children()
+                    .filter(|c| c.kind() == NAME)
+                    .filter_map(|n| to_name(&n));
+                let name = names.next()?;
+                let other = names.next();
+                let (local, second, body) = self.with_scope(|this| {
                     let local = this.declare(name, false, false);
+                    let second = other.map(|n| this.declare(n, false, false));
                     let body = match child(node, BLOCK) {
                         Some(b) => this.lower_block(&b),
                         None => this.alloc_expr(Expr::Missing, span),
                     };
-                    (local, body)
+                    (local, second, body)
                 });
-                Expr::For { local, iter, body }
+                Expr::For {
+                    local,
+                    second,
+                    iter,
+                    body,
+                }
             }
             WHILE_STMT => {
                 let cond = match first_expr(node) {
@@ -2138,6 +2149,7 @@ impl<'a> Lowerer<'a> {
             BREAK_STMT => Expr::Break,
             CONTINUE_STMT => Expr::Continue,
             RETURN_STMT => Expr::Return(first_expr(node).map(|e| self.lower_expr(&e))),
+            THROW_STMT => Expr::Throw(self.lower_opt(first_expr(node), span)),
             GO_STMT | REPLACE_STMT => {
                 let target = child(node, SCREEN_TARGET)?;
                 let r = self.lower_screen_target(&target)?;
@@ -2865,6 +2877,42 @@ impl<'a> Lowerer<'a> {
 
     fn lower_if(&mut self, node: &SyntaxNode) -> ExprId {
         let span = span_of(node);
+        // `if let .loaded(feed) = state { a } else { b }` is
+        // `match state { .loaded(feed) => a, _ => b }`.
+        if let Some(c) = child(node, CONDITION)
+            && let Some(p) = c
+                .children()
+                .find(|p| matches!(p.kind(), CASE_PAT | LITERAL_PAT))
+        {
+            let scrutinee = self.lower_opt(first_expr(&c), span_of(&c));
+            let first = self.with_scope(|this| {
+                let pats = this
+                    .lower_pat(&p)
+                    .map(|pat| this.alloc_pat(pat))
+                    .into_iter()
+                    .collect();
+                let body = this.lower_opt(child(node, BLOCK), span);
+                Arm { pats, body }
+            });
+            let otherwise = match child(node, ELSE_BRANCH) {
+                Some(e) => match child(&e, IF_EXPR) {
+                    Some(nested) => self.lower_if(&nested),
+                    None => self.lower_opt(child(&e, BLOCK), span_of(&e)),
+                },
+                None => self.alloc_expr(Expr::Block(Vec::new()), span),
+            };
+            let rest = Arm {
+                pats: vec![self.alloc_pat(Pat::Wildcard)],
+                body: otherwise,
+            };
+            return self.alloc_expr(
+                Expr::Match {
+                    scrutinee,
+                    arms: vec![first, rest],
+                },
+                span,
+            );
+        }
         let (cond, then) = if let Some(c) = child(node, CONDITION) {
             let value = self.lower_opt(first_expr(&c), span_of(&c));
             self.with_scope(|this| {
@@ -2894,65 +2942,69 @@ impl<'a> Lowerer<'a> {
         self.alloc_expr(Expr::If { cond, then, else_ }, span)
     }
 
+    /// A pattern of a `match` arm or an `if let`, declaring the names it
+    /// takes in the scope it's in.
+    fn lower_pat(&mut self, p: &SyntaxNode) -> Option<Pat> {
+        Some(match p.kind() {
+            CASE_PAT => {
+                let name = p
+                    .children()
+                    .find(|c| c.kind() == NAME_REF)
+                    .and_then(|n| to_name(&n))?;
+                let subs = p
+                    .children()
+                    .filter(|c| c.kind() == SUB_PAT)
+                    .map(|s| {
+                        let label = s
+                            .children()
+                            .find(|c| c.kind() == NAME_REF)
+                            .and_then(|n| to_name(&n));
+                        let local = name_of(&s).map(|n| self.declare(n, false, false));
+                        SubPat { label, local }
+                    })
+                    .collect();
+                Pat::Case { name, subs }
+            }
+            WILDCARD_PAT => Pat::Wildcard,
+            LITERAL_PAT => match child(p, STRING) {
+                Some(s) if s.children().any(|c| c.kind() == INTERP) => {
+                    Pat::Text(self.text_pattern(&s))
+                }
+                Some(s) => Pat::Str(
+                    s.children_with_tokens()
+                        .filter_map(|t| t.into_token())
+                        .filter(|t| t.kind() == STRING_TEXT)
+                        .map(|t| t.text().to_string())
+                        .collect(),
+                ),
+                None => {
+                    let text: String = p
+                        .children_with_tokens()
+                        .filter_map(|t| t.into_token())
+                        .filter(|t| !t.kind().is_trivia())
+                        .map(|t| t.text().to_string())
+                        .collect();
+                    Pat::Literal(match text.as_str() {
+                        "true" => Literal::Bool(true),
+                        "false" => Literal::Bool(false),
+                        "none" => Literal::None,
+                        t if t.contains('.') => Literal::Float(t.to_string()),
+                        t => Literal::Int(t.to_string()),
+                    })
+                }
+            },
+            _ => return None,
+        })
+    }
+
     fn lower_arm(&mut self, node: &SyntaxNode) -> Arm {
         let span = span_of(node);
         self.with_scope(|this| {
             let mut pats = Vec::new();
             for p in node.children() {
-                let pat = match p.kind() {
-                    CASE_PAT => {
-                        let Some(name) = p
-                            .children()
-                            .find(|c| c.kind() == NAME_REF)
-                            .and_then(|n| to_name(&n))
-                        else {
-                            continue;
-                        };
-                        let subs = p
-                            .children()
-                            .filter(|c| c.kind() == SUB_PAT)
-                            .map(|s| {
-                                let label = s
-                                    .children()
-                                    .find(|c| c.kind() == NAME_REF)
-                                    .and_then(|n| to_name(&n));
-                                let local = name_of(&s).map(|n| this.declare(n, false, false));
-                                SubPat { label, local }
-                            })
-                            .collect();
-                        Pat::Case { name, subs }
-                    }
-                    WILDCARD_PAT => Pat::Wildcard,
-                    LITERAL_PAT => match child(&p, STRING) {
-                        Some(s) if s.children().any(|c| c.kind() == INTERP) => {
-                            Pat::Text(this.text_pattern(&s))
-                        }
-                        Some(s) => Pat::Str(
-                            s.children_with_tokens()
-                                .filter_map(|t| t.into_token())
-                                .filter(|t| t.kind() == STRING_TEXT)
-                                .map(|t| t.text().to_string())
-                                .collect(),
-                        ),
-                        None => {
-                            let text: String = p
-                                .children_with_tokens()
-                                .filter_map(|t| t.into_token())
-                                .filter(|t| !t.kind().is_trivia())
-                                .map(|t| t.text().to_string())
-                                .collect();
-                            Pat::Literal(match text.as_str() {
-                                "true" => Literal::Bool(true),
-                                "false" => Literal::Bool(false),
-                                "none" => Literal::None,
-                                t if t.contains('.') => Literal::Float(t.to_string()),
-                                t => Literal::Int(t.to_string()),
-                            })
-                        }
-                    },
-                    _ => continue,
-                };
-                pats.push(this.alloc_pat(pat));
+                if let Some(pat) = this.lower_pat(&p) {
+                    pats.push(this.alloc_pat(pat));
+                }
             }
             let body = match child(node, BLOCK) {
                 Some(b) => this.lower_block(&b),

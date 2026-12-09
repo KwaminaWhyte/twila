@@ -62,7 +62,7 @@ Each fix came from a cluster of failures in the first run:
 
 - **A keyword as a name in a test.** `let screen = launch(Home())` was the most common first mistake. It's now one error, with a fix that renames it and every use after it, where before each line that used it failed too.
 - **One mistake, one error.** A missing `use http` also said every `catch` near it wasn't needed. Now it's only the missing `use`, with its fix.
-- **Words from other languages.** `var` in a screen now says to use `state`, and points at `var`, not the line before. `for _ in 0..<3` says a loop names its item. Both have fixes.
+- **Words from other languages.** `var` in a screen now says to use `state`, and points at `var`, not the line before. It has a fix.
 - **Names that clash.** An app called `Onboarding` with a screen `Onboarding` gets a fix that renames the app.
 - **Imports.** `use "./about.twl"` says to leave off `.twl`, a misspelled `../` path gets the closest name, and two statements joined by `;` get a fix that splits the line.
 - **Left-over files.** An error in a file the app no longer uses says so, so an agent deletes the sample screens instead of putting `Item` back.

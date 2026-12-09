@@ -410,7 +410,7 @@ thing, and the error says which; most have a fix (`twila fix`).
     enum S { case a; b, c }         one case per line: a, b, c
     guard let x = y else { ... }    if let x = y { ... }
     value!                          if let x = value { ... }, or value ?? fallback
-    for (i, x) in items             for i in 0..<items.count { let x = items[i] }
+    for (i, x) in items             for i, x in items
     for (var i = 0; i < n; i++)     for i in 0..<n
     new User(...)                   User(...)
     f\"Hi {name}\"                    \"Hi {name}\"
@@ -421,7 +421,7 @@ thing, and the error says which; most have a fix (`twila fix`).
     [Int], string[], [K: V]         List<Int>, List<String>, Map<K, V>
     let [a, b] = pair               let a = pair[0], each on its own line
     color: #FF0000                  color brand = #FF0000 in theme { }, then .brand
-    throw / raise                   an enum or optional result; fail(\"reason\") for bugs
+    raise MyError()                 throw MyError() (in a fn marked `! MyError`)
 
 Wrong:
 
@@ -1110,7 +1110,7 @@ Right, passed up:
     },
     Entry {
         code: "E0303",
-        title: "`try` needs a function that can fail",
+        title: "`try` and `throw` need a function that can fail",
         body: "\
 `try` passes a failure up to whoever called this function. That only works
 if this function is marked as failing, with `! Error` after its result.
@@ -1127,7 +1127,15 @@ Right:
       try Int.parse(text)
     }
 
-In a handler there's no caller to pass it to: use `catch` instead.",
+In a handler there's no caller to pass it to: use `catch` instead.
+
+`throw` is the same: it fails the function it's in, so that function says
+how it fails.
+
+    fn load() -> Feed ! LoadError {
+      if offline { throw .offline }
+      ...
+    }",
     },
     Entry {
         code: "E0304",
@@ -1530,7 +1538,6 @@ message says what was expected, in context. Common cases:
     let app = launch(Home())  // in a test too: let shop = launch(Home())
     var total = 0             // no global variables: use `let`, or `state` in an app
     var name = \"\"             // in a screen: state name = \"\"
-    for _ in 0..<3 { }        // a loop names its item: for _i in 0..<3
 
 The keywords, which can't be names (a field of a `type` may still be one):
 

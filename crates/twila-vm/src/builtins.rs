@@ -585,6 +585,8 @@ impl Vm {
         }
         let a = &args;
         Ok(match (module, name) {
+            // `throw e`: the function's failure.
+            ("error", "throw") => Value::Err(Rc::new(arg(a, 0))),
             ("id", "init") => Value::Id(str_arg(a, 0).into()),
             ("id", "new") => Value::Id(new_id().into()),
             ("date", "now") => Value::Date(now()),

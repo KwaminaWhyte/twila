@@ -1,0 +1,128 @@
+// for _ in, for i, x in, for k, v in, if let with a pattern, and throw.
+// Run on both backends.
+
+fn stars(n: Int) -> String {
+  var out = ""
+  for _ in 0..<n {
+    out += "*"
+  }
+  out
+}
+
+fn numbered(items: List<String>) -> List<String> {
+  var out: List<String> = []
+  for i, item in items {
+    out.append("{i + 1}. {item}")
+  }
+  out
+}
+
+fn priced(prices: Map<String, Int>) -> Int {
+  var total = 0
+  for name, price in prices {
+    if name != "free" {
+      total += price
+    }
+  }
+  total
+}
+
+enum Load {
+  waiting
+  loaded(items: List<String>)
+  failed(message: String)
+}
+
+fn describe(l: Load) -> String {
+  if let .loaded(items) = l {
+    return "{items.count} items"
+  }
+  if let .failed(message: m) = l {
+    "failed: {m}"
+  } else {
+    "waiting"
+  }
+}
+
+fn tail(route: String) -> String {
+  if let "card/{last4}" = route { last4 } else { "" }
+}
+
+enum SignUpError {
+  tooShort(min: Int)
+  taken
+}
+
+fn checkName(name: String) -> String ! SignUpError {
+  if name.count < 3 {
+    throw .tooShort(min: 3)
+  }
+  if name == "admin" {
+    throw .taken
+  }
+  name
+}
+
+fn signUp(name: String) -> String ! SignUpError {
+  let n = try checkName(name)
+  "welcome {n}"
+}
+
+fn message(name: String) -> String {
+  signUp(name) catch e {
+    match e {
+      .tooShort(min) => "at least {min} letters"
+      .taken => "that name is taken"
+    }
+  }
+}
+
+app Syntax {
+  state names = ["Ama", "Kofi"]
+  state load: Load = .loaded(items: ["a", "b"])
+
+  view {
+    Column {
+      for i, name in names {
+        Text("{i}: {name}")
+      }
+      if let .loaded(items) = load {
+        Text("{items.count} things")
+      } else {
+        Text("nothing")
+      }
+      Text(message("admin"))
+    }
+  }
+}
+
+test "for loops" {
+  expect(stars(3) == "***")
+  expect(stars(0) == "")
+  expect(numbered(["a", "b"]) == ["1. a", "2. b"])
+  expect(priced(["tea": 3, "free": 9, "bun": 2]) == 5)
+}
+
+test "if let with a pattern" {
+  expect(describe(.loaded(items: ["x"])) == "1 items")
+  expect(describe(.failed(message: "no")) == "failed: no")
+  expect(describe(.waiting) == "waiting")
+  expect(tail("card/1234") == "1234")
+  expect(tail("home") == "")
+}
+
+test "throw" {
+  expect(message("Ama") == "welcome Ama")
+  expect(message("Al") == "at least 3 letters")
+  expect(message("admin") == "that name is taken")
+  let throw = 2
+  expect(throw == 2)
+}
+
+test "the screen" {
+  let s = launch(Syntax())
+  s.waitFor(text: "1: Kofi")
+  s.waitFor(text: "0: Ama")
+  s.waitFor(text: "2 things")
+  s.waitFor(text: "that name is taken")
+}

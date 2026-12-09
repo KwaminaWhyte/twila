@@ -1,17 +1,16 @@
 ---
 source: crates/twila-types/tests/diagnostics.rs
 ---
-error[E0134]: Twila's `for` takes one name
+error[E0134]: a `for` with two names writes them without `( )`
 
-   ┌─ E0134_for_two_names.twl:3:3
+   ┌─ E0134_for_two_names.twl:3:7
    │
  3 │   for (i, name) in names {
-   │   ^^^ this loop names two things
+   │       ^ `( )` here is Swift's and Rust's
    │
-help: loop over the places in `names`
+help: remove the `( )`
    │
- 3 │   for i in 0..<names.count {
- 4 │     let name = names[i]
+ 3 │   for i, name in names {
    │
-   = for the place too, loop over the places: `for i in 0..<items.count { let item = items[i] ... }`
+   = `for i, item in items` gives each place and item; `for key, value in map` each key and value
    = more: twila explain E0134

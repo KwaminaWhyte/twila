@@ -108,7 +108,7 @@ What the first run taught, fixed in the compiler and docs:
 
 - `let screen = launch(Home())` in a test (6 of the 19 first failures): one error with a fix that renames it and its uses, where there was one error per line; the reference's tests use a plain name.
 - A missing `use http` also said each `catch` wasn't needed; now it's one error.
-- `var` in a screen says to use `state`, and points at the word, not the line before. `for _ in` says a loop names its item. Both have fixes.
+- `var` in a screen says to use `state`, and points at the word, not the line before. It has a fix.
 - An app named like a screen it imports gets a fix to rename the app, not a fix that names the screen twice.
 - `use "./about.twl"`, `../` paths, two statements joined by `;`: each now has a fix (these came from the fix-the-error tasks).
 - An error in a file the app no longer uses says so: agents that rewrite `model.twl` leave the sample screens asking for `Item`.

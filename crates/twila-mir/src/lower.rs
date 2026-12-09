@@ -1094,17 +1094,23 @@ impl<'c> Lower<'c> {
                     Box::new(v),
                 )
             }
-            hir::Expr::For { local, iter, body } => {
-                let it = self.expr(*iter);
-                let s = self.declare_local(*local);
-                let b = self.expr(*body);
-                Expr::For(s, Box::new(it), Box::new(b))
-            }
+            hir::Expr::For {
+                local,
+                second,
+                iter,
+                body,
+            } => self.for_(*local, *second, *iter, *body, false),
             hir::Expr::While { cond, body } => {
                 Expr::While(Box::new(self.expr(*cond)), Box::new(self.expr(*body)))
             }
             hir::Expr::Break => Expr::Break,
             hir::Expr::Continue => Expr::Continue,
+            // The function gives back the error as its failure.
+            hir::Expr::Throw(v) => Expr::Return(Box::new(Expr::Call {
+                callee: Callee::Builtin("error".into(), "throw".into()),
+                args: vec![Some(self.expr(*v))],
+                extra: Vec::new(),
+            })),
             hir::Expr::Return(v) => Expr::Return(Box::new(match v {
                 Some(v) => self.expr(*v),
                 None => Expr::unit(),
@@ -1912,7 +1918,62 @@ impl<'c> Lower<'c> {
     }
 
     /// `base` is a `Set` (or a binding to one).
+    /// A `for` loop; with `views`, one that draws its body once per item.
+    /// `for i, x in list` goes through the places, `for k, v in map` the
+    /// keys, each taking its item or value first.
+    fn for_(
+        &mut self,
+        local: hir::LocalId,
+        second: Option<hir::LocalId>,
+        iter: ExprId,
+        body: ExprId,
+        views: bool,
+    ) -> Expr {
+        let it = self.with_builder(false, |l| l.expr(iter));
+        let make = |slot, over, body| {
+            if views {
+                Expr::ForViews(slot, Box::new(over), Box::new(body))
+            } else {
+                Expr::For(slot, Box::new(over), Box::new(body))
+            }
+        };
+        let Some(second) = second else {
+            let s = self.declare_local(local);
+            let b = self.expr(body);
+            return make(s, it, b);
+        };
+        let map = self.is_std_of(iter, "Map");
+        let items = self.temp_slot("items");
+        let first = self.declare_local(local);
+        let other = self.declare_local(second);
+        let b = self.expr(body);
+        let get = Expr::Index(Box::new(Expr::Local(items)), Box::new(Expr::Local(first)));
+        let over = if map {
+            Expr::Local(items)
+        } else {
+            Expr::Range {
+                lo: Box::new(Expr::Lit(Lit::Int(0))),
+                hi: Box::new(Expr::Field {
+                    base: Box::new(Expr::Local(items)),
+                    name: "count".into(),
+                    optional: false,
+                }),
+                inclusive: false,
+            }
+        };
+        let body = Expr::Block(vec![Expr::Let(other, Box::new(get)), b]);
+        Expr::Block(vec![
+            Expr::Let(items, Box::new(it)),
+            make(first, over, body),
+        ])
+    }
+
     fn is_set(&self, base: ExprId) -> bool {
+        self.is_std_of(base, "Set")
+    }
+
+    /// `base` is a `name` from the standard library, or a binding of one.
+    fn is_std_of(&self, base: ExprId, name: &str) -> bool {
         let Some(t) = self.ty(base) else {
             return false;
         };
@@ -1923,7 +1984,7 @@ impl<'c> Lower<'c> {
             },
             t => t,
         };
-        self.is_std(t, "Set")
+        self.is_std(t, name)
     }
 
     /// Calling `.name(...)` on `base` calls a method (not a function-valued field).
@@ -2065,11 +2126,14 @@ impl<'c> Lower<'c> {
                 .iter()
                 .map(|s| {
                     // `for` draws its body once per item.
-                    if let hir::Expr::For { local, iter, body } = m.expr(*s) {
-                        let it = self.with_builder(false, |l| l.expr(*iter));
-                        let slot = self.declare_local(*local);
-                        let b = self.expr(*body);
-                        Expr::ForViews(slot, Box::new(it), Box::new(b))
+                    if let hir::Expr::For {
+                        local,
+                        second,
+                        iter,
+                        body,
+                    } = m.expr(*s)
+                    {
+                        self.for_(*local, *second, *iter, *body, true)
                     } else if is_statement(m.expr(*s)) {
                         self.with_builder(false, |l| l.expr(*s))
                     } else {
@@ -2229,6 +2293,7 @@ fn is_statement(e: &hir::Expr) -> bool {
             | hir::Expr::Break
             | hir::Expr::Continue
             | hir::Expr::Return(_)
+            | hir::Expr::Throw(_)
             | hir::Expr::Go(..)
             | hir::Expr::Replace(_)
             | hir::Expr::Back(_)

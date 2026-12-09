@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `throw`, not `raise`
+
+   ┌─ E0134_raise.twl:7:5
+   │
+ 7 │     raise AgeError.negative
+   │     ^^^^^ `raise` is Python's and Ruby's
+   │
+help: use `throw`
+   │
+ 7 │     throw AgeError.negative
+   │
+   = more: twila explain E0134

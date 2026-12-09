@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0303]: `throw` fails `fn load`, but `fn load` can't fail
+
+   ┌─ E0303_throw_cant_fail.twl:6:3
+   │
+ 6 │   throw LoadError.offline
+   │   ^^^^^ this fails with `LoadError`
+   │
+help: mark `fn load` as failing with `LoadError`
+   │
+ 5 │ fn load() -> Int ! LoadError {
+   │
+   = more: twila explain E0303

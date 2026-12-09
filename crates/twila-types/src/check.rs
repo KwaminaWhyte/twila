@@ -1875,7 +1875,53 @@ impl<'p> Checker<'p> {
                 self.assign(e, *op, *target, *value);
                 Ty::Unit
             }
-            Expr::For { local, iter, body } => {
+            Expr::For {
+                local,
+                second: Some(second),
+                iter,
+                body,
+            } => {
+                let it = self.infer(*iter);
+                let it = self.deref(&it);
+                let (first, other) = match self.t.shallow(&it) {
+                    Ty::Named(d, args) if d == self.std.list => (self.int(), args[0].clone()),
+                    Ty::Named(d, args) if d == self.std.map => (args[0].clone(), args[1].clone()),
+                    Ty::Error => (Ty::Error, Ty::Error),
+                    t => {
+                        let what = self.describe(&t);
+                        let s = self.span(*iter);
+                        let ones = if self.enum_of(&t).is_none()
+                            && matches!(t, Ty::Named(d, _) if d == self.std.set || d == self.std.range)
+                        {
+                            " (a set or a range gives one thing each time: `for x in ...`)"
+                        } else {
+                            ""
+                        };
+                        self.report(
+                            Diagnostic::error(
+                                "E0201",
+                                format!("a `for` with two names goes through a list or a map, not {what}"),
+                                s,
+                            )
+                            .with_label(format!("this is {what}"))
+                            .with_note(format!("a list gives each place and item: `for i, item in items`; a map each key and value: `for key, value in prices`{ones}")),
+                        );
+                        (Ty::Error, Ty::Error)
+                    }
+                };
+                self.locals.insert((file, *local), first);
+                self.locals.insert((file, *second), other);
+                let want = if self.ctx.body.kind == BodyKind::View {
+                    self.view()
+                } else {
+                    Ty::Unit
+                };
+                self.expr(*body, Some(&want));
+                Ty::Unit
+            }
+            Expr::For {
+                local, iter, body, ..
+            } => {
                 let it = self.infer(*iter);
                 let it = self.deref(&it);
                 let elem = match self.t.shallow(&it) {
@@ -1916,6 +1962,21 @@ impl<'p> Checker<'p> {
                 Ty::Unit
             }
             Expr::Break | Expr::Continue => Ty::Never,
+            Expr::Throw(value) => {
+                match self.ctx.body.err.clone() {
+                    Some(err) => {
+                        self.check(*value, &err);
+                    }
+                    None => {
+                        let t = self.infer(*value);
+                        if !t.is_error() {
+                            let body = self.ctx.body.clone();
+                            self.throw_cant_fail(span, &t, &body);
+                        }
+                    }
+                }
+                Ty::Never
+            }
             Expr::Return(value) => {
                 let ret = self.ctx.body.ret.clone();
                 match value {
@@ -3705,6 +3766,7 @@ impl<'p> Checker<'p> {
                 | Expr::Break
                 | Expr::Continue
                 | Expr::Return(_)
+                | Expr::Throw(_)
                 | Expr::Go(..)
                 | Expr::Replace(_)
                 | Expr::Back(_)
@@ -5315,6 +5377,30 @@ impl<'p> Checker<'p> {
                     "start the work from a handler, like `on appear { }` or a button's `{ }`",
                 )
             }
+        }
+        self.report(d);
+    }
+
+    /// E0303 for `throw`: the function it's in says it can't fail.
+    fn throw_cant_fail(&mut self, span: Span, err: &Ty, body: &Body) {
+        let e = self.show(err);
+        let what = body.what.clone();
+        let mut d = Diagnostic::error(
+            "E0303",
+            format!("`throw` fails {what}, but {what} can't fail"),
+            Span::new(span.start, span.start + 5),
+        )
+        .with_label(format!("this fails with `{e}`"));
+        let named = matches!(self.t.resolve(err), Ty::Named(..));
+        match self.sig_edit(body, false, Some(&e)).filter(|_| named) {
+            Some(edit) => {
+                d = d.with_fix(Fix {
+                    title: format!("mark {what} as failing with `{e}`"),
+                    confidence: Confidence::Medium,
+                    edits: vec![edit],
+                })
+            }
+            None => d = d.with_note("`throw` goes in a function that says how it fails: `fn load() -> Feed ! LoadError`"),
         }
         self.report(d);
     }

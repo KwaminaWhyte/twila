@@ -923,7 +923,12 @@ impl<'a> Analysis<'a> {
                         Vec::new()
                     }
                 }
-                Expr::For { local, body, .. } if inside(span(*body)) => vec![*local],
+                Expr::For {
+                    local,
+                    second,
+                    body,
+                    ..
+                } if inside(span(*body)) => std::iter::once(*local).chain(*second).collect(),
                 Expr::Closure { params, body, .. } if inside(span(*body)) => params.clone(),
                 Expr::Catch {
                     binding: Some(b),
