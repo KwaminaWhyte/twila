@@ -1,6 +1,7 @@
 //! The `twila` command-line tool.
 
 mod android;
+mod bench;
 mod bindings;
 mod build;
 mod check;
@@ -49,6 +50,7 @@ Commands:
   dev --ios <app.twl> [--simulator]          Run on a connected iPhone (over Wi-Fi) or the iOS simulator; edits show on save
   build android <app.twl> [--aab]          Release build: APK per ABI (or AAB) with a size report
   build ios <app.twl> [--team ID]          Release build: signed .ipa (or --simulator, --store, --upload) with a size report
+  bench <app.twl> [--android | --ios [--simulator]] [--runs 10]  Release build on the connected phone: launch time, size, memory, frames
   test [paths] [--mocks m.json] [--filter text] [--update]  Run `test` blocks on the headless host (`--update` saves snapshots again)
   test --ios [--simulator] | --android <paths>  Run them on an iPhone, the simulator or an Android phone
   drive <command>         Drive a running app like a user: `twila drive help`
@@ -94,6 +96,7 @@ fn main() -> ExitCode {
             "twila build android app.twl",
         ),
         ["dev", rest @ ..] => run::dev(rest),
+        ["bench", rest @ ..] => bench::run(rest, color()),
         ["test", rest @ ..] => test::run(rest, color()),
         ["drive", rest @ ..] => run::drive(rest, color()),
         ["mcp", rest @ ..] => mcp::run(rest),

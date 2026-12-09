@@ -228,10 +228,11 @@ open class TwilaViewController: UIViewController {
         return Date().timeIntervalSince1970 - started
     }
 
-    /// `TWILA_BENCH=1`: after 5 s to settle, CPU over the next 60 s and the
+    /// `TWILA_BENCH=1`: the memory footprint 5 s after launch; then CPU over the next 60 s and the
     /// memory footprint at the end (what Xcode's memory gauge shows).
     private func benchmark() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            print(String(format: "Twila: memory after load %.1f MB", Self.footprintMB()))
             let cpu0 = Self.cpuSeconds()
             let t0 = CACurrentMediaTime()
             DispatchQueue.main.asyncAfter(deadline: .now() + 60) {

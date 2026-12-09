@@ -368,7 +368,7 @@ fn android_dev(port: u16, rewrites: &[(String, String)]) -> Result<(), String> {
 }
 
 /// A paired iPhone that's connected now (its device identifier).
-fn connected_iphone() -> Option<String> {
+pub(crate) fn connected_iphone() -> Option<String> {
     let out = std::process::Command::new("xcrun")
         .args(["devicectl", "list", "devices"])
         .output()
