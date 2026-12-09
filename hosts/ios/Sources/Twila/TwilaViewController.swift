@@ -15,17 +15,11 @@ open class TwilaViewController: UIViewController {
     private var keyboard: CGFloat = 0
     private var size = CGSize.zero
     /// Made when there's first an error to show: a text view is slow to create.
-    private lazy var errorView: UITextView = {
-        let e = UITextView()
-        e.isEditable = false
-        e.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        e.textColor = UIColor(hex: "#FFD7D2")
-        e.backgroundColor = UIColor(hex: "#1D1D1B")
-        e.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
-        return e
-    }()
-    private var errorShown: UITextView? { hasError ? errorView : nil }
+    private lazy var errorBox = ErrorBox()
     private var hasError = false
+    /// The app started. An error before then leaves nothing to go back to,
+    /// so its box can't be dismissed.
+    private var showing = false
     private var timer: Timer?
     private var link: CADisplayLink?
     private var lastTick = CACurrentMediaTime()
@@ -135,10 +129,7 @@ open class TwilaViewController: UIViewController {
             sized()
         }
         renderer.layoutChrome()
-        if let e = errorShown, let s = e.superview {
-            let h = min(view.bounds.height / 2, 320)
-            e.frame = CGRect(x: 0, y: s.bounds.height - h, width: s.bounds.width, height: h)
-        }
+        if hasError, errorBox.superview != nil { errorBox.place(in: view) }
     }
 
     private func sized() {
@@ -160,6 +151,7 @@ open class TwilaViewController: UIViewController {
             showError(TwilaNative.error() ?? "the app didn't start")
             return
         }
+        showing = true
         // The theme is known now: colors first, then the views.
         usePalette()
         call(ops)
@@ -498,12 +490,114 @@ open class TwilaViewController: UIViewController {
 
     func showError(_ msg: String) {
         hasError = true
-        errorView.text = msg
-        if errorView.superview == nil {
-            view.addSubview(errorView)
-            view.setNeedsLayout()
-        }
+        if errorBox.superview == nil { view.addSubview(errorBox) }
+        errorBox.show(msg, fatal: !showing)
+        view.bringSubviewToFront(errorBox)
+        errorBox.place(in: view)
     }
 
-    private func hideError() { errorShown?.removeFromSuperview() }
+    private func hideError() {
+        guard hasError else { return }
+        errorBox.clear()
+    }
+}
+
+/// A dev build's error, at the bottom of the screen: one line by default,
+/// the whole message when expanded, and dismissed until a different error
+/// comes. An error that stopped the app starting can't be dismissed: there's
+/// nothing behind it.
+final class ErrorBox: UIView {
+    private let summary = UILabel()
+    private let toggle = UIButton(type: .system)
+    private let dismiss = UIButton(type: .system)
+    private let full = UITextView()
+    private var message: String?
+    private var dismissed: String?
+    private var expanded = false
+
+    init() {
+        super.init(frame: .zero)
+        backgroundColor = UIColor(hex: "#1D1D1B")
+        summary.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        summary.textColor = UIColor(hex: "#FFD7D2")
+        summary.lineBreakMode = .byTruncatingTail
+        summary.isUserInteractionEnabled = true
+        summary.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(flip)))
+        for (b, words) in [(toggle, "Show"), (dismiss, "Dismiss")] {
+            b.setTitle(words, for: .normal)
+            b.setTitleColor(.white, for: .normal)
+            b.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+            addSubview(b)
+        }
+        toggle.addTarget(self, action: #selector(flip), for: .touchUpInside)
+        dismiss.addTarget(self, action: #selector(close), for: .touchUpInside)
+        dismiss.accessibilityLabel = "Dismiss the error"
+        full.isEditable = false
+        full.backgroundColor = .clear
+        full.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        full.textColor = UIColor(hex: "#FFD7D2")
+        full.textContainerInset = UIEdgeInsets(top: 0, left: 12, bottom: 12, right: 12)
+        addSubview(summary)
+        addSubview(full)
+        expand(false)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    /// Shows `msg`; one dismissed stays hidden while it's the same error.
+    func show(_ msg: String, fatal: Bool) {
+        if !fatal && msg == dismissed { return }
+        if msg != message {
+            message = msg
+            let first = msg.split(separator: "\n").first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            summary.text = first.map { $0.trimmingCharacters(in: .whitespaces) } ?? msg
+            full.text = msg
+        }
+        dismiss.isHidden = fatal
+        isHidden = false
+        setNeedsLayout()
+    }
+
+    /// The error is fixed: gone, and the next one shows again.
+    func clear() {
+        message = nil
+        dismissed = nil
+        isHidden = true
+        expand(false)
+    }
+
+    @objc private func flip() {
+        expand(!expanded)
+        if let s = superview { place(in: s) }
+    }
+
+    @objc private func close() {
+        dismissed = message
+        isHidden = true
+    }
+
+    private func expand(_ on: Bool) {
+        expanded = on
+        full.isHidden = !on
+        toggle.setTitle(on ? "Hide" : "Show", for: .normal)
+        toggle.accessibilityLabel = on ? "Show less of the error" : "Show the whole error"
+    }
+
+    /// At the bottom of `s`, clear of the home indicator; expanded, at most
+    /// half the screen (and 320 points), so the app stays in sight.
+    func place(in s: UIView) {
+        let bottom = s.safeAreaInsets.bottom
+        let bar: CGFloat = 44
+        let body: CGFloat = expanded ? min(s.bounds.height / 2, 320) - bar : 0
+        let h = bar + body + bottom
+        frame = CGRect(x: 0, y: s.bounds.height - h, width: s.bounds.width, height: h)
+        var right = bounds.width - 8
+        for b in [dismiss, toggle] where !b.isHidden {
+            let w = b.intrinsicContentSize.width + 20
+            right -= w
+            b.frame = CGRect(x: right, y: 0, width: w, height: bar)
+        }
+        summary.frame = CGRect(x: 12, y: 0, width: max(0, right - 16), height: bar)
+        full.frame = CGRect(x: 0, y: bar, width: bounds.width, height: body)
+    }
 }

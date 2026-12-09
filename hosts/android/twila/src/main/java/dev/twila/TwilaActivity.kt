@@ -31,16 +31,10 @@ abstract class TwilaActivity : Activity() {
     internal fun viewOf(id: Int): android.view.View? = if (::renderer.isInitialized) renderer.viewOf(id) else null
     private var started = false
     private var lastTick = 0L
-    private val errorView by lazy {
-        TextView(this).apply {
-            setTextColor(Color.parseColor("#FFD7D2"))
-            setBackgroundColor(Color.parseColor("#1D1D1B"))
-            typeface = android.graphics.Typeface.MONOSPACE
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            val p = (16 * resources.displayMetrics.density).toInt()
-            setPadding(p, p, p, p)
-        }
-    }
+    /** The app showing: it started. An error before then leaves nothing
+     *  to go back to, so its box can't be dismissed. */
+    private var showing = false
+    private val errorBox by lazy { ErrorBox(this) }
 
     /** The program, as Twila source (dev builds); null runs the built-in one. */
     open fun source(): String? = null
@@ -223,6 +217,7 @@ abstract class TwilaActivity : Activity() {
                 showError()
                 return
             }
+            showing = true
             // The theme is known now: colors first, then the views.
             mark("native")
             usePalette()
@@ -518,18 +513,121 @@ abstract class TwilaActivity : Activity() {
     }
 
     private fun showError(msg: String? = TwilaNative.error()) {
-        errorView.text = msg ?: "the app didn't start"
-        if (errorView.parent == null) {
-            val scroll = ScrollView(this)
-            scroll.addView(errorView)
+        val box = errorBox
+        if (box.parent == null) {
             (root.parent as FrameLayout).addView(
-                scroll,
+                box,
                 FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM),
             )
         }
+        box.show(msg ?: "the app didn't start", fatal = !showing)
     }
 
     private fun hideError() {
-        (errorView.parent as? ScrollView)?.let { (it.parent as? FrameLayout)?.removeView(it) }
+        if (errorBox.parent != null) errorBox.clear()
+    }
+}
+
+/**
+ * A dev build's error, at the bottom of the screen: one line by default,
+ * the whole message when expanded, and dismissed until a different error
+ * comes. An error that stopped the app starting can't be dismissed: there's
+ * nothing behind it.
+ */
+internal class ErrorBox(context: android.content.Context) : android.widget.LinearLayout(context) {
+    private val dp = context.resources.displayMetrics.density
+    private val summary = TextView(context)
+    private val toggle = TextView(context)
+    private val dismiss = TextView(context)
+    private val full = TextView(context)
+    private val scroll = ScrollView(context)
+    private var message: String? = null
+    private var dismissed: String? = null
+    private var expanded = false
+
+    init {
+        orientation = VERTICAL
+        setBackgroundColor(Color.parseColor("#1D1D1B"))
+        val pad = (12 * dp).toInt()
+        val bar = android.widget.LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(pad, pad / 2, pad / 2, pad / 2)
+        }
+        summary.apply {
+            setTextColor(Color.parseColor("#FFD7D2"))
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setOnClickListener { setExpanded(!expanded) }
+        }
+        bar.addView(summary, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        for ((v, words) in listOf(toggle to "Show", dismiss to "Dismiss")) {
+            v.text = words
+            v.setTextColor(Color.WHITE)
+            v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            v.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            v.gravity = Gravity.CENTER
+            v.minHeight = (44 * dp).toInt()
+            v.setPadding(pad, 0, pad, 0)
+            bar.addView(v, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        }
+        toggle.setOnClickListener { setExpanded(!expanded) }
+        dismiss.setOnClickListener {
+            dismissed = message
+            visibility = GONE
+        }
+        dismiss.contentDescription = "Dismiss the error"
+        full.apply {
+            setTextColor(Color.parseColor("#FFD7D2"))
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setPadding(pad + pad / 3, 0, pad + pad / 3, pad)
+            setTextIsSelectable(true)
+        }
+        scroll.addView(full)
+        addView(bar)
+        addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        // Clear of the gesture bar.
+        setOnApplyWindowInsetsListener { v, insets ->
+            @Suppress("DEPRECATION")
+            v.setPadding(0, 0, 0, insets.systemWindowInsetBottom)
+            insets
+        }
+        setExpanded(false)
+    }
+
+    /** Shows [msg]; one dismissed stays hidden while it's the same error. */
+    fun show(msg: String, fatal: Boolean) {
+        if (!fatal && msg == dismissed) return
+        if (msg != message) {
+            message = msg
+            summary.text = msg.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: msg
+            full.text = msg
+        }
+        dismiss.visibility = if (fatal) GONE else VISIBLE
+        visibility = VISIBLE
+        requestApplyInsets()
+    }
+
+    /** The error is fixed: gone, and the next one shows again. */
+    fun clear() {
+        message = null
+        dismissed = null
+        visibility = GONE
+        setExpanded(false)
+    }
+
+    private fun setExpanded(on: Boolean) {
+        expanded = on
+        scroll.visibility = if (on) VISIBLE else GONE
+        toggle.text = if (on) "Hide" else "Show"
+        toggle.contentDescription = if (on) "Show less of the error" else "Show the whole error"
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // Expanded, at most half the screen (and 320 dp): the app stays in sight.
+        val most = minOf(resources.displayMetrics.heightPixels / 2, (320 * dp).toInt())
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(most, MeasureSpec.AT_MOST))
     }
 }
