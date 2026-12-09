@@ -80,13 +80,13 @@ The runtime also includes two focused fixtures outside this directory:
 
 The site explains these in [Platform interactions](../site/docs/docs/platform-interactions.md) and [Native modules](../site/docs/docs/native-modules.md).
 
-## To add in Phase 0
+## The Phase 0 list, and where each landed
 
-- [ ] `login.twl`: form validation, secure text field, focus handling
-- [ ] `tabs.twl`: native tab bar with three screens
-- [ ] `settings.twl`: toggles, pickers, theme switching, dark mode
-- [ ] `gallery.twl`: image grid, image loading and caching, `background {}` thumbnails
-- [ ] `chat.twl`: the benchmark app (message list, incoming message every second)
-- [ ] `quiz.twl`: a casual game using only native views (no canvas)
+- [x] Login: the sign-in screens in [bank/](bank/README.md) (PIN, phone number mask, Apple and Google) and [chat/](chat/README.md) (an SMS code)
+- [x] Tabs: [bank/](bank/README.md) and [chat/](chat/README.md)
+- [x] Settings: [chat/](chat/README.md)'s settings screen
+- [ ] Gallery: an image grid with loading and caching. Not written yet; `List(columns:)` and remote `Image` caching exist
+- [x] Chat: [chat/](chat/README.md), and the benchmark in `bench/chat.twl`
+- [x] `quiz.twl`: a casual game using only native views (no canvas)
 
 Changing an example after Phase 0 means changing the language. Record why in `docs/08-decisions.md`.
