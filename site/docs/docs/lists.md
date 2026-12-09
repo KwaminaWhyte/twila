@@ -56,12 +56,13 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 | Add an item | `append(item)`, `insert(item, at: i)` |
 | Add another list's items | `items += page.items`; `a + b` is a new list of both |
 | Remove items | `remove(at: i)`, `removeWhere { ... }`, `clear()` |
-| Make a new list | `filter { ... }`, `map { ... }`, `sorted { ... }` |
-| Find one item | `first`, `last`, `get(i)`, `find { ... }`, all [optionals](/docs/optionals) |
+| Make a new list | `filter { ... }`, `map { ... }`, `sorted { ... }`, `flatMap { ... }`, `unique()` |
+| Find one item | `first`, `last`, `get(i)`, `find { ... }`, `min(by: .price)`, `max(by: .price)`, all [optionals](/docs/optionals) |
+| Find where an item is | `indexOf(item)`, an `Int?` |
 | Ask a question | `count`, `isEmpty`, `contains(item)`, `any { ... }`, `all { ... }`, `count { ... }` |
-| Add up a field | `sum(.price)` |
+| Add up a field | `sum(.price)`, or `reduce(0) { total, x in ... }` for anything else |
 
-`filter`, `map` and `sorted` return new lists; the others change the list in place. The [standard library reference](/docs/standard-library#list) has every signature.
+`filter`, `map`, `sorted`, `flatMap` and `unique` return new lists; `append`, `insert` and the ways to remove change the list in place. The [standard library reference](/docs/standard-library#list) has every signature.
 
 ## Refresh and swipe actions
 

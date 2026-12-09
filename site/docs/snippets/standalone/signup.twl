@@ -1,0 +1,56 @@
+// Failing with an error of your own, with `throw`.
+
+enum SignUpError {
+  tooShort
+  taken(name: String)
+}
+
+let takenNames = ["ama", "kofi"]
+
+fn checkName(name: String) -> String ! SignUpError {
+  let clean = name.trim().lowercase()
+  if clean.count < 3 {
+    throw .tooShort
+  }
+  if takenNames.contains(clean) {
+    throw .taken(name: clean)
+  }
+  clean
+}
+
+app SignUp {
+  state name = ""
+  state message = "Pick a name"
+
+  view {
+    Column(gap: 12, padding: 16) {
+      TextField("Name", text: $name)
+      Button("Sign up") { signUp() }
+      Text(message)
+    }
+  }
+
+  fn signUp() {
+    let clean = checkName(name) catch e {
+      message = match e {
+        .tooShort => "Use three letters or more"
+        .taken(n) => "{n} is taken"
+      }
+      return
+    }
+    message = "Welcome, {clean}"
+  }
+}
+
+test "a taken name, a short one and a new one" {
+  let signUp = launch(SignUp())
+  signUp.enter("Kofi", into: "Name")
+  signUp.tap("Sign up")
+  signUp.waitFor(text: "kofi is taken")
+  signUp.enter("Al", into: "Name")
+  signUp.tap("Sign up")
+  signUp.waitFor(text: "Use three letters or more")
+  signUp.enter("Efua", into: "Name")
+  signUp.tap("Sign up")
+  signUp.waitFor(text: "Welcome, efua")
+}

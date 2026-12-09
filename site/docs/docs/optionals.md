@@ -20,7 +20,7 @@ Ama's email is lowercased; Kofi has none, so `reach` falls back to a sentence. `
 
 ## Unwrap with `if let`
 
-`if let kofi = people.find { ... } { ... }` runs the block only when there is a value, and inside it `kofi` is a plain `Contact`. The new name exists only inside the block. Use `if let` when there's work to do only for a real value.
+`if let kofi = people.find { ... } { ... }` runs the block only when there is a value, and inside it `kofi` is a plain `Contact`. The new name exists only inside the block. Use `if let` when there's work to do only for a real value. With a pattern instead of a name, `if let .loaded(items) = load`, it takes one case of an enum; see [One case with `if let`](/docs/match#one-case-with-if-let).
 
 ## Read a field or call a method with `?.`
 

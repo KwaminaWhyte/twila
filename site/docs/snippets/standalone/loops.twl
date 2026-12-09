@@ -1,0 +1,46 @@
+// Loops with two names, and `_` for what a loop doesn't use.
+
+fn podium(names: List<String>) -> String {
+  var lines: List<String> = []
+  for i, name in names {
+    lines.append("{i + 1}. {name}")
+  }
+  lines.join(" ")
+}
+
+fn stock(counts: Map<String, Int>) -> String {
+  var low: List<String> = []
+  for fruit, count in counts {
+    if count < 3 {
+      low.append(fruit)
+    }
+  }
+  "Low: {low.join()}"
+}
+
+fn cheer(times: Int) -> String {
+  var out = ""
+  for _ in 0..<times {
+    out += "Hip hip! "
+  }
+  out + "Hooray!"
+}
+
+app Race {
+  state names = ["Ama", "Kofi", "Esi"]
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text(podium(names))
+      Text(stock(["mango": 2, "pawpaw": 5, "lime": 1]))
+      Text(cheer(2))
+    }
+  }
+}
+
+test "loops give places, keys and turns" {
+  let race = launch(Race())
+  race.waitFor(text: "1. Ama 2. Kofi 3. Esi")
+  race.waitFor(text: "Low: mango, lime")
+  race.waitFor(text: "Hip hip! Hip hip! Hooray!")
+}

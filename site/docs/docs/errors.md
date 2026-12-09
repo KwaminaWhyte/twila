@@ -20,7 +20,7 @@ A function that can fail says so in its type, and Twila won't let a caller ignor
 
 ## Pass it on with `try`
 
-`try Int.parse(text)` hands a failure up to whoever called `parseAge`. That only works inside a function that can fail with the same error type; otherwise the checker reports E0303 or E0305.
+`try Int.parse(text)` hands a failure up to whoever called `parseAge`. That only works inside a function that can fail with the same error type; otherwise the checker reports [E0303](/docs/error-index#failure-and-waiting) or E0305.
 
 ## Handle it with `catch`
 
@@ -44,9 +44,22 @@ Handle failures where the person can see them. Checkout's handler sets a status 
 
 Use error types for things that go wrong in normal use: no network, bad input, a missing file. Use `fail("reason")` for a bug or an impossible state. In a release build, a crash boundary around each screen shows a recovery screen instead of closing the app; it doesn't replace handling expected failures.
 
+## Fail with your own error
+
+`throw` fails a function with an error you make, such as "that name is taken". Give the function an error type with `! E`, often an [enum](/docs/enums) with a case for each way it can fail, and `throw` one of them:
+
+<<< @/snippets/standalone/signup.twl
+
+- `throw .taken(name: clean)` leaves `checkName` at once, like `return`, and its caller gets the failure. The caller handles it the same as any other, with `try` or `catch`; here `catch e` and a `match` turn each case into a message.
+- The error must be the function's own `E`, so `throw .tooShort` needs no type name.
+- `throw` isn't an exception: it only leaves its own function, and the checker makes every caller deal with it.
+- In a function that can't fail, `throw` is E0303. When the error names its type (`throw LoadError.offline`), the fix adds `! LoadError` to the function.
+- `raise` is E0134, with a fix that writes `throw`.
+- `throw` only means this at the start of a statement, so `throw` still works as a name elsewhere.
+
 ## Outcomes of your own
 
-A function fails only by passing on a failure it got, with `try`. Twila has no `throw`, so it can't make a failure of its own, such as "that city doesn't exist". Writing `throw` or `raise` is error [E0134](/docs/error-index#names-and-syntax), which points here. Give back an [enum](/docs/enums) instead, with a case for each outcome, and handle the failures you got inside the function:
+A failure is for when the caller should stop and deal with it. When a screen shows every outcome the same way, as states of one value, give back an [enum](/docs/enums) instead, with a case for each outcome, and handle the failures you got inside the function:
 
 ```twl
 enum Load {
@@ -69,6 +82,6 @@ fn fetch(city: String) async -> Load {
 }
 ```
 
-The screen sets `load = await fetch(city)` and shows each case with a [`match`](/docs/match). When the only question is whether there's a value, give back an [optional](/docs/optionals).
+The screen sets `load = await fetch(city)` and shows each case with a [`match`](/docs/match), or one case with [`if let`](/docs/match#one-case-with-if-let). When the only question is whether there's a value, give back an [optional](/docs/optionals).
 
 **Next:** wait for work without blocking in [Async and threads](/docs/async).

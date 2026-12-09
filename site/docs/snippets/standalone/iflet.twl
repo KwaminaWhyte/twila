@@ -1,0 +1,43 @@
+// `if let` with a pattern: one case of an enum, or text.
+
+enum Load {
+  loading
+  loaded(items: List<String>)
+  failed(message: String)
+}
+
+fn headline(load: Load) -> String {
+  if let .loaded(items) = load {
+    "{items.count} items"
+  } else {
+    "Nothing yet"
+  }
+}
+
+fn cardIn(link: String) -> String? {
+  if let "card/{last4}" = link {
+    return last4
+  }
+  none
+}
+
+app Shelf {
+  state load = Load.loading
+
+  view {
+    Column(gap: 12, padding: 16) {
+      Text(headline(load))
+      Text(cardIn("card/9967") ?? "No card")
+      Button("Load") { load = .loaded(items: ["Rice", "Beans"]) }
+    }
+  }
+}
+
+test "one case, and a text pattern" {
+  let shelf = launch(Shelf())
+  shelf.waitFor(text: "Nothing yet")
+  shelf.waitFor(text: "9967")
+  shelf.tap("Load")
+  shelf.waitFor(text: "2 items")
+  expect(cardIn("pay/Ama") == none)
+}

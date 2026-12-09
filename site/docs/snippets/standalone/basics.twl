@@ -5,7 +5,7 @@ fn summary(scores: List<Int>) -> String {
   for s in scores {
     total += s
   }
-  let best = scores.sorted { it }.last ?? 0
+  let best = scores.max() ?? 0
   "{scores.count} games, {total} points, best {best}"
 }
 

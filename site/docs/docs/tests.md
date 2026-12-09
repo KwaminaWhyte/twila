@@ -100,6 +100,8 @@ expect(shop.handedOff().count == 2)
 expected `shop.handedOff().count == 2`, but `shop.handedOff().count` is 1
 ```
 
+`none`, `[]` and an enum case work on either side of `==` and `!=`: `expect(payees.first != none)`, `expect(cart.items == [])`, `expect(status == .paid)`.
+
 `expect` is only available inside a `test`, like `launch`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
 
 ## Examples from Ridge Bank

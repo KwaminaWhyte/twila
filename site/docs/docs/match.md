@@ -24,16 +24,16 @@ Leave a case out and `twila check` reports E0209, lists the missing cases and of
 
 Each arm goes on its own line, with no comma between arms. For two cases in a short expression, an `if` often reads better: `if phase == .focus { "Focus" } else { "Break" }`.
 
-`if let` unwraps an [optional](/docs/optionals), not an enum case: to take a case's data, `match` it, with `_` for the rest:
+## One case with `if let`
 
-```twl
-fn forecast(load: Load) -> Forecast? {
-  match load {
-    .loaded(f) => f
-    _ => none
-  }
-}
-```
+When only one case matters, `if let` takes a pattern, the same as a `match` arm, and skips the rest:
+
+<<< @/snippets/standalone/iflet.twl
+
+- `if let .loaded(items) = load { ... }` runs its block only when `load` is `.loaded`, with `items` taken out of it. `else` runs for every other case, and you can leave it out.
+- It's the same as a `match` with that one arm and `_` for the rest, so nothing needs listing.
+- A text pattern works too: `if let "card/{last4}" = link` binds `last4` to what follows `card/`, so `card/9967` gives `"9967"`. See [Match text with a pattern](#match-text-with-a-pattern).
+- `if let name = value` with a plain name still unwraps an [optional](/docs/optionals).
 
 ## Arms with several lines
 

@@ -1982,11 +1982,13 @@ impl<'p> Checker<'p> {
                         self.check(*value, &err);
                     }
                     None => {
+                        // `throw .offline` has no type to say here: E0303
+                        // is the error, not "can't tell what `.offline` is".
+                        self.quiet += 1;
                         let t = self.infer(*value);
-                        if !t.is_error() {
-                            let body = self.ctx.body.clone();
-                            self.throw_cant_fail(span, &t, &body);
-                        }
+                        self.quiet -= 1;
+                        let body = self.ctx.body.clone();
+                        self.throw_cant_fail(span, &t, &body);
                     }
                 }
                 Ty::Never
@@ -5451,6 +5453,7 @@ impl<'p> Checker<'p> {
 
     /// E0303 for `throw`: the function it's in says it can't fail.
     fn throw_cant_fail(&mut self, span: Span, err: &Ty, body: &Body) {
+        let named = matches!(self.t.resolve(err), Ty::Named(..));
         let e = self.show(err);
         let what = body.what.clone();
         let mut d = Diagnostic::error(
@@ -5458,8 +5461,11 @@ impl<'p> Checker<'p> {
             format!("`throw` fails {what}, but {what} can't fail"),
             Span::new(span.start, span.start + 5),
         )
-        .with_label(format!("this fails with `{e}`"));
-        let named = matches!(self.t.resolve(err), Ty::Named(..));
+        .with_label(if named {
+            format!("this fails with `{e}`")
+        } else {
+            "this fails".to_string()
+        });
         match self.sig_edit(body, false, Some(&e)).filter(|_| named) {
             Some(edit) => {
                 d = d.with_fix(Fix {

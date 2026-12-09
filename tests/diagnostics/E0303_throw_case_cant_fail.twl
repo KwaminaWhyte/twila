@@ -1,0 +1,7 @@
+enum E {
+  bad
+}
+
+fn f() -> Int {
+  throw .bad
+}

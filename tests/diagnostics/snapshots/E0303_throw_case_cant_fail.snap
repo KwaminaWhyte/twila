@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0303]: `throw` fails `fn f`, but `fn f` can't fail
+
+   ┌─ E0303_throw_case_cant_fail.twl:6:3
+   │
+ 6 │   throw .bad
+   │   ^^^^^ this fails
+   │
+   = `throw` goes in a function that says how it fails: `fn load() -> Feed ! LoadError`
+   = more: twila explain E0303

@@ -16,11 +16,11 @@ twila explain E0302
 
 A code with no explanation names the likely one: `twila explain E0299` asks whether you meant E0209, and `twila explain 204` finds E0204.
 
-Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `twila check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `twila explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`; E0107's `on change` cases at `c4ec475`; E0134 and the other frameworks' words below with ADR-051, and E0134's list as `twila explain E0134` gives it at `d034b50`.
+Each message says what happened, why, and how to fix it, often with a fix-it under `help:`. `twila check --json` gives the same diagnostics as JSON. The codes and titles below come from the compiler's `twila explain` entries at `22e2d84`; the warnings at `9a4ab84`; E0133 and E0213 at `a6b3af5`; E0214 to E0217 and E0220 at `605f8f5`; E0221 and E0231 to E0235 at `30ab6cc`; E0236 to E0238 at `1bf44b6`; E0107's `on change` cases at `c4ec475`; E0134 and the other frameworks' words below with ADR-051, and E0134's list as `twila explain E0134` gives it at `f005e5cc`, with E0303's title and the list words above (ADR-054 and ADR-055).
 
 ## Habits from other languages
 
-A word from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript gets Twila's word, under the code the mistake already has: `VStack` (E0101) says `Column`, `print` and `null` (E0102) say `log` and `none`, `onClick:` and `spacing:` (E0202) say the `{ }` block and `gap:`, `items.length` and `push` (E0203) say `count` and `append`. More get a fix the same way: `console.log` and `str(n)` (E0102) become `log` and `"{n}"`; `Array`, `Double`, `number`, `Void` and `Any` (E0103) name Twila's type, such as `Float`; `name || "Guest"` (E0204) becomes `name ?? "Guest"`; `Text("Hi").font(.title)` (E0203) moves into `Text("Hi", style: .title)`; and a method called on an optional (E0206) gets `?.`. When a rename is all it takes, `help:` has the fix.
+A word from SwiftUI, Compose, Flutter, React, Swift, Kotlin or TypeScript gets Twila's word, under the code the mistake already has: `VStack` (E0101) says `Column`, `print` and `null` (E0102) say `log` and `none`, `onClick:` and `spacing:` (E0202) say the `{ }` block and `gap:`, `items.length` and `push` (E0203) say `count` and `append`, and `fold`, `maxBy`, `flatten`, `firstIndex` and `distinct` (E0203) say `reduce`, `max`, `flatMap`, `indexOf` and `unique`. `enumerated` says to loop with two names, `for i, item in items`. More get a fix the same way: `console.log` and `str(n)` (E0102) become `log` and `"{n}"`; `Array`, `Double`, `number`, `Void` and `Any` (E0103) name Twila's type, such as `Float`; `name || "Guest"` (E0204) becomes `name ?? "Guest"`; `Text("Hi").font(.title)` (E0203) moves into `Text("Hi", style: .title)`; and a method called on an optional (E0206) gets `?.`. When a rename is all it takes, `help:` has the fix.
 
 Syntax from Swift, JavaScript, Kotlin or Python is E0134, "Twila says this another way". The error names Twila's form, most have a fix that `twila fix` applies, and the checker reads on as if you'd written Twila's form, so one habit gives one error. `twila explain E0134` lists them all, side by side with Twila's way:
 
@@ -42,7 +42,7 @@ Syntax from Swift, JavaScript, Kotlin or Python is E0134, "Twila says this anoth
 | `enum S { case a; b, c }` | one case per line: `a`, `b`, `c` |
 | `guard let x = y else { ... }` | `if let x = y { ... }` |
 | `value!` | `if let x = value { ... }`, or `value ?? fallback` |
-| `for (i, x) in items` | `for i in 0..<items.count { let x = items[i] }` |
+| `for (i, x) in items` | `for i, x in items` |
 | `for (var i = 0; i < n; i++)` | `for i in 0..<n` |
 | `new User(...)` | `User(...)` |
 | `f"Hi {name}"` | `"Hi {name}"` |
@@ -53,7 +53,7 @@ Syntax from Swift, JavaScript, Kotlin or Python is E0134, "Twila says this anoth
 | `[Int]`, `string[]`, `[K: V]` | `List<Int>`, `List<String>`, `Map<K, V>` |
 | `let [a, b] = pair` | `let a = pair[0]`, each on its own line |
 | `color: #FF0000` | `color brand = #FF0000` in `theme { }`, then `.brand` |
-| `throw`, `raise` | an enum or optional result, see [Outcomes of your own](/docs/errors#outcomes-of-your-own); `fail("reason")` for bugs |
+| `raise MyError()` | `throw MyError()`, in a function marked `! MyError`; see [Fail with your own error](/docs/errors#fail-with-your-own-error) |
 
 
 ## Names and syntax
@@ -83,7 +83,7 @@ Syntax from Swift, JavaScript, Kotlin or Python is E0134, "Twila says this anoth
 | E0131 | A text pattern's `{ }` needs a name | [Page](/docs/e0131) |
 | E0132 | A theme text token names a font the app doesn't have | [Page](/docs/e0132) |
 | E0133 | `secure` state must also be `stored` | [Secure storage](/docs/secure-storage#mistakes-the-checker-catches) |
-| E0134 | Twila says this another way: syntax from another language, such as `func`, `class`, `a ? b : c`, `x++`, `switch`, `try { } catch`, `throw`; see [Habits from other languages](#habits-from-other-languages) | `twila explain E0134` |
+| E0134 | Twila says this another way: syntax from another language, such as `func`, `class`, `a ? b : c`, `x++`, `switch`, `try { } catch`, `raise`; see [Habits from other languages](#habits-from-other-languages) | `twila explain E0134` |
 
 ## Types
 
@@ -115,7 +115,7 @@ Syntax from Swift, JavaScript, Kotlin or Python is E0134, "Twila says this anoth
 | --- | --- | --- |
 | E0301 | This takes time, so it needs `await` | `twila explain E0301` |
 | E0302 | This can fail, and nothing handles it | `twila explain E0302` |
-| E0303 | `try` needs a function that can fail | `twila explain E0303` |
+| E0303 | `try` and `throw` need a function that can fail | `twila explain E0303` |
 | E0304 | `await` outside an `async` function | `twila explain E0304` |
 | E0305 | The failure types don't match | `twila explain E0305` |
 | E0306 | `try`, `await` or `catch` isn't needed | [Page](/docs/e0306) |

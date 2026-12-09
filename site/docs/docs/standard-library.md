@@ -74,10 +74,20 @@ Built-in types need no import, and every type the built-ins give can be named in
 | `reversed()` | A new list, last item first |
 | `take(n)` | A new list of the first `n` items, or all of them when there are fewer: `news.take(5)` |
 | `sum(.field)` | The total of a field: `cart.sum(.price)` |
+| `min(by:)`, `max(by:)` | `T?`, the smallest or largest, `none` for an empty list; of equals, the first. `orders.max(by: .total)` is the biggest order. Without `by:`, `[3, 1, 2].max()` is 3, for numbers, text, dates, durations and money; on records it's E0204, with a fix that compares by a field |
+| `indexOf(item)` | `Int?`, where `item` first is: `["a", "b"].indexOf("b")` is 1 |
+| `reduce(initial) { acc, x in ... }` | One value, built from `initial` and each item in turn: `orders.reduce(0) { sum, o in sum + o.total }` |
+| `flatMap { transform }` | A new list of each item's list, one after another: `orders.flatMap { it.items }` |
+| `unique()` | A new list with each item once, where it first shows up: `[2, 1, 2].unique()` is `[2, 1]` |
+| `toSet()` | A `Set<T>` of the items |
 | `append(item)`, `insert(item, at:)` | Adds in place |
 | `remove(at:)` | Removes in place and gives the item |
 | `removeWhere { test }`, `clear()` | Removes in place |
 | `a + b` | A new list, `a`'s items then `b`'s: `[1, 2] + [3]` is `[1, 2, 3]`. `items += page.items` adds in place |
+
+`for i, item in list` gives each place, from 0, with its item; see [Collections and loops](/docs/basics#collections-and-loops). This app asks a list of orders for its biggest and smallest, a total and each thing bought once:
+
+<<< @/snippets/standalone/collections.twl
 
 ### Map
 
@@ -92,6 +102,8 @@ Built-in types need no import, and every type the built-ins give can be named in
 
 With `let ages = ["Ama": 31, "Kofi": 28]`, `ages.count` is 2 and `ages.keys` holds both names.
 
+`for name, age in ages` gives each key with its value.
+
 ### Set
 
 `Set<T>` holds each item at most once.
@@ -101,6 +113,7 @@ With `let ages = ["Ama": 31, "Kofi": 28]`, `ages.count` is 2 and `ages.keys` hol
 | `count`, `isEmpty` | `Int`, `Bool` |
 | `contains(item)` | `Bool` |
 | `insert(item)`, `remove(item)` | Changes in place |
+| `toList()` | `List<T>`, in the order the items went in, the order `for x in set` gives them |
 
 ### Range
 
