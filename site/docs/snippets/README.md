@@ -19,14 +19,14 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `themed-app.twl` | `crates/twila-runtime/tests/apps/theme.twl` | `c577a06` | 1-20 |
 | `background-app.twl` | `crates/twila-runtime/tests/apps/bg.twl` | `c577a06` | 1-32 |
 | `file-save.twl` | `crates/twila-runtime/tests/apps/files.twl` | `c577a06` | 13-21 |
-| `file-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 493-501 |
-| `time-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 506-512 |
+| `file-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 510-518 |
+| `time-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 523-529 |
 | `payees-controls.twl` | `crates/twila-runtime/fixtures/viewargs.twl` | `c577a06` | 21-31 |
 | `payees-actions.twl` | `crates/twila-runtime/fixtures/viewargs.twl` | `c577a06` | 34-38 |
 | `native-demo.twl` | `crates/twila-runtime/fixtures/natives.twl` | `1fe045d` | 1-35 |
-| `sound-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1102-1105 |
-| `device-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1122-1161 |
-| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1235-1252 |
+| `sound-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1119-1122 |
+| `device-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1139-1178 |
+| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1252-1269 |
 | `bank-app-bindings.twl` | `examples/bank/app/screens/profile.twl` | `70f0598` | 16-17 |
 | `bank-card-bindings.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 39-40 |
 | `bank-go-as.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 61 |
@@ -46,17 +46,17 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-link-signin.twl` | `examples/bank/app/screens/main.twl` | `70f0598` | 7-14 |
 | `bank-link-test.twl` | `examples/bank/app/screens/signin.twl` | `0155d61` | 114-120 |
 | `bank-twila.toml` | `examples/bank/twila.toml` | `0155d61` | 1-5 |
-| `link-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 533-544 |
+| `link-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 550-561 |
 | `bank-animate.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 45-50 |
-| `animation-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 778-788 |
-| `animate-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1822-1825 |
-| `transition-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 762-776 |
+| `animation-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 795-805 |
+| `animate-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1839-1842 |
+| `transition-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 779-793 |
 | `counter-full.twl` | `examples/counter.twl` | `22e2d84` | 3-24 |
 | `bank-uses.twl` | `examples/bank/app/app.twl` | `70f0598` | 17-24 |
 | `bank-model-pub.twl` | `examples/bank/app/model.twl` | `0155d61` | 124-130 |
 | `dodge-play.twl` | `examples/dodge.twl` | `22e2d84` | 21-54 |
-| `gesture-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 639-664 |
-| `move-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 889-898 |
+| `gesture-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 656-681 |
+| `move-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 906-915 |
 | `bank-txn-menu.twl` | `examples/bank/app/components.twl` | `70f0598` | 32-54 |
 | `bank-menu-test.twl` | `examples/bank/app/screens/activity.twl` | `0155d61` | 76-82 |
 | `bank-resize-test.twl` | `examples/bank/app/screens/accounts.twl` | `0155d61` | 68-72 |
@@ -152,11 +152,11 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-contacts-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 451-461 |
 | `bank-calendar.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 285-293 |
 | `bank-calendar-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 463-471 |
-| `widget-root-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1006-1010 |
-| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1523-1537 |
-| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1542-1553 |
-| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1555-1573 |
-| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1782-1788 |
+| `widget-root-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1023-1027 |
+| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1540-1554 |
+| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1559-1570 |
+| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1572-1590 |
+| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1799-1805 |
 
 ## Example guides
 

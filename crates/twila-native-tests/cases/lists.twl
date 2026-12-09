@@ -1,0 +1,65 @@
+// List and Set helpers people reached for (ADR-054): min and max, with and
+// without `by:`, indexOf, flatMap, reduce, unique, toSet and Set.toList.
+// Run on both backends.
+
+type Txn {
+  who: String
+  amount: Int
+}
+
+type Order {
+  lines: List<String>
+}
+
+fn spent(txns: List<Txn>) -> Int {
+  txns.reduce(0) { total, t in total + t.amount }
+}
+
+app Lists {
+  state counts = [3, 1, 4, 1, 5]
+  state prices = [2.5, 0.5, 9.0]
+  state txns = [Txn(who: "Ama", amount: 5), Txn(who: "Kofi", amount: 9), Txn(who: "Esi", amount: 2)]
+  state orders = [Order(lines: ["tea", "bread"]), Order(lines: []), Order(lines: ["tea"])]
+  state seen: Set<String> = []
+
+  view {
+    Column {
+      Text("min {counts.min() ?? 0} max {counts.max() ?? 0}")
+      Text("cheapest {prices.min() ?? 0.0} dearest {prices.max() ?? 0.0}")
+      Text("names {["Esi", "Ama"].min() ?? "-"}")
+      Text("most {txns.max(by: .amount)?.who ?? "-"} least {txns.min { it.amount }?.who ?? "-"}")
+      Text("first 1 at {counts.indexOf(1) ?? -1}, 7 at {counts.indexOf(7) ?? -1}")
+      Text("lines {orders.flatMap { it.lines }.join()}")
+      Text("spent {spent(txns: txns)}, joined {counts.reduce("") { s, n in "{s}{n}" }}")
+      Text("unique {counts.unique().join()}")
+      Text("set {counts.toSet().count} of {counts.count}")
+      Text("seen {seen.toList().join()}")
+      Text("empty {counts.filter { it > 9 }.max() ?? -1}")
+      Button("See") {
+        seen.insert("b")
+        seen.insert("a")
+        seen.insert("b")
+      }
+    }
+  }
+}
+
+test "min, max, indexOf, flatMap, reduce, unique and toSet" {
+  let s = launch(Lists())
+  s.waitFor(text: "min 1 max 5")
+  s.waitFor(text: "cheapest 0.5 dearest 9")
+  s.waitFor(text: "names Ama")
+  s.waitFor(text: "most Kofi least Esi")
+  s.waitFor(text: "first 1 at 1, 7 at -1")
+  s.waitFor(text: "lines tea, bread, tea")
+  s.waitFor(text: "spent 16, joined 31415")
+  s.waitFor(text: "unique 3, 1, 4, 5")
+  s.waitFor(text: "set 4 of 5")
+  s.waitFor(text: "empty -1")
+}
+
+test "a set lists its items in the order they went in" {
+  let s = launch(Lists())
+  s.tap("See")
+  s.waitFor(text: "seen b, a")
+}

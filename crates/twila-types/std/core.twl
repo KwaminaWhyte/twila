@@ -267,6 +267,21 @@ interface List<T> {
   fn reversed() -> List<T>
   // The first `count` items, or all of them when there are fewer.
   fn take(count: Int) -> List<T>
+  // The smallest and the largest, or `none` for an empty list:
+  // `[3, 1, 2].min()` is 1, `txns.max(by: .amount)` the biggest payment.
+  // Without `by:` the items are numbers, text, dates, durations or money.
+  fn min<K>(by: (fn(T) -> K)? = none) -> T?
+  fn max<K>(by: (fn(T) -> K)? = none) -> T?
+  // Where `item` first is, or `none`: `["a", "b"].indexOf("b")` is 1.
+  fn indexOf(item: T) -> Int?
+  // Each item's list, one after another: `orders.flatMap { it.lines }`.
+  fn flatMap<U>(transform: fn(T) -> List<U>) -> List<U>
+  // Folds the items into one value, from `initial`:
+  // `items.reduce(0) { total, x in total + x.count }`.
+  fn reduce<A>(initial: A, combine: fn(A, T) -> A) -> A
+  // Each item once, where it first shows up: `[2, 1, 2].unique()` is [2, 1].
+  fn unique() -> List<T>
+  fn toSet() -> Set<T>
   fn append(item: T)
   fn insert(item: T, at: Int)
   fn remove(at: Int) -> T
@@ -290,6 +305,8 @@ interface Set<T> {
   fn contains(item: T) -> Bool
   fn insert(item: T)
   fn remove(item: T)
+  // The items in the order they went in, as `for x in set` gives them.
+  fn toList() -> List<T>
 }
 
 // The records of a `stored entity`, kept on the phone (ADR-027). The

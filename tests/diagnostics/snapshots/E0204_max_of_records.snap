@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0204]: `max()` can't put a `Txn` in order
+
+   ┌─ E0204_max_of_records.twl:7:8
+   │
+ 7 │   txns.max()
+   │        ^^^ say what to compare them by
+   │
+help: compare them by `amount`
+   │
+ 7 │   txns.max(by: .amount)
+   │
+   = `items.max(by: .amount)` compares one of their fields; `max()` alone works on numbers, text, dates, durations and money
+   = more: twila explain E0204
