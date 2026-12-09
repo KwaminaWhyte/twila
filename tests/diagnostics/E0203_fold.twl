@@ -1,0 +1,3 @@
+fn total(counts: List<Int>) -> Int {
+  counts.fold(0) { sum, n in sum }
+}

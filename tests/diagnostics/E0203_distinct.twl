@@ -1,0 +1,3 @@
+fn tags(all: List<String>) -> List<String> {
+  all.distinct()
+}

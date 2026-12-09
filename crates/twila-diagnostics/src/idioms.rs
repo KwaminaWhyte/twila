@@ -437,33 +437,45 @@ pub fn member(on: On, name: &str) -> Option<Idiom> {
         (List, "isNotEmpty" | "isNotEmpty()" | "nonEmpty") => {
             say("!isEmpty", "write `!items.isEmpty`")
         }
-        (List, "reduce" | "fold" | "foldLeft" | "inject") => say(
-            "sum",
-            "`items.sum(.price)` adds them up; for anything else, a `for` loop with a `var`",
+        (List, "fold" | "foldLeft" | "inject" | "aggregate") => to(
+            "reduce",
+            "`items.reduce(0) { total, x in total + x.count }`; `items.sum(.price)` adds them up",
         ),
-        (List, "max" | "min" | "maxBy" | "minBy" | "maxOf" | "minOf") => say(
-            "sorted",
-            "`items.sorted(by: .price).last` is the largest (`.first` the smallest)",
+        (List, "maxBy" | "maxOf" | "maxWith" | "maxByOrNull" | "maxOrNull") => to(
+            "max",
+            "`items.max(by: .price)` is the largest, or `none` for an empty list",
         ),
-        (List, "flatMap" | "compactMap" | "mapNotNull" | "flatten") => say(
+        (List, "minBy" | "minOf" | "minWith" | "minByOrNull" | "minOrNull") => to(
+            "min",
+            "`items.min(by: .price)` is the smallest, or `none` for an empty list",
+        ),
+        (List, "flatten" | "flatMapped" | "concatMap" | "selectMany" | "flat") => to(
+            "flatMap",
+            "`orders.flatMap { it.lines }` is each item's list, one after another",
+        ),
+        (List, "compactMap" | "mapNotNull" | "filterMap") => say(
             "for",
-            "build it in a `for` loop: `var out: List<T> = []`, then `out += ...` or `out.append(...)`",
+            "build it in a `for` loop: `var out: List<T> = []`, then `out.append(...)` for each value that isn't `none`",
         ),
-        (
-            List,
-            "indexOf" | "firstIndex" | "findIndex" | "indexWhere" | "enumerated" | "indices"
-            | "withIndex",
-        ) => say(
+        (List, "firstIndex" | "index" | "position" | "lastIndexOf") => to(
+            "indexOf",
+            "`items.indexOf(x)` is where `x` first is, or `none`",
+        ),
+        (List, "findIndex" | "indexWhere" | "enumerated" | "indices" | "withIndex") => say(
             "0..<",
             "loop over the places: `for i in 0..<items.count { let item = items[i] }`",
+        ),
+        (List, "distinct" | "uniq" | "uniqued" | "removeDuplicates") => to(
+            "unique",
+            "`items.unique()` keeps each once, where it first shows up",
+        ),
+        (List, "groupBy" | "zip" | "chunked") => say(
+            "for",
+            "build it in a `for` loop with a `var` (`groups[key] = (groups[key] ?? []) + [x]`)",
         ),
         (List, "toList" | "toArray" | "toMutableList" | "copy") => say(
             "",
             "it's already a list, and copies are cheap: `let copy = items`",
-        ),
-        (List, "unique" | "distinct" | "uniq" | "groupBy" | "zip" | "chunked") => say(
-            "for",
-            "build it in a `for` loop with a `var` (`if !seen.contains(x) { seen.append(x) }`)",
         ),
         (Text, "replace" | "replaceAll" | "replacingOccurrences") => to(
             "replacing",
