@@ -1,0 +1,7 @@
+component Tile(photo: Photo) {
+  on tap { go PhotoScreen(photo: photo) }
+
+  view {
+    Image(photo.url, description: "Photo by {photo.author}", aspectRatio: 1, shared: "photo {photo.id}")
+  }
+}

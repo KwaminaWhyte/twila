@@ -1,0 +1,37 @@
+screen PhotoGrid {
+  state photos: List<Photo> = []
+  state loading = true
+  state problem: String? = none
+  state showing = "All"
+
+  derived onlyFavourites = showing == "Favourites"
+  derived shown = if onlyFavourites {
+    photos.filter { app.favourites.contains(it.id) }
+  } else {
+    photos
+  }
+
+  view {
+    Screen(title: "Gallery", trailing: { Button("Add", style: .plain) { await add() } }) {
+      Picker("Show", selection: $showing, options: ["All", "Favourites"], style: .segmented, padding: 12)
+      if let p = problem {
+        Banner(p, kind: .error) {
+          Button("Try again") { await load() }
+        }
+      } else if loading {
+        Text("Loading photos", style: .muted, padding: 24)
+      } else if shown.isEmpty {
+        Text(if onlyFavourites { "No favourites yet. Open a photo and tap Favourite." } else { "No photos yet." }, style: .muted, padding: 24)
+      } else {
+        if !onlyFavourites && !app.mine.isEmpty {
+          Text("From your phone", style: .caption, padding: 12)
+          List(app.mine, columns: 3, gap: 2) { path in
+            Image(path, description: "A photo you added", aspectRatio: 1)
+          }
+        }
+        List(shown, columns: 3, gap: 2, refresh: { await load() }) { p in
+          Tile(photo: p)
+        }
+      }
+    }
+  }

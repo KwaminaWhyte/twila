@@ -1,0 +1,48 @@
+test "a habit ticked today fills the ring" {
+  let habits = launch(Habits())
+  habits.enter("Drink water", into: "New habit, like Read 10 pages")
+  habits.tap("Add")
+  habits.waitFor(text: "0 of 1")
+  habits.tap("Drink water")
+  habits.waitFor(text: "1 of 1")
+  habits.waitFor(text: "All done today!")
+  habits.waitFor(text: "1 day")
+}
+
+test "tapping again unticks it" {
+  let habits = launch(Habits())
+  habits.enter("Stretch", into: "New habit, like Read 10 pages")
+  habits.submit("New habit, like Read 10 pages")
+  habits.tap("Stretch")
+  habits.waitFor(text: "1 of 1")
+  habits.tap("Stretch")
+  habits.waitFor(text: "0 of 1")
+}
+
+test "the streak grows day by day, and a new day starts at zero done" {
+  let habits = launch(Habits())
+  habits.enter("Read 10 pages", into: "New habit, like Read 10 pages")
+  habits.tap("Add")
+  habits.tap("Read 10 pages")
+  habits.waitFor(text: "1 day")
+  habits.wait(24 * 3600)
+  habits.waitFor(text: "0 of 1")
+  // Yesterday counts until today is done.
+  habits.waitFor(text: "1 day")
+  habits.tap("Read 10 pages")
+  habits.waitFor(text: "2 days")
+}
+
+test "the evening reminder asks first, and can be turned off" {
+  let habits = launch(Habits())
+  habits.tap("Remind me every evening")
+  expect(habits.handedOff().any { it.contains("asked for notifications") })
+  // A week of evenings, waiting on the phone.
+  expect(habits.handedOff().count { it.contains("Your habits") } == 7)
+  habits.tap("Remind me every evening")
+}
+
+test "nothing yet says how to start" {
+  let habits = launch(Habits())
+  habits.waitFor(text: "Small things, every day. Add your first habit below.")
+}

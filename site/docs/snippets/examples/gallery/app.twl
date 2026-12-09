@@ -1,0 +1,7 @@
+app Gallery {
+  // Favourites and the photos added from the phone survive a restart.
+  stored state favourites: Set<String> = []
+  stored state mine: List<String> = []
+
+  start PhotoGrid()
+}

@@ -1,0 +1,29 @@
+  view {
+    Screen(title: "Habits", subtitle: today.format(style: .long)) {
+      Scroll {
+        Column(gap: 20, padding: 16) {
+          if app.habits.isEmpty {
+            Text("Small things, every day. Add your first habit below.", style: .muted)
+          } else {
+            Row(gap: 20, align: .center) {
+              Progress(share, style: .ring, label: "{doneToday} of {app.habits.count}", width: 110)
+              Column(gap: 4) {
+                Text(if doneToday == app.habits.count { "All done today!" } else { "{app.habits.count - doneToday} to go today" }, style: .headline)
+                Text("Tap a habit when you've done it.", style: .muted)
+              }
+            }
+            for i in 0..<app.habits.count {
+              HabitRow(habit: $app.habits[i], today: today)
+            }
+            Text("This week", style: .headline)
+            Chart(week, labels: weekLabels, style: .bar, says: "Habits done each day this week", height: 160)
+          }
+          Row(gap: 8) {
+            TextField("New habit, like Read 10 pages", text: $draft, grow: 1, submit: { add() })
+            Button("Add", enabled: !draft.trim().isEmpty) { add() }
+          }
+          Toggle("Remind me every evening", on: $app.reminding)
+        }
+      }
+    }
+  }

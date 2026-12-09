@@ -1,0 +1,57 @@
+test "the grid shows the photos" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  expect(gallery.sees("Photo by Kofi Mensah"))
+}
+
+test "a photo opens on its own screen, and a favourite is kept" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.tap("Photo by Ama Owusu")
+  gallery.waitFor(text: "Favourite")
+  gallery.tap("Favourite")
+  gallery.waitFor(text: "Unfavourite")
+  gallery.goBack()
+  gallery.tap("Favourites")
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  expect(!gallery.sees("Photo by Kofi Mensah"))
+}
+
+test "no favourites yet says what to do" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.tap("Favourites")
+  gallery.waitFor(text: "No favourites yet. Open a photo and tap Favourite.")
+}
+
+test "photos added from the phone show first" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.willPick(["/tmp/beach.jpg", "/tmp/market.jpg"])
+  gallery.tap("Add")
+  gallery.waitFor(text: "Added 2 photos")
+  gallery.waitFor(text: "From your phone")
+}
+
+test "sharing hands the photo to the share sheet" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.tap("Photo by Kofi Mensah")
+  gallery.tap("Share")
+  expect(gallery.handedOff().any { it.contains("shared") })
+}
+
+test "pinch and double tap zoom the photo" {
+  let gallery = launch(Gallery())
+  gallery.waitFor(text: "Photo by Ama Owusu")
+  gallery.tap("Photo by Ama Owusu")
+  gallery.waitFor(text: "Pinch or double tap to zoom")
+  gallery.pinch("Photo by Ama Owusu", scale: 2)
+  gallery.waitFor(text: "Zoomed 2.0×")
+  gallery.pinch("Photo by Ama Owusu", scale: 10)
+  gallery.waitFor(text: "Zoomed 4.0×")
+  gallery.doubleTap("Photo by Ama Owusu")
+  gallery.waitFor(text: "Pinch or double tap to zoom")
+  gallery.doubleTap("Photo by Ama Owusu")
+  gallery.waitFor(text: "Zoomed 2.0×")
+}

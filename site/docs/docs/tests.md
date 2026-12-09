@@ -43,7 +43,7 @@ A cold emulator or simulator can take a while, so the runner waits up to 3 minut
 | `launch(Main())` | Starts the app at that app or screen, with empty storage |
 | `launch(Main(), locale: "fr")` | The same, in that language; see [Languages](#languages) |
 | `launch(Main(), offline: true)` | The same, with no connection from the first request: test what a first launch in airplane mode shows, then `goOnline()` |
-| `tap("Save")` | Taps the button, row, checkbox, tab or [map pin](/docs/views#maps) showing that text, or the view whose [`says:`](/docs/accessibility) is that text |
+| `tap("Save")` | Taps the button, row, checkbox, tab, [segmented `Picker`](/docs/platform-interactions#segments-and-menus) option or [map pin](/docs/views#maps) showing that text, or the view whose [`says:`](/docs/accessibility) is that text |
 | `enter("Ama", into: "Name")` | Types into the field with that placeholder; `"Search"` is a screen's search field |
 | `submit("PIN")` | Presses return on the field with that placeholder: on the last field it runs its [`submit:`](/docs/platform-interactions#forms) |
 | `enter("5", into: "Guests")` | Sets the [stepper](/docs/views#steppers-and-sliders) whose label starts with that text to 5 |

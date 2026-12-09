@@ -1,0 +1,32 @@
+screen PhotoScreen(photo: Photo) {
+  state zoom = 1.0
+
+  derived favourite = app.favourites.contains(photo.id)
+
+  view {
+    Screen(title: photo.author) {
+      Column(gap: 16) {
+        Zoomable(photo: photo, zoom: $zoom)
+        Text(if zoom > 1.0 { "Zoomed {zoom.format(decimals: 1)}×" } else { "Pinch or double tap to zoom" }, style: .caption, padding: 16)
+        Row(gap: 12, padding: 16) {
+          Button(if favourite { "Unfavourite" } else { "Favourite" }) { toggle() }
+          Button("Share") { await share() }
+        }
+        Text("{photo.width} × {photo.height}, by {photo.author}", style: .caption, padding: 16)
+      }
+    }
+  }
+
+  fn toggle() {
+    if favourite {
+      app.favourites.remove(photo.id)
+    } else {
+      app.favourites.insert(photo.id)
+      Haptics.notify(.success)
+    }
+  }
+
+  fn share() async {
+    await Share.text("A photo by {photo.author}", url: photo.url)
+  }
+}

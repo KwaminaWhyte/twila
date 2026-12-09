@@ -1,0 +1,28 @@
+use time
+
+type Habit {
+  id: Id = Id.new()
+  name: String
+  // The days it was done, as day keys ("2026-12-9").
+  days: Set<String> = []
+}
+
+// One key per calendar day, in the phone's own time zone.
+fn dayKey(d: Date) -> String {
+  return "{d.year}-{d.month}-{d.day}"
+}
+
+fn daysBefore(d: Date, n: Int) -> Date {
+  return d - time.hours((24 * n).toFloat())
+}
+
+// Days in a row up to today. Today not done yet doesn't break it.
+fn streak(h: Habit, today: Date) -> Int {
+  var n = 0
+  var step = if h.days.contains(dayKey(today)) { 0 } else { 1 }
+  while h.days.contains(dayKey(daysBefore(today, n: step))) {
+    n += 1
+    step += 1
+  }
+  return n
+}

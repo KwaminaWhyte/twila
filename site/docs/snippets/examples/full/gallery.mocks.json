@@ -1,0 +1,13 @@
+[
+  {
+    "url": "https://photos.example.com/api/photos",
+    "body": [
+      { "id": "a1", "url": "https://picsum.photos/id/1015/1200/800", "author": "Ama Owusu", "width": 1200, "height": 800 },
+      { "id": "k2", "url": "https://picsum.photos/id/1025/800/1200", "author": "Kofi Mensah", "width": 800, "height": 1200 },
+      { "id": "e3", "url": "https://picsum.photos/id/1035/1200/900", "author": "Esi Boateng", "width": 1200, "height": 900 },
+      { "id": "y4", "url": "https://picsum.photos/id/1043/1000/1000", "author": "Yaw Darko", "width": 1000, "height": 1000 },
+      { "id": "s5", "url": "https://picsum.photos/id/1050/1200/800", "author": "Sara Lind", "width": 1200, "height": 800 },
+      { "id": "m6", "url": "https://picsum.photos/id/1062/800/1000", "author": "Mei Tanaka", "width": 800, "height": 1000 }
+    ]
+  }
+]

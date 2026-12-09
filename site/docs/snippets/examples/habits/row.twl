@@ -1,0 +1,25 @@
+component HabitRow(bind habit: Habit, today: Date) {
+  derived done = habit.days.contains(dayKey(today))
+  derived days = streak(habit, today: today)
+
+  on tap {
+    animate(.bouncy) {
+      if done {
+        habit.days.remove(dayKey(today))
+      } else {
+        habit.days.insert(dayKey(today))
+      }
+    }
+    if !done {
+      Haptics.notify(.success)
+    }
+  }
+
+  view {
+    Row(gap: 12, padding: 12, background: if done { .ticked } else { .surface }, radius: 12) {
+      Icon(if done { "checkmark.circle.fill" } else { "circle" }, color: if done { .success } else { .muted }, size: 24)
+      Text(habit.name, grow: 1, strike: done)
+      Text(if days == 0 { "" } else if days == 1 { "1 day" } else { "{days} days" }, style: .caption)
+    }
+  }
+}

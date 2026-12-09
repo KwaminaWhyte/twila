@@ -1,0 +1,14 @@
+theme {
+  color ticked = #E3F5E9 / #1E3A28
+}
+
+let weekdayLetters = ["M", "T", "W", "T", "F", "S", "S"]
+
+app Habits {
+  stored state habits: List<Habit> = []
+  stored state reminding = false
+  // The evening reminders waiting on the phone, a week ahead.
+  stored state reminders: List<String> = []
+
+  start Today()
+}

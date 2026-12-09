@@ -1,0 +1,12 @@
+screen Today {
+  state draft = ""
+  state today = Date.now()
+
+  derived doneToday = app.habits.count { it.days.contains(dayKey(today)) }
+  derived share = if app.habits.isEmpty { 0.0 } else { doneToday.toFloat() / app.habits.count.toFloat() }
+  // Habits done on each of the last seven days, oldest first.
+  derived week: List<Float> = (0..<7).map { i in
+    let d = daysBefore(today, n: 6 - i)
+    app.habits.count { it.days.contains(dayKey(d)) }.toFloat()
+  }
+  derived weekLabels: List<String> = (0..<7).map { i in weekdayLetters[daysBefore(today, n: 6 - i).weekday - 1] }

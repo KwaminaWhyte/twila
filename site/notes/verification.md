@@ -628,3 +628,7 @@ Checked against a release build of `c2bf9e2` (`5cc9b00` and `c2bf9e2`).
 ## Quiz example page (9 December)
 
 - New Quiz guide from `examples/quiz.twl` at `22bfafe`: five excerpts and the full file, pinned in `docs/snippets/README.md`. `twila check` and `twila test` output on the page are from that file (3 passed). The E0209 in Things to try was seen by adding a `paused` case in a scratch copy. Not run on a phone; the page has no screenshot.
+
+## Gallery and Habits example pages (9 December)
+
+- New Gallery and Habits guides from `examples/gallery.twl` (with `gallery.mocks.json`) at `bd996ef` and `examples/habits.twl` at `a2c8173`: eight excerpts each and the full files, pinned in `docs/snippets/README.md` at those revisions. `a2c8173` changed the reminder to keep the next seven evenings scheduled; the Habits excerpts and its reminder text were redone from that version. `twila check` and `twila test` output on the pages are from a release build with those files (6 and 5 passed). Things to try were seen in scratch copies: Gallery 1 fails the zoom test with `Zoomed 6.0×`; Habits 1 fails the streak test waiting for `1 day`, and Habits 3 fails the reminder test, which expects 7. `tap` on a segmented `Picker` option by its text, added to the Tests page, is what Gallery's second test does. Not run on a phone; the pages have no screenshots.

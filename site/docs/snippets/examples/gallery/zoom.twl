@@ -1,0 +1,12 @@
+// Pinch to zoom up to 4 times; a double tap goes in and out. `p.scale` is
+// measured from where the pinch started, so each pinch starts from the fit.
+component Zoomable(photo: Photo, bind zoom: Float) {
+  on pinch(p) { zoom = p.scale.clamp(1.0..4.0) }
+  on doubleTap {
+    animate(.spring) { zoom = if zoom > 1.0 { 1.0 } else { 2.0 } }
+  }
+
+  view {
+    Image(photo.url, description: "Photo by {photo.author}", aspectRatio: photo.width.toFloat() / photo.height.toFloat(), scale: zoom, shared: "photo {photo.id}")
+  }
+}

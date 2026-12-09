@@ -1,0 +1,30 @@
+  on appear {
+    if photos.isEmpty {
+      await load()
+    }
+  }
+
+  fn load() async {
+    let res = await http.get("{api}/photos", cache: 3600) catch e {
+      problem = "Couldn't load the photos. Check your connection and try again."
+      loading = false
+      return
+    }
+    let list = res.json<List<Photo>>() catch {
+      problem = "The photos came back in a shape the app doesn't know."
+      loading = false
+      return
+    }
+    photos = list
+    problem = none
+    loading = false
+  }
+
+  fn add() async {
+    let picked = await Photos.pick(.images, limit: 5)
+    if picked.isEmpty {
+      return
+    }
+    app.mine = picked + app.mine
+    toast("Added {picked.count} photo{if picked.count == 1 { "" } else { "s" }}")
+  }

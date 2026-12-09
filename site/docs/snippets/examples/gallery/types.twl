@@ -1,0 +1,11 @@
+use http
+
+type Photo {
+  id: String
+  url: String
+  author: String
+  width: Int
+  height: Int
+}
+
+let api = "https://photos.example.com/api"

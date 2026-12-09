@@ -12,7 +12,7 @@ Every example passes `twila check` and its tests pass. %STATUS%
 ## Pick one
 
 - **New to Twila?** Read [Counter](/examples/counter), then [Todos](/examples/todos). Together they cover state, views, lists, saving and tests.
-- **Know the basics?** [Checkout](/examples/checkout) and [Offline Notes](/examples/notes) talk to a server. [Quiz](/examples/quiz) is a game made of native views; [Dodge](/examples/dodge) draws on a canvas. [ghphone](/examples/ghphone) is a package.
+- **Know the basics?** [Checkout](/examples/checkout) and [Offline Notes](/examples/notes) talk to a server. [Gallery](/examples/gallery) shows a photo grid with favourites and zoom, and [Habits](/examples/habits) works with dates, streaks and a reminder. [Quiz](/examples/quiz) is a game made of native views; [Dodge](/examples/dodge) draws on a canvas. [ghphone](/examples/ghphone) is a package.
 - **Want to see a real app?** [Natter](/examples/chat) is a chat app with live messages and offline sending. [Dispatch](/examples/delivery) tracks a delivery on a map, live. [Ridge Bank](/examples/ridge-bank) is a mobile bank with tabs, payments, push, purchases, maps, French and Arabic, charts, travel eSIMs, a home screen widget and 98 tests.
 
 <ExampleCards />
