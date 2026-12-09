@@ -2664,6 +2664,23 @@ const SHOP_FR: &str = r#"{
 }"#;
 
 #[test]
+fn a_progress_label_is_translated() {
+    let app = r#"
+app P {
+  view {
+    Progress(0.5, label: "Half done")
+  }
+}
+"#;
+    let c = translated(app, r#"{"Half done": "À moitié fait"}"#);
+    let module = twila_vm::bytecode::compile(twila_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.set_locale("fr-FR");
+    h.launch();
+    assert!(h.dump().contains("À moitié fait"), "{}", h.dump());
+}
+
+#[test]
 fn an_app_shows_itself_in_the_phones_language() {
     let c = translated(SHOP, SHOP_FR);
     let module = twila_vm::bytecode::compile(twila_mir::lower(&c));

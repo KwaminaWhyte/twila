@@ -52,6 +52,8 @@ const SHOWN: &[(&str, &[&str])] = &[
     ("Link", &["value"]),
     ("Badge", &["value"]),
     ("Spinner", &["label"]),
+    ("Progress", &["label"]),
+    ("Widget", &["title", "description"]),
     ("Banner", &["message"]),
     ("TextField", &["placeholder", "error"]),
     ("TextArea", &["placeholder"]),
