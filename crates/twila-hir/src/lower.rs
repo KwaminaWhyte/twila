@@ -1711,7 +1711,23 @@ impl<'a> Lowerer<'a> {
             format!("there's no type called `{}`", name.text),
             name.span,
         );
-        if let Some(s) = closest(&name.text, candidates.iter().map(String::as_str)) {
+        if let Some(i) = idioms::type_name(&name.text) {
+            d = d
+                .with_label(if i.rename {
+                    format!("Twila calls it `{}`", i.twila)
+                } else {
+                    "Twila says this another way".to_string()
+                })
+                .with_note(i.note);
+            if i.rename {
+                d = d.with_fix(replace_fix(
+                    format!("use `{}`", i.twila),
+                    name.span,
+                    i.twila,
+                    Confidence::High,
+                ));
+            }
+        } else if let Some(s) = closest(&name.text, candidates.iter().map(String::as_str)) {
             d = d
                 .with_label(format!("did you mean `{s}`?"))
                 .with_fix(replace_fix(
@@ -1877,13 +1893,58 @@ impl<'a> Lowerer<'a> {
                     "Twila says this another way".to_string()
                 })
                 .with_note(i.note);
+            // `str(n)` is `"{n}"`.
+            if i.twila == "{x}"
+                && let Some(args) = self.text[name.span.end as usize..].strip_prefix('(')
+            {
+                let mut depth = 0usize;
+                let close = args.char_indices().find(|&(_, c)| {
+                    match c {
+                        '(' => depth += 1,
+                        ')' if depth == 0 => return true,
+                        ')' => depth -= 1,
+                        _ => {}
+                    }
+                    false
+                });
+                if let Some((at, _)) = close {
+                    let inner = args[..at].trim();
+                    if !inner.is_empty() && !inner.contains(['"', '\n', ',']) {
+                        let end = name.span.end + 1 + at as u32 + 1;
+                        d = d.with_fix(replace_fix(
+                            format!("write `\"{{{inner}}}\"`"),
+                            Span::new(name.span.start, end),
+                            &format!("\"{{{inner}}}\""),
+                            Confidence::High,
+                        ));
+                    }
+                }
+            }
             if i.rename {
-                d = d.with_fix(replace_fix(
-                    format!("use `{}`", i.twila),
-                    name.span,
-                    i.twila,
-                    Confidence::Medium,
-                ));
+                // `console.log(x)` is `log(x)`: the method goes too.
+                let rest = &self.text[name.span.end as usize..];
+                let method = ["log", "error", "warn", "info", "debug"].iter().find(|m| {
+                    rest.strip_prefix('.')
+                        .and_then(|r| r.strip_prefix(**m))
+                        .is_some_and(|r| r.starts_with('('))
+                });
+                let span = match method {
+                    Some(m) if name.text == "console" => {
+                        Span::new(name.span.start, name.span.end + 1 + m.len() as u32)
+                    }
+                    _ => name.span,
+                };
+                if name.text == "console" {
+                    d.span = span;
+                }
+                if name.text != "console" || method.is_some() {
+                    d = d.with_fix(replace_fix(
+                        format!("use `{}`", i.twila),
+                        span,
+                        i.twila,
+                        Confidence::Medium,
+                    ));
+                }
             }
         } else if let Some(s) = closest(&name.text, candidates.iter().map(String::as_str)) {
             d = d

@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0206]: `u.email` might be `none`
+
+   ┌─ E0206_optional_method.twl:6:3
+   │
+ 6 │   u.email.uppercase()
+   │   ^^^^^^^ check it before calling `.uppercase()`
+   │
+help: use `?.`
+   │
+ 6 │   u.email?.uppercase()
+   │
+   = `?.` gives `none` if it's `none`; `if let` checks it first; `?? fallback` gives a value for `none`
+   = more: twila explain E0206

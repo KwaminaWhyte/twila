@@ -1,0 +1,7 @@
+type User {
+  email: String?
+}
+
+fn shout(u: User) -> String? {
+  u.email.uppercase()
+}

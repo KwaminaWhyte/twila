@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0203]: `Text` has no `.font()`
+
+   ┌─ E0203_view_modifier.twl:3:19
+   │
+ 3 │     Text("Hello").font(.title)
+   │                   ^^^^ give `Text` `style:` instead
+   │
+help: pass it as `style:`
+   │
+ 3 │     Text("Hello", style: .title)
+   │
+   = a view's options go inside its `( )`, not after it: `Text("Hi", style: .title)`
+   = more: twila explain E0203

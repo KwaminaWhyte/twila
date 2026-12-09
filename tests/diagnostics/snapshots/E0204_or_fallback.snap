@@ -1,0 +1,17 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0204]: `||` needs `true` or `false` on both sides
+
+   ┌─ E0204_or_fallback.twl:6:14
+   │
+ 6 │   u.nickname || "Guest"
+   │   ────────── this is an optional `String?`
+   │              ^^ this gives a fallback in JavaScript
+   │
+help: use `??`
+   │
+ 6 │   u.nickname ?? "Guest"
+   │
+   = `??` gives the value after it when the one before is `none`: `name ?? "Guest"`
+   = more: twila explain E0204

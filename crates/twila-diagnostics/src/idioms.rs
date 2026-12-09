@@ -145,6 +145,13 @@ pub fn value(name: &str) -> Option<Idiom> {
             "numbers have them: `a.min(b)`, `a.max(b)`, `x.clamp(0..10)`",
         ),
         "len" => say("count", "lists and text have `.count`: `items.count`"),
+        "str" | "toString" | "String" => {
+            say("{x}", "put the value in text with `{ }`: `\"{count}\"`")
+        }
+        "int" | "float" => say(
+            "Int.parse",
+            "`Int.parse(text) catch { 0 }` reads a number from text; `x.round()` makes a `Float` whole",
+        ),
         "range" => say(
             "..<",
             "a range is `0..<n` (without `n`) or `1..10` (with 10)",
@@ -168,6 +175,49 @@ pub fn value(name: &str) -> Option<Idiom> {
         "alert" => say(
             "toast",
             "`toast(\"Saved\")` for a short message, or an `Alert` view for a question",
+        ),
+        _ => return None,
+    })
+}
+
+/// A type named the way another language names it: `Array`, `number`.
+pub fn type_name(name: &str) -> Option<Idiom> {
+    Some(match name {
+        "Array" | "ArrayList" | "MutableList" | "Vec" | "Vector" | "list" | "array" => {
+            to("List", "a list is `List<T>`: `List<String>`")
+        }
+        "Dictionary" | "Dict" | "dict" | "HashMap" | "MutableMap" | "Record" | "Object" => {
+            to("Map", "a map is `Map<K, V>`: `Map<String, Int>`")
+        }
+        "HashSet" | "MutableSet" => to("Set", "a set is `Set<T>`"),
+        "number" | "Number" => say(
+            "Int",
+            "`Int` is a whole number; `Float` is one with a fraction",
+        ),
+        "int" | "Integer" | "Long" | "i32" | "i64" | "Int32" | "Int64" => {
+            to("Int", "`Int` is a whole number")
+        }
+        "Double" | "double" | "float" | "f64" | "f32" | "CGFloat" | "Float64" => {
+            to("Float", "`Float` is a number with a fraction")
+        }
+        "boolean" | "bool" | "Boolean" => to("Bool", "`Bool` is `true` or `false`"),
+        "string" | "str" | "Str" | "Character" | "Char" | "char" => {
+            to("String", "`String` is text, one character or many")
+        }
+        "Void" | "void" | "Unit" | "Nothing" | "None" | "undefined" => say(
+            "",
+            "a function with no result leaves out `->`: `fn save() { ... }`",
+        ),
+        "Any" | "any" | "AnyObject" | "dynamic" | "unknown" => say(
+            "",
+            "Twila has no type that holds anything: name the type, or make an `enum` with a case for each kind",
+        ),
+        "Optional" | "Maybe" | "Option" | "Nullable" => {
+            say("?", "an optional is the type with `?` after it: `String?`")
+        }
+        "Promise" | "Future" | "Deferred" => say(
+            "async",
+            "a function that takes time is marked `async`: `fn load() async -> User`, and called with `await`",
         ),
         _ => return None,
     })
