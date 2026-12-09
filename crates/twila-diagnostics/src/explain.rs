@@ -403,6 +403,7 @@ thing, and the error says which; most have a fix (`twila fix`).
     value!                          if let x = value { ... }, or value ?? fallback
     for (i, x) in items             for i in 0..<items.count { let x = items[i] }
     color: #FF0000                  color brand = #FF0000 in theme { }, then .brand
+    throw / raise                   an enum or optional result; fail(\"reason\") for bugs
 
 Wrong:
 

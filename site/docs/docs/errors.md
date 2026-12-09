@@ -44,4 +44,31 @@ Handle failures where the person can see them. Checkout's handler sets a status 
 
 Use error types for things that go wrong in normal use: no network, bad input, a missing file. Use `fail("reason")` for a bug or an impossible state. In a release build, a crash boundary around each screen shows a recovery screen instead of closing the app; it doesn't replace handling expected failures.
 
+## Outcomes of your own
+
+A function fails only by passing on a failure it got, with `try`. Twila has no `throw`, so it can't make a failure of its own, such as "that city doesn't exist". Give back an [enum](/docs/enums) instead, with a case for each outcome, and handle the failures you got inside the function:
+
+```twl
+enum Load {
+  loading
+  loaded(forecast: Forecast)
+  failed(message: String)
+}
+
+fn fetch(city: String) async -> Load {
+  let res = await api.get("/forecast", query: ["city": city]) catch e {
+    if e.status == 404 {
+      return .failed(message: "No city called {city}.")
+    }
+    return .failed(message: "Something went wrong ({e.status}).")
+  }
+  let forecast = res.json<Forecast>() catch {
+    return .failed(message: "The forecast didn't make sense.")
+  }
+  .loaded(forecast: forecast)
+}
+```
+
+The screen sets `load = await fetch(city)` and shows each case with a [`match`](/docs/match). When the only question is whether there's a value, give back an [optional](/docs/optionals).
+
 **Next:** wait for work without blocking in [Async and threads](/docs/async).
