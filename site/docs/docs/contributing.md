@@ -8,7 +8,7 @@ next: {"text":"Documentation","link":"/docs/"}
 
 # Contributing
 
-%PRODUCT% is built in the open on [GitHub](%GITHUB%), in early development, with no public release yet. This page shows where to start and how to check a change.
+%PRODUCT% is built in the open on [GitHub](%GITHUB%), in alpha. The first release is [0.1.0-alpha.1](%GITHUB%/releases/tag/v0.1.0-alpha.1). This page shows where to start and how to check a change.
 
 ## Start here
 

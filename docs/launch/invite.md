@@ -22,7 +22,7 @@ What I'm asking:
 
 Start here: https://twila.dev/docs/quick-start
 
-There's no installer yet, so you build the CLI from source with Rust (one `cargo install` line). Bugs go in a bug report on the repo; questions go in Discussions. Rough edges are expected, and hearing about them is the point.
+Install it with `brew install kwaminawhyte/twila/twila` (macOS or Linux). Bugs go in a bug report on the repo; questions go in Discussions. Rough edges are expected, and hearing about them is the point.
 
 Would you be up for it this week or next?
 

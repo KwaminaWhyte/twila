@@ -121,8 +121,4 @@ Run them in the app's [project folder](/docs/glossary#project-folder), or below 
 | `twila docs --llm` | Prints the whole reference for agents as one Markdown file, about 21,000 tokens |
 | `twila docs --llm --out DIR` | Writes it as `DIR/llms-full.txt`, with an index in `DIR/llms.txt` |
 
-## Coming later
-
-An install script and Homebrew.
-
 **Next:** the words these docs use, in the [Glossary](/docs/glossary).

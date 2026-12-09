@@ -10,6 +10,8 @@ Thanks for helping. Twila is in alpha, so the most useful thing you can do is bu
 
 ## Build it
 
+To use Twila without building it, install the release: `brew install kwaminawhyte/twila/twila`, or `curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh`.
+
 You need Rust 1.88 or newer and a C compiler (on a Mac, the Xcode command-line tools).
 
 ```sh

@@ -2,11 +2,27 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
-## 0.1.0-alpha.1 (unreleased)
+## 0.1.0-alpha.1 (2026-12-09)
 
 The first alpha. Twila is one language for native Android and iOS apps and games. It's built for most of the world's phones: cheap ones with little RAM, on networks that come and go, where data costs real money.
 
-This is an alpha for people who like to build early and tell us what broke. There's no installer yet: you build the CLI from source.
+This is an alpha for people who like to build early and tell us what broke.
+
+### Install
+
+On macOS (Apple silicon or Intel) or Linux (x86_64 or arm64):
+
+```sh
+brew install kwaminawhyte/twila/twila
+```
+
+or
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh
+```
+
+Tarballs and `SHA256SUMS` are on the [release page](https://github.com/KwaminaWhyte/twila/releases/tag/v0.1.0-alpha.1). Windows isn't supported; use WSL.
 
 ### What you can do
 
@@ -24,7 +40,6 @@ This is an alpha for people who like to build early and tell us what broke. Ther
 
 ### What isn't done
 
-- **No installer.** No install script, no Homebrew formula. Build from source (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - **Benchmarks are partial.** The chat benchmark has run on a Galaxy S24 and an iPhone 17. The full comparison against React Native, Flutter and the rest, on a low-end phone, is in [bench/results/scorecard.md](bench/results/scorecard.md) as it lands. Treat the README's numbers as goals until the scorecard says otherwise.
 - **Some exit checks still need a phone run:** the Pixel 8a run for Phase 4, a TestFlight upload, the game performance run on a low-end phone, and widget screenshots on a home screen.
 - **No debugger** in VS Code yet. `twila crashes` reads Android phones only; iPhone crash reports come through `on crash` or Xcode.

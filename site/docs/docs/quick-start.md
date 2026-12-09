@@ -14,11 +14,13 @@ This page gets the `twila` command onto your machine and runs the Counter app in
 
 ## Install twila
 
+On macOS or Linux:
+
 ```sh
-curl -fsSL https://twila.dev/install.sh | sh
+brew install kwaminawhyte/twila/twila
 ```
 
-Or `brew install kwaminawhyte/twila/twila`, or build it from source: [Install](/docs/install) has all three. You also need a desktop browser. Check it worked:
+Or `curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh`, or build it from source: [Install](/docs/install) has all three. Windows isn't supported. You also need a desktop browser. Check it worked:
 
 ```sh
 twila --version

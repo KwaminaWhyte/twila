@@ -1,6 +1,6 @@
 ---
 title: "Install"
-description: "Install twila with one command or Homebrew, or build it from source."
+description: "Install twila with Homebrew or one command, or build it from source."
 lastUpdated: 1796774400000
 prev: {"text":"What is Twila?","link":"/docs/introduction"}
 next: {"text":"Install and run","link":"/docs/quick-start"}
@@ -8,15 +8,23 @@ next: {"text":"Install and run","link":"/docs/quick-start"}
 
 # Install
 
-Pick one way. The first two need no Rust.
+The current release is [0.1.0-alpha.1](%GITHUB%/releases/tag/v0.1.0-alpha.1), for macOS (Apple silicon or Intel) and Linux (x86_64 or arm64). Pick one way. The first two need no Rust.
+
+## Homebrew
+
+```sh
+brew install kwaminawhyte/twila/twila
+```
+
+`brew upgrade twila` updates it.
 
 ## The install script
 
-On macOS (Apple silicon or Intel) or Linux (x86_64 or arm64):
-
 ```sh
-curl -fsSL https://twila.dev/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh
 ```
+
+Once twila.dev is live, `curl -fsSL https://twila.dev/install.sh | sh` runs the same script.
 
 It downloads the release for your machine from GitHub, checks its SHA-256, and puts it in `~/.twila`. Then it adds `~/.twila/bin` to your `PATH` in your shell's file (`~/.zshrc`, `~/.bash_profile` or `~/.bashrc`, fish's `conf.d`, or `~/.profile`) and tells you which one. Open a new terminal and check it worked:
 
@@ -33,7 +41,7 @@ The part in brackets is the commit it was built from.
 To pin a release, pass `--version`:
 
 ```sh
-curl -fsSL https://twila.dev/install.sh | sh -s -- --version 0.1.0-alpha.1
+curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh -s -- --version 0.1.0-alpha.1
 ```
 
 | Option or variable | What it does |
@@ -45,13 +53,7 @@ curl -fsSL https://twila.dev/install.sh | sh -s -- --version 0.1.0-alpha.1
 
 Run it again to update. To uninstall, delete `~/.twila` and the two lines it added to your shell file.
 
-## Homebrew
-
-```sh
-brew install kwaminawhyte/twila/twila
-```
-
-`brew upgrade twila` updates it.
+To install by hand, download the tarball for your machine and `SHA256SUMS` from the [release page](%GITHUB%/releases/tag/v0.1.0-alpha.1).
 
 ## From source
 
@@ -91,6 +93,6 @@ A release is one folder:
 
 - **Release builds.** `twila build ios` and `twila build android` compile the runtime into your app, so they need Rust and the phone tools. `twila doctor` lists what's missing.
 - **An iPhone.** The dev host for a real iPhone must be signed with your team, so build it from the host sources: `TWILA_TEAM=<team ID> bash ~/.twila/share/twila/hosts/ios/devhost/build.sh --device`. That needs Rust too.
-- **Windows.** No build yet. Use WSL with the Linux release.
+- **Windows.** Not supported. Use WSL with the Linux release.
 
 **Next:** [run an app](/docs/quick-start#run-an-app-in-the-browser) in your browser.

@@ -7,7 +7,7 @@ next: { text: Install and run, link: /docs/quick-start }
 
 # Twila 0.1.0-alpha.1
 
-*The first alpha. Unreleased draft.*
+*The first alpha, released 9 December 2026.*
 
 Twila is one language for native Android and iOS apps and games. Today it's ready for its first outside developers. This post says what works, what doesn't yet, and how to tell us how it went.
 
@@ -44,7 +44,7 @@ Those phones are fast. The numbers that matter are on a cheap phone, side by sid
 
 ## What isn't done
 
-- **No installer.** You build the CLI from source with Rust. An install script and Homebrew come later.
+- **macOS and Linux only.** Windows isn't supported; use WSL.
 - **Some checks need more phone time:** a Pixel 8a run, a TestFlight upload, the game performance run on a low-end phone.
 - **No debugger** in VS Code yet.
 - **Android release signing is by hand** for now: the build uses a debug key, and [Building for Android](/docs/android) shows how to sign with yours.
@@ -53,7 +53,7 @@ Those phones are fast. The numbers that matter are on a cheap phone, side by sid
 
 ## Try it
 
-[Install and run](/docs/quick-start) takes a few minutes. Then the [tutorial](/docs/tutorial) builds a shopping list in five steps, or ask your agent to read [Using Twila with an agent](/docs/agents) and build something.
+Install it with `brew install kwaminawhyte/twila/twila`, or see [Install](/docs/install) for the script and the [release files](%GITHUB%/releases/tag/v0.1.0-alpha.1). [Install and run](/docs/quick-start) takes a few minutes. Then the [tutorial](/docs/tutorial) builds a shopping list in five steps, or ask your agent to read [Using Twila with an agent](/docs/agents) and build something.
 
 ## Tell us how it went
 

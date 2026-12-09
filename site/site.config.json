@@ -3,13 +3,13 @@
   "tagline": "One language for native mobile apps and games.",
   "githubUrl": "https://github.com/KwaminaWhyte/twila",
   "branch": "main",
-  "installCommand": "curl -fsSL https://twila.dev/install.sh | sh",
+  "installCommand": "brew install kwaminawhyte/twila/twila",
   "siteUrl": "https://twila.dev",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "license": "MIT OR Apache-2.0",
   "status": {
     "label": "Android and iOS",
-    "summary": "Android and iOS are available in development. The first alpha release is on its way.",
+    "summary": "The first alpha, 0.1.0-alpha.1, is out for macOS and Linux. Build apps for Android and iOS.",
     "worksToday": [
       "Check, format, test, explain and doctor",
       "Browser, Android and iOS dev modes with hot reload",

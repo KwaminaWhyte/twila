@@ -51,10 +51,10 @@ const later = settings.status.comingLater
     <div class="woven-divider" aria-hidden="true"></div>
 
     <section class="section-shell section-space reveal start-section" aria-labelledby="start-title">
-      <div class="section-heading"><p class="eyebrow">Try it in a few minutes</p><h2 id="start-title">Build, run, test.<br>Three commands.</h2><p>No installer yet: build the CLI from source with Rust, then run Counter in your browser.</p></div>
+      <div class="section-heading"><p class="eyebrow">Try it in a few minutes</p><h2 id="start-title">Build, run, test.<br>Three commands.</h2><p>Install the CLI, then run Counter in your browser. No Rust needed.</p></div>
       <ol class="three-grid start-steps">
-        <li><article><span class="card-label">1. BUILD</span><h3>Get the CLI.</h3><p>From a clone of the repository, with Rust 1.88 or newer.</p><code>cargo install --locked --path crates/twila-cli</code></article></li>
-        <li><article><span class="card-label">2. RUN</span><h3>See it live.</h3><p>Open the printed URL. Edit the file and save: the preview reloads and keeps its state.</p><code>twila dev --web examples/counter.twl</code></article></li>
+        <li><article><span class="card-label">1. INSTALL</span><h3>Get the CLI.</h3><p>With Homebrew on macOS or Linux. <a href="/docs/install">Install</a> has the script and the other ways.</p><code>brew install kwaminawhyte/twila/twila</code></article></li>
+        <li><article><span class="card-label">2. RUN</span><h3>See it live.</h3><p>In a clone of the repository, which has the examples. Open the printed URL. Edit the file and save: the preview reloads and keeps its state.</p><code>twila dev --web examples/counter.twl</code></article></li>
         <li><article><span class="card-label">3. TEST</span><h3>Check it works.</h3><p>Run the app's tests headless. Add <code>--android</code> or <code>--ios</code> to run them on a phone.</p><code>twila test examples/counter.twl</code></article></li>
       </ol>
       <p class="section-aside">Next: <a href="/docs/quick-start">Install and run</a> in detail, then build a market list in the <a href="/docs/tutorial">tutorial</a>.</p>

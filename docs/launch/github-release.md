@@ -1,6 +1,6 @@
 # GitHub release draft: v0.1.0-alpha.1
 
-A draft. Nothing here is published. Paste the part below the line into the release form when the checklist is done.
+The [release](https://github.com/KwaminaWhyte/twila/releases/tag/v0.1.0-alpha.1) is published (9 Dec 2026). The text below the line is what it says; the checklist tracks what's left.
 
 ## Before publishing
 
@@ -12,7 +12,7 @@ A draft. Nothing here is published. Paste the part below the line into the relea
 - [ ] Labels `alpha-feedback`, `bug` and `question` created, so the issue and discussion forms can apply them
 - [ ] `conduct@twila.dev` forwards to a person
 - [ ] The release is marked **pre-release**
-- [ ] The tag `v0.1.0-alpha.1` is on the commit the scorecard measured
+- [ ] The tag `v0.1.0-alpha.1` is on the commit the scorecard measured (the tag and release exist)
 
 ---
 
@@ -37,12 +37,17 @@ That's a real `UILabel` and `UIButton` on iPhone, and a real `TextView` and `Mat
 
 ### Try it
 
-There's no installer yet. Build the CLI from source (Rust 1.88 or newer):
+On macOS or Linux:
+
+```sh
+brew install kwaminawhyte/twila/twila
+```
+
+or `curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh`. Windows isn't supported; use WSL. Then run an example from a clone:
 
 ```sh
 git clone https://github.com/KwaminaWhyte/twila.git
 cd twila
-cargo install --locked --path crates/twila-cli
 twila dev --web examples/counter.twl
 ```
 
@@ -63,7 +68,7 @@ The full list is in [CHANGELOG.md](https://github.com/KwaminaWhyte/twila/blob/ma
 
 ### What isn't done
 
-- No install script or Homebrew formula yet
+- macOS and Linux only; no Windows build
 - The benchmark scorecard is partial: see [bench/results/scorecard.md](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/scorecard.md). The README's numbers are goals until it says otherwise.
 - No debugger; `twila crashes` reads Android only
 - Android release signing is a manual step
