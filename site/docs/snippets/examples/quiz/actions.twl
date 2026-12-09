@@ -1,0 +1,23 @@
+  fn begin() {
+    score = 0
+    phase = .asking(index: 0)
+  }
+
+  fn pick(index: Int, choice: Int) {
+    if choice == questions[index].answer {
+      score += 1
+      Haptics.notify(.success)
+    } else {
+      Haptics.notify(.error)
+    }
+    phase = .answered(index: index, picked: choice)
+  }
+
+  fn next(index: Int) {
+    if index + 1 < questions.count {
+      phase = .asking(index: index + 1)
+    } else {
+      best = best.max(score)
+      phase = .finished
+    }
+  }

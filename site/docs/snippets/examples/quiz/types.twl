@@ -1,0 +1,20 @@
+type Question {
+  text: String
+  choices: List<String>
+  answer: Int
+}
+
+let questions = [
+  Question(text: "Which planet is closest to the Sun?", choices: ["Venus", "Mercury", "Mars", "Earth"], answer: 1),
+  Question(text: "How many legs does a spider have?", choices: ["Six", "Eight", "Ten", "Twelve"], answer: 1),
+  Question(text: "What do bees make?", choices: ["Milk", "Silk", "Honey", "Wax paper"], answer: 2),
+  Question(text: "Which is the largest ocean?", choices: ["Atlantic", "Indian", "Arctic", "Pacific"], answer: 3),
+  Question(text: "What is frozen water called?", choices: ["Ice", "Steam", "Fog", "Dew"], answer: 0),
+]
+
+enum Phase {
+  start
+  asking(index: Int)
+  answered(index: Int, picked: Int)
+  finished
+}

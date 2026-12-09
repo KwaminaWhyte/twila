@@ -175,6 +175,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/full/dodge.twl` | `examples/dodge.twl` | `8e13c72` | 1-76 |
 | `examples/full/news.twl` | `examples/news.twl` | `cddb9b8` | 1-247 |
 | `examples/full/news.mocks.json` | `examples/news.mocks.json` | `9646ccf` | 1-76 |
+| `examples/full/quiz.twl` | `examples/quiz.twl` | `22bfafe` | 1-124 |
 | `examples/full/ghphone/twila.toml` | `examples/packages/ghphone/twila.toml` | `8e13c72` | 1-5 |
 | `examples/full/ghphone/lib.twl` | `examples/packages/ghphone/lib.twl` | `8e13c72` | 1-31 |
 | `examples/full/ghphone/prefixes.twl` | `examples/packages/ghphone/prefixes.twl` | `8e13c72` | 1-6 |
@@ -237,6 +238,11 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/dodge/tick.twl` | `examples/dodge.twl` | `7f54ec4` | 29-46 |
 | `examples/dodge/view.twl` | `examples/dodge.twl` | `7f54ec4` | 48-53 |
 | `examples/dodge/game-over.twl` | `examples/dodge.twl` | `7f54ec4` | 56-76 |
+| `examples/quiz/types.twl` | `examples/quiz.twl` | `22bfafe` | 4-23 |
+| `examples/quiz/state.twl` | `examples/quiz.twl` | `22bfafe` | 25-28 |
+| `examples/quiz/view.twl` | `examples/quiz.twl` | `22bfafe` | 30-68 |
+| `examples/quiz/actions.twl` | `examples/quiz.twl` | `22bfafe` | 70-92 |
+| `examples/quiz/test.twl` | `examples/quiz.twl` | `22bfafe` | 95-124 |
 | `examples/ghphone/use-prefixes.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 4 |
 | `examples/ghphone/digits-only.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 6-9 |
 | `examples/ghphone/is-mobile.twl` | `examples/packages/ghphone/lib.twl` | `7f54ec4` | 11-15 |

@@ -16,6 +16,7 @@
       { "slug": "news", "title": "News", "description": "A paged list of stories that loads more at the end, and articles whose HTML shows as the app's own views.", "level": "Next", "file": "examples/news.twl", "features": ["List(more:)", "RichText", "http", "json", "match on text", "scrollToEnd"] },
       { "slug": "notes", "title": "Offline Notes", "description": "Notes saved at once and sent to a server when it answers, with a retry loop.", "level": "Next", "file": "examples/notes.twl", "image": "/examples/notes.webp", "features": ["stored state", "http.post", "catch", "on appear", "if let"] },
       { "slug": "dodge", "title": "Dodge", "description": "A tilt game on a canvas between two native screens, with a saved best score.", "level": "Next", "file": "examples/dodge.twl", "features": ["game", "canvas", "on tick", "Sprite", "Sound", "replace"] },
+      { "slug": "quiz", "title": "Quiz", "description": "Five questions, one screen: an enum with data picks what it shows, with haptics and a saved best score.", "level": "Next", "file": "examples/quiz.twl", "features": ["enum", "match in views", "if as a value", "Progress", "Haptics", "stored state", "test"] },
       { "slug": "ghphone", "title": "ghphone package", "description": "A small package of Ghana phone number helpers, and how an app adds and uses it.", "level": "Next", "file": "examples/packages/ghphone/lib.twl", "features": ["package", "pub", "use \"name\"", "twila.lock"] }
     ]
   },

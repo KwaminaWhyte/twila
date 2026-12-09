@@ -1,0 +1,39 @@
+  view {
+    Screen(title: "Quiz") {
+      Column(gap: 16, padding: 24) {
+        match phase {
+          .start => {
+            Text("Five questions. How many can you get?", style: .title)
+            Text("Best so far: {best} of {questions.count}", style: .muted)
+            Button("Start", style: .primary) { begin() }
+          }
+          .asking(index) => {
+            Progress(value: index.toFloat() / questions.count.toFloat())
+            Text("Question {index + 1} of {questions.count}", style: .caption)
+            Text(questions[index].text, style: .title)
+            for i in 0..<questions[index].choices.count {
+              Button(questions[index].choices[i]) { pick(index, choice: i) }
+            }
+          }
+          .answered(index, picked) => {
+            Progress(value: (index + 1).toFloat() / questions.count.toFloat())
+            Text(questions[index].text, style: .title)
+            if picked == questions[index].answer {
+              Text("Right!", style: .headline, color: .green)
+            } else {
+              Text("Not quite. It's {questions[index].choices[questions[index].answer]}.", style: .headline, color: .red)
+            }
+            Button(if index + 1 < questions.count { "Next question" } else { "See your score" }, style: .primary) { next(index) }
+          }
+          .finished => {
+            Text("You got {score} of {questions.count}", style: .title)
+            if score == questions.count {
+              Text("A perfect round!", style: .headline)
+            }
+            Text("Best: {best} of {questions.count}", style: .muted)
+            Button("Play again", style: .primary) { begin() }
+          }
+        }
+      }
+    }
+  }

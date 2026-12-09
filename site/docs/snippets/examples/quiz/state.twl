@@ -1,0 +1,4 @@
+app Quiz {
+  state phase: Phase = .start
+  state score = 0
+  stored state best = 0

@@ -1,0 +1,30 @@
+test "a right answer says so and counts" {
+  let quiz = launch(Quiz())
+  quiz.tap("Start")
+  quiz.waitFor(text: "Question 1 of 5")
+  quiz.tap("Mercury")
+  quiz.waitFor(text: "Right!")
+}
+
+test "a wrong answer shows the right one" {
+  let quiz = launch(Quiz())
+  quiz.tap("Start")
+  quiz.tap("Venus")
+  quiz.waitFor(text: "Not quite. It's Mercury.")
+}
+
+test "a perfect round, and the best score is kept" {
+  let quiz = launch(Quiz())
+  quiz.tap("Start")
+  for answer in ["Mercury", "Eight", "Honey", "Pacific"] {
+    quiz.tap(answer)
+    quiz.tap("Next question")
+  }
+  quiz.tap("Ice")
+  quiz.tap("See your score")
+  quiz.waitFor(text: "You got 5 of 5")
+  quiz.waitFor(text: "A perfect round!")
+  quiz.waitFor(text: "Best: 5 of 5")
+  quiz.tap("Play again")
+  quiz.waitFor(text: "Question 1 of 5")
+}

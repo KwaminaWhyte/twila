@@ -624,3 +624,7 @@ Checked against a release build of `c2bf9e2` (`5cc9b00` and `c2bf9e2`).
 
 - Every number on the page is from `bench/results/scorecard.md`, the median of three `bench/compare.sh` rounds on the Android emulator (`emulator-5554`, Android 14) and the iPhone 17 Pro simulator; raw output under `bench/results/raw/2026-12-08-*`. The page says they are not phone numbers.
 - `twila bench` was run on the emulator (`bench/chat.twl --android --no-build --runs 3`) and the simulator (`examples/counter.twl --simulator --runs 3`). Not run on a phone: an iPhone was connected, so the run used `--simulator` to leave it alone.
+
+## Quiz example page (9 December)
+
+- New Quiz guide from `examples/quiz.twl` at `22bfafe`: five excerpts and the full file, pinned in `docs/snippets/README.md`. `twila check` and `twila test` output on the page are from that file (3 passed). The E0209 in Things to try was seen by adding a `paused` case in a scratch copy. Not run on a phone; the page has no screenshot.
