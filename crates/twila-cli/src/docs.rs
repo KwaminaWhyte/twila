@@ -64,7 +64,6 @@ const HEADER: &str = "\
 - Screens read the app's state as `app.name`. Another file's declarations need `pub` and `use \"./file\" { Name }` (E0603).
   Standard modules are lowercase and need a `use` in each file: `use http`, `use time`, `use device` (E0102).
 - A `for` loop names its item even if it doesn't use it: `for _i in 0..<3`; `_` is only for `match`.
-- Views and their arguments are the ones in `extern module views` below; every view also takes `ViewArgs`.
 ";
 
 pub fn run(args: &[&str]) -> ExitCode {

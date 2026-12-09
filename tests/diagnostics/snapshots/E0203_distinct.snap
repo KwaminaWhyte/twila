@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0203]: a `List<String>` has no `distinct`
+
+   ┌─ E0203_distinct.twl:2:7
+   │
+ 2 │   all.distinct()
+   │       ^^^^^^^^ Twila calls it `unique`
+   │
+help: use `unique`
+   │
+ 2 │   all.unique()
+   │
+   = `items.unique()` keeps each once, where it first shows up
+   = more: twila explain E0203

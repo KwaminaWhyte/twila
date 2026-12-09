@@ -74,6 +74,13 @@ fn name_token(n: &SyntaxNode) -> Option<SyntaxToken> {
         .find(|t| !t.kind().is_trivia() && t.kind() != NEWLINE && t.kind() != DOLLAR)
 }
 
+/// `none`, `[]`, `[:]` and `.case`: a value whose type comes from where it goes.
+fn needs_context(n: &SyntaxNode) -> bool {
+    let t = n.text().to_string();
+    let t = t.trim();
+    t == "none" || t == "[]" || t == "[:]" || t.starts_with('.')
+}
+
 fn to_name(n: &SyntaxNode) -> Option<Name> {
     name_token(n).map(|t| Name {
         text: t.text().to_string(),
@@ -2287,16 +2294,25 @@ impl<'a> Lowerer<'a> {
         let mut parts = vec![StrPart::Text(format!("expected `{src}`"))];
         let test = match self.compared(&cond) {
             Some((l, op, r)) => {
+                // `none`, `[]` and `.case` take their type from the other
+                // side, so they stay in the comparison rather than in a `let`.
+                let (l, r) = if needs_context(&l) { (r, l) } else { (l, r) };
                 let (ls, rs) = (span_of(&l), span_of(&r));
                 let lv = self.lower_expr(&l);
                 let rv = self.lower_expr(&r);
                 let (set_l, read_l) = local(self, "left", lv, ls);
-                let (set_r, read_r) = local(self, "right", rv, rs);
-                stmts.extend([set_l, set_r]);
+                stmts.push(set_l);
+                let read_r = if needs_context(&r) {
+                    rv
+                } else {
+                    let (set_r, read_r) = local(self, "right", rv, rs);
+                    stmts.push(set_r);
+                    read_r
+                };
                 parts.push(StrPart::Text(format!(", but `{}` is ", shown(&l))));
                 let shown_l = self.reread(read_l, ls);
                 parts.push(StrPart::Expr(shown_l));
-                if !matches!(r.kind(), LITERAL | STRING | LIST_LIT) {
+                if !matches!(r.kind(), LITERAL | STRING | LIST_LIT) && !needs_context(&r) {
                     parts.push(StrPart::Text(format!(" and `{}` is ", shown(&r))));
                     let shown_r = self.reread(read_r, rs);
                     parts.push(StrPart::Expr(shown_r));

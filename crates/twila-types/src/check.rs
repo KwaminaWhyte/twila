@@ -320,6 +320,20 @@ impl<'p> Checker<'p> {
         self.is(t, self.std.int) || self.is(t, self.std.float)
     }
 
+    /// Whether `<` works on it: numbers, text, money, dates and durations
+    /// (and a type not known yet).
+    fn orderable(&self, t: &Ty) -> bool {
+        let t = self.t.shallow(t);
+        matches!(t, Ty::Var(_))
+            || t.is_error()
+            || self.is_number(&t)
+            || self.is(&t, self.std.string)
+            || self.is(&t, self.std.money)
+            || ["Date", "Duration"]
+                .iter()
+                .any(|n| self.std.types.get(*n).is_some_and(|d| self.is(&t, *d)))
+    }
+
     fn binding_of(&self, t: Ty) -> Ty {
         Ty::Named(self.std.binding, vec![t])
     }
@@ -2886,12 +2900,13 @@ impl<'p> Checker<'p> {
     fn operands(&mut self, lhs: ExprId, rhs: ExprId) -> (Ty, Ty) {
         let lit = |this: &Self, e: ExprId| is_number_literal(this.m(this.ctx.file), e);
         // `.calm` takes its enum from the other side: `mode == .calm`; so
-        // does `none`: `email == none`.
+        // do `none` (`email == none`) and an empty `[]` or `[:]`.
         let case = |this: &Self, e: ExprId| {
             matches!(
                 this.m(this.ctx.file).expr(e),
                 Expr::ImplicitMember(_) | Expr::Literal(Literal::None)
-            )
+            ) || matches!(this.m(this.ctx.file).expr(e), Expr::List(v) if v.is_empty())
+                || matches!(this.m(this.ctx.file).expr(e), Expr::Map(v) if v.is_empty())
         };
         if case(self, lhs) && !case(self, rhs) {
             let r = self.infer(rhs);
@@ -4550,6 +4565,59 @@ impl<'p> Checker<'p> {
                                 )
                                 .with_label(why),
                             );
+                        }
+                        // `txns.max()`: records have no order of their own.
+                        if matches!(name.text.as_str(), "min" | "max")
+                            && args.is_empty()
+                            && trailing.is_none()
+                            && let Ty::Named(d, items) = self.t.shallow(&lt)
+                            && d == self.std.list
+                            && let Some(item) = items.first()
+                            && !self.orderable(item)
+                        {
+                            let what = self.describe(item);
+                            let n = name.text.clone();
+                            // A field to compare by: the first number
+                            // (`amount`), else the first with an order.
+                            let item = self.t.shallow(item);
+                            let mut fields = Vec::new();
+                            if let Ty::Named(t, _) = &item
+                                && let ItemKind::Adt(a) = &self.item(*t).kind
+                            {
+                                for f in &a.fields {
+                                    let f = strip(&f.name.text).to_string();
+                                    if let Some(Member::Field { ty, .. }) =
+                                        self.member(&item, &f, false)
+                                        && !ty.is_error()
+                                        && self.orderable(&ty)
+                                    {
+                                        fields.push((self.is_number(&ty), f));
+                                    }
+                                }
+                            }
+                            let by = fields
+                                .iter()
+                                .find(|f| f.0)
+                                .or(fields.first())
+                                .map(|f| f.1.clone());
+                            let mut d = Diagnostic::error(
+                                "E0204",
+                                format!("`{n}()` can't put {what} in order"),
+                                name.span,
+                            )
+                            .with_label("say what to compare them by")
+                            .with_note(format!(
+                                "`items.{n}(by: .amount)` compares one of their fields; `{n}()` alone works on numbers, text, dates, durations and money"
+                            ));
+                            if let Some(f) = by {
+                                d = d.with_fix(replace(
+                                    format!("compare them by `{f}`"),
+                                    Span::new(name.span.start, span.end),
+                                    format!("{n}(by: .{f})"),
+                                    Confidence::Medium,
+                                ));
+                            }
+                            self.report(d);
                         }
                         Some(s)
                     }

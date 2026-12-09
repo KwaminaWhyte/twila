@@ -1,0 +1,8 @@
+type Txn {
+  who: String
+  amount: Int
+}
+
+fn biggest(txns: List<Txn>) -> Txn? {
+  txns.max()
+}

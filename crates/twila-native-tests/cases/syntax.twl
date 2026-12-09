@@ -126,3 +126,14 @@ test "the screen" {
   s.waitFor(text: "2 things")
   s.waitFor(text: "that name is taken")
 }
+
+test "expect compares with none, [] and a case" {
+  let xs = [3, 1]
+  expect(xs.first != none)
+  expect(xs.max() != none)
+  let empty: List<Int> = []
+  expect(empty.min() == none)
+  expect(empty == [])
+  let load: Load = .waiting
+  expect(load == .waiting)
+}

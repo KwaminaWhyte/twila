@@ -537,7 +537,10 @@ Right:
 To put a number into text, use `\"{count} items\"`.
 
 `&&` and `||` take `true` or `false` on both sides. For a fallback when a
-value is `none`, write `??`: `name ?? \"Guest\"`, not `name || \"Guest\"`.",
+value is `none`, write `??`: `name ?? \"Guest\"`, not `name || \"Guest\"`.
+
+`min()` and `max()` on a list put its items in order the way `<` does, so
+a list of records needs a field to compare: `txns.max(by: .amount)`.",
     },
     Entry {
         code: "E0205",

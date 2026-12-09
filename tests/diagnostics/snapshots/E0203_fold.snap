@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0203]: a `List<Int>` has no `fold`
+
+   ┌─ E0203_fold.twl:2:10
+   │
+ 2 │   counts.fold(0) { sum, n in sum }
+   │          ^^^^ Twila calls it `reduce`
+   │
+help: use `reduce`
+   │
+ 2 │   counts.reduce(0) { sum, n in sum }
+   │
+   = `items.reduce(0) { total, x in total + x.count }`; `items.sum(.price)` adds them up
+   = more: twila explain E0203
