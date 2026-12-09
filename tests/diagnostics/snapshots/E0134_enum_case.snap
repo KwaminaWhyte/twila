@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: an enum case doesn't start with `case`
+
+   ┌─ E0134_enum_case.twl:2:3
+   │
+ 2 │   case idle
+   │   ^^^^ `case` is Swift's
+   │
+help: remove `case`
+   │
+ 2 │   idle
+   │
+   = write each case's name on its own line: `idle`, or `failed(message: String)`
+   = more: twila explain E0134

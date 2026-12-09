@@ -2335,6 +2335,94 @@ impl<'p> Checker<'p> {
         self.report(d.with_note(help));
     }
 
+    /// E0203: `Text("Hi").font(.title)`. A view takes its options as
+    /// arguments; where the modifier names one, the fix moves it there.
+    fn view_modifier(&mut self, base: ExprId, name: &Name, args: &[Arg]) {
+        let file = self.ctx.file;
+        for a in args {
+            // `.font(.title)`: with nothing to say what `.title` is, it
+            // would be a second error for the same mistake.
+            if !matches!(self.m(file).expr(a.value), Expr::ImplicitMember(_)) {
+                self.infer(a.value);
+            }
+        }
+        let view = match self.m(file).expr(base) {
+            Expr::Call { callee, .. } => match self.m(file).expr(*callee) {
+                Expr::Name { name, .. } => name.text.clone(),
+                _ => String::new(),
+            },
+            _ => String::new(),
+        };
+        let shown = if view.is_empty() {
+            "a view".to_string()
+        } else {
+            format!("`{view}`")
+        };
+        let arg = match idioms::argument(&view, &name.text) {
+            Some((ArgTo::Named(n), _)) => Some(n.to_string()),
+            _ if self.view_takes(&view, &name.text) => Some(name.text.clone()),
+            _ => None,
+        };
+        let mut d = Diagnostic::error(
+            "E0203",
+            format!("{shown} has no `.{}()`", name.text),
+            name.span,
+        )
+        .with_note(format!(
+            "a view's options go inside its `( )`, not after it: `{}(\"Hi\", style: .title)`",
+            if view.is_empty() { "Text" } else { &view }
+        ));
+        let bspan = self.span(base);
+        let text = &self.p.files[file.index()].text;
+        let base_text = &text[bspan.start as usize..bspan.end as usize];
+        let call_end = args
+            .last()
+            .map(|a| self.span(a.value).end)
+            .and_then(|end| text[end as usize..].find(')').map(|at| end + at as u32 + 1));
+        match (&arg, args) {
+            (Some(n), [a]) if a.name.is_none() && base_text.ends_with(')') => {
+                d = d.with_label(format!("give `{view}` `{n}:` instead"));
+                if let Some(end) = call_end {
+                    let value = self.snippet(self.span(a.value)).to_string();
+                    let close = bspan.end - 1;
+                    let empty = base_text.ends_with("()");
+                    d = d.with_fix(Fix {
+                        title: format!("pass it as `{n}:`"),
+                        confidence: Confidence::Medium,
+                        edits: vec![
+                            Edit {
+                                span: Span::at(close),
+                                insert: if empty {
+                                    format!("{n}: {value}")
+                                } else {
+                                    format!(", {n}: {value}")
+                                },
+                            },
+                            Edit {
+                                span: Span::new(bspan.end, end),
+                                insert: String::new(),
+                            },
+                        ],
+                    });
+                }
+            }
+            (Some(n), _) => {
+                d = d.with_label(format!("give `{view}` `{n}:` instead"));
+            }
+            _ => d = d.with_label("Twila has no view modifiers"),
+        }
+        self.report(d);
+    }
+
+    /// Whether every view takes an argument called `arg` (`padding:`,
+    /// `background:`, ...).
+    fn view_takes(&mut self, _view: &str, arg: &str) -> bool {
+        matches!(
+            self.member_of(self.std.view_args, &[], arg, false),
+            Some(Member::Field { .. })
+        )
+    }
+
     fn unknown_member(&mut self, t: &Ty, name: &Name) {
         let t = self.t.shallow(t);
         if t.is_error() {
@@ -2779,7 +2867,41 @@ impl<'p> Checker<'p> {
 
     fn binary(&mut self, e: ExprId, op: BinOp, lhs: ExprId, rhs: ExprId) -> Ty {
         match op {
-            BinOp::And | BinOp::Or => {
+            BinOp::Or => {
+                let b = self.bool_();
+                let l = self.expr(lhs, Some(&b));
+                // `name || "Guest"`: JavaScript's fallback, Twila's `??`.
+                if let Ty::Optional(inner) = self.t.shallow(&self.deref(&l)) {
+                    let (lspan, rspan) = (self.span(lhs), self.span(rhs));
+                    let between = if lspan.end <= rspan.start {
+                        self.snippet(Span::new(lspan.end, rspan.start))
+                    } else {
+                        ""
+                    };
+                    let shown = self.show(&l);
+                    let mut d = Diagnostic::error(
+                        "E0204",
+                        "`||` needs `true` or `false` on both sides",
+                        rspan,
+                    )
+                    .with_secondary(lspan, format!("this is an optional `{shown}`"))
+                    .with_note("`??` gives the value after it when the one before is `none`: `name ?? \"Guest\"`");
+                    if let Some(at) = between.find("||") {
+                        let op = Span::new(lspan.end + at as u32, lspan.end + at as u32 + 2);
+                        d.span = op;
+                        d = d
+                            .with_label("this gives a fallback in JavaScript")
+                            .with_fix(Fix::replace("use `??`", op, "??"));
+                    }
+                    self.report(d);
+                    self.check(rhs, &inner);
+                    return *inner;
+                }
+                self.coerce(lhs, &l, &b, None);
+                self.check(rhs, &b);
+                b
+            }
+            BinOp::And => {
                 let b = self.bool_();
                 self.check(lhs, &b);
                 self.check(rhs, &b);
@@ -4375,6 +4497,32 @@ impl<'p> Checker<'p> {
                         Some(self.case_sig(d, i, &args_t))
                     }
                     Some(Member::Field { ty, .. }) => self.fn_value_sig(callee, &ty, &name.text),
+                    // `user.email.lowercase()` where `email` is a `String?`:
+                    // the value inside has it, so say it might be `none`.
+                    None if let Ty::Optional(inner) = self.t.shallow(&self.deref(&bt))
+                        && !*optional
+                        && self.member(&inner, &name.text, true).is_some() =>
+                    {
+                        let bspan = self.span(*base);
+                        let what = self.snippet(bspan).to_string();
+                        let dot = Span::new(name.span.start - 1, name.span.start);
+                        self.report(
+                            Diagnostic::error("E0206", format!("`{what}` might be `none`"), bspan)
+                                .with_label(format!("check it before calling `.{}()`", name.text))
+                                .with_note("`?.` gives `none` if it's `none`; `if let` checks it first; `?? fallback` gives a value for `none`")
+                                .with_fix(replace("use `?.`", dot, "?.", Confidence::Medium)),
+                        );
+                        for a in args {
+                            self.infer(a.value);
+                        }
+                        return Ty::Error;
+                    }
+                    // `Text("Hi").font(.title)`: SwiftUI's and Compose's
+                    // modifiers are arguments in Twila.
+                    None if matches!(self.t.shallow(&bt), Ty::Named(d, _) if d == self.std.view) => {
+                        self.view_modifier(*base, name, args);
+                        return Ty::Error;
+                    }
                     None => {
                         self.unknown_member(&bt, name);
                         None

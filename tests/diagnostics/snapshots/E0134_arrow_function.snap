@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes a function as a `{ }` block
+
+   ┌─ E0134_arrow_function.twl:2:10
+   │
+ 2 │   xs.map((x) => x * 2)
+   │          ^ `=>` makes a function in JavaScript
+   │
+help: write it as a block after the call
+   │
+ 2 │   xs.map { x in x * 2 }
+   │
+   = a block takes its parameters before `in`: `{ x in x * 2 }`, or `it` for one: `{ it * 2 }`
+   = more: twila explain E0134

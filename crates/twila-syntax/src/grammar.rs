@@ -89,6 +89,9 @@ fn foreign_keyword(p: &mut Parser) -> bool {
         "def" => ("fn", FN_KW, "Python's"),
         "const" => ("let", LET_KW, "JavaScript's"),
         "val" => ("let", LET_KW, "Kotlin's"),
+        "class" => ("type", TYPE_KW, "how other languages start one"),
+        "struct" => ("type", TYPE_KW, "Swift's and Rust's"),
+        "import" => ("use", USE_KW, "JavaScript's, Swift's and Python's"),
         _ => return false,
     };
     let span = p.current_span();
@@ -99,10 +102,11 @@ fn foreign_keyword(p: &mut Parser) -> bool {
             span,
         )
         .with_label(format!("`{word}` is {from}"))
-        .with_note(if twila == "fn" {
-            "a function is `fn name(param: Type) -> Result { ... }`"
-        } else {
-            "`let` names a value that doesn't change; `var` one that does"
+        .with_note(match twila {
+            "fn" => "a function is `fn name(param: Type) -> Result { ... }`",
+            "type" => "a `type` holds values: `type User { name: String }`; an `entity` is one that's shared and changes",
+            "use" => "`use http` brings in a module; `use \"./models\" { User }` takes names from a file",
+            _ => "`let` names a value that doesn't change; `var` one that does",
         })
         .with_fix(Fix {
             title: format!("use `{twila}`"),
@@ -151,6 +155,18 @@ fn foreign_statement(p: &mut Parser) -> bool {
     );
     p.skip_line();
     true
+}
+
+/// Whether `word` comes later on this line.
+fn line_has_word(p: &Parser, word: &str) -> bool {
+    let mut i = 1;
+    loop {
+        match p.nth(i) {
+            NEWLINE | EOF => return false,
+            IDENT if p.nth_text(i) == word => return true,
+            _ => i += 1,
+        }
+    }
 }
 
 /// Whether a `{` comes later on this line.
@@ -303,9 +319,54 @@ fn use_decl(p: &mut Parser) -> SyntaxKind {
 }
 
 /// `let x: T = value` / `var x = value`.
-fn binding_decl(p: &mut Parser, kind: SyntaxKind) -> SyntaxKind {
-    let keyword = p.nth_text(0);
+fn binding_decl(p: &mut Parser, mut kind: SyntaxKind) -> SyntaxKind {
+    let mut keyword = p.nth_text(0);
+    let keyword_span = p.current_span();
     p.bump();
+    // `let mut x = 1`: Rust's way to say `var`.
+    if keyword == "let" && p.at_word("mut") && p.nth_at(1, IDENT) && !p.newline_before() {
+        let span = Span::new(keyword_span.start, p.current_span().end);
+        p.report(
+            Diagnostic::error("E0134", "Twila writes `var`, not `let mut`", span)
+                .with_label("`let mut` is Rust's")
+                .with_note("`let` names a value that doesn't change; `var` one that does")
+                .with_fix(Fix::replace("use `var`", span, "var")),
+        );
+        p.bump_error();
+        kind = VAR_DECL;
+        keyword = "var";
+    }
+    // `let [count, setCount] = useState(0)`, `let { name } = user`.
+    if matches!(p.current(), L_BRACK | L_BRACE | L_PAREN) && !p.newline_before() {
+        let mut span = p.current_span();
+        let mut depth = 0usize;
+        for i in 0.. {
+            match p.nth(i) {
+                L_BRACK | L_BRACE | L_PAREN => depth += 1,
+                R_BRACK | R_BRACE | R_PAREN => {
+                    depth -= 1;
+                    if depth == 0 {
+                        span.end = p.span_at_index(p.index() + i).end;
+                        break;
+                    }
+                }
+                NEWLINE | EOF => break,
+                _ => {}
+            }
+        }
+        let react = line_has_word(p, "useState");
+        p.report(
+            Diagnostic::error("E0134", "Twila can't unpack a value into several names", span)
+                .with_label("this takes it apart in another language's way")
+                .with_note(if react {
+                    "for state, declare `state count = 0` beside `view` and change it in a handler: `count += 1`"
+                } else {
+                    "give each part its own line: `let first = pair[0]`, `let name = user.name`"
+                }),
+        );
+        p.skip_line();
+        return kind;
+    }
     let name_text = p.nth_text(0);
     if p.current().is_keyword()
         && !matches!(p.current(), APP_KW | SELF_KW | IT_KW)
@@ -462,6 +523,32 @@ fn fn_decl(p: &mut Parser, with_body: bool) -> SyntaxKind {
             "expected `(` after `fn {fn_name}`, even with no parameters"
         ));
     }
+    // `fn greet(name: String): String`: TypeScript's and Kotlin's `:`.
+    if p.at(COLON) && !p.newline_before() {
+        let span = p.current_span();
+        p.report(
+            Diagnostic::error("E0134", "a function's result type goes after `->`", span)
+                .with_label("`:` here is TypeScript's and Kotlin's")
+                .with_note("a function is `fn name(param: Type) -> Result { ... }`")
+                .with_fix(Fix::replace(
+                    "use `->`",
+                    Span::new(p.prev_end(), span.end),
+                    " ->",
+                )),
+        );
+        p.read_as(THIN_ARROW);
+    }
+    // `fn load() throws -> User`: Swift's way to say it can fail.
+    if matches!(p.nth_text(0), "throws" | "throw" | "rethrows") && p.at(IDENT) {
+        let span = p.current_span();
+        p.report(
+            Diagnostic::error("E0134", "Twila writes what can fail after `!`", span)
+                .with_label("`throws` is Swift's")
+                .with_note("name the error after the result: `fn load() -> User ! HttpError`, or `fn save() ! StorageError` with no result")
+                .with_fix(Fix::remove("remove `throws`", Span::new(p.prev_end(), span.end)).medium()),
+        );
+        p.bump_error();
+    }
     fn_sig(p);
     if with_body {
         if p.at(L_BRACE) {
@@ -589,9 +676,95 @@ fn adt(p: &mut Parser, kind: SyntaxKind) -> SyntaxKind {
 }
 
 fn body_member(p: &mut Parser) {
+    one_body_member(p);
+    // `idle, loading, done` or `name: String, age: Int`: one per line.
+    if p.at(COMMA) && !p.newline_before() {
+        let line_start = p.index();
+        let indent = {
+            let first = (0..line_start)
+                .rev()
+                .take_while(|&i| p.kind_at_index(i) != NEWLINE && p.kind_at_index(i) != L_BRACE)
+                .last()
+                .unwrap_or(line_start);
+            let at = p.span_at_index(first).start;
+            let line_indent = p.indent_of(at).to_string();
+            // After a `{` on the same line, the members go one level in.
+            if first > 0
+                && p.kind_at_index(first - 1) == L_BRACE
+                && p.line_of(p.span_at_index(first - 1).start) == p.line_of(at)
+            {
+                format!("{line_indent}  ")
+            } else {
+                line_indent
+            }
+        };
+        let mut edits = Vec::new();
+        let mut depth = 0usize;
+        let mut i = 0;
+        loop {
+            match p.nth(i) {
+                L_PAREN | L_BRACK | L_BRACE => depth += 1,
+                R_PAREN | R_BRACK => depth = depth.saturating_sub(1),
+                R_BRACE if depth == 0 => break,
+                R_BRACE => depth -= 1,
+                NEWLINE | EOF => break,
+                COMMA if depth == 0 => {
+                    let comma = p.span_at_index(p.index() + i);
+                    let next = p.nth(i + 1);
+                    let end = p.span_at_index(p.index() + i + 1).start;
+                    let last = matches!(next, NEWLINE | EOF | R_BRACE);
+                    edits.push(Edit {
+                        span: Span::new(comma.start, if last { comma.end } else { end }),
+                        insert: if last {
+                            String::new()
+                        } else {
+                            format!("\n{indent}")
+                        },
+                    });
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        let span = p.current_span();
+        p.report(
+            Diagnostic::error("E0134", "each case or field goes on its own line", span)
+                .with_label("Twila doesn't separate them with commas")
+                .with_note("write one per line, with no `,` between them")
+                .with_fix(Fix {
+                    title: "put each on its own line".into(),
+                    confidence: twila_diagnostics::Confidence::High,
+                    edits,
+                }),
+        );
+        while p.at(COMMA) {
+            p.bump_error();
+            if matches!(p.current(), NEWLINE | EOF | R_BRACE) {
+                break;
+            }
+            one_body_member(p);
+        }
+    }
+}
+
+fn one_body_member(p: &mut Parser) {
     let m = p.start();
     p.eat(PUB_KW);
     foreign_keyword(p);
+    // `case idle` in an `enum`: Swift's way.
+    if p.at_word("case") && p.nth_at(1, IDENT) && !p.newline_before_nth(1) {
+        let span = p.current_span();
+        let next = p.span_at_index(p.index() + 1).start;
+        p.report(
+            Diagnostic::error("E0134", "an enum case doesn't start with `case`", span)
+                .with_label("`case` is Swift's")
+                .with_note(
+                    "write each case's name on its own line: `idle`, or `failed(message: String)`",
+                )
+                .with_fix(Fix::remove("remove `case`", Span::new(span.start, next))),
+        );
+        p.bump_error();
+    }
     // `indexed name: String` in a `stored entity`: queries on it are fast.
     // A contextual word, so `indexed` stays usable as a name.
     if p.at_word("indexed")
@@ -975,6 +1148,7 @@ pub(crate) fn ty(p: &mut Parser) {
     if p.too_deep() {
         return;
     }
+    let type_start = p.index();
     let lhs = match p.current() {
         FN_KW => {
             let m = p.start();
@@ -1015,16 +1189,92 @@ pub(crate) fn ty(p: &mut Parser) {
             m.complete(p, PAREN_TYPE)
         }
         IDENT => type_path(p),
+        // `[Int]`, `[String: Int]`: Swift's list and map types.
+        L_BRACK => {
+            let m = p.start();
+            let open = p.current_span();
+            p.bump();
+            let a = p.current_span().start;
+            ty(p);
+            let a = twila_type_name(p.text[a as usize..p.prev_end() as usize].trim());
+            let b = if p.eat(COLON) {
+                let b = p.current_span().start;
+                ty(p);
+                Some(twila_type_name(
+                    p.text[b as usize..p.prev_end() as usize].trim(),
+                ))
+            } else {
+                None
+            };
+            let end = if p.at(R_BRACK) {
+                p.current_span().end
+            } else {
+                p.prev_end()
+            };
+            p.eat(R_BRACK);
+            let span = Span::new(open.start, end);
+            let (message, twila) = match b {
+                Some(b) => (
+                    "Twila writes a map type as `Map<K, V>`",
+                    format!("Map<{a}, {b}>"),
+                ),
+                None => (
+                    "Twila writes a list type as `List<T>`",
+                    format!("List<{a}>"),
+                ),
+            };
+            p.report(
+                Diagnostic::error("E0134", message, span)
+                    .with_label("this is Swift's way")
+                    .with_note("`[1, 2]` makes a list and `[\"a\": 1]` a map, but their types are `List<Int>` and `Map<String, Int>`")
+                    .with_fix(Fix::replace(format!("use `{twila}`"), span, twila)),
+            );
+            m.complete(p, ERROR)
+        }
         _ => {
             p.expected("expected a type here, like `Int` or `List<String>`");
             return;
         }
+    };
+    // `string[]`, `Int[]`: TypeScript's and Java's list type.
+    let lhs = if p.at(L_BRACK) && p.nth_at(1, R_BRACK) && p.prev_end() == p.current_span().start {
+        let start = p.span_at_index(type_start).start;
+        let inner = twila_type_name(&p.text[start as usize..p.prev_end() as usize]);
+        let span = Span::new(start, p.span_at_index(p.index() + 1).end);
+        p.report(
+            Diagnostic::error("E0134", "Twila writes a list type as `List<T>`", span)
+                .with_label("`[]` after a type is TypeScript's and Java's")
+                .with_fix(Fix::replace(
+                    format!("use `List<{inner}>`"),
+                    span,
+                    format!("List<{inner}>"),
+                )),
+        );
+        let m = lhs.precede(p);
+        p.bump();
+        p.bump();
+        m.complete(p, ERROR)
+    } else {
+        lhs
     };
     if p.at(QUESTION) {
         let m = lhs.precede(p);
         p.bump();
         m.complete(p, OPTIONAL_TYPE);
     }
+}
+
+/// A type name as written in another language, in Twila's spelling where
+/// it's plain which one is meant (`string` is `String`).
+fn twila_type_name(name: &str) -> String {
+    match name {
+        "string" | "str" => "String",
+        "boolean" | "bool" => "Bool",
+        "int" | "Integer" | "Long" => "Int",
+        "Double" | "double" | "float" => "Float",
+        other => other,
+    }
+    .to_string()
 }
 
 fn starts_type(kind: SyntaxKind) -> bool {
@@ -1538,6 +1788,27 @@ pub(crate) fn stmt(p: &mut Parser) {
             expr(p);
             DRAW_STMT
         }
+        // `try { ... } catch (e) { ... }`: Twila puts `catch` on the call.
+        TRY_KW if p.nth_at(1, L_BRACE) => {
+            let span = p.current_span();
+            p.report(
+                Diagnostic::error("E0134", "Twila has no `try { } catch` block", span)
+                    .with_label("this wraps a block the way JavaScript, Kotlin and Dart do")
+                    .with_note("put `catch` on the call that can fail: `let res = await api.get(url) catch e { ... }`; or write `try` before the call to pass the failure up"),
+            );
+            p.bump();
+            block(p, "the `try`");
+            if p.at(CATCH_KW) {
+                p.bump();
+                while !matches!(p.current(), L_BRACE | NEWLINE | EOF) {
+                    p.bump();
+                }
+                if p.at(L_BRACE) {
+                    block(p, "the `catch`");
+                }
+            }
+            ERROR
+        }
         R_PAREN | R_BRACK => {
             m.abandon(p);
             stray_closer(p);
@@ -1599,7 +1870,27 @@ fn expr_r(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
     if p.at(CATCH_KW) {
         let m = lhs.precede(p);
         p.bump();
-        if p.at(IDENT) {
+        // `catch (e) {`: the name goes without `( )`.
+        if p.at(L_PAREN) && p.nth_at(1, IDENT) && p.nth_at(2, R_PAREN) {
+            let open = p.current_span();
+            let close = p.span_at_index(p.index() + 2);
+            let e = p.nth_text(1);
+            p.report(
+                Diagnostic::error("E0134", "the name after `catch` goes without `( )`", open)
+                    .with_label("`( )` here is JavaScript's and Dart's")
+                    .with_note(
+                        "`catch e { ... }`, or just `catch { ... }` when the block doesn't need it",
+                    )
+                    .with_fix(Fix::replace(
+                        format!("write `catch {e}`"),
+                        Span::new(open.start, close.end),
+                        e,
+                    )),
+            );
+            p.bump_error();
+            name(p, "");
+            p.bump_error();
+        } else if p.at(IDENT) {
             name(p, "");
         }
         block(p, "the `catch`");
@@ -1665,6 +1956,54 @@ fn infix_power(kind: SyntaxKind) -> Option<(u8, u8)> {
     })
 }
 
+/// E0134: Python's `and` and `or` between two values. Reports it and reads
+/// it as `&&` or `||`, so the rest is checked as usual.
+fn word_operator(p: &mut Parser) {
+    if !p.at(IDENT) || p.newline_before() || p.newline_before_nth(1) {
+        return;
+    }
+    let word = p.nth_text(0);
+    let (twila, kind) = match word {
+        "and" => ("&&", AMP2),
+        "or" => ("||", PIPE2),
+        _ => return,
+    };
+    if !starts_operand(p, 1) {
+        return;
+    }
+    let span = p.current_span();
+    p.report(
+        Diagnostic::error(
+            "E0134",
+            format!("Twila writes `{twila}`, not `{word}`"),
+            span,
+        )
+        .with_label(format!("`{word}` is Python's"))
+        .with_note("`&&` is and, `||` is or, `!` is not")
+        .with_fix(Fix::replace(format!("use `{twila}`"), span, twila)),
+    );
+    p.read_as(kind);
+}
+
+/// The `n`th token starts a value: a name, a literal or `!`. Leaves out
+/// what could also continue the value before it (`.`, `-`, `(`).
+fn starts_operand(p: &Parser, n: usize) -> bool {
+    matches!(
+        p.nth(n),
+        IDENT
+            | INT
+            | FLOAT
+            | STRING_START
+            | TRUE_KW
+            | FALSE_KW
+            | NONE_KW
+            | SELF_KW
+            | IT_KW
+            | APP_KW
+            | BANG
+    )
+}
+
 fn is_comparison(kind: SyntaxKind) -> bool {
     matches!(kind, EQ2 | BANG_EQ | LT | GT | LT_EQ | GT_EQ)
 }
@@ -1673,7 +2012,37 @@ fn binary(p: &mut Parser, min: u8, r: Restrictions) -> Option<CompletedMarker> {
     let mut lhs = prefix(p, r)?;
     let mut last_op: Option<SyntaxKind> = None;
     loop {
+        word_operator(p);
         let op = p.current();
+        // `a === b`, `a !== b`: `==` already compares values.
+        if matches!(op, EQ2 | BANG_EQ)
+            && p.nth_at(1, EQ)
+            && p.current_span().end == p.span_at_index(p.index() + 1).start
+        {
+            let extra = p.span_at_index(p.index() + 1);
+            let both = Span::new(p.current_span().start, extra.end);
+            let (js, twila) = if op == EQ2 {
+                ("===", "==")
+            } else {
+                ("!==", "!=")
+            };
+            p.report(
+                Diagnostic::error("E0134", format!("Twila writes `{twila}`, not `{js}`"), both)
+                    .with_label(format!("`{js}` is JavaScript's"))
+                    .with_note(format!(
+                        "`{twila}` compares values, and both sides must be the same type"
+                    ))
+                    .with_fix(Fix::replace(format!("use `{twila}`"), both, twila)),
+            );
+            let m = lhs.precede(p);
+            p.bump();
+            p.bump_error();
+            let (_, rp) = infix_power(op).unwrap();
+            binary(p, rp, r);
+            lhs = m.complete(p, BIN_EXPR);
+            last_op = Some(op);
+            continue;
+        }
         // `count++`: Twila adds with `+= 1`.
         if matches!(op, PLUS | MINUS)
             && p.nth_at(1, op)
@@ -1746,6 +2115,18 @@ fn binary(p: &mut Parser, min: u8, r: Restrictions) -> Option<CompletedMarker> {
 fn prefix(p: &mut Parser, r: Restrictions) -> Option<CompletedMarker> {
     if p.too_deep() {
         return None;
+    }
+    // `not done`: Python's `!`.
+    if p.at_word("not") && !p.newline_before_nth(1) && starts_operand(p, 1) {
+        let span = p.current_span();
+        let next = p.span_at_index(p.index() + 1).start;
+        p.report(
+            Diagnostic::error("E0134", "Twila writes `!`, not `not`", span)
+                .with_label("`not` is Python's")
+                .with_note("`&&` is and, `||` is or, `!` is not")
+                .with_fix(Fix::replace("use `!`", Span::new(span.start, next), "!")),
+        );
+        p.read_as(BANG);
     }
     if matches!(p.current(), BANG | MINUS | TRY_KW | AWAIT_KW) {
         let m = p.start();
@@ -1869,6 +2250,9 @@ fn looks_like_generic_call(p: &Parser) -> bool {
 }
 
 fn primary(p: &mut Parser) -> Option<CompletedMarker> {
+    if let Some(done) = foreign_primary(p) {
+        return done;
+    }
     let m = p.start();
     let kind = match p.current() {
         INT | FLOAT | TRUE_KW | FALSE_KW | NONE_KW => {
@@ -1994,6 +2378,158 @@ fn primary(p: &mut Parser) -> Option<CompletedMarker> {
         }
     };
     Some(m.complete(p, kind))
+}
+
+/// E0134 for a value written another language's way: `new User(...)`,
+/// `f"..."`, `$0`, `(x) => x * 2` and `x => x * 2`. `Some` when this
+/// parsed it (`None` inside when nothing was left to read).
+fn foreign_primary(p: &mut Parser) -> Option<Option<CompletedMarker>> {
+    let adjacent = |p: &Parser| p.current_span().end == p.span_at_index(p.index() + 1).start;
+    let span = p.current_span();
+    let next_start = p.span_at_index(p.index() + 1).start;
+    // `new User(name: "Ama")`: a type is called like a function.
+    if p.at_word("new")
+        && p.nth_at(1, IDENT)
+        && !p.newline_before_nth(1)
+        && p.nth_text(1).starts_with(|c: char| c.is_uppercase())
+    {
+        p.report(
+            Diagnostic::error("E0134", "Twila has no `new`", span)
+                .with_label("`new` is how other languages make a value")
+                .with_note("call the type like a function: `User(name: \"Ama\")`")
+                .with_fix(Fix::remove(
+                    "remove `new`",
+                    Span::new(span.start, next_start),
+                )),
+        );
+        p.bump_error();
+        return Some(primary(p));
+    }
+    // `f"Hi {name}"`: every Twila string can hold `{ }`.
+    if p.at(IDENT) && matches!(p.nth_text(0), "f" | "s") && p.nth_at(1, STRING_START) && adjacent(p)
+    {
+        let word = p.nth_text(0);
+        p.report(
+            Diagnostic::error(
+                "E0134",
+                format!("Twila text needs no `{word}` in front"),
+                span,
+            )
+            .with_label("every string can hold values in `{ }`")
+            .with_note("write `\"Hi {name}\"`")
+            .with_fix(Fix::remove(format!("remove `{word}`"), span)),
+        );
+        p.bump_error();
+        return Some(primary(p));
+    }
+    // `$0`: Swift's first closure parameter.
+    if p.at(DOLLAR) && p.nth_at(1, INT) && adjacent(p) {
+        let digits = p.nth_text(1);
+        let both = Span::new(span.start, p.span_at_index(p.index() + 1).end);
+        let mut d = Diagnostic::error("E0134", format!("Twila has no `${digits}`"), both);
+        d = if digits == "0" {
+            d.with_label("`$0` is Swift's")
+                .with_note("a block with one parameter calls it `it`: `items.filter { it > 1 }`")
+                .with_fix(Fix::replace("use `it`", both, "it"))
+        } else {
+            d.with_label("`$1` is Swift's")
+                .with_note("name a block's parameters before `in`: `{ a, b in a + b }`")
+        };
+        p.report(d);
+        let m = p.start();
+        p.bump();
+        p.bump();
+        return Some(Some(m.complete(p, ERROR)));
+    }
+    // `(x) => x * 2`, `() => save()`, `x => x * 2`: a block in Twila.
+    if !p.in_arms {
+        let params = arrow_params(p)?;
+        let names: Vec<&str> = params.iter().map(|&i| p.nth_text(i)).collect();
+        let names = names.join(", ");
+        let arrow = (0..).find(|&i| p.nth_at(i, FAT_ARROW)).unwrap_or_default();
+        let start_index = p.index();
+        let m = p.start();
+        for _ in 0..=arrow {
+            p.bump();
+        }
+        let head = if names.is_empty() {
+            String::new()
+        } else {
+            format!(" {names} in")
+        };
+        let mut d = Diagnostic::error("E0134", "Twila writes a function as a `{ }` block", span)
+            .with_label("`=>` makes a function in JavaScript")
+            .with_note("a block takes its parameters before `in`: `{ x in x * 2 }`, or `it` for one: `{ it * 2 }`");
+        if p.at(L_BRACE) {
+            let open = p.current_span();
+            d = d.with_fix(Fix::replace(
+                "write it as a block",
+                Span::new(span.start, open.end),
+                format!("{{{head}"),
+            ));
+            p.report(d);
+            closure(p);
+        } else {
+            let body_start = p.current_span().start;
+            binary(p, 0, Restrictions::default());
+            let body_end = p.prev_end();
+            let body = p.text[body_start as usize..body_end as usize].to_string();
+            // `items.map((x) => x * 2)`: the only argument, so it goes
+            // after the call: `items.map { x in x * 2 }`.
+            let before = start_index.checked_sub(1).map(|i| p.kind_at_index(i));
+            let only_arg = before == Some(L_PAREN)
+                && start_index >= 2
+                && p.kind_at_index(start_index - 2) == IDENT
+                && p.at(R_PAREN);
+            if !body.is_empty() && only_arg {
+                let open = p.span_at_index(start_index - 1);
+                d = d.with_fix(Fix::replace(
+                    "write it as a block after the call",
+                    Span::new(open.start, p.current_span().end),
+                    format!(" {{{head} {body} }}"),
+                ));
+            } else if !body.is_empty() {
+                d = d.with_fix(Fix::replace(
+                    "write it as a block",
+                    Span::new(span.start, body_end),
+                    format!("{{{head} {body} }}"),
+                ));
+            }
+            p.report(d);
+        }
+        return Some(Some(m.complete(p, ERROR)));
+    }
+    None
+}
+
+/// At `(a, b) =>` or `a =>`: the token offsets of the parameter names.
+fn arrow_params(p: &Parser) -> Option<Vec<usize>> {
+    if p.at(IDENT) && p.nth_at(1, FAT_ARROW) {
+        return Some(vec![0]);
+    }
+    if !p.at(L_PAREN) {
+        return None;
+    }
+    let mut names = Vec::new();
+    let mut i = 1;
+    loop {
+        match p.nth(i) {
+            IDENT => names.push(i),
+            // `(x: Int) =>`: skip the type.
+            COLON => {
+                i += 1;
+                while !matches!(p.nth(i), COMMA | R_PAREN | NEWLINE | EOF) {
+                    i += 1;
+                }
+                continue;
+            }
+            COMMA => {}
+            R_PAREN => break,
+            _ => return None,
+        }
+        i += 1;
+    }
+    p.nth_at(i + 1, FAT_ARROW).then_some(names)
 }
 
 fn string(p: &mut Parser) -> CompletedMarker {
@@ -2175,6 +2711,26 @@ fn closure(p: &mut Parser) -> CompletedMarker {
     let m = p.start();
     let open = p.current_span();
     p.bump();
+    // `{ x -> x * 2 }`: Kotlin's arrow where Twila writes `in`.
+    let mut i = 0;
+    while p.nth_at(i, IDENT) && p.nth_at(i + 1, COMMA) {
+        i += 2;
+    }
+    if p.nth_at(i, IDENT) && p.nth_at(i + 1, THIN_ARROW) {
+        let arrow = p.span_at_index(p.index() + i + 1);
+        p.report(
+            Diagnostic::error(
+                "E0134",
+                "a block's parameters end with `in`, not `->`",
+                arrow,
+            )
+            .with_label("`->` is Kotlin's")
+            .with_note("`{ x in x * 2 }`, or `it` for one parameter: `{ it * 2 }`")
+            .with_fix(Fix::replace("use `in`", arrow, "in")),
+        );
+        let at = p.index() + i + 1;
+        p.read_as_at(at, IN_KW);
+    }
     if closure_params_ahead(p) {
         let params = p.start();
         loop {
@@ -2213,6 +2769,11 @@ fn closure_params_ahead(p: &Parser) -> bool {
 
 fn if_expr(p: &mut Parser) -> SyntaxKind {
     p.bump();
+    if_rest(p)
+}
+
+/// An `if` after its keyword: the condition, the block and any `else`.
+fn if_rest(p: &mut Parser) -> SyntaxKind {
     if p.at(LET_KW) {
         let c = p.start();
         p.bump();
@@ -2237,6 +2798,33 @@ fn if_expr(p: &mut Parser) -> SyntaxKind {
         } else {
             block(p, "the `else`");
         }
+        e.complete(p, ELSE_BRANCH);
+    } else if matches!(p.nth_text(0), "elif" | "elsif" | "elseif") && p.at(IDENT) {
+        // Python's `elif`, Ruby's `elsif`: Twila writes `else if`.
+        let span = p.current_span();
+        let word = p.nth_text(0);
+        p.report(
+            Diagnostic::error(
+                "E0134",
+                format!("Twila writes `else if`, not `{word}`"),
+                span,
+            )
+            .with_label(format!(
+                "`{word}` is {}",
+                match word {
+                    "elif" => "Python's",
+                    "elsif" => "Ruby's",
+                    _ => "PHP's",
+                }
+            ))
+            .with_fix(Fix::replace("use `else if`", span, "else if")),
+        );
+        let e = p.start();
+        p.read_as(ELSE_KW);
+        p.bump();
+        let nested = p.start();
+        let kind = if_rest(p);
+        nested.complete(p, kind);
         e.complete(p, ELSE_BRANCH);
     }
     IF_EXPR
@@ -2272,9 +2860,24 @@ fn match_expr(p: &mut Parser) -> SyntaxKind {
 
 fn arm(p: &mut Parser) {
     let m = p.start();
+    foreign_arm_start(p);
     pattern(p);
     while p.eat(COMMA) {
         pattern(p);
+    }
+    // `case .a:` and `default:` were reported by `foreign_arm_start`;
+    // Kotlin's `.a -> 1` is reported here. Read either as `=>`.
+    if p.at(THIN_ARROW) && !p.error_on_this_line() {
+        let span = p.current_span();
+        p.report(
+            Diagnostic::error("E0134", "a `match` arm uses `=>`, not `->`", span)
+                .with_label("`->` is how Kotlin's `when` writes it")
+                .with_note("`->` gives a function's result type; `=>` leads to what an arm does")
+                .with_fix(Fix::replace("use `=>`", span, "=>")),
+        );
+    }
+    if matches!(p.current(), COLON | THIN_ARROW) && p.error_on_this_line() {
+        p.read_as(FAT_ARROW);
     }
     if !p.expect(
         FAT_ARROW,
@@ -2290,6 +2893,92 @@ fn arm(p: &mut Parser) {
         stmt(p);
     }
     m.complete(p, MATCH_ARM);
+}
+
+/// E0134: an arm written the way `switch` writes it: `case .idle:`,
+/// `default:`, `default =>`, or Kotlin's `else ->`. Reports it with the fix
+/// and reads it as Twila's, so the arm still parses.
+fn foreign_arm_start(p: &mut Parser) {
+    let colon = || {
+        let mut depth = 0usize;
+        let mut i = 1;
+        loop {
+            match p.nth(i) {
+                L_PAREN | L_BRACK => depth += 1,
+                R_PAREN | R_BRACK => depth = depth.saturating_sub(1),
+                COLON if depth == 0 => return Some(p.span_at_index(p.index() + i)),
+                FAT_ARROW | THIN_ARROW | NEWLINE | EOF | L_BRACE => return None,
+                _ => {}
+            }
+            i += 1;
+        }
+    };
+    let arrow_edit = |sep: Option<Span>, arrow: Option<Span>| -> Vec<Edit> {
+        match (sep, arrow) {
+            (Some(c), _) => vec![Edit {
+                span: c,
+                insert: " =>".into(),
+            }],
+            (None, Some(a)) => vec![Edit {
+                span: a,
+                insert: "=>".into(),
+            }],
+            _ => vec![],
+        }
+    };
+    let span = p.current_span();
+    if p.at_word("case") && !p.newline_before_nth(1) && !p.nth_at(1, FAT_ARROW) {
+        let sep = colon();
+        let next = p.span_at_index(p.index() + 1).start;
+        let mut edits = vec![Edit {
+            span: Span::new(span.start, next),
+            insert: String::new(),
+        }];
+        edits.extend(arrow_edit(sep, None));
+        p.report(
+            Diagnostic::error("E0134", "a `match` arm doesn't start with `case`", span)
+                .with_label("`case` is how `switch` writes it")
+                .with_note("each arm is a pattern, `=>`, and what to do: `.idle => Spinner()`")
+                .with_fix(Fix {
+                    title: "write it as a `match` arm".into(),
+                    confidence: twila_diagnostics::Confidence::High,
+                    edits,
+                }),
+        );
+        p.bump_error();
+        return;
+    }
+    let default = p.at_word("default") || p.at(ELSE_KW);
+    if default && matches!(p.nth(1), COLON | FAT_ARROW | THIN_ARROW) {
+        let word = p.nth_text(0);
+        let next = p.span_at_index(p.index() + 1);
+        let mut edits = vec![Edit {
+            span,
+            insert: "_".into(),
+        }];
+        match p.nth(1) {
+            COLON => edits.push(Edit {
+                span: next,
+                insert: " =>".into(),
+            }),
+            THIN_ARROW => edits.push(Edit {
+                span: next,
+                insert: "=>".into(),
+            }),
+            _ => {}
+        }
+        p.report(
+            Diagnostic::error("E0134", format!("Twila writes `_`, not `{word}`"), span)
+                .with_label("this arm takes everything not listed yet")
+                .with_note("`_ => ...` goes last, for the cases the arms above don't name")
+                .with_fix(Fix {
+                    title: "use `_`".into(),
+                    confidence: twila_diagnostics::Confidence::High,
+                    edits,
+                }),
+        );
+        p.read_as(UNDERSCORE);
+    }
 }
 
 fn pattern(p: &mut Parser) {

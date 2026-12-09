@@ -1,0 +1,3 @@
+fn isZero(n: Int) -> Bool {
+  n === 0
+}

@@ -1,0 +1,6 @@
+import http
+
+fn rates() async -> String ! HttpError {
+  let res = try await http.get("https://api.example.com/rates")
+  res.text()
+}

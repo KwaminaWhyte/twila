@@ -1,0 +1,3 @@
+fn answer() throws -> Int {
+  42
+}

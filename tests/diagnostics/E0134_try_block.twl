@@ -1,0 +1,9 @@
+use http
+
+fn load() async {
+  try {
+    let res = await http.get("https://api.example.com/rates")
+  } catch (e) {
+    log("failed")
+  }
+}

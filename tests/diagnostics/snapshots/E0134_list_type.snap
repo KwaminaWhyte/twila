@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes a list type as `List<T>`
+
+   ┌─ E0134_list_type.twl:1:18
+   │
+ 1 │ fn total(prices: [Int]) -> Int {
+   │                  ^^^^^ this is Swift's way
+   │
+help: use `List<Int>`
+   │
+ 1 │ fn total(prices: List<Int>) -> Int {
+   │
+   = `[1, 2]` makes a list and `["a": 1]` a map, but their types are `List<Int>` and `Map<String, Int>`
+   = more: twila explain E0134

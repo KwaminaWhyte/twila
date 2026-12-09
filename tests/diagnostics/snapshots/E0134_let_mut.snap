@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `var`, not `let mut`
+
+   ┌─ E0134_let_mut.twl:2:3
+   │
+ 2 │   let mut sum = 0
+   │   ^^^^^^^ `let mut` is Rust's
+   │
+help: use `var`
+   │
+ 2 │   var sum = 0
+   │
+   = `let` names a value that doesn't change; `var` one that does
+   = more: twila explain E0134

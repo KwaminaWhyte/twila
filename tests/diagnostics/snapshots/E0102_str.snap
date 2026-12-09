@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0102]: there's nothing called `str` here
+
+   ┌─ E0102_str.twl:2:15
+   │
+ 2 │   "Total: " + str(n)
+   │               ^^^ Twila says this another way
+   │
+help: write `"{n}"`
+   │
+ 2 │   "Total: " + "{n}"
+   │
+   = put the value in text with `{ }`: `"{count}"`
+   = more: twila explain E0102

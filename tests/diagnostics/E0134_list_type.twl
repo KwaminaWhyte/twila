@@ -1,0 +1,3 @@
+fn total(prices: [Int]) -> Int {
+  prices.count
+}

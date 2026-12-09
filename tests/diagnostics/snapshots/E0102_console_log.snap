@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0102]: there's nothing called `console` here
+
+   ┌─ E0102_console_log.twl:2:3
+   │
+ 2 │   console.log("saved")
+   │   ^^^^^^^^^^^ Twila says `log`
+   │
+help: use `log`
+   │
+ 2 │   log("saved")
+   │
+   = `log("sent {amount}")` writes a line `twila dev` shows
+   = more: twila explain E0102

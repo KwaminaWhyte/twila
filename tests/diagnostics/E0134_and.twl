@@ -1,0 +1,3 @@
+fn canPay(balance: Int, amount: Int) -> Bool {
+  balance > 0 and balance >= amount
+}

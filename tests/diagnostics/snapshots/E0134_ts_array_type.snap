@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes a list type as `List<T>`
+
+   ┌─ E0134_ts_array_type.twl:2:16
+   │
+ 2 │   state notes: string[] = []
+   │                ^^^^^^^^ `[]` after a type is TypeScript's and Java's
+   │
+help: use `List<String>`
+   │
+ 2 │   state notes: List<String> = []
+   │
+   = more: twila explain E0134

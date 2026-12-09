@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila can't unpack a value into several names
+
+   ┌─ E0134_destructure.twl:3:9
+   │
+ 3 │     let [count, setCount] = useState(0)
+   │         ^^^^^^^^^^^^^^^^^ this takes it apart in another language's way
+   │
+   = for state, declare `state count = 0` beside `view` and change it in a handler: `count += 1`
+   = more: twila explain E0134

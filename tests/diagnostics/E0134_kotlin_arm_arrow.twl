@@ -1,0 +1,11 @@
+enum Status {
+  idle
+  loading
+}
+
+fn label(s: Status) -> String {
+  match s {
+    .idle -> "Idle"
+    .loading => "Loading"
+  }
+}

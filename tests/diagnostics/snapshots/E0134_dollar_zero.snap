@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila has no `$0`
+
+   ┌─ E0134_dollar_zero.twl:2:15
+   │
+ 2 │   xs.filter { $0 > 10 }
+   │               ^^ `$0` is Swift's
+   │
+help: use `it`
+   │
+ 2 │   xs.filter { it > 10 }
+   │
+   = a block with one parameter calls it `it`: `items.filter { it > 1 }`
+   = more: twila explain E0134

@@ -1,0 +1,3 @@
+fn label(n: Int) -> String {
+  "Total: " + str(n)
+}

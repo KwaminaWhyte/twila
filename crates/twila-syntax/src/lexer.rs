@@ -191,6 +191,39 @@ struct Lexer<'a> {
     resets: Vec<usize>,
 }
 
+/// `int i = 0; i < n; i++` as `i in 0..<n`, when it's that plain.
+fn c_for_range(head: &str) -> Option<String> {
+    let parts: Vec<&str> = head.split(';').map(str::trim).collect();
+    let [init, test, step] = parts[..] else {
+        return None;
+    };
+    let init = ["var ", "let ", "int ", "const ", "auto ", "val "]
+        .iter()
+        .find_map(|k| init.strip_prefix(k))
+        .unwrap_or(init);
+    let (name, from) = init.split_once('=')?;
+    let (name, from) = (name.trim(), from.trim());
+    let name = name.split_once(':').map_or(name, |(n, _)| n.trim());
+    if name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        return None;
+    }
+    let to = test.strip_prefix(name)?.trim_start();
+    let (op, to) = match to.strip_prefix("<=") {
+        Some(t) => ("..", t.trim()),
+        None => ("..<", to.strip_prefix('<')?.trim()),
+    };
+    let steps = [
+        format!("{name}++"),
+        format!("++{name}"),
+        format!("{name} += 1"),
+        format!("{name}+=1"),
+    ];
+    if !steps.iter().any(|s| s == step) || from.is_empty() || to.is_empty() {
+        return None;
+    }
+    Some(format!("{name} in {from}{op}{to}"))
+}
+
 pub fn lex(src: &str) -> Lexed {
     let mut l = Lexer {
         src,
@@ -244,6 +277,60 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    /// E0134, once per line: a `;` in `for (int i = 0; i < n; i++)`.
+    /// Twila loops over a range: `for i in 0..<n`. True when the `;` is in
+    /// one, so it isn't reported on its own.
+    fn c_style_for(&mut self, at: usize) -> bool {
+        let line_start = self.src[..at].rfind('\n').map_or(0, |i| i + 1);
+        let line = &self.src[line_start..self.line_end(at)];
+        let indent = line.len() - line.trim_start().len();
+        let Some(rest) = line.trim_start().strip_prefix("for") else {
+            return false;
+        };
+        let Some(inner) = rest.trim_start().strip_prefix('(') else {
+            return false;
+        };
+        let for_start = (line_start + indent) as u32;
+        if self
+            .errors
+            .last()
+            .is_some_and(|d| d.code == "E0134" && d.span.start == for_start)
+        {
+            return true;
+        }
+        let mut depth = 0usize;
+        let close = inner.char_indices().find_map(|(i, c)| {
+            match c {
+                '(' => depth += 1,
+                ')' if depth == 0 => return Some(i),
+                ')' => depth -= 1,
+                _ => {}
+            }
+            None
+        });
+        let head = close.map_or(inner, |c| &inner[..c]);
+        let mut d = Diagnostic::error(
+            "E0134",
+            "Twila's `for` goes over a range, not `(start; test; step)`",
+            Span::new(for_start, for_start + 3),
+        )
+        .with_label("this is a C-style loop")
+        .with_note("`0..<n` counts from 0 up to n - 1; `1..n` includes n");
+        if let (Some(c), Some(range)) = (close, c_for_range(head)) {
+            let paren_end = line_start + line.len() - inner.len() + c + 1;
+            d = d.with_fix(Fix {
+                title: "loop over a range".into(),
+                confidence: twila_diagnostics::Confidence::High,
+                edits: vec![twila_diagnostics::Edit {
+                    span: Span::new(for_start, paren_end as u32),
+                    insert: format!("for {range}"),
+                }],
+            });
+        }
+        self.errors.push(d);
+        true
+    }
+
     fn line_end(&self, from: usize) -> usize {
         let rest = &self.src[from..];
         let end = rest.find('\n').map_or(self.src.len(), |i| from + i);
@@ -289,6 +376,9 @@ impl<'a> Lexer<'a> {
                     Ok(Raw::Newline) if interp && one_line => return (start, Stop::LineEnd),
                     Ok(Raw::Semicolon) => {
                         self.push(SEMICOLON, 1);
+                        if self.c_style_for(start) {
+                            continue;
+                        }
                         let fix = self.semicolon_fix(start, end);
                         self.errors.push(
                             Diagnostic::error(

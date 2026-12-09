@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila's `for` goes over a range, not `(start; test; step)`
+
+   ┌─ E0134_c_for.twl:2:3
+   │
+ 2 │   for (var i = 0; i < 3; i++) {
+   │   ^^^ this is a C-style loop
+   │
+help: loop over a range
+   │
+ 2 │   for i in 0..<3 {
+   │
+   = `0..<n` counts from 0 up to n - 1; `1..n` includes n
+   = more: twila explain E0134

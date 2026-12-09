@@ -100,6 +100,17 @@ impl Fix {
         }
     }
 
+    pub fn replace(title: impl Into<String>, span: Span, text: impl Into<String>) -> Fix {
+        Fix {
+            title: title.into(),
+            confidence: Confidence::High,
+            edits: vec![Edit {
+                span,
+                insert: text.into(),
+            }],
+        }
+    }
+
     pub fn remove(title: impl Into<String>, span: Span) -> Fix {
         Fix {
             title: title.into(),

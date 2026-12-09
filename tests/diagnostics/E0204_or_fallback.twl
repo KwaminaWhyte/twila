@@ -1,0 +1,7 @@
+type User {
+  nickname: String?
+}
+
+fn shown(u: User) -> String {
+  u.nickname || "Guest"
+}

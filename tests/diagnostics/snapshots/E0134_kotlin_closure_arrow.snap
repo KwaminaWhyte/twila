@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: a block's parameters end with `in`, not `->`
+
+   ┌─ E0134_kotlin_closure_arrow.twl:2:14
+   │
+ 2 │   xs.map { x -> x * 2 }
+   │              ^^ `->` is Kotlin's
+   │
+help: use `in`
+   │
+ 2 │   xs.map { x in x * 2 }
+   │
+   = `{ x in x * 2 }`, or `it` for one parameter: `{ it * 2 }`
+   = more: twila explain E0134

@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `_`, not `default`
+
+   ┌─ E0134_default_arm.twl:5:5
+   │
+ 5 │     default => "many"
+   │     ^^^^^^^ this arm takes everything not listed yet
+   │
+help: use `_`
+   │
+ 5 │     _ => "many"
+   │
+   = `_ => ...` goes last, for the cases the arms above don't name
+   = more: twila explain E0134

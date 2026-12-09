@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes `&&`, not `and`
+
+   ┌─ E0134_and.twl:2:15
+   │
+ 2 │   balance > 0 and balance >= amount
+   │               ^^^ `and` is Python's
+   │
+help: use `&&`
+   │
+ 2 │   balance > 0 && balance >= amount
+   │
+   = `&&` is and, `||` is or, `!` is not
+   = more: twila explain E0134

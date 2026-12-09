@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0103]: there's no type called `Double`
+
+   ┌─ E0103_foreign_type.twl:1:12
+   │
+ 1 │ fn half(x: Double) -> Float {
+   │            ^^^^^^ Twila calls it `Float`
+   │
+help: use `Float`
+   │
+ 1 │ fn half(x: Float) -> Float {
+   │
+   = `Float` is a number with a fraction
+   = more: twila explain E0103

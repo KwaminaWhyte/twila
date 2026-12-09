@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: a function's result type goes after `->`
+
+   ┌─ E0134_return_type_colon.twl:1:23
+   │
+ 1 │ fn greet(name: String): String {
+   │                       ^ `:` here is TypeScript's and Kotlin's
+   │
+help: use `->`
+   │
+ 1 │ fn greet(name: String) -> String {
+   │
+   = a function is `fn name(param: Type) -> Result { ... }`
+   = more: twila explain E0134
