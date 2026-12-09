@@ -1,0 +1,5 @@
+{
+  "title": "A three-question quiz with a score",
+  "category": "game",
+  "needs": ["Quiz"]
+}

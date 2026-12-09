@@ -1,0 +1,14 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/booking.twl      the three-step booking flow
+//   screens/home.twl         the old sample list (not used by the app now)
+//   screens/detail.twl       the old sample detail (not used by the app now)
+//   components/item-row.twl  the old sample row (not used by the app now)
+//   model.twl                the old sample type
+
+use "./model" { Item }
+use "./screens/booking" { Booking }
+
+app Bookingwizard {
+  state items: List<Item> = []
+  start Booking()
+}

@@ -1,0 +1,53 @@
+{
+  "task": "36-quiz",
+  "title": "A three-question quiz with a score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 107.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 32,
+    "total_cost_usd": 0.03480971,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 106636,
+    "result": "The quiz is built. `twila check` and `twila test` both pass (4 tests), and `twila fmt` changed nothing.\n\n**What's in the app**\n- **`app/screens/quiz.twl`** \u2014 `Quiz` shows one question at a time. Each answer is a button. After a tap it shows \"Correct!\" or \"Not quite: the answer is \u2026\", disables the answer buttons, and shows \"Next question\". On the last question that button reads \"See score\" and opens the score screen.\n- **`app/screens/score.twl`** \u2014 `Score` says \"You got X of Y\" and has a \"Play again\" button. Play again resets the score and goes back to the first question.\n- **`app/app.twl`** \u2014 holds the three questions and the running score, and starts on `Quiz()`.\n- **`app/model.twl`** \u2014 the `Question` type.\n\n**Choices I made**\n- **App name:** `app Quiz` clashed with the `Quiz` screen, so I renamed the declaration to `QuizApp`. The name in `twila.toml` is still \"Quiz\".\n- **Score screen name:** you didn't name it, so I called it `Score`. It has no parameters; the score lives in app state (`app.correct`).\n- **Score screen title:** \"Score\". The quiz screen title is \"Quiz\". You didn't specify either.\n- **Score replaces the quiz:** the score screen replaces the quiz rather than stacking on it, so going back can't return to a finished quiz.\n\n**Needs your action:** I couldn't delete files, since the shell only runs `twila` commands. `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now one-line comment stubs that say \"Not used by the quiz. Delete this file.\" Please delete those three files and the `app/components/` folder if it's empty.\n\n**Verification:** the tests cover a correct answer, a wrong answer's feedback, moving to the next question, \"See score\" on the last question, and the score with Play again. One thing I couldn't test directly: the lock. The headless host reports a tap on a disabled button as a failure, which showed that the answer buttons are disabled after a wrong answer. So I dropped that tap from the test rather than leave a test that always fails.",
+    "tokens_in": 1085832,
+    "tokens_out": 20778,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0104"
+  ],
+  "first_errors": "error[E0104]: `Quiz` is declared twice\n\n   \u250c\u2500 app/app.twl:9:5\n   \u2502\n 7 \u2502 use \"./screens/quiz\" { Quiz }\n   \u2502                        \u2500\u2500\u2500\u2500 and imported on line 7\n   \u00b7\n 9 \u2502 app Quiz {\n   \u2502     ^^^^ declared here\n   \u2502\nhelp: call the app `QuizApp`\n   \u2502\n 9 \u2502 app QuizApp {\n   \u2502\n   = more: twila explain E0104\n\n\u2717 1 error in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

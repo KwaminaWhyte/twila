@@ -1,0 +1,38 @@
+// The product page for one item: its price, how many to buy, and adding them to the cart.
+
+pub screen ProductDetail {
+  let price: Float = 120.0
+  state quantity = 1
+  state added: Int? = none
+
+  derived total = price * quantity.toFloat()
+
+  view {
+    Screen(title: "Kente scarf") {
+      Column(gap: 16, padding: 16) {
+        Text("Price: {price.format(decimals: 2)}", style: .title)
+        Stepper("Quantity: {quantity}", value: $quantity, range: 1..10)
+        Text("Total: {total.format(decimals: 2)}")
+        Button("Add to cart") {
+          added = quantity
+        }
+        if let n = added {
+          Text("Added {n} to cart")
+        }
+      }
+    }
+  }
+}
+
+test "shows the price, a quantity of 1 and the total" {
+  let shop = launch(ProductDetail())
+  expect(shop.sees("Price: 120.00"))
+  expect(shop.sees("Quantity: 1"))
+  expect(shop.sees("Total: 120.00"))
+}
+
+test "adding to the cart says how many were added" {
+  let shop = launch(ProductDetail())
+  shop.tap("Add to cart")
+  expect(shop.sees("Added 1 to cart"))
+}

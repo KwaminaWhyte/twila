@@ -1,0 +1,18 @@
+use "./choose-country" { ChooseCountry }
+
+pub screen Shipping {
+  state country: String? = none
+
+  view {
+    Screen(title: "Shipping") {
+      Column(gap: 12, padding: 16) {
+        Text("Country: {country ?? "not chosen"}")
+        Button("Choose country") {
+          if let c = await go ChooseCountry() {
+            country = c
+          }
+        }
+      }
+    }
+  }
+}

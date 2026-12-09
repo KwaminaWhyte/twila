@@ -1,0 +1,7 @@
+use "../versions" { AppVersion }
+
+pub screen Menu {
+  view {
+    Text("Version {AppVersion().number}")
+  }
+}

@@ -1,0 +1,12 @@
+use "./basket" { Basket }
+
+pub screen Done {
+  view {
+    Screen(title: "Done") {
+      Column(gap: 12, padding: 16) {
+        Text("Order placed", style: .title)
+        Button("Back to shop") { back to Basket }
+      }
+    }
+  }
+}

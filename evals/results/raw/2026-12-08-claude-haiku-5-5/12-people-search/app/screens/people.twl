@@ -1,0 +1,57 @@
+use http
+use "../model" { Person }
+
+// The people list: loads everyone once, and filters them by name as you type.
+pub screen People {
+  state people: List<Person> = []
+  state loaded = false
+  state query = ""
+
+  derived found = people.filter { it.name.lowercase().contains(query.trim().lowercase()) }
+
+  on appear {
+    let res = await http.get("https://api.example.com/people") catch e { return }
+    people = res.json<List<Person>>() catch e { return }
+    loaded = true
+  }
+
+  view {
+    Screen(title: "People") {
+      TextField("Search people", text: $query, padding: 16)
+      if !loaded {
+        Spinner()
+      } else if found.isEmpty {
+        Text("No one matches", padding: 32)
+      } else {
+        List(found) { p in
+          Column(gap: 4, padding: 12) {
+            Text(p.name)
+            Text(p.team, style: .caption)
+          }
+        }
+      }
+    }
+  }
+}
+
+test "lists each person with their team under the name" {
+  let list = launch(People())
+  list.waitFor(text: "Kofi Boateng")
+  list.waitFor(text: "Design")
+  expect(list.sees("Ama Mensah"))
+}
+
+test "search matches names, ignoring upper and lower case" {
+  let list = launch(People())
+  list.waitFor(text: "Kofi Boateng")
+  list.enter("EFUA", into: "Search people")
+  list.waitFor(text: "Efua Owusu")
+  expect(list.sees("Kofi Boateng") == false)
+}
+
+test "a search with no match says so" {
+  let list = launch(People())
+  list.waitFor(text: "Kofi Boateng")
+  list.enter("zzz", into: "Search people")
+  list.waitFor(text: "No one matches")
+}

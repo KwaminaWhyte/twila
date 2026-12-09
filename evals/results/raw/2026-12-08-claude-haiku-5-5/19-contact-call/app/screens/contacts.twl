@@ -1,0 +1,35 @@
+use "../model" { Contact }
+use "./contact-detail" { ContactDetail }
+
+pub screen Contacts {
+  let people: List<Contact> = [
+    Contact(name: "Kofi Boateng", phone: "0201234567"),
+    Contact(name: "Ama Mensah", phone: "0244123456"),
+    Contact(name: "Efua Owusu", phone: "0551234567")
+  ]
+
+  derived alphabetical = people.sorted(by: { it.name })
+
+  view {
+    Screen(title: "Contacts") {
+      List(alphabetical) { person in
+        Button(person.name, style: .plain) { open(person) }
+      }
+    }
+  }
+
+  fn open(person: Contact) {
+    app.selected = person
+    go ContactDetail()
+  }
+}
+
+test "the contacts are listed A to Z" {
+  let list = launch(Contacts())
+  list.waitFor(text: "Ama Mensah")
+  let names = list.spoken()
+  expect(names.count == 4)
+  expect(names[1] == "Ama Mensah, button")
+  expect(names[2] == "Efua Owusu, button")
+  expect(names[3] == "Kofi Boateng, button")
+}

@@ -1,0 +1,52 @@
+{
+  "task": "01-tip-calculator",
+  "title": "Tip calculator",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-sonnet-5-5",
+  "wall_s": 39.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.3283425,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 39045,
+    "result": "I built the `TipCalculator` screen in `app/screens/tip-calculator.twl` and made it the first screen of the app. `twila check` passes with no errors or warnings, and all 7 tests pass (5 of them new). I checked it headlessly, not on a phone, simulator or browser preview.\n\n**What it does**\n- It has the \"Bill amount\" field with a decimal keyboard, and the \"10%\", \"15%\" and \"20%\" buttons, with 15% picked when it opens.\n- It shows \"Tip: \u2026\" and \"Total: \u2026\" with two decimals, or \"Enter the bill amount\" while the field is empty or isn't a number.\n\n**Choices I made**\n- **Title:** the screen is titled \"Tip calculator\".\n- **Picked button:** it uses the standard button style and the other two are plain. Please check on a device that the difference is clear enough. A screen reader isn't told which one is picked.\n- **\"nan\" and \"inf\":** Twila's `Float.parse` reads these as numbers, which one of my tests caught. The screen now treats them as not a number.\n\n**Behaviour to know about**\n- **Large amounts** are grouped, so a total can read \"1,150.00\".\n- **Negative numbers** count as numbers, so \"-100\" gives a negative tip. The decimal keyboard normally has no minus key, but pasted text could include one.\n- **Comma decimals:** I didn't add special handling for input like \"45,50\", which some regions' keyboards produce. Test that if your users are in one of those regions.\n\n**Sample list app:** the files from `twila new` (`Home`, `Detail`, `ItemRow`, `Item`) are still there and their tests still pass, but you can no longer reach them from the first screen. If you don't want them, delete those four files. Then remove the `Item` and `Home` imports and `state items` from `app/app.twl`.",
+    "tokens_in": 452566,
+    "tokens_out": 5333,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0206"
+  ],
+  "first_errors": "error[E0206]: this needs a number (`Float`), so it can't be `none`\n\n   \u250c\u2500 app/screens/tip-calculator.twl:6:61\n   \u2502\n 6 \u2502   derived amount: Float? = Float.parse(bill.trim()) catch { none }\n   \u2502                                                             ^^^^ `none` only fits an optional, like `String?`\n   \u2502\n   = to allow `none`, add `?` to the type\n   = more: twila explain E0206\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless"
+  ]
+}

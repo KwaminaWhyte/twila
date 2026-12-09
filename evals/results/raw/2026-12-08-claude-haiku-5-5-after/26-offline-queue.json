@@ -1,0 +1,53 @@
+{
+  "task": "26-offline-queue",
+  "title": "Reports that send when the phone is back online",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 63.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.020156419999999998,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 63467,
+    "result": "The `Reports` screen is built, the app starts on it, and `twila check`, `twila test` (4 passed) and `twila fmt` all pass.\n\n**What changed**\n- **`app/screens/reports.twl`** (new): `pub screen Reports` with a \"What happened?\" field and a \"Send\" button. Send posts `{\"text\": ...}` to `https://api.example.com/reports` with `queue: true`, so offline reports are kept on the phone and sent in order when it reconnects, including after a restart. The field clears on every send. Below the button it shows \"1 waiting to send\" / \"2 waiting to send\", or \"All sent\" when nothing is waiting.\n- **`app/app.twl`**: `start Reports()` replaces `start Home()`.\n\n**Choices I made**\n- Send is disabled while the field is blank or only spaces. You didn't specify this.\n- If the server rejects a report with a 4xx, the error is dropped silently and the field still clears. There is no on-screen error message.\n- I used the built-in queued writes (`queue: true` and `http.queued()`) rather than building my own queue.\n\n**Tests**\n- \"a report that can be sent is sent\"\n- \"reports filed offline wait, then go once the phone is back online\" (checks \"1 waiting\" then \"2 waiting\", then \"All sent\" after reconnecting)\n\nNeither test covers the app being closed and reopened while a report waits. The test harness has no relaunch step, so that behaviour rests on the reference's description of the queue, not a test.\n\n**Needs your action**\n- The sample item files (`app/model.twl`, `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl`) are no longer used by the app. I can't delete files from this shell, so they're still there. Delete them when you're ready. I kept `state items` in `app.twl` only so their existing tests keep passing; remove that line along with them.",
+    "tokens_in": 507548,
+    "tokens_out": 11457,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0301"
+  ],
+  "first_errors": "error[E0301]: `send()` takes time, so it needs `await`\n\n    \u250c\u2500 app/screens/reports.twl:12:58\n    \u2502\n 12 \u2502         Button(\"Send\", enabled: !draft.trim().isEmpty) { send() }\n    \u2502                                                          ^^^^^^ this is `async`\n    \u2502\nhelp: add `await`\n    \u2502\n 12 \u2502         Button(\"Send\", enabled: !draft.trim().isEmpty) { await send() }\n    \u2502\n    = more: twila explain E0301\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila test",
+    "twila check --json",
+    "twila fmt",
+    "twila test"
+  ]
+}

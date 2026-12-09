@@ -1,0 +1,11 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// The answer from POST /login when the details are right.
+pub type Session {
+  name: String
+  token: String
+}

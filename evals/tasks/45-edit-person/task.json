@@ -1,0 +1,6 @@
+{
+  "title": "Add an edit screen to a contacts app",
+  "category": "add a feature",
+  "frameworks": ["twila"],
+  "needs": ["People"]
+}

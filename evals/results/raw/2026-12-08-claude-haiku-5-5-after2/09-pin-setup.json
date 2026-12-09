@@ -1,0 +1,52 @@
+{
+  "task": "09-pin-setup",
+  "title": "Create a PIN, kept securely",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 65.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.01995194,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 64403,
+    "result": "The `CreatePin` screen is in place. `twila check`, `twila test` (6 passed, including 4 new ones) and `twila fmt` all pass.\n\n**What I built**\n- **`app/screens/create-pin.twl`**: `pub screen CreatePin` with no parameters. It has two hidden number fields, \"New PIN\" and \"Confirm PIN\", and a \"Set PIN\" button. The messages are \"PIN must be 4 digits\", \"PINs don't match\" and \"PIN set\", shown as text below the button.\n- **`app/app.twl`**: `secure stored state pin: String? = none` on the app. The PIN is kept in the Keychain on iOS and the Keystore on Android, and survives restarts. I put it on the app rather than the screen because a PIN check will probably need it elsewhere.\n\n**Choices I made that you didn't specify**\n- **Home entry point:** I added a \"PIN\" button to the bar on `Home` that opens `CreatePin`, so the screen is reachable. I labelled it \"PIN\" rather than \"Set PIN\" so it doesn't clash with the button on the new screen. This is the one change outside the new screen, so say if you'd rather not have it.\n- **4-digit check:** Twila's `String` has no per-character digit check, so the screen tests the length is 4 and that `Int.parse` succeeds with no `+` or `-`. Input such as \"+123\" or \" 123\" is rejected.\n- **Screen title:** \"Create PIN\".\n- **File name:** `create-pin.twl`, matching the existing `item-row.twl` style.\n\n**Not verified**\n- The tests run headless, where secure storage stays in memory. So the tests show the messages and the save path, but not that the PIN survives a restart on a real phone. That needs a check on a device or simulator.\n- There's no git repo here, so I haven't committed anything.",
+    "tokens_in": 472715,
+    "tokens_out": 12282,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the PIN is kept in the phone's secure storage",
+      "ok": true
+    }
+  ],
+  "grader_total": 4,
+  "grader_missing": [],
+  "grader_passed": 4,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

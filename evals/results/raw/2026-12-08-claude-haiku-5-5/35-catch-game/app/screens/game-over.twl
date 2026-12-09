@@ -1,0 +1,40 @@
+use "./play" { Play }
+use "./game-menu" { GameMenu }
+
+// The end of a game: the score, a new best if it beats the saved one,
+// then Play again or back to the menu.
+pub screen GameOver(score: Int) {
+  state newBest = false
+
+  on appear {
+    if score > app.best {
+      app.best = score
+      newBest = true
+    }
+  }
+
+  view {
+    Screen(title: "Game over") {
+      Column(gap: 16, padding: 32, align: .center) {
+        Text("Score: {score}", style: .title)
+        if newBest {
+          Text("New best!")
+        }
+        Button("Play again") { replace Play() }
+        Button("Menu") { back to GameMenu }
+      }
+    }
+  }
+}
+
+test "game over shows the score and a new best" {
+  let over = launch(GameOver(score: 7))
+  over.waitFor(text: "Score: 7")
+  over.waitFor(text: "New best!")
+}
+
+test "Play again starts a new game" {
+  let over = launch(GameOver(score: 7))
+  over.tap("Play again")
+  over.waitFor(text: "Catch")
+}

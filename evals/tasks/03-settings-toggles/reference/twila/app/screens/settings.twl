@@ -1,0 +1,22 @@
+pub screen Settings {
+  state notifications = true
+  state dark = false
+
+  view {
+    Screen(title: "Settings") {
+      Column(gap: 12, padding: 16) {
+        Toggle("Notifications", on: $notifications)
+        Toggle("Dark mode", on: $dark)
+        Text("Notifications {onOff(notifications)}, dark mode {onOff(dark)}", style: .muted)
+        Button("Reset") {
+          notifications = true
+          dark = false
+        }
+      }
+    }
+  }
+
+  fn onOff(b: Bool) -> String {
+    if b { "on" } else { "off" }
+  }
+}

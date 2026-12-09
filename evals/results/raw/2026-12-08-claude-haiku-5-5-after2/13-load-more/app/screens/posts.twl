@@ -1,0 +1,58 @@
+use "../model" { Post }
+use "../api" { fetchPosts }
+
+// The blog's posts, a page at a time. Page 1 loads when the screen opens;
+// "Load more" adds the next page under the others.
+pub screen Posts {
+  state posts: List<Post> = []
+  state nextPage = 1
+  state hasMore = true
+  state loading = false
+
+  view {
+    Screen(title: "Posts") {
+      List(posts) { post in
+        Text(post.title, padding: 12)
+      }
+      if loading {
+        Spinner()
+      }
+      if hasMore {
+        Button("Load more", enabled: !loading) { await loadNext() }
+      } else {
+        Text("That's everything", padding: 16)
+      }
+    }
+  }
+
+  on appear { await loadNext() }
+
+  fn loadNext() async {
+    if loading || !hasMore {
+      return
+    }
+    loading = true
+    let page = await fetchPosts(nextPage) catch {
+      loading = false
+      return
+    }
+    posts += page.posts
+    hasMore = page.hasMore
+    nextPage += 1
+    loading = false
+  }
+}
+
+test "page one shows, then load more adds page two and the end" {
+  let feed = launch(Posts())
+  feed.waitFor(text: "Why we built offline mode")
+  expect(feed.sees("Load more"))
+  expect(!feed.sees("That's everything"))
+  expect(!feed.sees("Our new pricing"))
+  feed.tap("Load more")
+  feed.waitFor(text: "Our new pricing")
+  expect(feed.sees("Five tips for slow networks"))
+  expect(feed.sees("Why we built offline mode"))
+  expect(feed.sees("That's everything"))
+  expect(!feed.sees("Load more"))
+}

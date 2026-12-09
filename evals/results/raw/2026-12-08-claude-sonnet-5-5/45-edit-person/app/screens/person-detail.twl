@@ -1,0 +1,22 @@
+use "./edit-person" { EditPerson }
+
+pub screen PersonDetail(personId: Id) {
+  fn edit() {
+    app.editingId = personId
+    go EditPerson()
+  }
+
+  view {
+    Screen(title: "Contact") {
+      for p in app.people {
+        if p.id == personId {
+          Column(gap: 8, padding: 16) {
+            Text(p.name, style: .title)
+            Text(p.phone)
+            Button("Edit") { edit() }
+          }
+        }
+      }
+    }
+  }
+}

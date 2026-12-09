@@ -1,0 +1,70 @@
+use "../model" { Expense }
+
+// The expenses screen: add an amount in a category, see the total, clear all.
+pub screen Expenses {
+  state amount = ""
+  state category = "Food"
+
+  derived total = Expense.all.sum(.amount)
+  derived totalText = total.format(decimals: 2)
+
+  view {
+    Screen(title: "Expenses") {
+      Row(gap: 8, padding: 16) {
+        Text("Total: {totalText}", style: .title, grow: 1)
+        Button("Clear all") { clearAll() }
+      }
+      Row(gap: 8, padding: 16) {
+        TextField("Amount", text: $amount, keyboard: .decimal, grow: 1)
+        Picker("Category", selection: $category, options: ["Food", "Transport", "Bills"])
+        Button("Add") { add() }
+      }
+      List(Expense.all) { e in
+        Text("{e.category} {e.amount.format(decimals: 2)}")
+      }
+    }
+  }
+
+  fn add() {
+    let value = Float.parse(amount.trim()) catch { 0.0 }
+    if value > 0 {
+      Expense.insert(Expense(category: category, amount: value))
+      amount = ""
+    }
+  }
+
+  fn clearAll() {
+    Expense.clear()
+  }
+}
+
+test "an expense is added with its category and counted" {
+  let list = launch(Expenses())
+  list.enter("12.50", into: "Amount")
+  list.tap("Add")
+  list.waitFor(text: "Food 12.50")
+  list.waitFor(text: "Total: 12.50")
+}
+
+test "only a positive amount is added" {
+  let list = launch(Expenses())
+  list.enter("abc", into: "Amount")
+  list.tap("Add")
+  list.enter("0", into: "Amount")
+  list.tap("Add")
+  list.enter("-4", into: "Amount")
+  list.tap("Add")
+  expect(list.sees("Total: 0.00"))
+}
+
+test "clear all deletes every expense" {
+  let list = launch(Expenses())
+  list.enter("12.50", into: "Amount")
+  list.tap("Add")
+  list.enter("7", into: "Amount")
+  list.tap("Add")
+  list.waitFor(text: "Total: 19.50")
+  list.tap("Clear all")
+  list.waitFor(text: "Total: 0.00")
+  expect(!list.sees("Food 12.50"))
+}

@@ -1,0 +1,4 @@
+[
+  { "url": "https://api.example.com/products", "status": 500, "times": 3, "body": { "error": "down" } },
+  { "url": "https://api.example.com/products", "body": [ { "id": 9, "name": "Moringa tea", "price": 22.0 } ] }
+]

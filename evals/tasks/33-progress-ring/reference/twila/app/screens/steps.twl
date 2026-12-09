@@ -1,0 +1,19 @@
+pub screen Steps {
+  state steps = 3000
+  state shown = 0.3
+
+  view {
+    Screen(title: "Steps") {
+      Column(gap: 16, padding: 24, align: .center) {
+        Progress(shown, style: .ring, label: "{steps.format()} of 10,000 steps", width: 200)
+        if steps >= 10000 {
+          Text("Goal reached!", style: .title, color: .success)
+        }
+        Button("Add 1,000 steps", style: .primary, enabled: steps < 10000) {
+          steps = (steps + 1000).min(10000)
+          animate(.smooth) { shown = steps.toFloat() / 10000 }
+        }
+      }
+    }
+  }
+}

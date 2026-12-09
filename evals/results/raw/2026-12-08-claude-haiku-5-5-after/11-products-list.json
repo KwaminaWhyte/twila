@@ -1,0 +1,48 @@
+{
+  "task": "11-products-list",
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 75.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.02579426,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 74518,
+    "result": "The `Products` screen is in place. `twila check` and `twila test` both pass (5 tests, 3 of them new), and `twila fmt` changed nothing.\n\n**What I built**\n\n- **`app/screens/products.twl`**: the `Products` screen, with no parameters. While loading it shows a spinner with \"Loading products\u2026\". When loaded it shows one row per product, with the name and the price at two decimals. A failure shows \"Couldn't load products\" and a \"Try again\" button that loads again. The screen loads on appear.\n- **`app/api.twl`** (new): `fetchProducts()` makes the `GET https://api.example.com/products` call. AGENTS.md says screens should call the API file, not `http` directly, so I followed that.\n- **`app/model.twl`**: a new `Product` type with `id`, `name` and `price`.\n\n**Choices I made**\n\n- **Start screen:** `app/app.twl` now has `start Products()`. Otherwise the screen would be unreachable.\n- **Sample files kept:** `Home`, `Detail` and `ItemRow` are still in the project, unused. I didn't delete them because you didn't ask me to. Say if you want them removed.\n- **Prices:** `Float.format(decimals: 2)` puts thousands separators in, so 1200 shows as \"1,200.00\".\n- **Empty state:** \"No products yet\" is shown when the array is empty.\n\n**Not covered by tests**\n\n- **Empty array:** the canned mock in `mocks/products.json` always returns three products, and the test harness has no other way to give an empty answer. I didn't add a second mock for the same URL, because the harness would pick between the two unpredictably.\n- **Server error (500):** I didn't test it for the same reason. The code assumes `http.get` fails with an `HttpError` on a 500. I took that from the reference, not from a run.\n\nThe offline path is tested: `goOffline()`, then \"Couldn't load products\", then `goOnline()`, then \"Try again\" loads the list.",
+    "tokens_in": 685806,
+    "tokens_out": 13911,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

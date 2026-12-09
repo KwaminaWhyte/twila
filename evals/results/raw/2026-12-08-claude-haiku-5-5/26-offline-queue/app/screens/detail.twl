@@ -1,0 +1,35 @@
+use "./home" { Home }
+
+pub screen Detail(itemId: Id) {
+  view {
+    Screen(title: "Item") {
+      for i in 0..<app.items.count {
+        if app.items[i].id == itemId {
+          Column(gap: 12, padding: 16) {
+            Text(app.items[i].title, style: .title)
+            Toggle("Done", on: $app.items[i].done)
+            Button("Delete") { remove() }
+          }
+        }
+      }
+    }
+  }
+
+  fn remove() {
+    app.items.removeWhere { it.id == itemId }
+    back
+  }
+}
+
+test "an item can be done, then deleted" {
+  let list = launch(Home())
+  list.enter("Kenkey", into: "New item")
+  list.tap("Add")
+  list.tap("Kenkey")
+  list.tap("Done")
+  list.goBack()
+  list.waitFor(text: "0 to do")
+  list.tap("Kenkey")
+  list.tap("Delete")
+  list.waitFor(text: "Nothing yet. Add your first item above.")
+}

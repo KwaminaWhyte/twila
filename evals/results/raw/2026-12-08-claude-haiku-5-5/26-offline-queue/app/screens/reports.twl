@@ -1,0 +1,47 @@
+use "../api" { sendReport, reportsWaiting }
+
+// Field staff file a short report. With no signal it waits on the phone and goes by itself.
+pub screen Reports {
+  state draft = ""
+
+  view {
+    Screen(title: "Reports") {
+      Column(gap: 12, padding: 16) {
+        TextField("What happened?", text: $draft)
+        Button("Send", enabled: !draft.trim().isEmpty) { await send() }
+        if reportsWaiting() == 0 {
+          Text("All sent", style: .caption)
+        } else {
+          Text("{reportsWaiting()} waiting to send", style: .caption)
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    draft = ""
+    await sendReport(text, key: "{Id.new()}") catch e { return }
+  }
+}
+
+test "a report sent with signal goes at once, and the field clears" {
+  let reports = launch(Reports())
+  reports.enter("Bridge out at Kasoa", into: "What happened?")
+  reports.tap("Send")
+  reports.waitFor(text: "All sent")
+  expect(!reports.sees("Bridge out at Kasoa"))
+}
+
+test "with no signal, reports wait, are counted, and go when back online" {
+  let reports = launch(Reports())
+  reports.goOffline()
+  reports.enter("Bridge out at Kasoa", into: "What happened?")
+  reports.tap("Send")
+  reports.waitFor(text: "1 waiting to send")
+  reports.enter("Water at the well", into: "What happened?")
+  reports.tap("Send")
+  reports.waitFor(text: "2 waiting to send")
+  reports.goOnline()
+  reports.waitFor(text: "All sent")
+}

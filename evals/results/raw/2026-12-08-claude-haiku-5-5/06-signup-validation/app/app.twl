@@ -1,0 +1,17 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/sign-up.twl      the sign-up form, checked on "Create account"
+//   screens/welcome.twl      "Welcome, <name>!" once the form is fine
+//   model.twl                the Item type
+//   screens/home.twl         the to-do list (not the first screen any more)
+//   screens/detail.twl       one to-do item: done, or deleted
+//   components/item-row.twl  one to-do item in the list
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/sign-up" { SignUp }
+
+app Signupvalidation {
+  state items: List<Item> = []
+  state userName: String = ""
+  start SignUp()
+}

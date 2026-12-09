@@ -1,0 +1,21 @@
+pub enum OrderStatus {
+  placed
+  shipped
+  delivered
+  refunded
+}
+
+pub type Order {
+  id: Int
+  item: String
+  status: OrderStatus
+}
+
+pub fn statusText(s: OrderStatus) -> String {
+  match s {
+    .placed => "Placed"
+    .shipped => "On its way"
+    .delivered => "Delivered"
+    .refunded => "Refunded"
+  }
+}

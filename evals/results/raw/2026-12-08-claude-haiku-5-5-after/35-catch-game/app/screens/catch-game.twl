@@ -1,0 +1,65 @@
+use "./game-over" { GameOver }
+
+// Catch: a basket near the bottom follows the finger; fruit falls from the top.
+// Each fruit caught scores 1. Three fruit missed ends the game.
+pub game CatchGame {
+  canvas(width: 360, height: 640, fit: .contain)
+
+  state basket = Shape.rect(width: 90, height: 14, at: (135, 600), color: .basket)
+  state fruits: List<Shape> = []
+  state score = 0
+  state missed = 0
+  state elapsed = 0.0
+  state nextFruit = 0.0
+
+  on tick(dt) {
+    elapsed += dt
+    let speed = (140.0 + elapsed * 8.0).clamp(140.0..420.0)
+
+    if input.touches.count > 0 {
+      basket.x = (input.touches[0].position.x - 45.0).clamp(0.0..270.0)
+    }
+
+    if elapsed >= nextFruit {
+      fruits.append(Shape.circle(radius: 14.0, at: (random(14.0..346.0), -28.0), color: .fruit))
+      nextFruit = elapsed + (1.0 - elapsed * 0.02).clamp(0.35..1.0)
+    }
+
+    var kept: List<Shape> = []
+    for f in fruits {
+      f.y += speed * dt
+      let cx = f.x + f.width / 2.0
+      let cy = f.y + f.height / 2.0
+      let overBasket = cx >= basket.x && cx <= basket.x + basket.width
+      if overBasket && cy >= basket.y - 14.0 && cy <= basket.y + basket.height {
+        score += 1
+      } else if cy > 660.0 {
+        missed += 1
+      } else {
+        kept.append(f)
+      }
+    }
+    fruits = kept
+
+    if missed >= 3 {
+      replace GameOver(score: score)
+    }
+  }
+
+  view {
+    Text("Score: {score}")
+    draw basket
+    draw fruits
+  }
+}
+
+test "a new game starts at score 0" {
+  let arcade = launch(CatchGame())
+  arcade.waitFor(text: "Score: 0")
+}
+
+test "three missed fruit end the game" {
+  let arcade = launch(CatchGame())
+  arcade.wait(60)
+  arcade.waitFor(text: "Game over")
+}

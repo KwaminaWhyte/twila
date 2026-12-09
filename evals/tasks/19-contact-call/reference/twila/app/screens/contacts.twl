@@ -1,0 +1,17 @@
+use "./contact-detail" { ContactDetail, Person }
+
+pub screen Contacts {
+  derived people = [
+    Person(name: "Kofi Boateng", phone: "0201234567"),
+    Person(name: "Ama Mensah", phone: "0244123456"),
+    Person(name: "Efua Owusu", phone: "0551234567"),
+  ].sorted(by: { it.name })
+
+  view {
+    Screen(title: "Contacts") {
+      List(people) { p in
+        Button(p.name, style: .plain) { go ContactDetail(person: p) }
+      }
+    }
+  }
+}

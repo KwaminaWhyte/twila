@@ -1,0 +1,50 @@
+// Preferences: units and sound. Both are kept on the phone, so they come back after a restart.
+
+fn distanceLabel(units: String) -> String {
+  if units == "Imperial" { "Distances in miles" } else { "Distances in km" }
+}
+
+fn soundLabel(enabled: Bool) -> String {
+  if enabled { "Sound is on" } else { "Sound is off" }
+}
+
+pub screen Preferences {
+  stored state units = "Metric"
+  stored state sound = true
+
+  derived distance = distanceLabel(units)
+  derived soundStatus = soundLabel(sound)
+
+  view {
+    Screen(title: "Preferences") {
+      Column(gap: 12, padding: 16) {
+        Picker("Units", selection: $units, options: ["Metric", "Imperial"])
+        Toggle("Sound", on: $sound)
+        Text(distance)
+        Text(soundStatus)
+      }
+    }
+  }
+}
+
+test "units and sound start as Metric and on" {
+  let prefs = launch(Preferences())
+  prefs.waitFor(text: "Distances in km")
+  prefs.waitFor(text: "Sound is on")
+}
+
+test "turning sound off shows Sound is off" {
+  let prefs = launch(Preferences())
+  prefs.tap("Sound")
+  prefs.waitFor(text: "Sound is off")
+}
+
+test "Imperial reads in miles, Metric in km" {
+  expect(distanceLabel("Imperial") == "Distances in miles")
+  expect(distanceLabel("Metric") == "Distances in km")
+}
+
+test "sound reads on or off" {
+  expect(soundLabel(true) == "Sound is on")
+  expect(soundLabel(false) == "Sound is off")
+}

@@ -1,0 +1,11 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// Who is signed in: what the server answers to a good sign-in.
+pub type Session {
+  name: String
+  token: String
+}

@@ -1,0 +1,52 @@
+use http
+
+type Headline {
+  id: Int
+  title: String
+}
+
+enum Load {
+  loading
+  failed
+  loaded(items: List<Headline>)
+}
+
+pub screen Headlines {
+  state load: Load = .loading
+
+  view {
+    Screen(title: "Headlines") {
+      match load {
+        .loading => Spinner(label: "Loading headlines…")
+        .failed => Column(gap: 12, padding: 24, align: .center) {
+          Text("Couldn't load headlines")
+          Button("Retry") { await fetch() }
+        }
+        .loaded(items) => if items.isEmpty {
+          Text("No headlines right now", padding: 24)
+        } else {
+          List(items) { h in
+            Text(h.title, padding: 12)
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    await fetch()
+  }
+
+  fn fetch() async {
+    load = .loading
+    let res = await http.get("https://api.example.com/headlines") catch {
+      load = .failed
+      return
+    }
+    let items = res.json<List<Headline>>() catch {
+      load = .failed
+      return
+    }
+    load = .loaded(items)
+  }
+}

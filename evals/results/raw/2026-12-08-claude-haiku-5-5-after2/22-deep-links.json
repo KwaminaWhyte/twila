@@ -1,0 +1,57 @@
+{
+  "task": "22-deep-links",
+  "title": "Open the app from a link",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 51.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.022762519999999998,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 50422,
+    "result": "Links now open the app: `shop://product/<id>` opens `ProductPage`, `shop://cart` opens `Cart`, and anything else does nothing. `twila check` and `twila test` both pass (6 tests), and `twila fmt` made no changes.\n\nWhat changed:\n\n- **`twila.toml`**: added `scheme = \"shop\"` under `[app]`.\n- **`app/app.twl`**: an `on open(link)` handler matches `link.path`. `\"product/{id}\"` goes to `ProductPage`, `\"cart\"` goes to `Cart`, and `_ => {}` does nothing. Also a test that an unknown link leaves the user on Home.\n- **`app/screens/product-page.twl`**: `pub screen ProductPage(id: String)`, titled \"Product\", showing \"Product {id}\". Two tests, for ids 42 and 7.\n- **`app/screens/cart.twl`**: `pub screen Cart`, titled \"Cart\", showing \"Your cart is empty\". One test that `shop://cart` opens it.\n\nChoices I made:\n\n- **`ProductPage` takes an `id`.** You asked for \"any id\", so the id has to reach the screen. It's the only parameter; `Cart` takes none.\n- **Screen titles.** You didn't name titles, so I used \"Product\" and \"Cart\". Tell me if you want different ones.\n- **Test placement.** The link handler lives in `app.twl`, so the \"does nothing\" test is there. The other two tests sit in the screen files they check.\n\nThe tests drive the links headless with `open(...)`. I haven't run the app on a phone or in the browser preview, so the link opening from outside the app is untested.",
+    "tokens_in": 623245,
+    "tokens_out": 9820,
+    "denied": [
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the app registers the shop:// scheme",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

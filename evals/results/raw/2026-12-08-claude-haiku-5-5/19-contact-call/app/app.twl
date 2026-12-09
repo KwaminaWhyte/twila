@@ -1,0 +1,19 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                   the types
+//   screens/contacts.twl        the list of people, sorted A to Z (first screen)
+//   screens/contact-detail.twl  one person: call them, or text them
+//   screens/home.twl            the to-do list from the template (not on the first screen)
+//   screens/detail.twl          one to-do item from the template
+//   components/item-row.twl     one to-do item in its list
+
+use "./model" { Item, Contact }
+use "./screens/contacts" { Contacts }
+// Imported so the template's to-do screens stay part of the app and their tests run.
+use "./screens/home" { Home }
+
+app Contactcall {
+  state items: List<Item> = []
+  // The person the list last opened, for ContactDetail (which takes no parameters).
+  state selected: Contact? = none
+  start Contacts()
+}

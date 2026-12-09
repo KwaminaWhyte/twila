@@ -50,6 +50,10 @@ pub(crate) struct Parser<'t> {
     pub block_names: std::collections::HashMap<u32, String>,
     /// The last name consumed, for naming trailing blocks after it.
     pub last_name: &'t str,
+    /// Keywords a `let` took as its name anyway (E0126, reported there):
+    /// `screen.tap(...)` after `let screen = ...` reads as that name, so
+    /// one mistake gives one error.
+    pub keyword_names: Vec<String>,
 }
 
 const FUEL: u32 = 256;
@@ -82,6 +86,7 @@ impl<'t> Parser<'t> {
             in_arms: false,
             block_names: std::collections::HashMap::new(),
             last_name: "",
+            keyword_names: Vec::new(),
         }
     }
 

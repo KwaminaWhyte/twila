@@ -1,0 +1,64 @@
+{
+  "task": "07-login-api",
+  "title": "Sign-in against an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 154.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 44,
+    "total_cost_usd": 0.04916674,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 153430,
+    "result": "The sign-in screen is in place. `twila check` and `twila test` both pass (6 tests), and `twila fmt` changed nothing.\n\n**What changed**\n- **`app/screens/login.twl`**: `Login`, with \"Email\" and \"Password\" (hidden) fields and a \"Sign in\" button. The button stays disabled until both fields have text. Tapping it posts `{\"email\", \"password\"}` as JSON to `https://api.example.com/login`.\n  - 200 saves the session and replaces the screen with `Account`.\n  - 401 shows \"Email or password is wrong\" and stays on the screen.\n  - Anything else, or no connection, shows \"Couldn't sign in. Try again.\"\n  - While the request is out, the button reads \"Signing in\u2026\" and is disabled.\n- **`app/screens/account.twl`**: `Account`, which shows \"Hi, {name}\" from the session.\n- **`app/model.twl`**: a `Session` type (`name`, `token`).\n- **`app/app.twl`**: the session is a `secure stored state` on the app, and the start screen is now `Login()`.\n\n**Choices I made that you may want to change**\n- **Start screen.** `Login` is now the first screen, because nothing else could reach it. `Home` is no longer reached from anywhere. I kept its import so its tests still run, and I didn't delete it.\n- **Screen title.** I titled the screen \"Login\". You didn't specify a title, and \"Sign in\" would clash with the button label in tests.\n- **Session across launches.** The token is kept between launches, but the app always starts on `Login`, so a signed-in person still signs in again. Nothing reads the token yet.\n- **Account has no sign-out and no back button.** I used `replace` so Back can't return to a signed-in-looking login.\n\n**What isn't verified**\n- **The 401 path has no test and I didn't run it.** `mocks/login.json` only answers 200, and I didn't add a 401 mock because it would change your canned answers. The code handles 401 whether the client returns it as a response or as an error. I couldn't check it at runtime, because the file tools can't write outside the project and I can't delete a fixture I create.\n- **The Account test is weak.** It only checks that \"Hi, \" appears, because the test can't set the session.\n\nI didn't update AGENTS.md, which still says `start Home()` is the first screen.",
+    "tokens_in": 1750411,
+    "tokens_out": 29109,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 9,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0126",
+    "E0306"
+  ],
+  "first_errors": " E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/login.twl:70:3\n    \u2502\n 70 \u2502   screen.enter(\"ama@example.com\", into: \"Email\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/login.twl:71:3\n    \u2502\n 71 \u2502   screen.enter(\"secret\", into: \"Password\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/login.twl:72:3\n    \u2502\n 72 \u2502   screen.tap(\"Sign in\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/login.twl:73:3\n    \u2502\n 73 \u2502   screen.waitFor(text: \"Couldn't sign in. Try again.\")\n    \u2502   ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/login.twl:74:10\n    \u2502\n 74 \u2502   expect(screen.sees(\"Sign in\"))\n    \u2502          ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: `screen` is a keyword, so it can't be a name\n\n    \u250c\u2500 app/screens/account.twl:13:7\n    \u2502\n 13 \u2502   let screen = launch(Account())\n    \u2502       ^^^^^^ pick another name here\n    \u2502\n    = keywords are listed in docs/02 \u00a715\n    = more: twila explain E0126\n\nerror[E0126]: expected a value here\n\n    \u250c\u2500 app/screens/account.twl:14:10\n    \u2502\n 14 \u2502   expect(screen.sees(\"Hi, \"))\n    \u2502          ^^^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\n\u2717 20 errors in 2 files (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/detail.twl",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/home.twl",
+    "twila check --json",
+    "twila test",
+    "twila drive launch app/app.twl --mocks /tmp/loginapi-check/401-mock.json",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

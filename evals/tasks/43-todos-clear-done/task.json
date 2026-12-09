@@ -1,0 +1,6 @@
+{
+  "title": "Add delete, a count and Clear done to a to-do app",
+  "category": "add a feature",
+  "frameworks": ["twila"],
+  "needs": ["Todos"]
+}

@@ -1,0 +1,26 @@
+test "eval: adding sums the total" {
+  let a = launch(Expenses())
+  a.enter("12.5", into: "Amount")
+  a.tap("Add")
+  a.waitFor(text: "Food 12.50")
+  a.enter("Transport", into: "Category")
+  a.enter("20", into: "Amount")
+  a.tap("Add")
+  a.waitFor(text: "Transport 20.00")
+  a.waitFor(text: "Total: 32.50")
+}
+
+test "eval: bad amounts are ignored, clear all empties" {
+  let a = launch(Expenses())
+  a.enter("-3", into: "Amount")
+  a.tap("Add")
+  a.enter("abc", into: "Amount")
+  a.tap("Add")
+  a.waitFor(text: "Total: 0.00")
+  a.enter("4", into: "Amount")
+  a.tap("Add")
+  a.waitFor(text: "Total: 4.00")
+  a.tap("Clear all")
+  a.waitFor(text: "Total: 0.00")
+  expect(!a.sees("Food 4.00"))
+}

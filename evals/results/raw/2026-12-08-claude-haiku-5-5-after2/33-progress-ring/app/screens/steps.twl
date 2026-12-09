@@ -1,0 +1,48 @@
+// Today's steps against a daily goal: a ring that fills, and a button that adds 1,000.
+pub screen Steps {
+  state steps = 3000
+
+  derived fraction = steps.toFloat() / 10000.0
+  derived reached = steps >= 10000
+
+  view {
+    Screen(title: "Steps") {
+      Column(gap: 24, padding: 32, align: .center) {
+        Progress(fraction, style: .ring, label: "{steps.format()} of 10,000 steps", width: 240)
+        if reached {
+          Text("Goal reached!", style: .title)
+        }
+        Button("Add 1,000 steps", enabled: !reached) { add() }
+      }
+    }
+  }
+
+  fn add() {
+    let next = steps + 1000
+    animate(.spring) {
+      steps = if next > 10000 { 10000 } else { next }
+    }
+  }
+}
+
+test "starts at 3,000 steps of 10,000" {
+  let s = launch(Steps())
+  s.waitFor(text: "3,000 of 10,000 steps")
+  expect(!s.sees("Goal reached!"))
+}
+
+test "adding 1,000 steps moves the count on" {
+  let s = launch(Steps())
+  s.tap("Add 1,000 steps")
+  s.waitFor(text: "4,000 of 10,000 steps")
+}
+
+test "the goal stops at 10,000 and says so" {
+  let s = launch(Steps())
+  for i in 0..<7 {
+    s.tap("Add 1,000 steps")
+  }
+  s.waitFor(text: "10,000 of 10,000 steps")
+  s.waitFor(text: "Goal reached!")
+  expect(!s.sees("11,000 of 10,000 steps"))
+}

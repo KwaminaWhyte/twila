@@ -1821,6 +1821,13 @@ impl<'c> Lower<'c> {
                             {
                                 args.push(Some(self.decode_shape(e)));
                             }
+                            // An empty list's sum is a `Float`'s zero when
+                            // the sum is a `Float`: `0.0`, not `0`.
+                            if name.text == "sum"
+                                && self.ty(e).is_some_and(|t| self.is_std(t, "Float"))
+                            {
+                                args.push(Some(Expr::Lit(Lit::Float(0.0))));
+                            }
                             Callee::Method(name.text.clone())
                         } else {
                             Callee::Value(Box::new(Expr::Field {

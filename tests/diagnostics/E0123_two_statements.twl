@@ -1,0 +1,7 @@
+app Counter {
+  state count = 0
+
+  view {
+    Button("Reset") { count = 0; log("reset") }
+  }
+}

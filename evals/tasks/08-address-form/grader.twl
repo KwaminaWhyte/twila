@@ -1,0 +1,27 @@
+test "eval: a bad phone number is caught" {
+  let a = launch(AddressForm())
+  a.enter("Ama Mensah", into: "Full name")
+  a.enter("02441", into: "Phone")
+  a.tap("Save address")
+  a.waitFor(text: "Enter a 10-digit phone number")
+  expect(!a.sees("Enter your full name"))
+  a.enter("02441234ab", into: "Phone")
+  a.tap("Save address")
+  a.waitFor(text: "Enter a 10-digit phone number")
+}
+
+test "eval: an empty name is caught" {
+  let a = launch(AddressForm())
+  a.enter("0244123456", into: "Phone")
+  a.tap("Save address")
+  a.waitFor(text: "Enter your full name")
+}
+
+test "eval: a good address shows the summary" {
+  let a = launch(AddressForm())
+  a.enter("Ama Mensah", into: "Full name")
+  a.enter("0244123456", into: "Phone")
+  a.enter("Kumasi", into: "City")
+  a.tap("Save address")
+  a.waitFor(text: "Deliver to Ama Mensah, Kumasi, 0244123456")
+}

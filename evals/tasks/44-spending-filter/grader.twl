@@ -1,0 +1,24 @@
+test "eval: filters and totals" {
+  let a = launch(Spending())
+  a.waitFor(text: "Total: 139.50")
+  a.tap("Food")
+  a.waitFor(text: "Total: 85.00")
+  expect(!a.sees("Taxi"))
+  a.tap("Transport")
+  a.waitFor(text: "Total: 34.50")
+  expect(!a.sees("Lunch"))
+  a.tap("All")
+  a.waitFor(text: "Data bundle")
+}
+
+test "eval: biggest first sorts what shows" {
+  let a = launch(Spending())
+  a.tap("Food")
+  a.tap("Biggest first")
+  a.waitFor(text: "Groceries")
+  let rows = a.spoken().filter { it == "Lunch" || it == "Groceries" }
+  expect(rows == ["Groceries", "Lunch"])
+  a.tap("Biggest first")
+  let original = a.spoken().filter { it == "Lunch" || it == "Groceries" }
+  expect(original == ["Lunch", "Groceries"])
+}

@@ -1,0 +1,60 @@
+{
+  "task": "23-back-to-start",
+  "title": "Checkout flow that returns to the start",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 60.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.013172820000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 59600,
+    "result": "The checkout flow is in place. `twila check` passes with no diagnostics, `twila test` passes 3 of 3, and `twila fmt` made no changes.\n\n**Files**\n- `app/app.twl`: starts at `Basket()`. The sample `state items` is gone.\n- `app/screens/basket.twl`: `Basket` shows \"Your basket\" and a \"Checkout\" button that does `go Payment()`.\n- `app/screens/payment.twl`: `Payment` shows \"Pay GHS 50\" and a \"Pay now\" button that does `go Done()`.\n- `app/screens/done.twl`: `Done` shows \"Order placed\" and a \"Back to shop\" button that does `back to Basket`. This pops both `Done` and `Payment`, so going back from `Basket` never lands on them again.\n\n**Choices I made**\n- Each screen's words are its navigation title (`Screen(title: ...)`), so no extra text was added. The buttons use the labels you gave.\n- Each screen has a test next to it. The `done.twl` test also checks that \"Pay GHS 50\" and \"Order placed\" are gone after \"Back to shop\".\n- `basket`, `payment` and `done` import each other in a cycle. The check accepts it.\n\n**Needs your action**\n- I couldn't delete the sample files, because this session only runs `twila` commands. I emptied `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl` instead. Their old tests were failing without `app.items`. Please delete these four files; AGENTS.md says to remove sample files you don't keep.",
+    "tokens_in": 336012,
+    "tokens_out": 10918,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "Back to shop pops to the Basket (`back to`), not a new Basket on top",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0102"
+  ],
+  "first_errors": "error[E0102]: there's nothing called `Basket` here\n\n    \u250c\u2500 app/screens/payment.twl:12:21\n    \u2502\n 12 \u2502   let shop = launch(Basket())\n    \u2502                     ^^^^^^ `Basket` is in ./basket.twl, which this file doesn't use\n    \u2502\nhelp: add `use \"./basket\" { Basket }`\n    \u2502\n  2 \u2502 use \"./basket\" { Basket }\n    \u2502\n    = more: twila explain E0102\n\n\u2717 1 error in 1 file (checked 8 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

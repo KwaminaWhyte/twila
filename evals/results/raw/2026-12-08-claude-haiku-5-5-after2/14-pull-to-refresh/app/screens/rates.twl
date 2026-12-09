@@ -1,0 +1,44 @@
+use "../model" { Rate }
+use "../api" { fetchRates }
+
+// The exchange rates: loaded when shown, and fetched again when the list is pulled down.
+pub screen Rates {
+  state updated = ""
+  state rates: List<Rate> = []
+
+  view {
+    Screen(title: "Rates") {
+      if updated != "" {
+        Text("Updated {updated}", padding: 16)
+      }
+      List(rates, refresh: { await load() }) { r in
+        Text("{r.code} {r.rate.format(decimals: 2)}")
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    let got = await fetchRates() catch e { return }
+    updated = got.updated
+    rates = got.rates
+  }
+}
+
+test "the rates show when they were updated, and each currency" {
+  let shop = launch(Rates())
+  shop.waitFor(text: "Updated 09:00")
+  expect(shop.sees("USD 11.40"))
+  expect(shop.sees("EUR 12.90"))
+}
+
+test "pulling the list down fetches the rates again" {
+  let shop = launch(Rates())
+  shop.waitFor(text: "Updated 09:00")
+  shop.refresh()
+  shop.waitFor(text: "Updated 09:30")
+  expect(shop.sees("USD 11.45"))
+}

@@ -1,0 +1,24 @@
+use "../model" { products }
+use "../components/product-row" { ProductRow }
+
+// The products marked as favourites. Tapping one unmarks it.
+pub screen Favourites {
+  derived saved = products.filter { app.favourites.contains(it.id) }
+
+  view {
+    Screen(title: "Favourites") {
+      if app.favourites.isEmpty {
+        Text("No favourites yet", padding: 32)
+      } else {
+        List(saved) { product in
+          ProductRow(product: product)
+        }
+      }
+    }
+  }
+}
+
+test "favourites says so when nothing is marked" {
+  let shop = launch(Favourites())
+  shop.waitFor(text: "No favourites yet")
+}

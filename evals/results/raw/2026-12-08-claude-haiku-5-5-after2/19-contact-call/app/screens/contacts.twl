@@ -1,0 +1,30 @@
+use "../model" { Person }
+use "./contact-detail" { ContactDetail }
+
+pub screen Contacts {
+  state people: List<Person> = [
+    Person(name: "Kofi Boateng", number: "0201234567"),
+    Person(name: "Ama Mensah", number: "0244123456"),
+    Person(name: "Efua Owusu", number: "0551234567")
+  ]
+
+  derived byName = people.sorted(by: { it.name })
+
+  view {
+    Screen(title: "Contacts") {
+      List(byName) { person in
+        Button(person.name, style: .plain) {
+          app.selected = person
+          go ContactDetail()
+        }
+      }
+    }
+  }
+}
+
+test "people are listed, and tapping one opens them" {
+  let list = launch(Contacts())
+  list.waitFor(text: "Ama Mensah")
+  list.tap("Efua Owusu")
+  list.waitFor(text: "0551234567")
+}

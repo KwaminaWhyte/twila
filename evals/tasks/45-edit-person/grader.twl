@@ -1,0 +1,23 @@
+test "eval: an edit shows on the detail and in the list" {
+  let a = launch(People())
+  a.tap("Kofi Boateng")
+  a.waitFor(text: "0201234567")
+  a.tap("Edit")
+  expect(a.spoken().contains("Name, text field, Kofi Boateng"))
+  a.enter("Kofi B.", into: "Name")
+  a.enter("0209999999", into: "Phone")
+  a.tap("Save")
+  a.waitFor(text: "0209999999")
+  a.waitFor(text: "Kofi B.")
+  a.goBack()
+  a.waitFor(text: "Kofi B.")
+  expect(!a.sees("Kofi Boateng"))
+}
+
+test "eval: an empty name can't be saved" {
+  let a = launch(People())
+  a.tap("Ama Mensah")
+  a.tap("Edit")
+  a.enter("", into: "Name")
+  expect(a.spoken().contains("Save, button, dimmed"))
+}

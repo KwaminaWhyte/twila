@@ -1,0 +1,26 @@
+pub screen Counter {
+  state count = 0
+
+  view {
+    Screen(title: "Counter") {
+      Column(gap: 12, padding: 16) {
+        Text(if count > 0 { "Tapped {count} times" } else { "Not tapped yet" })
+        Button("Tap") { count += 1 }
+        Button("Reset") {
+          count = 0
+          log("reset")
+        }
+      }
+    }
+  }
+}
+
+test "counts taps and resets" {
+  let counter = launch(Counter())
+  expect(counter.sees("Not tapped yet"))
+  counter.tap("Tap")
+  counter.tap("Tap")
+  expect(counter.sees("Tapped 2 times"))
+  counter.tap("Reset")
+  expect(counter.sees("Not tapped yet"))
+}

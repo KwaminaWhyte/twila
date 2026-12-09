@@ -1,0 +1,54 @@
+{
+  "task": "31-like-bounce",
+  "title": "A like button that bounces",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 54.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.020549920000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 53752,
+    "result": "I added the `PhotoPost` screen in `app/screens/photo-post.twl`. `twila check` passes, `twila fmt` changed nothing, and `twila test` passes with 3 of 3 (the two existing tests plus the new one).\n\nWhat the screen does:\n- Shows the photo from `https://picsum.photos/id/1025/600/400` with the description \"A dog in a blanket\", and \"12 likes\" under it.\n- The button reads \"Like\". Tapping it makes the count 13 and the label \"Unlike\". Tapping \"Unlike\" goes back to 12 and \"Like\".\n- Each like or unlike springs the button up to 1.4\u00d7 scale, waits 0.15 s, then springs it back to 1\u00d7.\n\nChoices I made:\n- **Not linked from Home.** You didn't say how to reach the screen, so `Home` is unchanged. `PhotoPost` is the start screen only if you change `start Home()` in `app/app.twl`; otherwise it needs a `go PhotoPost()` from somewhere.\n- **The heart is the button itself.** Twila's `Button` takes only a text label, so I didn't add a heart icon. The button is labelled \"Like\" exactly as you wrote it.\n- **The bounce is not tested.** The test checks the count and the label. The scale animation can't be read back in a headless test, so I only checked it by reading the code.\n- **File name.** I used `photo-post.twl`, following the hyphenated `item-row.twl` convention.",
+    "tokens_in": 587777,
+    "tokens_out": 9010,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the heart's bounce is animated",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0102"
+  ],
+  "first_errors": "error[E0102]: there's nothing called `time` here\n\n    \u250c\u2500 app/screens/photo-post.twl:30:11\n    \u2502\n 30 \u2502     await time.sleep(0.15)\n    \u2502           ^^^^ this module isn't imported\n    \u2502\nhelp: add `use time`\n    \u2502\n  1 \u2502 use time\n  2 \u2502\n    \u2502\n    = more: twila explain E0102\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila fmt",
+    "twila test"
+  ]
+}

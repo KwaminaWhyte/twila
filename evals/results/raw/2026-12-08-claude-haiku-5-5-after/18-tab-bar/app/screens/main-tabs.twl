@@ -1,0 +1,43 @@
+pub screen MainTabs {
+  state tab = 0
+
+  view {
+    Tabs(selection: $tab) {
+      Tab(title: "Home", icon: "house") {
+        Screen(title: "Home") {
+          Column(gap: 12, padding: 16) {
+            Text("Good morning", style: .title)
+            Button("Open profile") { tab = 2 }
+          }
+        }
+      }
+      Tab(title: "Search", icon: "magnifyingglass") {
+        Screen(title: "Search") {
+          Text("Search anything", padding: 16)
+        }
+      }
+      Tab(title: "Profile", icon: "person") {
+        Screen(title: "Profile") {
+          Text("Your profile", padding: 16)
+        }
+      }
+    }
+  }
+}
+
+test "the home tab greets you" {
+  let tabs = launch(MainTabs())
+  tabs.waitFor(text: "Good morning")
+}
+
+test "Open profile switches to the Profile tab" {
+  let tabs = launch(MainTabs())
+  tabs.tap("Open profile")
+  tabs.waitFor(text: "Your profile")
+}
+
+test "the search tab says Search anything" {
+  let tabs = launch(MainTabs())
+  tabs.tap("Search")
+  tabs.waitFor(text: "Search anything")
+}

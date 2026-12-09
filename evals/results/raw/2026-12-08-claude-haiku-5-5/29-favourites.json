@@ -1,0 +1,56 @@
+{
+  "task": "29-favourites",
+  "title": "Favourites, kept, on their own screen",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 91.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 33,
+    "total_cost_usd": 0.027601960000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 90572,
+    "result": "The catalog and favourites screens are built. `twila check` and `twila test` both pass (3 tests), and `twila fmt` reports no changes.\n\n- **Catalog** (`app/screens/catalog.twl`): the four products. Tapping a row marks or unmarks it, and a filled heart shows beside a marked one. The top button reads \"Favourites (N)\" with the live count and opens Favourites.\n- **Favourites** (`app/screens/favourites.twl`): lists only the marked products, or shows \"No favourites yet\".\n- **Persistence**: the list is `stored state favourites` on the app (`app/app.twl`), so it's kept between launches. The tests don't relaunch the app, so I haven't seen persistence checked by a test.\n- **Shared row**: `ProductRow` (`app/components/product-row.twl`) is used by both screens.\n- **Model**: `Product` and the product list are in `app/model.twl`.\n\nChoices I made:\n- Tapping a row in Favourites also unmarks it, since the row behaves the same on both screens. You didn't specify this.\n- The screen titles are \"Catalog\" and \"Favourites\"; the product ids are kebab-case slugs.\n- A `snapshot` in the catalog test saves `app/screens/snapshots/catalog/\u2026marked shows a heart.txt`, which confirms the heart appears. Keep it so the heart stays covered.\n\nAction needed: I couldn't delete the template files `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`, because the shell only runs `twila` commands. I emptied them instead, and they're now unused. Please delete them.",
+    "tokens_in": 837224,
+    "tokens_out": 16921,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "favourites are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

@@ -1,0 +1,63 @@
+use "../model" { Question }
+use "./score" { Score }
+
+// One question at a time. Tapping an answer locks the choices and says whether it was right.
+pub screen Home {
+  state picked: String? = none
+
+  derived current: Question = app.questions[app.step]
+  derived isLast = app.step == app.questions.count - 1
+
+  view {
+    Screen(title: "Quiz") {
+      Column(gap: 16, padding: 24) {
+        Text(current.prompt, style: .title)
+        for choice in current.choices {
+          Button(choice, enabled: picked == none) {
+            picked = choice
+            if choice == current.answer {
+              app.score += 1
+            }
+          }
+        }
+        if let p = picked {
+          if p == current.answer {
+            Text("Correct!", style: .headline)
+          } else {
+            Text("Not quite: the answer is {current.answer}", style: .headline)
+          }
+          Button(if isLast { "See score" } else { "Next question" }) {
+            if isLast {
+              replace Score()
+            } else {
+              app.step += 1
+              picked = none
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+test "a right answer says Correct! and offers the next question" {
+  let quiz = launch(Home())
+  quiz.tap("Accra")
+  quiz.waitFor(text: "Correct!")
+  expect(!quiz.sees("Not quite: the answer is Accra"))
+  expect(quiz.sees("Next question"))
+}
+test "a wrong answer shows the right one" {
+  let quiz = launch(Home())
+  quiz.tap("Kumasi")
+  quiz.waitFor(text: "Not quite: the answer is Accra")
+  expect(!quiz.sees("Correct!"))
+}
+
+test "Next question moves on to the next question" {
+  let quiz = launch(Home())
+  quiz.tap("Accra")
+  quiz.tap("Next question")
+  quiz.waitFor(text: "How many days are in a week?")
+  expect(!quiz.sees("Correct!"))
+}

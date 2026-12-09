@@ -1,0 +1,58 @@
+{
+  "task": "11-products-list",
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 162.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 48,
+    "total_cost_usd": 0.04776319,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 162243,
+    "result": "The Products screen is written and `twila check` passes. `twila test` does not pass on its own, though: the canned mock isn't loaded without `--mocks`.\n\n**Run this to see everything pass:**\n```sh\ntwila test --mocks mocks/products.json\n```\nThat gives 4 passed, including the 2 new Products tests. Plain `twila test` fails the two network tests with \"no network in this preview: add a mock for this request\". The README says `mocks/` is read for `twila test`, but in this build it isn't, even when I ran the screen file directly. I didn't change `mocks/` or the README to work around it. Someone needs to fix the auto-load or add the flag to the test command.\n\n**What I built**\n- `app/api.twl` (new): `fetchProducts()` calls `GET https://api.example.com/products`. Screens call this rather than `http`, as `AGENTS.md` asks.\n- `app/model.twl`: added `Product` (`id: Int`, `name: String`, `price: Float`).\n- `app/screens/products.twl` (new): `Products`, which takes no parameters.\n  - Loading: `Spinner(label: \"Loading products\u2026\")`\n  - Failed: \"Couldn't load products\" and a \"Try again\" button that loads again\n  - Empty: \"No products yet\"\n  - Loaded: one row per product, name and `price.format(decimals: 2)`\n\n**Choices I made**\n- Failure covers any error, including a server error (after the built-in GET retries) and offline.\n- Prices use the reference's `format(decimals: 2)`, so 1200 shows as \"1,200.00\" with a thousands separator.\n- I didn't link the screen from `Home` or make it the start screen, since you asked only for the screen. Right now it can't be reached in the running app.\n\n**Gaps and leftovers**\n- The empty state isn't covered by a test. There's no way in a test to give a different mock for the same URL, and I couldn't check it at runtime. It's a single line of code.\n- I left a stray file, `app.mocks.json` at the project root, from an experiment. It isn't read, so please delete it. My sandbox can't delete files.\n- The `Products` tests don't use `mocks/`'s `delay` for the spinner check beyond the first frame. The spinner assertion passes because the mock's 0.5 s delay keeps the screen loading at launch.",
+    "tokens_in": 1849671,
+    "tokens_out": 29212,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 2
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test --filter shows a spinner",
+    "twila test --filter shows a spinner",
+    "twila test --mocks mocks/products.json --filter shows a spinner",
+    "twila test app/app.twl --filter shows a spinner",
+    "twila test app/app.twl",
+    "twila test app/screens/products.twl",
+    "twila test app/screens/products.twl",
+    "twila test --mocks mocks/products.json",
+    "twila test --mocks mocks/products.json",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

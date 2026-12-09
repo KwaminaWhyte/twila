@@ -1,0 +1,16 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   api.twl                  calls to the server
+//   screens/people.twl       the directory, with search
+//   screens/home.twl         the old to-do list (no longer started; can be deleted)
+//   screens/detail.twl       the old to-do item (can be deleted)
+//   components/item-row.twl  the old to-do row (can be deleted)
+
+use "./model" { Item }
+use "./screens/people" { People }
+use "./screens/home" { Home }
+
+app Peoplesearch {
+  state items: List<Item> = []
+  start People()
+}

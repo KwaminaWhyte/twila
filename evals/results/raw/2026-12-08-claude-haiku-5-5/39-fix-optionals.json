@@ -1,0 +1,46 @@
+{
+  "task": "39-fix-optionals",
+  "title": "Fix code that treats optionals as always there",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 30.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 15,
+    "total_cost_usd": 0.008796500000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 29926,
+    "result": "`twila check` now passes, and `twila test` passes all 3 tests, including the new one. `twila fmt --check` reports all 6 files formatted.\n\nThe fix is in `app/screens/greeting.twl`, and I changed only the two lines that failed:\n\n- **Nickname line:** `{p.nickname?.uppercase() ?? p.name}`. The `?.` skips the uppercase when there's no nickname, and `??` falls back to the full name. Only the nickname is capitalised, so the output is \"Hi, AMA\" and \"Hi, Kofi Boateng\".\n- **First-person line:** `people.first` is optional, so it's now unwrapped with `if let first = people.first { Text(\"First: {first.name}\") }`. It reads \"First: Ama Mensah\".\n\nI also added a test block at the bottom of `greeting.twl`. It launches `Greeting()` and checks the three expected lines.\n\nChoices I made:\n- The `if let` hides the \"First:\" line when the list is empty. Your spec didn't cover an empty list, and this avoids a crash or a made-up name.\n- `Person` is still declared in `greeting.twl`. AGENTS.md says types belong in `app/model.twl`, so you may want to move it there. I left it because you asked me not to rewrite parts that already work.",
+    "tokens_in": 204071,
+    "tokens_out": 5786,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt --check"
+  ]
+}

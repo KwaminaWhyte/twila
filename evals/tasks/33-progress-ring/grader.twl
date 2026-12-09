@@ -1,0 +1,17 @@
+test "eval: adding steps fills the ring" {
+  let a = launch(Steps())
+  a.waitFor(text: "3,000 of 10,000 steps")
+  a.tap("Add 1,000 steps")
+  a.waitFor(text: "4,000 of 10,000 steps")
+  expect(a.spoken().contains("4,000 of 10,000 steps, progress, 40%"))
+}
+
+test "eval: the goal stops it" {
+  let a = launch(Steps())
+  for i in 0..<7 {
+    a.tap("Add 1,000 steps")
+  }
+  a.waitFor(text: "Goal reached!")
+  a.waitFor(text: "10,000 of 10,000 steps")
+  expect(a.spoken().contains("Add 1,000 steps, button, dimmed"))
+}

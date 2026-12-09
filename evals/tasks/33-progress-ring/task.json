@@ -1,0 +1,8 @@
+{
+  "title": "A step goal ring that fills with an animation",
+  "category": "animation",
+  "needs": ["Steps"],
+  "source": [
+    {"pattern": "animate\\s*\\(", "why": "the ring fills with an animation"}
+  ]
+}

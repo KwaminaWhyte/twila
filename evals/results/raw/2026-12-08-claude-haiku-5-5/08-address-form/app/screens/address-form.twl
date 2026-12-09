@@ -1,0 +1,97 @@
+// The delivery address form: a name, a 10-digit phone and a city.
+// Saving checks both fields; with both right, a summary line replaces the messages.
+
+pub screen AddressForm() {
+  state fullName = ""
+  state phone = ""
+  state city = "Accra"
+  state nameError: String? = none
+  state phoneError: String? = none
+  state summary = ""
+
+  view {
+    Screen(title: "Delivery address") {
+      Column(gap: 12, padding: 16) {
+        TextField("Full name", text: $fullName, error: nameError)
+        TextField("Phone", text: $phone, keyboard: .phone, error: phoneError)
+        Picker("City", selection: $city, options: ["Accra", "Kumasi", "Tamale", "Cape Coast"])
+        Button("Save address") { save() }
+        if summary != "" {
+          Text(summary)
+        }
+      }
+    }
+  }
+
+  fn save() {
+    let name = fullName.trim()
+    let number = phone.trim()
+    if name.isEmpty {
+      nameError = "Enter your full name"
+    } else {
+      nameError = none
+    }
+    if isTenDigits(number) {
+      phoneError = none
+    } else {
+      phoneError = "Enter a 10-digit phone number"
+    }
+    if nameError == none && phoneError == none {
+      summary = "Deliver to {name}, {city}, {number}"
+    } else {
+      summary = ""
+    }
+  }
+
+  // Exactly ten characters, all digits: no sign, no spaces, no letters.
+  fn isTenDigits(text: String) -> Bool {
+    if text.count != 10 {
+      return false
+    }
+    if text.contains("+") || text.contains("-") {
+      return false
+    }
+    let n = Int.parse(text) catch { -1 }
+    n >= 0
+  }
+}
+
+test "a valid address shows the summary line" {
+  let form = launch(AddressForm())
+  form.enter("Ama Mensah", into: "Full name")
+  form.enter("0244123456", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Deliver to Ama Mensah, Accra, 0244123456")
+  expect(!form.sees("Enter your full name"))
+  expect(!form.sees("Enter a 10-digit phone number"))
+}
+
+test "an empty name and a short phone each show their message" {
+  let form = launch(AddressForm())
+  form.enter("0244", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Enter your full name")
+  form.waitFor(text: "Enter a 10-digit phone number")
+  expect(!form.sees("Deliver to"))
+}
+
+test "a name of only spaces counts as empty" {
+  let form = launch(AddressForm())
+  form.enter("   ", into: "Full name")
+  form.enter("0244123456", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Enter your full name")
+  expect(!form.sees("Deliver to"))
+}
+
+test "a phone with letters or a sign is refused" {
+  let form = launch(AddressForm())
+  form.enter("Ama Mensah", into: "Full name")
+  form.enter("024412345a", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Enter a 10-digit phone number")
+  form.enter("+244123456", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Enter a 10-digit phone number")
+  expect(!form.sees("Deliver to"))
+}

@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/tic-tac-toe.twl  the board: two people, one phone
+//   model.twl                the types
+//   screens/home.twl         the list, and adding to it
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/tic-tac-toe" { TicTacToe }
+
+app Tictactoe {
+  state items: List<Item> = []
+  start TicTacToe()
+}

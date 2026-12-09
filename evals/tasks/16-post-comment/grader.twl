@@ -1,0 +1,10 @@
+test "eval: comments load, and posting adds one" {
+  let a = launch(Comments())
+  a.waitFor(text: "Great post")
+  a.waitFor(text: "Efua")
+  expect(a.spoken().contains("Post, button, dimmed"))
+  a.enter("Nice one", into: "Add a comment")
+  a.tap("Post")
+  a.waitFor(text: "Nice one")
+  a.waitFor(text: "You")
+}

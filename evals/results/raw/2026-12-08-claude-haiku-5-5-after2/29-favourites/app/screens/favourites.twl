@@ -1,0 +1,34 @@
+use "../model" { Product, products }
+use "./catalog" { Catalog }
+
+// The products marked as favourites, in catalog order.
+pub screen Favourites {
+  derived saved = products.filter { app.favourites.contains(it.id) }
+
+  view {
+    Screen(title: "Favourites") {
+      if app.favourites.isEmpty {
+        Text("No favourites yet", padding: 32)
+      } else {
+        List(saved) { p in
+          Text(p.name, padding: 16)
+        }
+      }
+    }
+  }
+}
+
+test "with nothing marked, it says so" {
+  let shop = launch(Favourites())
+  expect(shop.sees("No favourites yet"))
+}
+
+test "it lists the products marked in the catalog" {
+  let shop = launch(Catalog())
+  shop.tap("Shea butter")
+  shop.tap("Moringa tea")
+  shop.tap("Favourites (2)")
+  expect(shop.sees("No favourites yet") == false)
+  expect(shop.sees("Shea butter"))
+  expect(shop.sees("Moringa tea"))
+}

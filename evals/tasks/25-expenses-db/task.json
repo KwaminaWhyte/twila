@@ -1,0 +1,8 @@
+{
+  "title": "Expenses in the local database",
+  "category": "offline storage",
+  "needs": ["Expenses"],
+  "source": [
+    {"pattern": "stored\\s+entity", "why": "each expense is a record in the local database"}
+  ]
+}

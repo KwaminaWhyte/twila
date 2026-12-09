@@ -1,0 +1,18 @@
+test "eval: loading, then headlines" {
+  let a = launch(Headlines())
+  a.waitFor(text: "Loading headlines…")
+  a.waitFor(text: "Rains return to the north")
+  expect(!a.sees("Loading headlines…"))
+}
+
+test "eval flaky: an error, then retry" {
+  let a = launch(Headlines())
+  a.waitFor(text: "Couldn't load headlines", timeout: 30)
+  a.tap("Retry")
+  a.waitFor(text: "Library reopens after repairs", timeout: 10)
+}
+
+test "eval empty: an empty list says so" {
+  let a = launch(Headlines())
+  a.waitFor(text: "No headlines right now")
+}

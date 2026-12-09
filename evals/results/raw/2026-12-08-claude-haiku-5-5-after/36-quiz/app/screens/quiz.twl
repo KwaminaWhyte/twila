@@ -1,0 +1,105 @@
+use "../model" { Question }
+
+// The quiz: three questions, one at a time, then the score.
+pub screen Quiz {
+  state questions: List<Question> = [
+    Question(text: "What is the capital of Ghana?", options: ["Kumasi", "Accra", "Tamale"], answer: "Accra"),
+    Question(text: "How many days are in a week?", options: ["5", "7", "10"], answer: "7"),
+    Question(text: "Which is a primary colour?", options: ["Green", "Red", "Purple"], answer: "Red"),
+  ]
+  state index = 0
+  state picked: String? = none
+  state score = 0
+  state finished = false
+
+  derived total = questions.count
+  derived current: Question? = questions.get(index)
+
+  view {
+    Screen(title: "Quiz") {
+      if finished {
+        Column(gap: 16, padding: 16) {
+          Text("You got {score} of {total}", style: .title)
+          Button("Play again") { playAgain() }
+        }
+      } else {
+        if let q = current {
+          Column(gap: 16, padding: 16) {
+            Text(q.text, style: .title)
+            for option in q.options {
+              Button(option, enabled: picked == none) { choose(option) }
+            }
+            if let p = picked {
+              if p == q.answer {
+                Text("Correct!")
+              } else {
+                Text("Not quite: the answer is {q.answer}")
+              }
+              Button(if index == total - 1 { "See score" } else { "Next question" }) { next() }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  fn choose(option: String) {
+    if picked == none {
+      picked = option
+      if let q = current {
+        if option == q.answer {
+          score += 1
+        }
+      }
+    }
+  }
+
+  fn next() {
+    if index == total - 1 {
+      finished = true
+    } else {
+      index += 1
+      picked = none
+    }
+  }
+
+  fn playAgain() {
+    index = 0
+    picked = none
+    score = 0
+    finished = false
+  }
+}
+
+test "a right answer says so and counts" {
+  let quiz = launch(Quiz())
+  quiz.tap("Accra")
+  quiz.waitFor(text: "Correct!")
+  quiz.tap("Next question")
+  quiz.waitFor(text: "How many days are in a week?")
+}
+
+test "a wrong answer says what the right one is" {
+  let quiz = launch(Quiz())
+  quiz.tap("Kumasi")
+  quiz.waitFor(text: "Not quite: the answer is Accra")
+}
+
+test "the score counts right answers, and play again starts over" {
+  let quiz = launch(Quiz())
+  quiz.tap("Accra")
+  quiz.waitFor(text: "Correct!")
+  quiz.tap("Next question")
+  quiz.waitFor(text: "How many days are in a week?")
+  quiz.tap("5")
+  quiz.waitFor(text: "Not quite: the answer is 7")
+  quiz.tap("Next question")
+  quiz.waitFor(text: "Which is a primary colour?")
+  quiz.tap("Red")
+  quiz.waitFor(text: "Correct!")
+  quiz.tap("See score")
+  quiz.waitFor(text: "You got 2 of 3")
+  quiz.tap("Play again")
+  quiz.waitFor(text: "What is the capital of Ghana?")
+  expect(!quiz.sees("You got 2 of 3"))
+}

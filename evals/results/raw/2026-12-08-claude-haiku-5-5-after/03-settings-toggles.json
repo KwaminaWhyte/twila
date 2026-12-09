@@ -1,0 +1,51 @@
+{
+  "task": "03-settings-toggles",
+  "title": "Settings with switches",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 57.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 25,
+    "total_cost_usd": 0.023581380000000006,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 57057,
+    "result": "The Settings screen is in place, and `twila check` and `twila test` both pass (6 tests).\n\n**What's there**\n- `app/screens/settings.twl`: `Settings` with a \"Notifications\" switch (on) and a \"Dark mode\" switch (off). Under them, the line \"Notifications on, dark mode off\", which updates as the switches change. A \"Reset\" button puts both back to the starting values. Its three tests sit at the bottom of the file.\n- `app/screens/home.twl`: I added a \"Settings\" button in the list's bar that opens the screen, since nothing else could reach it. It has one test.\n\n**Choices I made**\n- **Dark mode does nothing visible yet.** Twila's reference has no way to force a theme; the app follows the phone's light or dark setting. So the switch only holds its state. Tell me if you want it wired to something.\n- **The switches reset when you leave the screen.** Their state lives on the screen, so nothing is kept between visits or launches. If you want them remembered, they'd need `stored state`.\n\n**Checks**\n- `twila check`: no errors.\n- `twila test app/app.twl`: 6 passed.\n- `twila fmt app`: 0 files changed.\n\nA note on paths: `twila test` with an absolute path reported \"no tests found\", but the same run with a relative path (`app/app.twl`) finds and passes all of them.",
+    "tokens_in": 760244,
+    "tokens_out": 10085,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json $TMP/twila-eval-03-settings-toggles-38xncuc6/sett",
+    "twila test $TMP/twila-eval-03-settings-toggles-38xncuc6/settingstogg",
+    "twila test $TMP/twila-eval-03-settings-toggles-38xncuc6/settingstogg",
+    "twila test app/screens/settings.twl",
+    "twila test app/app.twl",
+    "twila fmt app",
+    "twila check",
+    "twila run --headless app/app.twl"
+  ]
+}

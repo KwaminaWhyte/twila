@@ -1,0 +1,6 @@
+test "eval: refunded shows" {
+  let a = launch(Orders())
+  a.waitFor(text: "Refunded")
+  a.waitFor(text: "On its way")
+  a.waitFor(text: "1 refunded")
+}

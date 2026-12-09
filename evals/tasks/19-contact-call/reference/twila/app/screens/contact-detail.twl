@@ -1,0 +1,17 @@
+pub type Person {
+  name: String
+  phone: String
+}
+
+pub screen ContactDetail(person: Person) {
+  view {
+    Screen(title: person.name) {
+      Column(gap: 12, padding: 16) {
+        Text(person.name, style: .title)
+        Text(person.phone)
+        Button("Call", style: .primary) { Phone.call(person.phone) }
+        Button("Send a text") { Phone.text(to: person.phone) }
+      }
+    }
+  }
+}

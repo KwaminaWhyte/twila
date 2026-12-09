@@ -1,0 +1,78 @@
+use http
+use "../model" { Session }
+use "./account" { Account }
+
+// Sign in with an email and a password. A good answer opens Account.
+pub screen Login {
+  state email = ""
+  state password = ""
+  state busy = false
+  state message = ""
+
+  derived ready = !email.isEmpty && !password.isEmpty
+
+  view {
+    Screen(title: "Login") {
+      Column(gap: 12, padding: 16) {
+        TextField("Email", text: $email, keyboard: .email, autofill: .email)
+        TextField("Password", text: $password, secure: true, autofill: .password)
+        if message != "" {
+          Banner(message, kind: .error)
+        }
+        Button(if busy { "Signing in…" } else { "Sign in" }, enabled: ready && !busy) {
+          await signIn()
+        }
+      }
+    }
+  }
+
+  fn signIn() async {
+    busy = true
+    message = ""
+    let res = await http.post("https://api.example.com/login", json: ["email": email, "password": password]) catch e {
+      busy = false
+      message = if e.status == 401 { "Email or password is wrong" } else { "Couldn't sign in. Try again." }
+      return
+    }
+    busy = false
+    if res.status == 200 {
+      let session = res.json<Session>() catch {
+        message = "Couldn't sign in. Try again."
+        return
+      }
+      app.session = session
+      replace Account()
+    } else if res.status == 401 {
+      message = "Email or password is wrong"
+    } else {
+      message = "Couldn't sign in. Try again."
+    }
+  }
+}
+
+test "while the answer is on its way, the button says so" {
+  let ui = launch(Login())
+  ui.enter("ama@example.com", into: "Email")
+  ui.enter("secret", into: "Password")
+  ui.tap("Sign in")
+  expect(ui.sees("Signing in…"))
+  ui.waitFor(text: "Hi, Ama")
+}
+
+test "good details open the account screen" {
+  let ui = launch(Login())
+  ui.enter("ama@example.com", into: "Email")
+  ui.enter("secret", into: "Password")
+  ui.tap("Sign in")
+  ui.waitFor(text: "Hi, Ama")
+}
+
+test "no connection says the sign-in failed, and stays here" {
+  let ui = launch(Login())
+  ui.goOffline()
+  ui.enter("ama@example.com", into: "Email")
+  ui.enter("secret", into: "Password")
+  ui.tap("Sign in")
+  ui.waitFor(text: "Couldn't sign in. Try again.")
+  expect(ui.sees("Sign in"))
+}

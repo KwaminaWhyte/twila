@@ -1,0 +1,27 @@
+pub screen ContactUs {
+  state email = ""
+  state message = ""
+  state tried = false
+  state sent = false
+
+  view {
+    Screen(title: "Contact us") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your email", text: $email, keyboard: .email, error: if tried && !email.contains("@") { "Enter a valid email" } else { none })
+        TextArea("Message", text: $message)
+        if tried && message.trim().isEmpty {
+          Text("Write a message", color: .danger)
+        }
+        Button("Send", style: .primary, hint: "Sends your message to our support team") { send() }
+        if sent {
+          Text("Message sent", style: .headline)
+        }
+      }
+    }
+  }
+
+  fn send() {
+    tried = true
+    sent = email.contains("@") && !message.trim().isEmpty
+  }
+}

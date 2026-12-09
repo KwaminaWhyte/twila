@@ -1,0 +1,1 @@
+On a `PhotoPost` screen, show a photo (https://picsum.photos/id/1025/600/400, described as "A dog in a blanket"), "12 likes" under it, and a heart button labelled "Like". Tapping it likes the post: the count goes to 13, the label becomes "Unlike", and the heart pops bigger then settles back with a springy animation. Tapping "Unlike" undoes it.

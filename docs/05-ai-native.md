@@ -23,7 +23,7 @@ Everything here also helps humans. A language that's easy for a model to get rig
 
 - `twila docs --llm` prints the **complete reference**: the working rules and common mistakes, the language (docs/02), every view and std signature (std/core.twl), the CLI's help and every error code. It's put together from those sources, so it can't drift from them. **Budget: ≤ 25,000 tokens**, kept by a test (bytes / 4; about 24k today).
 - `twila docs --llm --out DIR` writes it as `DIR/llms-full.txt`, with an `llms.txt` index beside it (llmstxt.org), for the website. The reference says which `twila` version it's for.
-- The "common mistakes" section is written from the diagnostics agents hit most; the eval suite (section 7) will grow it from real agent failures.
+- The "common mistakes" section is written from the diagnostics agents hit most; the eval suite (section 7) grows it from real agent failures (names in tests, standard `use`s and `for` loops came from its first run).
 
 The [VitePress site](../site/README.md) also generates `site/public/llms.txt` and a Markdown export of every docs page during `npm run dev` or `npm run build`. That file is an index of the guides; publishing `twila docs --llm` beside it with each release is still open (Phase 9).
 
@@ -93,13 +93,26 @@ An agent can then: write code → `check` → `fix` → `run` → `drive_tree` �
 
 ## 7. Measuring it: the agent eval suite
 
-`bench/agent-evals/`: **50 tasks** from "add a settings toggle" to "build an offline-first inventory app", with the same tasks written for React Native, Flutter, Nitro UI and Expo Exact.
+[`evals/`](../evals/README.md): **50 tasks**, each a request a developer might make ("a tip calculator", "a list from this API with loading and error states", "this file won't check, here's the error"), written in plain words so the same request can go to React Native and Flutter too. `scripts/eval.sh` gives each one to an agent (`claude -p`, the model a flag) in a fresh `twila new` project, with only the request and the project's `AGENTS.md`: no examples, no website, the shell only for `twila`. Then it grades the result with hidden `test` blocks that launch the screens the request named and tap, type and read them, plus `twila check`. A wrapper around `twila` logs every call, so the runner knows whether the first code the agent tried to build compiled.
 
-| Metric | Target at alpha |
-|---|---|
-| Compiles on the first attempt | **≥ 90 %** |
-| Task fully completed (UI tests pass) | **≥ 85 %** |
-| Average fix-loop iterations | **≤ 2** |
-| Tokens and dollar cost per task | **lowest of all frameworks tested** (video baseline: RN at $13 for the chat app) |
+| Metric | Target at alpha | claude-haiku-5-5, 8 Dec 2026 |
+|---|---|---|
+| Compiles on the first attempt | **≥ 90 %** | 62 % before the fixes below; 74 % and 68 % in two runs after |
+| Task fully completed (UI tests pass) | **≥ 85 %** | 98 %; 100 % in both runs after |
+| Average fix-loop iterations | **≤ 2** | 0.4 to 0.5 |
+| Tokens and dollar cost per task | **lowest of all frameworks tested** (video baseline: RN at $13 for the chat app) | about $0.025 a task, 30 turns, 80 s |
 
-Run monthly. Every failure gets triaged: improve the error message, the docs, or the language.
+A sample of 10 tasks with claude-sonnet-5-5 (after the fixes): 80 % first try, 100 % done, $0.33 a task. Two runs of the same model differ by several points, so read a change of less than about 10 points as noise. The raw JSON, the agent's code for each task, and a table per run are in `evals/results/`.
+
+What the first run taught, fixed in the compiler and docs:
+
+- `let screen = launch(Home())` in a test (6 of the 19 first failures): one error with a fix that renames it and its uses, where there was one error per line; the reference's tests use a plain name.
+- A missing `use http` also said each `catch` wasn't needed; now it's one error.
+- `var` in a screen says to use `state`, and points at the word, not the line before. `for _ in` says a loop names its item. Both have fixes.
+- An app named like a screen it imports gets a fix to rename the app, not a fix that names the screen twice.
+- `use "./about.twl"`, `../` paths, two statements joined by `;`: each now has a fix (these came from the fix-the-error tasks).
+- An error in a file the app no longer uses says so: agents that rewrite `model.twl` leave the sample screens asking for `Item`.
+
+Still open: agents reach for modules that don't exist (`use float`, `use color`), for SwiftUI's arguments (`tag:` on `Tab`), and leave the sample screens behind. React Native and Flutter runs (`--framework rn`, `--framework flutter`, compile checks only) are wired but not run yet; Nitro UI and Exact aren't wired.
+
+Run it after a change to the errors or `twila docs --llm`, and before a release. Every failure gets triaged: improve the error message, the docs, or the language.

@@ -1,0 +1,14 @@
+pub screen Home {
+  view {
+    Screen(title: "Home", bar: .hidden) {
+      Column(padding: 24) {
+        Text("You're all set", style: .title)
+      }
+    }
+  }
+}
+
+test "Home says You're all set" {
+  let home = launch(Home())
+  home.waitFor(text: "You're all set")
+}

@@ -1,0 +1,12 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// One person from GET https://api.example.com/people.
+pub type Person {
+  id: Int
+  name: String
+  team: String
+}

@@ -1,0 +1,21 @@
+use "./about" { AboutPage }
+use "../version" { AppVersion }
+
+pub screen Menu {
+  view {
+    Screen(title: "Menu") {
+      Column(gap: 12, padding: 16) {
+        Text("Version {AppVersion().number}")
+        Button("About") { go AboutPage() }
+      }
+    }
+  }
+}
+
+test "the menu shows the version, and About opens the about page" {
+  let menu = launch(Menu())
+  expect(menu.sees("Version 1.2.0"))
+  menu.tap("About")
+  menu.waitFor(text: "Made with care in Accra")
+  expect(menu.sees("Made with care in Accra"))
+}

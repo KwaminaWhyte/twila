@@ -1,0 +1,53 @@
+{
+  "task": "30-expand-answer",
+  "title": "An answer that expands with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 33.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 15,
+    "total_cost_usd": 0.01792972,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 33148,
+    "result": "The `Faq` screen is in `app/screens/faq.twl`. `twila check` passes with no errors, `twila test` passes (3 of 3, including the new one), and `twila fmt` changed nothing.\n\nThe screen shows \"How do refunds work?\" and a \"Show answer\" button. Tapping it wraps the change in `animate(.smooth)` and shows \"Refunds reach your account within 3 days.\" with the button now reading \"Hide answer\". Tapping that hides the answer again, also animated. The screen takes no parameters.\n\nChoices I made:\n- **Not reachable from the app yet.** `app/app.twl` still starts on `Home`, and I added no button or link to `Faq`. To make it the first screen, change `start Home()` to `start Faq()`, or add a link from Home.\n- **No title.** I used a plain `Column` rather than a `Screen(title:)`, so no label appears that you didn't give me.\n- **Animation.** The test checks the show and hide behaviour, but it runs headless, so it can't confirm how the animation looks on a phone. Run `twila dev --web` to see it in the browser.",
+    "tokens_in": 391533,
+    "tokens_out": 5680,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the answer opens and closes with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt --check",
+    "twila fmt",
+    "twila check"
+  ]
+}

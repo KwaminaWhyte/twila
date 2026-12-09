@@ -1,0 +1,8 @@
+{
+  "title": "A like button that bounces",
+  "category": "animation",
+  "needs": ["PhotoPost"],
+  "source": [
+    {"pattern": "animate\\s*\\(", "why": "the heart's bounce is animated"}
+  ]
+}

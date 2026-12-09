@@ -1,0 +1,97 @@
+// A three-step booking: name, then a day, then a summary to confirm.
+// Everything entered lives on this screen, so Back keeps it.
+
+pub screen Booking {
+  state step = 1
+  state name = ""
+  state day: String? = none
+  state booked = false
+
+  derived who = name.trim()
+  derived dayText = day ?? ""
+  derived canNext = if step == 1 { !who.isEmpty } else if step == 2 { day != none } else { false }
+
+  view {
+    Screen(title: "Booking") {
+      Column(gap: 16, padding: 16) {
+        if step == 1 {
+          Text("Step 1 of 3", style: .title)
+          TextField("Your name", text: $name)
+        } else if step == 2 {
+          Text("Step 2 of 3", style: .title)
+          Row(gap: 8) {
+            Button("Mon") { day = "Mon" }
+            Button("Tue") { day = "Tue" }
+            Button("Wed") { day = "Wed" }
+          }
+        } else {
+          Text("Step 3 of 3", style: .title)
+          Text("{who} on {dayText}")
+        }
+        Row(gap: 8) {
+          if step > 1 {
+            Button("Back") { stepBack() }
+          }
+          if step < 3 {
+            Button("Next", enabled: canNext) { stepForward() }
+          } else {
+            Button(if booked { "Booked!" } else { "Confirm" }, enabled: !booked) { booked = true }
+          }
+        }
+      }
+    }
+  }
+
+  fn stepForward() {
+    step += 1
+  }
+
+  fn stepBack() {
+    step -= 1
+  }
+}
+
+test "step 1 needs a name before Next goes on" {
+  let booking = launch(Booking())
+  booking.waitFor(text: "Step 1 of 3")
+  booking.enter("Ama", into: "Your name")
+  booking.tap("Next")
+  booking.waitFor(text: "Step 2 of 3")
+}
+
+test "step 2 needs a day before Next goes on" {
+  let booking = launch(Booking())
+  booking.enter("Ama", into: "Your name")
+  booking.tap("Next")
+  booking.waitFor(text: "Step 2 of 3")
+  booking.tap("Tue")
+  booking.tap("Next")
+  booking.waitFor(text: "Step 3 of 3")
+}
+
+test "Back keeps the name and the day" {
+  let booking = launch(Booking())
+  booking.enter("Ama", into: "Your name")
+  booking.tap("Next")
+  booking.tap("Tue")
+  booking.tap("Next")
+  booking.waitFor(text: "Step 3 of 3")
+  booking.tap("Back")
+  booking.waitFor(text: "Step 2 of 3")
+  booking.tap("Back")
+  booking.waitFor(text: "Step 1 of 3")
+  booking.tap("Next")
+  booking.tap("Next")
+  booking.waitFor(text: "Ama on Tue")
+}
+
+test "the summary shows the booking, and Confirm books it" {
+  let booking = launch(Booking())
+  booking.enter("Ama", into: "Your name")
+  booking.tap("Next")
+  booking.tap("Tue")
+  booking.tap("Next")
+  booking.waitFor(text: "Ama on Tue")
+  booking.tap("Confirm")
+  booking.waitFor(text: "Booked!")
+}

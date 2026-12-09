@@ -1,0 +1,8 @@
+use http
+use "./model" { Forecast }
+
+// The weather for a city. Fails when the server can't answer or has no station there.
+pub fn weather(city: String) async -> Forecast ! HttpError {
+  let res = try await http.get("https://api.example.com/weather", query: ["city": city])
+  try res.json<Forecast>()
+}

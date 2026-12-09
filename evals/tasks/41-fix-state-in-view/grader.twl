@@ -1,0 +1,8 @@
+test "eval: the greeting follows the name" {
+  let a = launch(NameTag())
+  a.waitFor(text: "Hello, stranger")
+  a.enter("Ama", into: "Your name")
+  a.waitFor(text: "Hello, Ama")
+  a.enter("", into: "Your name")
+  a.waitFor(text: "Hello, stranger")
+}

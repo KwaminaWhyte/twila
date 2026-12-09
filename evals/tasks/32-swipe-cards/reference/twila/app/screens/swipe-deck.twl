@@ -1,0 +1,51 @@
+pub screen SwipeDeck {
+  state index = 0
+  state said = ""
+
+  view {
+    Screen(title: "Discover") {
+      Column(gap: 16, padding: 16, align: .center) {
+        if index < products().count {
+          Card(name: products()[index], decided: { liked in decide(liked) })
+        } else {
+          Text("That's all for today", style: .title)
+        }
+        Text(said, style: .muted)
+      }
+    }
+  }
+
+  fn products() -> List<String> {
+    ["Kente scarf", "Shea butter", "Cocoa powder"]
+  }
+
+  fn decide(liked: Bool) {
+    said = "{if liked { "Liked" } else { "Skipped" }} {products()[index]}"
+    index += 1
+  }
+}
+
+component Card(name: String, decided: fn(Bool)) {
+  state x = 0.0
+
+  on drag(d) { x = d.translation.x }
+
+  on dragEnd(d) {
+    let moved = d.translation.x
+    if moved > 100 {
+      x = 0
+      decided(true)
+    } else if moved < -100 {
+      x = 0
+      decided(false)
+    } else {
+      animate(.spring) { x = 0 }
+    }
+  }
+
+  view {
+    Column(padding: 32, background: .primary, radius: 20, offset: (x, 0)) {
+      Text(name, style: .title, color: .background)
+    }
+  }
+}

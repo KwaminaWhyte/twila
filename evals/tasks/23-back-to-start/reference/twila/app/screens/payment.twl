@@ -1,0 +1,12 @@
+use "./done" { Done }
+
+pub screen Payment {
+  view {
+    Screen(title: "Payment") {
+      Column(gap: 12, padding: 16) {
+        Text("Pay GHS 50", style: .title)
+        Button("Pay now", style: .primary) { go Done() }
+      }
+    }
+  }
+}

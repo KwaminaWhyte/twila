@@ -1,0 +1,14 @@
+pub screen Home {
+  view {
+    Screen(title: "") {
+      Column(gap: 16, padding: 24) {
+        Text("You're all set", style: .title)
+      }
+    }
+  }
+}
+
+test "Home says you're all set" {
+  let flow = launch(Home())
+  expect(flow.sees("You're all set"))
+}

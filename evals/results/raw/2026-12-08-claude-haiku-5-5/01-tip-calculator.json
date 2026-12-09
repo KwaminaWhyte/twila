@@ -1,0 +1,61 @@
+{
+  "task": "01-tip-calculator",
+  "title": "Tip calculator",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 135.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 40,
+    "total_cost_usd": 0.049427949999999984,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 134038,
+    "result": "`TipCalculator` is built, and it's the app's first screen. `twila check` passes, `twila test` passes (6 of 6), and `twila fmt` reports no changes.\n\n**What's in the app**\n- `app/screens/tip-calculator.twl` holds the screen and its tests.\n- `app/app.twl` now starts on `TipCalculator()`.\n- The field is labelled \"Bill amount\" with the decimal keyboard. The three buttons are \"10%\", \"15%\" and \"20%\", and 15% is picked when the screen opens. The picked button uses the theme's `primary` colour and the others use `surface`.\n- With a valid bill it shows \"Tip: \u2026\" and \"Total: \u2026\" with two decimals. Otherwise it shows \"Enter the bill amount\".\n\n**Choices I made**\n- **Kept the to-do screens.** `Home`, `Detail` and `ItemRow` are still in the project and still import each other. I only changed the start screen, and `app.twl` still imports `Home` so its tests keep running. Tell me if you want them deleted.\n- **Invalid bills.** Empty text, text that isn't a number, negative bills, `nan`/`inf`, and bills of 10^15 or more all show the placeholder message. A trailing dot like `5.` counts as 5.\n- **Thousands get commas.** I used the library's `format(decimals: 2)`, so a bill of 1000 shows as \"Total: 1,150.00\". The two-decimal rule is met, but if you want no commas, that needs a small custom formatter.\n- **Screen title.** I titled the screen \"Tip calculator\" because you didn't give one.\n\nNothing else was changed. The shell only allowed Twila commands, so I didn't commit anything, and the folder isn't a git repository.",
+    "tokens_in": 2227819,
+    "tokens_out": 23994,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 10,
+  "failed_before_pass": 2,
+  "first_codes": [
+    "E0102"
+  ],
+  "first_errors": "error[E0102]: there's nothing called `float` here\n\n   \u250c\u2500 app/screens/tip-calculator.twl:7:28\n   \u2502\n 7 \u2502   derived amount: Float? = float.parse(bill.trim()) catch { none }\n   \u2502                            ^^^^^ did you mean `Float`?\n   \u2502\nhelp: use `Float`\n   \u2502\n 7 \u2502   derived amount: Float? = Float.parse(bill.trim()) catch { none }\n   \u2502\n   = more: twila explain E0102\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila explain E0206",
+    "twila test --filter adding",
+    "twila test --filter adding",
+    "twila test",
+    "twila test --filter probe",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless app/app.twl"
+  ]
+}

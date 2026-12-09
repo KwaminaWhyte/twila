@@ -1,0 +1,38 @@
+// The inbox: a line about new messages, and two buttons to add one or clear them.
+// Each case is its own literal string, so each one can be translated (see locales/).
+
+pub screen Inbox {
+  state count = 0
+
+  view {
+    Screen(title: "Inbox") {
+      Column(gap: 12, padding: 16) {
+        if count == 0 {
+          Text("No new messages")
+        } else {
+          if count == 1 {
+            Text("You have 1 new message")
+          } else {
+            Text("You have {count} new messages")
+          }
+        }
+        Row(gap: 8) {
+          Button("New message") { count += 1 }
+          Button("Clear") { count = 0 }
+        }
+      }
+    }
+  }
+}
+
+test "the inbox counts up, reads each plural form, and clears" {
+  let inbox = launch(Inbox())
+  inbox.waitFor(text: "No new messages")
+  inbox.tap("New message")
+  inbox.waitFor(text: "You have 1 new message")
+  inbox.tap("New message")
+  inbox.tap("New message")
+  inbox.waitFor(text: "You have 3 new messages")
+  inbox.tap("Clear")
+  inbox.waitFor(text: "No new messages")
+}

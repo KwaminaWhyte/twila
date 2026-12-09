@@ -1,0 +1,53 @@
+{
+  "task": "09-pin-setup",
+  "title": "Create a PIN, kept securely",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 64.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.02128295,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 64030,
+    "result": "The `CreatePin` screen is built and works as specified. `twila check` and `twila test` both pass (6 of 6 tests, including 4 new ones for this screen), and `twila fmt` is clean.\n\n**What's there**\n\n- **`app/screens/create-pin.twl`**: `pub screen CreatePin` with no parameters. It has two hidden number fields, \"New PIN\" and \"Confirm PIN\", and a \"Set PIN\" button. Messages appear as text under the button:\n  - Not exactly 4 digits: \"PIN must be 4 digits\". This check runs first, so \"12\" against \"34\" gets this message.\n  - Digits don't match: \"PINs don't match\".\n  - Otherwise the PIN is saved and \"PIN set\" is shown. Both fields are then cleared.\n- **`app/app.twl`**: `secure stored state pin: String? = none` on the app. This keeps the PIN in the Keychain on iOS and the Keystore on Android, and it survives restarts.\n- **`app/screens/home.twl`**: I added a \"PIN\" button in Home's bar that opens `CreatePin`. You didn't ask for this, but without it the screen can't be reached. It's easy to remove if you'd rather wire it up differently.\n\n**Choices I made**\n\n- Twila strings have no \"all digits\" check, so the 4-digit rule rejects anything that isn't 4 characters, contains `+` or `-`, or doesn't parse as a non-negative integer. The test with \"12a4\" confirms that letters are rejected.\n- The screen title is \"Create your PIN\". You didn't name one.\n\n**Not verified**\n\n- The tests cover validation and the \"PIN set\" message, but not that the PIN actually survives a restart. The headless test host has no restart step, and Twila's reference says secure state is kept in memory in tests. Please check this on a device.\n- There's no git repository here, so I didn't commit anything.",
+    "tokens_in": 561347,
+    "tokens_out": 12085,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the PIN is kept in the phone's secure storage",
+      "ok": true
+    }
+  ],
+  "grader_total": 4,
+  "grader_missing": [],
+  "grader_passed": 4,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

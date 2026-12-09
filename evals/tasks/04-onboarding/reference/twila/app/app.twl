@@ -1,0 +1,7 @@
+use "./model" { Item }
+use "./screens/onboarding" { Onboarding }
+
+app Onboarding_ {
+  state items: List<Item> = []
+  start Onboarding()
+}

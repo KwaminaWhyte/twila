@@ -264,7 +264,12 @@ impl Vm {
                         Some(t) => crate::binary(twila_bytecode::mir::BinOp::Add, t, v)?,
                     });
                 }
-                total.unwrap_or(Value::Int(0))
+                // An empty list sums to the zero the checker asked for
+                // (`0.0` for a `Float`), else `0`.
+                total.unwrap_or(match arg(a, 1) {
+                    Value::Missing => Value::Int(0),
+                    zero => zero,
+                })
             }
             (Value::List(l) | Value::Set(l), "contains") => Value::Bool(l.contains(&arg(a, 0))),
             // `["a", "b"].join(", ")`: each item as text, `separator` between.

@@ -4,3 +4,5 @@
   Tapping a row (`ItemRow`) goes to `Detail`.
 - `app/screens/detail.twl`: `Detail(itemId:)`, one item: mark it done, or delete it and go back.
 - `app/components/item-row.twl`: `ItemRow`, one item in the list; tapping it goes to `Detail`.
+- The list of items is a sample. Building something else? Delete the files you don't keep, so none
+  still uses `Item` after you change `model.twl`.

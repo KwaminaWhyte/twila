@@ -1,0 +1,72 @@
+use "../model" { Expense }
+
+pub screen Expenses {
+  state amount = ""
+  state category = "Food"
+
+  derived total = Expense.all.sum(.amount)
+
+  view {
+    Screen(title: "Expenses") {
+      Text("Total: {total.format(decimals: 2)}", padding: 16)
+      Row(gap: 8, padding: 16) {
+        TextField("Amount", text: $amount, keyboard: .decimal, grow: 1)
+        Picker("Category", selection: $category, options: ["Food", "Transport", "Bills"])
+        Button("Add") { add() }
+      }
+      Button("Clear all") { Expense.clear() }
+      List(Expense.all) { e in
+        Text("{e.category} {e.amount.format(decimals: 2)}")
+      }
+    }
+  }
+
+  fn add() {
+    let value = Float.parse(amount.trim()) catch { 0.0 }
+    if value > 0 {
+      Expense.insert(Expense(category: category, amount: value))
+      amount = ""
+    }
+  }
+}
+
+test "an added expense shows as a row and counts in the total" {
+  let expenses = launch(Expenses())
+  expenses.enter("12.50", into: "Amount")
+  expenses.tap("Add")
+  expenses.waitFor(text: "Food 12.50")
+  expenses.waitFor(text: "Total: 12.50")
+}
+
+test "the total adds up every expense" {
+  let expenses = launch(Expenses())
+  expenses.enter("12.50", into: "Amount")
+  expenses.tap("Add")
+  expenses.enter("20", into: "Amount")
+  expenses.tap("Add")
+  expenses.waitFor(text: "Total: 32.50")
+}
+
+test "an amount that isn't a positive number is ignored" {
+  let expenses = launch(Expenses())
+  expenses.enter("0", into: "Amount")
+  expenses.tap("Add")
+  expenses.enter("-3", into: "Amount")
+  expenses.tap("Add")
+  expenses.enter("abc", into: "Amount")
+  expenses.tap("Add")
+  expenses.waitFor(text: "Total: 0.00")
+  expect(!expenses.sees("Food 0.00"))
+  expect(!expenses.sees("Food -3"))
+}
+
+test "clear all deletes every expense" {
+  let expenses = launch(Expenses())
+  expenses.enter("12.50", into: "Amount")
+  expenses.tap("Add")
+  expenses.enter("20", into: "Amount")
+  expenses.tap("Add")
+  expenses.tap("Clear all")
+  expenses.waitFor(text: "Total: 0.00")
+  expect(!expenses.sees("Food 12.50"))
+}

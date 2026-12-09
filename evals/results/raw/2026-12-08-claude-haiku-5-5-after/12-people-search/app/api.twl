@@ -1,0 +1,8 @@
+use http
+use "./model" { Person }
+
+// Everyone in the directory, from the server.
+pub fn fetchPeople() async -> List<Person> ! HttpError {
+  let res = try await http.get("https://api.example.com/people")
+  try res.json<List<Person>>()
+}

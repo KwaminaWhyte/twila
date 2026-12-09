@@ -1,0 +1,7 @@
+pub screen Cart {
+  view {
+    Screen(title: "Cart") {
+      Text("Your cart is empty", padding: 16)
+    }
+  }
+}

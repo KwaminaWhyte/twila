@@ -1,0 +1,5 @@
+{
+  "title": "Contacts list, detail and a call",
+  "category": "navigation",
+  "needs": ["Contacts"]
+}

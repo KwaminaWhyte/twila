@@ -1,0 +1,8 @@
+use "./model" { Item }
+use "./screens/home" { Home }
+
+app Favourites_ {
+  state items: List<Item> = []
+  stored state favourites: List<String> = []
+  start Home()
+}

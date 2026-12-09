@@ -1,0 +1,49 @@
+{
+  "task": "38-fix-async-errors",
+  "title": "Fix a network call missing its await and error handling",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-sonnet-5-5",
+  "wall_s": 37.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.31539980000000006,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 37080,
+    "result": "I fixed the quote screen: `twila check` now passes with no errors or warnings, and all 4 tests pass.\n\n**What was wrong** (`app/screens/daily-quote.twl`). The missing import was only the first error reported; the code had other problems too:\n- It was missing `use http`.\n- `load()` made a network request without being `async`, using `await` or handling failure.\n- The screen had no failed state, so a failed request would have left the spinner going.\n\n**What I changed**\n- Added `use http`.\n- `load()` is now `async` and passes request and decoding errors up with `try`.\n- `on appear` catches those errors, and the screen then shows \"No quote today\" instead of the spinner.\n- Added two tests: one for the quote and author showing, and one for being offline. I didn't write a separate test for a server error response.\n- Added one import line, and a matching comment, in `app/app.twl`. Without it, a plain `twila test` treated the screen as a separate program and didn't load `mocks/quote.json`, so the success test failed.\n\nThe layout, title, loading label and `Quote` type are as you had them.\n\n**You can't open the screen from the app yet.** It still starts on `Home`, and nothing there goes to `DailyQuote`. I didn't add a button because you didn't give a label or a place for one. To make it the first screen, change `start Home()` to `start DailyQuote()` in `app/app.twl`. To link to it instead, add a button on `Home` that does `go DailyQuote()`, with an import for the screen in that file.\n\nWhile loading fails, the app retries the request a couple of times by default, so \"No quote today\" can take a little while to appear. On a very slow connection that could be most of a minute, since each try can wait up to 15 seconds.",
+    "tokens_in": 448085,
+    "tokens_out": 4635,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/daily-quote.twl --mocks mocks/quote.json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

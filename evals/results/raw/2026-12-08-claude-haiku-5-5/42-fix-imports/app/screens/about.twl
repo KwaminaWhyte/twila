@@ -1,0 +1,12 @@
+pub screen AboutPage {
+  view {
+    Screen(title: "About") {
+      Text("Made with care in Accra", padding: 16)
+    }
+  }
+}
+
+test "the about page says who made it" {
+  let page = launch(AboutPage())
+  page.waitFor(text: "Made with care in Accra")
+}

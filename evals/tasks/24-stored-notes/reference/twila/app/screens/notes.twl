@@ -1,0 +1,29 @@
+type Note {
+  id: Id = Id.new()
+  text: String
+}
+
+pub screen Notes {
+  stored state notes: List<Note> = []
+  state draft = ""
+
+  view {
+    Screen(title: "Notes") {
+      Row(gap: 8, padding: 16) {
+        TextField("New note", text: $draft, grow: 1)
+        Button("Save", enabled: !draft.trim().isEmpty) {
+          notes.insert(Note(text: draft.trim()), at: 0)
+          draft = ""
+        }
+      }
+      if notes.isEmpty {
+        Text("No notes yet", style: .muted, padding: 16)
+      } else {
+        Text(plural(notes.count, one: "{notes.count} note", other: "{notes.count} notes"), padding: 16)
+        List($notes, swipeToDelete: true) { $n in
+          Text(n.text, padding: 12)
+        }
+      }
+    }
+  }
+}

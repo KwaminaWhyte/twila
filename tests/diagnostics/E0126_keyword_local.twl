@@ -1,0 +1,11 @@
+screen Home {
+  view {
+    Button("Go") { }
+  }
+}
+
+test "going" {
+  let screen = launch(Home())
+  screen.tap("Go")
+  expect(screen.sees("Go"))
+}

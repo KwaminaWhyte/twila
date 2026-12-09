@@ -1,0 +1,38 @@
+stored entity Expense {
+  id: Id = Id.new()
+  var amount: Float
+  var category: String
+}
+
+pub screen Expenses {
+  state amount = ""
+  state category = "Food"
+
+  derived total = Expense.all.sum(.amount)
+
+  view {
+    Screen(title: "Expenses") {
+      Column(gap: 12, padding: 16) {
+        Text("Total: {total.format(decimals: 2)}", style: .title)
+        TextField("Amount", text: $amount, keyboard: .decimal)
+        Picker("Category", selection: $category, options: ["Food", "Transport", "Bills"])
+        Row(gap: 8) {
+          Button("Add", style: .primary) { add() }
+          Button("Clear all") { Expense.clear() }
+        }
+      }
+      List(Expense.all) { e in
+        Text("{e.category} {e.amount.format(decimals: 2)}", padding: 12)
+      }
+    }
+  }
+
+  fn add() {
+    let v = Float.parse(amount.trim()) catch { return }
+    if v <= 0 {
+      return
+    }
+    Expense.insert(Expense(amount: v, category: category))
+    amount = ""
+  }
+}

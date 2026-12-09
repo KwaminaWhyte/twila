@@ -1,0 +1,17 @@
+use "./basket" { Basket }
+use "./done" { Done }
+
+pub screen Payment {
+  view {
+    Screen(title: "Pay GHS 50") {
+      Button("Pay now") { go Done() }
+    }
+  }
+}
+
+test "paying opens order placed" {
+  let shop = launch(Basket())
+  shop.tap("Checkout")
+  shop.tap("Pay now")
+  shop.waitFor(text: "Order placed")
+}

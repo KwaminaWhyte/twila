@@ -1,0 +1,47 @@
+{
+  "task": "02-profile-follow",
+  "title": "Profile with a follow button",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 43.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.01810371,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 42432,
+    "result": "The `Profile` screen is in `app/screens/profile.twl`. `twila check` and `twila test` both pass (3 tests: the two existing ones and a new one for the follow flow), and `twila fmt` made no changes.\n\nIt has the round photo from the picsum URL with \"Photo of Ama Mensah\" as its screen-reader description, \"Ama Mensah\" as the heading, \"Product designer in Accra\", \"120 followers\", and a Follow button. Tapping Follow changes it to \"Following\" and the count to \"121 followers\"; tapping Following reverses both. `Profile` takes no parameters.\n\nChoices I made:\n\n- **Nav title:** the screen has a bar titled \"Profile\". You didn't specify one, so change it if you want no title.\n- **Not reachable yet:** `app.twl` still starts at `Home()` and nothing links to `Profile`, so you won't see it in the running app until you wire it in. I left the sample list alone rather than replacing it.\n- **Follow state is local:** the follow state and count live only on the screen. They aren't saved between launches or sent to a server.\n- **Sample files kept:** I didn't delete the list sample files, since you didn't ask for that.",
+    "tokens_in": 547390,
+    "tokens_out": 7067,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

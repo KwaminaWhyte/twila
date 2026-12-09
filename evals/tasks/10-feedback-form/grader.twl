@@ -1,0 +1,18 @@
+test "eval: send waits for a rating, then thanks" {
+  let a = launch(Feedback())
+  expect(a.spoken().contains("Send, button, dimmed"))
+  a.tap("4")
+  a.waitFor(text: "Your rating: 4")
+  a.enter("Lovely app", into: "Tell us more")
+  a.tap("Send")
+  a.waitFor(text: "Thanks for your feedback!")
+  expect(!a.sees("Tell us more"))
+}
+
+test "eval down: a failure keeps the form" {
+  let a = launch(Feedback())
+  a.tap("2")
+  a.tap("Send")
+  a.waitFor(text: "Couldn't send. Try again.")
+  a.waitFor(text: "Your rating: 2")
+}

@@ -1,0 +1,50 @@
+{
+  "task": "18-tab-bar",
+  "title": "Three tabs, and a button that switches tab",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-sonnet-5-5",
+  "wall_s": 32.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.29460990000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 31788,
+    "result": "The app now opens on `MainTabs`, with a bottom tab bar for Home, Search and Profile. `twila check` passes with no diagnostics, `twila test` passes all 4 tests, and the files are formatted.\n\n- **Tabs:** they're in `app/screens/main-tabs.twl`, with your icons and text word for word. \"Open profile\" switches to the Profile tab. I also gave each tab a navigation bar title matching its name.\n- **First screen:** `app/app.twl` now has `start MainTabs()`.\n- **Tests:** I added two, one for switching between the tabs and one for \"Open profile\".\n\nI checked this with the headless tests and tree output only, not in the browser preview or on a phone, so I haven't seen how the bar and icons look.\n\n**The old sample list:** the `Home` list screen, `Detail` and `ItemRow` are still there, but you can no longer reach them from the app. Your new \"Home\" tab is separate from that `Home` screen.\n\nI kept an import of `Home` in `app.twl`. Without it, the two old tests failed because those files lost access to `app.items`.\n\nIf you don't want the sample, delete these together:\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n- `app/model.twl`\n- the `items` state and the two related `use` lines (plus comments) in `app/app.twl`\n\n`AGENTS.md` still describes `Home` as the first screen, so update that too.",
+    "tokens_in": 263413,
+    "tokens_out": 4274,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

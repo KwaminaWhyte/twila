@@ -1,0 +1,57 @@
+use "./home" { Home }
+
+pub screen Onboarding {
+  state page = 0
+
+  derived title = if page == 0 { "Track your spending" } else if page == 1 { "Set a budget" } else { "Save for goals" }
+  derived position = "{page + 1} of 3"
+
+  view {
+    Screen(title: "Onboarding", bar: .hidden) {
+      Column(gap: 16, padding: 24) {
+        Text(position, style: .caption)
+        Text(title, style: .title)
+        Spacer()
+        Row(gap: 12) {
+          if page < 2 {
+            Button("Skip", style: .plain) { replace Home() }
+          }
+          Spacer()
+          if page < 2 {
+            Button("Next") { page += 1 }
+          } else {
+            Button("Get started") { replace Home() }
+          }
+        }
+      }
+    }
+  }
+}
+
+test "pages go on, and the last one says Get started" {
+  let shop = launch(Onboarding())
+  shop.waitFor(text: "Track your spending")
+  shop.waitFor(text: "1 of 3")
+  shop.tap("Next")
+  shop.waitFor(text: "Set a budget")
+  shop.waitFor(text: "2 of 3")
+  shop.tap("Next")
+  shop.waitFor(text: "Save for goals")
+  shop.waitFor(text: "3 of 3")
+  expect(!shop.sees("Next"))
+  expect(!shop.sees("Skip"))
+  shop.tap("Get started")
+  shop.waitFor(text: "You're all set")
+}
+
+test "Skip goes straight to Home from pages 1 and 2" {
+  let first = launch(Onboarding())
+  first.tap("Skip")
+  first.waitFor(text: "You're all set")
+
+  let second = launch(Onboarding())
+  second.tap("Next")
+  second.waitFor(text: "Set a budget")
+  second.tap("Skip")
+  second.waitFor(text: "You're all set")
+}

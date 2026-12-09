@@ -1,0 +1,47 @@
+{
+  "task": "11-products-list",
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 64.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.023842350000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 63433,
+    "result": "The Products screen is in place and `twila check` and `twila test` both pass. The app now starts on it.\n\n- **`app/screens/products.twl`**: the `Products` screen fetches `GET https://api.example.com/products` on appear. It shows \"Loading products\u2026\" with a spinner, then one row per product with the name and price, \"No products yet\" for an empty array, or \"Couldn't load products\" with a \"Try again\" button. A non-2xx status counts as a failure.\n- **`app/model.twl`**: added `Product` (`id`, `name`, `price`).\n- **`app/app.twl`**: `start Products()` instead of `Home()`.\n- **Tests**: two blocks in `products.twl`. One checks the spinner, then the names and the two-decimal prices from the canned mock. The other takes the app offline, checks the failure message, then goes online, taps \"Try again\" and checks the products load.\n\nThings you should know:\n\n- **The sample files are still there.** This session's shell only runs `twila`, so I couldn't delete anything. `home.twl`, `detail.twl`, `item-row.twl`, the `Item` type and `state items` in `app.twl` are unused by the start screen but still compile. AGENTS.md says to delete them; once you do, remove the `Home` import and `state items` from `app.twl` too.\n- **The empty-array state is not tested.** The canned mock answers this URL with the three products, and a second mock for the same URL would conflict. The branch is written but unverified.\n- **Prices use `format(decimals: 2)`,** so 1120 shows as \"1,120.00\" with a thousands separator. \"45.00\" and \"18.50\" come out as you asked.\n- **The screen title is \"Products\".** You didn't name one, so I picked it.\n- **The failure test uses the offline switch,** not a server error. The non-2xx check is in place but not exercised.\n\n`twila run --headless` with the canned mock shows the three rows as expected. There's no git repo here, so nothing was committed.",
+    "tokens_in": 570796,
+    "tokens_out": 12473,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless app/app.twl --mocks mocks/products.json"
+  ]
+}

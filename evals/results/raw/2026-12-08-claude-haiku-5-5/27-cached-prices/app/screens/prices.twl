@@ -1,0 +1,53 @@
+use http
+use device
+use "../model" { Price }
+
+pub screen Prices {
+  // The last prices that came from the server, kept on the phone:
+  // shown at once on launch, even offline.
+  stored state prices: List<Price> = []
+
+  on appear {
+    await load()
+  }
+
+  view {
+    Screen(title: "Market prices") {
+      if !device.online() {
+        Banner("Offline: showing saved prices", kind: .warning)
+      }
+      if prices.isEmpty {
+        Text("No prices yet. Connect to load them.", padding: 32)
+      }
+      List(prices, refresh: { await load() }) { p in
+        Text("{p.item}: {p.price.format(decimals: 2)}")
+      }
+    }
+  }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/prices") catch { return }
+    if res.status >= 300 { return }
+    prices = res.json<List<Price>>() catch { return }
+  }
+}
+
+test "prices show as item: price, to two decimals" {
+  let shop = launch(Prices())
+  shop.waitFor(text: "Rice 5kg: 95.00")
+  expect(shop.sees("Tomatoes 1kg: 18.00"))
+}
+
+test "offline shows the saved prices under an offline line" {
+  let shop = launch(Prices())
+  shop.waitFor(text: "Rice 5kg: 95.00")
+  shop.goOffline()
+  shop.waitFor(text: "Offline: showing saved prices")
+  expect(shop.sees("Rice 5kg: 95.00"))
+}
+
+test "the offline line is hidden while online" {
+  let shop = launch(Prices())
+  shop.waitFor(text: "Rice 5kg: 95.00")
+  expect(!shop.sees("Offline: showing saved prices"))
+}

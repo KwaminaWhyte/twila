@@ -1,0 +1,10 @@
+test "eval: load more adds the next page, then stops" {
+  let a = launch(Posts())
+  a.waitFor(text: "Why we built offline mode")
+  expect(!a.sees("Our new pricing"))
+  a.tap("Load more")
+  a.waitFor(text: "Our new pricing")
+  a.waitFor(text: "That's everything")
+  expect(a.sees("Five tips for slow networks"))
+  expect(!a.sees("Load more"))
+}

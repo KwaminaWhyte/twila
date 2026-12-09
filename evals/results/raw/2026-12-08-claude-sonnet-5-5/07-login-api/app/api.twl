@@ -1,0 +1,35 @@
+// Calls to the server.
+
+use http
+
+pub type Session {
+  name: String
+  token: String
+}
+
+pub enum SignInResult {
+  signedIn(session: Session)
+  failed(message: String)
+}
+
+/// What to tell the person when signing in didn't work. `status` is 0 when no answer came.
+pub fn signInProblem(status: Int) -> String {
+  if status == 401 {
+    "Email or password is wrong"
+  } else {
+    "Couldn't sign in. Try again."
+  }
+}
+
+pub fn signIn(email: String, password: String) async -> SignInResult {
+  let res = await http.post("https://api.example.com/login", json: ["email": email, "password": password]) catch e {
+    return .failed(message: signInProblem(e.status))
+  }
+  if res.status != 200 {
+    return .failed(message: signInProblem(res.status))
+  }
+  let session: Session = res.json<Session>() catch e {
+    return .failed(message: signInProblem(res.status))
+  }
+  .signedIn(session: session)
+}

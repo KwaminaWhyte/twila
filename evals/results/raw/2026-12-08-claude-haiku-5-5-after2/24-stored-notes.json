@@ -1,0 +1,56 @@
+{
+  "task": "24-stored-notes",
+  "title": "Notes kept on the phone",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 74.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.02209305,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 74125,
+    "result": "The `Notes` screen is built, and `twila check` and `twila test` both pass (2 tests). One cleanup is still open.\n\n**Cleanup you need to do:** the old `Home`, `Detail` and `ItemRow` files are now empty: `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. This session's shell only runs `twila`, so I couldn't delete them. Remove those three files; they're empty and nothing uses them.\n\n**What I built**\n- `app/screens/notes.twl`: `Notes`, with a \"New note\" field, a \"Save\" button, a count line (\"No notes yet\", \"1 note\", \"2 notes\"), and a list where swiping a row to the left deletes it. New notes go to the top.\n- `app/model.twl`: `Item` is replaced by `Note` (`id` and `text`).\n- `app/app.twl`: starts `Notes()` and no longer keeps app-wide state.\n\n**Choices I made**\n- The notes are a `stored state` list on the `Notes` screen, since only that screen uses them. No server is involved.\n- Save is disabled while the field is blank, and the text is trimmed before it's saved.\n- The screen title is \"Notes\", since you didn't give one.\n\n**Tests** (in `notes.twl`)\n- Adding notes updates the count and puts the newest note first. The test checks the full spoken order.\n- Swiping a note left removes it and the count returns to \"No notes yet\".\n\n**Not verified**\n- Persistence across app restarts isn't tested. The test harness starts fresh each time, so please check it on a simulator or phone: add a note, close the app, reopen it.\n- The swipe test uses the action label \"Delete\". It passes in the headless run, but I haven't seen the real swipe on a phone.",
+    "tokens_in": 616066,
+    "tokens_out": 13877,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "notes are kept on the phone between launches",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

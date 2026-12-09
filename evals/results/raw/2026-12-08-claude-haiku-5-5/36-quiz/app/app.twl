@@ -1,0 +1,18 @@
+// The app: the questions, and the score and place every screen shares.
+//   model.twl            the Question type
+//   screens/home.twl     one question at a time
+//   screens/score.twl    the final score, and playing again
+
+use "./model" { Question }
+use "./screens/home" { Home }
+
+app Quiz {
+  state questions: List<Question> = [
+    Question(prompt: "What is the capital of Ghana?", choices: ["Kumasi", "Accra", "Tamale"], answer: "Accra"),
+    Question(prompt: "How many days are in a week?", choices: ["5", "7", "10"], answer: "7"),
+    Question(prompt: "Which is a primary colour?", choices: ["Green", "Red", "Purple"], answer: "Red")
+  ]
+  state step = 0
+  state score = 0
+  start Home()
+}

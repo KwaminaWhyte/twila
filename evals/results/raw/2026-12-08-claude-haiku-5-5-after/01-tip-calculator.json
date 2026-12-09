@@ -1,0 +1,55 @@
+{
+  "task": "01-tip-calculator",
+  "title": "Tip calculator",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 79.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 29,
+    "total_cost_usd": 0.026631470000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 79007,
+    "result": "The `TipCalculator` screen is built and is now the first screen. `twila check` passes with no diagnostics, `twila test` passes all 5 tests (3 new, 2 existing), and `twila fmt` is clean.\n\n**What changed**\n- `app/screens/tip-calculator.twl`: new `pub screen TipCalculator` with no parameters. It has the \"Bill amount\" field (`keyboard: .decimal`), the \"10%\", \"15%\" and \"20%\" buttons with 15% picked on open, and either \"Tip: \u2026\" and \"Total: \u2026\" lines or \"Enter the bill amount\", with two decimals. It has three tests.\n- `app/app.twl`: imports `TipCalculator` and sets `start TipCalculator()`.\n\n**Choices I made**\n- The picked tip button uses the standard style and the other two use `.plain`. The reference documents only those styles and `.destructive`.\n- Bills of 1,000 or more get a thousands separator, because `format(decimals: 2)` groups digits. For example, 1500 shows \"Tip: 225.00\" for 15%, and a 1500 bill shows \"Total: 1,725.00\". Your examples didn't cover this. If you want no separator, I can change the formatting.\n- The sample `Home`, `Detail`, `ItemRow` and `Item` files are still in the project, because you didn't ask me to delete them. They're no longer the start screen. AGENTS.md says to delete files you don't keep, so say if you want them removed.\n\n**Needs your action**\n- The Twila reference was written to `.twila-docs/` inside the project, because the file tools can't read anywhere outside it. I can't delete folders with the tools I have. Please delete `tipcalculator/.twila-docs/` by hand.",
+    "tokens_in": 925233,
+    "tokens_out": 13630,
+    "denied": [
+      "Read",
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila docs --llm --out /private/tmp/tipcalc-twila-docs",
+    "twila docs --llm --out $TMP/twila-eval-01-tip-calculator-egc7b41j/ti",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless app/app.twl"
+  ]
+}

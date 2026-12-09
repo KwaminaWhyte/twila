@@ -1,0 +1,13 @@
+use "./play" { Play }
+
+pub screen GameMenu {
+  view {
+    Screen(title: "Catch") {
+      Column(gap: 24, align: .center, padding: 32) {
+        Text("Catch", style: .title)
+        Text("Best: {app.best}")
+        Button("Play", style: .primary) { go Play }
+      }
+    }
+  }
+}

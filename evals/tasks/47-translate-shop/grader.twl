@@ -1,0 +1,21 @@
+test "eval: French" {
+  let a = launch(Shop(), locale: "fr")
+  a.waitFor(text: "Bon retour")
+  a.waitFor(text: "Votre panier")
+  a.tap("Payer")
+  a.waitFor(text: "Merci !")
+}
+
+test "eval: Spanish" {
+  let a = launch(Shop(), locale: "es")
+  a.waitFor(text: "Bienvenido de nuevo")
+  a.tap("Pagar")
+  a.waitFor(text: "¡Gracias!")
+}
+
+test "eval: English stays" {
+  let a = launch(Shop(), locale: "de")
+  a.waitFor(text: "Welcome back")
+  a.tap("Checkout")
+  a.waitFor(text: "Thank you!")
+}

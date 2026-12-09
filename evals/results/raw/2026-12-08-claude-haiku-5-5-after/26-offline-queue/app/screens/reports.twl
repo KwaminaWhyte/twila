@@ -1,0 +1,49 @@
+use http
+
+// Field staff file a short report. Offline, it waits on the phone and is
+// sent by itself once the phone is back online, even after a restart.
+pub screen Reports {
+  state draft = ""
+
+  view {
+    Screen(title: "Reports") {
+      Column(gap: 12, padding: 16) {
+        TextField("What happened?", text: $draft)
+        Button("Send", enabled: !draft.trim().isEmpty) { await send() }
+        if http.queued() == 0 {
+          Text("All sent")
+        } else {
+          Text("{http.queued()} waiting to send")
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    draft = ""
+    await http.post("https://api.example.com/reports", json: ["text": text], queue: true) catch e {
+      return
+    }
+  }
+}
+
+test "a report that can be sent is sent" {
+  let reports = launch(Reports())
+  reports.enter("Pump broken at the depot", into: "What happened?")
+  reports.tap("Send")
+  reports.waitFor(text: "All sent")
+}
+
+test "reports filed offline wait, then go once the phone is back online" {
+  let reports = launch(Reports())
+  reports.goOffline()
+  reports.enter("Pump broken at the depot", into: "What happened?")
+  reports.tap("Send")
+  reports.waitFor(text: "1 waiting to send")
+  reports.enter("Road closed past the bridge", into: "What happened?")
+  reports.tap("Send")
+  reports.waitFor(text: "2 waiting to send")
+  reports.goOnline()
+  reports.waitFor(text: "All sent")
+}

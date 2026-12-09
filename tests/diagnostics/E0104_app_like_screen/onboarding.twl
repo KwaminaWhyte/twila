@@ -1,0 +1,5 @@
+pub screen Onboarding {
+  view {
+    Text("Welcome")
+  }
+}

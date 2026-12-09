@@ -1,0 +1,7 @@
+pub screen Welcome(name: String) {
+  view {
+    Screen(title: "Welcome") {
+      Text("Welcome, {name}!", style: .title, padding: 24)
+    }
+  }
+}

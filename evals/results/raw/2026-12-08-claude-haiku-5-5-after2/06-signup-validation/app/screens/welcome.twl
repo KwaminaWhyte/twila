@@ -1,0 +1,14 @@
+pub screen Welcome(name: String) {
+  view {
+    Screen(title: "Welcome") {
+      Column(gap: 12, padding: 16) {
+        Text("Welcome, {name}!", style: .title)
+      }
+    }
+  }
+}
+
+test "greets the person by the name they typed" {
+  let hello = launch(Welcome(name: "Ama"))
+  expect(hello.sees("Welcome, Ama!"))
+}

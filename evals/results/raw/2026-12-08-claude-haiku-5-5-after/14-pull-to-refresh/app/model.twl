@@ -1,0 +1,15 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+pub type RateRow {
+  code: String
+  rate: Float
+}
+
+pub type RatesReply {
+  updated: String
+  rates: List<RateRow>
+}

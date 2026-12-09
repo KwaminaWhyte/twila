@@ -335,6 +335,35 @@ impl<'a> Lowerer<'a> {
                     return;
                 }
                 let shown = format!("{path}.twl");
+                let near = self.index.modules_near(self.file, &path);
+                // `use "./about.twl"`: Twila adds the `.twl` itself.
+                if let Some(bare) = path.strip_suffix(".twl") {
+                    let fix = replace_fix(
+                        "leave off `.twl`".to_string(),
+                        Span::new(path_span.start + 1, path_span.end - 1),
+                        bare,
+                        if near.iter().any(|n| n == bare) {
+                            Confidence::High
+                        } else {
+                            Confidence::Medium
+                        },
+                    );
+                    self.report(
+                        Diagnostic::error(
+                            "E0602",
+                            "an import names its file without `.twl`",
+                            path_span,
+                        )
+                        .with_label(format!(
+                            "Twila adds `.twl` itself, so this looks for `{shown}`"
+                        ))
+                        .with_fix(fix),
+                    );
+                    for n in names {
+                        self.imports.insert(n.text.clone(), (Res::Error, n.span));
+                    }
+                    return;
+                }
                 let mut d = Diagnostic::error(
                     "E0602",
                     format!("there's no file called `{shown}`"),
@@ -346,8 +375,7 @@ impl<'a> Lowerer<'a> {
                         "a file beside this one is `\"./{path}\"`; for a package, run `twila add {path}`"
                     ));
                 }
-                let siblings = self.index.sibling_modules(self.file);
-                if let Some(s) = closest(&path, siblings.iter().map(String::as_str)) {
+                if let Some(s) = closest(&path, near.iter().map(String::as_str)) {
                     d = d.with_fix(replace_fix(
                         format!("use `{s}`"),
                         Span::new(path_span.start + 1, path_span.end - 1),
@@ -548,22 +576,37 @@ impl<'a> Lowerer<'a> {
 
     fn check_duplicate_items(&mut self) {
         let mut seen: HashMap<String, Span> = HashMap::new();
-        let items: Vec<(String, Span)> = self
+        let items: Vec<(String, Span, bool)> = self
             .summary()
             .items
             .iter()
-            .filter_map(|s| Some((s.name.clone()?, s.span)))
+            .filter_map(|s| {
+                Some((
+                    s.name.clone()?,
+                    s.span,
+                    matches!(s.tag, ItemTag::Ui(UiKind::App)),
+                ))
+            })
             .collect();
-        for (name, span) in items {
+        for (name, span, is_app) in items {
             if let Some((res, at)) = self.imports.get(&name)
                 && !matches!(res, Res::Builtin(_))
             {
                 let line = line_of(self.text, at.start);
-                self.report(
-                    Diagnostic::error("E0104", format!("`{name}` is declared twice"), span)
-                        .with_label("declared here")
-                        .with_secondary(*at, format!("and imported on line {line}")),
-                );
+                let mut d = Diagnostic::error("E0104", format!("`{name}` is declared twice"), span)
+                    .with_label("declared here")
+                    .with_secondary(*at, format!("and imported on line {line}"));
+                // `app Onboarding` with a screen `Onboarding`: the app's
+                // name is used nowhere else, so it's the one to change.
+                if is_app {
+                    d = d.with_fix(replace_fix(
+                        format!("call the app `{name}App`"),
+                        span,
+                        &format!("{name}App"),
+                        Confidence::High,
+                    ));
+                }
+                self.report(d);
             } else if let Some(first) = seen.get(&name) {
                 self.duplicate(&name, span, *first);
             } else {
@@ -1518,6 +1561,13 @@ impl<'a> Lowerer<'a> {
                 let s = &self.index.files[file.index()].items[id.index()];
                 match s.tag {
                     ItemTag::Ui(UiKind::Screen) | ItemTag::Ui(UiKind::Game) => Res::Item(file, id),
+                    // The app has an imported screen's name: E0104 says so,
+                    // and `start` means the screen.
+                    ItemTag::Ui(UiKind::App)
+                        if matches!(self.imports.get(&name.text), Some((Res::Item(..), _))) =>
+                    {
+                        self.imports[&name.text].0.clone()
+                    }
                     tag => {
                         self.report(
                             Diagnostic::error(

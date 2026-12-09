@@ -1,0 +1,7 @@
+use "./model" { Item }
+use "./screens/tip-calculator" { TipCalculator }
+
+app Tipcalculator {
+  state items: List<Item> = []
+  start TipCalculator()
+}

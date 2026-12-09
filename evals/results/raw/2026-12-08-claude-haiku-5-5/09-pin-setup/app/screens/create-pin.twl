@@ -1,0 +1,71 @@
+// CreatePin: the person types a 4-digit PIN twice; it's kept in the phone's keystore.
+
+pub screen CreatePin {
+  state newPin = ""
+  state confirmPin = ""
+  state message = ""
+
+  view {
+    Screen(title: "Create PIN") {
+      Column(gap: 12, padding: 16) {
+        TextField("New PIN", text: $newPin, keyboard: .number, secure: true)
+        TextField("Confirm PIN", text: $confirmPin, keyboard: .number, secure: true)
+        Button("Set PIN") { setPin() }
+        if message != "" {
+          Text(message)
+        }
+      }
+    }
+  }
+
+  fn isFourDigits(text: String) -> Bool {
+    if text.count != 4 || text.contains("+") || text.contains("-") {
+      return false
+    }
+    let n = Int.parse(text) catch { -1 }
+    n >= 0
+  }
+
+  fn setPin() {
+    if !isFourDigits(newPin) {
+      message = "PIN must be 4 digits"
+    } else if newPin != confirmPin {
+      message = "PINs don't match"
+    } else {
+      app.pin = newPin
+      message = "PIN set"
+    }
+  }
+}
+
+test "a matching 4-digit PIN is set" {
+  let page = launch(CreatePin())
+  page.enter("1234", into: "New PIN")
+  page.enter("1234", into: "Confirm PIN")
+  page.tap("Set PIN")
+  page.waitFor(text: "PIN set")
+}
+
+test "a PIN that isn't 4 digits is refused" {
+  let page = launch(CreatePin())
+  page.enter("123", into: "New PIN")
+  page.enter("123", into: "Confirm PIN")
+  page.tap("Set PIN")
+  page.waitFor(text: "PIN must be 4 digits")
+}
+
+test "a PIN with a non-digit is refused" {
+  let page = launch(CreatePin())
+  page.enter("-123", into: "New PIN")
+  page.enter("-123", into: "Confirm PIN")
+  page.tap("Set PIN")
+  page.waitFor(text: "PIN must be 4 digits")
+}
+
+test "PINs that don't match are refused" {
+  let page = launch(CreatePin())
+  page.enter("1234", into: "New PIN")
+  page.enter("1235", into: "Confirm PIN")
+  page.tap("Set PIN")
+  page.waitFor(text: "PINs don't match")
+}

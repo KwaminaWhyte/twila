@@ -1,0 +1,28 @@
+type Quote {
+  text: String
+  author: String
+}
+
+pub screen DailyQuote {
+  state quote: Quote? = none
+
+  view {
+    Screen(title: "Quote of the day") {
+      if let q = quote {
+        Text(q.text, style: .headline)
+        Text("by {q.author}")
+      } else {
+        Spinner(label: "Loading…")
+      }
+    }
+  }
+
+  on appear {
+    quote = load()
+  }
+
+  fn load() -> Quote {
+    let res = http.get("https://api.example.com/quote")
+    res.json<Quote>()
+  }
+}

@@ -1,0 +1,16 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/main-tabs.twl    the first screen: the Home, Search and Profile tabs
+//   screens/home.twl         the sample list, and adding to it (not reached from the tabs)
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item }
+// Keeps the sample list part of the app, so its `app.items` and tests still work.
+use "./screens/home" { Home }
+use "./screens/main-tabs" { MainTabs }
+
+app Tabbar {
+  state items: List<Item> = []
+  start MainTabs()
+}

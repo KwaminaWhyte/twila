@@ -1,0 +1,58 @@
+use "./people" { People }
+
+pub screen EditPerson {
+  state name = ""
+  state phone = ""
+
+  on appear {
+    if let p = app.people.find { it.id == app.editingId } {
+      name = p.name
+      phone = p.phone
+    }
+  }
+
+  fn save() {
+    app.people = app.people.map {
+      if it.id == app.editingId { it.with(name: name.trim(), phone: phone) } else { it }
+    }
+    back
+  }
+
+  view {
+    Screen(title: "Edit contact") {
+      Column(gap: 12, padding: 16) {
+        TextField("Name", text: $name, autofill: .name)
+        TextField("Phone", text: $phone, keyboard: .phone, autofill: .phone)
+        Button("Save", enabled: !name.trim().isEmpty) { save() }
+      }
+    }
+  }
+}
+
+test "editing a person shows the new details on the detail screen and in the list" {
+  let contacts = launch(People())
+  contacts.tap("Ama Mensah")
+  contacts.tap("Edit")
+  expect(contacts.sees("Ama Mensah"))
+  expect(contacts.sees("0244123456"))
+  contacts.enter("Ama Owusu", into: "Name")
+  contacts.enter("0550000000", into: "Phone")
+  contacts.tap("Save")
+  expect(contacts.sees("Ama Owusu"))
+  expect(contacts.sees("0550000000"))
+  expect(contacts.sees("Edit"))
+  contacts.goBack()
+  expect(contacts.sees("Ama Owusu"))
+  expect(contacts.sees("Kofi Boateng"))
+  expect(!contacts.sees("Ama Mensah"))
+}
+
+test "Save is disabled while the name is empty" {
+  let contacts = launch(People())
+  contacts.tap("Kofi Boateng")
+  contacts.tap("Edit")
+  contacts.enter("", into: "Name")
+  expect(contacts.spoken().contains("Save, button, dimmed"))
+  contacts.enter("Kofi", into: "Name")
+  expect(contacts.spoken().contains("Save, button"))
+}

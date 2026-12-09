@@ -1,0 +1,9 @@
+test "eval: choices show their effect" {
+  let a = launch(Preferences())
+  a.waitFor(text: "Distances in km")
+  a.waitFor(text: "Sound is on")
+  a.enter("Imperial", into: "Units")
+  a.waitFor(text: "Distances in miles")
+  a.tap("Sound")
+  a.waitFor(text: "Sound is off")
+}

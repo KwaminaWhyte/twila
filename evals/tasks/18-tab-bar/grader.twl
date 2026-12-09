@@ -1,0 +1,10 @@
+test "eval: tabs switch, and the button picks Profile" {
+  let a = launch(MainTabs())
+  a.waitFor(text: "Good morning")
+  a.tap("Search")
+  a.waitFor(text: "Search anything")
+  a.tap("Home")
+  a.tap("Open profile")
+  a.waitFor(text: "Your profile")
+  expect(a.spoken().contains("Profile, tab, selected"))
+}

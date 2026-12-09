@@ -1,0 +1,11 @@
+// Calls to the server. Screens call these functions, not `http` directly.
+
+use http
+use "./model" { Product }
+
+/// GET /products: the list of products, or an HttpError when the server
+/// errors or there is no connection.
+pub fn fetchProducts() async -> List<Product> ! HttpError {
+  let res = try await http.get("https://api.example.com/products")
+  try res.json<List<Product>>()
+}

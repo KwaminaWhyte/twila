@@ -1,0 +1,53 @@
+{
+  "task": "39-fix-optionals",
+  "title": "Fix code that treats optionals as always there",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 29.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.0068216,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 28683,
+    "result": "`twila check` and `twila test` both pass now. The two errors were in `app/screens/greeting.twl`, and I fixed them there.\n\n- **`p.nickname.uppercase()`**: `nickname` is optional, so I unwrap it with `if let` before uppercasing. People without a nickname get `Hi, {p.name}`, which gives \"Hi, Kofi Boateng\".\n- **`people.first.name`**: `first` can be `none`, so the line now sits inside `if let first = people.first`.\n\nI also added one test block at the bottom of `greeting.twl`. It checks \"Hi, AMA\", \"Hi, Kofi Boateng\" and \"First: Ama Mensah\". `twila fmt` reported no changes, and the rest of the file is untouched.\n\nI didn't run the screen in the browser or on a device. `Greeting` isn't the start screen, so `twila run --headless` would show `Home` instead. The test is the check that it renders the expected text.",
+    "tokens_in": 165589,
+    "tokens_out": 5210,
+    "denied": [
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila explain E0203",
+    "twila explain E0206",
+    "twila docs",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

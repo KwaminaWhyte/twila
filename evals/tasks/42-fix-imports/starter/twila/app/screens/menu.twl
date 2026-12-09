@@ -1,0 +1,13 @@
+use "./about.twl" { AboutPage }
+use "../versions" { AppVersion }
+
+pub screen Menu {
+  view {
+    Screen(title: "Menu") {
+      Column(gap: 12, padding: 16) {
+        Text("Version {AppVersion().number}")
+        Button("About") { go AboutPage() }
+      }
+    }
+  }
+}

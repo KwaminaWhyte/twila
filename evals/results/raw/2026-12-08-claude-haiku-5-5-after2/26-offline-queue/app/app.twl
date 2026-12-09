@@ -1,0 +1,16 @@
+// The app: the state every screen shares, and the first screen.
+//   api.twl                  the calls to the server
+//   screens/reports.twl      the field report: what happened, and sending it
+//   model.twl                the types
+//   screens/home.twl         the sample list (no longer the first screen)
+//   screens/detail.twl       the sample: one item, done or deleted
+//   components/item-row.twl  the sample: one item in the list
+
+use "./model" { Item }
+use "./screens/reports" { Reports }
+use "./screens/home" { Home }
+
+app Offlinequeue {
+  state items: List<Item> = []
+  start Reports()
+}

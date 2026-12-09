@@ -1,0 +1,14 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/signup.twl       the sign-up form and its checks
+//   screens/welcome.twl      the greeting after a valid sign-up
+//   model.twl, screens/home.twl, screens/detail.twl, components/item-row.twl
+//                            the to-do sample, no longer the first screen
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/signup" { SignUp }
+
+app Signupvalidation {
+  state items: List<Item> = []
+  start SignUp()
+}

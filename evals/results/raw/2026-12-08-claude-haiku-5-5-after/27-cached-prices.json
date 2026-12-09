@@ -1,0 +1,66 @@
+{
+  "task": "27-cached-prices",
+  "title": "Prices that still show offline",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 115.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 37,
+    "total_cost_usd": 0.029538710000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 115235,
+    "result": "The Prices screen is in place and `twila check` and `twila test` both pass (5 tests, 0 failures). `twila fmt` changed nothing, and `twila run --headless` shows \"Rice 5kg: 95.00\" and \"Tomatoes 1kg: 18.00\" from the mock.\n\n**What I built** (`app/screens/prices.twl`)\n- `Prices` takes no parameters and is now the app's start screen.\n- On appear and on pull-to-refresh it calls `GET https://api.example.com/prices` and shows each row as `\"{item}: {price, 2 decimals}\"`.\n- The prices are kept in `stored state prices`, so they show at once on the next launch and stay when the phone is offline. A failed or non-200 request leaves the saved list as it was.\n- While `device.online()` is false, the line \"Offline: showing saved prices\" sits above the list. It goes away when the connection returns.\n- `Price { item: String, price: Float }` is added to `app/model.twl`.\n\n**Tests:** three blocks in `prices.twl` cover two-decimal formatting, the offline line appearing and hiding, and saved prices surviving a failed refresh.\n\n**Decisions I made**\n- The app starts on `Prices`, so the sample `Home` is no longer the entry.\n- I couldn't delete the sample files (`home.twl`, `detail.twl`, `item-row.twl`) because the shell only runs `twila` commands. They stay in the project, and `app.twl` still imports `Home` so their tests run. You can remove them with `rm` if you don't need them.\n- `derived left` in `home.twl` is unchanged. Its tests were failing only because `Home` wasn't imported into the app, which is why it's imported now.\n\n**Not covered**\n- Coming back online does not trigger a new fetch automatically. Prices refresh on launch and on pull-to-refresh.\n- No test checks that saved prices show on a true relaunch offline. The test harness starts each launch with no stored records, so that path depends on `stored state` working as documented.\n- The offline line only tracks `device.online()`. If the phone is online but the server is down, no line appears and the saved prices simply stay.\n- There's no empty-state text when there are no prices yet, since you didn't give any wording.",
+    "tokens_in": 826650,
+    "tokens_out": 22401,
+    "denied": [
+      "Grep",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the last prices are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila check --json",
+    "twila test",
+    "twila explain this call didn't type-check",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless",
+    "twila test"
+  ]
+}

@@ -1,0 +1,17 @@
+use "./done" { Done }
+
+pub screen Payment {
+  view {
+    Screen(title: "Pay GHS 50") {
+      Column(gap: 16, padding: 16) {
+        Button("Pay now") { go Done() }
+      }
+    }
+  }
+}
+
+test "paying opens the order placed screen" {
+  let shop = launch(Payment())
+  shop.tap("Pay now")
+  shop.waitFor(text: "Order placed")
+}

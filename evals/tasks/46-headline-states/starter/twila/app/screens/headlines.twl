@@ -1,0 +1,23 @@
+use http
+
+type Headline {
+  id: Int
+  title: String
+}
+
+pub screen Headlines {
+  state headlines: List<Headline> = []
+
+  view {
+    Screen(title: "Headlines") {
+      List(headlines) { h in
+        Text(h.title, padding: 12)
+      }
+    }
+  }
+
+  on appear {
+    let res = await http.get("https://api.example.com/headlines") catch { return }
+    headlines = res.json<List<Headline>>() catch { return }
+  }
+}

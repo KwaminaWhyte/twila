@@ -1,0 +1,135 @@
+// Tic-tac-toe for two people on one phone.
+
+pub screen TicTacToe {
+  // Nine squares, left to right, top to bottom: "" (empty), "X" or "O".
+  state board: List<String> = ["", "", "", "", "", "", "", "", ""]
+  state turn = "X"
+
+  derived winner: String? = winnerOf(board)
+  derived full = board.all { it != "" }
+  derived status = if let w = winner {
+    "{w} wins!"
+  } else if full {
+    "It's a draw"
+  } else {
+    "{turn}'s turn"
+  }
+
+  view {
+    Screen(title: "Tic-tac-toe") {
+      Column(gap: 16, padding: 16, align: .center) {
+        Text(status, style: .title)
+        Grid(columns: 3, gap: 8, width: 280) {
+          for i in 0..<9 {
+            if board[i] == "" {
+              Button("{i + 1}", enabled: winner == none, height: 88) { play(i) }
+            } else {
+              Column(height: 88, align: .center, justify: .center) {
+                Text(board[i], style: .title)
+              }
+            }
+          }
+        }
+        Button("New game") { newGame() }
+      }
+    }
+  }
+
+  fn play(square: Int) {
+    if winner != none || board[square] != "" {
+      return
+    }
+    board[square] = turn
+    turn = if turn == "X" { "O" } else { "X" }
+  }
+
+  fn newGame() {
+    board = ["", "", "", "", "", "", "", "", ""]
+    turn = "X"
+  }
+}
+
+// The mark that has three in a row, if any.
+fn winnerOf(board: List<String>) -> String? {
+  let lines = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+  ]
+  for line in lines {
+    let mark = board[line[0]]
+    if mark != "" && board[line[1]] == mark && board[line[2]] == mark {
+      return mark
+    }
+  }
+  none
+}
+
+test "X goes first and the players take turns" {
+  let board = launch(TicTacToe())
+  expect(board.sees("X's turn"))
+  board.tap("5")
+  // A mark is spoken on its own; the status line is "X's turn".
+  expect(board.spoken().contains("X, heading"))
+  expect(!board.sees("5"))
+  expect(board.sees("O's turn"))
+  board.tap("1")
+  expect(board.spoken().contains("O, heading"))
+  expect(!board.sees("1"))
+  expect(board.sees("X's turn"))
+}
+
+test "three in a row wins for X and stops the game" {
+  let board = launch(TicTacToe())
+  board.tap("1")
+  board.tap("4")
+  board.tap("2")
+  board.tap("5")
+  board.tap("3")
+  expect(board.sees("X wins!"))
+  // The empty squares are disabled: no more moves.
+  expect(board.spoken().contains("6, button, dimmed"))
+}
+
+test "O can win on a diagonal" {
+  let board = launch(TicTacToe())
+  board.tap("1")
+  board.tap("3")
+  board.tap("2")
+  board.tap("5")
+  board.tap("9")
+  board.tap("7")
+  expect(board.sees("O wins!"))
+}
+
+test "a full board with no winner is a draw" {
+  let board = launch(TicTacToe())
+  for square in ["1", "2", "3", "5", "4", "6", "8", "7", "9"] {
+    board.tap(square)
+  }
+  expect(board.sees("It's a draw"))
+}
+
+test "a win on the last square is not a draw" {
+  let board = launch(TicTacToe())
+  for square in ["1", "2", "3", "4", "5", "6", "8", "7", "9"] {
+    board.tap(square)
+  }
+  expect(board.sees("X wins!"))
+  expect(!board.sees("It's a draw"))
+}
+
+test "New game clears the board and gives X the first turn" {
+  let board = launch(TicTacToe())
+  board.tap("1")
+  expect(board.sees("O's turn"))
+  board.tap("New game")
+  expect(board.sees("X's turn"))
+  expect(board.sees("1"))
+  expect(!board.spoken().contains("X, heading"))
+}

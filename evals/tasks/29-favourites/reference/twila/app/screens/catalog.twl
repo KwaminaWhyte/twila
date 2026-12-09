@@ -1,0 +1,31 @@
+use "./favourites" { Favourites }
+
+pub screen Catalog {
+  view {
+    Screen(title: "Catalog") {
+      Button("Favourites ({app.favourites.count})", padding: 16) { go Favourites() }
+      List(["Kente scarf", "Shea butter", "Cocoa powder", "Moringa tea"]) { name in
+        ProductRow(name: name)
+      }
+    }
+  }
+}
+
+component ProductRow(name: String) {
+  on tap {
+    if app.favourites.contains(name) {
+      app.favourites.removeWhere { it == name }
+    } else {
+      app.favourites.append(name)
+    }
+  }
+
+  view {
+    Row(padding: 12, says: name) {
+      Text(name, grow: 1)
+      if app.favourites.contains(name) {
+        Icon("heart.fill")
+      }
+    }
+  }
+}

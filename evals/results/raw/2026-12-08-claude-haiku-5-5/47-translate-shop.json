@@ -1,0 +1,52 @@
+{
+  "task": "47-translate-shop",
+  "title": "Translate a screen into French and Spanish",
+  "category": "localization",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 38.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.00915005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 37465,
+    "result": "The Shop screen now follows the phone's language: French and Spanish where you've given translations, English otherwise. `twila check` and `twila fmt` are clean, and `twila test` passes 4 of 4.\n\nWhat changed:\n\n- **`locales/fr.json` and `locales/es.json`** (new): generated with `twila i18n extract`, then filled in with your four phrases. Each file also has the title and the other screens' strings, left empty so they show in English.\n- **`app/screens/shop.twl`**: I didn't change the screen itself. I added two tests at the bottom:\n  - English: the welcome text shows, and tapping Checkout shows \"Thank you!\".\n  - French and Spanish: each language's welcome text and basket text show, and tapping Payer or Pagar shows the thank-you message.\n\nChoices I made:\n\n- **The \"Shop\" title**: your table didn't include it, but the screen title is part of Shop. I translated it as \"Boutique\" in French and \"Tienda\" in Spanish. If you'd rather keep it in English, clear those two values in the JSON files.\n- **Spacing in \"Merci !\"**: I used the plain space you wrote, not a non-breaking space before the exclamation mark.\n- **Other screens**: the extraction also picked up `Home` and `Detail` strings. They're in the locale files but empty, so they stay English.\n\nI tested through `twila test`, which uses the locale setting, not a real phone. I didn't check it on a device with its language set to French or Spanish.",
+    "tokens_in": 227863,
+    "tokens_out": 7114,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila explain E0206",
+    "twila i18n extract app.twl --locale fr",
+    "twila i18n extract app/app.twl --locale fr",
+    "twila i18n extract app/app.twl --locale es",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

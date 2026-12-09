@@ -1,0 +1,4 @@
+pub type Person {
+  name: String
+  phone: String
+}

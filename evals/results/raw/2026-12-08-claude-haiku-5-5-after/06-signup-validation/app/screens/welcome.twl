@@ -1,0 +1,8 @@
+// Shown after a valid sign-up. The name comes from app.userName.
+pub screen Welcome {
+  view {
+    Screen(title: "Welcome") {
+      Text("Welcome, {app.userName}!", style: .title, padding: 16)
+    }
+  }
+}

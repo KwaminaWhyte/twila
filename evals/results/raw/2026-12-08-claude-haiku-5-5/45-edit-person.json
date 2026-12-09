@@ -1,0 +1,53 @@
+{
+  "task": "45-edit-person",
+  "title": "Add an edit screen to a contacts app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 73.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.030595750000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 72740,
+    "result": "The Edit flow is in place. `twila check` passes with no diagnostics, `twila fmt` changed nothing, and `twila test` passes 5 of 5.\n\n**What it does**\n- **Detail screen:** `PersonDetail` has an \"Edit\" button in its top bar. Tapping it opens `EditPerson`.\n- **Edit screen** (`app/screens/edit-person.twl`): \"Name\" and \"Phone\" fields, pre-filled with the person's current details. A \"Save\" button sits in the top bar, disabled while the name is empty.\n- **Save:** replaces the person in `app.people` and goes back. The detail screen and the list both show the new details.\n\n**Choices I made**\n- **No parameters on `EditPerson`:** you said it takes none, so the id of the person being edited is kept in a new app state, `state editingId: Id? = none`. The Edit button sets it before opening the screen.\n- **Empty name means blank:** the Save button is disabled when the name is empty or only spaces, and Save trims both fields.\n- **Screen title:** \"Edit contact\". You didn't give one, so I picked it.\n- **Save in the top bar:** I put it there, the usual place for it, rather than in the form body.\n\n**Tests**\n- Editing a contact, saving, and checking the new name and phone show on the detail screen and in the list after going back.\n- The Edit form opens filled in with the person's details.\n- The disabled Save state is checked with a snapshot. The harness refuses to tap a disabled button, so a tap can't test it. The snapshot is saved to `app/screens/snapshots/edit-person/`, and its first line is `Button enabled=false label=\"Save\"`.\n\nChanged files: `app/app.twl`, `app/screens/person-detail.twl`, and the new `app/screens/edit-person.twl`. The snapshot folder is new too, so commit it along with the code.",
+    "tokens_in": 1063269,
+    "tokens_out": 13662,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 2,
+  "first_codes": [
+    "E0126"
+  ],
+  "first_errors": "error[E0126]: expected `state`, `derived`, `view`, `on` or `fn` here\n\n    \u250c\u2500 app/screens/edit-person.twl:27:1\n    \u2502\n 27 \u2502\n    \u2502 ^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected `state`, `derived`, `view`, `on` or `fn` here\n\n    \u250c\u2500 app/screens/edit-person.twl:38:1\n    \u2502\n 38 \u2502\n    \u2502 ^ found this instead\n    \u2502\n    = more: twila explain E0126\n\n\u2717 2 errors in 1 file (checked 9 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

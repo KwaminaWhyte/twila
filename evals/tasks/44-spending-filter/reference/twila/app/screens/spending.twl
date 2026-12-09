@@ -1,0 +1,30 @@
+use "../spend" { Expense, thisMonth }
+
+pub screen Spending {
+  state filter = "All"
+  state biggest = false
+
+  derived shown = sortIt(thisMonth.filter { filter == "All" || it.category == filter })
+
+  view {
+    Screen(title: "Spending") {
+      Row(gap: 8, padding: 16) {
+        for f in ["All", "Food", "Transport"] {
+          Button(f, style: if f == filter { .primary } else { .standard }) { filter = f }
+        }
+      }
+      Text("Total: {shown.sum(.amount).format(decimals: 2)}", style: .headline, padding: 16)
+      Toggle("Biggest first", on: $biggest, padding: 16)
+      List(shown) { e in
+        Row(padding: 12) {
+          Text(e.title, grow: 1)
+          Text(e.amount.format(decimals: 2))
+        }
+      }
+    }
+  }
+
+  fn sortIt(list: List<Expense>) -> List<Expense> {
+    if biggest { list.sorted(by: { 0 - it.amount }) } else { list }
+  }
+}

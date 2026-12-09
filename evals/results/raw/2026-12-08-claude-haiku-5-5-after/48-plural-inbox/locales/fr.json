@@ -1,0 +1,14 @@
+{
+  "Pluralinbox": "",
+  "{left} to do": "",
+  "Inbox": "",
+  "Nothing yet. Add your first item above.": "",
+  "New item": "",
+  "Add": "",
+  "You have {unread} new messages": {"zero": "Aucun nouveau message", "one": "Vous avez {unread} nouveau message", "other": "Vous avez {unread} nouveaux messages"},
+  "New message": "Nouveau message",
+  "Clear": "Effacer",
+  "Item": "",
+  "Done": "",
+  "Delete": ""
+}

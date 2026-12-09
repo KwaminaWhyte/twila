@@ -1,0 +1,34 @@
+use "./choose-country" { ChooseCountry }
+
+pub screen Shipping {
+  state country: String? = none
+
+  derived label = country ?? "not chosen"
+
+  view {
+    Screen(title: "Shipping") {
+      Column(gap: 12, padding: 16) {
+        Text("Country: {label}")
+        Button("Choose country") { await choose() }
+      }
+    }
+  }
+
+  fn choose() async {
+    if let c = await go ChooseCountry() {
+      country = c
+    }
+  }
+}
+
+test "a new shipping form has no country chosen" {
+  let shipping = launch(Shipping())
+  shipping.waitFor(text: "Country: not chosen")
+}
+
+test "choosing a country hands it back and closes the sheet" {
+  let shipping = launch(Shipping())
+  shipping.tap("Choose country")
+  shipping.tap("Kenya")
+  shipping.waitFor(text: "Country: Kenya")
+}

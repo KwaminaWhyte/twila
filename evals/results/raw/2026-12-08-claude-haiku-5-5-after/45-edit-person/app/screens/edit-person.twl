@@ -1,0 +1,37 @@
+use "./people" { People }
+
+// Edits the person in `app.editing`; Save writes the change back to `app.people`.
+pub screen EditPerson {
+  view {
+    Screen(title: "Edit") {
+      Column(gap: 12, padding: 16) {
+        TextField("Name", text: $app.editing.name)
+        TextField("Phone", text: $app.editing.phone)
+        Button("Save", enabled: !app.editing.name.trim().isEmpty) { save() }
+      }
+    }
+  }
+
+  fn save() {
+    for i in 0..<app.people.count {
+      if app.people[i].id == app.editing.id {
+        app.people[i].name = app.editing.name.trim()
+        app.people[i].phone = app.editing.phone.trim()
+      }
+    }
+    back
+  }
+}
+
+test "Save changes the person in the detail and the list" {
+  let shop = launch(People())
+  shop.tap("Ama Mensah")
+  shop.tap("Edit")
+  shop.enter("Ama Owusu", into: "Name")
+  shop.enter("0550000000", into: "Phone")
+  shop.tap("Save")
+  shop.waitFor(text: "Ama Owusu")
+  shop.waitFor(text: "0550000000")
+  shop.goBack()
+  shop.waitFor(text: "Ama Owusu")
+}

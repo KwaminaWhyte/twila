@@ -1,0 +1,5 @@
+{
+  "title": "A picker screen that hands back a value",
+  "category": "navigation",
+  "needs": ["Shipping"]
+}

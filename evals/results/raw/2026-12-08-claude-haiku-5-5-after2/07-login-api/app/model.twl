@@ -1,0 +1,11 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// The signed-in account, as the login server answers: {"name": ..., "token": ...}.
+pub type Session {
+  name: String
+  token: String
+}

@@ -1,0 +1,74 @@
+pub screen Booking {
+  state step = 1
+  state name = ""
+  state day = ""
+  state booked = false
+
+  derived who = name.trim()
+  derived answered = if step == 1 { !who.isEmpty } else { !day.isEmpty }
+
+  view {
+    Screen(title: "Booking") {
+      Column(gap: 16, padding: 16) {
+        if step == 1 {
+          Text("Step 1 of 3", style: .title)
+          TextField("Your name", text: $name)
+          Button("Next", enabled: answered) { step = 2 }
+        }
+        if step == 2 {
+          Text("Step 2 of 3", style: .title)
+          Row(gap: 8) {
+            Button("Mon") { day = "Mon" }
+            Button("Tue") { day = "Tue" }
+            Button("Wed") { day = "Wed" }
+          }
+          Row(gap: 8) {
+            Button("Back") { step = 1 }
+            Button("Next", enabled: answered) { step = 3 }
+          }
+        }
+        if step == 3 {
+          Text("Step 3 of 3", style: .title)
+          Text("{who} on {day}")
+          Row(gap: 8) {
+            Button("Back") { step = 2 }
+            Button(if booked { "Booked!" } else { "Confirm" }, enabled: !booked) { booked = true }
+          }
+        }
+      }
+    }
+  }
+}
+
+test "booking goes through three steps and keeps what was entered" {
+  let flow = launch(Booking())
+  flow.waitFor(text: "Step 1 of 3")
+  flow.enter("Ama", into: "Your name")
+  flow.tap("Next")
+  flow.waitFor(text: "Step 2 of 3")
+  flow.tap("Tue")
+  flow.tap("Next")
+  flow.waitFor(text: "Ama on Tue")
+  flow.tap("Back")
+  flow.waitFor(text: "Step 2 of 3")
+  flow.tap("Back")
+  flow.waitFor(text: "Step 1 of 3")
+  flow.tap("Next")
+  flow.waitFor(text: "Step 2 of 3")
+  flow.tap("Next")
+  flow.waitFor(text: "Ama on Tue")
+  flow.tap("Confirm")
+  flow.waitFor(text: "Booked!")
+}
+
+test "booking can't go on until the step is answered" {
+  let flow = launch(Booking())
+  flow.enter("   ", into: "Your name")
+  expect(!flow.sees("Step 2 of 3"))
+  flow.enter("Kofi", into: "Your name")
+  flow.tap("Next")
+  flow.waitFor(text: "Step 2 of 3")
+  flow.tap("Wed")
+  flow.tap("Next")
+  flow.waitFor(text: "Kofi on Wed")
+}

@@ -1,0 +1,32 @@
+use "../model" { products }
+use "../components/product-row" { ProductRow }
+use "./favourites" { Favourites }
+
+pub screen Catalog {
+  view {
+    Screen(title: "Catalog") {
+      Button("Favourites ({app.favourites.count})") { go Favourites() }
+      List(products) { product in
+        ProductRow(product: product)
+      }
+    }
+  }
+}
+
+test "tapping a product marks it, and tapping it again unmarks it" {
+  let shop = launch(Catalog())
+  shop.tap("Shea butter")
+  shop.waitFor(text: "Favourites (1)")
+  shop.tap("Shea butter")
+  shop.waitFor(text: "Favourites (0)")
+}
+
+test "favourites lists only the marked products" {
+  let shop = launch(Catalog())
+  shop.tap("Cocoa powder")
+  shop.tap("Moringa tea")
+  shop.tap("Favourites (2)")
+  shop.waitFor(text: "Cocoa powder")
+  expect(shop.sees("Moringa tea"))
+  expect(!shop.sees("Kente scarf"))
+}

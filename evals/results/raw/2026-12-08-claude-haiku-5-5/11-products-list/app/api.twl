@@ -1,0 +1,9 @@
+use http
+use "./model" { Product }
+
+// Every call to the server lives here; screens call these functions.
+
+pub fn fetchProducts() async -> List<Product> ! HttpError {
+  let res = try await http.get("https://api.example.com/products")
+  try res.json<List<Product>>()
+}

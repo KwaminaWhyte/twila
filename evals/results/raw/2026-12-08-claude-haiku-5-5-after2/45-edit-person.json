@@ -1,0 +1,60 @@
+{
+  "task": "45-edit-person",
+  "title": "Add an edit screen to a contacts app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 127.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 46,
+    "total_cost_usd": 0.03401742,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 127167,
+    "result": "Editing a contact now works. `twila check` and `twila test` both pass (5 tests), and `twila fmt` made no changes.\n\n**What changed**\n\n- **`app/app.twl`**: added `state editingId: Id? = none`. `EditPerson` takes no parameters, so this is how it knows which person to edit.\n- **`app/screens/person-detail.twl`**: `PersonDetail` has an \"Edit\" button in the nav bar. It sets `app.editingId` to this person and opens `EditPerson`.\n- **`app/screens/edit-person.twl`** (new): `EditPerson` has \"Name\" and \"Phone\" fields, filled with the person's current details when the screen appears. The \"Save\" button is in the nav bar. It writes the change into `app.people`, then goes back to the detail screen. The detail screen and the list both read `app.people`, so they show the new details.\n\n**Choices I made**\n\n- Save trims spaces from both fields. A name of only spaces counts as empty, so Save stays disabled.\n- The screen title is \"Edit contact\". You didn't specify one.\n- There's no Cancel button. Going back without saving discards the edits.\n- `PersonDetail` and `EditPerson` import `People` from each other's files, so the screens reference each other. `twila check` accepts this.\n\n**Tests**\n\n- The \"Edit shows the person's details, and Save keeps them\" test checks the prefilled phone number, the saved name and phone, and the list after going back.\n- The \"Save is off\" behaviour is only partly tested. The test harness can't check whether a button is enabled, and it refuses to tap a disabled one. So the test checks that clearing the name keeps the screen open. The disabled state itself appeared in a failing run as `Button \"Save\" enabled=false` when the name was empty.\n\n**Needs your attention**\n\n- While checking the docs I ran `twila docs --llm --out`, which wrote `llms.txt` and `llms-full.txt` into a new `.twila-tmp/` folder in the project. I didn't mean to put them there, and this shell can't delete files. Please delete `.twila-tmp/`.",
+    "tokens_in": 1268686,
+    "tokens_out": 22554,
+    "denied": [
+      "Read",
+      "Read",
+      "Glob",
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0102"
+  ],
+  "first_errors": "error[E0102]: there's nothing called `People` here\n\n    \u250c\u2500 app/screens/person-detail.twl:24:25\n    \u2502\n 24 \u2502   let contacts = launch(People())\n    \u2502                         ^^^^^^ `People` is in ./people.twl, which this file doesn't use\n    \u2502\nhelp: add `use \"./people\" { People }`\n    \u2502\n  2 \u2502 use \"./people\" { People }\n    \u2502\n    = more: twila explain E0102\n\nerror[E0102]: there's nothing called `People` here\n\n    \u250c\u2500 app/screens/edit-person.twl:41:25\n    \u2502\n 41 \u2502   let contacts = launch(People())\n    \u2502                         ^^^^^^ `People` is in ./people.twl, which this file doesn't use\n    \u2502\nhelp: add `use \"./people\" { People }`\n    \u2502\n  1 \u2502 use \"./people\" { People }\n  2 \u2502\n    \u2502\n    = more: twila explain E0102\n\nerror[E0102]: there's nothing called `People` here\n\n    \u250c\u2500 app/screens/edit-person.twl:50:25\n    \u2502\n 50 \u2502   let contacts = launch(People())\n    \u2502                         ^^^^^^ `People` is in ./people.twl, which this file doesn't use\n    \u2502\nhelp: add `use \"./people\" { People }`\n    \u2502\n  1 \u2502 use \"./people\" { People }\n  2 \u2502\n    \u2502\n    = more: twila explain E0102\n\n\u2717 3 errors in 2 files (checked 9 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila docs --llm --out $TMP/twila-eval-45-edit-person-57ojfe13-editp",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

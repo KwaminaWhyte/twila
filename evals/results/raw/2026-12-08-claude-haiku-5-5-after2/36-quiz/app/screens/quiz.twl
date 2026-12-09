@@ -1,0 +1,70 @@
+use "../model" { Question }
+use "./score" { Score }
+
+// One question at a time. A right answer adds one to the app's score.
+pub screen Quiz {
+  state index = 0
+  state picked: String? = none
+
+  derived current: Question = app.questions[index]
+  derived isLast = index == app.questions.count - 1
+
+  view {
+    Screen(title: "Quiz") {
+      Column(gap: 12, padding: 16) {
+        Text(current.text, style: .title)
+        for choice in current.choices {
+          Button(choice, enabled: picked == none) { choose(choice) }
+        }
+        if picked != none {
+          if picked == current.answer {
+            Text("Correct!")
+          } else {
+            Text("Not quite: the answer is {current.answer}")
+          }
+          Button(if isLast { "See score" } else { "Next question" }) { next() }
+        }
+      }
+    }
+  }
+
+  fn choose(choice: String) {
+    picked = choice
+    if choice == current.answer {
+      app.correct += 1
+    }
+  }
+
+  fn next() {
+    if isLast {
+      replace Score()
+    } else {
+      index += 1
+      picked = none
+    }
+  }
+}
+
+test "a right answer says Correct!" {
+  let quiz = launch(Quiz())
+  quiz.tap("Accra")
+  quiz.waitFor(text: "Correct!")
+}
+
+test "a wrong answer gives the right one" {
+  let quiz = launch(Quiz())
+  quiz.tap("Kumasi")
+  quiz.waitFor(text: "Not quite: the answer is Accra")
+  expect(!quiz.sees("Correct!"))
+}
+
+test "Next question moves on, and the last one says See score" {
+  let quiz = launch(Quiz())
+  quiz.tap("Accra")
+  quiz.tap("Next question")
+  quiz.waitFor(text: "How many days are in a week?")
+  quiz.tap("7")
+  quiz.tap("Next question")
+  quiz.tap("Red")
+  quiz.waitFor(text: "See score")
+}

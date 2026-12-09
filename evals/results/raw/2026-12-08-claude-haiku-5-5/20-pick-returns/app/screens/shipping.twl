@@ -1,0 +1,31 @@
+use "./choose-country" { ChooseCountry }
+
+// Where the order ships. The country is picked from a sheet.
+pub screen Shipping {
+  state country: String? = none
+
+  derived countryLabel = country ?? "not chosen"
+
+  view {
+    Screen(title: "Shipping") {
+      Column(gap: 12, padding: 16) {
+        Text("Country: {countryLabel}")
+        Button("Choose country") { await choose() }
+      }
+    }
+  }
+
+  fn choose() async {
+    if let picked = await go ChooseCountry() {
+      country = picked
+    }
+  }
+}
+
+test "a chosen country shows on Shipping" {
+  let shipping = launch(Shipping())
+  shipping.waitFor(text: "Country: not chosen")
+  shipping.tap("Choose country")
+  shipping.tap("Kenya")
+  shipping.waitFor(text: "Country: Kenya")
+}

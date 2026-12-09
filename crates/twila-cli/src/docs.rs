@@ -54,13 +54,16 @@ const HEADER: &str = "\
 - Other frameworks' words aren't Twila's: `Column`/`Row` (not `VStack`/`HStack`), `.count` (not `length`), `log` (not `print`),
   `if c { a } else { b }` (not `c ? a : b`), `n += 1` (not `n++`), a button's action in its `{ }` block (not `onClick:`).
   `twila check` names Twila's word, often with a fix (E0134, ADR-051).
-- Tests check with `expect(cond)`: `expect(app.sees(\"Paid\"))`, `expect(total == 3)`.
+- Tests check with `expect(cond)`: `expect(shop.sees(\"Paid\"))`, `expect(total == 3)`. Name what `launch` gives
+  anything but a keyword (`screen`, `app`, `view`): `let shop = launch(Home())`, then `shop.tap(\"Buy\")` (E0126).
 - Controls that change state take a binding with `$`: `TextField(\"Name\", text: $name)`, `Toggle(\"On\", on: $on)` (E0401).
 - `let` can't change; `var` can. State that views show is `state` on a screen, a component or the app.
 - A call that can fail needs `try` or `catch` (E0302); one that takes time needs `await` inside an `async` function (E0301, E0304).
 - `match` must handle every case (E0209). There are no tuples (E0128): declare a `type`.
 - Views can't change state while they draw (E0411): change it in `on tap`, a button's block or a function.
 - Screens read the app's state as `app.name`. Another file's declarations need `pub` and `use \"./file\" { Name }` (E0603).
+  Standard modules are lowercase and need a `use` in each file: `use http`, `use time`, `use device` (E0102).
+- A `for` loop names its item even if it doesn't use it: `for _i in 0..<3`; `_` is only for `match`.
 - Views and their arguments are the ones in `extern module views` below; every view also takes `ViewArgs`.
 ";
 

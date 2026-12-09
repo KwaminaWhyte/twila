@@ -1,0 +1,77 @@
+use "../model" { Post }
+use "../api" { fetchPosts }
+
+pub screen Posts {
+  state posts: List<Post> = []
+  state nextPage = 1
+  state hasMore = true
+  state loading = false
+  state failed = false
+
+  on appear {
+    await loadPage()
+  }
+
+  view {
+    Screen(title: "Posts") {
+      Scroll {
+        Column(gap: 12, padding: 16) {
+          for post in posts {
+            Text(post.title)
+          }
+          if loading {
+            Spinner()
+          }
+          if failed {
+            Text("Couldn't load posts. Try again.")
+          }
+          if hasMore {
+            Button("Load more", enabled: !loading) {
+              await loadPage()
+            }
+          } else {
+            Text("That's everything")
+          }
+        }
+      }
+    }
+  }
+
+  fn loadPage() async {
+    loading = true
+    failed = false
+    let page = await fetchPosts(nextPage) catch {
+      failed = true
+      loading = false
+      return
+    }
+    posts += page.posts
+    hasMore = page.hasMore
+    nextPage += 1
+    loading = false
+  }
+}
+
+test "Posts shows page 1, then adds page 2 under it, then says that's everything" {
+  let feed = launch(Posts())
+  feed.waitFor(text: "Why we built offline mode")
+  expect(feed.sees("Five tips for slow networks"))
+  expect(!feed.sees("Our new pricing"))
+  feed.tap("Load more")
+  feed.waitFor(text: "Our new pricing")
+  expect(feed.sees("Why we built offline mode"))
+  expect(feed.sees("That's everything"))
+  expect(!feed.sees("Load more"))
+}
+
+test "Posts says when a page can't load, and Load more tries again" {
+  let feed = launch(Posts())
+  feed.waitFor(text: "Why we built offline mode")
+  feed.goOffline()
+  feed.tap("Load more")
+  feed.waitFor(text: "Couldn't load posts. Try again.")
+  feed.goOnline()
+  feed.tap("Load more")
+  feed.waitFor(text: "Our new pricing")
+  expect(!feed.sees("Couldn't load posts. Try again."))
+}

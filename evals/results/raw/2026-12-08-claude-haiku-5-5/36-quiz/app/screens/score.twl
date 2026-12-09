@@ -1,0 +1,31 @@
+use "./home" { Home }
+
+// The final score. Play again starts the quiz over.
+pub screen Score {
+  view {
+    Screen(title: "Quiz") {
+      Column(gap: 16, padding: 24) {
+        Text("You got {app.score} of {app.questions.count}", style: .title)
+        Button("Play again") {
+          app.score = 0
+          app.step = 0
+          replace Home()
+        }
+      }
+    }
+  }
+}
+
+test "the score counts right answers, and Play again starts over" {
+  let quiz = launch(Home())
+  quiz.tap("Accra")
+  quiz.tap("Next question")
+  quiz.tap("7")
+  quiz.tap("Next question")
+  quiz.tap("Purple")
+  quiz.tap("See score")
+  quiz.waitFor(text: "You got 2 of 3")
+  quiz.tap("Play again")
+  quiz.waitFor(text: "What is the capital of Ghana?")
+  expect(!quiz.sees("You got 2 of 3"))
+}

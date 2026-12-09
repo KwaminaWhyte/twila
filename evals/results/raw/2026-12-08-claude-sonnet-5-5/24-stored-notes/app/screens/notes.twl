@@ -1,0 +1,80 @@
+use "../model" { Note }
+
+pub screen Notes {
+  stored state notes: List<Note> = []
+  state draft = ""
+
+  view {
+    Screen(title: "Notes") {
+      Row(gap: 8, padding: 16) {
+        TextField("New note", text: $draft, grow: 1, submit: { save() })
+        Button("Save", enabled: !draft.trim().isEmpty) { save() }
+      }
+      if notes.isEmpty {
+        Text("No notes yet", padding: 16)
+      } else {
+        Text(plural(notes.count, one: "{notes.count} note", other: "{notes.count} notes"), padding: 16)
+        List($notes, swipeToDelete: true) { $note in
+          Text(note.text, padding: 16)
+        }
+      }
+    }
+  }
+
+  fn save() {
+    let text = draft.trim()
+    if text.isEmpty {
+      return
+    }
+    notes.insert(Note(text: text), at: 0)
+    draft = ""
+  }
+}
+
+test "with no notes it says so" {
+  let notes = launch(Notes())
+  expect(notes.sees("No notes yet"))
+}
+
+test "saving a note shows it and counts it" {
+  let notes = launch(Notes())
+  notes.enter("Buy milk", into: "New note")
+  notes.tap("Save")
+  expect(notes.sees("Buy milk"))
+  expect(notes.sees("1 note"))
+  expect(!notes.sees("No notes yet"))
+  notes.enter("Call Ama", into: "New note")
+  notes.tap("Save")
+  expect(notes.sees("2 notes"))
+}
+
+test "the newest note is at the top" {
+  let notes = launch(Notes())
+  notes.enter("First", into: "New note")
+  notes.tap("Save")
+  notes.enter("Second", into: "New note")
+  notes.tap("Save")
+  let spoken = notes.spoken().join("|")
+  expect(spoken.contains("Second|First"))
+}
+
+test "a blank note isn't saved" {
+  let notes = launch(Notes())
+  notes.enter("   ", into: "New note")
+  notes.submit("New note")
+  expect(notes.sees("No notes yet"))
+}
+
+test "swiping a note left deletes it" {
+  let notes = launch(Notes())
+  notes.enter("Keep", into: "New note")
+  notes.tap("Save")
+  notes.enter("Drop", into: "New note")
+  notes.tap("Save")
+  notes.swipe("Drop", action: "Delete")
+  expect(!notes.sees("Drop"))
+  expect(notes.sees("Keep"))
+  expect(notes.sees("1 note"))
+  notes.swipe("Keep", action: "Delete")
+  expect(notes.sees("No notes yet"))
+}

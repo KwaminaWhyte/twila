@@ -1,0 +1,13 @@
+// Home: where onboarding ends.
+pub screen Home {
+  view {
+    Screen(title: "Home") {
+      Text("You're all set", style: .title, padding: 16)
+    }
+  }
+}
+
+test "Home says You're all set" {
+  let home = launch(Home())
+  home.waitFor(text: "You're all set")
+}

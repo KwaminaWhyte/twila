@@ -1,0 +1,49 @@
+{
+  "task": "08-address-form",
+  "title": "Delivery address form",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 74.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 25,
+    "total_cost_usd": 0.023489500000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 73767,
+    "result": "`AddressForm` is built and both `twila check` and `twila test` pass (7 tests, including 5 for the form).\n\n**What's there**\n- `app/screens/address-form.twl`: `pub screen AddressForm`, no parameters. It has the \"Full name\" and \"Phone\" fields (the phone uses the phone keyboard), a \"City\" picker with Accra, Kumasi, Tamale and Cape Coast (Accra selected), and a \"Save address\" button.\n- On save, a blank name shows \"Enter your full name\" under its field. A phone that isn't exactly 10 digits shows \"Enter a 10-digit phone number\". Both messages show together if both fail.\n- If both pass, the field messages clear and the line \"Deliver to {name}, {city}, {phone}\" appears in their place. The name is trimmed before it's used, as the blank check also does.\n\n**Choices I made**\n- **Start screen:** `app/app.twl` now starts on `AddressForm()`, so the form is what the app opens to. The sample `Home`, `Detail` and `ItemRow` files are still there and still pass their tests. Say if you want `Home` back as the start screen, or the sample files deleted.\n- **Screen title:** \"Delivery address\". You didn't name one.\n- **Phone rule:** exactly 10 characters, no spaces, `+` or `-`, and it must parse as a whole number. The reference has no per-character digit check on `String`.\n- **Tests:** five cover the blank name, the short phone, the phone with a letter, both errors together, and the full-address summary clearing the messages.\n\n**Not covered**\n- There's no test for picking Kumasi (or any city other than the default). The headless tester can't tap picker options, so that test failed and I removed it. The city is passed into the summary as a value, but nothing exercises that path.",
+    "tokens_in": 635135,
+    "tokens_out": 13855,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

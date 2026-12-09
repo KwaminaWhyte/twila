@@ -1,0 +1,12 @@
+screen People {
+  state names: List<String> = []
+
+  view {
+    Text("{names.count}")
+  }
+
+  on appear {
+    let res = await http.get("https://api.example.com/people") catch { return }
+    names = res.json<List<String>>() catch { return }
+  }
+}

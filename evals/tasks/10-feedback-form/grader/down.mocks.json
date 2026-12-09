@@ -1,0 +1,3 @@
+[
+  { "method": "POST", "url": "https://api.example.com/feedback", "status": 500, "body": { "error": "down" } }
+]

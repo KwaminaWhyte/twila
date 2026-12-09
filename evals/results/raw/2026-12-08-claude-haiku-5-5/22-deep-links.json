@@ -1,0 +1,52 @@
+{
+  "task": "22-deep-links",
+  "title": "Open the app from a link",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 45.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.021257320000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 44848,
+    "result": "Links now open the app: `shop://product/<id>` shows \"Product <id>\", `shop://cart` shows \"Your cart is empty\", and any other link does nothing. `twila check` passes and `twila test` passes all 7 tests.\n\nWhat changed:\n- **`twila.toml`**: `scheme = \"shop\"` under `[app]`.\n- **`app/app.twl`**: `on open(link)` matches `link.path` against `\"product/{id}\"` and `\"cart\"`, with `_ => {}` for anything else. Each case calls an app function that pushes the screen with `go`. I added three tests here: product link, cart link, and an unknown link leaving Home unchanged.\n- **`app/screens/product-page.twl`** (new): `ProductPage(id: String)` shows `Text(\"Product {id}\")`.\n- **`app/screens/cart.twl`** (new): `Cart`, which shows `Text(\"Your cart is empty\")`.\n\nChoices I made, since you weren't around:\n- The `ProductPage` parameter is `id: String`, not `Id`, because it comes straight from the link text.\n- The screen titles are \"Product\" and \"Cart\". You didn't specify titles, so these are my choice.\n- Link screens are pushed on top of Home, so Back returns to the list.\n- The link tests are in `app.twl`, because the routing lives there. The screen tests are in their own files.\n\nI haven't run the app on a phone or in the browser preview, so the link behaviour is checked only by the headless tests.",
+    "tokens_in": 518051,
+    "tokens_out": 8503,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the app registers the shop:// scheme",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

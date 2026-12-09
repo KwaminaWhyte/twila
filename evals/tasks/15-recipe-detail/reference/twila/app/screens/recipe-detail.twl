@@ -1,0 +1,38 @@
+use http
+
+type Recipe {
+  title: String
+  ingredients: List<String>
+  steps: List<String>
+}
+
+pub screen RecipeDetail(id: Int) {
+  state recipe: Recipe? = none
+
+  view {
+    Screen(title: "Recipe") {
+      if let r = recipe {
+        Scroll {
+          Column(gap: 8, padding: 16) {
+            Text(r.title, style: .title)
+            Text("Ingredients", style: .headline)
+            for i in r.ingredients {
+              Text(i)
+            }
+            Text("Steps", style: .headline)
+            for n in 0..<r.steps.count {
+              Text("{n + 1}. {r.steps[n]}")
+            }
+          }
+        }
+      } else {
+        Spinner(label: "Loading recipe…")
+      }
+    }
+  }
+
+  on appear {
+    let res = await http.get("https://api.example.com/recipes/{id}") catch { return }
+    recipe = res.json<Recipe>() catch { return }
+  }
+}

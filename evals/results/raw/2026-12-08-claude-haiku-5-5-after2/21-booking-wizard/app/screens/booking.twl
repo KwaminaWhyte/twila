@@ -1,0 +1,71 @@
+// The booking flow: three steps on one screen.
+//   step 1: your name, step 2: the day, step 3: the summary, then Confirm.
+
+pub screen Booking {
+  state step = 1
+  state name = ""
+  state day = ""
+  state booked = false
+
+  derived canNext = if step == 1 { !name.trim().isEmpty } else { !day.isEmpty }
+
+  view {
+    Screen(title: "Booking") {
+      Column(gap: 16, padding: 16) {
+        if step == 1 {
+          Text("Step 1 of 3", style: .title)
+          TextField("Your name", text: $name)
+        } else if step == 2 {
+          Text("Step 2 of 3", style: .title)
+          Row(gap: 8) {
+            Button("Mon") { day = "Mon" }
+            Button("Tue") { day = "Tue" }
+            Button("Wed") { day = "Wed" }
+          }
+        } else {
+          Text("Step 3 of 3", style: .title)
+          Text("{name} on {day}")
+        }
+
+        Row(gap: 8) {
+          if step > 1 {
+            Button("Back") { step = step - 1 }
+          }
+          if step < 3 {
+            Button("Next", enabled: canNext) { step = step + 1 }
+          }
+          if step == 3 {
+            Button(if booked { "Booked!" } else { "Confirm" }, enabled: !booked) { booked = true }
+          }
+        }
+      }
+    }
+  }
+}
+
+test "Next waits for a name, then goes to the day" {
+  let flow = launch(Booking())
+  flow.waitFor(text: "Step 1 of 3")
+  flow.enter("Ama", into: "Your name")
+  flow.tap("Next")
+  expect(flow.sees("Step 2 of 3"))
+}
+
+test "a booking keeps the name and day when going back, then confirms" {
+  let flow = launch(Booking())
+  flow.enter("Ama", into: "Your name")
+  flow.tap("Next")
+  flow.tap("Tue")
+  flow.tap("Next")
+  expect(flow.sees("Step 3 of 3"))
+  expect(flow.sees("Ama on Tue"))
+  flow.tap("Back")
+  expect(flow.sees("Step 2 of 3"))
+  flow.tap("Back")
+  expect(flow.sees("Step 1 of 3"))
+  flow.tap("Next")
+  flow.tap("Next")
+  expect(flow.sees("Ama on Tue"))
+  flow.tap("Confirm")
+  expect(flow.sees("Booked!"))
+}

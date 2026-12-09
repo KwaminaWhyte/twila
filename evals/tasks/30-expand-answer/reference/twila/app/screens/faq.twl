@@ -1,0 +1,17 @@
+pub screen Faq {
+  state open = false
+
+  view {
+    Screen(title: "Help") {
+      Column(gap: 12, padding: 16) {
+        Text("How do refunds work?", style: .headline)
+        if open {
+          Text("Refunds reach your account within 3 days.")
+        }
+        Button(if open { "Hide answer" } else { "Show answer" }) {
+          animate(.smooth) { open = !open }
+        }
+      }
+    }
+  }
+}

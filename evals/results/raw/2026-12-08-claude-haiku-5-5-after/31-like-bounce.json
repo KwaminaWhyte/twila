@@ -1,0 +1,52 @@
+{
+  "task": "31-like-bounce",
+  "title": "A like button that bounces",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 62.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.02086970000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 61981,
+    "result": "I added the `PhotoPost` screen in `app/screens/photo-post.twl`. `twila check` passes, `twila test` passes (3 of 3, including the new one), and `twila fmt` made no changes.\n\nThe screen shows the dog photo with \"A dog in a blanket\" as its description, \"12 likes\" under it, and a Like button. Tapping Like makes the count 13 and the label \"Unlike\". Tapping Unlike goes back to 12 and \"Like\". The heart pops to 1.4\u00d7 with a spring, then settles back to 1.0\u00d7.\n\nChoices I made:\n\n- **The heart is a separate icon, not part of the button.** Twila's `Button` takes only a text label, so the heart is an `Icon(\"heart\")` in the same row as the button. Only the icon pops; the button itself doesn't scale.\n- **Screen title is \"Photo\".** You didn't give one, and `Screen` needs a title.\n- **The app still starts on `Home`.** I didn't change `app.twl` or add a link to `PhotoPost`, so the screen isn't reachable in the running app yet. Say if you want it as the start screen.\n- **The sample list app is untouched.** Home, Detail, ItemRow and the `Item` type are all still there.\n- **The test checks the counts and labels, not the animation.** Twila's test driver can't see the heart's scale, so the pop is unverified by tests.",
+    "tokens_in": 535139,
+    "tokens_out": 11164,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the heart's bounce is animated",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

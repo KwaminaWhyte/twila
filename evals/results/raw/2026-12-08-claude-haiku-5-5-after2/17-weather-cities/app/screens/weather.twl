@@ -1,0 +1,79 @@
+use http
+use "../model" { Forecast }
+
+// The weather in one city. Three buttons pick the city; its forecast loads from the API.
+pub screen Weather {
+  state city = "Accra"
+  state forecast: Forecast? = none
+  state failed = false
+
+  on appear {
+    await load(city)
+  }
+
+  on change(city) {
+    await load(city)
+  }
+
+  view {
+    Screen(title: "Weather") {
+      Row(gap: 8, padding: 16) {
+        Button("Accra") { city = "Accra" }
+        Button("Kumasi") { city = "Kumasi" }
+        Button("Tamale") { city = "Tamale" }
+      }
+      if failed {
+        Text("Couldn't get the weather for {city}", padding: 16)
+      } else if let f = forecast {
+        Column(gap: 8, padding: 16) {
+          Text("Weather in {f.city}", style: .headline)
+          Text("{f.temp}°", style: .title)
+          Text(f.summary)
+        }
+      } else {
+        Spinner()
+      }
+    }
+  }
+
+  fn load(name: String) async {
+    forecast = none
+    failed = false
+    let res = await http.get("https://api.example.com/weather", query: ["city": name]) catch {
+      failed = true
+      return
+    }
+    if res.status >= 400 {
+      failed = true
+      return
+    }
+    let f = res.json<Forecast>() catch {
+      failed = true
+      return
+    }
+    forecast = f
+  }
+}
+
+test "opens on Accra's weather" {
+  let shop = launch(Weather())
+  shop.waitFor(text: "Weather in Accra")
+  expect(shop.sees("31°"))
+  expect(shop.sees("Sunny"))
+}
+
+test "picking Kumasi shows Kumasi's weather" {
+  let shop = launch(Weather())
+  shop.waitFor(text: "Weather in Accra")
+  shop.tap("Kumasi")
+  shop.waitFor(text: "Weather in Kumasi")
+  expect(shop.sees("27°"))
+  expect(shop.sees("Cloudy"))
+}
+
+test "a failed request says which city" {
+  let shop = launch(Weather())
+  shop.waitFor(text: "Weather in Accra")
+  shop.tap("Tamale")
+  shop.waitFor(text: "Couldn't get the weather for Tamale")
+}

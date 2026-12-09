@@ -1,0 +1,15 @@
+use "./payment" { Payment }
+
+pub screen Basket {
+  view {
+    Screen(title: "Your basket") {
+      Button("Checkout") { go Payment() }
+    }
+  }
+}
+
+test "checkout opens payment" {
+  let shop = launch(Basket())
+  shop.tap("Checkout")
+  shop.waitFor(text: "Pay GHS 50")
+}

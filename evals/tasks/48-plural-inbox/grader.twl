@@ -1,0 +1,23 @@
+test "eval: English plurals" {
+  let a = launch(Inbox(), locale: "en")
+  a.waitFor(text: "No new messages")
+  a.tap("New message")
+  a.waitFor(text: "You have 1 new message")
+  a.tap("New message")
+  a.tap("New message")
+  a.waitFor(text: "You have 3 new messages")
+  a.tap("Clear")
+  a.waitFor(text: "No new messages")
+}
+
+test "eval: French plurals" {
+  let a = launch(Inbox(), locale: "fr")
+  a.waitFor(text: "Aucun nouveau message")
+  a.tap("Nouveau message")
+  a.waitFor(text: "Vous avez 1 nouveau message")
+  a.tap("Nouveau message")
+  a.tap("Nouveau message")
+  a.waitFor(text: "Vous avez 3 nouveaux messages")
+  a.tap("Effacer")
+  a.waitFor(text: "Aucun nouveau message")
+}

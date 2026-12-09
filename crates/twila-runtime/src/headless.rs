@@ -405,7 +405,12 @@ impl Headless {
     pub fn tap(&mut self, query: &str) -> Result<(), String> {
         match self.screen().tap_target(query)? {
             Tap::Tap(id) => self.rt.tap(id)?,
-            Tap::Flip(id, on) => self.rt.change(id, Prop::Bool(on))?,
+            Tap::Flip(id, on) => {
+                // As on a phone: the switch shows its new place, so the
+                // next tap flips it back.
+                self.show_entered(id, &Prop::Bool(on));
+                self.rt.change(id, Prop::Bool(on))?
+            }
             Tap::Link(url) => self.rt.link_tapped(&url),
             Tap::Open(id, url) => self.rt.open_link(id, &url)?,
             Tap::Pin(id, i) => self.rt.native_event(id, "pick", &format!("[{i}]"))?,
@@ -443,15 +448,19 @@ impl Headless {
         Ok(())
     }
 
-    /// Type into a text field, or set a control's value.
-    pub fn set(&mut self, query: &str, value: Prop) -> Result<(), String> {
-        let id = self.find(query, "change")?;
-        // As on a phone: the control shows what was entered.
+    /// As on a phone: the control shows what was entered.
+    fn show_entered(&mut self, id: NodeId, value: &Prop) {
         for name in self.rt.bound_props(id) {
             if let Some(n) = self.tree.nodes.get_mut(&id) {
                 n.props.insert(name, value.clone());
             }
         }
+    }
+
+    /// Type into a text field, or set a control's value.
+    pub fn set(&mut self, query: &str, value: Prop) -> Result<(), String> {
+        let id = self.find(query, "change")?;
+        self.show_entered(id, &value);
         self.rt.change(id, value)?;
         self.sync();
         Ok(())

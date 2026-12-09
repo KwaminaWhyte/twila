@@ -1,0 +1,24 @@
+test "eval: a short PIN is refused" {
+  let a = launch(CreatePin())
+  a.enter("123", into: "New PIN")
+  a.enter("123", into: "Confirm PIN")
+  a.tap("Set PIN")
+  a.waitFor(text: "PIN must be 4 digits")
+  expect(!a.sees("PIN set"))
+}
+
+test "eval: PINs that differ are refused" {
+  let a = launch(CreatePin())
+  a.enter("1234", into: "New PIN")
+  a.enter("1243", into: "Confirm PIN")
+  a.tap("Set PIN")
+  a.waitFor(text: "PINs don't match")
+}
+
+test "eval: a good PIN is set" {
+  let a = launch(CreatePin())
+  a.enter("4826", into: "New PIN")
+  a.enter("4826", into: "Confirm PIN")
+  a.tap("Set PIN")
+  a.waitFor(text: "PIN set")
+}

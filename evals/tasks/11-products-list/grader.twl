@@ -1,0 +1,17 @@
+test "eval: loading, then the rows" {
+  let a = launch(Products())
+  a.waitFor(text: "Loading products…")
+  a.waitFor(text: "Shea butter")
+  a.waitFor(text: "18.50")
+  a.waitFor(text: "Kente scarf")
+  expect(!a.sees("Loading products…"))
+}
+
+test "eval flaky: an error, then try again" {
+  let a = launch(Products())
+  a.waitFor(text: "Couldn't load products", timeout: 30)
+  a.tap("Try again")
+  a.waitFor(text: "Moringa tea", timeout: 10)
+  a.waitFor(text: "22.00")
+  expect(!a.sees("Couldn't load products"))
+}

@@ -1,0 +1,67 @@
+{
+  "task": "29-favourites",
+  "title": "Favourites, kept, on their own screen",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 104.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 43,
+    "total_cost_usd": 0.03535122000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 103408,
+    "result": "The Catalog and Favourites screens are built. `twila check` passes, `twila test` passes (3 tests), and `twila fmt` is clean.\n\n**You need to delete three files.** I can't delete files in this session, so I emptied the old sample files down to a one-line comment. Delete these by hand:\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n\n**What's there**\n- `app/model.twl`: the `Product` type and the four products, with the names exactly as you wrote them.\n- `app/app.twl`: `stored state favourites: List<String>` keeps the marked product ids on the phone between launches. It also has a `toggleFavourite` function.\n- `app/screens/catalog.twl`: the `Catalog` screen, with a \"Favourites (N)\" button at the top that opens `Favourites`.\n- `app/screens/favourites.twl`: the `Favourites` screen, showing only marked products, or \"No favourites yet\".\n- `app/components/product-row.twl`: `ProductRow`, shared by both screens. Tapping it marks or unmarks the product, and a filled heart (`Icon(\"heart.fill\")`) shows beside a marked product.\n\n**Choices I made**\n- An unmarked product shows no heart at all, since you only asked for the filled one.\n- Tapping a product in Favourites unmarks it, so the list updates straight away.\n- Tests are in `catalog.twl` and `favourites.twl`. The \"lists only the marked products\" test lives in `catalog.twl` because `Catalog` can't be imported into `favourites.twl` without the two files importing each other.\n- The app keeps the name `Favourites` from `twila.toml`, even though a screen has the same name. The checker accepts that.\n\n**Not verified**\n- I checked that the heart appears after a tap, using `twila drive`. I did not test that the favourites survive a relaunch, since the test harness starts fresh each time. The `stored state` keyword is what the reference gives for this.\n- This folder isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 1512491,
+    "tokens_out": 18460,
+    "denied": [
+      "Write",
+      "Write",
+      "Write",
+      "Write",
+      "Write",
+      "Write",
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "favourites are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0603"
+  ],
+  "first_errors": "error[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\n\u2717 2 errors in 2 files (checked 8 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila --help",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless app/app.twl",
+    "twila drive launch",
+    "twila drive tap Shea butter",
+    "twila drive tree"
+  ]
+}

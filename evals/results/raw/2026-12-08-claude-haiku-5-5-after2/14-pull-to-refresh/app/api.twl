@@ -1,0 +1,8 @@
+use http
+use "./model" { RateList }
+
+// GET https://api.example.com/rates: the exchange rates and when they were updated.
+pub fn fetchRates() async -> RateList ! HttpError {
+  let res = try await http.get("https://api.example.com/rates")
+  try res.json<RateList>()
+}

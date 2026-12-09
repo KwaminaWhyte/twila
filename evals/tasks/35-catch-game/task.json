@@ -1,0 +1,10 @@
+{
+  "title": "A small canvas game with a saved best score",
+  "category": "game",
+  "needs": ["GameMenu", "GameOver"],
+  "source": [
+    {"pattern": "^\\s*(pub\\s+)?game\\s+\\w+", "why": "the play screen is a real-time canvas game"},
+    {"pattern": "on\\s+tick", "why": "the game moves every frame"},
+    {"pattern": "stored\\s+state", "why": "the best score is saved on the phone"}
+  ]
+}

@@ -1,0 +1,14 @@
+test "eval: the menu shows the best and plays" {
+  let a = launch(GameMenu())
+  a.waitFor(text: "Catch")
+  a.waitFor(text: "Best: 0")
+  a.tap("Play")
+}
+
+test "eval: game over says the score and a new best" {
+  let a = launch(GameOver(score: 7))
+  a.waitFor(text: "Score: 7")
+  a.waitFor(text: "New best!")
+  expect(a.sees("Play again"))
+  expect(a.sees("Menu"))
+}

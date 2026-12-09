@@ -1,0 +1,22 @@
+use "./home" { Home }
+
+pub screen Detail(itemId: Id) {
+  view {
+    Screen(title: "Item") {
+      for i in 0..<app.items.count {
+        if app.items[i].id == itemId {
+          Column(gap: 12, padding: 16) {
+            Text(app.items[i].title, style: .title)
+            Toggle("Done", on: $app.items[i].done)
+            Button("Delete") { remove() }
+          }
+        }
+      }
+    }
+  }
+
+  fn remove() {
+    app.items.removeWhere { it.id == itemId }
+    back
+  }
+}

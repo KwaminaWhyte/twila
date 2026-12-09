@@ -1,0 +1,59 @@
+{
+  "task": "33-progress-ring",
+  "title": "A step goal ring that fills with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 89.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.02911045,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 88451,
+    "result": "The `Steps` screen is built and its two tests pass. `twila test` still fails, because of the old list sample, which I couldn't delete. `twila check` passes.\n\n**What's in `app/screens/steps.twl`**\n- `Steps` takes no parameters and starts at 3,000 steps.\n- A ring (`Progress` with `style: .ring`, 240 points) fills to steps \u00f7 10,000. Its label is \"3,000 of 10,000 steps\", with the thousands comma from `.format()`.\n- \"Add 1,000 steps\" adds 1,000 inside `animate(.spring)`, so the ring animates to the new amount. The total stops at 10,000.\n- At 10,000 the screen shows \"Goal reached!\" and the button is disabled (`enabled: !reached`).\n- `dailyGoal` is a file-level `let`, so the 10,000 is in one place.\n\n**Changes to the project**\n- `app/app.twl` now starts on `Steps`. I kept `state items` on the app, because the old sample screens read it. Its comment says to delete it.\n- `app/screens/home.twl`: no net change. I tried three variants of `derived left`, and I restored the original line.\n\n**What's still failing**\n- The old sample (`home.twl`, `detail.twl`) has two tests that fail. Home's `derived left = app.items.count { !it.done }` crashes at runtime with \"this call didn't type-check\", though `check` passes. It was failing before I changed anything. Three other forms of that line also failed, so I stopped trying.\n- The shell here can't delete files, so `model.twl`, `screens/home.twl`, `screens/detail.twl` and `components/item-row.twl` are still in the project. Deleting them, and the `state items` line and its `use \"./model\"` import in `app.twl`, should make `twila test` pass. Please do that. I didn't want to guess at the sample's fix when it's going anyway.\n\n**Tests**\n- \"adding steps fills the ring to the new amount\": 3,000 \u2192 4,000.\n- \"the goal stops at 10,000 and says so\": seven taps reach 10,000 and show \"Goal reached!\".\n- Tapping the disabled button is an error in the headless host, so that test doesn't tap it. The disabled state isn't checked by a test.",
+    "tokens_in": 1132045,
+    "tokens_out": 15385,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 2
+  },
+  "source_checks": [
+    {
+      "why": "the ring fills with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila fmt",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

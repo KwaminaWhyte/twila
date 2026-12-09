@@ -1,0 +1,41 @@
+// The app's first screen: a bottom tab bar with three tabs.
+
+pub screen MainTabs {
+  state tab = 0
+
+  view {
+    Tabs(selection: $tab) {
+      Tab("Home", icon: "house") {
+        Screen(title: "Home") {
+          Column(gap: 16, padding: 16) {
+            Text("Good morning", style: .title)
+            Button("Open profile") { tab = 2 }
+          }
+        }
+      }
+      Tab("Search", icon: "magnifyingglass") {
+        Screen(title: "Search") {
+          Text("Search anything", padding: 16)
+        }
+      }
+      Tab("Profile", icon: "person") {
+        Screen(title: "Profile") {
+          Text("Your profile", padding: 16)
+        }
+      }
+    }
+  }
+}
+
+test "the home tab greets, and its button opens the profile tab" {
+  let tabs = launch(MainTabs())
+  tabs.waitFor(text: "Good morning")
+  tabs.tap("Open profile")
+  tabs.waitFor(text: "Your profile")
+}
+
+test "the search tab says search anything" {
+  let tabs = launch(MainTabs())
+  tabs.tap("Search")
+  tabs.waitFor(text: "Search anything")
+}

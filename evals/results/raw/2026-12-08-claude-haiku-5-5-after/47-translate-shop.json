@@ -1,0 +1,52 @@
+{
+  "task": "47-translate-shop",
+  "title": "Translate a screen into French and Spanish",
+  "category": "localization",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 36.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.009636290000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 35362,
+    "result": "The Shop screen now follows the phone's language: French for French phones, Spanish for Spanish phones, and English for everything else. `twila check` and `twila test` both pass (5 of 5), and `twila fmt` changed nothing.\n\n- **Translations:** `locales/fr.json` and `locales/es.json` hold your four strings exactly as you gave them.\n- **Screen title:** \"Shop\" is also on this screen, so I translated it as \"Boutique\" (French) and \"Tienda\" (Spanish). It wasn't in your table, so tell me if you want it left in English.\n- **Tests:** I added three test blocks at the bottom of `app/screens/shop.twl`: English, French and Spanish. Each checks the welcome text and the post-checkout thanks.\n- **Other screens:** Running `twila i18n extract` also added empty entries for the Home and Detail strings to both locale files. They stay in English until someone translates them.\n- **Stray folder:** While reading the Twila reference, I wrote a copy of it to `twila-eval-47-translate-shop-ry5qvcyy/twila-docs-tmp/`, next to the project folder rather than inside it. I can't delete it with the tools I have, so you can remove it.",
+    "tokens_in": 236419,
+    "tokens_out": 6816,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --llm --out $TMP/twila-eval-47-translate-shop-ry5qvcyy/tw",
+    "twila i18n extract app/app.twl --locale fr",
+    "twila i18n extract app/app.twl --locale es",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless app/app.twl --locale fr"
+  ]
+}

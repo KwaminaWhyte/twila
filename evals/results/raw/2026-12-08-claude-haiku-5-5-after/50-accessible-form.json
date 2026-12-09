@@ -1,0 +1,54 @@
+{
+  "task": "50-accessible-form",
+  "title": "An accessible contact form",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 77.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.025697460000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 77215,
+    "result": "The `ContactUs` screen is in `app/screens/contact-us.twl`. `twila check` passes and `twila test` passes (6 tests, 3 of them new).\n\nWhat it does:\n- **Fields:** \"Your email\" (email keyboard) and a multi-line \"Message\" box (`TextArea`).\n- **Send:** a button titled \"Send\" with the hint \"Sends your message to our support team\".\n- **Email error:** an email without `@` shows \"Enter a valid email\" through the field's `error:`, so screen readers read it with the field. Spoken output: `Your email, text field, ama.example.com, Enter a valid email`.\n- **Message error:** an empty message shows \"Write a message\". `TextArea` has no `error:` argument, so the error goes into the box's `says:` and is also shown as red text marked `role: .decoration` so it isn't read twice. Spoken output: `Message. Write a message, text field`.\n- **Success:** \"Message sent\" appears when both checks pass. Fields are not cleared afterwards.\n\nThe tests cover the success path, the missing-`@` error, the empty-message error, and the spoken output with each error and the Send hint.\n\nChoices I made:\n- **File name:** `contact-us.twl`, following the kebab-case of `item-row.twl`.\n- **Not linked from Home:** the screen is not reachable from the running app yet, since you didn't ask me to change `Home`. Tell me where the link should go and I'll add it.\n- **Leftover folder:** I wrote the Twila reference to `accessibleform/.twila-docs/` to read it, and I can't delete files from this shell. It's safe to delete.",
+    "tokens_in": 895034,
+    "tokens_out": 13284,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila docs --llm --out $TMP/twila-eval-50-accessible-form-oymv2s0v/a",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/contact-us.twl",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

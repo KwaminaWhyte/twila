@@ -1,0 +1,43 @@
+// One product: a Kente scarf at 120.00, with a quantity to pick and add to the cart.
+
+let scarfName = "Kente scarf"
+let scarfPrice = 120.0
+
+pub screen ProductDetail {
+  state quantity = 1
+  state addedQuantity: Int? = none
+
+  derived priceText = scarfPrice.format(decimals: 2)
+  derived totalText = (scarfPrice * quantity.toFloat()).format(decimals: 2)
+
+  view {
+    Screen(title: scarfName) {
+      Column(gap: 12, padding: 16) {
+        Text(scarfName, style: .title)
+        Text("Price: {priceText}")
+        Stepper("Quantity: {quantity}", value: $quantity, range: 1..10)
+        Text("Total: {totalText}")
+        Button("Add to cart") {
+          addedQuantity = quantity
+        }
+        if let n = addedQuantity {
+          Text("Added {n} to cart")
+        }
+      }
+    }
+  }
+}
+
+test "a scarf shows its price, and one costs 120.00" {
+  let shop = launch(ProductDetail())
+  shop.waitFor(text: "Price: 120.00")
+  expect(shop.sees("Total: 120.00"))
+  expect(shop.sees("Quantity: 1"))
+}
+
+test "adding a scarf says how many were added" {
+  let shop = launch(ProductDetail())
+  expect(shop.sees("Added 1 to cart") == false)
+  shop.tap("Add to cart")
+  expect(shop.sees("Added 1 to cart"))
+}

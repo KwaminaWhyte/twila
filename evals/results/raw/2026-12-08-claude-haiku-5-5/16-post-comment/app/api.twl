@@ -1,0 +1,15 @@
+use http
+use "./model" { Comment }
+
+// Calls to the server. Screens call these functions, not `http` directly.
+let api = http.client(base: "https://api.example.com")
+
+pub fn loadComments(post: Int) async -> List<Comment> ! HttpError {
+  let res = try await api.get("/posts/{post}/comments")
+  try res.json<List<Comment>>()
+}
+
+pub fn postComment(post: Int, text: String) async -> Comment ! HttpError {
+  let res = try await api.post("/posts/{post}/comments", json: ["text": text])
+  try res.json<Comment>()
+}

@@ -1,0 +1,6 @@
+[
+  {
+    "url": "https://api.example.com/prices",
+    "body": [ { "item": "Rice 5kg", "price": 95.0 }, { "item": "Tomatoes 1kg", "price": 18.0 } ]
+  }
+]

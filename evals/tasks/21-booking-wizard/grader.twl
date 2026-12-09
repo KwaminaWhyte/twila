@@ -1,0 +1,25 @@
+test "eval: next waits for an answer" {
+  let a = launch(Booking())
+  a.waitFor(text: "Step 1 of 3")
+  expect(a.spoken().contains("Next, button, dimmed"))
+  a.enter("Ama", into: "Your name")
+  a.tap("Next")
+  a.waitFor(text: "Step 2 of 3")
+  expect(a.spoken().contains("Next, button, dimmed"))
+}
+
+test "eval: back keeps the answers, confirm books" {
+  let a = launch(Booking())
+  a.enter("Ama", into: "Your name")
+  a.tap("Next")
+  a.tap("Tue")
+  a.tap("Back")
+  a.waitFor(text: "Step 1 of 3")
+  expect(a.spoken().contains("Your name, text field, Ama"))
+  a.tap("Next")
+  a.tap("Next")
+  a.waitFor(text: "Step 3 of 3")
+  a.waitFor(text: "Ama on Tue")
+  a.tap("Confirm")
+  a.waitFor(text: "Booked!")
+}

@@ -1,0 +1,18 @@
+use "../model" { Product }
+
+// One product: tap it to mark it a favourite, or unmark it.
+// A filled heart beside it means it's a favourite.
+pub component ProductRow(product: Product) {
+  derived marked = app.favourites.contains(product.id)
+
+  view {
+    Row(gap: 12, padding: 16) {
+      Text(product.name, grow: 1)
+      if marked {
+        Icon("heart.fill")
+      }
+    }
+  }
+
+  on tap { app.toggle(product.id) }
+}

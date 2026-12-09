@@ -1,0 +1,6 @@
+// One expense, kept on the phone: one record per expense.
+pub stored entity Expense {
+  id: Id = Id.new()
+  category: String
+  amount: Float
+}

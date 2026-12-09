@@ -1,0 +1,8 @@
+{
+  "title": "Cards you swipe right to like, left to skip",
+  "category": "animation",
+  "needs": ["SwipeDeck"],
+  "source": [
+    {"pattern": "animate\\s*\\(", "why": "a short drag springs the card back"}
+  ]
+}

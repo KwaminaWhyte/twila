@@ -1,0 +1,53 @@
+{
+  "task": "45-edit-person",
+  "title": "Add an edit screen to a contacts app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 68.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.01458505,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 67501,
+    "result": "The Edit flow is in place. `twila check` and `twila test` both pass (4 tests), and `twila fmt` reports no changes.\n\n- **Detail screen** (`app/screens/person-detail.twl`): an \"Edit\" button below the phone number. It copies the person into a shared draft and opens `EditPerson`.\n- **Edit screen** (`app/screens/edit-person.twl`): `EditPerson` has \"Name\" and \"Phone\" fields filled with the person's details and a \"Save\" button. Save is disabled while the name is empty. Save writes the trimmed name and phone back to `app.people`, then goes back to the detail screen, which shows the new details. The list shows them too.\n- **Shared state** (`app/app.twl`): a new `state editing: Person` holds the draft. Editing the draft leaves the list unchanged until Save, so a person's details don't change on screen while they type.\n\nDecisions I made:\n- `EditPerson` takes no parameters, since you didn't say it does. The draft in `app.editing` is how it knows which person to edit.\n- Save trims the name and phone, matching the disabled-button check.\n- I added tests: one that the Edit button opens the form with the person's details, and one that Save updates both the detail screen and the list.\n\nNot covered: no test checks that Save is disabled while the name is empty. I didn't find a way to clear a field in the test helpers, so that part is only written, not tested.\n\nI left the sample `Home`, `Detail` and `ItemRow` files alone. They aren't used by the contacts screens, and you may want them removed. This folder isn't a git repository, so I made no commit.",
+    "tokens_in": 323962,
+    "tokens_out": 13719,
+    "denied": [
+      "Grep",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs TextField",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

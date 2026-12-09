@@ -1,0 +1,83 @@
+// A bill and a tip: pick 10%, 15% or 20%, see the tip and the total.
+
+pub screen TipCalculator {
+  state bill = ""
+  state percent = 15
+
+  derived amount: Float? = billAmount()
+
+  view {
+    Screen(title: "Tip calculator") {
+      Column(gap: 16, padding: 16) {
+        TextField("Bill amount", text: $bill, keyboard: .decimal)
+        Row(gap: 8) {
+          Button("10%", background: if percent == 10 { .primary } else { .surface }) { percent = 10 }
+          Button("15%", background: if percent == 15 { .primary } else { .surface }) { percent = 15 }
+          Button("20%", background: if percent == 20 { .primary } else { .surface }) { percent = 20 }
+        }
+        if let n = amount {
+          Text("Tip: {tipOf(n)}")
+          Text("Total: {totalOf(n)}")
+        } else {
+          Text("Enter the bill amount")
+        }
+      }
+    }
+  }
+
+  // The bill as a number, or none when it isn't one. "nan", "inf" and "infinity" parse as
+  // numbers, but comparing NaN traps, so any text with an n or an i is refused before parsing.
+  // Negative bills and absurdly large ones are refused too.
+  fn billAmount() -> Float? {
+    let text = bill.trim().lowercase()
+    if text.contains("n") || text.contains("i") { return none }
+    let n = Float.parse(text) catch { return none }
+    if n >= 0 && n < 1000000000000000.0 { n } else { none }
+  }
+
+  fn tipOf(n: Float) -> String {
+    (n * percent.toFloat() / 100).format(decimals: 2)
+  }
+
+  fn totalOf(n: Float) -> String {
+    (n + n * percent.toFloat() / 100).format(decimals: 2)
+  }
+}
+
+test "the tip is 15% when the screen opens" {
+  let tip = launch(TipCalculator())
+  expect(tip.sees("Enter the bill amount"))
+  tip.enter("100", into: "Bill amount")
+  tip.waitFor(text: "Tip: 15.00")
+  expect(tip.sees("Total: 115.00"))
+}
+
+test "picking a tip changes the tip and the total" {
+  let tip = launch(TipCalculator())
+  tip.enter("100", into: "Bill amount")
+  tip.tap("10%")
+  tip.waitFor(text: "Tip: 10.00")
+  expect(tip.sees("Total: 110.00"))
+  tip.tap("20%")
+  tip.waitFor(text: "Tip: 20.00")
+  expect(tip.sees("Total: 120.00"))
+}
+
+test "an empty or non-number bill asks for the amount" {
+  let tip = launch(TipCalculator())
+  tip.enter("abc", into: "Bill amount")
+  tip.waitFor(text: "Enter the bill amount")
+  expect(!tip.sees("Tip: 15.00"))
+  tip.enter("", into: "Bill amount")
+  tip.waitFor(text: "Enter the bill amount")
+}
+
+test "NaN, a negative bill or a lone dot asks for the amount" {
+  let tip = launch(TipCalculator())
+  tip.enter("nan", into: "Bill amount")
+  tip.waitFor(text: "Enter the bill amount")
+  tip.enter("-5", into: "Bill amount")
+  tip.waitFor(text: "Enter the bill amount")
+  tip.enter(".", into: "Bill amount")
+  tip.waitFor(text: "Enter the bill amount")
+}

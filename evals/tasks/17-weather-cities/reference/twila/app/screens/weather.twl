@@ -1,0 +1,50 @@
+use http
+
+type Report {
+  city: String
+  temp: Int
+  summary: String
+}
+
+pub screen Weather {
+  state city = "Accra"
+  state report: Report? = none
+  state failed = false
+
+  view {
+    Screen(title: "Weather") {
+      Column(gap: 12, padding: 16) {
+        Row(gap: 8) {
+          for c in ["Accra", "Kumasi", "Tamale"] {
+            Button(c, style: if c == city { .primary } else { .standard }) { await pick(c) }
+          }
+        }
+        if failed {
+          Text("Couldn't get the weather for {city}", color: .danger)
+        } else if let r = report {
+          Text("Weather in {r.city}", style: .headline)
+          Text("{r.temp}°", style: .title)
+          Text(r.summary)
+        }
+      }
+    }
+  }
+
+  on appear {
+    await pick(city)
+  }
+
+  fn pick(c: String) async {
+    city = c
+    failed = false
+    report = none
+    let res = await http.get("https://api.example.com/weather", query: ["city": c]) catch {
+      failed = true
+      return
+    }
+    report = res.json<Report>() catch {
+      failed = true
+      return
+    }
+  }
+}

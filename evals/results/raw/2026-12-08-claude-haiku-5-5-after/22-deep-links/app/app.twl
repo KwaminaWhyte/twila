@@ -1,0 +1,23 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/home.twl         the list, and adding to it
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/product-page" { ProductPage }
+use "./screens/cart" { Cart }
+
+app Deeplinks {
+  state items: List<Item> = []
+  start Home()
+
+  on open(link) {
+    match link.path {
+      "product/{id}" => go ProductPage(id: id)
+      "cart" => go Cart()
+      _ => {}
+    }
+  }
+}

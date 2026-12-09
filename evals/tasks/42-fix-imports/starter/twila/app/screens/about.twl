@@ -1,0 +1,7 @@
+screen AboutPage {
+  view {
+    Screen(title: "About") {
+      Text("Made with care in Accra", padding: 16)
+    }
+  }
+}

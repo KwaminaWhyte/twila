@@ -1,0 +1,57 @@
+{
+  "task": "28-saved-preferences",
+  "title": "Preferences that survive a restart",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 61.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.02252125,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 60973,
+    "result": "The Preferences screen is in place. `twila check` and `twila test` both pass (4 tests), and `twila fmt` changed nothing.\n\n**What I built**\n- **`app/screens/preferences.twl`**: `pub screen Preferences`, with:\n  - `stored state units: String = \"Metric\"`, shown as a \"Units\" segmented picker with the options \"Metric\" and \"Imperial\".\n  - `stored state sound: Bool = true`, shown as a \"Sound\" toggle.\n  - Under them, \"Distances in km\" or \"Distances in miles\" depending on units, and \"Sound is on\" or \"Sound is off\" depending on sound.\n- **`app/screens/home.twl`**: I added a \"Preferences\" button in the title bar, which opens the screen. Without it the screen couldn't be reached. This is the one change outside the new file, so say if you'd rather not have it.\n\n**Choices I made**\n- Both settings live on the screen, not the app, since only this screen shows them.\n- The picker uses text options rather than an enum, so the labels match your wording exactly.\n- The screen title is \"Preferences\", since you didn't name one.\n\n**Not verified**\n- **Imperial isn't tested.** The headless test driver has no way to choose a picker option, so I removed the test that tried. The \"Distances in miles\" text is in the code, but no test covers it.\n- **Restart persistence isn't tested.** Tests can't restart the app, so I didn't confirm the two settings come back after a restart. The code uses `stored state`, which the reference says is saved on the phone and restored on launch.",
+    "tokens_in": 731679,
+    "tokens_out": 10137,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the preferences are saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila drive help",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

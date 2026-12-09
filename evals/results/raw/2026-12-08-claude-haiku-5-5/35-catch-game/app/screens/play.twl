@@ -1,0 +1,80 @@
+use "./game-over" { GameOver }
+
+// The game: a basket near the bottom follows the finger, and fruit falls
+// from the top. Each fruit caught scores 1; three fruit missed ends it.
+game CatchGame {
+  canvas(width: 360, height: 640, fit: .contain)
+
+  state field: Shape = Shape.rect(width: 360, height: 640, at: (0, 0), color: Color.rgb(red: 255, green: 248, blue: 231))
+  state basketX = 180.0
+  state basket: Shape = Shape.rect(width: 90, height: 16, at: (135, 600), color: Color.rgb(red: 141, green: 110, blue: 99))
+  state fruits: List<Shape> = []
+  state spawnTimer = 0.0
+  state elapsed = 0.0
+  state score = 0
+  state missed = 0
+  state over = false
+
+  on tick(dt) {
+    if let t = input.touches.first {
+      basketX = t.position.x
+    }
+    basketX = basketX.clamp(45.0..315.0)
+    basket.x = basketX - 45.0
+
+    elapsed += dt
+    let speed = (180.0 + elapsed * 6.0).min(420.0)
+
+    spawnTimer += dt
+    if spawnTimer >= 0.9 {
+      spawnTimer = 0.0
+      let colors = [
+        Color.rgb(red: 230, green: 57, blue: 70),
+        Color.rgb(red: 241, green: 196, blue: 15),
+        Color.rgb(red: 46, green: 204, blue: 113),
+        Color.rgb(red: 155, green: 89, blue: 182)
+      ]
+      fruits.append(Shape.circle(radius: 16, at: (random(20.0..340.0), -16.0), color: colors[random(0..<4)]))
+    }
+
+    var kept: List<Shape> = []
+    for f in fruits {
+      f.y += speed * dt
+      if f.y >= 588 && f.y <= 630 && (f.x - basketX).abs() <= 50 {
+        score += 1
+      } else if f.y > 656 {
+        missed += 1
+      } else {
+        kept.append(f)
+      }
+    }
+    fruits = kept
+
+    if missed >= 3 && !over {
+      over = true
+      replace GameOver(score: score)
+    }
+  }
+
+  view {
+    draw field
+    draw fruits
+    draw basket
+    Text("Score {score}", at: (16, 32))
+    Text("Missed {missed} of 3", at: (16, 60))
+  }
+}
+
+// The Play screen: the game, full screen.
+pub screen Play {
+  view {
+    Screen(title: "Catch") {
+      Canvas(CatchGame())
+    }
+  }
+}
+
+test "Play opens the game screen" {
+  let play = launch(Play())
+  play.waitFor(text: "Catch")
+}

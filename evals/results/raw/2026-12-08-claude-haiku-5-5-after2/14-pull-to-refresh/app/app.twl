@@ -1,0 +1,16 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   api.twl                  calls to the server
+//   screens/rates.twl        the exchange rates, pulled down to refresh
+//   screens/home.twl         the sample list (not shown; delete it if you don't keep it)
+//   screens/detail.twl       the sample item (not shown)
+//   components/item-row.twl  the sample row (not shown)
+
+use "./model" { Item }
+use "./screens/rates" { Rates }
+use "./screens/home" { Home }
+
+app Pulltorefresh {
+  state items: List<Item> = []
+  start Rates()
+}

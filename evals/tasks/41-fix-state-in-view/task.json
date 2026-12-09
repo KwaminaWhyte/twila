@@ -1,0 +1,6 @@
+{
+  "title": "Fix a view that changes state while it draws",
+  "category": "fix from compiler error",
+  "frameworks": ["twila"],
+  "needs": ["NameTag"]
+}

@@ -1,0 +1,61 @@
+{
+  "task": "07-login-api",
+  "title": "Sign-in against an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 105.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 40,
+    "total_cost_usd": 0.031609969999999994,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 105028,
+    "result": "The sign-in screen is in place. `twila check` and `twila test` both pass (5 tests), and `twila fmt` made no changes.\n\n**What I built**\n- `app/screens/login.twl`: the `Login` screen with \"Email\" and \"Password\" (hidden) fields and a \"Sign in\" button. The button is disabled until the email has text (not counting spaces) and the password isn't empty. Tapping it posts `{\"email\", \"password\"}` as JSON to `https://api.example.com/login`.\n- While the request is out, the screen shows \"Signing in\u2026\" and the button is disabled.\n- 200 with `{\"name\", \"token\"}` opens `Account`. A 401 shows \"Email or password is wrong\". Anything else, including no connection, shows \"Couldn't sign in. Try again.\"\n- `app/screens/account.twl`: the `Account` screen, which says \"Hi, {name}\". It takes no parameters and reads the session from the app.\n- `app/model.twl`: a new `Session` type (`name`, `token`) for the 200 answer.\n- `app/app.twl`: `secure stored state session` on the app, and `start Login()`.\n\n**Choices I made**\n- `Login` is now the first screen, so `Home` is no longer reachable from the app. I left the list files in place because you asked only for the sign-in screen; delete them if you don't want them.\n- After signing in, `Account` replaces `Login` rather than being pushed on top, so Back doesn't return to the form.\n- The token is kept in `secure stored state`, so the session survives restarts. The app still opens on `Login` after a restart, since you didn't ask for auto sign-in.\n- Screen titles \"Welcome\" and \"Account\" are my wording, since you gave none.\n\n**What I verified**\n- The tests cover a typed email not being enough, and a correct sign-in reaching \"Hi, Ama\" through `mocks/login.json`.\n- I drove the app offline and it showed \"Couldn't sign in. Try again.\", and the button enabled once both fields were filled.\n\n**Not verified**\n- The 401 path, \"Email or password is wrong\", is not exercised at runtime. The canned mock only answers 200, and a second mock for the same URL would clash with it. I checked that branch by reading the code only.",
+    "tokens_in": 1103706,
+    "tokens_out": 19096,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila run --headless app/app.twl",
+    "twila drive help",
+    "twila drive launch app/app.twl",
+    "twila drive type Email ama@example.com",
+    "twila drive type Password secret",
+    "twila drive offline on",
+    "twila drive tree",
+    "twila drive tap Sign in",
+    "twila drive wait Couldn't sign in. Try again. 5",
+    "twila drive stop",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

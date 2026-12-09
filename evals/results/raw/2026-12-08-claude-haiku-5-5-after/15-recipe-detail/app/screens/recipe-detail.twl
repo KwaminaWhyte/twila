@@ -1,0 +1,57 @@
+use "../model" { Recipe }
+use http
+
+// One recipe: its ingredients, and its steps numbered.
+pub screen RecipeDetail(recipeId: Int) {
+  state recipe: Recipe? = none
+  state loading = true
+
+  view {
+    Screen(title: "Recipe") {
+      if loading {
+        Text("Loading recipe…", padding: 16)
+      } else if let r = recipe {
+        Column(gap: 12, padding: 16) {
+          Text(r.title, style: .title)
+          Text("Ingredients", style: .headline)
+          for ingredient in r.ingredients {
+            Text(ingredient)
+          }
+          Text("Steps", style: .headline)
+          for i in 0..<r.steps.count {
+            Text("{i + 1}. {r.steps[i]}")
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/recipes/{recipeId}") catch e {
+      loading = false
+      log("recipe failed: {e.message}")
+      return
+    }
+    let full = res.json<Recipe>() catch {
+      loading = false
+      return
+    }
+    recipe = full
+    loading = false
+  }
+}
+
+test "shows loading, then the ingredients and numbered steps" {
+  let shop = launch(RecipeDetail(recipeId: 1))
+  expect(shop.sees("Loading recipe…"))
+  shop.waitFor(text: "Ingredients")
+  expect(shop.sees("Jollof rice"))
+  expect(shop.sees("3 tomatoes"))
+  expect(shop.sees("Steps"))
+  expect(shop.sees("1. Wash the rice"))
+  expect(shop.sees("2. Fry the tomatoes"))
+}

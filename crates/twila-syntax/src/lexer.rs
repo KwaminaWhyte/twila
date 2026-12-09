@@ -216,6 +216,34 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    /// The fix for a `;` at `start..end`: remove it at the end of a line;
+    /// between two statements, start the second on a line of its own, as
+    /// two on one line is an error too (E0127).
+    fn semicolon_fix(&self, start: usize, end: usize) -> Fix {
+        let rest = &self.src[end..self.line_end(end)];
+        let next = rest.trim_start();
+        if next.is_empty()
+            || next.starts_with("//")
+            || next.starts_with('}')
+            || next.starts_with(';')
+        {
+            return Fix::remove("remove the `;`", Span::new(start as u32, end as u32));
+        }
+        let line = self.src[..start].rfind('\n').map_or(0, |i| i + 1);
+        let indent: String = self.src[line..start]
+            .chars()
+            .take_while(|c| *c == ' ' || *c == '\t')
+            .collect();
+        Fix {
+            title: "put the next statement on its own line".into(),
+            confidence: twila_diagnostics::Confidence::High,
+            edits: vec![twila_diagnostics::Edit {
+                span: Span::new(start as u32, (end + rest.len() - next.len()) as u32),
+                insert: format!("\n{indent}"),
+            }],
+        }
+    }
+
     fn line_end(&self, from: usize) -> usize {
         let rest = &self.src[from..];
         let end = rest.find('\n').map_or(self.src.len(), |i| from + i);
@@ -261,6 +289,7 @@ impl<'a> Lexer<'a> {
                     Ok(Raw::Newline) if interp && one_line => return (start, Stop::LineEnd),
                     Ok(Raw::Semicolon) => {
                         self.push(SEMICOLON, 1);
+                        let fix = self.semicolon_fix(start, end);
                         self.errors.push(
                             Diagnostic::error(
                                 "E0123",
@@ -268,10 +297,7 @@ impl<'a> Lexer<'a> {
                                 Span::new(start as u32, end as u32),
                             )
                             .with_label("a line break ends a statement")
-                            .with_fix(Fix::remove(
-                                "remove the `;`",
-                                Span::new(start as u32, end as u32),
-                            )),
+                            .with_fix(fix),
                         );
                     }
                     Ok(raw) => self.push(kind_of(raw, text), end - start),

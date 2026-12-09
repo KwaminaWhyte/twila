@@ -1,0 +1,13 @@
+pub screen Favourites {
+  view {
+    Screen(title: "Favourites") {
+      if app.favourites.isEmpty {
+        Text("No favourites yet", padding: 16)
+      } else {
+        List(app.favourites) { f in
+          Text(f, padding: 12)
+        }
+      }
+    }
+  }
+}

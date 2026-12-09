@@ -1,0 +1,12 @@
+// A product in the catalog. Favourites are kept as product ids (app.favourites).
+pub type Product {
+  id: String
+  name: String
+}
+
+pub let products: List<Product> = [
+  Product(id: "kente-scarf", name: "Kente scarf"),
+  Product(id: "shea-butter", name: "Shea butter"),
+  Product(id: "cocoa-powder", name: "Cocoa powder"),
+  Product(id: "moringa-tea", name: "Moringa tea"),
+]

@@ -1,0 +1,9 @@
+// The app: the first screen.
+//   model.twl            the Note type
+//   screens/notes.twl    the notes: add, count, swipe to delete
+
+use "./screens/notes" { Notes }
+
+app Storednotes {
+  start Notes()
+}

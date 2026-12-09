@@ -303,7 +303,12 @@ fn binding_decl(p: &mut Parser, kind: SyntaxKind) -> SyntaxKind {
     let keyword = p.nth_text(0);
     p.bump();
     let name_text = p.nth_text(0);
-    if !name(p, &format!("`{keyword}`")) {
+    if p.current().is_keyword()
+        && !matches!(p.current(), APP_KW | SELF_KW | IT_KW)
+        && matches!(p.nth(1), EQ | COLON)
+    {
+        keyword_local(p);
+    } else if !name(p, &format!("`{keyword}`")) {
         p.skip_line();
         return kind;
     }
@@ -360,6 +365,69 @@ fn name(p: &mut Parser, after: &str) -> bool {
         p.expected(format!("expected a name after {after}"));
         false
     }
+}
+
+/// `let screen = launch(Home())`: a keyword as a local's name. One error,
+/// with a fix that renames it and every `screen.` after it in the block;
+/// the name still binds, so its uses don't each fail too.
+fn keyword_local(p: &mut Parser) {
+    let word = p.nth_text(0).to_string();
+    let kind = p.current();
+    let span = p.current_span();
+    let new = match word.as_str() {
+        "screen" | "view" => "page".to_string(),
+        "state" => "saved".to_string(),
+        "test" => "check".to_string(),
+        "game" => "play".to_string(),
+        "type" => "kind".to_string(),
+        "match" => "found".to_string(),
+        "component" => "part".to_string(),
+        _ => format!("{word}_"),
+    };
+    let mut edits = vec![Edit {
+        span,
+        insert: new.clone(),
+    }];
+    let mut i = p.index() + 1;
+    let mut depth = 0i32;
+    loop {
+        match p.kind_at_index(i) {
+            EOF => break,
+            L_BRACE => depth += 1,
+            R_BRACE => {
+                depth -= 1;
+                if depth < 0 {
+                    break;
+                }
+            }
+            k if k == kind && matches!(p.kind_at_index(i + 1), DOT | QUESTION_DOT) => {
+                edits.push(Edit {
+                    span: p.span_at_index(i),
+                    insert: new.clone(),
+                });
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    p.report(
+        Diagnostic::error(
+            "E0126",
+            format!("`{word}` is a keyword, so it can't be a name"),
+            span,
+        )
+        .with_label("pick another name here")
+        .with_note("keywords are listed in docs/02 §15")
+        .with_fix(Fix {
+            title: format!("call it `{new}`"),
+            confidence: twila_diagnostics::Confidence::High,
+            edits,
+        }),
+    );
+    p.keyword_names.push(word);
+    let m = p.start();
+    p.bump();
+    m.complete(p, NAME);
 }
 
 fn name_ref(p: &mut Parser) {
@@ -755,6 +823,31 @@ fn member(p: &mut Parser) {
         misspelled_keyword(p, MEMBER_KEYWORDS, true);
     }
     let kind = match p.current() {
+        // `var name = ""` in a screen: a value that changes and redraws is
+        // `state`. Read as one, so its uses don't fail too.
+        VAR_KW if p.nth_at(1, IDENT) => {
+            let span = p.current_span();
+            p.report(
+                Diagnostic::error(
+                    "E0126",
+                    "a screen's changing value is `state`, not `var`",
+                    span,
+                )
+                .with_label("write `state` here")
+                .with_note("the view redraws when a `state` changes")
+                .with_fix(Fix {
+                    title: "use `state`".into(),
+                    confidence: twila_diagnostics::Confidence::High,
+                    edits: vec![Edit {
+                        span,
+                        insert: "state".into(),
+                    }],
+                }),
+            );
+            p.bump();
+            binding_rest(p, "state");
+            STATE_DECL
+        }
         STORED_KW | STATE_KW => {
             if p.eat(STORED_KW) && !p.at(STATE_KW) {
                 p.expected("expected `state` after `stored`");
@@ -815,7 +908,12 @@ fn member(p: &mut Parser) {
             CANVAS_DECL
         }
         _ => {
-            let span = p.here();
+            // The word that's wrong, not the end of the line before it.
+            let span = if matches!(p.current(), NEWLINE | EOF) {
+                p.here()
+            } else {
+                p.current_span()
+            };
             let mut d = Diagnostic::error(
                 "E0126",
                 "expected `state`, `derived`, `view`, `on` or `fn` here",
@@ -1352,7 +1450,31 @@ pub(crate) fn stmt(p: &mut Parser) {
         }
         FOR_KW => {
             p.bump();
-            name(p, "`for`");
+            if p.at(UNDERSCORE) {
+                // `for _ in 0..<3`: a loop names its item, used or not.
+                let span = p.current_span();
+                p.report(
+                    Diagnostic::error(
+                        "E0126",
+                        "a `for` loop names each item, even one it doesn't use",
+                        span,
+                    )
+                    .with_label("`_` only goes in a `match` pattern")
+                    .with_fix(Fix {
+                        title: "call it `_i`".into(),
+                        confidence: twila_diagnostics::Confidence::High,
+                        edits: vec![Edit {
+                            span,
+                            insert: "_i".into(),
+                        }],
+                    }),
+                );
+                let m = p.start();
+                p.bump();
+                m.complete(p, NAME);
+            } else {
+                name(p, "`for`");
+            }
             p.expect(
                 IN_KW,
                 "expected `in` after the loop variable, like `for item in items`",
@@ -1848,6 +1970,14 @@ fn primary(p: &mut Parser) -> Option<CompletedMarker> {
         L_BRACE => {
             m.abandon(p);
             return Some(closure(p));
+        }
+        // `screen.tap(...)` after `let screen = ...`, already reported.
+        k if k.is_keyword()
+            && matches!(p.nth(1), DOT | QUESTION_DOT)
+            && p.keyword_names.iter().any(|w| w == p.nth_text(0)) =>
+        {
+            p.bump();
+            NAME_REF
         }
         _ => {
             m.abandon(p);

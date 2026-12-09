@@ -1,0 +1,47 @@
+// The daily step goal: a ring fills as steps are added, up to the goal.
+
+let dailyGoal = 10000
+
+pub screen Steps {
+  state steps = 3000
+
+  derived reached = steps >= dailyGoal
+  derived progress = steps.toFloat() / dailyGoal.toFloat()
+
+  view {
+    Screen(title: "Steps") {
+      Column(gap: 24, padding: 24, align: .center) {
+        Progress(progress, style: .ring, label: "{steps.format()} of {dailyGoal.format()} steps", width: 240)
+        if reached {
+          Text("Goal reached!", style: .title)
+        }
+        Button("Add 1,000 steps", enabled: !reached) { addSteps() }
+      }
+    }
+  }
+
+  fn addSteps() {
+    let next = steps + 1000
+    animate(.spring) {
+      steps = if next > dailyGoal { dailyGoal } else { next }
+    }
+  }
+}
+
+test "adding steps fills the ring to the new amount" {
+  let ring = launch(Steps())
+  ring.waitFor(text: "3,000 of 10,000 steps")
+  ring.tap("Add 1,000 steps")
+  ring.waitFor(text: "4,000 of 10,000 steps")
+  expect(!ring.sees("Goal reached!"))
+}
+
+test "the goal stops at 10,000 and says so" {
+  let ring = launch(Steps())
+  for _i in 0..<7 {
+    ring.tap("Add 1,000 steps")
+  }
+  ring.waitFor(text: "10,000 of 10,000 steps")
+  ring.waitFor(text: "Goal reached!")
+  expect(!ring.sees("11,000 of 10,000 steps"))
+}

@@ -1,0 +1,40 @@
+pub screen Shop {
+  state paid = false
+
+  view {
+    Screen(title: "Shop") {
+      Column(gap: 12, padding: 16) {
+        Text("Welcome back", style: .title)
+        Text("Your basket")
+        if paid {
+          Text("Thank you!", style: .headline)
+        } else {
+          Button("Checkout", style: .primary) { paid = true }
+        }
+      }
+    }
+  }
+}
+
+test "the Shop screen speaks English by default" {
+  let list = launch(Shop())
+  expect(list.sees("Welcome back"))
+  list.tap("Checkout")
+  list.waitFor(text: "Thank you!")
+}
+
+test "the Shop screen follows the phone's language" {
+  let french = launch(Shop(), locale: "fr")
+  expect(french.sees("Boutique"))
+  expect(french.sees("Bon retour"))
+  expect(french.sees("Votre panier"))
+  french.tap("Payer")
+  french.waitFor(text: "Merci !")
+
+  let spanish = launch(Shop(), locale: "es")
+  expect(spanish.sees("Tienda"))
+  expect(spanish.sees("Bienvenido de nuevo"))
+  expect(spanish.sees("Tu cesta"))
+  spanish.tap("Pagar")
+  spanish.waitFor(text: "¡Gracias!")
+}

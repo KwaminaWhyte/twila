@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0126]: a screen's changing value is `state`, not `var`
+
+   ┌─ E0126_var_in_screen.twl:3:3
+   │
+ 3 │   var phone = ""
+   │   ^^^ write `state` here
+   │
+help: use `state`
+   │
+ 3 │   state phone = ""
+   │
+   = the view redraws when a `state` changes
+   = more: twila explain E0126

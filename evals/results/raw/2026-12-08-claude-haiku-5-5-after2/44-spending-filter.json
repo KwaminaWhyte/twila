@@ -1,0 +1,50 @@
+{
+  "task": "44-spending-filter",
+  "title": "Add filters, a total and sorting to a spending list",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 66.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.01841725,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 65469,
+    "result": "The Spending screen now has the filter buttons, the total, and the \"Biggest first\" switch. `twila check` passes with no errors, `twila test` passes all 4 tests, and `twila fmt` reports no changes needed.\n\nThe only file changed is `app/screens/spending.twl`.\n\n- **Filters:** \"All\", \"Food\" and \"Transport\" sit in a row above the list. The screen starts on \"All\", and each button shows only that category.\n- **Total:** \"Total: 85.00\" sits under the buttons and totals whatever is showing. With \"Food\" it reads 85.00, with \"All\" 139.50.\n- **Biggest first:** a \"Biggest first\" switch sits between the total and the list. On, it sorts the shown expenses largest first. Off, it keeps the original order.\n\nChoices I made:\n\n- **Switch placement:** I put the switch between the total and the list. Your brief didn't say where it goes.\n- **No selected-button highlight:** the active filter button looks the same as the others. The reference doesn't list a selected style for buttons, and I didn't want to invent one.\n- **Tests:** the sort test reads the rows' spoken order, which is how the headless test host exposes list order.",
+    "tokens_in": 607120,
+    "tokens_out": 12059,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test --filter biggest",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

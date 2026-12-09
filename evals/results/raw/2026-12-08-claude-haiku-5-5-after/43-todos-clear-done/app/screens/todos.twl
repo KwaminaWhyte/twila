@@ -1,0 +1,95 @@
+type Todo {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+pub screen Todos {
+  stored state todos: List<Todo> = []
+  state draft = ""
+
+  derived left = todos.count { !it.done }
+  derived doneCount = todos.count { it.done }
+
+  view {
+    Screen(title: "To do") {
+      Text("{left} left", padding: 16)
+      Row(gap: 8, padding: 16) {
+        TextField("What needs doing?", text: $draft, grow: 1)
+        Button("Add", enabled: !draft.trim().isEmpty) { add() }
+      }
+      if doneCount > 0 {
+        Button("Clear done ({doneCount})") { clearDone() }
+      }
+      List($todos, swipeActions: { t in
+        Button("Delete", style: .destructive) { deleteTodo(t.id) }
+      }) { $todo in
+        TodoRow($todo)
+      }
+    }
+  }
+
+  fn add() {
+    todos.append(Todo(title: draft.trim()))
+    draft = ""
+  }
+
+  fn deleteTodo(id: Id) {
+    todos.removeWhere { it.id == id }
+  }
+
+  fn clearDone() {
+    todos.removeWhere { it.done }
+  }
+}
+
+component TodoRow(bind todo: Todo) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Checkbox(checked: $todo.done)
+      Text(todo.title, strike: todo.done)
+    }
+  }
+}
+
+test "adding a to-do shows it" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.waitFor(text: "Buy plantain")
+}
+
+test "the top line counts the to-dos left" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.enter("Wash clothes", into: "What needs doing?")
+  a.tap("Add")
+  a.waitFor(text: "2 left")
+}
+
+test "swiping a to-do left deletes it" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.enter("Wash clothes", into: "What needs doing?")
+  a.tap("Add")
+  a.swipe("Buy plantain", action: "Delete")
+  expect(!a.sees("Buy plantain"))
+  expect(a.sees("Wash clothes"))
+}
+
+test "clear done appears only with a done to-do, and removes the done ones" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.enter("Wash clothes", into: "What needs doing?")
+  a.tap("Add")
+  expect(!a.sees("Clear done (1)"))
+  a.tap("Buy plantain")
+  a.waitFor(text: "Clear done (1)")
+  a.tap("Clear done (1)")
+  expect(!a.sees("Buy plantain"))
+  expect(a.sees("Wash clothes"))
+  expect(!a.sees("Clear done (1)"))
+}

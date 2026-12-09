@@ -1,0 +1,31 @@
+use http
+
+type Report {
+  text: String
+}
+
+pub screen Reports {
+  state draft = ""
+
+  view {
+    Screen(title: "Reports") {
+      Column(gap: 12, padding: 16) {
+        TextField("What happened?", text: $draft)
+        Button("Send", style: .primary, enabled: !draft.trim().isEmpty) { await send() }
+        if http.queued() == 0 {
+          Text("All sent", style: .muted)
+        } else {
+          Text("{http.queued()} waiting to send")
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    draft = ""
+    await http.post("https://api.example.com/reports", json: Report(text: text), headers: ["Idempotency-Key": "{Id.new()}"], queue: true) catch {
+      return
+    }
+  }
+}

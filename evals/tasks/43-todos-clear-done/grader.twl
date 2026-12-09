@@ -1,0 +1,25 @@
+test "eval: count, clear done" {
+  let a = launch(Todos())
+  for t in ["Buy plantain", "Call Kofi", "Pay rent"] {
+    a.enter(t, into: "What needs doing?")
+    a.tap("Add")
+  }
+  a.waitFor(text: "3 left")
+  expect(!a.sees("Clear done"))
+  a.tap("Buy plantain")
+  a.tap("Call Kofi")
+  a.waitFor(text: "1 left")
+  a.tap("Clear done (2)")
+  a.waitFor(text: "Pay rent")
+  expect(!a.sees("Buy plantain"))
+  expect(!a.sees("Clear done"))
+}
+
+test "eval: swipe deletes" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.swipe("Buy plantain", action: "Delete")
+  a.waitFor(text: "0 left")
+  expect(!a.sees("Buy plantain"))
+}

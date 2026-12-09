@@ -1,0 +1,11 @@
+// The app: the first screen is the list of recipes.
+//   model.twl                 the types
+//   api.twl                   calls to the recipe server
+//   screens/recipes.twl       the list of recipes
+//   screens/recipe-detail.twl one recipe: its ingredients and steps
+
+use "./screens/recipes" { Recipes }
+
+app Recipedetail {
+  start Recipes()
+}

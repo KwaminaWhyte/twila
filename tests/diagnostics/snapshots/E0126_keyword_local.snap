@@ -1,0 +1,18 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0126]: `screen` is a keyword, so it can't be a name
+
+    ┌─ E0126_keyword_local.twl:8:7
+    │
+  8 │   let screen = launch(Home())
+    │       ^^^^^^ pick another name here
+    │
+help: call it `page`
+    │
+  8 │   let page = launch(Home())
+  9 │   page.tap("Go")
+ 10 │   expect(page.sees("Go"))
+    │
+    = keywords are listed in docs/02 §15
+    = more: twila explain E0126

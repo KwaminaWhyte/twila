@@ -1,0 +1,5 @@
+{
+  "title": "Paged posts with a Load more button",
+  "category": "list from API",
+  "needs": ["Posts"]
+}

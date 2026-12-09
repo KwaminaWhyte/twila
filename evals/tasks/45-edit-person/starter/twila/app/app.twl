@@ -1,0 +1,13 @@
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./people" { Person }
+use "./screens/people" { People }
+
+app Contacts {
+  state items: List<Item> = []
+  state people: List<Person> = [
+    Person(name: "Ama Mensah", phone: "0244123456"),
+    Person(name: "Kofi Boateng", phone: "0201234567"),
+  ]
+  start People()
+}

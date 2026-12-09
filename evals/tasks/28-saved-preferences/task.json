@@ -1,0 +1,8 @@
+{
+  "title": "Preferences that survive a restart",
+  "category": "offline storage",
+  "needs": ["Preferences"],
+  "source": [
+    {"pattern": "stored\\s+state", "why": "the preferences are saved on the phone"}
+  ]
+}

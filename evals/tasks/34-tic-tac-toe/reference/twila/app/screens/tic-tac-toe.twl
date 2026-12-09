@@ -1,0 +1,61 @@
+pub screen TicTacToe {
+  state cells: List<String> = ["", "", "", "", "", "", "", "", ""]
+  state turn = "X"
+
+  derived winner = findWinner()
+  derived full = cells.all { !it.isEmpty }
+
+  view {
+    Screen(title: "Tic-tac-toe") {
+      Column(gap: 12, padding: 16, align: .center) {
+        Text(status(), style: .title)
+        for r in 0..<3 {
+          Row(gap: 8) {
+            for c in 0..<3 {
+              Button(label(r * 3 + c), width: 72, height: 72) { play(r * 3 + c) }
+            }
+          }
+        }
+        Button("New game") { reset() }
+      }
+    }
+  }
+
+  fn label(i: Int) -> String {
+    if cells[i].isEmpty { "{i + 1}" } else { cells[i] }
+  }
+
+  fn status() -> String {
+    if let w = winner {
+      "{w} wins!"
+    } else if full {
+      "It's a draw"
+    } else {
+      "{turn}'s turn"
+    }
+  }
+
+  fn findWinner() -> String? {
+    let lines = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]
+    for l in lines {
+      let a = cells[l[0]]
+      if !a.isEmpty && a == cells[l[1]] && a == cells[l[2]] {
+        return a
+      }
+    }
+    none
+  }
+
+  fn play(i: Int) {
+    if winner != none || !cells[i].isEmpty {
+      return
+    }
+    cells[i] = turn
+    turn = if turn == "X" { "O" } else { "X" }
+  }
+
+  fn reset() {
+    cells = ["", "", "", "", "", "", "", "", ""]
+    turn = "X"
+  }
+}

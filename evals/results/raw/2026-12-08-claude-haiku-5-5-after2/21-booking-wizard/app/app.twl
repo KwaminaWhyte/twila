@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/booking.twl      the booking flow: name, day, then Confirm (the first screen)
+//   model.twl                the types of the sample list (to delete)
+//   screens/home.twl         the sample list, and adding to it (to delete)
+//   screens/detail.twl       the sample: one item, done or deleted (to delete)
+//   components/item-row.twl  the sample: one item in the list (to delete)
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/booking" { Booking }
+
+app Bookingwizard {
+  state items: List<Item> = []
+  start Booking()
+}

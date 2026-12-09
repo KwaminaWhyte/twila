@@ -1,0 +1,1 @@
+On a `Shipping` screen, show "Country: not chosen" and a "Choose country" button. The button opens a `ChooseCountry` screen as a sheet listing Ghana, Nigeria, Kenya and South Africa. Tapping one closes the sheet and hands the country back, so `Shipping` now says "Country: Kenya".

@@ -1,0 +1,54 @@
+{
+  "task": "31-like-bounce",
+  "title": "A like button that bounces",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 56.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.018126369999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 55545,
+    "result": "`PhotoPost` is built in `app/screens/photo-post.twl`. `twila check` passes, `twila test` passes (4 of 4, including the 2 new ones), and `twila fmt` changed nothing.\n\nWhat the screen does:\n- Shows the dog photo (`https://picsum.photos/id/1025/600/400`, described as \"A dog in a blanket\") with \"12 likes\" under it.\n- A \"Like\" button. Tapping it makes the count 13 (\"13 likes\") and the label \"Unlike\". The heart icon pops to 1.4\u00d7 and springs back to 1.0.\n- Tapping \"Unlike\" takes the like off and the count returns to 12.\n\nChoices I made:\n- **Heart and button are separate views.** `Button` only takes a text label, so the heart is an `Icon(\"heart\")` sitting beside the button. The button itself is the \"Like\" / \"Unlike\" control.\n- **Pop happens only on like.** Unliking just reverts the count and label.\n- **Not wired into the app.** `start Home()` is unchanged, so the list still opens first and nothing navigates to `PhotoPost` yet. To reach it, add `go PhotoPost()` from a button somewhere, or make it the start screen. I didn't pick one because that would change how the existing app opens.\n- **Tests.** One checks the like/unlike flow. The other checks the image is spoken as \"A dog in a blanket, image\" for screen readers.",
+    "tokens_in": 526984,
+    "tokens_out": 9805,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the heart's bounce is animated",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

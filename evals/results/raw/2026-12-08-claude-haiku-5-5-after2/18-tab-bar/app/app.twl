@@ -1,0 +1,13 @@
+// The app: a bottom tab bar, and the first screen.
+//   screens/main-tabs.twl    the tabs: Home, Search and Profile
+//   model.twl, screens/home.twl, screens/detail.twl, components/item-row.twl
+//                            the old list sample: not shown, delete it when you don't need it
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/main-tabs" { MainTabs }
+
+app Tabbar {
+  state items: List<Item> = []
+  start MainTabs()
+}

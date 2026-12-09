@@ -1,0 +1,47 @@
+{
+  "task": "40-fix-new-enum-case",
+  "title": "Handle a new enum case everywhere",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 32.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.007358089999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 32173,
+    "result": "`twila check` passes with no diagnostics, and `twila test` passes all 3 tests, including the new one. `twila fmt` changed nothing.\n\nThe cause was two `match` statements on `OrderStatus` with no `.refunded` arm:\n\n- **`app/orders.twl`**, `statusText`: added `.refunded => \"Refunded\"`, so the list shows \"Refunded\" like the other statuses.\n- **`app/screens/orders.twl`**, `colorFor`: added `.refunded => .muted`. The brief didn't name a colour, so I picked `.muted` for a refunded order.\n\nI also added a test at the bottom of `app/screens/orders.twl`, \"a refunded order is shown as refunded, and counted\". It checks that \"Refunded\" and \"1 refunded\" appear.\n\nThe \"1 refunded\" line at the top was already in the screen and counting correctly, so I didn't change it.\n\nTwo things you may want to look at:\n- `app/orders.twl` sits beside `app/` rather than in `app/model.twl`, where AGENTS.md says types go. I left it where it is because the screen imports from it.\n- Nothing in the app links to `Orders`, and the app starts on `Home`, so the screen is only reachable if you wire up navigation to it.",
+    "tokens_in": 208500,
+    "tokens_out": 5869,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

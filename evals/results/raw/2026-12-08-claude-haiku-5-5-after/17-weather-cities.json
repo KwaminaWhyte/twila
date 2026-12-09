@@ -1,0 +1,51 @@
+{
+  "task": "17-weather-cities",
+  "title": "Weather for a picked city, with an error",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 103.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.03270042,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 103375,
+    "result": "The Weather screen is done and its three tests pass, but `twila test` as a whole still fails. Two tests in the leftover to-do screens fail, and I couldn't delete those files from this shell.\n\n**Failing:** `app/screens/home.twl` (\"adding an item shows it, and counts it\") and `app/screens/detail.twl` (\"an item can be done, then deleted\"). Both crash in `Home.left` with \"this call didn't type-check\". I rewrote that line to `filter { !it.done }.count` and the crash was unchanged, so I reverted it. I didn't run the tests before my edits, so I can't say whether the untouched sample also failed.\n\n**Next step:** delete the to-do files, which AGENTS.md asks for. Then remove `Item` from `app/model.twl` and `state items` plus its `use` from `app/app.twl`:\n\n```sh\nrm app/screens/home.twl app/screens/detail.twl app/components/item-row.twl\n```\n\n**What I built:**\n- `app/screens/weather.twl`: `pub screen Weather`, no parameters. Three buttons, \"Accra\", \"Kumasi\" and \"Tamale\", with Accra loaded on appear. It shows a spinner while loading, then \"Weather in {city}\", \"{temp}\u00b0\" and the summary. On failure it shows \"Couldn't get the weather for {city}\".\n- `app/api.twl`: `fetchWeather(city)` calls `GET https://api.example.com/weather?city=\u2026`. It returns `none` if there's no answer, the status isn't 200, or the body doesn't decode.\n- `app/model.twl`: a `Forecast` type (`city`, `temp`, `summary`). I didn't name it `Weather` because the screen already has that name.\n- `app/app.twl`: now starts on `Weather()`.\n- Tests: three in `weather.twl` cover Accra on start, picking Kumasi, and Tamale's failure message.\n\n**Choices I made:**\n- A late response for a city you've already left is ignored.\n- Text styles use `.headline`, the only one the reference shows.\n\n**Checks:** `twila check --json` passes with no diagnostics. `twila fmt` changed nothing. `twila test --filter Accra` passed, and the full run showed all three Weather tests passing.",
+    "tokens_in": 759732,
+    "tokens_out": 21350,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 2
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test --filter Accra"
+  ]
+}

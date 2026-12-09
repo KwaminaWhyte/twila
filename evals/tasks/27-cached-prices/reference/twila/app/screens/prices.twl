@@ -1,0 +1,31 @@
+use http
+use device
+
+type Price {
+  item: String
+  price: Float
+}
+
+pub screen Prices {
+  state prices: List<Price> = []
+
+  view {
+    Screen(title: "Prices") {
+      if !device.online() {
+        Banner("Offline: showing saved prices", kind: .warning)
+      }
+      List(prices, refresh: { await load() }) { p in
+        Text("{p.item}: {p.price.format(decimals: 2)}", padding: 12)
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/prices", cache: 86400) catch { return }
+    prices = res.json<List<Price>>() catch { return }
+  }
+}

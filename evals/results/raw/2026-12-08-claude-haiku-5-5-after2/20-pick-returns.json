@@ -1,0 +1,65 @@
+{
+  "task": "20-pick-returns",
+  "title": "A picker screen that hands back a value",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 100.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 47,
+    "total_cost_usd": 0.023219580000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 100061,
+    "result": "`Shipping` now shows \"Country: not chosen\" and a \"Choose country\" button. The button opens `ChooseCountry` as a sheet, and tapping Ghana, Nigeria, Kenya or South Africa closes it and shows \"Country: Kenya\" (or whichever was tapped). `twila check` and `twila test` both pass (5 tests), and `twila fmt` changed nothing.\n\n`Shipping` didn't exist yet, so I created it. Nothing in the app led to it, so I also added a \"Shipping\" button to `Home` that opens it. That's a choice you may want to change.\n\nWhat I did:\n\n- **`app/screens/choose-country.twl`**: `ChooseCountry` is a `returns String` screen with `presentation: .sheet`. It lists the four countries, and each row does `back with name`. It takes no parameters.\n- **`app/screens/shipping.twl`**: `Shipping` keeps `country` as its own state (`String?`, starts `none`). The label is `derived` as the country or \"not chosen\". The button awaits `go ChooseCountry()` and stores the result. Two tests cover the initial label and choosing Kenya.\n- **`app/screens/home.twl`**: a \"Shipping\" button that does `go Shipping()`, with a test for it.\n\nI ran into a problem: I couldn't read the full Twila reference from the shell. I wrote it to the git-ignored `.twila/docs/` folder to search it. That folder is still there and can be deleted. I can't delete files from this shell.",
+    "tokens_in": 769664,
+    "tokens_out": 18527,
+    "denied": [
+      "Grep",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 9,
+  "failed_before_pass": 3,
+  "first_codes": [
+    "E0127"
+  ],
+  "first_errors": "error[E0127]: two statements on one line\n\n    \u250c\u2500 app/screens/shipping.twl:10:42\n    \u2502\n 10 \u2502         Button(\"Choose country\") { sheet ChooseCountry() }\n    \u2502                                          ^^^^^^^^^^^^^ this starts a new statement\n    \u2502\nhelp: move it to its own line\n    \u2502\n 10 \u2502         Button(\"Choose country\") { sheet\n 11 \u2502         ChooseCountry() }\n    \u2502\n    = Twila has no semicolons: each statement goes on its own line\n    = more: twila explain E0127\n\n\u2717 1 error in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila docs sheet",
+    "twila docs --help",
+    "twila check --json",
+    "twila check --json",
+    "twila explain E0134",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila explain E0201",
+    "twila --help",
+    "twila docs --llm --out $TMP/twila-eval-20-pick-returns-uvn5n88v/pick",
+    "twila check --json",
+    "twila check --json",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

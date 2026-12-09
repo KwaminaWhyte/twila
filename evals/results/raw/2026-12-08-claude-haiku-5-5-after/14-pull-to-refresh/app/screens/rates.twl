@@ -1,0 +1,52 @@
+use http
+use "../model" { RatesReply }
+use "./home" { Home }
+
+pub screen Rates {
+  state data: RatesReply? = none
+
+  view {
+    Screen(title: "Rates") {
+      if let d = data {
+        Text("Updated {d.updated}", padding: 16)
+        List(d.rates, refresh: load) { r in
+          Text("{r.code} {r.rate.format(2)}", padding: 12)
+        }
+      } else {
+        Text("Loading…", padding: 32)
+      }
+    }
+  }
+
+  on appear { await load() }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/rates") catch e {
+      return
+    }
+    data = res.json() catch {
+      return
+    }
+  }
+}
+
+test "rates show the time and each currency to two decimals" {
+  let rates = launch(Rates())
+  rates.waitFor(text: "Updated 09:00")
+  rates.waitFor(text: "USD 11.40")
+  rates.waitFor(text: "EUR 12.90")
+}
+
+test "pulling the list down fetches the rates again" {
+  let rates = launch(Rates())
+  rates.waitFor(text: "Updated 09:00")
+  rates.refresh()
+  rates.waitFor(text: "Updated 09:30")
+  rates.waitFor(text: "USD 11.45")
+}
+
+test "the Rates button on the list opens the rates" {
+  let list = launch(Home())
+  list.tap("Rates")
+  list.waitFor(text: "Updated 09:00")
+}

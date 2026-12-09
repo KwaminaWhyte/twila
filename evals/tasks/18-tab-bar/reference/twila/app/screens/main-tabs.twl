@@ -1,0 +1,26 @@
+pub screen MainTabs {
+  state tab = 0
+
+  view {
+    Tabs(selection: $tab) {
+      Tab("Home", icon: "house") {
+        Screen(title: "Home") {
+          Column(gap: 12, padding: 16) {
+            Text("Good morning", style: .title)
+            Button("Open profile") { tab = 2 }
+          }
+        }
+      }
+      Tab("Search", icon: "magnifyingglass") {
+        Screen(title: "Search") {
+          Text("Search anything", padding: 16)
+        }
+      }
+      Tab("Profile", icon: "person") {
+        Screen(title: "Profile") {
+          Text("Your profile", padding: 16)
+        }
+      }
+    }
+  }
+}

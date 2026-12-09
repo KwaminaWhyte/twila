@@ -1,0 +1,29 @@
+pub screen Faq {
+  state showAnswer = false
+
+  view {
+    Screen(title: "FAQ") {
+      Column(gap: 12, padding: 16) {
+        Text("How do refunds work?", style: .headline)
+        Button(if showAnswer { "Hide answer" } else { "Show answer" }) {
+          animate(.smooth) { showAnswer = !showAnswer }
+        }
+        if showAnswer {
+          Text("Refunds reach your account within 3 days.")
+        }
+      }
+    }
+  }
+}
+
+test "the refund answer shows and hides" {
+  let faq = launch(Faq())
+  faq.waitFor(text: "How do refunds work?")
+  expect(!faq.sees("Refunds reach your account within 3 days."))
+  faq.tap("Show answer")
+  faq.waitFor(text: "Refunds reach your account within 3 days.")
+  expect(faq.sees("Hide answer"))
+  faq.tap("Hide answer")
+  expect(faq.sees("Show answer"))
+  expect(!faq.sees("Refunds reach your account within 3 days."))
+}

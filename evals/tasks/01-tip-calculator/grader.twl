@@ -1,0 +1,24 @@
+test "eval: 15% is picked at the start" {
+  let a = launch(TipCalculator())
+  a.waitFor(text: "Enter the bill amount")
+  a.enter("100", into: "Bill amount")
+  a.waitFor(text: "Tip: 15.00")
+  a.waitFor(text: "Total: 115.00")
+}
+
+test "eval: picking another tip changes both lines" {
+  let a = launch(TipCalculator())
+  a.enter("80", into: "Bill amount")
+  a.tap("20%")
+  a.waitFor(text: "Tip: 16.00")
+  a.waitFor(text: "Total: 96.00")
+  a.tap("10%")
+  a.waitFor(text: "Total: 88.00")
+}
+
+test "eval: text that isn't a number asks for the amount" {
+  let a = launch(TipCalculator())
+  a.enter("abc", into: "Bill amount")
+  a.waitFor(text: "Enter the bill amount")
+  expect(!a.sees("Total:"))
+}

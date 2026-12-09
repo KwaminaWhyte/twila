@@ -614,3 +614,8 @@ Checked against a release build of `c2bf9e2` (`5cc9b00` and `c2bf9e2`).
 - New Install page (curl | sh, Homebrew, from source, what a release holds); Install and run now points to it. `public/install.sh` is a copy of the root `install.sh` (a cargo test checks they match), served as text/plain.
 - `npm run check` passes. The Install page was looked at in Chrome (Playwright) at desktop width; the built site serves `install.sh` byte for byte.
 - install.sh was run end to end against `python3 -m http.server` serving a locally built tarball (`TWILA_DOWNLOAD_URL`), under dash, zsh and bash rc files, with a bad checksum and a missing file.
+
+## Agent evals page (8 December)
+
+- The Agent evals page's scores are the tables in `evals/results/` from the runs on 8 December 2026 (`2026-12-08-claude-haiku-5-5`, `-after`, `-after2` and `2026-12-08-claude-sonnet-5-5`). The fixes it lists are in the snapshot tests in `tests/diagnostics/` and the check test `errors_in_files_the_app_left_behind_say_so`.
+- `npm run check` passes and the changed files have no em or en dashes.

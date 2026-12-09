@@ -1,0 +1,20 @@
+use "./basket" { Basket }
+
+pub screen Done {
+  view {
+    Screen(title: "Order placed") {
+      Button("Back to shop") { back to Basket }
+    }
+  }
+}
+
+test "back to shop returns to the basket, closing payment and done" {
+  let shop = launch(Basket())
+  shop.tap("Checkout")
+  shop.tap("Pay now")
+  shop.waitFor(text: "Order placed")
+  shop.tap("Back to shop")
+  shop.waitFor(text: "Your basket")
+  expect(!shop.sees("Pay GHS 50"))
+  expect(!shop.sees("Order placed"))
+}

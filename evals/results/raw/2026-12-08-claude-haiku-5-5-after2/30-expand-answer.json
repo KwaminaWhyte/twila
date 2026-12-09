@@ -1,0 +1,54 @@
+{
+  "task": "30-expand-answer",
+  "title": "An answer that expands with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 39.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.01449286,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 38913,
+    "result": "I added the `Faq` screen in `app/screens/faq.twl`. `twila check` passes with no errors, `twila test` passes (3 of 3, including the new one), and `twila fmt` changed nothing.\n\nThe screen shows \"How do refunds work?\" and a button that reads \"Show answer\". Tapping it runs `animate(.smooth)` and reveals \"Refunds reach your account within 3 days.\" The button then reads \"Hide answer\", and tapping it hides the answer again under the same animation. `Faq` takes no parameters.\n\nChoices I made that you didn't specify:\n- **Screen title:** \"FAQ\", since every screen needs a title.\n- **Hiding:** the answer is removed from the view tree when hidden, not just made transparent. That way hidden text isn't read by screen readers and the test can check it's gone.\n- **Not wired in:** nothing links to `Faq` yet, because `app/app.twl` still starts on `Home`. To reach it, add a button on `Home` that runs `go Faq()`, or set `start Faq()` in `app/app.twl`. I didn't do either, since that would change the existing sample.\n- **Animation:** I checked the animation only through the headless test. The test confirms the text appears and disappears, but not how the transition looks on a phone. Please check that in `twila dev --web` or on a device.",
+    "tokens_in": 335701,
+    "tokens_out": 6682,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the answer opens and closes with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --llm --help",
+    "twila check --json",
+    "twila test",
+    "twila fmt --check",
+    "twila fmt",
+    "twila check"
+  ]
+}

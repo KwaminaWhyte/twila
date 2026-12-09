@@ -1,0 +1,21 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                   the Product type and the catalog
+//   screens/catalog.twl         the catalog: tap a product to mark it a favourite
+//   screens/favourites.twl      the favourites, kept between launches
+//   components/product-row.twl  one product row, with its heart
+
+use "./screens/catalog" { Catalog }
+
+app Favourites {
+  // The ids of the marked products. Kept on the phone between launches.
+  stored state favourites: List<String> = []
+  start Catalog()
+
+  fn toggle(id: String) {
+    if favourites.contains(id) {
+      favourites.removeWhere { it == id }
+    } else {
+      favourites.append(id)
+    }
+  }
+}

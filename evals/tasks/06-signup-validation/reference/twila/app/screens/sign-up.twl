@@ -1,0 +1,38 @@
+use "./welcome" { Welcome }
+
+pub screen SignUp {
+  state name = ""
+  state email = ""
+  state password = ""
+  state tried = false
+
+  view {
+    Screen(title: "Sign up") {
+      Column(gap: 12, padding: 16) {
+        TextField("Name", text: $name, error: if tried && nameError() { "Enter your name" } else { none })
+        TextField("Email", text: $email, keyboard: .email, error: if tried && emailError() { "Enter a valid email" } else { none })
+        TextField("Password", text: $password, secure: true, error: if tried && password.count < 8 { "Use at least 8 characters" } else { none })
+        Button("Create account", style: .primary) { submit() }
+      }
+    }
+  }
+
+  fn nameError() -> Bool {
+    name.trim().isEmpty
+  }
+
+  fn emailError() -> Bool {
+    let parts = email.trim().split("@")
+    if parts.count != 2 {
+      return true
+    }
+    !parts[1].contains(".")
+  }
+
+  fn submit() {
+    tried = true
+    if !nameError() && !emailError() && password.count >= 8 {
+      go Welcome(name: name.trim())
+    }
+  }
+}

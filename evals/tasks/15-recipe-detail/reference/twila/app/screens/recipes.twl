@@ -1,0 +1,36 @@
+use http
+use "./recipe-detail" { RecipeDetail }
+
+type Summary {
+  id: Int
+  title: String
+  minutes: Int
+}
+
+pub screen Recipes {
+  state recipes: List<Summary> = []
+
+  view {
+    Screen(title: "Recipes") {
+      List(recipes) { r in
+        RecipeRow(recipe: r)
+      }
+    }
+  }
+
+  on appear {
+    let res = await http.get("https://api.example.com/recipes") catch { return }
+    recipes = res.json<List<Summary>>() catch { return }
+  }
+}
+
+component RecipeRow(recipe: Summary) {
+  on tap { go RecipeDetail(id: recipe.id) }
+
+  view {
+    Column(gap: 2, padding: 12) {
+      Text(recipe.title, style: .headline)
+      Text("{recipe.minutes} min", style: .muted)
+    }
+  }
+}

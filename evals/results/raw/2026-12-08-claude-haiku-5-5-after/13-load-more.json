@@ -1,0 +1,59 @@
+{
+  "task": "13-load-more",
+  "title": "Paged posts with a Load more button",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 143.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 47,
+    "total_cost_usd": 0.04130617,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 142842,
+    "result": "The `Posts` screen is built, and `twila check` and `twila test` both pass (3 tests). `twila fmt` reports no changes.\n\nOn the first screen, page 1 shows \"Why we built offline mode\" and \"Five tips for slow networks\", with a \"Load more\" button under them. The tests cover the rest: \"Load more\" adds \"Our new pricing\", the button disappears, and \"That's everything\" appears.\n\n**What I changed**\n- `app/api.twl` (new): `fetchPosts(page)` calls `GET https://api.example.com/posts?page=N` and decodes the response.\n- `app/model.twl`: added `Post` (`id`, `title`) and `PostPage` (`posts`, `hasMore`).\n- `app/screens/posts.twl` (new): the `Posts` screen, with its test at the bottom. It loads page 1 on appear, and each \"Load more\" appends the next page. The button is disabled while a page loads.\n- `app/app.twl`: now starts on `Posts()`.\n- `mocks/posts.json` was already there with pages 1 and 2, and the tests use it as is.\n\n**Choices I made**\n- If a page fails to load, a toast says \"Couldn't load posts\" and the button stays, so the person can try again. You didn't specify an error message, so this is my wording.\n- I used a `Scroll` with a `Button`, not `List(more:)`. `List(more:)` loads when the user scrolls near the end, not from a button.\n\n**Needs your attention**\n- **I couldn't delete files in this session**, so the old todo sample is still there: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl`, and the `Item` type in `model.twl`. The app no longer shows them. Please delete them. `app/app.twl` still imports `Home`, and removing that import makes the old sample's tests fail. Remove that import when you delete the sample.\n- I briefly changed the `derived left` line in `home.twl` while debugging and then reverted it, so that file is unchanged.",
+    "tokens_in": 1505002,
+    "tokens_out": 25765,
+    "denied": [
+      "Write",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/home.twl",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless app/app.twl"
+  ]
+}

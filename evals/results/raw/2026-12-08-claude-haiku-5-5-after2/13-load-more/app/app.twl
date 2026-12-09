@@ -1,0 +1,14 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/posts.twl        the blog's posts, a page at a time
+//   api.twl                  calls to the blog API
+//   model.twl                the types
+// Still here from the sample, unused by the start screen:
+//   screens/home.twl, screens/detail.twl, components/item-row.twl
+
+use "./model" { Item }
+use "./screens/posts" { Posts }
+
+app Loadmore {
+  state items: List<Item> = []
+  start Posts()
+}

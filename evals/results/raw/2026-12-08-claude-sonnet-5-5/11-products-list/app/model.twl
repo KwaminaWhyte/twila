@@ -1,0 +1,11 @@
+pub type Product {
+  id: Int
+  name: String
+  price: Float
+}
+
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}

@@ -1,0 +1,10 @@
+test "eval: the answer shows and hides" {
+  let a = launch(Faq())
+  a.waitFor(text: "How do refunds work?")
+  expect(!a.sees("Refunds reach your account within 3 days."))
+  a.tap("Show answer")
+  a.waitFor(text: "Refunds reach your account within 3 days.")
+  a.tap("Hide answer")
+  a.waitFor(text: "Show answer")
+  expect(!a.sees("Refunds reach your account within 3 days."))
+}

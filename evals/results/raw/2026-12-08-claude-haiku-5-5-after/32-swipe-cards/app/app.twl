@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/swipe-deck.twl   the swipe deck: like or skip each product (the first screen)
+//   screens/home.twl         the sample list: imported, but no longer started
+//   screens/detail.twl       the sample item (reached from the sample list)
+//   components/item-row.twl  the sample row (used by the sample list)
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/swipe-deck" { SwipeDeck }
+
+app Swipecards {
+  state items: List<Item> = []
+  start SwipeDeck()
+}

@@ -1,0 +1,5 @@
+{
+  "title": "Delivery address form",
+  "category": "form",
+  "needs": ["AddressForm"]
+}

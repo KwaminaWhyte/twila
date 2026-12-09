@@ -1,0 +1,50 @@
+type Todo {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+pub screen Todos {
+  stored state todos: List<Todo> = []
+  state draft = ""
+
+  derived left = todos.count { !it.done }
+  derived finished = todos.count { it.done }
+
+  view {
+    Screen(title: "To do") {
+      Text("{left} left", style: .muted, padding: 16)
+      Row(gap: 8, padding: 16) {
+        TextField("What needs doing?", text: $draft, grow: 1)
+        Button("Add", enabled: !draft.trim().isEmpty) { add() }
+      }
+      if finished > 0 {
+        Button("Clear done ({finished})") { todos.removeWhere { it.done } }
+      }
+      List($todos, swipeToDelete: true) { $todo in
+        TodoRow($todo)
+      }
+    }
+  }
+
+  fn add() {
+    todos.append(Todo(title: draft.trim()))
+    draft = ""
+  }
+}
+
+component TodoRow(bind todo: Todo) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Checkbox(checked: $todo.done)
+      Text(todo.title, strike: todo.done)
+    }
+  }
+}
+
+test "adding a to-do shows it" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.waitFor(text: "Buy plantain")
+}

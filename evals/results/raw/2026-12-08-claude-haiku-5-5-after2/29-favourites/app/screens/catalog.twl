@@ -1,0 +1,50 @@
+use "../model" { Product, products }
+use "./favourites" { Favourites }
+
+// One product row: tapping it marks it as a favourite, or unmarks it.
+component ProductRow(product: Product) {
+  view {
+    Row(gap: 12, padding: 16) {
+      Text(product.name, grow: 1)
+      if app.favourites.contains(product.id) {
+        Icon("heart.fill", says: "Favourite")
+      }
+    }
+  }
+
+  on tap {
+    if app.favourites.contains(product.id) {
+      app.favourites.removeWhere { it == product.id }
+    } else {
+      app.favourites.append(product.id)
+    }
+  }
+}
+
+pub screen Catalog {
+  view {
+    Screen(title: "Catalog") {
+      Button("Favourites ({app.favourites.count})") {
+        go Favourites()
+      }
+      List(products) { p in
+        ProductRow(product: p)
+      }
+    }
+  }
+}
+
+test "tapping a product marks it, and tapping again unmarks it" {
+  let shop = launch(Catalog())
+  shop.tap("Kente scarf")
+  expect(shop.sees("Favourites (1)"))
+  shop.tap("Kente scarf")
+  expect(shop.sees("Favourites (0)"))
+}
+
+test "two marked products make the count two" {
+  let shop = launch(Catalog())
+  shop.tap("Shea butter")
+  shop.tap("Cocoa powder")
+  expect(shop.sees("Favourites (2)"))
+}

@@ -1,0 +1,53 @@
+{
+  "task": "22-deep-links",
+  "title": "Open the app from a link",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 60.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 29,
+    "total_cost_usd": 0.01567899,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 60415,
+    "result": "Both links now open the app, and `twila check` and `twila test` pass (5 tests, all green). `twila fmt` changed nothing.\n\n- **`twila.toml`**: `scheme = \"shop\"` under `[app]`.\n- **`app/app.twl`**: `on open(link)` matches `link.path`. `product/{id}` goes to `ProductPage(id: id)`, `cart` goes to `Cart()`, and `_ => {}` does nothing else.\n- **`app/screens/product-page.twl`**: `ProductPage(id: String)` shows \"Product {id}\", so `shop://product/42` shows \"Product 42\" for any id.\n- **`app/screens/cart.twl`**: `Cart` (no parameters) shows \"Your cart is empty\".\n\nChoices I made that you didn't specify:\n- `ProductPage` takes `id: String`, since the URL gives text and you asked for any id.\n- Both screens have a bar title: \"Product\" and \"Cart\". The title gives the back button; say if you want them removed.\n- The tests live in the screen files, and the \"anything else does nothing\" test is in `home.twl`, since Home is where nothing should change. Each test checks that the expected text is shown after the link opens.\n- Nothing in the app links to `Cart` yet, so it's only reachable through a link.\n\nThe project isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 408129,
+    "tokens_out": 11486,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the app registers the shop:// scheme",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

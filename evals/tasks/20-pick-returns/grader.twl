@@ -1,0 +1,9 @@
+test "eval: the picked country comes back" {
+  let a = launch(Shipping())
+  a.waitFor(text: "Country: not chosen")
+  a.tap("Choose country")
+  a.waitFor(text: "Nigeria")
+  a.tap("Kenya")
+  a.waitFor(text: "Country: Kenya")
+  expect(!a.sees("Nigeria"))
+}

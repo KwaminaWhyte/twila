@@ -1,0 +1,11 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// The body sent to api.example.com/feedback: {"rating": 4, "comment": "..."}.
+pub type FeedbackBody {
+  rating: Int
+  comment: String
+}

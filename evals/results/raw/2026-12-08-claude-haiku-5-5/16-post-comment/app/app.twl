@@ -1,0 +1,13 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/home.twl         the list, and adding to it
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item }
+use "./screens/home" { Home }
+
+app Postcomment {
+  state items: List<Item> = []
+  start Home()
+}

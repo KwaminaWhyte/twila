@@ -1,0 +1,9 @@
+pub screen Account {
+  view {
+    Screen(title: "Account") {
+      if let s = app.session {
+        Text("Hi, {s.name}", style: .title, padding: 16)
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "task": "21-booking-wizard",
+  "title": "A three-step booking wizard that keeps its answers",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 68.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.02599151,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 68012,
+    "result": "The Booking flow is built and its tests pass, but `twila test` as a whole still fails because of the old sample screens. `twila check` passes and `twila fmt` changed nothing.\n\n**What's in place**\n- `app/screens/booking.twl` holds `Booking`, a single screen with no parameters:\n  - **Step 1:** \"Step 1 of 3\" with a \"Your name\" field and a \"Next\" button.\n  - **Step 2:** \"Step 2 of 3\" with \"Mon\", \"Tue\" and \"Wed\" buttons, plus \"Back\" and \"Next\".\n  - **Step 3:** \"Step 3 of 3\", the summary \"{name} on {day}\" (so \"Ama on Tue\"), \"Back\" and \"Confirm\".\n- `app/app.twl` now starts on `Booking()`.\n\n**Choices I made**\n- \"Next\" is disabled until a name with text in it is typed (spaces alone don't count), and until a day is picked on step 2.\n- Going back keeps what was entered, because the name and day live on the screen's state.\n- \"Confirm\" turns into a disabled \"Booked!\" button once tapped, so it can't book twice.\n- I kept the old sample files (`home.twl`, `detail.twl`, `item-row.twl`, `model.twl`) and added a comment in `app.twl` saying they're not used. The sample's `Home` screen is what fails.\n\n**Test results**\n- `twila test app/screens/booking.twl`: both Booking tests pass.\n- `twila test` (whole project): 2 pass, 2 fail. Both failures are in the sample. `Home` crashes at `derived left` (`home.twl:7`) with \"this call didn't type-check\". That happens with its original code, and I didn't find the cause. A change to `count` didn't fix it, so I reverted it.\n\n**What you need to do**\nThe AGENTS.md says to delete sample files you don't keep. I can't delete files from here (the shell only runs `twila` commands). Please delete `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`, then run `twila test`. That should leave only the two Booking tests, which pass.",
+    "tokens_in": 630921,
+    "tokens_out": 13453,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 2
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test app/screens/booking.twl",
+    "twila test"
+  ]
+}

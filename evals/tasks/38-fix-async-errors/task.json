@@ -1,0 +1,10 @@
+{
+  "title": "Fix a network call missing its await and error handling",
+  "category": "fix from compiler error",
+  "frameworks": ["twila"],
+  "needs": ["DailyQuote"],
+  "runs": [
+    {"filter": "eval: "},
+    {"filter": "eval down: ", "mocks": "grader/down.mocks.json"}
+  ]
+}

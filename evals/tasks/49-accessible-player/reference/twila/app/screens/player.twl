@@ -1,0 +1,30 @@
+pub screen Player {
+  state playing = false
+  state track = 1
+
+  view {
+    Screen(title: "Music") {
+      Column(gap: 16, padding: 24, align: .center) {
+        Text("Now playing", style: .muted, role: .header)
+        Image("https://picsum.photos/id/145/400", description: "Album cover for Highlife Classics", width: 240, height: 240, radius: 12)
+        Text("Highlife Classics, track {track}")
+        Image("https://picsum.photos/id/146/400/40", height: 40, role: .decoration)
+        Row(gap: 32) {
+          IconButton(icon: "backward.fill", label: "Previous track") { track = (track - 1).max(1) }
+          IconButton(icon: if playing { "pause.fill" } else { "play.fill" }, label: if playing { "Pause" } else { "Play" }) { playing = !playing }
+          IconButton(icon: "forward.fill", label: "Next track") { track += 1 }
+        }
+      }
+    }
+  }
+}
+
+component IconButton(icon: String, label: String, action: fn()) {
+  on tap { action() }
+
+  view {
+    Column(says: label) {
+      Icon(icon, size: 32)
+    }
+  }
+}

@@ -1,0 +1,14 @@
+use http
+use "./model" { RecipeSummary, Recipe }
+
+/// Every recipe, for the list.
+pub fn loadRecipes() async -> List<RecipeSummary> ! HttpError {
+  let res = try await http.get("https://api.example.com/recipes")
+  try res.json<List<RecipeSummary>>()
+}
+
+/// One recipe, by its id.
+pub fn loadRecipe(id: Int) async -> Recipe ! HttpError {
+  let res = try await http.get("https://api.example.com/recipes/{id}")
+  try res.json<Recipe>()
+}

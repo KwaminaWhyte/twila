@@ -1,0 +1,8 @@
+use http
+use "./model" { PostPage }
+
+// Page `page` of the blog's posts.
+pub fn fetchPosts(page: Int) async -> PostPage ! HttpError {
+  let res = try await http.get("https://api.example.com/posts", query: ["page": "{page}"])
+  try res.json<PostPage>()
+}

@@ -1,0 +1,52 @@
+{
+  "task": "15-recipe-detail",
+  "title": "Recipe list that opens a detail screen",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 85.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.02552892,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 85140,
+    "result": "The recipe app is built. `twila check` and `twila test` both pass (3 tests), and `twila fmt` reports no changes. The headless run shows the list with each title and \"45 min\".\n\n**Files**\n- `app/app.twl`: starts on `Recipes`. The app name `Recipedetail` is unchanged.\n- `app/model.twl`: `RecipeSummary` (id, title, minutes) for the list, and `Recipe` (title, ingredients, steps) for the detail.\n- `app/api.twl`: `fetchRecipes()` and `fetchRecipe(id)`, the two `GET` calls. The screens call these rather than `http`.\n- `app/screens/recipes.twl`: `Recipes`, plus `RecipeRow`, a component used only there, so it stays in this file. Each row shows the title and \"N min\", and tapping it goes to `RecipeDetail(id:)`.\n- `app/screens/recipe-detail.twl`: `RecipeDetail(id: Int)`. It shows \"Loading recipe\u2026\" while loading, then the title, an \"Ingredients\" heading with each ingredient, and a \"Steps\" heading with \"1. Wash the rice\" style lines.\n- `mocks/recipes.json`: unchanged. The tests use it.\n\n**Choices I made**\n- `RecipeDetail` takes an `id: Int`, since it has to know which recipe to load.\n- The detail file is `recipe-detail.twl`, following the hyphenated naming of `item-row.twl`.\n- Two strings you didn't give me, which you may want to change: \"Couldn't load recipes.\" and \"Couldn't load this recipe.\", shown if a request fails. The list's loading state is a bare spinner with no label.\n\n**Needs your action**\nThe shell here can't delete files, so I emptied three leftover to-do files: `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Please delete them. The project checks cleanly with them in place.",
+    "tokens_in": 616220,
+    "tokens_out": 17011,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0603"
+  ],
+  "first_errors": "error[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/components/item-row.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\nerror[E0603]: `../model.twl` has nothing called `Item`\n\n   \u250c\u2500 app/screens/home.twl:1:18\n   \u2502\n 1 \u2502 use \"../model\" { Item }\n   \u2502                  ^^^^ not declared in that file\n   \u2502\n   = more: twila explain E0603\n\n\u2717 2 errors in 2 files (checked 8 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

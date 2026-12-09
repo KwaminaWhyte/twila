@@ -62,7 +62,20 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
     }
     let mut n = 0;
     let mut seen = std::collections::HashSet::new();
-    for roots in programs(&files) {
+    let groups = programs(&files);
+    // The folders whose `app/app.twl` starts a program: there, a program
+    // that doesn't start with it is files the app no longer uses.
+    let apps: std::collections::HashSet<PathBuf> = groups
+        .iter()
+        .filter_map(|g| g.first())
+        .filter(|f| f.file_name().is_some_and(|n| n == "app.twl"))
+        .filter_map(|f| twila_driver::workspace::app_folder(f))
+        .collect();
+    for roots in groups {
+        let left_over = roots.first().is_some_and(|f| {
+            f.file_name().is_none_or(|n| n != "app.twl")
+                && twila_driver::workspace::app_folder(f).is_some_and(|d| apps.contains(&d))
+        });
         if let Some(entry) = roots.first() {
             crate::pkg::ensure(entry)?;
         }
@@ -125,6 +138,22 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
             warnings += warned.len();
             errors += found.len();
             for d in found.into_iter().chain(warned) {
+                // A sample screen still asking for `Item` after `model.twl`
+                // was rewritten: deleting it is the fix, not adding `Item`.
+                let noted;
+                let d = if left_over && matches!(d.code, "E0102" | "E0103" | "E0106" | "E0603") {
+                    let name = file
+                        .path
+                        .file_name()
+                        .map(|n| n.to_string_lossy())
+                        .unwrap_or_default();
+                    noted = d.clone().with_note(format!(
+                        "the app doesn't use {name}: if it's left over, delete it"
+                    ));
+                    &noted
+                } else {
+                    d
+                };
                 if json {
                     items.push(to_json(d, &shown, &file.text));
                 } else {
@@ -273,6 +302,42 @@ mod tests {
         );
         let results = twila_runtime::testing::run_tests(std::rc::Rc::new(b.module), &[], None);
         assert!(results[0].failure.is_none(), "{:?}", results[0].failure);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The sample screens still asking for `Item` after `model.twl` was
+    /// rewritten: their errors say the app doesn't use them.
+    #[test]
+    fn errors_in_files_the_app_left_behind_say_so() {
+        let dir = std::env::temp_dir().join(format!("twila-left-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("app/screens")).unwrap();
+        let write = |p: &str, t: &str| std::fs::write(dir.join(p), t).unwrap();
+        write(
+            "twila.toml",
+            "[app]\nname = \"Quiz\"\nid = \"dev.twila.quiz\"\n",
+        );
+        write(
+            "app/app.twl",
+            "use \"./screens/quiz\" { Quiz }\n\napp QuizApp {\n  start Quiz()\n}\n",
+        );
+        write("app/model.twl", "pub type Question {\n  text: String\n}\n");
+        write(
+            "app/screens/quiz.twl",
+            "use \"../model\" { Question }\n\npub screen Quiz {\n  state q = Question(text: \"Ready?\")\n\n  view {\n    Text(q.text)\n  }\n}\n",
+        );
+        write(
+            "app/screens/home.twl",
+            "use \"../model\" { Item }\n\npub screen Home {\n  view {\n    Text(\"Items\")\n  }\n}\n",
+        );
+        let root = dir.to_string_lossy().into_owned();
+        let (out, ok) = report(&[root.as_str()], false, false).unwrap();
+        assert!(!ok);
+        assert!(
+            out.contains("the app doesn't use home.twl: if it's left over, delete it"),
+            "{out}"
+        );
+        assert_eq!(out.matches("doesn't use").count(), 1, "{out}");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

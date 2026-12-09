@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0602]: an import names its file without `.twl`
+
+   ┌─ main.twl:1:5
+   │
+ 1 │ use "./money.twl" { cedis }
+   │     ^^^^^^^^^^^^^ Twila adds `.twl` itself, so this looks for `./money.twl.twl`
+   │
+help: leave off `.twl`
+   │
+ 1 │ use "./money" { cedis }
+   │
+   = more: twila explain E0602

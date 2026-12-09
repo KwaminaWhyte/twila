@@ -1,0 +1,48 @@
+{
+  "task": "21-booking-wizard",
+  "title": "A three-step booking wizard that keeps its answers",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 59.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.01907326,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 59039,
+    "result": "The three-step `Booking` screen is in `app/screens/booking.twl`. `twila check` passes, `twila test` passes (6 of 6, including the 4 new ones), and `twila fmt` made no changes.\n\nThe screen covers all three steps as specified. Next is disabled until a name is typed on step 1 or a day is picked on step 2. Back on steps 2 and 3 keeps what was entered, and step 3 shows \"Ama on Tue\" for that example. The Confirm button is where Next would be.\n\nChoices I made:\n- **Confirm:** tapping it changes its label to \"Booked!\" and disables it. I read \"which shows 'Booked!'\" as the button's label changing; if you wanted a separate message elsewhere, say so.\n- **Name spacing:** the summary uses the name with surrounding spaces trimmed.\n- **Disabled Next:** the test driver refuses to tap a disabled button, so the tests can't check that Next is inert. I confirmed the disabled state from the screen tree instead (`enabled=false` on steps 1 and 2).\n\nNot done: the app still starts on `Home`, so `Booking` can't be reached yet. I left `start Home()` and the todo screens alone because switching the start screen would replace the list you already have. To open the booking flow, change `start Home()` in `app/app.twl` to `start Booking()`, or add a button on `Home` that runs `go Booking()`. Tell me which you want and I'll wire it up.",
+    "tokens_in": 472854,
+    "tokens_out": 11481,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila fmt"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "task": "16-post-comment",
+  "title": "Comments: load and post",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 80.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.023921400000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 79663,
+    "result": "The `Comments` screen is in place for post 7. `twila check` passes, `twila fmt` made no changes, and `twila test` passes (4 of 4).\n\nWhat's in place:\n- **`app/screens/comments.twl`**: `Comments`, with no parameters. It shows each comment as the author's name (headline style) with the text under it. At the bottom are a field with the placeholder \"Add a comment\" and a \"Post\" button, disabled while the field is empty or only spaces. Posting appends the saved comment to the end of the list and empties the field.\n- **`app/api.twl`**: `loadComments()` and `postComment(text)`, which call `GET` and `POST https://api.example.com/posts/7/comments`. The screen calls these, not `http` directly, as AGENTS.md asks.\n- **`app/model.twl`**: a new `Comment` type with `author` and `text`.\n- **`mocks/comments.json`**: already had the canned GET and POST answers, so I left it alone.\n\nChoices I made:\n- **Start screen:** I changed `app/app.twl` to `start Comments()`, so the screen is reachable. `Home` and `Detail` are still in the project but no longer reachable. Say if you'd rather keep `Home` as the start, or delete the sample files.\n- **Errors:** a failed load or post is written to the log and nothing is shown, because you gave no wording for an error message. A failed post keeps the typed text.\n- **Posted text:** the text is trimmed before it's sent.\n\nTests: two tests cover the list, and the post that adds the comment and empties the field. I dropped a third test that checked the Post button stays disabled while the field is empty. The test API can't assert a disabled state, and tapping a disabled button fails the test. The headless tree does show `enabled=false` for that button, so it's the expected behaviour, but it's not covered by a test.\n\nThe project isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 639856,
+    "tokens_out": 14985,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

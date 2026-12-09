@@ -1,0 +1,53 @@
+{
+  "task": "40-fix-new-enum-case",
+  "title": "Handle a new enum case everywhere",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 42.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.008048640000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 41716,
+    "result": "`twila check` and `twila test` both pass now, and `twila fmt` made no changes.\n\nThe two errors came from `match` statements that didn't handle `.refunded`:\n\n- **`app/orders.twl`**, `statusText`: added `.refunded => \"Refunded\"`, so the list shows \"Refunded\".\n- **`app/screens/orders.twl`**, `colorFor`: added `.refunded => .danger`. You didn't name a color, so I picked `.danger`. Change it if you want something else.\n\nThe \"1 refunded\" line already counted refunded orders, so I left it alone. The headless render shows \"1 refunded\" at the top and \"Refunded\" in the Shea butter row.\n\nI added one test to `app/screens/orders.twl`, \"a refunded order shows as Refunded, and is counted\", since AGENTS.md asks for a test per behaviour.\n\nTwo things I didn't change:\n- `app/orders.twl` holds the `OrderStatus` and `Order` types, but AGENTS.md puts types in `app/model.twl`. I left it where it is because moving it wasn't part of the fix. Say if you want it moved.\n- Nothing in the app navigates to `Orders`. The app starts at `Home`, so the screen can only be reached by running it directly. I didn't wire it in because you didn't ask for that.",
+    "tokens_in": 215824,
+    "tokens_out": 6048,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless app/screens/orders.twl"
+  ]
+}

@@ -95,6 +95,20 @@ fn floats_format_with_or_without_set_places() {
 }
 
 #[test]
+fn an_empty_lists_sum_is_its_types_zero() {
+    let f = |expr: &str| show(&format!("fn main() -> String {{\n  {expr}\n}}\n"));
+    assert_eq!(
+        f("let xs: List<Float> = []\n  xs.sum { it }.format(decimals: 2)"),
+        "0.00"
+    );
+    assert_eq!(
+        f("let xs: List<Float> = []\n  \"{xs.sum { it } + 1.5}\""),
+        "1.5"
+    );
+    assert_eq!(f("let xs: List<Int> = []\n  \"{xs.sum { it }}\""), "0");
+}
+
+#[test]
 fn locations_and_pins() {
     let f = |body: &str| show(&format!("fn main() -> String {{\n  {body}\n}}\n"));
     assert_eq!(

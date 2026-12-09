@@ -1,0 +1,78 @@
+// Contact us: an email and a message, sent to support.
+// Screen readers read each error together with the field it belongs to.
+
+pub screen ContactUs {
+  state email = ""
+  state message = ""
+  state emailError = false
+  state messageError = false
+  state sent = false
+
+  on change(email) {
+    sent = false
+    if emailError { emailError = !email.contains("@") }
+  }
+
+  on change(message) {
+    sent = false
+    if messageError { messageError = message.trim().isEmpty }
+  }
+
+  view {
+    Screen(title: "Contact us") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your email", text: $email, keyboard: .email, error: if emailError { "Enter a valid email" } else { none })
+        TextArea("Message", text: $message, says: if messageError { "Message. Write a message" } else { "Message" })
+        if messageError {
+          Text("Write a message", color: .danger, role: .decoration)
+        }
+        Button("Send", hint: "Sends your message to our support team") { send() }
+        if sent {
+          Text("Message sent", role: .header)
+        }
+      }
+    }
+  }
+
+  fn send() {
+    emailError = !email.contains("@")
+    messageError = message.trim().isEmpty
+    sent = !emailError && !messageError
+  }
+}
+
+test "a bad email shows an error under the email field" {
+  let contact = launch(ContactUs())
+  contact.enter("ama.example.com", into: "Your email")
+  contact.enter("Hello", into: "Message")
+  contact.tap("Send")
+  contact.waitFor(text: "Enter a valid email")
+  expect(!contact.sees("Message sent"))
+}
+
+test "an empty message shows an error under the message box" {
+  let contact = launch(ContactUs())
+  contact.enter("ama@example.com", into: "Your email")
+  contact.tap("Send")
+  contact.waitFor(text: "Write a message")
+  expect(!contact.sees("Message sent"))
+}
+
+test "a valid email and message show Message sent" {
+  let contact = launch(ContactUs())
+  contact.enter("ama@example.com", into: "Your email")
+  contact.enter("Hello", into: "Message")
+  contact.tap("Send")
+  contact.waitFor(text: "Message sent")
+  expect(!contact.sees("Enter a valid email"))
+  expect(!contact.sees("Write a message"))
+}
+
+test "the send button and the message box are read with their hints and errors" {
+  let contact = launch(ContactUs())
+  contact.tap("Send")
+  contact.waitFor(text: "Write a message")
+  let spoken = contact.spoken().join(" | ")
+  expect(spoken.contains("Sends your message to our support team"))
+  expect(spoken.contains("Message. Write a message"))
+}

@@ -1,0 +1,47 @@
+{
+  "task": "49-accessible-player",
+  "title": "Make a music player work with a screen reader",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-sonnet-5-5",
+  "wall_s": 18.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 11,
+    "total_cost_usd": 0.2535527,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 17927,
+    "result": "The `Player` screen now reads properly to screen readers in Twila's headless test. `twila check` passes with no warnings (it had flagged the unlabelled icon buttons before), and all 5 tests pass.\n\nIn swipe order, the headless screen reader now says:\n\n1. \"Music, heading\" (the navigation bar title)\n2. \"Now playing, heading\"\n3. \"Album cover for Highlife Classics, image\"\n4. \"Highlife Classics, track 1\"\n5. \"Previous track, button\"\n6. \"Play, button\" (or \"Pause, button\" while playing)\n7. \"Next track, button\"\n\nThe sound-wave picture is skipped.\n\nAll the changes are in `app/screens/player.twl`:\n- **Buttons:** `IconButton` now takes a `label:` and passes it to its icon as the spoken name, with the button role.\n- **Album art:** it has a `description:`.\n- **Heading and sound wave:** \"Now playing\" has the header role, and the sound wave is marked as decoration.\n- **Tests:** I added three, covering the reading order, the Play/Pause switch and the previous and next buttons.\n\nI only added accessibility arguments, so layout, sizes and styles are as before. I didn't compare it visually.\n\nI haven't tried it with real VoiceOver or TalkBack. Before telling the user it's fixed, run it on a phone with `twila dev --ios` or `twila dev --android`, turn the screen reader on and swipe through the screen.",
+    "tokens_in": 194083,
+    "tokens_out": 2358,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

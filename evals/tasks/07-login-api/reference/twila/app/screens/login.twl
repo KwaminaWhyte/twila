@@ -1,0 +1,37 @@
+use "../api" { signIn }
+use "./account" { Account }
+
+pub screen Login {
+  state email = ""
+  state password = ""
+  state busy = false
+  state problem: String? = none
+
+  view {
+    Screen(title: "Sign in") {
+      Column(gap: 12, padding: 16) {
+        TextField("Email", text: $email, keyboard: .email)
+        TextField("Password", text: $password, secure: true)
+        if let p = problem {
+          Text(p, color: .danger)
+        }
+        if busy {
+          Spinner(label: "Signing in…")
+        }
+        Button("Sign in", style: .primary, enabled: !email.trim().isEmpty && !password.isEmpty && !busy) { await submit() }
+      }
+    }
+  }
+
+  fn submit() async {
+    busy = true
+    problem = none
+    let s = await signIn(email.trim(), password: password) catch e {
+      busy = false
+      problem = if e.status == 401 { "Email or password is wrong" } else { "Couldn't sign in. Try again." }
+      return
+    }
+    busy = false
+    go Account(name: s.name)
+  }
+}

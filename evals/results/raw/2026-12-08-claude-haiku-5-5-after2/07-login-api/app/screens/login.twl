@@ -1,0 +1,63 @@
+use http
+use "../model" { Session }
+use "./account" { Account }
+
+// Sign in with an email and a password. On success the account opens.
+pub screen Login {
+  state email = ""
+  state password = ""
+  state message = ""
+  state busy = false
+
+  derived canSubmit = !email.isEmpty && !password.isEmpty
+
+  view {
+    Screen(title: "Sign in") {
+      Column(gap: 12, padding: 16) {
+        TextField("Email", text: $email, keyboard: .email)
+        TextField("Password", text: $password, secure: true)
+        Button("Sign in", enabled: canSubmit && !busy) { await signIn() }
+        if busy {
+          Text("Signing in…")
+        }
+        if message != "" {
+          Banner(message, kind: .error)
+        }
+      }
+    }
+  }
+
+  fn signIn() async {
+    busy = true
+    message = ""
+    let res = await http.post("https://api.example.com/login", json: ["email": email, "password": password]) catch e {
+      busy = false
+      showError(e.status)
+      return
+    }
+    busy = false
+    if res.status != 200 {
+      showError(res.status)
+      return
+    }
+    let session = res.json<Session>() catch e {
+      showError(0)
+      return
+    }
+    app.session = session
+    go Account()
+  }
+
+  // 401 means the details are wrong; anything else (other answers, no connection) is the generic message.
+  fn showError(status: Int) {
+    message = if status == 401 { "Email or password is wrong" } else { "Couldn't sign in. Try again." }
+  }
+}
+
+test "signing in with the right details opens the account" {
+  let login = launch(Login())
+  login.enter("ama@example.com", into: "Email")
+  login.enter("secret", into: "Password")
+  login.tap("Sign in")
+  login.waitFor(text: "Hi, Ama")
+}

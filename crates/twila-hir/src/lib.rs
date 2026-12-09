@@ -375,6 +375,14 @@ fn suggest_imports(
                 continue;
             };
             let target = relative(&paths[i], &paths[from]);
+            // Already named there: the error is about something else
+            // (the app has the same name), so adding it again won't help.
+            if f.module.items.iter().any(|it| {
+                matches!(&it.kind, ItemKind::Use(u) if matches!(&u.target,
+                    UseTarget::File { path, names, .. } if *path == target && names.iter().any(|n| n.text == name)))
+            }) {
+                continue;
+            }
             let used = uses.iter().find(|(p, _)| *p == target);
             d.label = Some(match used {
                 Some(_) => format!("`{name}` is in {target}.twl, but its `use` doesn't name it"),
@@ -627,6 +635,39 @@ impl Index {
     fn resolve_file(&self, from: FileId, import: &str) -> Option<FileId> {
         let path = import_path(&self.paths[from.index()], import, &self.packages);
         self.by_path.get(&path).copied()
+    }
+
+    /// The imports that would name a `.twl` file in the folder `import`
+    /// looks in, written as `import` starts: `../version` for `../versions`.
+    fn modules_near(&self, from: FileId, import: &str) -> Vec<String> {
+        let Some((prefix, _)) = import.rsplit_once('/') else {
+            return self.sibling_modules(from);
+        };
+        if prefix == "." {
+            return self.sibling_modules(from);
+        }
+        let here = &self.paths[from.index()];
+        let dir = import_path(here, import, &self.packages)
+            .parent()
+            .unwrap_or(Path::new(""))
+            .to_path_buf();
+        let mut out: Vec<String> = self
+            .paths
+            .iter()
+            .filter(|p| *p != here && p.parent().unwrap_or(Path::new("")) == dir)
+            .filter_map(|p| p.file_stem())
+            .map(|s| format!("{prefix}/{}", s.to_string_lossy()))
+            .collect();
+        if let Some(listed) = self.listings.get(&dir) {
+            out.extend(
+                listed
+                    .iter()
+                    .map(|s| format!("{prefix}/{}", s.trim_start_matches("./"))),
+            );
+        }
+        out.sort();
+        out.dedup();
+        out
     }
 
     /// `./name` for the other `.twl` files in the same folder.
