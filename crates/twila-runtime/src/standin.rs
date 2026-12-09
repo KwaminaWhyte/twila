@@ -401,7 +401,14 @@ impl StandIn {
             // Shown when allowed, as the phone does; either way the test
             // sees what the app tried to say.
             ("notifications", "schedule") => {
-                self.handed_off.push(HandOff::Notified(arg("title")));
+                // `every: .day` shows as "Water (every day)".
+                let every = arg("every");
+                let title = arg("title");
+                self.handed_off.push(HandOff::Notified(if every.is_empty() {
+                    title
+                } else {
+                    format!("{title} (every {every})")
+                }));
                 self.notified += 1;
                 json(&format!("notification-{}", self.notified))
             }
@@ -666,6 +673,23 @@ mod tests {
         assert_eq!(s.handed_off.len(), 1);
         assert!(s.set_permission("bluetooth", "denied").is_err());
         assert!(s.set_permission("camera", "maybe").is_err());
+    }
+
+    #[test]
+    fn a_repeating_notification_says_how_often() {
+        let mut s = StandIn::default();
+        s.answer(
+            "notifications",
+            "schedule",
+            r#"{"title":"Water","body":"","after":60,"every":"day"}"#,
+        );
+        s.answer(
+            "notifications",
+            "schedule",
+            r#"{"title":"Once","body":"","after":60,"every":null}"#,
+        );
+        let said: Vec<String> = s.handed_off.iter().map(|h| h.to_string()).collect();
+        assert_eq!(said, ["notified: Water (every day)", "notified: Once"]);
     }
 
     #[test]

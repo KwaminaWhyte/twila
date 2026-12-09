@@ -1230,12 +1230,21 @@ extern module audio {
 interface Notifications {
 }
 
+// How often a scheduled notification comes again: `every: .day`.
+enum Repeat {
+  hour
+  day
+  week
+}
+
 extern module notifications {
   // Ask to show notifications (once; later calls give the answer). The
   // same as `Permissions.ask(.notifications)`.
   fn ask() async -> Bool
-  // A local notification `after` from now. Its id, to cancel it.
-  fn schedule(title: String, body: String, after: Duration) -> String
+  // A local notification `after` from now. Its id, to cancel it. With
+  // `every:` it comes again at the same time each hour, day or week until
+  // cancelled, even with the app closed; keep `after` under one of those.
+  fn schedule(title: String, body: String, after: Duration, every: Repeat? = none) -> String
   fn cancel(id: String)
   fn cancelAll()
 }

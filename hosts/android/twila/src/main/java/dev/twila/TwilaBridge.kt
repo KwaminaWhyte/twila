@@ -13,7 +13,6 @@ import android.media.SoundPool
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.View
 import org.json.JSONArray
@@ -268,10 +267,10 @@ internal object BuiltIns {
         TwilaBridge.register("notifications", "schedule") { args, _ ->
             val a = TwilaBridge.activity ?: return@register TwilaBridge.Answer.Now("")
             val id = UUID.randomUUID().toString()
-            val at = SystemClock.elapsedRealtime() + (maxOf(1.0, args.optDouble("after", 1.0)) * 1000).toLong()
-            val alarms = a.getSystemService(AlarmManager::class.java)
-            alarms.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, TwilaAlarm.intent(a, id, args.optString("title"), args.optString("body")))
-            TwilaAlarm.remember(a, id, true)
+            val at = System.currentTimeMillis() + (maxOf(1.0, args.optDouble("after", 1.0)) * 1000).toLong()
+            // `every:` is "hour", "day" or "week": each time it shows, it sets the next.
+            val every = if (args.isNull("every")) "" else args.optString("every")
+            TwilaAlarm.set(a, id, args.optString("title"), args.optString("body"), at, every)
             TwilaBridge.Answer.Now(id)
         }
         TwilaBridge.register("notifications", "cancel") { args, _ ->
@@ -384,9 +383,17 @@ internal object BuiltIns {
     }
 }
 
-/** Shows a scheduled notification (`notifications.schedule`). */
+/**
+ * Shows a scheduled notification (`notifications.schedule`), and sets the
+ * next one when it repeats. Android forgets alarms when the phone restarts,
+ * so each is saved and set again when the phone starts.
+ */
 class TwilaAlarm : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            restore(context)
+            return
+        }
         val id = intent.getStringExtra("id") ?: return
         val nm = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
@@ -403,23 +410,70 @@ class TwilaAlarm : BroadcastReceiver() {
             .setAutoCancel(true)
             .build()
         nm.notify(id.hashCode(), n)
-        remember(context, id, false)
+        val every = intent.getStringExtra("every") ?: ""
+        if (every.isEmpty()) {
+            forget(context, id)
+            return
+        }
+        val at = intent.getLongExtra("at", System.currentTimeMillis())
+        set(context, id, intent.getStringExtra("title") ?: "", intent.getStringExtra("body") ?: "", next(at, every), every)
     }
 
     companion object {
         private const val CHANNEL = "twila"
         private const val PREFS = "twila-alarms"
+        private const val WINDOW = 10 * 60_000L
 
-        fun intent(c: Context, id: String, title: String, body: String): PendingIntent {
+        /** Shows `title` at [at] (wall-clock ms), and again each [every] ("", "hour", "day", "week"). */
+        fun set(c: Context, id: String, title: String, body: String, at: Long, every: String) {
             val i = Intent(c, TwilaAlarm::class.java).putExtra("id", id).putExtra("title", title).putExtra("body", body)
-            return PendingIntent.getBroadcast(c, id.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                .putExtra("at", at).putExtra("every", every)
+            val p = PendingIntent.getBroadcast(c, id.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // `set` lets Android wait up to three quarters of the delay (hours,
+            // for tomorrow evening's), and a window can't be under 10 minutes;
+            // exact alarms need a permission granted in Settings. So the
+            // tighter of the two.
+            val alarms = c.getSystemService(AlarmManager::class.java)
+            if ((at - System.currentTimeMillis()) * 3 / 4 <= WINDOW) {
+                alarms.set(AlarmManager.RTC_WAKEUP, at, p)
+            } else {
+                alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW, p)
+            }
+            val saved = org.json.JSONObject().put("title", title).put("body", body).put("at", at).put("every", every)
+            val prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            prefs.edit().putStringSet("ids", pending(c) + id).putString("alarm.$id", saved.toString()).apply()
         }
 
-        fun remember(c: Context, id: String, on: Boolean) {
-            val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val ids = p.getStringSet("ids", emptySet())!!.toMutableSet()
-            if (on) ids.add(id) else ids.remove(id)
-            p.edit().putStringSet("ids", ids).apply()
+        /** The first time after now, a calendar step at a time from [at], so a
+         *  daily one keeps its clock time across daylight saving. */
+        private fun next(at: Long, every: String): Long {
+            val t = java.util.Calendar.getInstance().apply { timeInMillis = at }
+            val step = when (every) {
+                "hour" -> java.util.Calendar.HOUR_OF_DAY
+                "week" -> java.util.Calendar.WEEK_OF_YEAR
+                else -> java.util.Calendar.DAY_OF_YEAR
+            }
+            do t.add(step, 1) while (t.timeInMillis <= System.currentTimeMillis())
+            return t.timeInMillis
+        }
+
+        /** After a restart: each saved alarm again. One missed while the phone
+         *  was off shows now; a repeating one goes on from its next time. */
+        private fun restore(c: Context) {
+            val prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            for (id in pending(c)) {
+                val saved = prefs.getString("alarm.$id", null)?.let { org.json.JSONObject(it) } ?: continue
+                val every = saved.optString("every")
+                var at = saved.optLong("at", now)
+                if (at <= now) at = if (every.isEmpty()) now + 1000 else next(at, every)
+                set(c, id, saved.optString("title"), saved.optString("body"), at, every)
+            }
+        }
+
+        private fun forget(c: Context, id: String) {
+            val prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            prefs.edit().putStringSet("ids", pending(c) - id).remove("alarm.$id").apply()
         }
 
         fun pending(c: Context): Set<String> =
@@ -429,7 +483,7 @@ class TwilaAlarm : BroadcastReceiver() {
             val i = Intent(c, TwilaAlarm::class.java)
             val p = PendingIntent.getBroadcast(c, id.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
             if (p != null) c.getSystemService(AlarmManager::class.java).cancel(p)
-            remember(c, id, false)
+            forget(c, id)
         }
     }
 }

@@ -285,7 +285,22 @@ private enum BuiltIns {
             content.body = args["body"] as? String ?? ""
             content.sound = .default
             let after = max(1, args["after"] as? Double ?? 1)
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: after, repeats: false)
+            // `every:`: a calendar trigger on the first time's minute (and
+            // hour, and weekday), so a daily one keeps its clock time
+            // across daylight saving.
+            let parts: Set<Calendar.Component>? = switch args["every"] as? String {
+            case "hour": [.minute, .second]
+            case "day": [.hour, .minute, .second]
+            case "week": [.weekday, .hour, .minute, .second]
+            default: nil
+            }
+            let trigger: UNNotificationTrigger = if let parts {
+                UNCalendarNotificationTrigger(
+                    dateMatching: Calendar.current.dateComponents(parts, from: Date().addingTimeInterval(after)),
+                    repeats: true)
+            } else {
+                UNTimeIntervalNotificationTrigger(timeInterval: after, repeats: false)
+            }
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
             return .now(id)
         }
