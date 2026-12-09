@@ -423,6 +423,11 @@ fn hover_shows_the_type_and_the_comment() {
     assert!(v.contains("let todo = Todo(title: title)"), "{v}");
     assert!(v.contains("`Todo`"), "{v}");
 
+    // Where it's declared too, not only where it's used.
+    let h = s.at("textDocument/hover", "main.twl", MAIN, "todo = Todo", 1);
+    let v = h.at(&["contents", "value"]).str().unwrap();
+    assert!(v.contains("`Todo`"), "{v}");
+
     let h = s.at(
         "textDocument/hover",
         "main.twl",
