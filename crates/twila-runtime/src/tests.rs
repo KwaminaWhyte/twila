@@ -35,6 +35,15 @@ fn counter_counts() {
 }
 
 #[test]
+fn a_missed_tap_names_what_can_be_tapped() {
+    let mut h = app("counter.twl", MemoryStorage::default(), Vec::new());
+    let e = h.tap("Tap you").unwrap_err();
+    assert!(e.starts_with("nothing to tap shows \"Tap you\""), "{e}");
+    assert!(e.contains("on screen: Button #"), "{e}");
+    assert!(e.contains("\"Tap me\""), "{e}");
+}
+
+#[test]
 fn a_switch_tapped_twice_is_off_again() {
     let src = r#"
 app Demo {
