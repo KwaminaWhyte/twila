@@ -235,6 +235,31 @@ fn money_is_exact() {
         show("use money\n\nfn main() -> Float {\n  money.GHS(12.34).amount\n}\n"),
         "12.34"
     );
+    // Amounts in one currency compare (this used to say "can't mix GHS
+    // and GHS").
+    assert_eq!(
+        show(
+            "use money\n\nfn main() -> Bool {\n  money.GHS(1) < money.GHS(2) && money.GHS(3) >= money.GHS(3)\n}\n"
+        ),
+        "true"
+    );
+    // An empty list's sum has no currency yet, and takes the other side's.
+    let empty = "let paid: List<Money> = []\n  ";
+    assert_eq!(
+        m(&format!("{empty}money.GHS(5) - paid.sum {{ it }}")),
+        "GHS 5.00"
+    );
+    assert_eq!(
+        m(&format!("{empty}paid.sum {{ it }} - money.GHS(5)")),
+        "GHS -5.00"
+    );
+    assert_eq!(m(&format!("{empty}paid.sum {{ it }}")), "0.00");
+    assert_eq!(
+        show(&format!(
+            "use money\n\nfn main() -> Bool {{\n  {empty}paid.sum {{ it }} == money.GHS(0) && paid.sum {{ it }} < money.GHS(1)\n}}\n"
+        )),
+        "true"
+    );
 }
 
 #[test]
