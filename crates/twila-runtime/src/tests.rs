@@ -60,6 +60,34 @@ app Demo {
 }
 
 #[test]
+fn a_slider_says_how_far_across_its_range_and_progress_stops_at_100() {
+    let src = r#"
+app Demo {
+  state volume = 5.0
+  view {
+    Slider(value: $volume, range: 0..10)
+    Progress(1.5)
+    Progress(-0.2, label: "Upload")
+  }
+}
+"#;
+    let c = twila_types::check_single(src);
+    let mut h = Headless::new(
+        twila_vm::bytecode::compile(twila_mir::lower(&c)),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.launch();
+    let spoken = h.spoken();
+    assert!(spoken.contains(&"50%, slider".to_string()), "{spoken:?}");
+    assert!(spoken.contains(&"100%, progress".to_string()), "{spoken:?}");
+    assert!(
+        spoken.contains(&"Upload, progress, 0%".to_string()),
+        "{spoken:?}"
+    );
+}
+
+#[test]
 fn counter_updates_only_what_changed() {
     let mut h = app("counter.twl", MemoryStorage::default(), Vec::new());
     let id = h.find("Tap me", "tap").unwrap();
@@ -136,7 +164,11 @@ fn checkout_pays_with_a_mocked_request() {
 fn checkout_shows_a_failure_and_retries() {
     let mut h = app("checkout.twl", MemoryStorage::default(), Vec::new());
     h.tap("Pay GHS 295.00 with MoMo").unwrap();
-    assert!(h.wait_for("HTTP 503", 5.0), "{}", h.dump());
+    assert!(
+        h.wait_for("No network in this preview", 5.0),
+        "{}",
+        h.dump()
+    );
     h.rt.add_mock(Mock {
         method: "POST".into(),
         url: "https://api.example.com/pay".into(),

@@ -1261,8 +1261,22 @@ impl Screen<'_> {
                 push(text("label"), Some("stepper"), vec![v]);
             }
             "Slider" | "Progress" => {
+                // How far along, as the phones say it: a slider across its
+                // range, progress from 0 to 1, never past either end.
+                let num = |k: &str, or: f64| match n.props.get(k) {
+                    Some(Prop::Num(x)) => *x,
+                    _ => or,
+                };
                 let pct = match n.props.get("value") {
-                    Some(Prop::Num(x)) => format!("{}%", (x * 100.0).round()),
+                    Some(Prop::Num(x)) => {
+                        let (lo, hi) = if n.kind == "Slider" {
+                            (num("min", 0.0), num("max", 1.0))
+                        } else {
+                            (0.0, 1.0)
+                        };
+                        let share = if hi > lo { (x - lo) / (hi - lo) } else { 0.0 };
+                        format!("{}%", (share.clamp(0.0, 1.0) * 100.0).round())
+                    }
                     _ => String::new(),
                 };
                 let kind = if n.kind == "Slider" {

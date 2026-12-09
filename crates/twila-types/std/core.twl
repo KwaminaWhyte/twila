@@ -319,7 +319,9 @@ interface ParseError {
 
 // A request that failed. `status` is the server's (404, 500, ...), or 0
 // when no answer came at all: offline, timed out, or the server can't be
-// reached.
+// reached. `message` is fit to show people: the server's own reason when
+// it gives one (`{"error": "Card declined"}`), else a sentence for the
+// status, never raw JSON or a web page.
 interface HttpError {
   message: String
   status: Int
