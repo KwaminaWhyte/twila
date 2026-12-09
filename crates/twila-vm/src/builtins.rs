@@ -446,6 +446,26 @@ impl Vm {
     ) -> Result<(Value, Value)> {
         let c = self.deref(c, host)?;
         match c {
+            // `Set` operations, on a set or on a list holding one.
+            Value::List(_) | Value::Set(_) if name == "setInsert" || name == "setRemove" => {
+                let list = matches!(c, Value::List(_));
+                let (Value::List(mut s) | Value::Set(mut s)) = c else {
+                    unreachable!()
+                };
+                let x = arg(&args, 0);
+                if name == "setInsert" {
+                    if !s.contains(&x) {
+                        Rc::make_mut(&mut s).push(x);
+                    }
+                } else {
+                    Rc::make_mut(&mut s).retain(|e| *e != x);
+                }
+                // Held as it came, so the list methods still apply.
+                Ok((
+                    if list { Value::List(s) } else { Value::Set(s) },
+                    Value::Unit,
+                ))
+            }
             Value::List(mut l) => {
                 let r =
                     match name {

@@ -1760,7 +1760,15 @@ impl<'c> Lower<'c> {
                     }
                     _ if MUTATING.contains(&name.text.as_str()) && self.is_collection(base) => {
                         let place = self.with_builder(false, |l| l.place(base));
-                        return Expr::Mutate(place, name.text.clone(), args);
+                        // A `Set` can be held as a list (a `[...]` literal
+                        // given where a Set goes): its type says which
+                        // `insert` and `remove` these are.
+                        let op = match name.text.as_str() {
+                            "insert" if self.is_set(base) => "setInsert".to_string(),
+                            "remove" if self.is_set(base) => "setRemove".to_string(),
+                            n => n.to_string(),
+                        };
+                        return Expr::Mutate(place, op, args);
                     }
                     _ => {
                         let recv = self.with_builder(false, |l| l.expr(base));
@@ -1882,6 +1890,21 @@ impl<'c> Lower<'c> {
             t => t,
         };
         ["List", "Map", "Set"].iter().any(|n| self.is_std(t, n))
+    }
+
+    /// `base` is a `Set` (or a binding to one).
+    fn is_set(&self, base: ExprId) -> bool {
+        let Some(t) = self.ty(base) else {
+            return false;
+        };
+        let t = match t {
+            Ty::Named(_, args) if self.is_std(t, "Binding") => match args.first() {
+                Some(t) => t,
+                None => return false,
+            },
+            t => t,
+        };
+        self.is_std(t, "Set")
     }
 
     /// Calling `.name(...)` on `base` calls a method (not a function-valued field).

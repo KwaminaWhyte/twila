@@ -1,0 +1,59 @@
+// A `Set` from a `[...]` literal: insert keeps one of each, and remove
+// takes the item out (it used to be read as an index and crash). Run on
+// both backends.
+
+type Habit {
+  name: String
+  days: Set<String> = []
+}
+
+app Sets {
+  state tags: Set<String> = []
+  state habits: List<Habit> = [Habit(name: "Read")]
+
+  view {
+    Column {
+      Text("{tags.count} tags")
+      Button("Tag") { tags.insert("x") }
+      Button("Untag") { tags.remove("x") }
+      for i in 0..<habits.count {
+        Day(habit: $habits[i])
+      }
+    }
+  }
+}
+
+component Day(bind habit: Habit) {
+  derived done = habit.days.contains("mon")
+
+  on tap {
+    if done {
+      habit.days.remove("mon")
+    } else {
+      habit.days.insert("mon")
+    }
+  }
+
+  view {
+    Text("{habit.name}: {if done { "done" } else { "not yet" }}")
+  }
+}
+
+test "insert keeps one of each, and remove takes it out" {
+  let s = launch(Sets())
+  s.tap("Tag")
+  s.tap("Tag")
+  s.waitFor(text: "1 tags")
+  s.tap("Untag")
+  s.waitFor(text: "0 tags")
+  s.tap("Untag")
+  s.waitFor(text: "0 tags")
+}
+
+test "a set inside a bound record" {
+  let s = launch(Sets())
+  s.tap("Read: not yet")
+  s.waitFor(text: "Read: done")
+  s.tap("Read: done")
+  s.waitFor(text: "Read: not yet")
+}
