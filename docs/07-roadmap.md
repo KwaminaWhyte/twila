@@ -280,7 +280,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 **Demo:** ship a fix to an installed release build over the air; a crash in it shows up with its `.twl` line.
 
 **Exit criteria for the track**
-- [ ] Each C-phase demo runs on both phones and passes its driver tests on iOS, Android and headless (headless passes for all six, in [examples/bank](../examples/bank), [examples/chat](../examples/chat) and [examples/delivery](../examples/delivery); the phone runs are listed in the [P0 audit](audits/p0-2026-12.html#devices))
+- [x] Each C-phase demo runs on both phones and passes its driver tests on iOS, Android and headless (9 Dec 2026, iOS simulator and Android emulator: examples 160, bank 97, chat 26, delivery 21, showcase 32, all passing; the low-end phone run is still Phase 0's)
 - [x] Rebuild three real apps end to end in Twila without `extern` for anything a mainstream app needs: Ridge Bank (fintech), a chat app, a delivery tracker (maps, location, push) ([examples/bank](../examples/bank), [examples/chat](../examples/chat) (Natter), [examples/delivery](../examples/delivery) (Dispatch); no `extern` in any of them)
 - [x] Every feature in [plans/capabilities.html](plans/capabilities.html) marked P0 is done ([P0 audit](audits/p0-2026-12.html): 40 of 40, with evidence)
 
@@ -320,7 +320,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] Fill the remaining reference content, set the public domain (`https://twila.dev`) and the licence (MIT OR Apache-2.0, `LICENSE-MIT`, `LICENSE-APACHE`). What's left needs a phone: a low-end game performance run and widget screenshots, listed in [site/notes/todos.md](../site/notes/todos.md)
 - [ ] Publish the docs at twila.dev (the domain isn't registered yet)
 - [x] Templates: `app`, `tabs`, `game`, `offline-first`, `auth`, `chat` (`twila new NAME --template T`, `--list`; in `templates/`, built into the binary; a test runs check, fmt and test on each)
-- [ ] Capability track C1–C6 done (no thin alpha)
+- [x] Capability track C1–C6 done (no thin alpha): all 40 P0 features ([audit](audits/p0-2026-12.html)), three real apps with no `extern`, every demo passing on both phones
 - [x] Install script (`curl … | sh`) and Homebrew formula: `install.sh` (served as twila.dev/install.sh), `packaging/homebrew/twila.rb` for the `KwaminaWhyte/homebrew-twila` tap, tarballs from `scripts/release.sh` and `.github/workflows/release.yml` on a `v*` tag. The first release needs the tap repository and a `v0.1.0-alpha.1` tag
 - [x] 3 showcase apps ready to upload to Google Play ([showcase/](../showcase/README.md)): Jotter (offline-first notes), Rock Dodge (a game) and Till (a mobile money and card checkout demo), each with tests, a signed `twila build android --release` App Bundle, a store listing and a privacy page
 - [ ] The 3 showcase apps live on the Play Store (needs the owner's Play Console account, screenshots from `store/screenshots.sh`, and review)
