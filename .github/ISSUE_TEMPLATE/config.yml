@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/KwaminaWhyte/twila/discussions
     about: Ask how to do something, or share an idea, in GitHub Discussions.
   - name: Documentation
-    url: https://twila.dev/docs/
+    url: https://github.com/KwaminaWhyte/twila/tree/main/site/docs/docs
     about: Guides, the standard library and every error code.

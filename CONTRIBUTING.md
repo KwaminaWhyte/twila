@@ -21,7 +21,7 @@ cargo install --locked --path crates/twila-cli
 twila dev --web examples/counter.twl
 ```
 
-Android and iOS need more tools; `twila doctor` says what's missing. The [Install and run](https://twila.dev/docs/quick-start) page has the details.
+Android and iOS need more tools; `twila doctor` says what's missing. The [Install and run](site/docs/docs/quick-start.md) page has the details.
 
 ## Before you write code
 

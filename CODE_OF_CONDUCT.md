@@ -59,8 +59,9 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-[conduct@twila.dev](mailto:conduct@twila.dev).
+reported to the community leaders responsible for enforcement through the
+private [report form](https://github.com/KwaminaWhyte/twila/security/advisories/new)
+(start the title with "Conduct:"); only the maintainers can read it.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

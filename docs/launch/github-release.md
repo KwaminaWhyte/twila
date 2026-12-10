@@ -10,7 +10,7 @@ The [release](https://github.com/KwaminaWhyte/twila/releases/tag/v0.1.0-alpha.1)
 - [x] The `twila` names reserved (9 Dec 2026): crates.io (`twila` 0.0.1, a placeholder that points to brew and the install script) and Homebrew (the `kwaminawhyte/twila` tap). npm: not needed, since Twila doesn't install through npm. npm refuses `twila` for everyone (too close to `twilio`), and the `@twila` scope belongs to someone else; use a scope such as `@twila-lang` if a JavaScript package is ever needed.
 - [x] GitHub Discussions turned on (Settings > General > Features > Discussions), with the categories **Q&A**, **Ideas** and **Show and tell**. The forms in `.github/DISCUSSION_TEMPLATE/` match those category slugs (`q-a`, `ideas`, `show-and-tell`). Discussions is the community channel for the alpha. Done 9 Dec 2026; GitHub's default categories include all three.
 - [x] Labels `alpha-feedback`, `bug` and `question` created, so the issue and discussion forms can apply them
-- [ ] `conduct@twila.dev` forwards to a person
+- [x] Conduct reports have a private channel: the repository's private report form (private vulnerability reporting, on since 10 Dec 2026). Move to `conduct@twila.dev` once the domain is live
 - [x] A demo video: [demo.mp4](demo.mp4), 38 s, narrated, the bank, chat, delivery and game examples on the iOS simulator
 - [x] The release is **not** marked pre-release, on purpose: `install.sh` asks for `releases/latest`, which skips pre-releases. The version name says alpha.
 - [x] The tag `v0.1.0-alpha.1` is on the commit the scorecard measured (the tag and release exist). Released 9 Dec 2026, built locally with `scripts/release.sh` (Actions was unavailable) and uploaded with `gh release create`.
