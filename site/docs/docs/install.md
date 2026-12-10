@@ -8,7 +8,7 @@ next: {"text":"Install and run","link":"/docs/quick-start"}
 
 # Install
 
-The current release is [0.1.0-alpha.1](%GITHUB%/releases/tag/v0.1.0-alpha.1), for macOS (Apple silicon or Intel) and Linux (x86_64 or arm64). Pick one way. The first two need no Rust.
+The current release is [0.1.0-alpha.2](%GITHUB%/releases/tag/v0.1.0-alpha.2), for macOS (Apple silicon or Intel) and Linux (x86_64 or arm64). Pick one way. The first two need no Rust.
 
 ## Homebrew
 
@@ -33,7 +33,7 @@ twila --version
 ```
 
 ```text
-twila 0.1.0-alpha.1 (1a2b3c4)
+twila 0.1.0-alpha.2 (1a2b3c4)
 ```
 
 The part in brackets is the commit it was built from.
@@ -41,7 +41,7 @@ The part in brackets is the commit it was built from.
 To pin a release, pass `--version`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh -s -- --version 0.1.0-alpha.1
+curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh -s -- --version 0.1.0-alpha.2
 ```
 
 | Option or variable | What it does |
@@ -53,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh 
 
 Run it again to update. To uninstall, delete `~/.twila` and the two lines it added to your shell file.
 
-To install by hand, download the tarball for your machine and `SHA256SUMS` from the [release page](%GITHUB%/releases/tag/v0.1.0-alpha.1).
+To install by hand, download the tarball for your machine and `SHA256SUMS` from the [release page](%GITHUB%/releases/tag/v0.1.0-alpha.2).
 
 ## From source
 

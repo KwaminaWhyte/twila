@@ -17,7 +17,7 @@ app Counter {
 
 On an iPhone that `Button` is a `UIButton`; on Android it's a `MaterialButton`.
 
-> **Status: alpha (0.1.0-alpha.1, 9 Dec 2026).** It works, it has tests, and real apps are built with it, but expect rough edges and breaking changes. Please [tell us what broke](.github/ISSUE_TEMPLATE/alpha-feedback.yml).
+> **Status: alpha (0.1.0-alpha.2, 10 Dec 2026).** It works, it has tests, and real apps are built with it, but expect rough edges and breaking changes. Please [tell us what broke](.github/ISSUE_TEMPLATE/alpha-feedback.yml).
 
 ## Install
 

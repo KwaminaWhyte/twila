@@ -2,7 +2,7 @@
 # Installs Twila, the `twila` command and what it needs, into ~/.twila.
 #
 #   curl -fsSL https://twila.dev/install.sh | sh
-#   curl -fsSL https://twila.dev/install.sh | sh -s -- --version 0.1.0-alpha.1
+#   curl -fsSL https://twila.dev/install.sh | sh -s -- --version 0.1.0-alpha.2
 #
 # Options:
 #   --version V        install release V (default: the latest)
@@ -30,7 +30,7 @@ fail() {
 while [ $# -gt 0 ]; do
   case "$1" in
     --version)
-      [ $# -ge 2 ] || fail "--version needs a value, like --version 0.1.0-alpha.1"
+      [ $# -ge 2 ] || fail "--version needs a value, like --version 0.1.0-alpha.2"
       version=${2#v}
       shift 2 ;;
     --version=*)
@@ -44,7 +44,7 @@ while [ $# -gt 0 ]; do
       say "Installs Twila into \$TWILA_HOME (default ~/.twila)."
       say ""
       say "  curl -fsSL https://twila.dev/install.sh | sh"
-      say "  curl -fsSL https://twila.dev/install.sh | sh -s -- --version 0.1.0-alpha.1"
+      say "  curl -fsSL https://twila.dev/install.sh | sh -s -- --version 0.1.0-alpha.2"
       say ""
       say "Options: --version V, --no-modify-path, --help"
       say "Environment: TWILA_HOME (where), TWILA_DOWNLOAD_URL (download from elsewhere)"

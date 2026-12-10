@@ -2,6 +2,42 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
+## 0.1.0-alpha.2 (2026-12-10)
+
+Upgrade with `brew upgrade twila`, or run the install script again.
+
+### Language
+
+- **Loops with two names:** `for i, item in items { }` gives each place and item; `for key, value in map { }` walks a map. `for _ in 1...3 { }` when you don't need the name.
+- **`if let` with a pattern:** `if let .loaded(user) = state { }` checks one case without a whole `match`.
+- **`throw`:** `throw .taken` fails a function with your own error, in any function marked `! YourError`.
+- **List functions:** `min(by:)`, `max(by:)`, `indexOf`, `flatMap`, `reduce`, `unique`, `toSet`, and `Set.toList()`.
+- `expect` and `==` work with `none`, `[]` and `.case` on either side.
+- `Notifications.schedule` takes `every: .hour`, `.day` or `.week`.
+
+### Tools
+
+- `twila dev`: a save that doesn't build shows its error in a small box at the bottom of the app. Show expands it; Dismiss hides it, unless the error stops the app.
+- An app that crashes shows Something went wrong, with Try again and Go back.
+- Every command has `--help`, and `twila help <command>` says the same. A mistyped command or flag gets a did-you-mean.
+- Errors name Twila's way for dozens of habits from other languages (`raise`, `for (i, x)`, `fold`, `maxBy`, `||` as a fallback and more), most with a fix.
+- A test tap that finds nothing lists what's on screen to tap.
+- Hover in the editor shows a declaration's type.
+- `twila mcp` names a mistyped tool or argument instead of ignoring it.
+
+### Apps
+
+- Charts on phones draw a base line, and say No data yet when empty.
+- Screen readers announce error and warning banners.
+- `Progress(label:)` and `Widget(title:, description:)` are translated.
+- The web preview has dark mode colors.
+- Fixed: `Set.remove` crashed; an empty list's `Money` sum; `Money` compared with `<`; an Android title sliding under a bar button.
+- New examples: gallery, habit tracker and quiz.
+
+### Breaking
+
+None.
+
 ## 0.1.0-alpha.1 (2026-12-09)
 
 The first alpha. Twila is one language for native Android and iOS apps and games. It's built for most of the world's phones: cheap ones with little RAM, on networks that come and go, where data costs real money.
