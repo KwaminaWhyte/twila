@@ -307,8 +307,8 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] `twila bench` automation on real devices (`twila bench app.twl`: a connected phone first, else an emulator or the simulator; run on the emulator and simulator so far, not yet on a phone)
 - [ ] Full comparison vs React Native, Nitro UI, Exact, Flutter, KMP (React Native and Flutter done: `bench/compare.sh`, `bench/competitors/`; Nitro UI, Exact and KMP left)
 - [ ] Profile and optimize until every README target is met
-  - [ ] Android flinging: 2.7-4.8 % late frames on the emulator against 0 % for Flutter and React Native, all "slow issue draw commands" (scorecard, perf task 1); profile list10k with Perfetto on the Pixel 8a and the low-end phone
-  - [ ] Chat CPU on Android: 0.83 % of one core against Flutter's 0.75 % (scorecard, perf task 2); recheck on a phone
+  - [ ] Android flinging: 2.7-4.8 % late frames on the emulator against 0 % for Flutter and React Native, all "slow issue draw commands" (scorecard, perf task 1); profile list10k with Perfetto on the Pixel 8a and the low-end phone. On a Galaxy SCG25 (11 Dec, [results](../bench/results/2026-12-11-galaxy-scg25-android.md)): no user-visible jank, level with React Native (FrameTimeline: 0-0.22 % of frames late from the app, React Native 0-0.72 %); the emulator's late frames were most likely touch-down pauses the metric counted, and "slow issue draw commands" are buffer waits presented on time. Flutter can't be measured the same way there; the low-end phone is still to do
+  - [x] Chat CPU on Android: 0.83 % of one core against Flutter's 0.75 % (scorecard, perf task 2); recheck on a phone. On a Galaxy SCG25 Twila lost (1.73-1.80 % against Flutter's 1.47-1.53 %): every message drew a second, identical frame, from a recycled bubble's background resized mid-draw. Fixed in `TwilaBox`: 1.32-1.38 %, below Flutter ([results](../bench/results/2026-12-11-galaxy-scg25-android.md))
 - [x] Publish `bench/results/scorecard.md` with methods and raw data (emulator and simulator; phone runs still to add)
 
 **Exit criteria**

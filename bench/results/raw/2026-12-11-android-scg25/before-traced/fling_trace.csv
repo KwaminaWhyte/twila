@@ -1,0 +1,10 @@
+trace,times,frames,gap_p50_ms,gap_p99_ms,long_gaps,touch_downs,long_gaps_moving,long_gaps_moving_pct,ft_late_present,ft_app_deadline_missed,ft_app_missed_pct
+twila-list10k-1.pftrace,presented,929,8.32,16.48,20,40,2,0.22,2,2,0.22
+twila-list10k-2.pftrace,presented,936,8.29,16.71,29,40,7,0.75,1,0,0.00
+twila-list10k-3.pftrace,presented,930,8.31,16.46,26,40,4,0.43,1,0,0.00
+rn-list10k-1.pftrace,presented,970,8.33,9.65,0,40,0,0.00,7,7,0.72
+rn-list10k-2.pftrace,presented,946,8.34,12.81,10,40,6,0.64,7,1,0.11
+rn-list10k-3.pftrace,presented,951,8.32,16.28,15,40,6,0.63,1,0,0.00
+flutter-list10k-1.pftrace,queued,772,8.37,17.20,39,40,28,3.63,n/a,n/a,n/a
+flutter-list10k-2.pftrace,queued,782,8.33,17.59,35,40,26,3.33,n/a,n/a,n/a
+flutter-list10k-3.pftrace,queued,789,8.36,17.60,32,40,24,3.05,n/a,n/a,n/a

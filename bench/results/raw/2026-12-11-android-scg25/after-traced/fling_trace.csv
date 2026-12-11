@@ -1,0 +1,13 @@
+trace,times,frames,gap_p50_ms,gap_p99_ms,long_gaps,touch_downs,long_gaps_moving,long_gaps_moving_pct,ft_late_present,ft_app_deadline_missed,ft_app_missed_pct
+twila-list10k-1.pftrace,presented,932,8.28,17.57,44,40,9,0.97,1,0,0.00
+twila-list10k-2.pftrace,presented,930,8.29,16.92,34,40,8,0.86,1,0,0.00
+twila-list10k-3.pftrace,presented,937,8.29,17.23,30,40,8,0.85,3,0,0.00
+twila-chat-1.pftrace,presented,968,8.32,16.68,27,40,6,0.64,2,1,0.10
+twila-chat-2.pftrace,presented,955,8.23,22.92,44,40,5,0.54,0,0,0.00
+twila-chat-3.pftrace,presented,951,8.20,17.12,49,40,8,0.87,0,0,0.00
+rn-chat-1.pftrace,presented,1014,8.35,77.72,51,40,35,3.63,3,1,0.10
+rn-chat-2.pftrace,presented,1041,8.34,75.69,42,40,41,4.10,14,14,1.34
+rn-chat-3.pftrace,presented,1040,8.34,75.95,43,40,38,3.78,8,4,0.38
+flutter-chat-1.pftrace,queued,814,8.39,17.46,34,40,25,3.21,n/a,n/a,n/a
+flutter-chat-2.pftrace,queued,814,8.34,17.80,37,40,28,3.59,n/a,n/a,n/a
+flutter-chat-3.pftrace,queued,779,8.36,19.14,75,40,55,7.38,n/a,n/a,n/a

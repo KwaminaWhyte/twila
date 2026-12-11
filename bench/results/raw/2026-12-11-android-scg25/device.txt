@@ -1,0 +1,7 @@
+serial: RFCX31B1WCX (phone)
+model: SCG25 (Samsung Galaxy, SoC SM8650, Snapdragon 8 Gen 3)
+android: 17
+arm64-v8a
+Physical size: 1080x2340
+refresh: 120 Hz while moving (adaptive, down to 10 Hz when idle)
+MemTotal:        7283244 kB
