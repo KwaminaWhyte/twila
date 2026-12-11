@@ -1,0 +1,111 @@
+Applications Graphics Acceleration Info:
+Uptime: 169452845 Realtime: 836849164
+
+** Graphics info for pid 13909 [dev.twila.app.dodge] **
+
+Stats since: 169361535848095ns
+Total frames rendered: 881
+Janky frames: 36 (4.09%)
+Janky frames (legacy): 70 (7.95%)
+50th percentile: 5ms
+90th percentile: 8ms
+95th percentile: 13ms
+99th percentile: 40ms
+Number Missed Vsync: 6
+Number High input latency: 1599
+Number Slow UI thread: 34
+Number Slow bitmap uploads: 0
+Number Slow issue draw commands: 6
+Number Frame deadline missed: 36
+Number Frame deadline missed (legacy): 36
+HISTOGRAM: 5ms=519 6ms=13 7ms=180 8ms=92 9ms=11 10ms=4 11ms=7 12ms=3 13ms=10 14ms=5 15ms=1 16ms=1 17ms=2 18ms=0 19ms=0 20ms=0 21ms=1 22ms=1 23ms=0 24ms=4 25ms=1 26ms=3 27ms=0 28ms=0 29ms=1 30ms=2 31ms=1 32ms=2 34ms=4 36ms=2 38ms=2 40ms=1 42ms=3 44ms=2 46ms=0 48ms=1 53ms=0 57ms=0 61ms=0 65ms=0 69ms=0 73ms=1 77ms=0 81ms=0 85ms=0 89ms=0 93ms=0 97ms=0 101ms=0 105ms=0 109ms=0 113ms=1 117ms=0 121ms=0 125ms=0 129ms=0 133ms=0 150ms=0 200ms=0 250ms=0 300ms=0 350ms=0 400ms=0 450ms=0 500ms=0 550ms=0 600ms=0 650ms=0 700ms=0 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+50th gpu percentile: 2ms
+90th gpu percentile: 6ms
+95th gpu percentile: 7ms
+99th gpu percentile: 8ms
+GPU HISTOGRAM: 1ms=100 2ms=504 3ms=34 4ms=38 5ms=69 6ms=60 7ms=65 8ms=7 9ms=1 10ms=1 11ms=0 12ms=0 13ms=1 14ms=0 15ms=0 16ms=0 17ms=1 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 4950ms=0
+
+Pipeline=Skia (Vulkan)
+Memory policy:
+  Max surface area: 2527200
+  Max resource usage: 121.31MB (x48)
+  Background retention: 50% (altUiHidden = true)
+  GPU Context timeout: 10
+Contexts: 1 (stopped = 0)
+CPU Caches:
+  Glyph Cache: 132.23 KB (1 entry)
+  Glyph Count: 8 
+Total CPU memory usage:
+  135403 bytes, 132.23 KB (0.00 bytes is purgeable)
+GPU Caches:
+  Other:
+    TextBlobCache: 0.00 bytes (1 entry)
+    StencilAttachment: 16.00 KB (1 entry)
+  Image:
+    Texture: 22.50 KB (3 entries)
+  Scratch:
+    TextureRenderTarget: 9.30 MB (2 entries)
+    Buffer Object: 240.00 KB (7 entries)
+    Texture: 2.00 MB (1 entry)
+    Attachment: 16.00 KB (7 entries)
+Total GPU memory usage:
+  12151296 bytes, 11.59 MB (9.51 MB is purgeable)
+Pipeline Cache: inactive
+GraphicBufferAllocator buffers:
+            Handle |         Size |     W (Stride) x H | Layers |   Format |      Usage | Requestor
+0xb4000079f5c68d60 |  9945.00 KiB | 1080 (1088) x 2340 |      1 |        1 | 0x10000b00 | VRI[MainActivity]@777fd7e#0(BLAST Consumer)0
+0xb4000079f5c77e20 |  9945.00 KiB | 1080 (1088) x 2340 |      1 |        1 | 0x10000b00 | VRI[MainActivity]@777fd7e#0(BLAST Consumer)0
+0xb4000079f5c78720 |  9945.00 KiB | 1080 (1088) x 2340 |      1 |        1 | 0x10000b00 | VRI[MainActivity]@777fd7e#0(BLAST Consumer)0
+0xb4000079f5c78f00 |  9945.00 KiB | 1080 (1088) x 2340 |      1 |        1 | 0x10000b00 | VRI[MainActivity]@777fd7e#0(BLAST Consumer)0
+0xb4000079f5c7b930 |   800.00 KiB |  592 ( 640) x  320 |      1 |        1 | 0x10000b00 | 8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#1(BLAST Consumer)1
+0xb4000079f5c7c590 |   800.00 KiB |  592 ( 640) x  320 |      1 |        1 | 0x10000b00 | 8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#1(BLAST Consumer)1
+0xb4000079f5c7c6b0 |   800.00 KiB |  592 ( 640) x  320 |      1 |        1 | 0x10000b00 | 8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#1(BLAST Consumer)1
+0xb4000079f5c7ce00 |   800.00 KiB |  592 ( 640) x  320 |      1 |        1 | 0x10000b00 | 8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#1(BLAST Consumer)1
+0xb4000079f5c7d550 |  4383.00 KiB |  720 ( 768) x 1461 |      1 |        1 | 0x10000b00 | dc6c8f4 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#15(BLAST Consumer)15
+0xb4000079f5c7e7e0 |  4383.00 KiB |  720 ( 768) x 1461 |      1 |        1 | 0x10000b00 | dc6c8f4 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#15(BLAST Consumer)15
+0xb4000079f5c85470 |  4383.00 KiB |  720 ( 768) x 1461 |      1 |        1 | 0x10000b00 | dc6c8f4 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#15(BLAST Consumer)15
+0xb4000079f5c88e60 |  4383.00 KiB |  720 ( 768) x 1461 |      1 |        1 | 0x10000b00 | dc6c8f4 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#15(BLAST Consumer)15
+Total allocated by GraphicBufferAllocator (estimate): 60512.00 KB
+Imported gralloc buffers:
++ name:dc6c8f4 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#15(BLAST Consumer)15, id:26085, size:4440.00KiB, w/h:720x1461, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:720x1461, stride:3072 bytes, size:4546560
++ name:dc6c8f4 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#15(BLAST Consumer)15, id:26084, size:4440.00KiB, w/h:720x1461, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:720x1461, stride:3072 bytes, size:4546560
++ name:8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#1(BLAST Consumer)1, id:26023, size:808.00KiB, w/h:592x320, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:592x320, stride:2560 bytes, size:827392
++ name:8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#1(BLAST Consumer)1, id:26022, size:808.00KiB, w/h:592x320, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:592x320, stride:2560 bytes, size:827392
++ name:8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#1(BLAST Consumer)1, id:26020, size:808.00KiB, w/h:592x320, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:592x320, stride:2560 bytes, size:827392
++ name:VRI[MainActivity]@777fd7e#0(BLAST Consumer)0, id:26019, size:10072.00KiB, w/h:1080x2340, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:1080x2340, stride:4352 bytes, size:10313728
++ name:8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#1(BLAST Consumer)1, id:26021, size:808.00KiB, w/h:592x320, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:592x320, stride:2560 bytes, size:827392
++ name:dc6c8f4 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#15(BLAST Consumer)15, id:26087, size:4440.00KiB, w/h:720x1461, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:720x1461, stride:3072 bytes, size:4546560
++ name:dc6c8f4 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#15(BLAST Consumer)15, id:26086, size:4440.00KiB, w/h:720x1461, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:720x1461, stride:3072 bytes, size:4546560
++ name:VRI[MainActivity]@777fd7e#0(BLAST Consumer)0, id:26017, size:10072.00KiB, w/h:1080x2340, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:1080x2340, stride:4352 bytes, size:10313728
++ name:VRI[MainActivity]@777fd7e#0(BLAST Consumer)0, id:26018, size:10072.00KiB, w/h:1080x2340, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:1080x2340, stride:4352 bytes, size:10313728
++ name:VRI[MainActivity]@777fd7e#0(BLAST Consumer)0, id:26016, size:10072.00KiB, w/h:1080x2340, usage: 0x10000b00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: true
+	planes: R/G/B/A:	 w/h:1080x2340, stride:4352 bytes, size:10313728
+Total imported by gralloc: 61280.00KiB
+
+Profile data in ms:
+
+	dev.twila.app.dodge/dev.twila.app.dodge.MainActivity/android.view.ViewRootImpl@85cc22e (visibility=0)
+View hierarchy:
+
+  dev.twila.app.dodge/dev.twila.app.dodge.MainActivity/android.view.ViewRootImpl@85cc22e
+  27 views, 51.38 kB of render nodes
+
+
+Total ViewRootImpl   : 1
+Total attached Views : 27
+Total RenderNode     : 51.38 kB (used) / 103.03 kB (capacity)
+
+Total STB frames rendered : 0
+  ProcessConfig={1.0 620mcc2mnc [en_US] ldltr sw360dp w360dp h780dp 480dpi nrml long compactNeeded hdr widecg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mEmbedActivityMode=undefined mPopOver=off mOverlappingWithCutout=false} s.2616 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}
+  Application ResourcesConfig={1.0 620mcc2mnc [en_US] ldltr sw360dp w360dp h780dp 480dpi nrml long compactNeeded hdr widecg port finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2340) mAppBounds=Rect(0, 0 - 1080, 2340) mMaxBounds=Rect(0, 0 - 1080, 2340) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0 mStageConfig=undefined mEmbedActivityMode=undefined mPopOver=off mOverlappingWithCutout=false} s.2616 fontWeightAdjustment=0 fv=0 bf=-1 bts=0 cst=1.0 nightDim=0 themeSeq=0}

@@ -1,0 +1,70 @@
+12-11 11:43:49.628 13909 13909 I Twila   : startup (ms since native start): decode 0.2, storage+workers 10.6, net 10.7, launch 12.0, layout+ops 13.4
+12-11 11:43:49.633 13909 13909 I AdrenoVK-0: Application Name    : wgpu
+12-11 11:43:49.633 13909 13909 I AdrenoVK-0: Engine Name         : wgpu-hal
+12-11 11:43:49.701 13909 13909 I Twila   : launch (ms since process start): onCreate 21, sized 51, native 65, applied 67, drawn 141, 
+12-11 11:43:49.744 13909 13909 I Twila   : main thread per event or row: no calls
+12-11 11:43:49.744 13909 13909 I Twila   : main thread CPU per event: no events
+12-11 11:43:58.474 14282 14282 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-11 11:43:58.477 14282 14282 I AndroidRuntime: Using default boot image
+12-11 11:43:58.477 14282 14282 I AndroidRuntime: Leaving lock profiling enabled
+12-11 11:43:58.481 14282 14282 D AndroidRuntime: addProductProperty not brand or 7
+12-11 11:43:58.557 14282 14282 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-11 11:43:59.646 14282 14282 D AndroidRuntime: Shutting down VM
+12-11 11:44:00.692 14309 14309 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-11 11:44:00.695 14309 14309 I AndroidRuntime: Using default boot image
+12-11 11:44:00.695 14309 14309 I AndroidRuntime: Leaving lock profiling enabled
+12-11 11:44:00.695 14309 14309 D AndroidRuntime: addProductProperty not brand or 7
+12-11 11:44:00.751 14309 14309 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-11 11:44:01.799 14309 14309 D AndroidRuntime: Shutting down VM
+12-11 11:44:02.926 13909 13909 W Twila   : slow event: runtime 5.7 ms (cpu 5.6), views 7.9 ms (2458 bytes)
+12-11 11:44:04.865 14340 14340 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-11 11:44:04.868 14340 14340 I AndroidRuntime: Using default boot image
+12-11 11:44:04.868 14340 14340 I AndroidRuntime: Leaving lock profiling enabled
+12-11 11:44:04.868 14340 14340 D AndroidRuntime: addProductProperty not brand or 7
+12-11 11:44:04.932 14340 14340 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-11 11:44:06.003 14340 14340 D AndroidRuntime: Shutting down VM
+12-11 11:44:08.713 14372 14372 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-11 11:44:08.716 14372 14372 I AndroidRuntime: Using default boot image
+12-11 11:44:08.716 14372 14372 I AndroidRuntime: Leaving lock profiling enabled
+12-11 11:44:08.717 14372 14372 D AndroidRuntime: addProductProperty not brand or 7
+12-11 11:44:08.773 14372 14372 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-11 11:44:09.828 14372 14372 D AndroidRuntime: Shutting down VM
+12-11 11:44:10.927 14388 14388 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-11 11:44:10.930 14388 14388 I AndroidRuntime: Using default boot image
+12-11 11:44:10.930 14388 14388 I AndroidRuntime: Leaving lock profiling enabled
+12-11 11:44:10.931 14388 14388 D AndroidRuntime: addProductProperty not brand or 7
+12-11 11:44:10.984 14388 14388 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-11 11:44:12.042 14388 14388 D AndroidRuntime: Shutting down VM
+12-11 11:44:13.063 13909 13909 I Twila   : game 2: 1200 frames, 0.08 ms a frame in the game's code, 1.44 ms drawing
+12-11 11:44:16.048 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:18.792 13909 13909 I Twila   : game 4: 384 frames, 0.09 ms a frame in the game's code, 1.31 ms drawing
+12-11 11:44:23.707 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:24.322 13909 13909 I Twila   : game 6: 586 frames, 0.08 ms a frame in the game's code, 1.19 ms drawing
+12-11 11:44:28.451 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:29.417 13909 13909 I Twila   : game 8: 523 frames, 0.09 ms a frame in the game's code, 1.23 ms drawing
+12-11 11:44:32.478 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:33.405 13909 13909 I Twila   : game 10: 393 frames, 0.09 ms a frame in the game's code, 1.22 ms drawing
+12-11 11:44:36.379 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:37.431 13909 13909 I Twila   : game 12: 384 frames, 0.08 ms a frame in the game's code, 1.21 ms drawing
+12-11 11:44:40.714 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:41.390 13909 13909 I Twila   : game 14: 417 frames, 0.08 ms a frame in the game's code, 1.22 ms drawing
+12-11 11:44:44.913 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:45.305 13909 13909 I Twila   : game 16: 450 frames, 0.09 ms a frame in the game's code, 1.23 ms drawing
+12-11 11:44:49.971 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:50.574 13909 13909 I Twila   : game 18: 585 frames, 0.09 ms a frame in the game's code, 1.25 ms drawing
+12-11 11:44:54.677 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:44:55.873 13909 13909 I Twila   : game 20: 517 frames, 0.09 ms a frame in the game's code, 1.20 ms drawing
+12-11 11:45:01.877 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:45:02.654 13909 13909 I Twila   : game 22: 745 frames, 0.09 ms a frame in the game's code, 1.33 ms drawing
+12-11 11:45:05.684 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:45:06.449 13909 13909 I Twila   : game 24: 390 frames, 0.08 ms a frame in the game's code, 1.22 ms drawing
+12-11 11:45:09.492 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:45:10.391 13909 13909 I Twila   : game 26: 392 frames, 0.08 ms a frame in the game's code, 1.26 ms drawing
+12-11 11:45:13.534 13909 13909 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:45:14.473 13909 13909 I Twila   : game 28: 404 frames, 0.08 ms a frame in the game's code, 1.28 ms drawing
+12-11 11:45:18.412 17615 17615 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-11 11:45:18.415 17615 17615 I AndroidRuntime: Using default boot image
+12-11 11:45:18.415 17615 17615 I AndroidRuntime: Leaving lock profiling enabled
+12-11 11:45:18.416 17615 17615 D AndroidRuntime: addProductProperty not brand or 7
+12-11 11:45:18.477 17615 17615 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-11 11:45:19.533 17615 17615 D AndroidRuntime: Shutting down VM

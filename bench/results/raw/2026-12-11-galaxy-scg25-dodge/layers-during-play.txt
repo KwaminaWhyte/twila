@@ -1,0 +1,142 @@
+RequestedLayerState{[Gesture Monitor] PalmMotion#71 parentId=34 z=1}
+RequestedLayerState{WindowedMagnification:0:31#2 parentId=31}
+RequestedLayerState{OneHanded:0:23#3 parentId=2}
+RequestedLayerState{AppZoomOut:0:0#4 parentId=3}
+RequestedLayerState{Leaf:0:0#5 parentId=4}
+RequestedLayerState{RemoteWallpaperAnim:1:1#6 parentId=3 z=1}
+RequestedLayerState{Leaf:1:1#7 parentId=6}
+RequestedLayerState{AppZoomOut:2:14#8 parentId=3 z=2}
+RequestedLayerState{DefaultTaskDisplayArea_d0#9 parentId=8}
+RequestedLayerState{ChangeLeashAnchor#10 parentId=9 z=7}
+RequestedLayerState{FloatingLeashAnchor#11 parentId=9 z=8}
+RequestedLayerState{Leaf:3:12#12 parentId=8 z=1}
+RequestedLayerState{ImePlaceholder:13:14#13 parentId=8 z=2}
+RequestedLayerState{ImeContainer#14 parentId=18273 relativeParentId=18281 z=1}
+RequestedLayerState{Leaf:15:15#15 parentId=3 z=3}
+RequestedLayerState{AppZoomOut:16:16#16 parentId=3 z=4}
+RequestedLayerState{Leaf:16:16#17 parentId=16}
+RequestedLayerState{Leaf:17:19#18 parentId=3 z=5}
+RequestedLayerState{AppZoomOut:20:22#19 parentId=3 z=6}
+RequestedLayerState{Leaf:20:22#20 parentId=19}
+RequestedLayerState{Leaf:23:23#21 parentId=3 z=7}
+RequestedLayerState{Leaf:24:25#22 parentId=2 z=1}
+RequestedLayerState{OneHanded:26:31#23 parentId=2 z=2}
+RequestedLayerState{Leaf:26:31#24 parentId=23}
+RequestedLayerState{OneHanded:32:32#25 parentId=31 z=1}
+RequestedLayerState{Leaf:32:32#26 parentId=25}
+RequestedLayerState{Leaf:33:33#27 parentId=31 z=2}
+RequestedLayerState{OneHanded:34:35#28 parentId=31 z=3}
+RequestedLayerState{Leaf:34:35#29 parentId=28}
+RequestedLayerState{Leaf:36:36#30 parentId=31 z=4}
+RequestedLayerState{Display 0 name="Built-in Screen"#31}
+RequestedLayerState{Display Overlays#32 parentId=31 z=2147483647}
+RequestedLayerState{Pointer Overlays#33 parentId=32 z=351000}
+RequestedLayerState{Input Overlays#34 parentId=31 z=2147483646}
+RequestedLayerState{PointerEventDispatcherOverlay0#35 parentId=34 z=2147483647}
+RequestedLayerState{Accessibility Overlays#36 parentId=31 z=2147483645}
+RequestedLayerState{Task=1#37 parentId=9}
+RequestedLayerState{Dim layer#70 parentId=64 z=2147483647}
+RequestedLayerState{Dim layer#69 parentId=63 z=2147483647}
+RequestedLayerState{Split Background Layer#68 parentId=62 z=-1}
+RequestedLayerState{[Gesture Monitor] CornerGestureMonitor#42 parentId=34 z=1}
+RequestedLayerState{ActivityRecord{9080706 u0 com.sec.android.app.launcher/com.android.quickstep.RecentsActivity t635}#135 parentId=134}
+RequestedLayerState{Task=635#134 parentId=9 z=3}
+RequestedLayerState{WallpaperWindowToken{cd13f78}#45 parentId=7}
+RequestedLayerState{WallpaperWindowToken{221d9d8}#46 parentId=7 z=1}
+RequestedLayerState{13b5dd6 com.samsung.android.wallpaper.live.unified.UnifiedWallpaperService#47 parentId=45}
+RequestedLayerState{WallpaperService-com.samsung.android.wallpaper.live#48 parentId=47}
+RequestedLayerState{Wallpaper Transform wrapper#49 parentId=48}
+RequestedLayerState{Wallpaper BBQ wrapper 6_phone|lock#50 parentId=49}
+RequestedLayerState{home_task_overlay_container#51 parentId=37 z=2147483647}
+RequestedLayerState{aeea1aa com.samsung.android.wallpaper.live.layered.LayeredWallpaperService#52 parentId=46}
+RequestedLayerState{WallpaperService-com.samsung.android.wallpaper.live#53 parentId=52}
+RequestedLayerState{Wallpaper Transform wrapper#54 parentId=53}
+RequestedLayerState{Wallpaper BBQ wrapper 5_phone|system#55 parentId=54}
+RequestedLayerState{Input Consumer recents_animation_input_consumer#132 z=2}
+RequestedLayerState{Bounds for - dev.twila.app.dodge/dev.twila.app.dodge.MainActivity@0#18285 parentId=18282}
+RequestedLayerState{932cb09 RecentsTransitionOverlay#131 parentId=130}
+RequestedLayerState{Task=3(Bubbles)#61 parentId=9 z=2}
+RequestedLayerState{Task=4(SplitRoot)#62 parentId=9 z=1}
+RequestedLayerState{Task=5(main)#63 parentId=62}
+RequestedLayerState{Task=6(side)#64 parentId=62 z=1}
+RequestedLayerState{Task=0(Bubbles-visibility-barrier)#65 parentId=61}
+RequestedLayerState{WindowToken{4201a28 type=2016 android.os.BinderProxy@568c285}#66 parentId=24}
+RequestedLayerState{2dd63c ShellDropTarget#67 parentId=66}
+RequestedLayerState{WindowToken{66c11bc type=2011 android.os.Binder@23e39af}#72 parentId=14}
+RequestedLayerState{WindowToken{7f0f341 type=2415 android.os.BinderProxy@48847e0}#73 parentId=18 z=1}
+RequestedLayerState{c3ebd1a LockscreenShortcutBlur#74 parentId=73}
+RequestedLayerState{VRI-NotificationShade$_5282#99}
+RequestedLayerState{VRI-StatusBar$_5282#98 parentId=86}
+RequestedLayerState{a03e864 ActivityRecordInputSink com.sec.android.app.launcher/com.android.quickstep.RecentsActivity#315 parentId=135 z=-2147483648}
+RequestedLayerState{WindowToken{4d629b3 type=2019 android.os.BinderProxy@78420ed}#80 parentId=22}
+RequestedLayerState{47b5de7 NavigationBar0#81 parentId=18284}
+RequestedLayerState{WindowToken{4140880 type=2024 android.os.BinderProxy@1f4db2}#82 parentId=22 z=1}
+RequestedLayerState{e3092fe DisplayBackGestureHandler 0#83 parentId=82}
+RequestedLayerState{[Gesture Monitor] edge-swipe#84 parentId=34 z=1}
+RequestedLayerState{WindowToken{58b8ce7 type=2000 android.os.BinderProxy@df27c01}#85 parentId=15}
+RequestedLayerState{3039094 StatusBar#86 parentId=18283}
+RequestedLayerState{WindowToken{45aae07 type=2040 android.os.BinderProxy@f8e9a2b}#87 parentId=18}
+RequestedLayerState{34d3021 NotificationShade#88 parentId=87}
+RequestedLayerState{ActivityRecord{260038892 u0 com.sec.android.app.launcher/.activities.LauncherActivity t634}#122 parentId=121}
+RequestedLayerState{Task=634#121 parentId=37}
+RequestedLayerState{WindowToken{cd98587 type=2009 android.os.BinderProxy@c6b41c6}#91 parentId=18 z=2}
+RequestedLayerState{d510dd Bouncer#92 parentId=91}
+RequestedLayerState{[Gesture Monitor] swipe-up#94 parentId=34 z=1}
+RequestedLayerState{WindowToken{b42c257 type=2024 android.os.BinderProxy@ee8665f}#95 parentId=22 z=2}
+RequestedLayerState{50063ae SecondaryHomeHandle0#96 parentId=95}
+RequestedLayerState{VRI-NavigationBar0$_5282#97 parentId=81}
+RequestedLayerState{1ef0736 GoogleDiscoverWindow#15541 parentId=122 z=1}
+RequestedLayerState{VRI-Bouncer$_5282#109}
+RequestedLayerState{TransientLaunchOverlayToken{b165ac2 token=android.os.BinderProxy@5c073ae}#130 parentId=12}
+RequestedLayerState{92cbb74 ActivityRecordInputSink dev.twila.bench.flutter.bench_list10k/.MainActivity#16537 parentId=16529 z=-2147483648}
+RequestedLayerState{58789dc InputMethod#137 parentId=18290}
+RequestedLayerState{85590c0 com.sec.android.app.launcher/com.android.quickstep.RecentsActivity#136 parentId=135}
+RequestedLayerState{7f5fba6 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity#123 parentId=122}
+RequestedLayerState{VRI-dev.twila.app.dodge/dev.twila.app.dodge.MainActivity$_13909#18282 parentId=18281}
+RequestedLayerState{VRI-RecentsTransitionOverlay$_6044#133 parentId=131}
+RequestedLayerState{ff0079f ActivityRecordInputSink com.sec.android.app.launcher/.Launcher#128 parentId=122 z=-2147483648}
+RequestedLayerState{[Gesture Monitor] touchpad-gesture#129 parentId=34 z=1}
+RequestedLayerState{Surface(name=Task=995#15086)/@0xa41d2a9_transition-leash#15109 z=4}
+RequestedLayerState{2f678f7 ActivityRecordInputSink com.android.settings/.homepage.SettingsHomepageActivity#15655 parentId=15650 z=-2147483648}
+RequestedLayerState{14d7897 ActivityRecordInputSink com.android.settings/.SubSettings#15675 parentId=15669 z=-2147483648}
+RequestedLayerState{Shell Root Leash 0#8786 parentId=8785}
+RequestedLayerState{ee40b40 com.android.settings/com.android.settings.SubSettings#15670 parentId=15669}
+RequestedLayerState{WindowToken{f6fca1f type=2038 android.os.BinderProxy@483d9be}#8785 parentId=12 z=1}
+RequestedLayerState{c585e com.android.settings/com.android.settings.Settings#15661 parentId=15650}
+RequestedLayerState{d8b7a37 dev.twila.app.dodge/dev.twila.app.dodge.MainActivity#18281 parentId=18273}
+RequestedLayerState{ActivityRecord{75795076 u0 com.android.settings/.SubSettings t1004}#15669 parentId=15668}
+RequestedLayerState{Task=1076#17582 z=6}
+RequestedLayerState{TaskFragment{f6118c1 mode=fullscreen}#15668 parentId=15649 z=1}
+RequestedLayerState{ActivityRecord{212479989 u0 dev.twila.app.dodge/.MainActivity t1056}#17021}
+RequestedLayerState{Task=1039#16528 parentId=9 z=5}
+RequestedLayerState{ActivityRecord{123781394 u0 dev.twila.bench.flutter.bench_list10k/.MainActivity t1039}#16529 parentId=16528}
+RequestedLayerState{49e51e8 dev.twila.bench.flutter.bench_list10k/dev.twila.bench.flutter.bench_list10k.MainActivity#16538 parentId=16529}
+RequestedLayerState{TaskFragment{f895a8 mode=fullscreen}#15667 parentId=15649}
+RequestedLayerState{Task=1087#17890 z=6}
+RequestedLayerState{8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#18286 parentId=18285 relativeParentId=18282 z=-2}
+RequestedLayerState{Task=1096#18170 z=6}
+RequestedLayerState{[Gesture Monitor] secinputdev#15614 parentId=34 z=1}
+RequestedLayerState{3af792c ActivityRecordInputSink dev.twila.app.dodge/.MainActivity#17027 parentId=17021 !handle z=-2147483648}
+RequestedLayerState{Task=1004#15649 parentId=9 z=4}
+RequestedLayerState{ActivityRecord{168184269 u0 com.android.settings/.Settings t1004}#15650 parentId=15667}
+RequestedLayerState{Task=1056#17020 parentId=9 z=6}
+RequestedLayerState{Surface(name=58789dc InputMethod#137)/@0xbb252f8 - animation-leash of insets_animation#18290 parentId=72}
+RequestedLayerState{Task=1075#17559 z=6}
+RequestedLayerState{ActivityRecord{164676226 u0 dev.twila.app.dodge/.MainActivity t1056}#18273 parentId=17020 z=1}
+RequestedLayerState{a53b9cd ActivityRecordInputSink dev.twila.app.dodge/.MainActivity#18278 parentId=18273 z=-2147483648}
+RequestedLayerState{Task=1092#18053 z=6}
+RequestedLayerState{Task=1094#18114 z=6}
+RequestedLayerState{3c86f82 ActivityRecordInputSink com.android.systemui/com.android.wm.shell.packageupdate.PackageUpdateActivity#18261 parentId=18255 !handle z=-2147483648}
+RequestedLayerState{Task=1093#18087 z=6}
+RequestedLayerState{ActivityRecord{249382547 u0 com.android.systemui/com.android.wm.shell.packageupdate.PackageUpdateActivity t1056}#18255}
+RequestedLayerState{Task=1086#17861 z=6}
+RequestedLayerState{Task=1097#18198 z=6}
+RequestedLayerState{Task=1095#18142 z=6}
+RequestedLayerState{8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#18287 parentId=18286}
+RequestedLayerState{Background for 8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#18288 parentId=18286 relativeParentId=18282 z=-2147483648}
+RequestedLayerState{Task=1098#18226 z=6}
+RequestedLayerState{Surface(name=3039094 StatusBar#86)/@0xfa3ac68 - animation-leash of insets_animation#18283 parentId=85}
+RequestedLayerState{Surface(name=47b5de7 NavigationBar0#81)/@0xd3b2714 - animation-leash of insets_animation#18284 parentId=80}
+RequestedLayerState{6e32eb9 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#18296 parentId=18285 relativeParentId=18282 z=-2}
+RequestedLayerState{6e32eb9 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#18297 parentId=18296}
+RequestedLayerState{Background for 6e32eb9 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0#18298 parentId=18296 relativeParentId=18282 z=-2147483648}

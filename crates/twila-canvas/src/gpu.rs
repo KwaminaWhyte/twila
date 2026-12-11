@@ -150,17 +150,64 @@ pub fn instance() -> wgpu::Instance {
     wgpu::Instance::new(desc)
 }
 
+/// The app's GPU: the wgpu instance, and one device every canvas shares.
+/// Each device costs the driver memory of its own (about 15 MB on an Adreno
+/// phone), so a menu with a game in it and the game pushed over it don't
+/// pay twice.
+pub struct Gpu {
+    pub instance: wgpu::Instance,
+    device: Option<(wgpu::Adapter, wgpu::Device, wgpu::Queue)>,
+}
+
+impl Gpu {
+    pub fn new() -> Gpu {
+        Gpu {
+            instance: instance(),
+            device: None,
+        }
+    }
+
+    /// The shared device, made on first use; a new one if the one there
+    /// can't draw to `surface` (another GPU).
+    fn device_for(
+        &mut self,
+        surface: &wgpu::Surface<'static>,
+    ) -> Result<(wgpu::Adapter, wgpu::Device, wgpu::Queue), Error> {
+        if let Some((a, d, q)) = &self.device
+            && a.is_surface_supported(surface)
+        {
+            return Ok((a.clone(), d.clone(), q.clone()));
+        }
+        let made = Renderer::device(&self.instance, Some(surface))?;
+        self.device = Some(made.clone());
+        Ok(made)
+    }
+
+    /// Let the device go once no canvas uses it (renderers hold their own
+    /// handles, so it lives on until the last of them is dropped).
+    pub fn release_device(&mut self) {
+        self.device = None;
+    }
+}
+
+impl Default for Gpu {
+    fn default() -> Self {
+        Gpu::new()
+    }
+}
+
 impl Renderer {
-    /// A renderer for a surface the host made (its canvas view's layer).
+    /// A renderer for a surface the host made (its canvas view's layer),
+    /// on the app's shared device.
     pub fn for_surface(
-        instance: &wgpu::Instance,
+        gpu: &mut Gpu,
         surface: wgpu::Surface<'static>,
         width: u32,
         height: u32,
         scale: f32,
         assets: Rc<dyn Assets>,
     ) -> Result<Renderer, Error> {
-        let (adapter, device, queue) = Self::device(instance, Some(&surface))?;
+        let (adapter, device, queue) = gpu.device_for(&surface)?;
         let caps = surface.get_capabilities(&adapter);
         let format = caps
             .formats

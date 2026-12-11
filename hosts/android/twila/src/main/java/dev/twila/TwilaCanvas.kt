@@ -35,6 +35,8 @@ class TwilaCanvasView(
     private var attached = false
     private var running = false
     private var last = 0L
+    /** On screen: not on a screen another covers. */
+    private var shown = true
 
     init {
         holder.addCallback(this)
@@ -58,7 +60,23 @@ class TwilaCanvasView(
         } else {
             attached = TwilaNative.canvasAttach(game, holder.surface, width.toFloat(), height.toFloat(), s)
         }
-        if (attached && !running) {
+        play()
+    }
+
+    /**
+     * Out of sight, the game holds still: a screen pushed over the one
+     * this canvas is on hides that screen (INVISIBLE), but its surface
+     * lives on, so without this a covered game kept ticking and drawing
+     * every frame under the screen on top.
+     */
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        shown = isVisible
+        if (isVisible) play() else pause()
+    }
+
+    private fun play() {
+        if (attached && shown && !running) {
             running = true
             last = 0L
             Tilt.start(context)
@@ -66,12 +84,16 @@ class TwilaCanvasView(
         }
     }
 
-    override fun surfaceDestroyed(holder: SurfaceHolder) {
+    private fun pause() {
         if (running) {
             running = false
             Choreographer.getInstance().removeFrameCallback(this)
             Tilt.stop()
         }
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        pause()
         if (attached) {
             attached = false
             TwilaNative.canvasDetach(game)

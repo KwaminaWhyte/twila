@@ -43,6 +43,19 @@ for y in range(H):
         if a: put(px, W, x, y, (255, 150, 40, 255), a)
 png(f'{out}/ship.png', W, H, px)
 
+# The store's ships: the same dart in other colours.
+for name, hull, glass in [('gold', (255, 210, 63), (150, 90, 10)), ('red', (240, 80, 60), (255, 220, 120))]:
+    px = canvas(W, H)
+    for y in range(H):
+        for x in range(W):
+            a = cover(lambda u, v: inside_tri(u, v, 20, 1, 2, 42, 38, 42) and not inside_tri(u, v, 20, 34, 12, 43, 28, 43), x, y)
+            if a: put(px, W, x, y, hull + (255,), a)
+            a = cover(lambda u, v: inside_tri(u, v, 20, 10, 15, 26, 25, 26), x, y)
+            if a: put(px, W, x, y, glass + (255,), a)
+            a = cover(lambda u, v: (u - 20) ** 2 / 16 + (v - 44) ** 2 / 9 < 1, x, y)
+            if a: put(px, W, x, y, (255, 150, 40, 255), a)
+    png(f'{out}/ship-{name}.png', W, H, px)
+
 # Rock: 36 x 36, a lumpy grey disc with craters.
 W = H = 36
 px = canvas(W, H)

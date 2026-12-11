@@ -3155,13 +3155,13 @@ impl Runtime {
                 }
             }
             Value::View(node) if &*node.kind == "Canvas" => {
-                let Some(Value::Ui(r)) = node.prop("game_").cloned() else {
+                let Some(Value::Ui(r)) = node.prop("game").cloned() else {
                     return;
                 };
                 let inst = self.component(&r, owner, path);
                 let mut n = self.game_node(inst, format!("Canvas{path}"));
                 for (k, v) in &node.props {
-                    if let Some(p) = prop(v).filter(|_| &**k != "game_") {
+                    if let Some(p) = prop(v).filter(|_| &**k != "game") {
                         n.props.insert(k.to_string(), p);
                     }
                 }
