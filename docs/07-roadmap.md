@@ -163,20 +163,20 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 
 ## Phase 6: Games and native modules (weeks 25-29)
 
-**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: [Ridge Bank](../examples/bank/README.md) embedded `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones (it now uses the built-in `Chart`, ADR-042). The game performance run (Dodge on the low-end phone) is still unrecorded, so the game items stay open until it is. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
+**Implementation status:** source now includes the fixed-step game runtime, scenes and input, Canvas embedding, wgpu rendering on iOS and Android, and platform audio through AVAudioPlayer/SoundPool (ADR-019). Native modules and components cross the JSON bridge (ADR-017), and release builders generate Swift/Kotlin contracts and compile app-owned native sources. The phone hosts implement sound, haptics, sharing, camera and local notifications. The SwiftUI/Compose integration is recorded: [Ridge Bank](../examples/bank/README.md) embedded `SpendingChart`, a SwiftUI view on iOS and a Compose view on Android, through `extern component`, in release builds on both phones (it now uses the built-in `Chart`, ADR-042). The [Dodge run on the SCG25](../bench/results/2026-12-11-galaxy-scg25-dodge.md) (a Galaxy S24, not the low-end phone) proved the game items below on an Android phone and found and fixed four bugs: `Canvas(...)` showed nothing, a game under a pushed screen kept running, each canvas made its own GPU device, and particle bursts between frames were lost. The low-end phone run is still unrecorded. See [games](../site/docs/docs/games.md), [native modules](../site/docs/docs/native-modules.md) and [device APIs](../site/docs/docs/device-apis.md).
 
-- [ ] `twila-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles
-- [ ] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits`
-- [ ] Audio on Android and iOS (implemented through platform players per ADR-019; verify in the native game demo)
-- [ ] `Canvas(...)` embedding a game inside native UI; navigation between game and screens
+- [ ] `twila-canvas` on `wgpu`: sprite batching, text atlas, shapes, particles (sprites, text and shapes proven on Android in the [Dodge run on the SCG25](../bench/results/2026-12-11-galaxy-scg25-dodge.md); particles not yet seen on a phone)
+- [x] `game` construct: fixed-step tick, interpolation, `input.touches`, `input.tilt`, `Timer`, `hits` (Android, [Dodge run on the SCG25](../bench/results/2026-12-11-galaxy-scg25-dodge.md))
+- [ ] Audio on Android and iOS (implemented through platform players per ADR-019; verified on Android in the [Dodge run on the SCG25](../bench/results/2026-12-11-galaxy-scg25-dodge.md), iOS not yet)
+- [x] `Canvas(...)` embedding a game inside native UI; navigation between game and screens (Android, [Dodge run on the SCG25](../bench/results/2026-12-11-galaxy-scg25-dodge.md))
 - [x] `extern module` / `extern component` with generated Swift and Kotlin bindings
 - [x] First native modules: haptics, camera, share sheet, notifications (on both phones with the capability track's C5)
 
 **Exit criteria**
-- [ ] Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone
+- [ ] Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone (on the SCG25: 119 fps at 120 Hz with no dropped frame once a round runs, but 141-146 MB PSS in play; the low-end phone not run)
 - [x] A SwiftUI-only view and a Compose-only view embedded via `extern component`
 
-**Demo:** a game with a native menu, native store screen and saved high scores, all in one `.twl` project.
+**Demo:** a game with a native menu, native store screen and saved high scores, all in one `.twl` project. [Dodge](../examples/dodge.twl) is that project: menu with a game inside it, a store that sells ships for coins, a saved best time, run on Android in the [Dodge run on the SCG25](../bench/results/2026-12-11-galaxy-scg25-dodge.md).
 
 ## Capability track: no thin alpha (C1-C6)
 

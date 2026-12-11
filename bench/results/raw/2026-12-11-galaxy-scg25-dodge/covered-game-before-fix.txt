@@ -1,0 +1,14 @@
+Before the pause fix (APK built from the same branch without the TwilaCanvas.kt change).
+Menu (with the Drift canvas) -> Play at about 11:06:00 -> crash 11:06:13 -> Game over.
+
+logcat (game 2 is the menu's Drift; it reports every 1,200 frames):
+12-11 11:06:10.955 20954 20954 I Twila   : game 2: 1200 frames, 0.08 ms a frame in the game's code, 1.16 ms drawing
+12-11 11:06:13.962 20954 20954 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 11:06:21.064 20954 20954 I Twila   : game 3: 381 frames, 0.09 ms a frame in the game's code, 1.35 ms drawing
+12-11 11:06:21.064 20954 20954 I Twila   : game 2: 1200 frames, 0.08 ms a frame in the game's code, 1.55 ms drawing
+
+1,200 Drift frames in the 10 s from 11:06:10.9 to 11:06:21.0, all under Play and Game over.
+
+SurfaceFlinger --latency on Drift's layer, on the Game over screen, 1 s apart (last actual present, ns):
+167114849461869
+167115991888327

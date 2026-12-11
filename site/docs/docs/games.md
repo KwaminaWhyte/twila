@@ -14,7 +14,7 @@ A `game` is a canvas scene with a tick loop, drawn on the GPU, that sits alongsi
 
 <<< @/snippets/dodge-play.twl
 
-Tilt the phone to steer the ship. Rocks fall faster over time, and a hit plays a sound and replaces the game with the Game Over screen.
+Tilt the phone, or hold a finger down, to steer the ship. Rocks fall faster over time; coins (`Shape.circle`) sparkle when caught, and a hit plays a sound and replaces the game with the Game Over screen.
 
 ## The loop
 
@@ -42,7 +42,7 @@ On iOS, touches and Core Motion gravity reach the game; on Android, touches and 
 
 ## Games and screens together
 
-A game can be a screen of its own, as `Play` is, or sit inside any view with `Canvas(Play())`. `go`, `replace`, `back`, `state` and `stored state` work as in apps: Dodge's best score is `stored state` on the app, read as `app.best`.
+A game can be a screen of its own, as `Play` is, or sit inside any view with `Canvas(Play())`: Dodge's menu shows a second, small game with `Canvas(Drift(), height: 160)`. `go`, `replace`, `back`, `state` and `stored state` work as in apps: Dodge's best score is `stored state` on the app, read as `app.best`, and its store spends `app.coins` on ships.
 
 ## Run and package
 
@@ -59,8 +59,8 @@ Release builds include the game renderer when the program has a `game`, and copy
 
 ## Where it stands
 
-The fixed-step runtime, the wgpu renderer, the iOS Metal canvas, the Android SurfaceView canvas and sound on both phones work in development. The roadmap's game performance goal, a steady 60 fps on the low-end phone, hasn't been measured on a device yet, so treat any game performance figure as a goal.
+Dodge has run as a release build on an Android phone (a Galaxy S24): 119 frames a second on its 120 Hz screen with no dropped frame once a round is running, touch and tilt steering, sound, the menu's embedded game and every move between the game and the screens. It used 141-146 MB of memory while playing, well over the 60 MB goal; the [run's record](%GITHUB%/blob/main/bench/results/2026-12-11-galaxy-scg25-dodge.md) says where it goes. The low-end phone and an iPhone haven't been measured yet, so treat game performance figures as goals there.
 
-<!-- TODO: Record the required Phase 6 low-end native game performance run. -->
+A game on a screen that another screen covers holds still until it shows again.
 
 **Next:** call your own Swift and Kotlin with [Native modules](/docs/native-modules).
