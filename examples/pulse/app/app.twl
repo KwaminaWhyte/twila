@@ -55,13 +55,15 @@ screen Nearby {
       if problem != "" {
         Banner(problem, kind: .error)
       }
-      if scanning {
-        Button("Stop") { stop() }
-      } else {
-        Button("Scan", style: .primary) { await scan() }
-      }
-      if devices.isEmpty && scanning {
-        Spinner(label: "Looking for devices…")
+      Column(gap: 12, padding: 16) {
+        if scanning {
+          Button("Stop") { stop() }
+        } else {
+          Button("Scan", style: .primary) { await scan() }
+        }
+        if devices.isEmpty && scanning {
+          Spinner(label: "Looking for devices…")
+        }
       }
       List(shown) { d in
         DeviceRow(device: d)
