@@ -2,6 +2,37 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
+## 0.1.0-alpha.3 (2026-12-11)
+
+Upgrade with `brew upgrade twila`, or run the install script again.
+
+### New
+
+- **Bluetooth Low Energy** with no Swift or Kotlin: `Bluetooth.scan`, `connect`, `read`, `write` and `subscribe`, with `on found(device)` and `on reading(r)`, and a `BluetoothError` for each way it fails. `[permissions] bluetooth = "..."` in `twila.toml` writes what each platform asks for. Tests fake the radio with `app.willFind(...)` and `setCharacteristic`. See [examples/pulse](examples/pulse/app/app.twl) and ADR-056.
+- **Dodge** is a fuller demo: finger steering, coins, a store that sells ships, and a small game inside the menu.
+
+### Faster and lighter (measured on a Galaxy S24)
+
+- A chat app drew two frames for every new message; now one. Chat CPU went from 1.73-1.80 % of a core to 1.32-1.38 %, about 11 % less than Flutter.
+- Games: a round starts in 4-6 ms instead of 35 ms, games share their shaders and images, a covered game gives back its buffers, and the GPU device is let go 10 s after the last game leaves the screen. Dodge in play went from 145 to 128 MB.
+- Flinging a long list: 0.11-0.22 % late frames on the phone, level with React Native.
+
+### Fixed
+
+- `Canvas(...)` showed nothing: an embedded game was dropped without an error.
+- A game under a pushed screen kept running; it now pauses and picks up where it was (Android).
+- Each canvas made its own GPU device; they share one.
+- Particle bursts that came between two frames were lost.
+
+### Known
+
+- Dodge uses 128 MB in play against a 60 MB goal. On a 1080x2340 screen even a plain counter app uses 64.5 MB, so the goal is judged on the low-end phone, which is still to run.
+- Bluetooth's scan is proven on a phone; connect, read and subscribe are tested with fakes only, for want of a gadget that takes connections. iOS Bluetooth hasn't met a real radio.
+
+### Breaking
+
+None.
+
 ## 0.1.0-alpha.2 (2026-12-10)
 
 Upgrade with `brew upgrade twila`, or run the install script again.

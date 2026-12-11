@@ -17,7 +17,7 @@ app Counter {
 
 On an iPhone that `Button` is a `UIButton`; on Android it's a `MaterialButton`.
 
-> **Status: alpha (0.1.0-alpha.2, 10 Dec 2026).** It works, it has tests, and real apps are built with it, but expect rough edges and breaking changes. Please [tell us what broke](.github/ISSUE_TEMPLATE/alpha-feedback.yml).
+> **Status: alpha (0.1.0-alpha.3, 11 Dec 2026).** It works, it has tests, and real apps are built with it, but expect rough edges and breaking changes. Please [tell us what broke](.github/ISSUE_TEMPLATE/alpha-feedback.yml).
 
 ## Install
 
@@ -64,7 +64,7 @@ Starter templates: `twila new shop --template tabs` (also `app`, `game`, `offlin
 - **Native UI:** stacks, tabs, sheets, lists that scroll smoothly, forms, maps, charts, rich text, widgets and Live Activities.
 - **Games** in the same language: a `scene` with sprites, touch, tilt and sound ([examples/dodge.twl](examples/dodge.twl)).
 - **Data:** HTTP with retries, offline queues, caching, SQLite records with migrations, secure storage, sockets.
-- **Phone features:** camera, location and geofences, push notifications, payments (Apple Pay, Google Pay, hosted card pages), in-app purchases, sign-in with Apple, Google or any OpenID provider, contacts, calendar, haptics, sharing.
+- **Phone features:** camera, location and geofences, push notifications, payments (Apple Pay, Google Pay, hosted card pages), in-app purchases, sign-in with Apple, Google or any OpenID provider, contacts, calendar, Bluetooth Low Energy, haptics, sharing.
 - **Tests that tap the app:** `test` blocks launch a screen, tap, type and check what shows. They run headless in milliseconds, and the same tests run on a real phone with `twila test --android` or `--ios`.
 - **Errors that say what to do:** every error has a code, a plain explanation (`twila explain E0702`) and usually a fix (`twila fix`).
 - **Packages, over-the-air updates, crash reports, environments and secrets.**
@@ -72,8 +72,8 @@ Starter templates: `twila new shop --template tabs` (also `app`, `game`, `offlin
 ## Built for AI agents too
 
 - `twila new` writes an `AGENTS.md` and registers the MCP server, so Claude Code and other agents know the rules.
-- `twila mcp` gives an agent 48 tools: check, fix, build, run, and tap through the running app.
-- `twila docs --llm` prints the whole reference in one file, about 21,000 tokens.
+- `twila mcp` gives an agent 52 tools: check, fix, build, run, and tap through the running app.
+- `twila docs --llm` prints the whole reference in one file, about 25,000 tokens.
 - On our [50-task eval](evals/), Claude Haiku finishes every task, and its code compiles on the first try 68 to 74% of the time ([results](evals/results/)). The target is 85%.
 
 Editor: the [VS Code extension](editors/vscode/README.md) and `twila lsp` for any editor that speaks LSP.
@@ -92,7 +92,8 @@ Editor: the [VS Code extension](editors/vscode/README.md) and `twila lsp` for an
 | [examples/bank](examples/bank/README.md) | a full banking app: tabs, charts, QR, widgets, sign-in, subscriptions |
 | [examples/chat](examples/chat) | a chat app with sockets and offline sending |
 | [examples/delivery](examples/delivery) | live tracking on a map, notifications |
-| [examples/dodge.twl](examples/dodge.twl) | a game |
+| [examples/dodge.twl](examples/dodge.twl) | a game with a native menu, a store and saved high scores |
+| [examples/pulse](examples/pulse/app/app.twl) | a heart rate strap over Bluetooth |
 | [showcase/](showcase/README.md) | three finished apps ready for Google Play: Jotter (notes), Rock Dodge (game), Till (checkout) |
 
 ## How fast is it
@@ -106,13 +107,13 @@ Measured on the Android emulator against the same apps in React Native (Expo) an
 | Memory | 22 to 28 MiB | 46 to 78 MiB |
 | Late frames while flinging a list | 2.7 to 4.8 % | 0 % |
 
-Twila is behind on fast flinging on Android; that's being worked on. These are emulator numbers; real phone runs are still to come. Rerun them with `bench/compare.sh`.
+On a real phone (a Galaxy S24, 11 Dec 2026), the flinging gap is gone: 0.11 to 0.22 % late frames, level with React Native, and the chat app uses about 11 % less CPU than Flutter ([phone run](bench/results/2026-12-11-galaxy-scg25-android.md)). The emulator's late frames were mostly a measuring artefact. Rerun them with `bench/compare.sh`.
 
 ## Known gaps
 
 - No Windows support and no debugger yet.
-- Android list flinging drops more frames than React Native and Flutter.
-- The benchmark hasn't been run on real low-end phones yet.
+- The benchmark hasn't been run on a low-end phone yet, or on an iPhone since 4 Dec.
+- Games use more memory than the goal: 128 MB in play on a Galaxy S24 against 60 MB ([memory run](bench/results/2026-12-11-galaxy-scg25-game-memory.md)).
 - The docs site isn't online yet; read it locally (below) or in [site/docs/docs](site/docs/docs).
 
 ## Docs

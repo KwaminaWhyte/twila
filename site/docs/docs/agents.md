@@ -81,7 +81,7 @@ Then it lists the commands, says which file holds which screen and where state l
 twila docs --llm > twila.md
 ```
 
-That's the whole reference in one Markdown file, about 21,000 tokens: how to work and the common mistakes, the language, the standard library, the CLI's help, and the long explanation of every error code. It's generated from those sources when you run it, so it matches your `twila`. A test keeps it under 25,000 tokens.
+That's the whole reference in one Markdown file, about 25,000 tokens: how to work and the common mistakes, the language, the standard library, the CLI's help, and the long explanation of every error code. It's generated from those sources when you run it, so it matches your `twila`. A test keeps it under 25,000 tokens.
 
 `--out` writes it for a website, with an index in the [llms.txt](https://llmstxt.org) format:
 
@@ -200,7 +200,7 @@ An agent that speaks MCP can do all of the above as tool calls. In a folder `twi
 claude mcp add twila -- twila mcp
 ```
 
-The server has 48 tools: `check`, `fix`, `build`, `run`, one `drive_` tool per `twila drive` command, `docs_search`, `explain`, `screenshot` and `bench`. See [The MCP server](/docs/mcp).
+The server has 52 tools: `check`, `fix`, `build`, `run`, one `drive_` tool per `twila drive` command, `docs_search`, `explain`, `screenshot` and `bench`. See [The MCP server](/docs/mcp).
 
 ## 6. Check on the phone
 

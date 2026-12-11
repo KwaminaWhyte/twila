@@ -9,7 +9,7 @@
   "license": "MIT OR Apache-2.0",
   "status": {
     "label": "Android and iOS",
-    "summary": "The second alpha, 0.1.0-alpha.2, is out for macOS and Linux. Build apps for Android and iOS.",
+    "summary": "The third alpha, 0.1.0-alpha.3, is out for macOS and Linux. Build apps for Android and iOS.",
     "worksToday": [
       "Check, format, test, explain and doctor",
       "Browser, Android and iOS dev modes with hot reload",

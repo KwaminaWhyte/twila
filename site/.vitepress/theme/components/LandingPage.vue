@@ -101,7 +101,7 @@ const later = settings.status.comingLater
     <section class="agents-section"><div class="section-shell section-space reveal">
       <div class="section-heading"><p class="eyebrow">For your next pair programmer</p><h2>Built for AI agents.<br>Helpful for humans, too.</h2><p>A language that is easy to get right, with tools to check the work.</p></div>
       <div class="three-grid"><article><span class="card-label">CONTEXT</span><h3>A spec that fits.</h3><p>A short language reference fits in a model's context. Start with the site's <a href="/llms.txt">llms.txt</a>.</p></article><article><span class="card-label">FEEDBACK</span><h3>Errors tools can read.</h3><p>Machine-readable diagnostics give an agent useful feedback after each edit.</p><code>twila check --json</code></article><article><span class="card-label">INTERACTION</span><h3>See it. Use it. Check it.</h3><p>Let an agent see and use the running app, the way a person would.</p><code>twila drive</code></article></div>
-      <p class="section-aside"><code>twila mcp</code> gives an agent 48 tools. <a href="/docs/mcp">Set it up</a></p>
+      <p class="section-aside"><code>twila mcp</code> gives an agent 52 tools. <a href="/docs/mcp">Set it up</a></p>
     </div></section>
 
     <section class="section-shell section-space reveal split-section goals-section">

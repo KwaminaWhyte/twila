@@ -9,7 +9,7 @@ next: { text: Twila 0.1.0-alpha.1, link: /blog/alpha }
 
 *Released 10 December 2026, a day after the [first alpha](/blog/alpha).*
 
-The second alpha is about writing less. A few things you reach for every day got shorter, and errors got better at pointing you there. Since the release we've also added Bluetooth, and run games and the benchmarks on a real phone. Those are on `main` now and come with the next release.
+The second alpha is about writing less. A few things you reach for every day got shorter, and errors got better at pointing you there. Since the release we've also added Bluetooth, and run games and the benchmarks on a real phone. Those shipped a day later in [0.1.0-alpha.3](%GITHUB%/releases/tag/v0.1.0-alpha.3).
 
 Upgrade with `brew upgrade twila`, or run the [install script](/docs/install) again.
 
@@ -73,7 +73,7 @@ If you write `fold`, `maxBy`, `raise` or `for (i, x)` from habit, the error name
 
 The [changelog](%GITHUB%/blob/main/CHANGELOG.md) has the full list. It lists no breaking changes.
 
-## Since the release: Bluetooth
+## New in alpha.3: Bluetooth
 
 Apps can now talk to Bluetooth Low Energy devices, like heart rate straps, locks, scales and sensors, with no Swift or Kotlin. Scan, connect, read, write and subscribe; what the device sends arrives in `on reading`. This screen connects to a strap, reads its battery and listens for its pulse:
 
@@ -81,7 +81,7 @@ Apps can now talk to Bluetooth Low Energy devices, like heart rate straps, locks
 
 Tests fake the devices, so you can test it all with no hardware. [Pulse](/examples/pulse) is the whole app, and [Device APIs](/docs/device-apis#bluetooth) has the details.
 
-## Since the release: on a real phone
+## New in alpha.3: on a real phone
 
 **Games.** [Dodge](/examples/dodge) ran as a release build on a Galaxy S24. Running it found four bugs, all fixed: a game inside a screen (`Canvas(...)`) showed nothing, a game under another screen kept running, each canvas made its own GPU device, and particle bursts between frames were lost. Dodge grew too: you can steer with a finger, catch coins, spend them in a store, and the menu has a small game inside it.
 

@@ -140,7 +140,7 @@ Run them in the app's [project folder](/docs/glossary#project-folder), or below 
 | `twila lsp` | The language server, over stdin and stdout; see [Editor support](/docs/editor) |
 | `twila lsp --bench [lines]` | Times errors after a keystroke on a generated project, 10,000 lines unless you say |
 | `twila mcp` | The MCP server for AI agents, over stdio: `claude mcp add twila -- twila mcp`; see [The MCP server](/docs/mcp) |
-| `twila docs --llm` | Prints the whole reference for agents as one Markdown file, about 21,000 tokens |
+| `twila docs --llm` | Prints the whole reference for agents as one Markdown file, about 25,000 tokens |
 | `twila docs --llm --out DIR` | Writes it as `DIR/llms-full.txt`, with an index in `DIR/llms.txt` |
 
 **Next:** the words these docs use, in the [Glossary](/docs/glossary).

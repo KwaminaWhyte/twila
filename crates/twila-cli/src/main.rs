@@ -39,7 +39,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The commit this `twila` is built from (`build.rs`); empty outside git.
 const GIT_HASH: &str = env!("TWILA_GIT_HASH");
 
-/// What `twila --version` prints: `twila 0.1.0-alpha.2 (1a2b3c4)`.
+/// What `twila --version` prints: `twila 0.1.0-alpha.3 (1a2b3c4)`.
 fn long_version() -> String {
     if GIT_HASH.is_empty() {
         format!("twila {VERSION}")

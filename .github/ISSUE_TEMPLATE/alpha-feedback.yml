@@ -138,7 +138,7 @@ body:
     id: version
     attributes:
       label: twila --version
-      placeholder: twila 0.1.0-alpha.2
+      placeholder: twila 0.1.0-alpha.3
 
   - type: checkboxes
     id: follow-up
