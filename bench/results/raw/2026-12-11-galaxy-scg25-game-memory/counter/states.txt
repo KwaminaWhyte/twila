@@ -1,0 +1,2 @@
+idle                   PSS   42.6  EGL  19.7  GL   4.1  native   6.8  buffers 4  hwui 2.24 MB (128.00 KB is purgeable)
+after-6-taps           PSS   64.5  EGL  39.3  GL   4.4  native   7.8  buffers 4  hwui 2.24 MB (96.00 KB is purgeable)

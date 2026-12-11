@@ -173,7 +173,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] First native modules: haptics, camera, share sheet, notifications (on both phones with the capability track's C5)
 
 **Exit criteria**
-- [ ] Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone (on the SCG25: 119 fps at 120 Hz with no dropped frame once a round runs, but 141-146 MB PSS in play; the low-end phone not run)
+- [ ] Dodge example: steady 60 fps, ≤ 60 MB on the low-end phone (on the SCG25: 120 fps at 120 Hz; 128 MB PSS in play after the [game memory work](../bench/results/2026-12-11-galaxy-scg25-game-memory.md), from 145, of which 39 MB is the window's own buffers that even the counter app holds at 64.5 MB on that 1080 x 2340 screen, so 60 MB can't hold there; the low-end phone not run)
 - [x] A SwiftUI-only view and a Compose-only view embedded via `extern component`
 
 **Demo:** a game with a native menu, native store screen and saved high scores, all in one `.twl` project. [Dodge](../examples/dodge.twl) is that project: menu with a game inside it, a store that sells ships for coins, a saved best time, run on Android in the [Dodge run on the SCG25](../bench/results/2026-12-11-galaxy-scg25-dodge.md).

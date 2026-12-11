@@ -1,0 +1,6 @@
+menu                   PSS   69.4  EGL  22.8  GL  15.9  native  13.3  buffers 8  hwui 2.18 MB (128.00 KB is purgeable)
+store                  PSS  103.4  EGL  39.3  GL  27.7  native  18.2  buffers 4  hwui 12.38 MB (9.95 MB is purgeable)
+store-14s              PSS   84.1  EGL  39.3  GL  15.5  native  13.0  buffers 4  hwui 12.38 MB (9.95 MB is purgeable)
+menu-after-store       PSS  106.1  EGL  42.5  GL  27.7  native  17.6  buffers 8  hwui 12.40 MB (10.32 MB is purgeable)
+after-session          PSS  128.2  EGL  56.7  GL  30.6  native  20.4  buffers 8  hwui 11.56 MB (9.48 MB is purgeable)
+menu-after-play        PSS  114.3  EGL  42.5  GL  30.6  native  20.7  buffers 8  hwui 11.62 MB (9.54 MB is purgeable)

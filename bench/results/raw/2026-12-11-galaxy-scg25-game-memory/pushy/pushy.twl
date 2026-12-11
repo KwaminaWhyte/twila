@@ -1,0 +1,30 @@
+// Memory probe: one push between two native screens, no game.
+
+app Pushy {
+  start Home
+}
+
+screen Home {
+  view {
+    Screen(title: "Home") {
+      Column(gap: 16, align: .center, padding: 32) {
+        Text("Home", style: .title)
+        Button("Next", style: .primary) { go Detail }
+      }
+    }
+  }
+}
+
+screen Detail {
+  state taps = 0
+
+  view {
+    Screen(title: "Detail") {
+      Column(gap: 16, align: .center, padding: 32) {
+        Text("Detail", style: .title)
+        Button("Tap {taps}") { taps += 1 }
+        Button("Back") { back }
+      }
+    }
+  }
+}
