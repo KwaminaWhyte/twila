@@ -44,7 +44,7 @@ The [Games guide](/docs/games#run-and-package) has the commands for Android and 
 
 The pictures and the crash sound come from `examples/assets/`, next to the app. They're drawn in code by `examples/assets-src/make.py`, so the repository holds no binary sources for them.
 
-Dodge has run as a release build on a Galaxy S24: 119 frames a second on its 120 Hz screen once a round is running, but 141-146 MB of memory in play, more than twice the 60 MB goal. [Games: where it stands](/docs/games#where-it-stands) has the details.
+Dodge has run as a release build on a Galaxy S24: 119 frames a second on its 120 Hz screen once a round is running, but 128 MB of memory in play, over the 60 MB goal (a plain counter app uses 64.5 MB on that screen). [Games: where it stands](/docs/games#where-it-stands) has the details.
 
 ## Walk through the code
 

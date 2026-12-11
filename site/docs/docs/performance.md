@@ -82,10 +82,10 @@ The [Dodge](/examples/dodge) game ran as a release build on the same phone, play
 | --- | --- | --- |
 | Frames a second in play | 119 on the 120 Hz screen | a steady 60 |
 | Frames over 12.5 ms once a round is running | 0 (the only slow ones, 5 of 5,548, came in a round's first quarter second) | |
-| Memory in play (PSS) | **141-146 MB: misses the goal** | 60 MB or less |
+| Memory in play (PSS) | **128 MB (was 145): misses the goal** | 60 MB or less |
 | APK download size, arm64 | 7.3 MB | |
 
-Frame rate meets the goal on this phone. Memory doesn't, by more than double. Most of it is graphics buffers: the game's own, and about 32 MB the Android host keeps after any screen is pushed, game or not. A 720p low-end phone needs smaller buffers, but even then Dodge would be near 95 MB. Getting under 60 MB needs fewer and smaller buffers; that work is open. Details are in [the Dodge run's record](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-11-galaxy-scg25-dodge.md).
+Frame rate meets the goal on this phone. Memory doesn't. A second pass cut play from 145 to 128 MB: a covered game gives back its buffers, the GPU device is let go when no game is on screen, and games share their shaders and images. Most of what's left is the screen's size: at 1080x2340, Android's own window buffers are 39 MB for any app, and a plain counter app reaches 64.5 MB here. So the 60 MB goal can only be judged on the low-end phone it was set for. Details are in [the memory run's record](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-11-galaxy-scg25-game-memory.md).
 
 Still to come: the same runs on a low-end Android phone, which is what the goals are for, and on an iPhone.
 

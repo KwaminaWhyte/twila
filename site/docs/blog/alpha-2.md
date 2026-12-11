@@ -85,7 +85,7 @@ Tests fake the devices, so you can test it all with no hardware. [Pulse](/exampl
 
 **Games.** [Dodge](/examples/dodge) ran as a release build on a Galaxy S24. Running it found four bugs, all fixed: a game inside a screen (`Canvas(...)`) showed nothing, a game under another screen kept running, each canvas made its own GPU device, and particle bursts between frames were lost. Dodge grew too: you can steer with a finger, catch coins, spend them in a store, and the menu has a small game inside it.
 
-It ran at 119 frames a second on the phone's 120 Hz screen, with no dropped frame once a round was going. But it used 141-146 MB of memory in play, more than twice our 60 MB goal. We know where it goes (mostly graphics buffers), and fixing it is open work.
+It ran at 119 frames a second on the phone's 120 Hz screen, with no dropped frame once a round was going. But it used 145 MB of memory in play, more than twice our 60 MB goal. A second pass brought that to 128 MB. Most of the rest is the size of the screen: on this phone even a plain counter app uses 64.5 MB, so the goal gets judged on the cheap phone it was set for.
 
 **Apps.** We ran the two Android benchmarks Twila lost on the emulator again on the same phone. Flinging a long list: no jank anyone would see, level with React Native. CPU in a chat app: Twila lost at first, because every message drew two frames. We fixed that in the Android host, and Twila now uses about 11 % less CPU than Flutter there.
 

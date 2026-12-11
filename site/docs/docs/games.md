@@ -59,7 +59,7 @@ Release builds include the game renderer when the program has a `game`, and copy
 
 ## Where it stands
 
-Dodge has run as a release build on an Android phone (a Galaxy S24): 119 frames a second on its 120 Hz screen with no dropped frame once a round is running, touch and tilt steering, sound, the menu's embedded game and every move between the game and the screens. It used 141-146 MB of memory while playing, well over the 60 MB goal; the [run's record](%GITHUB%/blob/main/bench/results/2026-12-11-galaxy-scg25-dodge.md) says where it goes. The low-end phone and an iPhone haven't been measured yet, so treat game performance figures as goals there.
+Dodge has run as a release build on an Android phone (a Galaxy S24): 119 frames a second on its 120 Hz screen with no dropped frame once a round is running, touch and tilt steering, sound, the menu's embedded game and every move between the game and the screens. It used 128 MB of memory while playing (145 before a memory pass), over the 60 MB goal, though on this screen even a plain counter app uses 64.5 MB; the [memory record](%GITHUB%/blob/main/bench/results/2026-12-11-galaxy-scg25-game-memory.md) says where it goes. The low-end phone and an iPhone haven't been measured yet, so treat game performance figures as goals there.
 
 Every canvas in an app shares one GPU device. On Android, a game on a screen that another screen covers holds still until it shows again. The coin sparkles (`Particles`) ran in that session, but no screenshot caught one, so particles are still to be seen on a phone. On iOS these changes compile and haven't run on a phone yet.
 
