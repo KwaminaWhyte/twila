@@ -3,3 +3,6 @@ node_modules/
 */android/
 */ios/
 .expo/
+# The marker module's native code is source, not prebuild output.
+!bench-marker/android/
+bench-marker/android/build/

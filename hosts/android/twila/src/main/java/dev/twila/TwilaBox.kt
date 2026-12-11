@@ -118,6 +118,16 @@ open class TwilaBox(context: Context) : ViewGroup(context) {
             val c = getChildAt(i)
             val p = c.layoutParams as? Params ?: continue
             c.layout(p.x, p.y, p.x + p.width, p.y + p.height)
+            // Size its background now. Android does it while drawing, and a
+            // drawable that had other bounds then invalidates the view in
+            // the middle of the draw: a second, identical frame each time a
+            // view with a background changes size (a recycled chat bubble).
+            c.background?.let { bg ->
+                val r = bg.bounds
+                if (r.left != 0 || r.top != 0 || r.right != p.width || r.bottom != p.height) {
+                    bg.setBounds(0, 0, p.width, p.height)
+                }
+            }
         }
     }
 

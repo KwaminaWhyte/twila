@@ -1,10 +1,12 @@
 # Benchmark scorecard: Twila, React Native, Flutter
 
-8 December 2026. **Emulator and simulator only.** Nothing here was measured
-on a phone, so no number below stands in for the reference devices in
-docs/06 §1 (a low-end Android phone, a Pixel 8a, an iPhone). Read it as a
-like-for-like comparison on one machine, rerun on real phones before
-quoting any of it as a phone result.
+8 December 2026, **emulator and simulator**, with the two Android rows
+where Twila lost rechecked on a phone on 11 December (Galaxy SCG25,
+Snapdragon 8 Gen 3, Android 17: [2026-12-11-galaxy-scg25-android.md](2026-12-11-galaxy-scg25-android.md)).
+Apart from those rows nothing here was measured on a phone, so no other
+number stands in for the reference devices in docs/06 §1 (a low-end
+Android phone, a Pixel 8a, an iPhone). Read the rest as a like-for-like
+comparison on one machine.
 
 ## Summary
 
@@ -18,12 +20,12 @@ times are the median of 10 cold launches.
 | Cold start to content | **Twila** (142-162 ms vs 179-193 RN, 204-212 Flutter) | **Twila** (414-462 ms vs 464-479 RN; Flutter not measurable) |
 | Cold start to first frame | Mixed: Twila on counter; **React Native** on list10k and chat (its first frame is blank, before the JS bundle renders) | not measured |
 | Memory after load | **Twila** (22-28 MiB PSS vs 46-78 RN, 54-63 Flutter) | **Twila** (24-30 MiB vs 26-82 RN; Flutter not measurable) |
-| CPU, chat, 1 message/s | **Flutter**, narrowly (0.75 % vs Twila 0.83 %, RN 3.25 %) | not measured |
-| Frames while flinging | **Flutter** (0 % late frames), then React Native; **Twila last** (2.7-4.8 % late) | not measured |
+| CPU, chat, 1 message/s | Emulator: **Flutter**, narrowly (0.75 % vs Twila 0.83 %, RN 3.25 %). **Phone (11 Dec): Twila** (1.32-1.38 % vs Flutter 1.47-1.53 %, RN 8.4-8.7 %), after a host fix; before it Twila lost there too (1.73-1.80 %) | not measured |
+| Frames while flinging | Emulator: Flutter, then React Native, Twila last (2.7-4.8 % "late", most likely touch-down pauses the metric counted). **Phone (11 Dec): Twila level with React Native** on list10k (0-0.22 % of frames late from the app, RN 0-0.72 %) and ahead on the chat (0-0.10 %, RN 0.10-1.34 %); Flutter not measurable the same way | not measured |
 
-Twila loses two categories on Android: scrolling smoothness (clearly) and
-CPU in the chat (by a hair, inside the noise). Both are filed as perf tasks
-below. React Native shows its first frame sooner on two apps, but that frame
+On the emulator Twila lost two categories on Android: scrolling
+smoothness and CPU in the chat. On a phone neither loss holds (the CPU one
+did until a host fix on 11 December); see the perf tasks below. React Native shows its first frame sooner on two apps, but that frame
 is an empty view; it shows content 20-38 ms after Twila does.
 
 The Phase 8 exit check ("Twila wins at least 6 of the 8 categories on both
@@ -188,6 +190,25 @@ the gaps between frameworks are what to read, not the totals. On an iPhone
 17 the chat took 140 ms (bench/results/2026-12-04-iphone-17.md).
 
 ## Where Twila loses: perf tasks
+
+Tasks 1 and 2 were rechecked on a Galaxy SCG25 on 11 December
+([2026-12-11-galaxy-scg25-android.md](2026-12-11-galaxy-scg25-android.md)):
+
+- **Task 1, phone:** no user-visible jank. FrameTimeline counts 0-2 frames
+  in about 930 where Twila's work was late (React Native 0-7). The
+  emulator's late frames were most likely the pause when a finger lands on
+  a moving list, which `sf_frames.py` counted as late: Twila draws nothing
+  until the finger moves, React Native draws an identical frame.
+  `gfxinfo`'s "slow issue draw commands" are the RenderThread waiting for a
+  free buffer while ahead, presented on time. Nothing changed for it; the
+  low-end phone is still to measure.
+- **Task 2, phone:** a real loss there (1.77 % of a core against Flutter's
+  1.50 %), from two frames drawn for every message: a recycled bubble's
+  background was resized during a draw, which invalidated it and drew a
+  second, identical frame. `TwilaBox` now sizes backgrounds at layout:
+  1.32-1.38 %, below Flutter.
+
+The emulator notes, as written on 8 December:
 
 1. **Flinging on Android: late frames.** list10k 4.8 % and chat 2.65 % of
    frames late (SurfaceFlinger), p99 about 34 ms (two refresh periods);

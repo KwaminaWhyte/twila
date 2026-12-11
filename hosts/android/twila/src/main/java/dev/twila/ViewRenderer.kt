@@ -115,6 +115,18 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     fun apply(buffer: ByteBuffer?, start: Int = 0) {
         val b = owned(buffer) ?: return
+        // In a Perfetto or systrace capture: each op buffer and its size.
+        android.os.Trace.beginSection(if (traced()) "Twila apply ${b.limit() - start} bytes" else "Twila apply")
+        try {
+            applyOps(b, start)
+        } finally {
+            android.os.Trace.endSection()
+        }
+    }
+
+    private fun traced() = android.os.Build.VERSION.SDK_INT >= 29 && android.os.Trace.isEnabled()
+
+    private fun applyOps(b: ByteBuffer, start: Int) {
         b.order(ByteOrder.LITTLE_ENDIAN)
         b.position(start)
         if (b.remaining() < 2 || b.get() != 'K'.code.toByte()) return
