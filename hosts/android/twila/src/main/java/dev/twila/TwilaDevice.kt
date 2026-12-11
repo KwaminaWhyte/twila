@@ -186,6 +186,12 @@ internal object DeviceServices {
         "camera" -> listOf(Manifest.permission.CAMERA)
         "microphone" -> listOf(Manifest.permission.RECORD_AUDIO)
         "contacts" -> listOf(Manifest.permission.READ_CONTACTS)
+        // "Nearby devices" from Android 12; scanning needed location before (ADR-056).
+        "bluetooth" -> if (Build.VERSION.SDK_INT >= 31) {
+            listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
         "location" -> listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         // Before Android 10, location while in use is location always.
         "locationAlways" -> if (Build.VERSION.SDK_INT >= 29) {

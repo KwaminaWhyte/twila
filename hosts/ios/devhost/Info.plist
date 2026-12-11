@@ -27,6 +27,7 @@
     <key>NSLocationWhenInUseUsageDescription</key><string>The app you're building asks where you are.</string>
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key><string>The app you're building watches places for you, even when it's closed.</string>
     <key>NSContactsUsageDescription</key><string>The app you're building asks to use your contacts.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key><string>The app you're building asks to find Bluetooth devices.</string>
     <key>NSCalendarsWriteOnlyAccessUsageDescription</key><string>The app you're building asks to add an event to your calendar.</string>
     <key>NSFaceIDUsageDescription</key><string>To try Face ID in the app you're building.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Twila Dev loads your app from `twila dev` on your Mac.</string>
