@@ -1,0 +1,21 @@
+layer 1e487ed SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19431: 377 frames
+layer 22fa111 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19407: 472 frames
+layer 2a91118 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19446: 554 frames
+layer 36c4d0 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19440: 353 frames
+layer 442bc79 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19428: 353 frames
+layer 58ff09 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19425: 355 frames
+layer 6290536 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19422: 487 frames
+layer 9be6d12 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19419: 335 frames
+layer c1e3921 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19434: 404 frames
+layer c49c10a SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19413: 555 frames
+layer cfa97ae SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19416: 353 frames
+layer d68e526 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19410: 344 frames
+layer e7f7094 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19443: 384 frames
+layer fbee415 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19437: 353 frames
+refresh period 8.33 ms
+frames 5665 over 47.3 s of play: 119.8 fps
+interval p50 8.33 ms, p90 8.33 ms, p99 8.33 ms, max 66.65 ms
+over 1.5 refresh periods (12.5 ms): 2 (0.04 %)
+over 25 ms (a missed frame at 60 fps): 2 (0.04 %)
+PSS MB: min 126.2, max 155.0, last 131.7 (12 samples)
+CPU 28.0 % of one core (1606 ticks in 57.3 s)

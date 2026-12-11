@@ -6,6 +6,7 @@
 //! drawn by its distance from the centre. Consecutive quads with the same
 //! texture are one draw call, so a field of rocks is one call.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -82,6 +83,23 @@ struct Texture {
     _texture: wgpu::Texture,
 }
 
+/// What every canvas on a device draws with, made once per device: the
+/// pipeline (compiling its shader was a quarter of a canvas's start on an
+/// Adreno phone), its layouts and the sampler.
+#[derive(Clone)]
+struct Kit {
+    format: wgpu::TextureFormat,
+    pipeline: wgpu::RenderPipeline,
+    uniform_layout: wgpu::BindGroupLayout,
+    tex_layout: wgpu::BindGroupLayout,
+    sampler: wgpu::Sampler,
+}
+
+/// Images on the GPU by name, shared by the canvases on one device: a menu
+/// with a game in it and the game pushed over it hold `space.png` once, and
+/// a new round doesn't decode it again. None: the image wasn't found.
+type Images = Rc<RefCell<HashMap<String, Option<Rc<Texture>>>>>;
+
 enum Target {
     Surface(wgpu::Surface<'static>, wgpu::SurfaceConfiguration),
     Offscreen(wgpu::Texture),
@@ -95,13 +113,11 @@ pub struct Renderer {
     device: wgpu::Device,
     queue: wgpu::Queue,
     target: Target,
-    format: wgpu::TextureFormat,
-    pipeline: wgpu::RenderPipeline,
-    tex_layout: wgpu::BindGroupLayout,
-    sampler: wgpu::Sampler,
+    kit: Kit,
+    images: Images,
     uniforms: wgpu::Buffer,
     uniform_bind: wgpu::BindGroup,
-    textures: HashMap<Tex, Option<Texture>>,
+    textures: HashMap<Tex, Option<Rc<Texture>>>,
     atlas: Atlas,
     atlas_texture: Option<wgpu::Texture>,
     vertex_buf: wgpu::Buffer,
@@ -140,8 +156,12 @@ impl std::fmt::Display for Error {
 
 /// The wgpu instance: Metal on Apple platforms, Vulkan then GLES elsewhere.
 pub fn instance() -> wgpu::Instance {
+    instance_with(wgpu::Backends::METAL | wgpu::Backends::VULKAN | wgpu::Backends::GL)
+}
+
+fn instance_with(backends: wgpu::Backends) -> wgpu::Instance {
     let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
-    desc.backends = wgpu::Backends::METAL | wgpu::Backends::VULKAN | wgpu::Backends::GL;
+    desc.backends = backends;
     // No indirect draws, so no indirect-call validation: it sets up compute
     // pipelines and buffers of its own. Debug builds keep wgpu's checks.
     if !cfg!(debug_assertions) {
@@ -156,31 +176,68 @@ pub fn instance() -> wgpu::Instance {
 /// pay twice.
 pub struct Gpu {
     pub instance: wgpu::Instance,
-    device: Option<(wgpu::Adapter, wgpu::Device, wgpu::Queue)>,
+    backends: wgpu::Backends,
+    device: Option<Shared>,
+}
+
+/// The device and what canvases on it share.
+struct Shared {
+    adapter: wgpu::Adapter,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    kit: Option<Kit>,
+    images: Images,
 }
 
 impl Gpu {
+    /// Metal or Vulkan. GLES only if those can't draw ([`Gpu::fall_back`]):
+    /// a GLES instance makes an EGL context as it starts, and on a phone
+    /// with Vulkan that is a second driver loaded for nothing.
     pub fn new() -> Gpu {
+        let backends = wgpu::Backends::METAL | wgpu::Backends::VULKAN;
         Gpu {
-            instance: instance(),
+            instance: instance_with(backends),
+            backends,
             device: None,
         }
     }
 
+    /// Start over on GLES, after Metal or Vulkan couldn't draw to a
+    /// surface; false if this is GLES already. Surfaces made from the old
+    /// instance must be made again.
+    pub fn fall_back(&mut self) -> bool {
+        if self.backends == wgpu::Backends::GL {
+            return false;
+        }
+        self.backends = wgpu::Backends::GL;
+        self.instance = instance_with(self.backends);
+        self.device = None;
+        true
+    }
+
     /// The shared device, made on first use; a new one if the one there
     /// can't draw to `surface` (another GPU).
-    fn device_for(
-        &mut self,
-        surface: &wgpu::Surface<'static>,
-    ) -> Result<(wgpu::Adapter, wgpu::Device, wgpu::Queue), Error> {
-        if let Some((a, d, q)) = &self.device
-            && a.is_surface_supported(surface)
-        {
-            return Ok((a.clone(), d.clone(), q.clone()));
+    fn shared_for(&mut self, surface: &wgpu::Surface<'static>) -> Result<&mut Shared, Error> {
+        let usable = self
+            .device
+            .as_ref()
+            .is_some_and(|s| s.adapter.is_surface_supported(surface));
+        if !usable {
+            let (adapter, device, queue) = Renderer::device(&self.instance, Some(surface))?;
+            self.device = Some(Shared {
+                adapter,
+                device,
+                queue,
+                kit: None,
+                images: Default::default(),
+            });
         }
-        let made = Renderer::device(&self.instance, Some(surface))?;
-        self.device = Some(made.clone());
-        Ok(made)
+        Ok(self.device.as_mut().expect("made above"))
+    }
+
+    /// Whether a device is held.
+    pub fn has_device(&self) -> bool {
+        self.device.is_some()
     }
 
     /// Let the device go once no canvas uses it (renderers hold their own
@@ -196,115 +253,8 @@ impl Default for Gpu {
     }
 }
 
-impl Renderer {
-    /// A renderer for a surface the host made (its canvas view's layer),
-    /// on the app's shared device.
-    pub fn for_surface(
-        gpu: &mut Gpu,
-        surface: wgpu::Surface<'static>,
-        width: u32,
-        height: u32,
-        scale: f32,
-        assets: Rc<dyn Assets>,
-    ) -> Result<Renderer, Error> {
-        let (adapter, device, queue) = gpu.device_for(&surface)?;
-        let caps = surface.get_capabilities(&adapter);
-        let format = caps
-            .formats
-            .iter()
-            .copied()
-            .find(|f| !f.is_srgb())
-            .or_else(|| caps.formats.first().copied())
-            .ok_or_else(|| Error("the surface has no formats".into()))?;
-        let mut config = surface
-            .get_default_config(&adapter, width.max(1), height.max(1))
-            .ok_or_else(|| Error("the surface isn't supported by the GPU".into()))?;
-        config.format = format;
-        config.present_mode = wgpu::PresentMode::Fifo;
-        config.desired_maximum_frame_latency = 2;
-        config.alpha_mode = caps
-            .alpha_modes
-            .first()
-            .copied()
-            .unwrap_or(wgpu::CompositeAlphaMode::Auto);
-        surface.configure(&device, &config);
-        Ok(Self::with(
-            device,
-            queue,
-            Target::Surface(surface, config),
-            format,
-            width,
-            height,
-            scale,
-            assets,
-        ))
-    }
-
-    /// A renderer that draws into a texture, for tests and screenshots.
-    pub fn offscreen(width: u32, height: u32, assets: Rc<dyn Assets>) -> Result<Renderer, Error> {
-        let instance = instance();
-        let (_, device, queue) = Self::device(&instance, None)?;
-        let format = wgpu::TextureFormat::Rgba8Unorm;
-        let texture = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("twila offscreen"),
-            size: wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format,
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
-        });
-        Ok(Self::with(
-            device,
-            queue,
-            Target::Offscreen(texture),
-            format,
-            width,
-            height,
-            1.0,
-            assets,
-        ))
-    }
-
-    fn device(
-        instance: &wgpu::Instance,
-        surface: Option<&wgpu::Surface<'static>>,
-    ) -> Result<(wgpu::Adapter, wgpu::Device, wgpu::Queue), Error> {
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::LowPower,
-            force_fallback_adapter: false,
-            compatible_surface: surface,
-            apply_limit_buckets: false,
-        }))
-        .map_err(|e| Error(format!("no GPU for the canvas: {e}")))?;
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("twila canvas"),
-            // GLES 3.0 phones too.
-            required_limits:
-                wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
-            memory_hints: wgpu::MemoryHints::MemoryUsage,
-            ..Default::default()
-        }))
-        .map_err(|e| Error(format!("the GPU didn't start: {e}")))?;
-        Ok((adapter, device, queue))
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn with(
-        device: wgpu::Device,
-        queue: wgpu::Queue,
-        target: Target,
-        format: wgpu::TextureFormat,
-        width: u32,
-        height: u32,
-        scale: f32,
-        assets: Rc<dyn Assets>,
-    ) -> Renderer {
+impl Kit {
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Kit {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("twila canvas"),
             source: wgpu::ShaderSource::Wgsl(SHADER.into()),
@@ -384,6 +334,144 @@ impl Renderer {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
+        Kit {
+            format,
+            pipeline,
+            uniform_layout,
+            tex_layout,
+            sampler,
+        }
+    }
+}
+
+impl Renderer {
+    /// A renderer for a surface the host made (its canvas view's layer),
+    /// on the app's shared device.
+    pub fn for_surface(
+        gpu: &mut Gpu,
+        surface: wgpu::Surface<'static>,
+        width: u32,
+        height: u32,
+        scale: f32,
+        assets: Rc<dyn Assets>,
+    ) -> Result<Renderer, Error> {
+        let shared = gpu.shared_for(&surface)?;
+        let (adapter, device, queue) = (&shared.adapter, &shared.device, &shared.queue);
+        let caps = surface.get_capabilities(adapter);
+        let format = caps
+            .formats
+            .iter()
+            .copied()
+            .find(|f| !f.is_srgb())
+            .or_else(|| caps.formats.first().copied())
+            .ok_or_else(|| Error("the surface has no formats".into()))?;
+        let mut config = surface
+            .get_default_config(adapter, width.max(1), height.max(1))
+            .ok_or_else(|| Error("the surface isn't supported by the GPU".into()))?;
+        config.format = format;
+        config.present_mode = wgpu::PresentMode::Fifo;
+        config.desired_maximum_frame_latency = 2;
+        config.alpha_mode = caps
+            .alpha_modes
+            .first()
+            .copied()
+            .unwrap_or(wgpu::CompositeAlphaMode::Auto);
+        surface.configure(device, &config);
+        let kit = match &shared.kit {
+            Some(k) if k.format == format => k.clone(),
+            _ => {
+                let k = Kit::new(device, format);
+                shared.kit = Some(k.clone());
+                k
+            }
+        };
+        Ok(Self::with(
+            device.clone(),
+            queue.clone(),
+            Target::Surface(surface, config),
+            kit,
+            shared.images.clone(),
+            width,
+            height,
+            scale,
+            assets,
+        ))
+    }
+
+    /// A renderer that draws into a texture, for tests and screenshots.
+    pub fn offscreen(width: u32, height: u32, assets: Rc<dyn Assets>) -> Result<Renderer, Error> {
+        let instance = instance();
+        let (_, device, queue) = Self::device(&instance, None)?;
+        let format = wgpu::TextureFormat::Rgba8Unorm;
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("twila offscreen"),
+            size: wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let kit = Kit::new(&device, format);
+        Ok(Self::with(
+            device,
+            queue,
+            Target::Offscreen(texture),
+            kit,
+            Default::default(),
+            width,
+            height,
+            1.0,
+            assets,
+        ))
+    }
+
+    fn device(
+        instance: &wgpu::Instance,
+        surface: Option<&wgpu::Surface<'static>>,
+    ) -> Result<(wgpu::Adapter, wgpu::Device, wgpu::Queue), Error> {
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::LowPower,
+            force_fallback_adapter: false,
+            compatible_surface: surface,
+            apply_limit_buckets: false,
+        }))
+        .map_err(|e| Error(format!("no GPU for the canvas: {e}")))?;
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("twila canvas"),
+            // GLES 3.0 phones too.
+            required_limits:
+                wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
+            // Blocks of 4 MB, not `MemoryUsage`'s 8: a 2D game's textures
+            // fit in one, and what a block leaves empty is memory the app
+            // holds for nothing (12 MB reserved for 5 used on an Adreno
+            // phone with 8 MB blocks).
+            memory_hints: wgpu::MemoryHints::Manual {
+                suballocated_device_memory_block_size: 4 << 20..64 << 20,
+            },
+            ..Default::default()
+        }))
+        .map_err(|e| Error(format!("the GPU didn't start: {e}")))?;
+        Ok((adapter, device, queue))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn with(
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        target: Target,
+        kit: Kit,
+        images: Images,
+        width: u32,
+        height: u32,
+        scale: f32,
+        assets: Rc<dyn Assets>,
+    ) -> Renderer {
         let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
             size: 16,
@@ -392,7 +480,7 @@ impl Renderer {
         });
         let uniform_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
-            layout: &uniform_layout,
+            layout: &kit.uniform_layout,
             entries: &[wgpu::BindGroupEntry {
                 binding: 0,
                 resource: uniforms.as_entire_binding(),
@@ -408,10 +496,8 @@ impl Renderer {
             device,
             queue,
             target,
-            format,
-            pipeline,
-            tex_layout,
-            sampler,
+            kit,
+            images,
             uniforms,
             uniform_bind,
             textures: HashMap::new(),
@@ -428,7 +514,7 @@ impl Renderer {
             missing: Vec::new(),
         };
         let white = r.texture_from(1, 1, &[255, 255, 255, 255], wgpu::TextureFormat::Rgba8Unorm);
-        r.textures.insert(Tex::White, Some(white));
+        r.textures.insert(Tex::White, Some(Rc::new(white)));
         r
     }
 
@@ -581,14 +667,14 @@ impl Renderer {
                 } => {
                     let (px, py) = map(*x, *y);
                     let placed = self.atlas.layout(text, size * sy, px, py);
-                    let s = text::SIZE as f32;
+                    let (aw, ah) = (text::SIZE as f32, self.atlas.height as f32);
                     for p in placed {
                         let g = p.glyph;
                         let uv = [
-                            g.x as f32 / s,
-                            g.y as f32 / s,
-                            (g.x + g.w) as f32 / s,
-                            (g.y + g.h) as f32 / s,
+                            g.x as f32 / aw,
+                            g.y as f32 / ah,
+                            (g.x + g.w) as f32 / aw,
+                            (g.y + g.h) as f32 / ah,
                         ];
                         push(
                             &mut verts,
@@ -675,7 +761,7 @@ impl Renderer {
             if cx1 > cx0 && cy1 > cy0 {
                 pass.set_scissor_rect(cx0, cy0, cx1 - cx0, cy1 - cy0);
             }
-            pass.set_pipeline(&self.pipeline);
+            pass.set_pipeline(&self.kit.pipeline);
             pass.set_bind_group(0, &self.uniform_bind, &[]);
             pass.set_vertex_buffer(0, self.vertex_buf.slice(..));
             self.draws = 0;
@@ -712,11 +798,18 @@ impl Renderer {
     fn image(&mut self, name: &str) -> Tex {
         let key = Tex::Image(name.to_string());
         if !self.textures.contains_key(&key) {
-            let t = self
-                .assets
-                .load(name)
-                .and_then(|bytes| decode_png(&bytes))
-                .map(|(w, h, px)| self.texture_from(w, h, &px, wgpu::TextureFormat::Rgba8Unorm));
+            let shared = self.images.borrow().get(name).cloned();
+            let t = shared.unwrap_or_else(|| {
+                let t = self
+                    .assets
+                    .load(name)
+                    .and_then(|bytes| decode_png(&bytes))
+                    .map(|(w, h, px)| {
+                        Rc::new(self.texture_from(w, h, &px, wgpu::TextureFormat::Rgba8Unorm))
+                    });
+                self.images.borrow_mut().insert(name.to_string(), t.clone());
+                t
+            });
             if t.is_none() {
                 self.missing.push(name.to_string());
             }
@@ -732,15 +825,20 @@ impl Renderer {
         let Some((y0, y1)) = self.atlas.dirty.take() else {
             return;
         };
-        if self.atlas_texture.is_none() {
+        // New, or the atlas grew: a texture its size, uploaded whole.
+        if self
+            .atlas_texture
+            .as_ref()
+            .is_none_or(|t| t.height() != self.atlas.height)
+        {
             let t = self.texture_from(
                 text::SIZE,
-                text::SIZE,
-                &self.atlas.pixels.clone(),
+                self.atlas.height,
+                &self.atlas.pixels,
                 wgpu::TextureFormat::R8Unorm,
             );
             self.atlas_texture = Some(t._texture.clone());
-            self.textures.insert(Tex::Glyphs, Some(t));
+            self.textures.insert(Tex::Glyphs, Some(Rc::new(t)));
             return;
         }
         let Some(t) = &self.atlas_texture else { return };
@@ -805,7 +903,7 @@ impl Renderer {
         let view = texture.create_view(&Default::default());
         let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
-            layout: &self.tex_layout,
+            layout: &self.kit.tex_layout,
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
@@ -813,7 +911,7 @@ impl Renderer {
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                    resource: wgpu::BindingResource::Sampler(&self.kit.sampler),
                 },
             ],
         });
@@ -873,7 +971,35 @@ impl Renderer {
     }
 
     pub fn format(&self) -> wgpu::TextureFormat {
-        self.format
+        self.kit.format
+    }
+
+    /// The device's GPU memory as wgpu's allocator sees it, for the host's
+    /// reports: what's used of what's reserved, by block, or None where
+    /// the backend keeps no report (GLES, Metal). The device is shared, so
+    /// every canvas reports the same totals.
+    pub fn memory(&self) -> Option<String> {
+        let r = self.device.generate_allocator_report()?;
+        let mb = |b: u64| b as f64 / (1024.0 * 1024.0);
+        let mut big: Vec<_> = r
+            .allocations
+            .iter()
+            .map(|a| (a.size, a.name.as_str()))
+            .collect();
+        big.sort_by_key(|a| std::cmp::Reverse(a.0));
+        let top: Vec<String> = big
+            .iter()
+            .take(4)
+            .map(|(s, n)| format!("{n} {:.2}", mb(*s)))
+            .collect();
+        Some(format!(
+            "{:.1} of {:.1} MB in blocks of {:?} MB ({} allocations; largest: {})",
+            mb(r.total_allocated_bytes),
+            mb(r.total_reserved_bytes),
+            r.blocks.iter().map(|b| mb(b.size)).collect::<Vec<_>>(),
+            r.allocations.len(),
+            top.join(", ")
+        ))
     }
 }
 

@@ -1,0 +1,73 @@
+# Main-thread slices over 20 ms in a 24 s Dodge session, before (trace: Perfetto, bench/fling_trace.cfg plus dalvik/wm/am/hal)
+pid 6199
+839831.842   37.5 ms twila.app.dodge  d0 Choreographer#doFrame 9632947
+839831.842   37.3 ms twila.app.dodge  d1 traversal
+839835.499   34.7 ms twila.app.dodge  d0 Choreographer#doFrame 9638632
+839835.500   34.5 ms twila.app.dodge  d1 traversal
+839839.315   34.9 ms twila.app.dodge  d0 Choreographer#doFrame 9644419
+839839.316   34.6 ms twila.app.dodge  d1 traversal
+839843.206   29.8 ms twila.app.dodge  d0 Choreographer#doFrame 9650198
+839843.207   29.6 ms twila.app.dodge  d1 traversal
+839847.098   24.4 ms twila.app.dodge  d0 Choreographer#doFrame 9656214
+839847.098   24.3 ms twila.app.dodge  d1 traversal
+
+# One round start: the traversal that makes the canvas (slices over 0.25 ms)
+839831.8376   0.60 ms twila.app.dodge  Twila apply 247 bytes
+839831.8418  37.48 ms twila.app.dodge  Choreographer#doFrame 9632947
+839831.8419  37.35 ms twila.app.dodge    traversal
+839831.8525   0.58 ms twila.app.dodge      GetPhysicalDeviceSurfaceFormatsKHR
+839831.8527   0.34 ms twila.app.dodge        allocateHelper
+839831.8531   0.32 ms twila.app.dodge      GetPhysicalDeviceSurfaceFormatsKHR
+839831.8535   0.29 ms twila.app.dodge      GetPhysicalDeviceSurfaceFormatsKHR
+839831.8544   0.27 ms twila.app.dodge      GetPhysicalDeviceSurfaceFormatsKHR
+839831.8547   0.35 ms twila.app.dodge      GetPhysicalDeviceSurfaceFormatsKHR
+839831.8551   0.28 ms twila.app.dodge      GetPhysicalDeviceSurfaceFormatsKHR
+839831.8556   2.97 ms twila.app.dodge      CreateSwapchainKHR
+839831.8559   0.56 ms twila.app.dodge        dequeueBuffer
+839831.8559   0.53 ms twila.app.dodge          allocateHelper
+839831.8567   0.48 ms twila.app.dodge        dequeueBuffer
+839831.8567   0.45 ms twila.app.dodge          allocateHelper
+839831.8573   0.38 ms twila.app.dodge        dequeueBuffer
+839831.8574   0.36 ms twila.app.dodge          allocateHelper
+839831.8579   0.43 ms twila.app.dodge        dequeueBuffer
+839831.8579   0.40 ms twila.app.dodge          allocateHelper
+839831.8590   6.39 ms twila.app.dodge      vkCreateGraphicsPipelines(365520816, 0, 1, (VkGraphicsPipelineCreateInfo*) 0x7fe2791c50, (VkAllocationCallbacks*) 0x0, (
+839831.8774   1.80 ms twila.app.dodge      draw-VRI[MainActivity]
+839831.8778   1.43 ms twila.app.dodge        postAndWait
+
+# The game's presents (QueuePresentKHR on the main thread): gaps over 12.5 ms
+2473 presents
+gap 16.6 ms after 839835.9509
+gap 14.6 ms after 839841.1331
+gap 16.9 ms after 839846.3260
+
+# SurfaceFlinger latched e3002d8's buffers every frame (latchBuffer), though --latency shows a 91.7 ms gap after its 9th frame
+839831.9007 gap 8.0 ms frame 2
+839831.9092 gap 8.5 ms frame 3
+839831.9168 gap 7.6 ms frame 4
+839831.9253 gap 8.5 ms frame 5
+839831.9337 gap 8.4 ms frame 6
+839831.9422 gap 8.5 ms frame 7
+839831.9510 gap 8.8 ms frame 8
+839831.9594 gap 8.4 ms frame 9
+839831.9677 gap 8.3 ms frame 10
+839831.9756 gap 7.9 ms frame 11
+839831.9841 gap 8.5 ms frame 12
+839831.9927 gap 8.6 ms frame 13
+839832.0006 gap 7.9 ms frame 14
+839832.0091 gap 8.5 ms frame 15
+839832.0179 gap 8.8 ms frame 16
+839832.0264 gap 8.5 ms frame 17
+839832.0346 gap 8.2 ms frame 18
+839832.0424 gap 7.8 ms frame 19
+839832.0506 gap 8.2 ms frame 20
+839832.0594 gap 8.8 ms frame 21
+839832.0676 gap 8.2 ms frame 22
+839832.0761 gap 8.5 ms frame 23
+839832.0839 gap 7.8 ms frame 24
+839832.0930 gap 9.1 ms frame 25
+839832.1011 gap 8.1 ms frame 26
+839832.1095 gap 8.4 ms frame 27
+839832.1170 gap 7.5 ms frame 28
+839832.1255 gap 8.5 ms frame 29
+839832.1338 gap 8.3 ms frame 30

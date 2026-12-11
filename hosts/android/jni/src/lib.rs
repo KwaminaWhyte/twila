@@ -1061,6 +1061,14 @@ pub extern "system" fn Java_dev_twila_TwilaNative_canvasDetach<'l>(
     let _ = game;
 }
 
+/// `canvasIdle()`: a while after the last canvas went; the GPU device goes
+/// if none came back.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_twila_TwilaNative_canvasIdle<'l>(_: JNIEnv<'l>, _: JClass<'l>) {
+    #[cfg(all(feature = "game", target_os = "android"))]
+    game::release_if_idle();
+}
+
 /// `setTilt(x, y)`: where the phone leans, gravity's x and y from -1 to 1.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_twila_TwilaNative_setTilt<'l>(

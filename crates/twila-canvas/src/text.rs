@@ -9,7 +9,11 @@ use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
 /// labels in games.
 const FONT: &[u8] = include_bytes!("../fonts/SpaceGrotesk-Bold.ttf");
 
+/// The atlas's width, and the most rows it grows to.
 pub const SIZE: u32 = 1024;
+/// Rows it starts with: a score's digits at one size fit in far fewer, and
+/// a full 1024 x 1024 atlas is 1 MB on the GPU and 1 MB in the app.
+const START_ROWS: u32 = 64;
 
 /// Where a glyph is in the atlas, and how to place it.
 #[derive(Clone, Copy, Debug)]
@@ -36,8 +40,10 @@ pub struct Placed {
 pub struct Atlas {
     font: FontRef<'static>,
     glyphs: HashMap<(char, u32), Option<Glyph>>,
-    /// Alpha coverage, `SIZE` x `SIZE`.
+    /// Alpha coverage, `SIZE` x `height`.
     pub pixels: Vec<u8>,
+    /// Rows: it doubles when a glyph doesn't fit, up to `SIZE`.
+    pub height: u32,
     /// Rows changed since the last upload.
     pub dirty: Option<(u32, u32)>,
     shelf_x: u32,
@@ -56,7 +62,8 @@ impl Atlas {
         Atlas {
             font: FontRef::try_from_slice(FONT).expect("the bundled font parses"),
             glyphs: HashMap::new(),
-            pixels: vec![0; (SIZE * SIZE) as usize],
+            pixels: vec![0; (SIZE * START_ROWS) as usize],
+            height: START_ROWS,
             dirty: None,
             shelf_x: 1,
             shelf_y: 1,
@@ -133,7 +140,12 @@ impl Atlas {
             self.shelf_y += self.shelf_h + 1;
             self.shelf_h = 0;
         }
-        if self.shelf_y + h + 1 > SIZE {
+        while self.shelf_y + h + 1 > self.height && self.height < SIZE {
+            self.height = (self.height * 2).min(SIZE);
+            self.pixels.resize((SIZE * self.height) as usize, 0);
+            self.dirty = Some((0, self.height));
+        }
+        if self.shelf_y + h + 1 > self.height {
             // Full: start again (the next frames re-add what they use).
             self.clear();
         }
@@ -165,7 +177,7 @@ impl Atlas {
         self.shelf_x = 1;
         self.shelf_y = 1;
         self.shelf_h = 0;
-        self.dirty = Some((0, SIZE));
+        self.dirty = Some((0, self.height));
     }
 }
 
@@ -186,5 +198,22 @@ mod tests {
         a.layout("21", 28.0, 0.0, 0.0);
         assert!(a.dirty.is_none(), "cached glyphs aren't drawn again");
         assert!(a.width("12s", 28.0) > 20.0);
+    }
+
+    #[test]
+    fn grows_when_full_and_keeps_what_it_has() {
+        let mut a = Atlas::new();
+        assert_eq!(a.height, START_ROWS);
+        let first = a.layout("A", 40.0, 0.0, 0.0)[0].glyph;
+        // Big glyphs at many sizes fill the first rows.
+        for size in 30..90 {
+            a.layout("WM", size as f32, 0.0, 0.0);
+        }
+        assert!(a.height > START_ROWS && a.height <= SIZE);
+        assert_eq!(a.pixels.len(), (SIZE * a.height) as usize);
+        assert_eq!(a.dirty, Some((0, a.height)), "a grown atlas uploads whole");
+        // The first glyph is where it was.
+        let again = a.layout("A", 40.0, 0.0, 0.0)[0].glyph;
+        assert_eq!((again.x, again.y), (first.x, first.y));
     }
 }

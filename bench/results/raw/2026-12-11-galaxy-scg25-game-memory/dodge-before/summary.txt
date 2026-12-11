@@ -1,0 +1,24 @@
+layer 36c4d0 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19036: 506 frames
+layer 442bc79 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19024: 423 frames
+layer 6290536 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19018: 377 frames
+layer 7058a5c SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19045: 329 frames
+layer 706cd9e SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19000: 356 frames
+layer 753e9cc SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19033: 378 frames
+layer 75a81b1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19027: 392 frames
+layer 8f817e1 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#18993: 19 frames
+layer 9be6d12 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19015: 320 frames
+layer a603e2c SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19042: 393 frames
+layer b0982c5 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19021: 364 frames
+layer c1e3921 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19030: 392 frames
+layer c49c10a SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19009: 364 frames
+layer cdf5567 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19006: 363 frames
+layer cfa97ae SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19012: 338 frames
+layer e7f7094 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19039: 419 frames
+layer fcb8d13 SurfaceView[dev.twila.app.dodge/dev.twila.app.dodge.MainActivity]@0(BLAST)#19003: 350 frames
+refresh period 8.33 ms
+frames 6066 over 50.8 s of play: 119.4 fps
+interval p50 8.33 ms, p90 8.33 ms, p99 8.34 ms, max 91.64 ms
+over 1.5 refresh periods (12.5 ms): 6 (0.10 %)
+over 25 ms (a missed frame at 60 fps): 4 (0.07 %)
+PSS MB: min 139.6, max 156.4, last 156.4 (12 samples)
+CPU 28.3 % of one core (1618 ticks in 57.1 s)

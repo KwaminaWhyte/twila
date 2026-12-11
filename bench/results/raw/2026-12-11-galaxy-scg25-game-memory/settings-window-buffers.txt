@@ -1,0 +1,7 @@
+# Android Settings (com.android.settings), same phone, after opening it and two flings
+# dumpsys gfxinfo: GraphicBufferAllocator buffers of its window
+  9945.00 KiB   1080 (1088) x 2340   VRI[SubSettings]@982cdd1#3(BLAST Consumer)3  (x4)
+# dumpsys meminfo
+   EGL mtrack    40288
+    GL mtrack    37056
+           TOTAL PSS:   182354

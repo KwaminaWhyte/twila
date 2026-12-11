@@ -1,0 +1,55 @@
+--------- beginning of main
+12-11 12:54:05.771 20367 20367 I Twila   : startup (ms since native start): decode 0.2, storage+workers 18.1, net 18.1, launch 18.4, layout+ops 19.9
+12-11 12:54:05.826 20367 20367 I Twila   : game 2: canvas ready in 15.7 ms (a new GPU device)
+12-11 12:54:05.833 20367 20367 I Twila   : launch (ms since process start): onCreate 28, sized 57, native 76, applied 80, drawn 142, 
+12-11 12:54:05.961 20367 20367 I Twila   : main thread per event or row: no calls
+12-11 12:54:05.961 20367 20367 I Twila   : main thread CPU per event: no events
+12-11 12:54:13.219 32517 32517 I Twila   : offline
+12-11 12:54:29.236 20367 20367 I Twila   : game 2: 718 frames, 0.07 ms a frame in the game's code, 2.45 ms drawing; GPU memory 2.1 of 8.0 MB in blocks of [4.0, 4.0] MB (9 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:54:29.236 20367 20367 I Twila   : game 2: canvas ready in 27.6 ms (a new GPU device)
+12-11 12:54:37.510 20367 20367 I Twila   : game 4: canvas ready in 5.8 ms
+12-11 12:54:37.510 20367 20367 I Twila   : game 2: 475 frames, 0.10 ms a frame in the game's code, 1.61 ms drawing; GPU memory 2.5 of 8.0 MB in blocks of [4.0, 4.0] MB (15 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:54:39.877 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:54:41.015 20367 20367 I Twila   : game 4: 529 frames, 0.11 ms a frame in the game's code, 1.34 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:54:43.589 20367 20367 I Twila   : game 6: canvas ready in 5.8 ms
+12-11 12:54:44.536 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:54:45.014 20367 20367 I Twila   : game 6: 450 frames, 0.09 ms a frame in the game's code, 1.21 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:54:48.800 20367 20367 I Twila   : game 8: canvas ready in 4.0 ms
+12-11 12:54:48.801 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:54:49.108 20367 20367 I Twila   : game 8: 481 frames, 0.09 ms a frame in the game's code, 1.28 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:54:52.076 20367 20367 I Twila   : game 10: canvas ready in 6.2 ms
+12-11 12:54:52.076 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:54:53.301 20367 20367 I Twila   : game 10: 384 frames, 0.09 ms a frame in the game's code, 1.27 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:54:57.070 20367 20367 I Twila   : game 12: canvas ready in 6.2 ms
+12-11 12:54:57.070 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:54:57.414 20367 20367 I Twila   : game 12: 480 frames, 0.09 ms a frame in the game's code, 1.33 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:00.382 20367 20367 I Twila   : game 14: canvas ready in 5.3 ms
+12-11 12:55:00.382 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:01.577 20367 20367 I Twila   : game 14: 384 frames, 0.09 ms a frame in the game's code, 1.27 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:04.549 20367 20367 I Twila   : game 16: canvas ready in 5.5 ms
+12-11 12:55:04.549 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:05.522 20367 20367 I Twila   : game 16: 384 frames, 0.08 ms a frame in the game's code, 1.17 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:07.859 20367 20367 I Twila   : game 18: canvas ready in 6.1 ms
+12-11 12:55:09.603 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:13.702 20367 20367 I Twila   : game 20: canvas ready in 7.8 ms
+12-11 12:55:13.702 20367 20367 I Twila   : game 18: 518 frames, 0.09 ms a frame in the game's code, 1.25 ms drawing; GPU memory 2.8 of 8.0 MB in blocks of [4.0, 4.0] MB (17 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:13.702 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:17.778 20367 20367 I Twila   : game 22: canvas ready in 4.5 ms
+12-11 12:55:17.779 20367 20367 I Twila   : game 20: 517 frames, 0.09 ms a frame in the game's code, 1.25 ms drawing; GPU memory 2.8 of 8.0 MB in blocks of [4.0, 4.0] MB (17 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:17.779 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:20.772 20367 20367 I Twila   : game 24: canvas ready in 5.7 ms
+12-11 12:55:20.773 20367 20367 I Twila   : game 22: 518 frames, 0.09 ms a frame in the game's code, 1.27 ms drawing; GPU memory 2.8 of 8.0 MB in blocks of [4.0, 4.0] MB (17 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:20.773 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:21.820 20367 20367 I Twila   : game 24: 383 frames, 0.09 ms a frame in the game's code, 1.19 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:27.616 20367 20367 I Twila   : game 26: canvas ready in 5.9 ms
+12-11 12:55:27.616 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:28.914 20367 20367 I Twila   : game 26: 724 frames, 0.09 ms a frame in the game's code, 1.34 ms drawing; GPU memory 2.4 of 8.0 MB in blocks of [4.0, 4.0] MB (12 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:32.670 20367 20367 I Twila   : game 28: canvas ready in 6.5 ms
+12-11 12:55:32.670 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:33.003 20367 20367 I Twila   : game 28: 478 frames, 0.09 ms a frame in the game's code, 1.21 ms drawing; GPU memory 2.4 of 8.0 MB in blocks of [4.0, 4.0] MB (12 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:36.227 20367 20367 I Twila   : game 30: canvas ready in 5.2 ms
+12-11 12:55:36.227 20367 20367 I Twila   : native sound.play {"file":"crash.wav","volume":1.0}
+12-11 12:55:36.990 20367 20367 I Twila   : game 30: 415 frames, 0.08 ms a frame in the game's code, 1.17 ms drawing; GPU memory 2.2 of 8.0 MB in blocks of [4.0, 4.0] MB (11 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)
+12-11 12:55:37.854 20367 20367 I Twila   : game 32: canvas ready in 9.2 ms
+12-11 12:55:37.854 20367 20367 I Twila   : game 2: canvas ready in 6.7 ms
+12-11 12:55:38.197 20367 20367 I Twila   : game 32: 130 frames, 0.06 ms a frame in the game's code, 1.08 ms drawing; GPU memory 2.8 of 8.0 MB in blocks of [4.0, 4.0] MB (16 allocations; largest: Unlabeled texture 0.95, (wgpu internal) zero init buffer 0.50, (wgpu internal) StagingBelt staging buffer 0.25, (wgpu internal) StagingBelt staging buffer 0.25)

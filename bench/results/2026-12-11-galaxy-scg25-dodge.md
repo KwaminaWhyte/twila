@@ -111,6 +111,16 @@ animation's retained buffers gone, fewer swapchain images, and the game
 drawn at fewer pixels a dp on dense screens. Not done here; the exit
 criterion stays open.
 
+**Update, same day:** [game memory](2026-12-11-galaxy-scg25-game-memory.md)
+found where this goes and took Dodge in play to 128 MB (median, from
+145), the menu to 69 and the store to 84. Two corrections to the above:
+the counter's 42 MB is a fresh launch that has drawn 2 frames; after 6
+taps it is 64.5 MB (the window's 4 buffers, 39 MB, which every app that
+draws holds). Of the 32 MB a push keeps, 20 MB is those buffers and about
+10 MB is the UI toolkit's cached layer for the push's fade; neither is
+the game's. The raw `meminfo-counter-baseline.txt` and `meminfo-menu.txt`
+were swapped and are now named for what they hold.
+
 ## Not proven here
 
 - The low-end phone (the exit criterion's phone).

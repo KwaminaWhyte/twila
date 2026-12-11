@@ -1,0 +1,4 @@
+home                   PSS   43.2  EGL  19.7  GL   4.1  native   7.2  buffers 4  hwui 2.24 MB (128.00 KB is purgeable)
+detail                 PSS   76.8  EGL  39.3  GL  14.8  native   9.7  buffers 4  hwui 11.63 MB (128.00 KB is purgeable)
+detail-after-taps      PSS   76.5  EGL  39.3  GL  14.8  native   9.3  buffers 4  hwui 11.63 MB (9.42 MB is purgeable)
+detail-after-taps-15s  PSS   76.5  EGL  39.3  GL  14.8  native   9.3  buffers 4  hwui 11.63 MB (9.43 MB is purgeable)
