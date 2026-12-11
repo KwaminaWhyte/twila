@@ -105,7 +105,7 @@ const later = settings.status.comingLater
     </div></section>
 
     <section class="section-shell section-space reveal split-section goals-section">
-      <div class="section-heading"><p class="eyebrow">Every megabyte matters</p><h2>Built for<br>cheap phones.</h2><p>For most of the world's phones: little RAM, patchy networks, data that costs real money. For the phones people have, and the data they pay for.</p><p>These are <strong>goals</strong>. Results will be published with the alpha, with methods and raw data.</p><span class="pill goal-pill">Goals, not measured results</span></div>
+      <div class="section-heading"><p class="eyebrow">Every megabyte matters</p><h2>Built for<br>cheap phones.</h2><p>For most of the world's phones: little RAM, patchy networks, data that costs real money. For the phones people have, and the data they pay for.</p><p>These are <strong>goals</strong> for a low-end phone. The first results, from emulators and a Galaxy S24, are on the <a href="/docs/performance">performance page</a> with methods and raw data. The low-end phone comes next.</p><span class="pill goal-pill">Goals, not measured results</span></div>
       <div class="goals-table"><table><caption>Performance goals</caption><thead><tr><th scope="col">Metric</th><th scope="col">Goal</th></tr></thead><tbody><tr v-for="goal in goals" :key="goal[0]"><th scope="row">{{ goal[0] }}</th><td>{{ goal[1] }}</td></tr></tbody></table></div>
     </section>
 

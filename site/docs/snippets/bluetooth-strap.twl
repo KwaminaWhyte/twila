@@ -1,0 +1,20 @@
+on appear {
+  await Bluetooth.connect(device.id) catch e {
+    status = said(e)
+    return
+  }
+  status = "Connected"
+  let level = await Bluetooth.read(device.id, service: batteryService, characteristic: batteryLevel) catch {
+    []
+  }
+  battery = level.first
+  await Bluetooth.subscribe(device.id, service: heartRate, characteristic: measurement) catch {
+    status = "Connected, but it sends no heart rate"
+  }
+}
+
+on reading(r) {
+  if r.device == device.id && r.characteristic == measurement {
+    bpm = beatsOf(r.bytes)
+  }
+}

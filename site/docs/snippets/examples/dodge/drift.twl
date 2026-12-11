@@ -1,0 +1,23 @@
+// The menu's banner: rocks tumbling past, a game inside native UI.
+game Drift {
+  canvas(width: 360, height: 160, fit: .cover)
+
+  state rocks: List<Sprite> = []
+  state spawn = Timer(every: 0.7)
+
+  on tick(dt) {
+    if spawn.fire(dt) {
+      rocks.append(Sprite("rock.png", at: (-20, random(20..140))))
+    }
+    for rock in rocks {
+      rock.x += 70 * dt
+      rock.rotation += 90 * dt
+    }
+    rocks.removeWhere { it.x > 400 }
+  }
+
+  view {
+    Background("space.png")
+    draw rocks
+  }
+}

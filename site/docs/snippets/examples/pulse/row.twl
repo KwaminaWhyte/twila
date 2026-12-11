@@ -1,0 +1,14 @@
+component DeviceRow(device: BluetoothDevice) {
+  on tap { go Strap(device: device) }
+
+  view {
+    Row(padding: 12, gap: 8) {
+      Column {
+        Text(device.name ?? "Unnamed device")
+        Text(device.id, style: .caption)
+      }
+      Spacer()
+      Text("{device.rssi} dBm", style: .caption)
+    }
+  }
+}

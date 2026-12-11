@@ -1,0 +1,4 @@
+on found(device) {
+  devices.removeWhere { it.id == device.id }
+  devices.append(device)
+}

@@ -1,7 +1,7 @@
 ---
 title: "Games"
 description: "A canvas, a tick loop, sprites and sound. In development."
-lastUpdated: 1796601600000
+lastUpdated: 1796947200000
 prev: {"text":"Over-the-air updates","link":"/docs/updates"}
 next: {"text":"Native modules","link":"/docs/native-modules"}
 ---
@@ -38,7 +38,7 @@ Change the game's state in `on tick`, and describe it in `view`.
 
 Sprites are [entities](/docs/entities): `for rock in rocks { rock.y += ... }` moves the real rock, the same one that's drawn and checked for hits. `input` only exists inside a `game`.
 
-On iOS, touches and Core Motion gravity reach the game; on Android, touches and the accelerometer. A headless run has no tilt or touch unless something supplies it.
+On iOS, touches and Core Motion gravity reach the game; on Android, touches and the gravity sensor (the accelerometer on phones without one). The sensor runs only while a game shows. A headless run has no tilt or touch unless something supplies it.
 
 ## Games and screens together
 
@@ -61,6 +61,6 @@ Release builds include the game renderer when the program has a `game`, and copy
 
 Dodge has run as a release build on an Android phone (a Galaxy S24): 119 frames a second on its 120 Hz screen with no dropped frame once a round is running, touch and tilt steering, sound, the menu's embedded game and every move between the game and the screens. It used 141-146 MB of memory while playing, well over the 60 MB goal; the [run's record](%GITHUB%/blob/main/bench/results/2026-12-11-galaxy-scg25-dodge.md) says where it goes. The low-end phone and an iPhone haven't been measured yet, so treat game performance figures as goals there.
 
-A game on a screen that another screen covers holds still until it shows again.
+Every canvas in an app shares one GPU device. On Android, a game on a screen that another screen covers holds still until it shows again. The coin sparkles (`Particles`) ran in that session, but no screenshot caught one, so particles are still to be seen on a phone. On iOS these changes compile and haven't run on a phone yet.
 
 **Next:** call your own Swift and Kotlin with [Native modules](/docs/native-modules).

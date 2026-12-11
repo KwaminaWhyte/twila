@@ -2,9 +2,12 @@ screen Menu {
   view {
     Screen(title: "Dodge") {
       Column(gap: 24, align: .center, padding: 32) {
+        Canvas(Drift(), height: 160)
         Text("DODGE", style: .display)
         Text("Best: {app.best}s")
+        Text("Coins: {app.coins}")
         Button("Play", style: .primary) { go Play }
+        Button("Store") { go Store }
       }
     }
   }

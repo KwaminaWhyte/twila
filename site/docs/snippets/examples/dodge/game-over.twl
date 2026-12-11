@@ -1,9 +1,10 @@
-screen GameOver(score: Int) {
+screen GameOver(score: Int, coins: Int) {
   state isRecord = false   // not `derived`: it would flip back to false once app.best updates
 
   on appear {
     isRecord = score > app.best
     if isRecord { app.best = score }
+    app.coins += coins
   }
 
   view {
@@ -13,6 +14,7 @@ screen GameOver(score: Int) {
         if isRecord {
           Text("New record!", color: .success)
         }
+        Text("+{coins} coins")
         Button("Play again", style: .primary) { replace Play }
         Button("Menu") { back }
       }

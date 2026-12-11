@@ -1,0 +1,14 @@
+  view {
+    Screen(title: device.name ?? "Strap") {
+      Text(status, style: .caption)
+      if let b = bpm {
+        Text("{b} bpm", style: .title)
+      } else {
+        Text("-- bpm", style: .title)
+      }
+      if let level = battery {
+        Text("Battery {level}%")
+      }
+    }
+  }
+}

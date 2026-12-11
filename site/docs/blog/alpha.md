@@ -1,7 +1,7 @@
 ---
 title: Twila 0.1.0-alpha.1
 description: The first alpha of Twila, one language for native Android and iOS apps and games. What works, what doesn't yet, and how to tell us how it went.
-prev: { text: Development notes, link: /blog }
+prev: { text: Twila 0.1.0-alpha.2, link: /blog/alpha-2 }
 next: { text: Install and run, link: /docs/quick-start }
 ---
 

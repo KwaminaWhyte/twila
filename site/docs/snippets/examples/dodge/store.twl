@@ -1,0 +1,30 @@
+screen Store {
+  view {
+    Screen(title: "Store") {
+      Column(gap: 16, padding: 16) {
+        Text("You have {app.coins} coins", style: .headline)
+        for s in skins {
+          Row(gap: 16, align: .center) {
+            Image(s.image, description: "{s.name} ship", fit: .contain, width: 40, height: 48)
+            Column(gap: 4) {
+              Text(s.name, style: .headline)
+              Text(if s.price == 0 { "Free" } else { "{s.price} coins" }, style: .muted)
+            }
+            Spacer()
+            if app.skin == s.image {
+              Text("Flying", color: .success)
+            } else if app.owned.contains(s.image) {
+              Button("Fly {s.name}") { app.skin = s.image }
+            } else {
+              Button("Buy {s.name}", style: .primary, enabled: app.coins >= s.price) {
+                app.coins -= s.price
+                app.owned.insert(s.image)
+                app.skin = s.image
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

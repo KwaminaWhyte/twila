@@ -1,0 +1,14 @@
+// A heart rate measurement (2A37): a flags byte, then the rate in one
+// byte, or in two (low first) when the first flag is set.
+fn beatsOf(bytes: List<Int>) -> Int? {
+  if bytes.count < 2 {
+    return none
+  }
+  if bytes[0] % 2 == 0 {
+    return bytes[1]
+  }
+  if bytes.count < 3 {
+    return none
+  }
+  bytes[1] + bytes[2] * 256
+}

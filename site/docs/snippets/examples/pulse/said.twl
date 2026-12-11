@@ -1,0 +1,11 @@
+// What went wrong, in words for the person.
+fn said(e: BluetoothError) -> String {
+  match e {
+    .off => "Turn Bluetooth on to find your strap"
+    .denied => "Allow Bluetooth in Settings to find your strap"
+    .unsupported => "This phone has no Bluetooth Low Energy"
+    .notFound => "That device didn't answer: is it on and close by?"
+    .disconnected => "The strap disconnected"
+    .failed => "The strap didn't answer"
+  }
+}

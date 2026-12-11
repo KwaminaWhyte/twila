@@ -1,7 +1,7 @@
 ---
 title: "Device APIs"
 description: "Sound, haptics, sharing text, files and pictures of views, the camera, notifications and Bluetooth; where to find location, pickers, scanning, audio, purchases, contacts and calendar."
-lastUpdated: 1796688000000
+lastUpdated: 1796947200000
 prev: {"text":"Native modules","link":"/docs/native-modules"}
 next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
 ---
@@ -72,57 +72,31 @@ In tests, a repeating one reads `notified: Your habits (every day)` in `handedOf
 
 ## Bluetooth
 
-`Bluetooth` talks to Bluetooth Low Energy devices nearby: heart rate straps, locks, scales and sensors, with no Swift or Kotlin (ADR-056). `await Bluetooth.scan()` looks for devices (only those advertising a service with `services: ["180D"]`), and each one found runs `on found(device)` on the app or the screen showing, with its `id`, `name`, `rssi` and `services`. The scan goes on until `Bluetooth.stopScan()`, or until nothing showing has `on found`.
+`Bluetooth` talks to Bluetooth Low Energy devices nearby: heart rate straps, locks, scales and sensors, with no Swift or Kotlin (ADR-056).
 
-```twl
-screen Nearby {
-  state devices: List<BluetoothDevice> = []
+<<< @/snippets/bluetooth-api.twl
 
-  on found(device) {
-    devices.removeWhere { it.id == device.id }
-    devices.append(device)
-  }
+`await Bluetooth.scan()` looks for devices; `services: ["180D"]` keeps only those that advertise one of them. Each device found runs `on found(device)` on the app or the screen showing, with its `id`, `name`, `rssi` and `services`: once each, and again if its name arrives later. The scan goes on until `Bluetooth.stopScan()`, or until nothing showing has `on found`, so a forgotten scan doesn't drain the battery. From [Pulse](/examples/pulse):
 
-  view {
-    Screen(title: "Nearby") {
-      Button("Scan") {
-        await Bluetooth.scan() catch e { return }
-      }
-      List(devices) { d in Text(d.name ?? d.id) }
-    }
-  }
-}
-```
+<<< @/snippets/bluetooth-found.twl
 
-| Call | Does |
-| --- | --- |
-| `await Bluetooth.connect(id)` | Connects and finds the device's services; `.notFound` after 10 seconds |
-| `await Bluetooth.read(id, service: "180F", characteristic: "2A19")` | The characteristic's value, as bytes: a `List<Int>`, each 0 to 255 |
-| `await Bluetooth.write(id, service:, characteristic:, bytes: [1])` | Sends bytes, waiting for the device to confirm when it does that |
-| `await Bluetooth.subscribe(id, service:, characteristic:)` | Each new value runs `on reading(r)`: `r.device`, `r.service`, `r.characteristic`, `r.bytes` |
-| `Bluetooth.disconnect(id)` | Drops the connection and its subscriptions |
+`connect` waits up to 10 seconds, then fails with `.notFound`. `read` gives a characteristic's value as bytes, a `List<Int>`, each 0 to 255. `write` waits for the device to confirm when the characteristic does that. After `subscribe`, each new value runs `on reading(r)`, with `r.device`, `r.service`, `r.characteristic` and `r.bytes`, until the device disconnects. `disconnect` drops the connection and its subscriptions. Pulse's strap screen connects, reads the battery and listens for the heart rate:
 
-UUIDs are text: the short form for the standard ones (`"180D"` heart rate, `"2A37"` its measurement), else the full one. Each call that waits can fail with a `BluetoothError`: `.off`, `.denied`, `.unsupported`, `.notFound`, `.disconnected` or `.failed`; `match` on it to tell the person what to do. The first scan or connect asks for `.bluetooth`; say why in twila.toml:
+<<< @/snippets/bluetooth-strap.twl
 
-```toml
-[permissions]
-bluetooth = "To find your heart rate strap"
-```
+UUIDs are text: the short form for the standard ones (`"180D"` heart rate, `"2A37"` its measurement), else the full one. Either way the runtime gives them back in one form, so `r.characteristic == "2A37"` holds on both phones. A device's `id` is an address on Android and a UUID on an iPhone, so a saved id only reconnects on the phone that found it.
+
+Each call that waits can fail with a `BluetoothError`: `.off`, `.denied`, `.unsupported`, `.notFound`, `.disconnected` or `.failed`. `match` on it to tell the person what to do. The first scan or connect asks for `.bluetooth`; say why in twila.toml:
+
+<<< @/snippets/examples/pulse/permissions.toml
 
 The web preview has no Bluetooth: calls fail with `.unsupported`. Tests fake the devices:
 
-```twl
-test "a strap sends its heart rate" {
-  let pulse = launch(Pulse())
-  pulse.willFind("hr-1", name: "Polar H10", services: ["180D"])
-  pulse.tap("Scan")
-  pulse.tap("Polar H10")
-  pulse.setCharacteristic("hr-1", service: "180D", characteristic: "2A37", bytes: [0, 72])
-  pulse.waitFor("72 bpm")
-}
-```
+<<< @/snippets/bluetooth-test.twl
 
-`setBluetooth(enabled: false)` turns the radio off and `loseDevice("hr-1")` takes a device out of range. `handedOff()` has `scanning for Bluetooth devices`, `connected to Polar H10` and each write, as `wrote 01 to 2A39 on Polar H10`. The whole app is [`examples/pulse`](https://github.com/KwaminaWhyte/twila/tree/main/examples/pulse/app/app.twl). The simulator has no Bluetooth: try it on a phone.
+`willFind` puts a device nearby, and `setCharacteristic` gives it a value: `read` returns it, and a subscription hears it at once. `setBluetooth(enabled: false)` turns the radio off and `loseDevice("hr-1")` takes a device out of range. `handedOff()` has `scanning for Bluetooth devices`, `connected to Polar H10`, `disconnected from Polar H10` and each write, as `wrote 01 to 2A39 on Polar H10`. [`twila drive`](/docs/drive) has the same commands for an app on a phone. The simulator has no Bluetooth: try it on a phone.
+
+Left out for now: unsubscribing, an event when a device drops (the next call fails with `.disconnected`), background scanning and acting as a device yourself. An app that needs them can write an [`extern module`](/docs/native-modules).
 
 ## The window
 

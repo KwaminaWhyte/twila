@@ -1,0 +1,10 @@
+screen Nearby {
+  state devices: List<BluetoothDevice> = []
+  state scanning = false
+  state problem = ""
+  derived shown = devices.sorted(by: .rssi).reversed()
+
+  on found(device) {
+    devices.removeWhere { it.id == device.id }
+    devices.append(device)
+  }

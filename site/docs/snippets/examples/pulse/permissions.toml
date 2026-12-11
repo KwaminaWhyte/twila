@@ -1,0 +1,3 @@
+# The phone shows this when the app first scans (ADR-056).
+[permissions]
+bluetooth = "To find your heart rate strap and read your pulse"

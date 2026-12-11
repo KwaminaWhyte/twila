@@ -1,0 +1,15 @@
+theme {
+  color gold = #FFD23F
+}
+
+type Skin {
+  name: String
+  image: String
+  price: Int
+}
+
+let skins = [
+  Skin(name: "Dart", image: "ship.png", price: 0),
+  Skin(name: "Gold", image: "ship-gold.png", price: 10),
+  Skin(name: "Ember", image: "ship-red.png", price: 25),
+]

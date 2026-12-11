@@ -1,0 +1,15 @@
+  fn scan() async {
+    problem = ""
+    devices = []
+    await Bluetooth.scan() catch e {
+      problem = said(e)
+      return
+    }
+    scanning = true
+  }
+
+  fn stop() {
+    Bluetooth.stopScan()
+    scanning = false
+  }
+}

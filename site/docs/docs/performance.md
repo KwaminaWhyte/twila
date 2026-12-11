@@ -1,7 +1,7 @@
 ---
 title: "Performance and benchmarks"
-description: "twila bench on your phone, and the scorecard against React Native and Flutter."
-lastUpdated: 1796774400000
+description: "twila bench on your phone, the scorecard against React Native and Flutter, and the first results from a real phone."
+lastUpdated: 1796947200000
 prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
 next: {"text":"App configuration","link":"/docs/app-configuration"}
 ---
@@ -57,6 +57,36 @@ Measured on 8 December 2026 on an Android emulator (Android 14, arm64) and the i
 | Cold start to content, from process start | **414-462 ms** | 464-479 ms | no release mode on the simulator |
 | Memory after load: counter, list10k, chat | **24, 28, 30 MiB** | 26, 37, 82 MiB | no release mode on the simulator |
 
-Twila is smallest, shows content first and uses the least memory. It is behind on smooth flinging on Android, and Flutter's chat uses a little less CPU: both are open performance tasks. Phone numbers, above all on a low-end Android phone, come next.
+On the emulator Twila is smallest, shows content first and uses the least memory. It was behind on smooth flinging on Android, and Flutter's chat used a little less CPU. Both were rechecked on a phone.
+
+### On a phone
+
+On 11 December the two Android rows Twila lost were run again on a Galaxy S24 (model SCG25: Snapdragon 8 Gen 3, 8 GB, a 120 Hz screen, Android 17). It's a fast phone, not the low-end phone the goals are set for, so these numbers say how Twila compares, not that it meets the goals.
+
+| Galaxy S24 | Twila | React Native | Flutter |
+| --- | --- | --- | --- |
+| Chat CPU, a message a second | **1.32-1.38 %** | 8.4-8.7 % | 1.47-1.53 % |
+| Frames late from the app while flinging: list10k | **0-0.22 %** | 0-0.72 % | can't be measured the same way |
+| Frames late from the app while flinging: chat | **0-0.10 %** | 0.10-1.34 % | can't be measured the same way |
+
+- **Chat CPU.** On the phone Twila lost at first, 1.73-1.80 % against Flutter's 1.47-1.53 %: every message drew a second, identical frame. The cause was in the Android host (a recycled bubble's background resized during a draw), and fixing it put Twila about 11 % below Flutter.
+- **Flinging.** No jank anyone would see, level with React Native. Late frames are counted by Android's own FrameTimeline: frames that missed their deadline because the app was late. The emulator's late frames were most likely the pause when a finger lands on a moving list, which the old count took for a late frame.
+
+Every number, the method and the raw files are in [the phone run's record](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-11-galaxy-scg25-android.md).
+
+### A game on a phone
+
+The [Dodge](/examples/dodge) game ran as a release build on the same phone, played by a script for 60 seconds. The goal for games is a steady 60 frames a second in 60 MB or less, on the low-end phone.
+
+| Dodge, Galaxy S24 | Result | Goal |
+| --- | --- | --- |
+| Frames a second in play | 119 on the 120 Hz screen | a steady 60 |
+| Frames over 12.5 ms once a round is running | 0 (the only slow ones, 5 of 5,548, came in a round's first quarter second) | |
+| Memory in play (PSS) | **141-146 MB: misses the goal** | 60 MB or less |
+| APK download size, arm64 | 7.3 MB | |
+
+Frame rate meets the goal on this phone. Memory doesn't, by more than double. Most of it is graphics buffers: the game's own, and about 32 MB the Android host keeps after any screen is pushed, game or not. A 720p low-end phone needs smaller buffers, but even then Dodge would be near 95 MB. Getting under 60 MB needs fewer and smaller buffers; that work is open. Details are in [the Dodge run's record](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-11-galaxy-scg25-dodge.md).
+
+Still to come: the same runs on a low-end Android phone, which is what the goals are for, and on an iPhone.
 
 **Next:** settings for release builds in [App configuration](/docs/app-configuration).

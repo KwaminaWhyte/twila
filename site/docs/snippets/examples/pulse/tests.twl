@@ -1,0 +1,42 @@
+test "a strap nearby shows, connects and sends its heart rate" {
+  let pulse = launch(Pulse())
+  pulse.willFind("hr-1", name: "Polar H10", services: [heartRate], rssi: -48)
+  pulse.willFind("lock-7", name: "Front door", rssi: -80)
+  pulse.setCharacteristic("hr-1", service: batteryService, characteristic: batteryLevel, bytes: [87])
+  pulse.tap("Scan")
+  pulse.waitFor("Polar H10")
+  expect(pulse.sees("Front door"))
+  pulse.tap("Polar H10")
+  pulse.waitFor("Connected")
+  expect(pulse.sees("Battery 87%"))
+  pulse.setCharacteristic("hr-1", service: heartRate, characteristic: measurement, bytes: [0, 72])
+  pulse.waitFor("72 bpm")
+  // A 16-bit rate: the first flag is set.
+  pulse.setCharacteristic("hr-1", service: heartRate, characteristic: measurement, bytes: [1, 44, 1])
+  pulse.waitFor("300 bpm")
+  expect(pulse.handedOff() == ["asked for bluetooth", "scanning for Bluetooth devices", "connected to Polar H10"])
+}
+
+test "Bluetooth off says so" {
+  let pulse = launch(Pulse())
+  pulse.setBluetooth(enabled: false)
+  pulse.tap("Scan")
+  pulse.waitFor("Turn Bluetooth on to find your strap")
+}
+
+test "a strap that goes out of range doesn't connect" {
+  let pulse = launch(Pulse())
+  pulse.willFind("hr-1", name: "Polar H10", services: [heartRate])
+  pulse.tap("Scan")
+  pulse.waitFor("Polar H10")
+  pulse.loseDevice("hr-1")
+  pulse.tap("Polar H10")
+  pulse.waitFor("That device didn't answer: is it on and close by?")
+}
+
+test "no permission, no scan" {
+  let pulse = launch(Pulse())
+  pulse.setPermission(.bluetooth, to: .denied)
+  pulse.tap("Scan")
+  pulse.waitFor("Allow Bluetooth in Settings to find your strap")
+}

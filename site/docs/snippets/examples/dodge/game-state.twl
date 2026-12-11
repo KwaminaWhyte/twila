@@ -1,7 +1,11 @@
 game Play {
   canvas(width: 360, height: 640, fit: .contain)
 
-  state ship = Sprite("ship.png", at: (180, 560))
+  state ship = Sprite(app.skin, at: (180, 560))
   state rocks: List<Sprite> = []
+  state coins: List<Shape> = []
   state spawn = Timer(every: 0.6)
+  state drop = Timer(every: 1.4)
+  state sparkle = Particles(at: (180, 540), color: .gold)
   state time = 0.0
+  state caught = 0

@@ -1,0 +1,21 @@
+extern module bluetooth {
+  // Look for devices nearby, asking for `.bluetooth` the first time; with
+  // `services`, only those advertising one of them. Each device found
+  // runs `on found(device)` on what shows (once each, again if its name
+  // comes later). Scanning goes on until `stopScan()`, or until nothing
+  // showing has `on found`.
+  fn scan(services: List<String> = []) async ! BluetoothError
+  fn stopScan()
+  // Connect to the device with this id and find its services: within
+  // 10 seconds, else `.notFound`.
+  fn connect(device: String) async ! BluetoothError
+  fn disconnect(device: String)
+  // The value of a characteristic, read now.
+  fn read(device: String, service: String, characteristic: String) async -> List<Int> ! BluetoothError
+  // Write `bytes` to a characteristic, waiting for the device to confirm
+  // when the characteristic does that.
+  fn write(device: String, service: String, characteristic: String, bytes: List<Int>) async ! BluetoothError
+  // Hear each new value the characteristic sends, through `on reading(r)`,
+  // until the device disconnects.
+  fn subscribe(device: String, service: String, characteristic: String) async ! BluetoothError
+}

@@ -1,0 +1,6 @@
+test "the store sells a ship for coins and flies it" {
+  let dodge = launch(Dodge())
+  dodge.tap("Store")
+  dodge.waitFor(text: "You have 0 coins")
+  dodge.waitFor(text: "Flying")
+}

@@ -1,0 +1,9 @@
+// The standard heart rate service and its measurement, and the battery.
+let heartRate = "180D"
+let measurement = "2A37"
+let batteryService = "180F"
+let batteryLevel = "2A19"
+
+app Pulse {
+  start Nearby()
+}

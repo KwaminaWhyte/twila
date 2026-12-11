@@ -1,6 +1,9 @@
   view {
     Background("space.png")
+    draw coins
     draw rocks
     draw ship
+    draw sparkle
     Text("{time.floor()}s", at: (16, 16), style: .score)
+    Text("{caught}", at: (310, 16), style: .score, color: .gold)
   }

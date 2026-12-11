@@ -9,6 +9,10 @@ next: { text: Contributing, link: /docs/contributing }
 
 News from Twila's development, newest first. Follow along on [GitHub](%GITHUB%).
 
+## [Twila 0.1.0-alpha.2](/blog/alpha-2)
+
+The second alpha: loops with two names, `if let` with a pattern, `throw` and new list functions. Since then, Bluetooth, and games and speed checked on a real phone, with a memory goal we still miss. [Read it](/blog/alpha-2).
+
 ## [Twila 0.1.0-alpha.1](/blog/alpha)
 
 The first alpha: one language for native Android and iOS apps and games, ready for its first outside developers. What works, what doesn't yet, how fast it is so far, and how to tell us how it went. [Read it](/blog/alpha).

@@ -1,4 +1,7 @@
 app Dodge {
   stored state best = 0     // shared by every screen as `app.best`, saved on device
+  stored state coins = 0    // picked up in play, spent in the store
+  stored state owned: Set<String> = ["ship.png"]
+  stored state skin = "ship.png"
   start Menu
 }
