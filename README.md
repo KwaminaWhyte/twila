@@ -17,6 +17,8 @@ app Counter {
 
 On an iPhone that `Button` is a `UIButton`; on Android it's a `MaterialButton`.
 
+**[Docs and tutorial](https://twila-lang.vercel.app)** · [Demo video](docs/launch/demo.mp4) · [Examples](examples/) · [Discussions](https://github.com/KwaminaWhyte/twila/discussions)
+
 > **Status: alpha (0.1.0-alpha.3, 11 Dec 2026).** It works, it has tests, and real apps are built with it, but expect rough edges and breaking changes. Please [tell us what broke](.github/ISSUE_TEMPLATE/alpha-feedback.yml).
 
 ## Install
@@ -114,11 +116,10 @@ On a real phone (a Galaxy S24, 11 Dec 2026), the flinging gap is gone: 0.11 to 0
 - No Windows support and no debugger yet.
 - The benchmark hasn't been run on a low-end phone yet, or on an iPhone since 4 Dec.
 - Games use more memory than the goal: 128 MB in play on a Galaxy S24 against 60 MB ([memory run](bench/results/2026-12-11-galaxy-scg25-game-memory.md)).
-- The docs site isn't online yet; read it locally (below) or in [site/docs/docs](site/docs/docs).
 
 ## Docs
 
-- **Learn:** the site in [site/](site/README.md). Run it with `cd site && npm install && npm run dev` (Node 22.12+).
+- **Learn:** the docs site, **[https://twila-lang.vercel.app](https://twila-lang.vercel.app)**: install, a 20-minute [tutorial](https://twila-lang.vercel.app/docs/tutorial), guides and every error code. Its source is in [site/](site/README.md).
 - **The language:** [docs/02-language.md](docs/02-language.md).
 - **How it's built:** [docs/03-architecture.md](docs/03-architecture.md) and the decision records in [docs/08-decisions.md](docs/08-decisions.md).
 - **What's next:** [docs/07-roadmap.md](docs/07-roadmap.md).

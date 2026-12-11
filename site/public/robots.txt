@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://twila.dev/sitemap.xml
+Sitemap: https://twila-lang.vercel.app/sitemap.xml

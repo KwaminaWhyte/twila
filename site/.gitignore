@@ -10,3 +10,5 @@ public/social.svg
 public/llms-full.txt
 public/examples.md
 public/examples/**/*.md
+.vercel
+.env*

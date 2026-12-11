@@ -64,6 +64,18 @@ Build once, then deploy `.vitepress/dist` as a static site. No backend, account 
 
 Connect the repository. Set the root directory to `site`, build command to `npm run build`, output directory to `.vitepress/dist` and `NODE_VERSION` to `22`. Set the real `siteUrl` in the configuration before deploying. Use a normal static Pages deployment. No SPA catch-all redirect is needed; VitePress emits pages and a 404 page.
 
+### Vercel (live)
+
+The live site is https://twila-lang.vercel.app, the Vercel project `twila`. The build reads files outside `site/` (examples, the standard library), so build locally and upload the output:
+
+```sh
+cd site
+vercel build --prod
+vercel deploy --prebuilt --prod
+```
+
+`vercel.json` sets the output directory and clean URLs. `siteUrl` in `site.config.json` is the live address; change it when twila.dev is registered.
+
 ### Netlify
 
 Connect the repository with base directory `site`. The included `netlify.toml` sets the build command and output directory. Use Node 22 and configure the public URL before deploying. For a manual deployment, upload the contents of `.vitepress/dist`.

@@ -4,7 +4,7 @@ The [release](https://github.com/KwaminaWhyte/twila/releases/tag/v0.1.0-alpha.1)
 
 ## Before publishing
 
-- [ ] `twila.dev` registered and the site deployed there (`cd site && npm run build`; Netlify config in `site/netlify.toml`)
+- [x] The site deployed: https://twila-lang.vercel.app (Vercel project `twila`, 11 Dec 2026; deploy steps in `site/README.md`). Still to do: register `twila.dev` and add it to the Vercel project, then set `siteUrl` back to it
 - [x] `version` in the root `Cargo.toml` set to `0.1.0-alpha.1`, and `twila --version` prints it
 - [x] `bench/results/scorecard.md` committed, with methods and raw data
 - [x] The `twila` names reserved (9 Dec 2026): crates.io (`twila` 0.0.1, a placeholder that points to brew and the install script) and Homebrew (the `kwaminawhyte/twila` tap). npm: not needed, since Twila doesn't install through npm. npm refuses `twila` for everyone (too close to `twilio`), and the `@twila` scope belongs to someone else; use a scope such as `@twila-lang` if a JavaScript package is ever needed.

@@ -4,7 +4,7 @@
   "githubUrl": "https://github.com/KwaminaWhyte/twila",
   "branch": "main",
   "installCommand": "brew install kwaminawhyte/twila/twila",
-  "siteUrl": "https://twila.dev",
+  "siteUrl": "https://twila-lang.vercel.app",
   "updated": "2026-12-09",
   "license": "MIT OR Apache-2.0",
   "status": {

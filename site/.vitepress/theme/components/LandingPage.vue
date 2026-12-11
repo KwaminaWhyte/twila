@@ -36,7 +36,7 @@ const later = settings.status.comingLater
         <div class="hero-identity"><WovenEmblem /><span>{{ settings.name }}</span><i class="identity-spark spark-one" aria-hidden="true">✧</i><i class="identity-spark spark-two" aria-hidden="true">✳</i></div>
         <p class="hero-status"><span></span> {{ settings.status.label }}. In early development.</p>
         <h1 id="hero-title">Native apps,<br><span class="woven-word">woven in one language.</span><span class="headline-spark" aria-hidden="true">✧</span></h1>
-        <p class="hero-subtitle">{{ settings.tagline }}<br>Beautiful to write. Kind when you make mistakes.<br class="subtitle-break"> Fast on a cheap Android phone.</p>
+        <p class="hero-subtitle">{{ settings.tagline }}<br>Beautiful to write. Kind when you make mistakes.<br class="subtitle-break"> Built to be fast on a cheap Android phone.</p>
         <div class="actions"><a class="button primary" href="/docs/introduction">Get started</a><a class="button secondary" :href="settings.githubUrl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3L7 14.2l-5-4.9 6.9-1z"/></svg>Star on GitHub</a></div>
         <InstallCommand />
       </div>
