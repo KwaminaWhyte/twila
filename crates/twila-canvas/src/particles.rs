@@ -10,6 +10,8 @@ use crate::{Item, Rgba, Scene};
 pub const LIFE: f32 = 0.9;
 const GRAVITY: f32 = 380.0;
 const DRAG: f32 = 1.6;
+/// Bursts one emitter starts in one frame, at most.
+const MAX_BURSTS_A_FRAME: u32 = 4;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Particle {
@@ -48,8 +50,12 @@ impl System {
                 continue;
             };
             let seen = self.seen.insert(*id, *bursts).unwrap_or(0);
-            if *bursts > seen {
-                for _ in 0..(*count).min(400) {
+            // Ticks can outrun frames (a 120 Hz tick on a 60 Hz screen, or
+            // catching up after a stall): every burst since the last frame
+            // throws its particles, up to a few at once.
+            let new = bursts.saturating_sub(seen).min(MAX_BURSTS_A_FRAME);
+            if new > 0 {
+                for _ in 0..(count * new).min(400) {
                     let a = self.rand() * std::f32::consts::TAU;
                     let speed = 60.0 + self.rand() * 220.0;
                     let size = 3.0 + self.rand() * 5.0;
@@ -148,5 +154,28 @@ mod tests {
             sys.step(&s, 1.0 / 60.0);
         }
         assert!(sys.live.is_empty());
+    }
+
+    #[test]
+    fn bursts_between_frames_all_show() {
+        let burst = |bursts| {
+            let mut s = Scene::new(100.0, 100.0, Fit::Contain);
+            s.items.push(Item::Particles {
+                id: 7,
+                image: String::new(),
+                x: 50.0,
+                y: 50.0,
+                bursts,
+                count: 10,
+                color: Rgba::WHITE,
+            });
+            s
+        };
+        let mut sys = System::default();
+        sys.step(&burst(1), 1.0 / 60.0);
+        assert_eq!(sys.live.len(), 10);
+        // Two ticks burst before the next frame.
+        sys.step(&burst(3), 1.0 / 60.0);
+        assert_eq!(sys.live.len(), 30);
     }
 }

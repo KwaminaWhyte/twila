@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use jni::JNIEnv;
 use jni::objects::JObject;
-use twila_runtime::canvas::gpu::{Renderer, instance, wgpu};
+use twila_runtime::canvas::gpu::{Gpu, Renderer, wgpu};
 use twila_runtime::canvas::{Assets, Fit};
 use twila_vm::InstanceId;
 
@@ -29,7 +29,7 @@ unsafe extern "C" {
 }
 
 thread_local! {
-    static GPU: RefCell<Option<wgpu::Instance>> = const { RefCell::new(None) };
+    static GPU: RefCell<Option<Gpu>> = const { RefCell::new(None) };
     static CANVASES: RefCell<HashMap<u32, Canvas>> = RefCell::new(HashMap::new());
 }
 
@@ -79,17 +79,18 @@ pub fn attach(
     let assets: Rc<dyn Assets> =
         assets().unwrap_or_else(|| Rc::new(twila_runtime::canvas::Folder(".".into())));
     let r = GPU.with_borrow_mut(|gpu| {
-        let gpu = gpu.get_or_insert_with(instance);
+        let gpu = gpu.get_or_insert_with(Gpu::new);
         let handle = wgpu::rwh::AndroidNdkWindowHandle::new(window.0);
         // SAFETY: the window is held by the `Canvas` made below, and its
         // renderer (with the surface) is dropped before it.
         let surface = unsafe {
-            gpu.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
-                raw_display_handle: Some(wgpu::rwh::RawDisplayHandle::Android(
-                    wgpu::rwh::AndroidDisplayHandle::new(),
-                )),
-                raw_window_handle: wgpu::rwh::RawWindowHandle::AndroidNdk(handle),
-            })
+            gpu.instance
+                .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
+                    raw_display_handle: Some(wgpu::rwh::RawDisplayHandle::Android(
+                        wgpu::rwh::AndroidDisplayHandle::new(),
+                    )),
+                    raw_window_handle: wgpu::rwh::RawWindowHandle::AndroidNdk(handle),
+                })
         }
         .map_err(|e| e.to_string())?;
         Renderer::for_surface(gpu, surface, width as u32, height as u32, scale, assets)
@@ -142,6 +143,14 @@ pub fn detach(game: u32) {
         } = c;
         drop(renderer);
         drop(window);
+    }
+    release_idle_gpu();
+}
+
+/// The shared GPU device goes with the last canvas.
+fn release_idle_gpu() {
+    if CANVASES.with_borrow(|c| c.is_empty()) {
+        GPU.with_borrow_mut(|g| g.as_mut().map(Gpu::release_device));
     }
 }
 

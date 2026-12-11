@@ -1009,11 +1009,11 @@ fn views_app_tests_pass() {
 }
 
 fn dodge() -> Headless {
-    let mut h = Headless::new(
-        module("dodge.twl"),
-        Box::new(MemoryStorage::default()),
-        Vec::new(),
-    );
+    dodge_with(MemoryStorage::default())
+}
+
+fn dodge_with(storage: MemoryStorage) -> Headless {
+    let mut h = Headless::new(module("dodge.twl"), Box::new(storage), Vec::new());
     h.rt.assets = Some(std::rc::Rc::new(twila_canvas::Folder(
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/assets"),
     )));
@@ -1021,13 +1021,30 @@ fn dodge() -> Headless {
     h
 }
 
+/// Dodge's `Play`: the 360 x 640 game (the menu's banner is a game too).
+fn dodge_play(h: &Headless) -> Option<twila_vm::InstanceId> {
+    h.rt.games()
+        .into_iter()
+        .find(|g| h.rt.game(*g).is_some_and(|g| g.height == 640.0))
+}
+
+fn dodge_ship_x(h: &Headless) -> Option<f32> {
+    let game = dodge_play(h)?;
+    h.rt.scene(game)?.items.iter().find_map(|i| match i {
+        twila_canvas::Item::Sprite { image, x, .. } if image.starts_with("ship") => Some(*x),
+        _ => None,
+    })
+}
+
 #[test]
 fn dodge_plays_until_a_rock_hits() {
     let mut h = dodge();
     assert!(h.sees("Best: 0s"), "{}", h.dump());
+    // The menu's banner is a game inside native UI.
+    assert_eq!(h.rt.games().len(), 1);
     h.tap("Play").unwrap();
     h.pass(0.0);
-    let game = h.rt.games()[0];
+    let game = dodge_play(&h).expect("Play is showing");
     let scene = h.rt.scene(game).unwrap().clone();
     assert_eq!((scene.width, scene.height), (360.0, 640.0));
     assert!(
@@ -1037,7 +1054,7 @@ fn dodge_plays_until_a_rock_hits() {
     );
     // Rocks fall every 0.6 s; one of them hits the ship in the end.
     assert!(h.wait_for("Game over", 120.0), "{}", h.dump());
-    assert!(h.rt.games().is_empty());
+    assert!(dodge_play(&h).is_none());
     assert!(h.sees("New record!"), "{}", h.dump());
     assert!(
         h.rt.log
@@ -1056,18 +1073,69 @@ fn dodge_tilt_moves_the_ship() {
     h.tap("Play").unwrap();
     h.rt.set_tilt(1.0, 0.0);
     h.pass(0.5);
-    let game = h.rt.games()[0];
-    let ship =
-        h.rt.scene(game)
-            .unwrap()
-            .items
-            .iter()
-            .find_map(|i| match i {
-                twila_canvas::Item::Sprite { image, x, .. } if image == "ship.png" => Some(*x),
-                _ => None,
-            });
     // 400 units a second to the right, held at the edge (340).
-    assert_eq!(ship, Some(340.0));
+    assert_eq!(dodge_ship_x(&h), Some(340.0));
+}
+
+#[test]
+fn dodge_ship_heads_for_a_finger() {
+    let mut h = dodge();
+    h.tap("Play").unwrap();
+    h.pass(0.0);
+    let game = dodge_play(&h).unwrap();
+    h.rt.game_touch(game, crate::game::Touch::Down, 1, 60.0, 400.0);
+    h.pass(0.5);
+    let x = dodge_ship_x(&h).unwrap();
+    assert!((x - 60.0).abs() < 2.0, "ship at {x}");
+    // Let go: no tilt, so it stays where it is.
+    h.rt.game_touch(game, crate::game::Touch::Up, 1, 60.0, 400.0);
+    h.pass(0.3);
+    assert_eq!(dodge_ship_x(&h), Some(x));
+}
+
+#[test]
+fn dodge_store_sells_a_ship_for_coins() {
+    let mut storage = MemoryStorage::default();
+    storage.0.insert("Dodge.coins".into(), r#"["i",12]"#.into());
+    let mut h = dodge_with(storage);
+    assert!(h.sees("Coins: 12"), "{}", h.dump());
+    h.tap("Store").unwrap();
+    assert!(h.sees("You have 12 coins"), "{}", h.dump());
+    h.tap("Buy Gold").unwrap();
+    assert!(h.sees("You have 2 coins"), "{}", h.dump());
+    assert!(h.sees("Fly Dart"), "{}", h.dump());
+    // Not enough for Ember: its button is off.
+    let _ = h.tap("Buy Ember");
+    assert!(h.sees("You have 2 coins"), "{}", h.dump());
+    // The bought ship flies in the game, and stays bought after a restart.
+    let saved = h.rt.storage_snapshot();
+    let mut h = dodge_with(saved);
+    h.tap("Play").unwrap();
+    h.pass(0.0);
+    assert!(h.dump().contains("sprite ship-gold.png"), "{}", h.dump());
+}
+
+/// `Canvas(G())` shows a game inside a screen's UI, with the view's own
+/// size arguments. (The checker drops `game_`'s underscore, so the view
+/// carries it as `game`; reading `game_` once showed nothing at all.)
+#[test]
+fn a_canvas_shows_a_game_inside_ui() {
+    let src = "app A {\n  start M\n}\n\nscreen M {\n  view {\n    Column {\n      Text(\"hi\")\n      Canvas(G(), height: 100)\n    }\n  }\n}\n\ngame G {\n  canvas(width: 100, height: 50)\n  view {\n    Text(\"g\", at: (0, 0))\n  }\n}\n";
+    let dir = std::env::temp_dir().join(format!("twila-canvas-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("c.twl");
+    std::fs::write(&path, src).unwrap();
+    let c = twila_types::check_files(&[path]);
+    let m = twila_vm::bytecode::compile(twila_mir::lower(&c));
+    let mut h = Headless::new(m, Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    assert_eq!(h.rt.games().len(), 1);
+    let dump = h.dump();
+    assert!(
+        dump.contains("Canvas #") && dump.contains("gameHeight=50") && dump.contains("height=100"),
+        "{dump}"
+    );
+    assert!(!dump.contains("game_"), "{dump}");
 }
 
 #[test]

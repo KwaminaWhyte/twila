@@ -1,64 +1,139 @@
-// A small game with native menu screens, shared app state and a saved high score.
-// Menu and GameOver are real native screens; Play is a GPU canvas.
+// A small game with native menu and store screens, shared app state and a
+// saved high score. Menu, Store and GameOver are native screens; Play is a
+// GPU canvas, and the menu shows a second, small game inside it (`Canvas`).
 
 app Dodge {
   stored state best = 0     // shared by every screen as `app.best`, saved on device
+  stored state coins = 0    // picked up in play, spent in the store
+  stored state owned: Set<String> = ["ship.png"]
+  stored state skin = "ship.png"
   start Menu
 }
+
+theme {
+  color gold = #FFD23F
+}
+
+type Skin {
+  name: String
+  image: String
+  price: Int
+}
+
+let skins = [
+  Skin(name: "Dart", image: "ship.png", price: 0),
+  Skin(name: "Gold", image: "ship-gold.png", price: 10),
+  Skin(name: "Ember", image: "ship-red.png", price: 25),
+]
 
 screen Menu {
   view {
     Screen(title: "Dodge") {
       Column(gap: 24, align: .center, padding: 32) {
+        Canvas(Drift(), height: 160)
         Text("DODGE", style: .display)
         Text("Best: {app.best}s")
+        Text("Coins: {app.coins}")
         Button("Play", style: .primary) { go Play }
+        Button("Store") { go Store }
       }
     }
+  }
+}
+
+// The menu's banner: rocks tumbling past, a game inside native UI.
+game Drift {
+  canvas(width: 360, height: 160, fit: .cover)
+
+  state rocks: List<Sprite> = []
+  state spawn = Timer(every: 0.7)
+
+  on tick(dt) {
+    if spawn.fire(dt) {
+      rocks.append(Sprite("rock.png", at: (-20, random(20..140))))
+    }
+    for rock in rocks {
+      rock.x += 70 * dt
+      rock.rotation += 90 * dt
+    }
+    rocks.removeWhere { it.x > 400 }
+  }
+
+  view {
+    Background("space.png")
+    draw rocks
   }
 }
 
 game Play {
   canvas(width: 360, height: 640, fit: .contain)
 
-  state ship = Sprite("ship.png", at: (180, 560))
+  state ship = Sprite(app.skin, at: (180, 560))
   state rocks: List<Sprite> = []
+  state coins: List<Shape> = []
   state spawn = Timer(every: 0.6)
+  state drop = Timer(every: 1.4)
+  state sparkle = Particles(at: (180, 540), color: .gold)
   state time = 0.0
+  state caught = 0
 
   on tick(dt) {
     time += dt
-    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20..340)
+    // Tilt the phone to steer, or hold a finger down: the ship heads for it.
+    var speed = input.tilt.x * 400
+    if let finger = input.touches.first {
+      speed = ((finger.position.x - ship.x) * 10).clamp(-500.0..500.0)
+    }
+    ship.x = (ship.x + speed * dt).clamp(20..340)
 
     if spawn.fire(dt) {
       rocks.append(Sprite("rock.png", at: (random(20..340), -20)))
+    }
+    if drop.fire(dt) {
+      coins.append(Shape.circle(radius: 9, at: (random(20..340), -20), color: .gold))
     }
 
     for rock in rocks {
       rock.y += (220 + time * 6) * dt   // rocks speed up over time
     }
+    for coin in coins {
+      coin.y += 160 * dt
+    }
     rocks.removeWhere { it.y > 680 }
+
+    if coins.any { it.hits(ship) } {
+      caught += 1
+      sparkle.x = ship.x
+      sparkle.y = ship.y - 24
+      sparkle.burst(18)
+      coins.removeWhere { it.hits(ship) }
+    }
+    coins.removeWhere { it.y > 680 }
 
     if rocks.any { it.hits(ship) } {
       Sound.play("crash.wav")
-      replace GameOver(score: time.floor())
+      replace GameOver(score: time.floor(), coins: caught)
     }
   }
 
   view {
     Background("space.png")
+    draw coins
     draw rocks
     draw ship
+    draw sparkle
     Text("{time.floor()}s", at: (16, 16), style: .score)
+    Text("{caught}", at: (310, 16), style: .score, color: .gold)
   }
 }
 
-screen GameOver(score: Int) {
+screen GameOver(score: Int, coins: Int) {
   state isRecord = false   // not `derived`: it would flip back to false once app.best updates
 
   on appear {
     isRecord = score > app.best
     if isRecord { app.best = score }
+    app.coins += coins
   }
 
   view {
@@ -68,9 +143,48 @@ screen GameOver(score: Int) {
         if isRecord {
           Text("New record!", color: .success)
         }
+        Text("+{coins} coins")
         Button("Play again", style: .primary) { replace Play }
         Button("Menu") { back }
       }
     }
   }
+}
+
+screen Store {
+  view {
+    Screen(title: "Store") {
+      Column(gap: 16, padding: 16) {
+        Text("You have {app.coins} coins", style: .headline)
+        for s in skins {
+          Row(gap: 16, align: .center) {
+            Image(s.image, description: "{s.name} ship", fit: .contain, width: 40, height: 48)
+            Column(gap: 4) {
+              Text(s.name, style: .headline)
+              Text(if s.price == 0 { "Free" } else { "{s.price} coins" }, style: .muted)
+            }
+            Spacer()
+            if app.skin == s.image {
+              Text("Flying", color: .success)
+            } else if app.owned.contains(s.image) {
+              Button("Fly {s.name}") { app.skin = s.image }
+            } else {
+              Button("Buy {s.name}", style: .primary, enabled: app.coins >= s.price) {
+                app.coins -= s.price
+                app.owned.insert(s.image)
+                app.skin = s.image
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+test "the store sells a ship for coins and flies it" {
+  let dodge = launch(Dodge())
+  dodge.tap("Store")
+  dodge.waitFor(text: "You have 0 coins")
+  dodge.waitFor(text: "Flying")
 }

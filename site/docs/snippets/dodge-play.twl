@@ -1,34 +1,61 @@
 game Play {
   canvas(width: 360, height: 640, fit: .contain)
 
-  state ship = Sprite("ship.png", at: (180, 560))
+  state ship = Sprite(app.skin, at: (180, 560))
   state rocks: List<Sprite> = []
+  state coins: List<Shape> = []
   state spawn = Timer(every: 0.6)
+  state drop = Timer(every: 1.4)
+  state sparkle = Particles(at: (180, 540), color: .gold)
   state time = 0.0
+  state caught = 0
 
   on tick(dt) {
     time += dt
-    ship.x = (ship.x + input.tilt.x * 400 * dt).clamp(20..340)
+    // Tilt the phone to steer, or hold a finger down: the ship heads for it.
+    var speed = input.tilt.x * 400
+    if let finger = input.touches.first {
+      speed = ((finger.position.x - ship.x) * 10).clamp(-500.0..500.0)
+    }
+    ship.x = (ship.x + speed * dt).clamp(20..340)
 
     if spawn.fire(dt) {
       rocks.append(Sprite("rock.png", at: (random(20..340), -20)))
+    }
+    if drop.fire(dt) {
+      coins.append(Shape.circle(radius: 9, at: (random(20..340), -20), color: .gold))
     }
 
     for rock in rocks {
       rock.y += (220 + time * 6) * dt   // rocks speed up over time
     }
+    for coin in coins {
+      coin.y += 160 * dt
+    }
     rocks.removeWhere { it.y > 680 }
+
+    if coins.any { it.hits(ship) } {
+      caught += 1
+      sparkle.x = ship.x
+      sparkle.y = ship.y - 24
+      sparkle.burst(18)
+      coins.removeWhere { it.hits(ship) }
+    }
+    coins.removeWhere { it.y > 680 }
 
     if rocks.any { it.hits(ship) } {
       Sound.play("crash.wav")
-      replace GameOver(score: time.floor())
+      replace GameOver(score: time.floor(), coins: caught)
     }
   }
 
   view {
     Background("space.png")
+    draw coins
     draw rocks
     draw ship
+    draw sparkle
     Text("{time.floor()}s", at: (16, 16), style: .score)
+    Text("{caught}", at: (310, 16), style: .score, color: .gold)
   }
 }

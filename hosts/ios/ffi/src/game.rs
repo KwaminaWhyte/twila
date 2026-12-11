@@ -7,14 +7,14 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
 
-use twila_runtime::canvas::gpu::{Renderer, instance, wgpu};
+use twila_runtime::canvas::gpu::{Gpu, Renderer, wgpu};
 use twila_runtime::canvas::{Assets, Fit};
 use twila_vm::InstanceId;
 
 use crate::{APP, NONE, TwilaBytes, frame};
 
 thread_local! {
-    static GPU: RefCell<Option<wgpu::Instance>> = const { RefCell::new(None) };
+    static GPU: RefCell<Option<Gpu>> = const { RefCell::new(None) };
     static CANVASES: RefCell<HashMap<u32, Canvas>> = RefCell::new(HashMap::new());
 }
 
@@ -41,11 +41,12 @@ pub fn attach(game: u32, layer: *mut c_void, width: f32, height: f32, scale: f32
     let assets: Rc<dyn Assets> =
         assets().unwrap_or_else(|| Rc::new(twila_runtime::canvas::Folder(".".into())));
     let r = GPU.with_borrow_mut(|gpu| {
-        let gpu = gpu.get_or_insert_with(instance);
+        let gpu = gpu.get_or_insert_with(Gpu::new);
         // SAFETY: `layer` is the `CAMetalLayer` of the host's canvas view,
         // which keeps it alive until it calls `twila_canvas_detach`.
         let surface = unsafe {
-            gpu.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::CoreAnimationLayer(layer))
+            gpu.instance
+                .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::CoreAnimationLayer(layer))
         }
         .map_err(|e| e.to_string())?;
         Renderer::for_surface(gpu, surface, width as u32, height as u32, scale, assets)
@@ -88,6 +89,10 @@ pub fn resize(game: u32, width: f32, height: f32, scale: f32) {
 pub fn detach(game: u32) {
     if let Some(c) = CANVASES.with_borrow_mut(|c| c.remove(&game)) {
         report(game, c.stats);
+    }
+    // The shared GPU device goes with the last canvas.
+    if CANVASES.with_borrow(|c| c.is_empty()) {
+        GPU.with_borrow_mut(|g| g.as_mut().map(Gpu::release_device));
     }
 }
 
