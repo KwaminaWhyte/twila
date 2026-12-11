@@ -74,6 +74,10 @@ On a phone, a command waits up to 60 seconds for a dev host that hasn't connecte
 | `willCheckout [url]` | Where checkout pages come back to from now on; no address closes them |
 | `willInstallESim <installed\|handedOff\|cancelled\|failed\|unsupported>` | How each `ESim.install` turns out from now on; see [Travel eSIMs](/docs/esim#test-it) |
 | `visit <city> <country> [code]` | The phone arrives there: the app's `on visit` runs; see [Follow trips](/docs/geofencing#follow-trips-visits) |
+| `willFind <id> [name] [rssi] [services...]` | A Bluetooth device nearby, found when the app scans: `willFind hr-1 "Polar H10" -60 180D`; see [Bluetooth](/docs/device-apis#bluetooth) |
+| `setCharacteristic <id> <service> <characteristic> [bytes...]` | The device holds these bytes: `read` gives them, and a subscription's `on reading` hears them now |
+| `setBluetooth <on\|off>` | Bluetooth turned on or off: off, calls fail with `.off` |
+| `loseDevice <id>` | The device goes out of range and drops |
 | `tracked` | Print the names the app gave `track(...)`, one per line; see [Analytics and flags](/docs/analytics-flags#test-it) |
 | `flags <name=on\|off>...` | Set feature flags as the app's server would: `flags newHome=on beta=off` |
 | `location <lat> <lng> [metres]` | Put the phone there, with that accuracy: `Location.current()` gives it, `on location` hears it, and `on region` runs for each watched region it goes into or out of |

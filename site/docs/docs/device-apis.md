@@ -1,6 +1,6 @@
 ---
 title: "Device APIs"
-description: "Sound, haptics, sharing text, files and pictures of views, the camera and notifications; where to find location, pickers, scanning, audio, purchases, contacts and calendar."
+description: "Sound, haptics, sharing text, files and pictures of views, the camera, notifications and Bluetooth; where to find location, pickers, scanning, audio, purchases, contacts and calendar."
 lastUpdated: 1796688000000
 prev: {"text":"Native modules","link":"/docs/native-modules"}
 next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
@@ -8,7 +8,7 @@ next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
 
 # Device APIs
 
-`Sound`, `Haptics`, `Share`, `Camera` and `Notifications` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint); selling in the app, the contact picker and the calendar editor in [In-app purchases, contacts and calendar](/docs/purchases); card payments, Apple Pay, Google Pay and the in-app browser in [Card payments and the in-app browser](/docs/payments); installing an eSIM in [Travel eSIMs](/docs/esim); home screen widgets and Live Activities in [Widgets and Live Activities](/docs/widgets).
+`Sound`, `Haptics`, `Share`, `Camera`, `Notifications` and `Bluetooth` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint); selling in the app, the contact picker and the calendar editor in [In-app purchases, contacts and calendar](/docs/purchases); card payments, Apple Pay, Google Pay and the in-app browser in [Card payments and the in-app browser](/docs/payments); installing an eSIM in [Travel eSIMs](/docs/esim); home screen widgets and Live Activities in [Widgets and Live Activities](/docs/widgets).
 
 <<< @/snippets/standalone/device.twl
 
@@ -69,6 +69,60 @@ These are local notifications, not push; for push, see [Push and background refr
 A repeating one keeps its clock time: one first shown at 8:00 in the evening comes at 8:00 each evening, across daylight saving changes, with the app closed and after the phone restarts. Keep `after` under one `every`; iOS shows the first one at the next matching time. The [Habits example](/examples/habits) sets a reminder for 8 each evening this way.
 
 In tests, a repeating one reads `notified: Your habits (every day)` in `handedOff()`. `Notifications.cancel(id)` adds `cancelled notification: Your habits (every day)`, naming the one it cancelled, and `cancelAll()` adds `cancelled all notifications`.
+
+## Bluetooth
+
+`Bluetooth` talks to Bluetooth Low Energy devices nearby: heart rate straps, locks, scales and sensors, with no Swift or Kotlin (ADR-056). `await Bluetooth.scan()` looks for devices (only those advertising a service with `services: ["180D"]`), and each one found runs `on found(device)` on the app or the screen showing, with its `id`, `name`, `rssi` and `services`. The scan goes on until `Bluetooth.stopScan()`, or until nothing showing has `on found`.
+
+```twl
+screen Nearby {
+  state devices: List<BluetoothDevice> = []
+
+  on found(device) {
+    devices.removeWhere { it.id == device.id }
+    devices.append(device)
+  }
+
+  view {
+    Screen(title: "Nearby") {
+      Button("Scan") {
+        await Bluetooth.scan() catch e { return }
+      }
+      List(devices) { d in Text(d.name ?? d.id) }
+    }
+  }
+}
+```
+
+| Call | Does |
+| --- | --- |
+| `await Bluetooth.connect(id)` | Connects and finds the device's services; `.notFound` after 10 seconds |
+| `await Bluetooth.read(id, service: "180F", characteristic: "2A19")` | The characteristic's value, as bytes: a `List<Int>`, each 0 to 255 |
+| `await Bluetooth.write(id, service:, characteristic:, bytes: [1])` | Sends bytes, waiting for the device to confirm when it does that |
+| `await Bluetooth.subscribe(id, service:, characteristic:)` | Each new value runs `on reading(r)`: `r.device`, `r.service`, `r.characteristic`, `r.bytes` |
+| `Bluetooth.disconnect(id)` | Drops the connection and its subscriptions |
+
+UUIDs are text: the short form for the standard ones (`"180D"` heart rate, `"2A37"` its measurement), else the full one. Each call that waits can fail with a `BluetoothError`: `.off`, `.denied`, `.unsupported`, `.notFound`, `.disconnected` or `.failed`; `match` on it to tell the person what to do. The first scan or connect asks for `.bluetooth`; say why in twila.toml:
+
+```toml
+[permissions]
+bluetooth = "To find your heart rate strap"
+```
+
+The web preview has no Bluetooth: calls fail with `.unsupported`. Tests fake the devices:
+
+```twl
+test "a strap sends its heart rate" {
+  let pulse = launch(Pulse())
+  pulse.willFind("hr-1", name: "Polar H10", services: ["180D"])
+  pulse.tap("Scan")
+  pulse.tap("Polar H10")
+  pulse.setCharacteristic("hr-1", service: "180D", characteristic: "2A37", bytes: [0, 72])
+  pulse.waitFor("72 bpm")
+}
+```
+
+`setBluetooth(enabled: false)` turns the radio off and `loseDevice("hr-1")` takes a device out of range. `handedOff()` has `scanning for Bluetooth devices`, `connected to Polar H10` and each write, as `wrote 01 to 2A39 on Polar H10`. The whole app is [`examples/pulse`](https://github.com/KwaminaWhyte/twila/tree/main/examples/pulse/app/app.twl). The simulator has no Bluetooth: try it on a phone.
 
 ## The window
 
