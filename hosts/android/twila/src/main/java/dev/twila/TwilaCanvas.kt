@@ -6,13 +6,34 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Handler
+import android.os.Looper
+import android.os.Trace
 import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.View
+import android.widget.FrameLayout
 import java.nio.ByteBuffer
 import kotlin.math.min
 import kotlin.math.roundToInt
+
+/**
+ * A `Canvas` node: the game's view, while it's in sight. Covered by a
+ * screen pushed over this one, the canvas lets its surface go (hidden
+ * itself, not only under a hidden screen: a `SurfaceView` keeps its
+ * buffers until then, four the size of the view) and the game's GPU
+ * resources with it, then makes them again when the screen shows. The
+ * game itself lives in the runtime and goes on where it was.
+ */
+class TwilaCanvasFrame(context: Context) : FrameLayout(context) {
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        val v = if (isVisible) View.VISIBLE else View.INVISIBLE
+        for (i in 0 until childCount) getChildAt(i).visibility = v
+    }
+}
 
 /**
  * A game's canvas (docs/02 §13): a surface the runtime draws into with
@@ -58,7 +79,13 @@ class TwilaCanvasView(
         if (attached) {
             TwilaNative.canvasResize(game, width.toFloat(), height.toFloat(), s)
         } else {
-            attached = TwilaNative.canvasAttach(game, holder.surface, width.toFloat(), height.toFloat(), s)
+            Trace.beginSection("Twila canvas attach")
+            try {
+                attached = TwilaNative.canvasAttach(game, holder.surface, width.toFloat(), height.toFloat(), s)
+            } finally {
+                Trace.endSection()
+            }
+            if (attached) GpuIdle.cancel()
         }
         play()
     }
@@ -97,6 +124,7 @@ class TwilaCanvasView(
         if (attached) {
             attached = false
             TwilaNative.canvasDetach(game)
+            GpuIdle.later()
         }
     }
 
@@ -121,6 +149,25 @@ class TwilaCanvasView(
         }
         return true
     }
+}
+
+/**
+ * The GPU device goes a while after the last canvas does, as Android's own
+ * UI lets its GPU context go 10 s after its last frame: a screen with no
+ * game in sight doesn't hold the device (about 20 MB on an Adreno phone),
+ * and a game back within 10 s (the menu's, after its store) doesn't wait
+ * for a new one.
+ */
+private object GpuIdle {
+    private val handler = Handler(Looper.getMainLooper())
+    private val release = Runnable { TwilaNative.canvasIdle() }
+
+    fun later() {
+        handler.removeCallbacks(release)
+        handler.postDelayed(release, 10_000)
+    }
+
+    fun cancel() = handler.removeCallbacks(release)
 }
 
 /**

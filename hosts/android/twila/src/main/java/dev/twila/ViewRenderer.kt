@@ -1268,7 +1268,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             "Confirm" -> TwilaBox(c).let { box -> box.visibility = View.GONE; Node(id, kind, box, box) }
             "Divider" -> Node(id, kind, View(c).apply { setBackgroundColor(LINE) }, null)
             // The game's surface goes in once its `game` prop is known.
-            "Canvas" -> Node(id, kind, FrameLayout(c).apply { setBackgroundColor(Color.BLACK) }, null)
+            "Canvas" -> Node(id, kind, TwilaCanvasFrame(c).apply { setBackgroundColor(Color.BLACK) }, null)
             "Spacer" -> Node(id, kind, View(c), null)
             "Screen" -> {
                 val frame = FrameLayout(c).apply { setBackgroundColor(BG); tag = SCREEN_TAG }

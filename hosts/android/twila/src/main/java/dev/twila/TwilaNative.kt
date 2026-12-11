@@ -114,6 +114,8 @@ object TwilaNative {
     /** A finger in the canvas, in dp: phase 0 down, 1 moved, 2 up. */
     external fun canvasTouch(game: Int, phase: Int, id: Long, x: Float, y: Float)
     external fun canvasDetach(game: Int)
+    /** A while after the last canvas went: the GPU device goes if no canvas came back. */
+    external fun canvasIdle()
     /** Where the phone leans: gravity's x and y, -1 to 1. */
     external fun setTilt(x: Double, y: Double)
     /** A list pulled down: its `refresh` runs; `refreshing` false comes when it's done. */

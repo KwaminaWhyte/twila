@@ -28,6 +28,38 @@ unsafe extern "C" {
     fn ANativeWindow_release(window: *mut c_void);
 }
 
+#[link(name = "dl")]
+unsafe extern "C" {
+    fn dlsym(handle: *mut c_void, symbol: *const std::ffi::c_char) -> *mut c_void;
+}
+
+/// Give the heap's free pages back to the system, as Android does for an
+/// app's heap when it trims memory: bionic's `mallopt(M_PURGE, 0)`. Looked
+/// up at run time: `mallopt` is in Android 8 and later, the host runs on 7.
+fn purge_heap() {
+    type Mallopt = unsafe extern "C" fn(std::ffi::c_int, std::ffi::c_int) -> std::ffi::c_int;
+    /// `M_PURGE` in bionic's `malloc.h` (Android 9; ignored before).
+    const M_PURGE: std::ffi::c_int = -101;
+    // bionic's RTLD_DEFAULT: 0 on 64-bit, 0xffffffff on 32-bit.
+    let default = if cfg!(target_pointer_width = "64") {
+        std::ptr::null_mut()
+    } else {
+        usize::MAX as *mut c_void
+    };
+    // SAFETY: dlsym with RTLD_DEFAULT and a NUL-terminated name only looks
+    // a symbol up.
+    let f = unsafe { dlsym(default, c"mallopt".as_ptr()) };
+    if f.is_null() {
+        return;
+    }
+    // SAFETY: the symbol is bionic's `int mallopt(int, int)`, and M_PURGE
+    // touches only the allocator's own state.
+    unsafe {
+        let mallopt: Mallopt = std::mem::transmute::<*mut c_void, Mallopt>(f);
+        mallopt(M_PURGE, 0);
+    }
+}
+
 thread_local! {
     static GPU: RefCell<Option<Gpu>> = const { RefCell::new(None) };
     static CANVASES: RefCell<HashMap<u32, Canvas>> = RefCell::new(HashMap::new());
@@ -78,26 +110,50 @@ pub fn attach(
     };
     let assets: Rc<dyn Assets> =
         assets().unwrap_or_else(|| Rc::new(twila_runtime::canvas::Folder(".".into())));
+    let t0 = std::time::Instant::now();
+    let mut fresh = false;
     let r = GPU.with_borrow_mut(|gpu| {
         let gpu = gpu.get_or_insert_with(Gpu::new);
-        let handle = wgpu::rwh::AndroidNdkWindowHandle::new(window.0);
-        // SAFETY: the window is held by the `Canvas` made below, and its
-        // renderer (with the surface) is dropped before it.
-        let surface = unsafe {
-            gpu.instance
-                .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
-                    raw_display_handle: Some(wgpu::rwh::RawDisplayHandle::Android(
-                        wgpu::rwh::AndroidDisplayHandle::new(),
-                    )),
-                    raw_window_handle: wgpu::rwh::RawWindowHandle::AndroidNdk(handle),
-                })
+        fresh = !gpu.has_device();
+        loop {
+            let handle = wgpu::rwh::AndroidNdkWindowHandle::new(window.0);
+            // SAFETY: the window is held by the `Canvas` made below, and its
+            // renderer (with the surface) is dropped before it.
+            let surface = unsafe {
+                gpu.instance
+                    .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
+                        raw_display_handle: Some(wgpu::rwh::RawDisplayHandle::Android(
+                            wgpu::rwh::AndroidDisplayHandle::new(),
+                        )),
+                        raw_window_handle: wgpu::rwh::RawWindowHandle::AndroidNdk(handle),
+                    })
+            }
+            .map_err(|e| e.to_string());
+            let made = surface.and_then(|surface| {
+                Renderer::for_surface(
+                    gpu,
+                    surface,
+                    width as u32,
+                    height as u32,
+                    scale,
+                    assets.clone(),
+                )
+                .map_err(|e| e.0)
+            });
+            // No Vulkan that can draw here: GLES instead.
+            match made {
+                Err(_) if gpu.fall_back() => fresh = true,
+                made => break made,
+            }
         }
-        .map_err(|e| e.to_string())?;
-        Renderer::for_surface(gpu, surface, width as u32, height as u32, scale, assets)
-            .map_err(|e| e.0)
     });
     match r {
         Ok(renderer) => {
+            note(format!(
+                "game {game}: canvas ready in {:.1} ms{}",
+                t0.elapsed().as_secs_f64() * 1000.0,
+                if fresh { " (a new GPU device)" } else { "" }
+            ));
             CANVASES.with_borrow_mut(|c| {
                 c.insert(
                     game,
@@ -137,30 +193,41 @@ pub fn resize(game: u32, width: f32, height: f32, scale: f32) {
 
 pub fn detach(game: u32) {
     if let Some(c) = CANVASES.with_borrow_mut(|c| c.remove(&game)) {
-        report(game, c.stats);
+        report(game, c.stats, c.renderer.memory());
         let Canvas {
             renderer, window, ..
         } = c;
         drop(renderer);
         drop(window);
     }
-    release_idle_gpu();
 }
 
-/// The shared GPU device goes with the last canvas.
-fn release_idle_gpu() {
-    if CANVASES.with_borrow(|c| c.is_empty()) {
+/// Let the shared GPU device go if no canvas uses it. The host calls this a
+/// while after the last canvas went (`TwilaCanvas.kt`), not at once: a game
+/// coming straight back (the menu's, after a store screen) reuses it.
+pub fn release_if_idle() {
+    if !CANVASES.with_borrow(|c| c.is_empty()) {
+        return;
+    }
+    let held = GPU.with_borrow_mut(|g| g.as_mut().is_some_and(|g| g.has_device()));
+    if held {
         GPU.with_borrow_mut(|g| g.as_mut().map(Gpu::release_device));
+        // The driver freed MBs of small allocations with the device;
+        // without this the heap keeps their pages.
+        purge_heap();
     }
 }
 
-fn report(game: u32, (n, tick, draw): (u32, f64, f64)) {
+fn report(game: u32, (n, tick, draw): (u32, f64, f64), memory: Option<String>) {
     if n == 0 {
         return;
     }
     let ms = |s: f64| s / n as f64 * 1000.0;
+    let memory = memory
+        .map(|m| format!("; GPU memory {m}"))
+        .unwrap_or_default();
     note(format!(
-        "game {game}: {n} frames, {:.2} ms a frame in the game's code, {:.2} ms drawing",
+        "game {game}: {n} frames, {:.2} ms a frame in the game's code, {:.2} ms drawing{memory}",
         ms(tick),
         ms(draw)
     ));
@@ -187,10 +254,10 @@ pub fn frame_of(game: u32, dt: f64) -> bool {
         c.stats.0 += 1;
         c.stats.1 += (t1 - t0).as_secs_f64();
         c.stats.2 += t1.elapsed().as_secs_f64();
-        (c.stats.0 >= 1200).then(|| std::mem::take(&mut c.stats))
+        (c.stats.0 >= 1200).then(|| (std::mem::take(&mut c.stats), c.renderer.memory()))
     });
-    if let Some(s) = due {
-        report(game, s);
+    if let Some((s, memory)) = due {
+        report(game, s, memory);
     }
     ops
 }
