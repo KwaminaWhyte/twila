@@ -1,0 +1,9 @@
+[app]
+name = "Pulse"
+id = "dev.twila.examples.pulse"
+version = "1.0.0"
+background = "#7A1E2C"
+
+# The phone shows this when the app first scans (ADR-056).
+[permissions]
+bluetooth = "To find your heart rate strap and read your pulse"

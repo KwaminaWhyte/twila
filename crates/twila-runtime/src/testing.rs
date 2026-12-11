@@ -472,6 +472,17 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            // Bluetooth devices nearby (ADR-056).
+            "willFind" | "setCharacteristic" | "setBluetooth" | "loseDevice" => {
+                let words = crate::bluetooth::drive_words(name, args).map_err(Crash::new)?;
+                let words: Vec<&str> = words.iter().map(String::as_str).collect();
+                crate::bluetooth::drive(&mut h.rt, &words)
+                    .unwrap_or_else(|| Err(format!("no `{name}`")))
+                    .map_err(|e| shown(h, e))?;
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             // The refresh runs to the end on the test's clock, as the
             // phone gives it time.
             "backgroundRefresh" => {
@@ -827,6 +838,14 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
+        "willFind" | "setCharacteristic" | "setBluetooth" | "loseDevice" => {
+            let words = crate::bluetooth::drive_words(name, args).map_err(Crash::new)?;
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            match act(d, &words) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         // Start it, then wait for it to end on the phone's own clock.
         "backgroundRefresh" => {
             if let Err(e) = d.drive(&["backgroundRefresh"]) {

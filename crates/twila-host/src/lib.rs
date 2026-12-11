@@ -388,6 +388,12 @@ impl App {
                     self.rt.set_will_pick(name, phone);
                     Ok(format!("picks {name}\n"))
                 }
+                // Bluetooth devices nearby in `twila test` (ADR-056).
+                words @ [
+                    "willFind" | "setCharacteristic" | "setBluetooth" | "loseDevice",
+                    ..,
+                ] => twila_runtime::bluetooth::drive(&mut self.rt, words)
+                    .unwrap_or_else(|| Err(format!("`{}` needs its arguments", words[0]))),
                 // eSIM installs and visits in `twila test` (ADR-044).
                 ["willInstallESim", outcome] => self
                     .rt

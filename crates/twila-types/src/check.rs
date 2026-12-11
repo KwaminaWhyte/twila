@@ -1254,6 +1254,10 @@ impl<'p> Checker<'p> {
                             // `on visit(place)`: the phone arrived in another
                             // city or country (ADR-044).
                             "visit" => "Visit",
+                            // Bluetooth (ADR-056): a device found while
+                            // scanning, a subscribed characteristic's value.
+                            "found" => "BluetoothDevice",
+                            "reading" => "BluetoothReading",
                             "drag" | "dragEnd" => "Drag",
                             "pinch" => "Pinch",
                             "swipe" => "Direction",

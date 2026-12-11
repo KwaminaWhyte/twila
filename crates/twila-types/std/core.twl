@@ -1111,7 +1111,7 @@ interface Sound {
 // `haptics`, `share`, `camera`, `photos`, `scanner`, `audio`,
 // `notifications`, `biometrics`, `permissions`, `clipboard`, `phone`,
 // `store`, `link`, `contacts`, `calendar` and `esim` go to the host's
-// native code, as do
+// native code, as do `bluetooth` (through the runtime, ADR-056),
 // `Location.current` and `files.pick`. Headless runs and previews log each
 // call and answer from mocks; tests stand in for the phone's permissions,
 // hand-offs, location, pickers and scanner (ADR-025, ADR-032).
@@ -1281,6 +1281,8 @@ enum Permission {
   // it. Asking for it asks for `.location` first.
   locationAlways
   contacts
+  // Finding and talking to Bluetooth devices nearby (ADR-056).
+  bluetooth
 }
 
 enum PermissionStatus {
@@ -1467,6 +1469,73 @@ extern module esim {
   // The phone's mobile data settings: lines, roaming and which one
   // carries data.
   fn openSettings()
+}
+
+// Bluetooth Low Energy (ADR-056): heart-rate straps, locks, scales and
+// sensors, with no Swift or Kotlin. Services and characteristics are
+// UUIDs: the short form for the standard ones ("180D", "2A37"), else the
+// full one. Values are bytes, each 0 to 255. The reason the phone shows
+// is twila.toml's `[permissions] bluetooth = "..."`.
+interface Bluetooth {
+}
+
+// A device the phone found, for `on found(device)`.
+interface BluetoothDevice {
+  // What to connect with: the phone's name for it (a UUID on an iPhone,
+  // the address on Android). Keep it to connect again later.
+  id: String
+  // The name it advertises, or none.
+  name: String?
+  // How strong its signal is, in dBm: -40 is close, -90 far.
+  rssi: Int
+  // The services it advertises.
+  services: List<String>
+}
+
+// What a subscribed characteristic sent, for `on reading(r)`.
+interface BluetoothReading {
+  device: String
+  service: String
+  characteristic: String
+  bytes: List<Int>
+}
+
+// Why a Bluetooth call failed.
+enum BluetoothError {
+  // Bluetooth is turned off on the phone.
+  off
+  // The person didn't allow `.bluetooth`.
+  denied
+  // This phone (or the web preview) has no Bluetooth Low Energy.
+  unsupported
+  // No device, service or characteristic with that id answered.
+  notFound
+  // The device isn't connected, or dropped the connection.
+  disconnected
+  // The device said no, or didn't answer in time.
+  failed
+}
+
+extern module bluetooth {
+  // Look for devices nearby, asking for `.bluetooth` the first time; with
+  // `services`, only those advertising one of them. Each device found
+  // runs `on found(device)` on what shows (once each, again if its name
+  // comes later). Scanning goes on until `stopScan()`, or until nothing
+  // showing has `on found`.
+  fn scan(services: List<String> = []) async ! BluetoothError
+  fn stopScan()
+  // Connect to the device with this id and find its services: within
+  // 10 seconds, else `.notFound`.
+  fn connect(device: String) async ! BluetoothError
+  fn disconnect(device: String)
+  // The value of a characteristic, read now.
+  fn read(device: String, service: String, characteristic: String) async -> List<Int> ! BluetoothError
+  // Write `bytes` to a characteristic, waiting for the device to confirm
+  // when the characteristic does that.
+  fn write(device: String, service: String, characteristic: String, bytes: List<Int>) async ! BluetoothError
+  // Hear each new value the characteristic sends, through `on reading(r)`,
+  // until the device disconnects.
+  fn subscribe(device: String, service: String, characteristic: String) async ! BluetoothError
 }
 
 // What the phone unlocks with.
@@ -1718,7 +1787,9 @@ interface TestApp {
   // `"installed an eSIM"`, `"opened the eSIM setup"`,
   // `"opened mobile data settings"`, `"browsed https://..."`,
   // `"checkout https://..."`, `"paid GHS 25.00 for Ghana 5 GB"`,
-  // `"tried to pay GHS 25.00 for Ghana 5 GB: cancel"`.
+  // `"tried to pay GHS 25.00 for Ghana 5 GB: cancel"`,
+  // `"scanning for Bluetooth devices"`, `"connected to Polar H10"`,
+  // `"wrote 01 to 2A39 on Polar H10"`.
   // Tests stand in for the phone, so nothing is really called or opened.
   fn handedOff() -> List<String>
   // Put the phone at `to`, as a simulator's location does: `Location.current()`
@@ -1796,6 +1867,19 @@ interface TestApp {
   // `on visit(place)` runs, once it watches visits and `.locationAlways`
   // is allowed. `city: ""` is a place with no city.
   fn visit(city: String, country: String, countryCode: String = "")
+  // Bluetooth (ADR-056). A device nearby, found when the app scans (and
+  // at once if it's scanning): `id` is what the app connects with.
+  // `name: ""` is a device that advertises no name.
+  fn willFind(id: String, name: String = "", services: List<String> = [], rssi: Int = -60)
+  // The device `id` holds `bytes` in this characteristic: `read` gives
+  // them, and if the app subscribed, its `on reading` hears them now.
+  fn setCharacteristic(id: String, service: String, characteristic: String, bytes: List<Int>)
+  // Bluetooth turned on or off, as in the phone's quick settings:
+  // `setBluetooth(enabled: false)`. Off, calls fail with `.off` and
+  // connected devices drop.
+  fn setBluetooth(enabled: Bool)
+  // The device `id` goes out of range: it drops, and isn't found again.
+  fn loseDevice(id: String)
   // What the widget `name` shows at `size`, as the app last updated it:
   // its words in order, `"Balance, GHS 1,250.00, Updated 09:30"`. Empty
   // when the app hasn't updated it.

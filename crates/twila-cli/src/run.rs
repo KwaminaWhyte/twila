@@ -703,6 +703,10 @@ Usage: twila drive [--port N] <command>
   willCheckout [url]              Where checkout pages come back to (none: the person closes them)
   willInstallESim <installed|handedOff|cancelled|failed|unsupported>  How the next eSIM install turns out
   visit <city> <country> [code]   The phone arrived somewhere: the app's `on visit(place)` runs
+  willFind <id> [name] [rssi] [uuid...]  A Bluetooth device nearby
+  setCharacteristic <id> <service> <char> [byte...]  A device's value
+  setBluetooth <on|off>           Bluetooth on or off
+  loseDevice <id>                 A device goes out of range
   widget <Name> [size]            What a home screen widget shows now (size: small, medium, large, lockScreen...)
   liveActivities                  The Live Activities running, and what each shows
   logs                            Requests, crashes and reloads since the last call

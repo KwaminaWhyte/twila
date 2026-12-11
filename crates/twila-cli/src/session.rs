@@ -1313,6 +1313,16 @@ impl Session {
                 self.h.rt.set_will_pick(name, phone);
                 Ok(format!("picks {name}\n"))
             }
+            // Bluetooth devices nearby, their values, the radio (ADR-056).
+            words @ [
+                "willFind" | "setCharacteristic" | "setBluetooth" | "loseDevice",
+                ..,
+            ] => {
+                let r = twila_runtime::bluetooth::drive(&mut self.h.rt, words)
+                    .unwrap_or_else(|| Err(format!("`{}` needs its arguments", words[0])))?;
+                self.h.pass(0.0);
+                Ok(r)
+            }
             // How eSIM installs turn out, and the phone arriving somewhere
             // (ADR-044): `visit Lisbon Portugal PT`; `""` for no city.
             ["willInstallESim", outcome] => {

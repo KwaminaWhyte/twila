@@ -149,9 +149,9 @@ pub fn reference() -> String {
     );
     out.push_str(&std_surface());
     out.push_str("```\n\n# CLI\n\n```text\n");
-    out.push_str(&crate::help::usage());
+    out.push_str(&unpadded(&crate::help::usage()));
     out.push_str("\n```\n\n```text\n");
-    out.push_str(crate::run::DRIVE_USAGE);
+    out.push_str(&unpadded(crate::run::DRIVE_USAGE));
     out.push_str(
         "\n```\n\n# Error codes\n\n`twila explain <code>` gives each one's long explanation.\n\n",
     );
@@ -222,13 +222,30 @@ fn first_sentence(text: &str) -> &str {
     text
 }
 
-/// std/core.twl without its comment lines and blank runs: the signatures.
+/// std/core.twl without its comment lines and blank runs: the signatures,
+/// indented one space a level. An empty `interface X {}` whose statics are `extern module x` is left
+/// out too: the header says where `X.f` lives, and the empty block says
+/// nothing more.
 fn std_surface() -> String {
+    let src = twila_types::STD_SOURCE;
+    let lines: Vec<&str> = src
+        .lines()
+        .filter(|l| !l.trim().starts_with("//"))
+        .collect();
     let mut out = String::new();
     let mut blank = true;
-    for line in twila_types::STD_SOURCE.lines() {
+    let mut i = 0;
+    while i < lines.len() {
+        let line = lines[i];
+        i += 1;
         let t = line.trim();
-        if t.starts_with("//") {
+        if let Some(name) = t
+            .strip_prefix("interface ")
+            .and_then(|r| r.strip_suffix(" {"))
+            && lines.get(i).map(|l| l.trim()) == Some("}")
+            && src.contains(&format!("\nextern module {} {{", name.to_lowercase()))
+        {
+            i += 1;
             continue;
         }
         if t.is_empty() {
@@ -239,7 +256,41 @@ fn std_surface() -> String {
             continue;
         }
         blank = false;
-        out.push_str(line.trim_end());
+        // One space for each level of nesting, not two: the same shape
+        // for fewer tokens.
+        let indent = line.len() - line.trim_start().len();
+        out.push_str(&" ".repeat(indent / 2));
+        out.push_str(t);
+        out.push('\n');
+    }
+    out
+}
+
+/// Help text without the spaces that line its descriptions up in a
+/// terminal: a command and what it does are two spaces apart, and a line
+/// that goes on is indented four. The budget is better spent on words.
+fn unpadded(help: &str) -> String {
+    let mut out = String::new();
+    for line in help.lines() {
+        let indent = line.len() - line.trim_start().len();
+        let body = line.trim();
+        let mut words = String::new();
+        let mut spaces = 0;
+        for c in body.chars() {
+            if c == ' ' {
+                spaces += 1;
+                continue;
+            }
+            if spaces > 0 {
+                words.push_str(if spaces > 1 { "  " } else { " " });
+            }
+            spaces = 0;
+            words.push(c);
+        }
+        if !body.is_empty() {
+            out.push_str(&" ".repeat(indent.min(4)));
+        }
+        out.push_str(&words);
         out.push('\n');
     }
     out

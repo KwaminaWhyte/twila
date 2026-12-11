@@ -1424,6 +1424,18 @@ fn uses_permissions(permissions: &[(String, String)]) -> String {
             named.push(*n);
             out += &format!("\n    <uses-permission android:name=\"android.permission.{n}\" />");
         }
+        // Bluetooth (ADR-056): Android 12 and later ask for scanning and
+        // connecting, and scanning says it never finds where the person
+        // is; before that, scanning needs location and the old pair.
+        if kind == "bluetooth" {
+            out += "\n    <uses-permission android:name=\"android.permission.BLUETOOTH_SCAN\" android:usesPermissionFlags=\"neverForLocation\" />\n    <uses-permission android:name=\"android.permission.BLUETOOTH_CONNECT\" />\n    <uses-permission android:name=\"android.permission.BLUETOOTH\" android:maxSdkVersion=\"30\" />\n    <uses-permission android:name=\"android.permission.BLUETOOTH_ADMIN\" android:maxSdkVersion=\"30\" />";
+            let located = permissions
+                .iter()
+                .any(|p| p.0 == "location" || p.0 == "locationAlways");
+            if !located {
+                out += "\n    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" android:maxSdkVersion=\"30\" />";
+            }
+        }
         // The photo library before Android 13.
         if kind == "photos" {
             out += "\n    <uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\" />";
@@ -1456,6 +1468,16 @@ mod permission_tests {
         let m = uses_permissions(&both);
         assert_eq!(m.matches("ACCESS_FINE_LOCATION").count(), 1);
         assert!(m.contains("android.permission.ACCESS_BACKGROUND_LOCATION"));
+        // Bluetooth (ADR-056): Android 12's pair, the old ones before it.
+        let ble = vec![("bluetooth".to_string(), "To read your strap".to_string())];
+        let m = uses_permissions(&ble);
+        assert!(m.contains("BLUETOOTH_SCAN\" android:usesPermissionFlags=\"neverForLocation\""));
+        assert!(m.contains("android.permission.BLUETOOTH_CONNECT"));
+        assert!(m.contains("ACCESS_FINE_LOCATION\" android:maxSdkVersion=\"30\""));
+        let mut both = ble.clone();
+        both.push(("location".to_string(), "Nearest branch".to_string()));
+        let m = uses_permissions(&both);
+        assert_eq!(m.matches("ACCESS_FINE_LOCATION").count(), 1);
     }
 }
 

@@ -656,7 +656,7 @@ mod tests {
             ]
         );
         let e = |t: &str| parse(t, Path::new(".")).unwrap_err();
-        assert!(e("[permissions]\nbluetooth = \"x\"").contains("isn't a permission"));
+        assert!(e("[permissions]\nnfc = \"x\"").contains("isn't a permission"));
         assert!(e("[permissions]\ncamera = true").contains("say why"));
         assert!(e("[permissions]\ncamera = \"\"").contains("say why"));
     }

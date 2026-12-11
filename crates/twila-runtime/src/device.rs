@@ -87,6 +87,8 @@ impl Runtime {
             "visit" => self.visit_event(args),
             // A purchase that completed outside `Store.buy` (ADR-036).
             "purchase" => self.purchase_event(args),
+            // A Bluetooth device found, a characteristic's value (ADR-056).
+            "bluetooth.found" | "bluetooth.reading" => self.bluetooth_event(name, args),
             _ => self.push_event(name, args),
         }
     }

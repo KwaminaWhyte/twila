@@ -51,6 +51,7 @@ pub const PERMISSIONS: &[&str] = &[
     "location",
     "locationAlways",
     "contacts",
+    "bluetooth",
 ];
 
 /// `ESimInstall`'s cases: how a test's eSIM installs turn out (ADR-044).
@@ -134,6 +135,8 @@ pub enum HandOff {
     /// A payment sheet that didn't pay: the amount, what for, and how it
     /// turned out (`cancel`, `decline`, `unavailable`).
     NotPaid(String, String, String),
+    /// Bluetooth (ADR-056): scanning, connecting, a write, as said.
+    Bluetooth(String),
 }
 
 /// How a test says a sign-in turns out (`SignInOutcome`'s cases).
@@ -214,6 +217,7 @@ impl fmt::Display for HandOff {
             HandOff::NotPaid(amount, label, how) => {
                 write!(f, "tried to pay {amount} for {label}: {how}")
             }
+            HandOff::Bluetooth(said) => write!(f, "{said}"),
         }
     }
 }
@@ -270,6 +274,8 @@ pub struct StandIn {
     /// Where checkout pages come back to (`app.willCheckout`): none
     /// inside closes them. None: a test didn't say.
     pub checkout: Option<Option<String>>,
+    /// The radio and the Bluetooth devices nearby (ADR-056).
+    pub ble: crate::bluetooth::FakeBle,
 }
 
 /// Sample files the camera and pickers give in tests.
@@ -696,7 +702,7 @@ mod tests {
             "false"
         );
         assert_eq!(s.handed_off.len(), 1);
-        assert!(s.set_permission("bluetooth", "denied").is_err());
+        assert!(s.set_permission("nfc", "denied").is_err());
         assert!(s.set_permission("camera", "maybe").is_err());
     }
 

@@ -4540,3 +4540,72 @@ fn handed_off_text_of_several_lines_is_one_entry_on_the_wire() {
     assert_eq!(wire.lines().count(), 3);
     assert_eq!(crate::handed_off_from_lines(&wire), entries);
 }
+
+/// A phone with a heart rate strap nearby (ADR-056): it answers at once
+/// and notes each call.
+struct Strap(std::rc::Rc<std::cell::RefCell<Vec<String>>>);
+
+impl crate::Native for Strap {
+    fn call(&mut self, _: u64, module: &str, name: &str, args: &str) -> crate::NativeAnswer {
+        assert_eq!(module, "bluetooth");
+        self.0.borrow_mut().push(format!("{name} {args}"));
+        crate::NativeAnswer::Now(match name {
+            "read" => "[87]".into(),
+            _ => "null".into(),
+        })
+    }
+}
+
+/// Bluetooth on a phone (ADR-056): the runtime sends plain calls, and the
+/// phone's events reach `on found` and `on reading`, UUIDs in one form.
+#[test]
+fn bluetooth_talks_to_the_phone() {
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(
+        module("pulse/app/app.twl"),
+        Box::new(MemoryStorage::default()),
+        Vec::new(),
+    );
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Strap(calls.clone())));
+    h.launch();
+    h.tap("Scan").unwrap();
+    h.pass(0.1);
+    let found = r#"{"id":"C0:FF:EE:00:00:01","name":null,"rssi":-50,"services":["0000180d-0000-1000-8000-00805f9b34fb"]}"#;
+    h.rt.device_event("bluetooth.found", found).unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Unnamed device"), "{}", h.dump());
+    // The same again says nothing new; the name, in the scan response, does.
+    h.rt.device_event("bluetooth.found", found).unwrap();
+    h.pass(0.1);
+    let named = r#"{"id":"C0:FF:EE:00:00:01","name":"Polar H10","rssi":-50,"services":[]}"#;
+    h.rt.device_event("bluetooth.found", named).unwrap();
+    h.pass(0.1);
+    assert!(
+        h.sees("Polar H10") && !h.sees("Unnamed device"),
+        "{}",
+        h.dump()
+    );
+    h.tap("Polar H10").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("Battery 87%"), "{}", h.dump());
+    let beat = r#"{"device":"C0:FF:EE:00:00:01","service":"180d","characteristic":"00002a37-0000-1000-8000-00805f9b34fb","bytes":[0,61]}"#;
+    h.rt.device_event("bluetooth.reading", beat).unwrap();
+    h.pass(0.1);
+    assert!(h.sees("61 bpm"), "{}", h.dump());
+    let wrong = r#"{"device":"x","characteristic":"2A37","bytes":[300]}"#;
+    assert!(h.rt.device_event("bluetooth.reading", wrong).is_err());
+    // Back on the list, the strap screen's `on disappear` disconnects.
+    h.back().unwrap();
+    h.pass(0.1);
+    assert_eq!(
+        *calls.borrow(),
+        [
+            r#"scan {"services":[]}"#,
+            r#"connect {"device":"C0:FF:EE:00:00:01","timeout":10}"#,
+            r#"read {"device":"C0:FF:EE:00:00:01","service":"180F","characteristic":"2A19"}"#,
+            r#"subscribe {"device":"C0:FF:EE:00:00:01","service":"180D","characteristic":"2A37"}"#,
+            r#"disconnect {"device":"C0:FF:EE:00:00:01"}"#,
+        ]
+    );
+}
