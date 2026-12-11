@@ -404,10 +404,15 @@ abstract class TwilaActivity : Activity() {
         override fun doFrame(now: Long) {
             val dt = (now - lastTick).coerceAtLeast(0) / 1e9
             lastTick = now
-            renderer.inTurn {
-                renderer.apply(TwilaNative.tick(dt))
-                logCrashes()
-                wake(0.0)
+            android.os.Trace.beginSection("Twila tick")
+            try {
+                renderer.inTurn {
+                    renderer.apply(TwilaNative.tick(dt))
+                    logCrashes()
+                    wake(0.0)
+                }
+            } finally {
+                android.os.Trace.endSection()
             }
         }
     }
