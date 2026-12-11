@@ -177,6 +177,7 @@ internal object BuiltIns {
         TwilaWidgets.register()
         TwilaAuth.register()
         TwilaPay.register()
+        TwilaBluetooth.register()
         TwilaBridge.register("sound", "play") { args, _ ->
             play(args.optString("file"), args.optDouble("volume", 1.0).toFloat())
             TwilaBridge.Answer.Now(null)

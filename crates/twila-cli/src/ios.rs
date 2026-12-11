@@ -465,6 +465,7 @@ fn usage_strings(permissions: &[(String, String)]) -> String {
             "location" => "NSLocationWhenInUseUsageDescription",
             "locationAlways" => "NSLocationAlwaysAndWhenInUseUsageDescription",
             "contacts" => "NSContactsUsageDescription",
+            "bluetooth" => "NSBluetoothAlwaysUsageDescription",
             // Notifications ask with the phone's own words.
             _ => continue,
         };
@@ -492,6 +493,8 @@ fn left_out(permissions: &[(String, String)], lottie: bool) -> Vec<&'static str>
         ("photos", "TWILA_NO_PHOTOS"),
         ("location", "TWILA_NO_LOCATION"),
         ("contacts", "TWILA_NO_CONTACTS"),
+        // CoreBluetooth without a reason is turned away too (ADR-056).
+        ("bluetooth", "TWILA_NO_BLUETOOTH"),
     ]
     .into_iter()
     .filter(|(kind, _)| {
@@ -1494,11 +1497,25 @@ mod tests {
             )
         );
         assert!(!plist.contains("alerts"));
-        assert_eq!(left_out(&p, true), ["TWILA_NO_PHOTOS", "TWILA_NO_LOCATION"]);
+        assert_eq!(
+            left_out(&p, true),
+            ["TWILA_NO_PHOTOS", "TWILA_NO_LOCATION", "TWILA_NO_BLUETOOTH"]
+        );
         assert_eq!(
             left_out(&p, false),
-            ["TWILA_NO_PHOTOS", "TWILA_NO_LOCATION", "TWILA_NO_LOTTIE"]
+            [
+                "TWILA_NO_PHOTOS",
+                "TWILA_NO_LOCATION",
+                "TWILA_NO_BLUETOOTH",
+                "TWILA_NO_LOTTIE"
+            ]
         );
+        // Bluetooth (ADR-056): its reason, and CoreBluetooth kept in.
+        let ble = vec![("bluetooth".to_string(), "To read your strap".to_string())];
+        assert!(usage_strings(&ble).contains(
+            "<key>NSBluetoothAlwaysUsageDescription</key><string>To read your strap</string>"
+        ));
+        assert!(!left_out(&ble, true).contains(&"TWILA_NO_BLUETOOTH"));
         let always = vec![(
             "locationAlways".to_string(),
             "To remind you near your branch".to_string(),
@@ -1512,7 +1529,7 @@ mod tests {
         ));
         assert_eq!(
             left_out(&always, true),
-            ["TWILA_NO_PHOTOS", "TWILA_NO_CONTACTS"]
+            ["TWILA_NO_PHOTOS", "TWILA_NO_CONTACTS", "TWILA_NO_BLUETOOTH"]
         );
         let camera = vec![("camera".to_string(), "To scan a QR code & pay".to_string())];
         let plist = usage_strings(&camera);

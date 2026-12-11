@@ -193,6 +193,7 @@ private enum BuiltIns {
         Pickers.register()
         AuthServices.register()
         TwilaPay.register()
+        TwilaBluetooth.register()
         Keychain.forgetAfterReinstall()
         TwilaBridge.register("sound", "play") { args, _ in
             play(args["file"] as? String ?? "", volume: args["volume"] as? Double ?? 1)

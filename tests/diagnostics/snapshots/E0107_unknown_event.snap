@@ -12,5 +12,5 @@ help: use `on appear`
    │
  4 │   on appear {
    │
-   = a `screen` can handle `appear`, `disappear`, `resume`, `background`, `location`, `change`
+   = a `screen` can handle `appear`, `disappear`, `resume`, `background`, `location`, `found`, `reading`, `change`
    = more: twila explain E0107

@@ -141,6 +141,7 @@ impl Runtime {
     pub fn native_reply(&mut self, id: u64, reply: &str) {
         if self.auth_native_reply(id, reply)
             || self.pay_native_reply(id, reply)
+            || self.ble_native_reply(id, reply)
             || self.activity_native_reply(id, reply)
         {
             self.end_event();

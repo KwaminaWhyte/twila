@@ -93,6 +93,9 @@ builtins! {
     // ADR-043 hosted checkout and wallets
     "Browser" Type Everywhere, "Pay" Type Everywhere, "WalletPayment" Type Everywhere,
     "PayError" Type Everywhere, "PayOutcome" Type Everywhere,
+    // ADR-056 Bluetooth Low Energy
+    "Bluetooth" Type Everywhere, "BluetoothDevice" Type Everywhere,
+    "BluetoothReading" Type Everywhere, "BluetoothError" Type Everywhere,
     // docs/05 §4 tests
     "launch" Function Tests, "expect" Function Tests,
 }
@@ -187,6 +190,8 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("backgroundRefresh", 0),
             ("region", 1),
             ("visit", 1),
+            ("found", 1),
+            ("reading", 1),
             ("change", 0),
         ],
         Screen => &[
@@ -195,6 +200,9 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("resume", 0),
             ("background", 0),
             ("location", 1),
+            // Bluetooth (ADR-056): a device found, a characteristic's value.
+            ("found", 1),
+            ("reading", 1),
             ("change", 0),
         ],
         Component => &[

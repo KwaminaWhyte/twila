@@ -166,6 +166,7 @@ enum Permissions {
         case "contacts": contactsStatus(done)
         case "location": locationStatus(done)
         case "locationAlways": locationAlwaysStatus(done)
+        case "bluetooth": TwilaBluetooth.status(done)
         default: done(.denied)
         }
     }
@@ -192,6 +193,7 @@ enum Permissions {
         case "contacts": askContacts(done)
         case "location": askLocation(done)
         case "locationAlways": askLocationAlways(done)
+        case "bluetooth": TwilaBluetooth.ask(done)
         default: done(false)
         }
     }
@@ -204,6 +206,7 @@ enum Permissions {
         "contacts": "NSContactsUsageDescription",
         "location": "NSLocationWhenInUseUsageDescription",
         "locationAlways": "NSLocationAlwaysAndWhenInUseUsageDescription",
+        "bluetooth": "NSBluetoothAlwaysUsageDescription",
     ]
 
     static func capture(_ s: AVAuthorizationStatus) -> PermissionStatus {
