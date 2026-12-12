@@ -33,7 +33,7 @@ Location, the camera and the microphone need a reason in [twila.toml](/docs/app-
 | `accuracy` | How far off the reading may be, in metres; 0 for a place the app made |
 | `distance(to:)` | How far it is to another `Location`, in metres, over the Earth's surface |
 
-`await Location.name(of: here)` says what's there, in the person's language: a `PlaceName` with `area` ("Osu"), `city`, `region`, `country` and `countryCode` ("GH"). Only `country` and `countryCode` are always there. It needs no permission, because the app says where, and is `none` at sea or offline. In a test, `setPlace(city: "Accra", country: "Ghana", countryCode: "GH")` is the answer everywhere.
+`await Location.name(of: here)` says what's there, in the person's language: a `PlaceName` with `name` (a shop, building or street, if the phone knows one), `area` ("Osu"), `city`, `region`, `country` and `countryCode` ("GH"). Only `country` and `countryCode` are always there. It needs no permission, because the app says where, and is `none` at sea or offline. In a test, `setPlace(city: "Accra", country: "Ghana", countryCode: "GH")` is the answer everywhere.
 
 A screen, or the `app`, with `on location(here)` hears where the phone is, then again each time it moves 10 m or so, while it shows. It never asks by itself: updates start once `Location.current()` or `Permissions.ask(.location)` has been allowed. So ask where the person can see why, from a button. A screen that appears hears the last place at once.
 

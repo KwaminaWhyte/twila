@@ -218,8 +218,15 @@ final class UIKitRenderer {
         }
     }
 
+    /// Done once, before the next ops: the app's colors changed.
+    var beforeNext: (() -> Void)?
+
     func apply(_ ops: TwilaNative.Ops?, from start: Int = 0) {
         guard let ops, ops.count >= start + 2, ops[start] == UInt8(ascii: "K") else { return }
+        if let before = beforeNext {
+            beforeNext = nil
+            before()
+        }
         precondition(ops[start + 1] == 3, "op buffer version \(ops[start + 1]), but this host reads 3")
         var r = Reader(b: ops, at: start + 2)
         // `animate { }`: the whole update animates.
@@ -1113,6 +1120,7 @@ final class UIKitRenderer {
             case "longitude": m.longitude = (value as? Double) ?? 0
             case "zoom": m.zoom = (value as? Double) ?? 14
             case "pins": m.pins = (value as? String) ?? ""
+            case "route": m.route = (value as? String) ?? ""
             case "picks": m.picks = value as? Bool == true
             default: break
             }
@@ -3431,6 +3439,8 @@ final class TwilaMap: UIView, MKMapViewDelegate {
     var longitude = 0.0 { didSet { if longitude != oldValue { stale = true } } }
     var zoom = 14.0 { didSet { if zoom != oldValue { stale = true } } }
     var pins = "" { didSet { if pins != oldValue { placePins() } } }
+    /// Places in order, with a line through them, under the pins.
+    var route = "" { didSet { if route != oldValue { drawRoute() } } }
     /// The app's center or zoom changed since the map last moved there.
     private var stale = true { didSet { if stale { setNeedsLayout() } } }
     private var shown = false
@@ -3440,6 +3450,7 @@ final class TwilaMap: UIView, MKMapViewDelegate {
     /// A pin, and where it is in the app's list.
     final class Pin: MKPointAnnotation {
         var index = 0
+        var color: UIColor?
     }
 
     init() {
@@ -3468,6 +3479,37 @@ final class TwilaMap: UIView, MKMapViewDelegate {
         shown = true
     }
 
+    private func drawRoute() {
+        map.removeOverlays(map.overlays)
+        let points: [CLLocationCoordinate2D] = route.split(separator: "\n").compactMap { line in
+            let f = line.split(separator: "\t").compactMap { Double($0) }
+            return f.count == 2 ? CLLocationCoordinate2D(latitude: f[0], longitude: f[1]) : nil
+        }
+        if points.count > 1 { map.addOverlay(MKPolyline(coordinates: points, count: points.count), level: .aboveRoads) }
+    }
+
+    func mapView(_: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+        guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
+        let r = MKPolylineRenderer(polyline: line)
+        r.strokeColor = Palette.primary
+        r.lineWidth = 4
+        r.lineCap = .round
+        r.lineJoin = .round
+        return r
+    }
+
+    /// `Pin(color:)`: `#RRGGBB`, or the name of a color the theme doesn't set.
+    private static func color(_ word: String) -> UIColor? {
+        switch word {
+        case "success": Palette.success
+        case "danger", "error": Palette.danger
+        case "warning": Palette.warn
+        case "muted", "secondary": Palette.muted
+        case "text", "ink": Palette.ink
+        default: UIColor(hex: word) ?? Palette.named[word]
+        }
+    }
+
     private func placePins() {
         map.removeAnnotations(map.annotations.filter { $0 is Pin })
         let all: [Pin] = pins.split(separator: "\n").enumerated().compactMap { i, line in
@@ -3478,17 +3520,18 @@ final class TwilaMap: UIView, MKMapViewDelegate {
             p.coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lng)
             p.title = f[2]
             if f.count > 3, !f[3].isEmpty { p.subtitle = f[3] }
+            if f.count > 4 { p.color = Self.color(f[4]) }
             return p
         }
         map.addAnnotations(all)
     }
 
     func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
-        guard annotation is Pin else { return nil }
+        guard let pin = annotation as? Pin else { return nil }
         let v = mapView.dequeueReusableAnnotationView(withIdentifier: "pin") as? MKMarkerAnnotationView
             ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: "pin")
         v.annotation = annotation
-        v.markerTintColor = Palette.primary
+        v.markerTintColor = pin.color ?? Palette.primary
         v.canShowCallout = true
         v.accessibilityTraits = picks ? .button : .none
         return v

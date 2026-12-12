@@ -153,7 +153,9 @@ open class TwilaViewController: UIViewController {
         }
         showing = true
         // The theme is known now: colors first, then the views.
+        if let d = TwilaLook.dark { dark = d }
         usePalette()
+        overrideStyle()
         call(ops)
         Self.mark("views applied")
         onStarted(ms: (CACurrentMediaTime() - t) * 1000)
@@ -293,6 +295,33 @@ open class TwilaViewController: UIViewController {
             renderer.reset()
             call(ops)
         }
+    }
+
+    /// The person picked other colors (`Appearance`): the ops that come
+    /// next are the whole app in them, so the views start over.
+    func lookChanged() {
+        guard showing else { return }
+        renderer.beforeNext = { [weak self] in
+            guard let self else { return }
+            if let d = TwilaLook.dark { self.dark = d }
+            self.usePalette()
+            self.renderer.reset()
+            // The phone's own views (the keyboard, menus, maps) follow. iOS
+            // tells us its style changed; `dark` is that already, so
+            // `styleChanged` has nothing to do.
+            self.overrideStyle()
+            self.setNeedsStatusBarAppearanceUpdate()
+        }
+    }
+
+    private func overrideStyle() {
+        let style: UIUserInterfaceStyle = switch TwilaLook.mode {
+        case "light": .light
+        case "dark": .dark
+        default: .unspecified
+        }
+        if overrideUserInterfaceStyle != style { overrideUserInterfaceStyle = style }
+        if let w = view.window, w.overrideUserInterfaceStyle != style { w.overrideUserInterfaceStyle = style }
     }
 
     private func styleChanged() {

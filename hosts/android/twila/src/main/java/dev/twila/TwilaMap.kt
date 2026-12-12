@@ -14,6 +14,8 @@ import org.maplibre.android.annotations.Icon
 import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
+import org.maplibre.android.annotations.Polyline
+import org.maplibre.android.annotations.PolylineOptions
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -25,10 +27,18 @@ object TwilaMaps {
     /** OpenFreeMap's style: free, and needs no key. */
     const val DEFAULT_STYLE = "https://tiles.openfreemap.org/styles/liberty"
 
+    /** Its sister for dark mode; a style of the app's own is used as it is. */
+    private const val DARK_STYLE = "https://tiles.openfreemap.org/styles/dark"
+
     /** Set by the dev host from the dev server; else the app's manifest says. */
     @JvmStatic var style: String? = null
 
     internal fun style(context: Context): String {
+        val s = chosen(context)
+        return if (s == DEFAULT_STYLE && ViewRenderer.dark) DARK_STYLE else s
+    }
+
+    private fun chosen(context: Context): String {
         style?.let { return it }
         return try {
             val info = context.packageManager.getApplicationInfo(
@@ -63,7 +73,12 @@ internal class TwilaMap(context: Context) : FrameLayout(context) {
     var pins = ""
         set(v) { if (v != field) { field = v; placePins() } }
 
-    private class Pin(val lat: Double, val lng: Double, val title: String, val subtitle: String)
+    /** Places in order, with a line through them, under the pins. */
+    var route = ""
+        set(v) { if (v != field) { field = v; drawRoute() } }
+    private var line: Polyline? = null
+
+    private class Pin(val lat: Double, val lng: Double, val title: String, val subtitle: String, val color: Int)
     private var list = emptyList<Pin>()
     private val markers = HashMap<Long, Int>()
     private var pending = false
@@ -102,6 +117,7 @@ internal class TwilaMap(context: Context) : FrameLayout(context) {
                 markers[marker.id]?.let { if (picks) picked?.invoke(it) }
                 false // and show its title
             }
+            drawRoute()
             placePins()
             pending = true
             camera()
@@ -131,29 +147,54 @@ internal class TwilaMap(context: Context) : FrameLayout(context) {
             val f = line.split('\t')
             val lat = f.getOrNull(0)?.toDoubleOrNull() ?: return@mapNotNull null
             val lng = f.getOrNull(1)?.toDoubleOrNull() ?: return@mapNotNull null
-            Pin(lat, lng, f.getOrNull(2) ?: "", f.getOrNull(3) ?: "")
+            Pin(lat, lng, f.getOrNull(2) ?: "", f.getOrNull(3) ?: "", pinColor(f.getOrNull(4)))
         }
         reader.invalidateRoot()
         val m = map ?: return
         m.markers.forEach { m.removeMarker(it) }
         markers.clear()
         list.forEachIndexed { i, p ->
-            val options = MarkerOptions().position(LatLng(p.lat, p.lng)).title(p.title).icon(pinIcon())
+            val options = MarkerOptions().position(LatLng(p.lat, p.lng)).title(p.title).icon(pinIcon(p.color))
             if (p.subtitle.isNotEmpty()) options.snippet(p.subtitle)
             markers[m.addMarker(options).id] = i
         }
     }
 
-    /** MapLibre's marker in the theme's primary color, as on iOS and the web. */
-    private var tinted: Pair<Int, Icon>? = null
+    private fun drawRoute() {
+        val m = map ?: return
+        line?.let { m.removePolyline(it) }
+        line = null
+        val points = route.split('\n').mapNotNull { l ->
+            val f = l.split('\t')
+            LatLng(f.getOrNull(0)?.toDoubleOrNull() ?: return@mapNotNull null, f.getOrNull(1)?.toDoubleOrNull() ?: return@mapNotNull null)
+        }
+        if (points.size < 2) return
+        line = m.addPolyline(PolylineOptions().addAll(points).color(ViewRenderer.PRIMARY).width(4f))
+    }
 
-    private fun pinIcon(): Icon {
-        tinted?.let { if (it.first == ViewRenderer.PRIMARY) return it.second }
+    /** `Pin(color:)`: `#RRGGBB`, or a color's name; the theme's primary without one. */
+    private fun pinColor(word: String?): Int = when {
+        word.isNullOrEmpty() -> ViewRenderer.PRIMARY
+        word.startsWith("#") -> try { android.graphics.Color.parseColor(word) } catch (_: IllegalArgumentException) { ViewRenderer.PRIMARY }
+        else -> when (word) {
+            "success" -> ViewRenderer.SUCCESS
+            "danger", "error" -> ViewRenderer.DANGER
+            "warning" -> ViewRenderer.WARN
+            "muted", "secondary" -> ViewRenderer.MUTED
+            "text", "ink" -> ViewRenderer.INK
+            else -> ViewRenderer.NAMED[word] ?: ViewRenderer.PRIMARY
+        }
+    }
+
+    /** MapLibre's marker in each color asked for, as on iOS and the web. */
+    private val tinted = HashMap<Int, Icon>()
+
+    private fun pinIcon(c: Int): Icon {
+        tinted[c]?.let { return it }
         val base = IconFactory.getInstance(context).defaultMarker().bitmap
         val out = base.copy(Bitmap.Config.ARGB_8888, true)
         val px = IntArray(out.width * out.height)
         out.getPixels(px, 0, out.width, 0, 0, out.width, out.height)
-        val c = ViewRenderer.PRIMARY
         // The marker is a red drop with a white dot and a soft shadow:
         // recolor the red, keeping its shading, and leave the rest.
         for (i in px.indices) {
@@ -169,7 +210,7 @@ internal class TwilaMap(context: Context) : FrameLayout(context) {
         }
         out.setPixels(px, 0, out.width, 0, 0, out.width, out.height)
         val icon = IconFactory.getInstance(context).fromBitmap(out)
-        tinted = ViewRenderer.PRIMARY to icon
+        tinted[c] = icon
         return icon
     }
 

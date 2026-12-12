@@ -205,7 +205,7 @@ impl Runtime {
 
     /// `addEvent` and `setPlace` from a test or `twila drive`, as words:
     /// `addEvent <title> <starts> <ends> [all-day] [place]` (seconds since
-    /// 1970), `setPlace <city> <country> [code]`.
+    /// 1970), `setPlace <city> <country> [code] [name]`.
     pub fn stand_in_word(&mut self, words: &[&str]) -> Result<String, String> {
         let s = self.stand_in.get_or_insert_with(Default::default);
         match words {
@@ -220,7 +220,8 @@ impl Runtime {
                 Ok(format!("{title} is in the calendar\n"))
             }
             ["setPlace", city, country, rest @ ..] => {
-                s.set_place(city, country, rest.first().copied().unwrap_or_default());
+                let word = |i: usize| rest.get(i).copied().unwrap_or_default();
+                s.set_place(city, country, word(0), word(1));
                 Ok(format!("places are in {city}\n"))
             }
             _ => Err("addEvent <title> <starts> <ends>, or setPlace <city> <country>".into()),

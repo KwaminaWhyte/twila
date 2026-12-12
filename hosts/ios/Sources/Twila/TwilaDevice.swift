@@ -88,6 +88,7 @@ enum DeviceServices {
                 var out: [String: Any] = ["country": p.country ?? "", "countryCode": p.isoCountryCode ?? ""]
                 if let c = p.locality ?? p.subAdministrativeArea { out["city"] = c }
                 if let a = p.subLocality { out["area"] = a }
+                if let n = p.areasOfInterest?.first ?? p.thoroughfare { out["name"] = n }
                 if let r = p.administrativeArea { out["region"] = r }
                 reply(out)
             }
@@ -108,6 +109,20 @@ enum DeviceServices {
         // changes: followed once `.locationAlways` is allowed.
         TwilaBridge.register("location", "visits") { args, _ in
             Visits.set(args["on"] as? Bool ?? false)
+            return .now(nil)
+        }
+        // Whether the app watches stops (ADR-059), the same way. iOS
+        // decides how long counts as one, so `after` isn't its to say.
+        TwilaBridge.register("location", "stops") { args, _ in
+            Stops.set(args["on"] as? Bool ?? false)
+            return .now(nil)
+        }
+        // The look the person picked (`Appearance`, ADR-060), at launch and
+        // before the ops drawn in it.
+        TwilaBridge.register("appearance", "changed") { args, _ in
+            TwilaLook.mode = args["mode"] as? String ?? "system"
+            TwilaLook.dark = args["dark"] as? Bool
+            (TwilaBridge.controller as? TwilaViewController)?.lookChanged()
             return .now(nil)
         }
         Media.register()
@@ -407,6 +422,14 @@ enum Regions {
     }
 }
 
+/// Stops need location too.
+enum Stops {
+    static func setUp() {}
+    static func set(_ on: Bool) {
+        if on { _ = Permissions.leftOut("locationAlways") }
+    }
+}
+
 /// Visits need location too.
 enum Visits {
     static func setUp() {}
@@ -484,6 +507,55 @@ final class Visits: NSObject, CLLocationManagerDelegate {
     func locationManager(_: CLLocationManager, didFailWithError error: Error) {
         if (error as? CLError)?.code == .locationUnknown { return }
         NSLog("Twila: visits: %@", error.localizedDescription)
+    }
+}
+
+/// Stops (ADR-059): while the app watches them, iOS says when the phone has
+/// stayed somewhere and when it has left (`CLVisit`), with the app closed
+/// too, and relaunches it for each. iOS does this only with "always"
+/// allowed.
+final class Stops: NSObject, CLLocationManagerDelegate {
+    static let shared = Stops()
+    private static let key = "twila.stops"
+    let manager = CLLocationManager()
+
+    static func setUp() { _ = shared }
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        apply()
+    }
+
+    static func set(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: key)
+        shared.apply()
+    }
+
+    func apply() {
+        if UserDefaults.standard.bool(forKey: Stops.key), manager.authorizationStatus == .authorizedAlways {
+            manager.startMonitoringVisits()
+        } else {
+            manager.stopMonitoringVisits()
+        }
+    }
+
+    func locationManagerDidChangeAuthorization(_: CLLocationManager) { apply() }
+
+    func locationManager(_: CLLocationManager, didVisit visit: CLVisit) {
+        var stop: [String: Any] = [
+            "latitude": visit.coordinate.latitude, "longitude": visit.coordinate.longitude,
+            "accuracy": visit.horizontalAccuracy,
+        ]
+        // Distant dates are iOS's way to say it doesn't know, or not yet.
+        if visit.arrivalDate != .distantPast { stop["arrived"] = visit.arrivalDate.timeIntervalSince1970 }
+        if visit.departureDate != .distantFuture { stop["left"] = visit.departureDate.timeIntervalSince1970 }
+        TwilaWake.wake("stop", TwilaBridge.json(stop))
+    }
+
+    func locationManager(_: CLLocationManager, didFailWithError error: Error) {
+        if (error as? CLError)?.code == .locationUnknown { return }
+        NSLog("Twila: stops: %@", error.localizedDescription)
     }
 }
 

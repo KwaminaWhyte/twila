@@ -73,11 +73,12 @@ On a phone, a command waits up to 60 seconds for a dev host that hasn't connecte
 | `completePurchase <id>` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
 | `willPickContact <name> <phone>` | Who the person picks the next time the app shows the contact picker |
 | `addEvent <title> <starts> <ends>` | An event in the phone's calendar, with times in seconds since 1970; see [Read the calendar](/docs/purchases#read-the-calendar) |
-| `setPlace <city> <country> [code]` | What `Location.name(of:)` answers from now on |
+| `setPlace <city> <country> [code] [name]` | What `Location.name(of:)` answers from now on |
 | `willPay <pass\|cancel\|decline\|unavailable> [token]` | How Apple Pay and Google Pay sheets turn out from now on, without a wallet; see [Card payments](/docs/payments#drive-it) |
 | `willCheckout [url]` | Where checkout pages come back to from now on; no address closes them |
 | `willInstallESim <installed\|handedOff\|cancelled\|failed\|unsupported>` | How each `ESim.install` turns out from now on; see [Travel eSIMs](/docs/esim#test-it) |
 | `visit <city> <country> [code]` | The phone arrives there: the app's `on visit` runs; see [Follow trips](/docs/geofencing#follow-trips-visits) |
+| `stopHere [minutes]`, `leaveHere` | The phone has stopped where `setLocation` put it, and goes: the app's `on stop` runs; see [Notice a stop](/docs/geofencing#notice-a-stop) |
 | `willFind <id> [name] [rssi] [services...]` | A Bluetooth device nearby, found when the app scans: `willFind hr-1 "Polar H10" -60 180D`; see [Bluetooth](/docs/device-apis#bluetooth) |
 | `setCharacteristic <id> <service> <characteristic> [bytes...]` | The device holds these bytes: `read` gives them, and a subscription's `on reading` hears them now |
 | `setBluetooth <on\|off>` | Bluetooth turned on or off: off, calls fail with `.off` |

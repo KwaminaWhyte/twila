@@ -449,6 +449,9 @@ const ICON_PATHS = {
 // (OpenFreeMap's without one). Offline, or until it loads, the pins show
 // as a list on a plain grid, and still answer taps.
 const MAP_STYLE = "{{mapStyle}}";
+// The default style has a dark sister; the app's own is used as it is.
+const mapStyle = () => document.documentElement.classList.contains("dark")
+  ? MAP_STYLE.replace(/^(https:\/\/tiles\.openfreemap\.org\/styles\/)liberty$/, "$1dark") : MAP_STYLE;
 const MAPLIBRE = "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl";
 let mapLib = null;
 function loadMapLib() {
@@ -647,9 +650,20 @@ function drawPath(n) {
 }
 const DRAWN = { Chart: drawChart, Progress: drawProgress, QRCode: drawQR, Path: drawPath };
 const mapPins = n => (n.props.pins || "").split("\n").filter(Boolean).map(l => {
-  const [lat, lng, title, subtitle] = l.split("\t");
-  return { lat: +lat, lng: +lng, title: title || "", subtitle: subtitle || "" };
+  const [lat, lng, title, subtitle, color] = l.split("\t");
+  return { lat: +lat, lng: +lng, title: title || "", subtitle: subtitle || "", color: color || "" };
 });
+// `Map(route:)`: a line through its places, under the pins.
+function drawRoute(n) {
+  const at = (n.props.route || "").split("\n").filter(Boolean).map(l => l.split("\t").map(Number).reverse());
+  const data = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: at.length > 1 ? at : [] } };
+  const color = getComputedStyle(n.el).getPropertyValue("--primary").trim() || "#0b6e4f";
+  const source = n.map.getSource("twila-route");
+  if (source) { source.setData(data); n.map.setPaintProperty("twila-route", "line-color", color); return; }
+  n.map.addSource("twila-route", { type: "geojson", data });
+  n.map.addLayer({ id: "twila-route", type: "line", source: "twila-route",
+    layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": color, "line-width": 4 } });
+}
 const pick = (n, i) => { if (n.props.picks) send("/event", { id: n.id, event: "pick", args: [i] }); };
 function drawMap(n) {
   const pins = mapPins(n), lat = n.props.latitude ?? 0, lng = n.props.longitude ?? 0;
@@ -665,8 +679,8 @@ function drawMap(n) {
   }));
   loadMapLib().then(gl => {
     if (!n.map) {
-      n.map = new gl.Map({ container: n.box, style: MAP_STYLE, center: [lng, lat], zoom, attributionControl: { compact: true } });
-      n.map.on("load", () => n.el.classList.add("drawn"));
+      n.map = new gl.Map({ container: n.box, style: mapStyle(), center: [lng, lat], zoom, attributionControl: { compact: true } });
+      n.map.on("load", () => { n.el.classList.add("drawn"); n.loaded = true; drawRoute(n); });
       n.map.on("moveend", e => {
         if (!e.originalEvent) return;  // moved by the app, not the person
         const c = n.map.getCenter();
@@ -679,9 +693,10 @@ function drawMap(n) {
     if (Math.abs(c.lat - lat) > 1e-6 || Math.abs(c.lng - lng) > 1e-6 || Math.abs(n.map.getZoom() - zoom) > 1e-3) {
       n.map.easeTo({ center: [lng, lat], zoom });
     }
+    if (n.loaded) drawRoute(n);
     n.markers.forEach(m => m.remove());
     n.markers = pins.map((p, i) => {
-      const m = new gl.Marker({ color: getComputedStyle(n.el).getPropertyValue("--primary").trim() || undefined })
+      const m = new gl.Marker({ color: p.color.startsWith("#") ? p.color : getComputedStyle(n.el).getPropertyValue("--" + (p.color || "primary")).trim() || undefined })
         .setLngLat([p.lng, p.lat]).addTo(n.map);
       const el = m.getElement();
       el.classList.add("pin"); el.setAttribute("role", "button"); el.tabIndex = 0;
@@ -1779,11 +1794,12 @@ document.getElementById("turn").onclick = () => phone.classList.toggle("landscap
 // switch flips it.
 const darkButton = document.getElementById("dark");
 const scheme = matchMedia("(prefers-color-scheme: dark)");
-const setDark = on => {
+// What the app shows: the phone's, or the person's pick (`Appearance`).
+function showDark(on) {
   document.documentElement.classList.toggle("dark", on);
   darkButton.textContent = on ? "Light" : "Dark";
-  send("/dark", on);
-};
+}
+const setDark = on => { showDark(on); send("/dark", on); };
 setDark(scheme.matches);
 scheme.addEventListener("change", e => setDark(e.matches));
 darkButton.onclick = () => setDark(!document.documentElement.classList.contains("dark"));
@@ -1814,6 +1830,7 @@ function connect() {
   es.onmessage = e => { queue = queue.then(() => receive(JSON.parse(e.data))); };
   const receive = msg => {
     if (msg.reset) { nodes.clear(); root.replaceChildren(); }
+    if (msg.dark !== undefined) showDark(msg.dark);
     if (msg.palette !== undefined) palette(msg.palette);
     let done;
     if (msg.ops) {

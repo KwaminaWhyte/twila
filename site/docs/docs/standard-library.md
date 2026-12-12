@@ -154,9 +154,11 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive), `accuracy` (how far off a reading from the phone may be, in metres; 0 for a place the app made), `distance(to: Location) -> Float` (metres over the Earth's surface); `Location(latitude: 5.6037, longitude: -0.187)` is Accra. `Location.current(precise: Bool = true, timeout: Float = 15) async -> Location?` asks the phone; see [Where the phone is](/docs/location-media#where-the-phone-is) |
 | `Credential` | `provider`, `user`, `email: String?`, `name: String?`, `idToken: String?`, `accessToken`, `refreshToken: String?`, `expires: Date?`, `code: String?`; what `Auth.signIn` gives. See [Sign-in](/docs/sign-in#what-comes-back) |
 | `AuthError` | `message`; why a sign-in or refresh failed |
-| `Pin` | `title`, `location: Location`, `subtitle: String?`; `Pin("Osu", location: osu, subtitle: "Oxford Street")` marks a place on a [`Map`](/docs/views#maps) |
+| `Pin` | `title`, `location: Location`, `subtitle: String?`, `color: Color?`; `Pin("Osu", location: osu, subtitle: "Oxford Street")` marks a place on a [`Map`](/docs/views#maps) |
 | `Region` | `id`, `center: Location`, `radius: Float` (metres, 150 unless you say); `Region("osu", center: osu, radius: 200)` is a circle the phone can watch with `Location.watch(region)`, `Location.stopWatching(id)` and `Location.watching() -> List<Region>`. The app's `on region(crossing)` hears a `RegionCrossing` (`id`, `entered: Bool`, `region`). See [Watching places](/docs/geofencing) |
 | `Visit` | `city: String?`, `country`, `countryCode` (`"PT"`), `location: Location`, `at: Date`: where the phone arrived, for the app's `on visit(place)`. `Location.watchVisits()`, `stopWatchingVisits()` and `watchingVisits() -> Bool` turn it on and off. See [Follow trips](/docs/geofencing#follow-trips-visits) |
+| `Stop` | `id`, `location: Location`, `arrived: Date`, `left: Date?`, `stayed: Duration`: where the phone stayed, for the app's `on stop(stop)`. `Location.watchStops(after:)`, `stopWatchingStops()` and `watchingStops() -> Bool` turn it on and off. See [Notice a stop](/docs/geofencing#notice-a-stop) |
+| `Appearance` | `setColor(token, light: Color, dark: Color? = none)`, `setMode(.system \| .light \| .dark)`, `mode()`, `isDark() -> Bool`, `reset()`: the person's own colors over the theme's. See [Let people pick](/docs/theming#let-people-pick) |
 | `ParseError` | `message` |
 
 ## Modules
@@ -364,7 +366,8 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `completePurchase(product: String)` | Bought outside `Store.buy`: the person owns it, and the app's `on purchase(t)` runs. See [In-app purchases](/docs/purchases#test-it) |
 | `willPickContact(name: String, phone: String)` | Who the person picks the next time the app shows the contact picker; until then, they close it |
 | `addEvent(title: String, starts: Date, ends: Date, allDay: Bool = false, place: String = "")` | An event in the phone's calendar, for `Calendar.events` |
-| `setPlace(city: String, country: String, countryCode: String = "")` | What `Location.name` answers from now on |
+| `stopHere(minutes: Float = 10)`, `leaveHere()` | The phone has stopped where `setLocation` put it, and goes: the app's `on stop(stop)` runs. See [Notice a stop](/docs/geofencing#notice-a-stop) |
+| `setPlace(city: String, country: String, countryCode: String = "", name: String = "")` | What `Location.name` answers from now on |
 | `scrollTo(row: Int)` | Scrolls the list showing, one with `at:`, until that item is at its top |
 | `scrollToEnd()` | Scrolls the list showing to its end: its `more:` loads the next page. See [Load more](/docs/lists#load-more-at-the-end) |
 | `willPay(outcome: PayOutcome = .pass, token: String = "tok_test")` | How each `Pay.request` sheet turns out from now on; a sheet a test doesn't answer is closed. See [Card payments](/docs/payments#test-it) |

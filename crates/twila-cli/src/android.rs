@@ -207,7 +207,8 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         refresh: crate::build::app_handles(&b.module, "backgroundRefresh")
             .then(|| config.refresh_minutes.unwrap_or(30)),
         regions: crate::build::app_handles(&b.module, "region")
-            || crate::build::app_handles(&b.module, "visit"),
+            || crate::build::app_handles(&b.module, "visit")
+            || crate::build::app_handles(&b.module, "stop"),
         background_location: config.background_location,
         google_pay,
         widgets: crate::widgets::placeholders(&b.module),
@@ -463,7 +464,7 @@ impl Project {
             );
         }
         if self.regions {
-            out += "\n        <!-- `on region` and `on visit`: watched regions and visits come back after a restart (ADR-037, ADR-044). -->\n        <receiver android:name=\"dev.twila.TwilaRegionReceiver\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.BOOT_COMPLETED\" />\n            </intent-filter>\n        </receiver>";
+            out += "\n        <!-- `on region`, `on visit` and `on stop`: watched regions, visits and stops come back after a restart (ADR-037, ADR-044, ADR-059). -->\n        <receiver android:name=\"dev.twila.TwilaRegionReceiver\" android:exported=\"false\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.BOOT_COMPLETED\" />\n            </intent-filter>\n        </receiver>";
         }
         if self.background_location {
             out += "\n        <!-- `[background] location`: `on location` goes on with the app behind (ADR-037). -->\n        <meta-data android:name=\"dev.twila.background_location\" android:value=\"true\" />\n        <service android:name=\"dev.twila.TwilaLocationService\" android:foregroundServiceType=\"location\" android:exported=\"false\" />";

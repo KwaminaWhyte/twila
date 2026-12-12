@@ -93,6 +93,8 @@ Each has its own arguments, so a wrong one is caught before it reaches the app. 
 | `drive_will_checkout` | `url` | Where checkout pages come back to; no address closes them |
 | `drive_will_install_esim` | `outcome` | How `ESim.install` turns out |
 | `drive_visit` | `city`, `country`, `code` | The phone arrives in a city and country: `on visit` runs |
+| `drive_stop_here` | `minutes` | The phone has stopped somewhere: `on stop` runs |
+| `drive_leave_here` | | It goes: `on stop` runs again |
 | `drive_will_find` | `id`, `name`, `rssi`, `services` | A Bluetooth device nearby, found when the app scans |
 | `drive_set_characteristic` | `id`, `service`, `characteristic`, `bytes` | The device holds these bytes |
 | `drive_set_bluetooth`, `drive_lose_device` | `on`, `id` | Bluetooth on or off, or a device out of range |

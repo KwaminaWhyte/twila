@@ -85,6 +85,8 @@ impl Runtime {
             "region" => self.region_event(args),
             // The phone arrived in another city or country (ADR-044).
             "visit" => self.visit_event(args),
+            // It stopped somewhere, or left (ADR-059).
+            "stop" => self.stop_event(args),
             // A purchase that completed outside `Store.buy` (ADR-036).
             "purchase" => self.purchase_event(args),
             // A Bluetooth device found, a characteristic's value (ADR-056).

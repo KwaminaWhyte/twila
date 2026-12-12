@@ -707,6 +707,8 @@ Usage: twila drive [--port N] <command>
   willCheckout [url]              Where checkout pages come back to (none: the person closes them)
   willInstallESim <installed|handedOff|cancelled|failed|unsupported>  How the next eSIM install turns out
   visit <city> <country> [code]   The phone arrived somewhere: the app's `on visit(place)` runs
+  stopHere [minutes]              The phone stopped where setLocation put it: the app's `on stop(stop)` runs
+  leaveHere                       It goes: `on stop` again
   willFind <id> [name] [rssi] [uuid...]  A Bluetooth device nearby
   setCharacteristic <id> <service> <char> [byte...]  A device's value
   setBluetooth <on|off>           Bluetooth on or off

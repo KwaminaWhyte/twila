@@ -113,8 +113,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     fun viewOf(id: Int): View? = nodes[id]?.view
 
+    /** Done once, before the next ops: the app's colors changed. */
+    var beforeNext: (() -> Unit)? = null
+
     fun apply(buffer: ByteBuffer?, start: Int = 0) {
         val b = owned(buffer) ?: return
+        beforeNext?.let { beforeNext = null; it() }
         // In a Perfetto or systrace capture: each op buffer and its size.
         android.os.Trace.beginSection(if (traced()) "Twila apply ${b.limit() - start} bytes" else "Twila apply")
         try {
@@ -1827,6 +1831,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "longitude" -> m.longitude = (value as? Double) ?: 0.0
                     "zoom" -> m.zoom = (value as? Double) ?: 14.0
                     "pins" -> m.pins = value as? String ?: ""
+                    "route" -> m.route = value as? String ?: ""
                     "picks" -> m.picks = value == true
                 }
             }

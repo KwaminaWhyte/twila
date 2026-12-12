@@ -8,6 +8,7 @@
 //! ([`Runtime::take_ops`]). Async work (`http`, `time.sleep`) runs on a
 //! virtual clock, so headless runs and tests are repeatable.
 
+mod appearance;
 pub mod auth;
 pub mod bluetooth;
 mod crash;
@@ -31,6 +32,7 @@ mod render;
 mod rich;
 mod snapshot;
 pub mod standin;
+mod stops;
 mod stored;
 mod stream;
 pub mod table;
@@ -524,6 +526,12 @@ pub struct Runtime {
     /// The last place `on visit` heard (ADR-044), read from storage when
     /// first needed.
     last_visit: Option<String>,
+    /// Light or dark as the phone is, and as the person picked for the
+    /// app (`Appearance`, ADR-060); `dark` is what comes of the two.
+    phone_dark: bool,
+    mode: appearance::Mode,
+    /// The colors changed: the next render starts over.
+    look_changed: bool,
     /// Started in the background with no screen (`launch_in_background`):
     /// nothing is drawn.
     quiet: bool,
@@ -659,6 +667,9 @@ impl Runtime {
             regions: None,
             snaps: Vec::new(),
             last_visit: None,
+            phone_dark: false,
+            mode: appearance::Mode::default(),
+            look_changed: false,
             quiet: false,
             widgets: BTreeMap::new(),
             activities: Vec::new(),
@@ -763,6 +774,7 @@ impl Runtime {
         // The phone's own connection is as it was.
         new.connected = self.connected;
         new.dark = self.dark;
+        new.phone_dark = self.phone_dark;
         if self.pool.is_some() {
             new.start_workers();
         }
@@ -809,7 +821,15 @@ impl Runtime {
     pub fn storage_snapshot(&mut self) -> MemoryStorage {
         self.save_records();
         let mut m = MemoryStorage(BTreeMap::new(), self.storage.copy_tables());
-        let regions = [region::KEY, visits::KEY, visits::LAST].map(str::to_string);
+        let regions = [
+            region::KEY,
+            visits::KEY,
+            visits::LAST,
+            stops::KEY,
+            stops::NOW,
+            appearance::KEY,
+        ]
+        .map(str::to_string);
         for key in self
             .stored_keys()
             .into_iter()
@@ -870,6 +890,7 @@ impl Runtime {
     /// Start the app: its own view, or the screen its `start` names. With
     /// `at`, start at that screen instead (`launch(Checkout(cart: c))`).
     pub fn launch(&mut self, at: Option<Value>) {
+        self.launch_appearance();
         // Writes a run before left waiting go when the phone is online.
         self.load_queue();
         self.replay();
@@ -897,6 +918,7 @@ impl Runtime {
         self.ask_phone();
         self.launch_regions();
         self.launch_visits();
+        self.launch_stops();
         self.end_event();
     }
 
@@ -1207,7 +1229,13 @@ impl Runtime {
         if self.dirty && !self.quiet {
             self.dirty = false;
             let showing = (self.screen(), self.crash.is_some());
-            if self.full
+            if std::mem::take(&mut self.look_changed) && self.mounted.is_some() {
+                // Other colors (`Appearance`): the host starts over.
+                crate::invalidate(&mut self.instances);
+                self.full = true;
+                self.ops.clear();
+                self.remount();
+            } else if self.full
                 || self.mounted.is_none()
                 || self.shown != Some(showing)
                 || self.sharing_views()
@@ -1394,6 +1422,7 @@ impl Runtime {
         new.clock = self.clock;
         new.files_dir = self.files_dir;
         new.dark = self.dark;
+        new.phone_dark = self.phone_dark;
         new.mem_files = self.mem_files;
         // Workers run the old code: new ones for the new build.
         if self.pool.is_some() {
@@ -1420,6 +1449,7 @@ impl Runtime {
         new.watching_location = self.watching_location;
         new.last_location = self.last_location;
         new.auth = self.auth.carried();
+        new.read_appearance();
         let vm = new.vm.clone();
         let program = &vm.module.program;
         let restore = |rt: &mut Runtime, inst: InstanceId, saved: &[Saved]| {
@@ -2234,9 +2264,13 @@ impl Runtime {
         self.vm.locale()
     }
 
+    /// The phone's own mode. The app's follows it, unless the person
+    /// picked one (`Appearance.setMode`).
     pub fn set_dark(&mut self, dark: bool) {
-        if self.dark != dark {
-            self.dark = dark;
+        self.phone_dark = dark;
+        let now = self.mode.dark(dark);
+        if self.dark != now {
+            self.dark = now;
             self.remount();
         }
     }
@@ -2664,7 +2698,7 @@ impl Runtime {
         if let Some(node) = &subs.map {
             let mut n = RNode::new("Map", String::new());
             self.map_view(node, &mut n);
-            for name in ["latitude", "longitude", "pins"] {
+            for name in ["latitude", "longitude", "pins", "route"] {
                 self.set_prop(&mut m, name, n.props.remove(name));
             }
         }
@@ -3151,15 +3185,35 @@ impl Runtime {
             .map(|p| {
                 let (title, at, subtitle) = pin_parts(p);
                 let (lat, lng) = location(&at);
-                format!(
+                let line = format!(
                     "{lat}\t{lng}\t{}\t{}",
                     clean(title),
                     clean(subtitle.unwrap_or_default())
-                )
+                );
+                match self.pin_color(p) {
+                    Some(c) => format!("{line}\t{c}"),
+                    None => line,
+                }
             })
             .collect();
         n.props.insert("pins".into(), Prop::Str(lines.join("\n")));
-        n.handlers.retain(|h| h.0 != "pins" && h.0 != "center");
+        // The way between places, drawn under the pins (ADR-061).
+        let route = match get("route").map(|p| vm.deref(p, self)) {
+            Some(Ok(Value::List(l))) => l
+                .iter()
+                .map(|at| {
+                    let (lat, lng) = location(at);
+                    format!("{lat}\t{lng}")
+                })
+                .collect::<Vec<_>>()
+                .join("\n"),
+            _ => String::new(),
+        };
+        if !route.is_empty() || n.props.contains_key("route") {
+            n.props.insert("route".into(), Prop::Str(route));
+        }
+        n.handlers
+            .retain(|h| h.0 != "pins" && h.0 != "center" && h.0 != "route");
         n.handlers.push(("pins", Value::List(pins)));
         if let Some(b) = get("center").filter(|b| matches!(b, Value::Binding(_))) {
             n.handlers.push(("center", b));
@@ -3168,6 +3222,21 @@ impl Runtime {
             n.handlers
                 .push(("event", Value::list(vec![Value::str("pick"), f])));
             n.props.insert("picks".into(), Prop::Bool(true));
+        }
+    }
+
+    /// `Pin(color:)` for the host: `#RRGGBB`, or the name of a color the
+    /// theme doesn't set.
+    fn pin_color(&self, pin: &Value) -> Option<String> {
+        let Value::Object(o) = pin else { return None };
+        match o.borrow().get("color")? {
+            Value::Color(c) => Some(c.to_string()),
+            Value::Token(t) => Some(
+                self.theme
+                    .color(t, self.dark)
+                    .map_or_else(|| t.to_string(), str::to_string),
+            ),
+            _ => None,
         }
     }
 
@@ -3276,7 +3345,7 @@ impl Runtime {
                 for (name, val) in &node.props {
                     match (&**name, val) {
                         // A map's center, pins and `pick:` cross together.
-                        ("center" | "pins" | "pick", _) if &*node.kind == "Map" => {}
+                        ("center" | "pins" | "pick" | "route", _) if &*node.kind == "Map" => {}
                         // A `RichText`'s article becomes its children.
                         ("html" | "base" | "open", _) if &*node.kind == "RichText" => {}
                         (_, Value::Closure(c)) if vm.module.program.func(c.func).spot => {
@@ -4568,6 +4637,10 @@ impl Host for Runtime {
             ("location", name @ ("watchVisits" | "stopWatchingVisits" | "watchingVisits")) => {
                 Some(self.visits_call(name))
             }
+            ("location", name @ ("watchStops" | "stopWatchingStops" | "watchingStops")) => {
+                Some(self.stops_call(name, args))
+            }
+            ("appearance", name) => Some(self.appearance_call(name, args)),
             ("share", "image") => Some(self.share_view(args)),
             ("picture", "of") => Some(self.picture_of(args)),
             // Widgets and Live Activities are drawn here (ADR-045).

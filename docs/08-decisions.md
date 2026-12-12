@@ -529,3 +529,23 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
   - **iOS moves the app's folder when it updates**, which broke every picked file's stored path. The hosts now look for an old path in today's folder.
   - **Tests:** `Picture` calls give paths at once, `willPick` is what `capture` gives, `app.addEvent(...)` fills the calendar and `app.setPlace(...)` names every place. The web preview has the computer's camera; `Picture.of` is `none` there.
 - **Consequences:** A cut-out on Android is only as good as the background is plain; the docs say so. The agent reference drops `-> View` and `= none` from the standard library, said once above it, to stay in its budget.
+
+### ADR-059: Stops: the phone notices it stayed somewhere
+- **Context:** A spending app wants to ask "did you buy something?" after a stop at a shop. Visits (ADR-044) name a new city, and regions (ADR-037) need the places beforehand.
+- **Decision:**
+  - **`Location.watchStops(after:)`, `stopWatchingStops()`, `watchingStops()` and the app's `on stop(stop)`**, beside visits. The handler runs on stopping (`left` is `none`) and again on leaving, with the same `id`, so an app can ask while the person is still at the counter and keep how long they stayed.
+  - **The runtime pairs the two.** It keeps the stop the phone is at in storage, drops what's told twice, and drops a stop shorter than `after` that it only hears of as it ends.
+  - **iOS uses `CLVisit`,** which is made for this and costs almost no battery. It decides itself how long counts, so `after` is only kept to there; the docs say so.
+  - **Android has no such thing without Play services.** The host asks for a rough fix every 2 minutes to a broadcast receiver and works stops out natively, waking the app only for news. Android gives an app in the background a few fixes an hour, so a stop can be noticed late.
+  - **It needs `.locationAlways`.** Nothing leaves the phone.
+  - **Tests:** `app.stopHere(minutes:)` and `app.leaveHere()`, also as `twila drive` verbs and MCP tools.
+- **Consequences:** Short stops can be missed on both phones, and neither promises a time. `PlaceName` gains `name` (a shop or street), which is what a question about a stop needs.
+
+### ADR-060: The person's own colors and light or dark
+- **Context:** `theme { }` is fixed when the app is built, and light or dark was the phone's alone. An app people can make their own had to pass colors by hand to every view, and couldn't reach tabs, switches and text fields.
+- **Decision:** `Appearance.setColor(token, light:, dark:)`, `setMode(.system | .light | .dark)`, `mode()`, `isDark()` and `reset()`. The choice goes over the theme's tokens by name, so every view in `.primary` follows, the phone's own controls too. It's kept beside stored state and read before the first frame, so a launch never flashes the old colors. A change redraws the app from its state, as the phone's dark mode does; the host takes the new palette just before those ops. `theme` is a keyword, so the module is `Appearance`.
+- **Consequences:** Only colors change at run time; text, space and radius tokens stay as built. Widgets keep the theme they were built with.
+
+### ADR-061: A route and colored pins on a `Map`
+- **Decision:** `Map(..., route: List<Location>)` draws a line through places, in order, under the pins, in the theme's `primary`. `Pin(..., color:)` takes any color. MapKit overlays, MapLibre polylines, and a GeoJSON line in the web preview. With the default style, Android and the preview draw OpenFreeMap's dark style in dark mode, as Apple's maps do; a style set in twila.toml is used as it is.
+- **Consequences:** One route per map, and straight lines between its places: no directions.

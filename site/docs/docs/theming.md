@@ -91,6 +91,29 @@ Text follows the phone's text size setting on iOS and Android. Change it in Sett
 
 Light or dark follows the device, and switches while the app runs without losing state. In the web preview it follows the browser, and the **Dark** button above the phone frame flips it. A color that reads well in light mode often needs its own dark value. Check text against its background in both, including muted labels and disabled controls, on the phones themselves.
 
+### Let people pick
+
+An app people open every day is worth letting them make their own. `Appearance` changes the theme while the app runs (ADR-060):
+
+```twl
+component Looks {
+  view {
+    Row(gap: 8) {
+      Button("Terracotta") { Appearance.setColor(.primary, light: Color.rgb(180, green: 60, blue: 30), dark: Color.rgb(240, green: 140, blue: 110)) }
+      Button("Dark") { Appearance.setMode(.dark) }
+      Button("As the phone is") { Appearance.setMode(.system) }
+      Button("Start over") { Appearance.reset() }
+    }
+  }
+}
+```
+
+- `setColor` takes any of the theme's color names. Everything in that color follows: your views, tabs, switches and the cursor in a field.
+- `dark:` is the same as `light:` unless you say. Check both against their backgrounds.
+- The choice is kept on the phone and is there from the first frame of the next launch.
+- `Appearance.mode()` and `Appearance.isDark()` say what shows now, for your settings screen.
+- Text sizes, spaces and corners stay as the theme has them, and widgets keep the colors they were built with.
+
 ### A picture for dark mode
 
 A logo drawn for a light background can vanish on a dark one. Put its dark twin beside it, with `~dark` before the extension:

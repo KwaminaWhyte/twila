@@ -480,6 +480,25 @@ const DRIVES: &[Drive] = &[
         read_only: false,
     },
     Drive {
+        name: "drive_stop_here",
+        verb: "stopHere",
+        description: "The phone has stopped where `setLocation` put it: the app's `on stop` runs, once it watches stops and location all the time is allowed (ADR-059).",
+        params: &[(
+            "minutes",
+            Kind::Number,
+            false,
+            "How long it has been there: 10 unless you say.",
+        )],
+        read_only: false,
+    },
+    Drive {
+        name: "drive_leave_here",
+        verb: "leaveHere",
+        description: "The phone goes from where it stopped: the app's `on stop` runs again, with `left` (ADR-059).",
+        params: &[],
+        read_only: false,
+    },
+    Drive {
         name: "drive_will_find",
         verb: "willFind",
         description: "A Bluetooth device nearby: the app's `on found` hears it when it scans (ADR-056).",

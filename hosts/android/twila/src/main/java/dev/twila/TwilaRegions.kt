@@ -116,7 +116,8 @@ internal object TwilaRegions {
     }
 }
 
-/** A watched region crossed, a fix for `on visit` (ADR-044), or the
+/** A watched region crossed, a fix for `on visit` (ADR-044) or
+ *  `on stop` (ADR-059), or the
  *  phone started (its alerts come back). */
 class TwilaRegionReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
@@ -124,8 +125,10 @@ class TwilaRegionReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED -> {
                 TwilaRegions.rewatch(c)
                 TwilaVisits.apply(c)
+                TwilaStops.apply(c)
             }
             TwilaVisits.ACTION -> TwilaVisits.arrived(c, i, goAsync())
+            TwilaStops.ACTION -> TwilaStops.fix(c, i, goAsync())
             TwilaRegions.ACTION -> {
                 val id = i.getStringExtra("id") ?: return
                 val entered = i.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, false)

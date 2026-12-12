@@ -67,6 +67,10 @@ internal object DeviceServices {
                         put("countryCode", it.countryCode ?: "")
                         (it.locality ?: it.subAdminArea)?.let { x -> put("city", x) }
                         it.subLocality?.let { x -> put("area", x) }
+                        // A building or shop by name; a bare house number or
+                        // plus code says nothing, so the street then.
+                        val feature = it.featureName?.takeIf { x -> x.any(Char::isLetter) && '+' !in x }
+                        (feature ?: it.thoroughfare)?.let { x -> put("name", x) }
                         it.adminArea?.let { x -> put("region", x) }
                     }
                 }
@@ -194,6 +198,7 @@ internal object DeviceServices {
                 Locating.retry(it)
                 TwilaRegions.apply(it.applicationContext)
                 TwilaVisits.apply(it.applicationContext)
+                TwilaStops.apply(it.applicationContext)
             }
         }
         reply(results.any { it == PackageManager.PERMISSION_GRANTED })

@@ -4677,3 +4677,222 @@ fn bluetooth_talks_to_the_phone() {
         ]
     );
 }
+
+const SHOPPER: &str = r#"
+app Shopper {
+  state said = "nowhere yet"
+  state heard = 0
+  on stop(stop) {
+    heard += 1
+    said = if stop.left == none {
+      "here {stop.stayed.minutes.round()} min"
+    } else {
+      "left {stop.id} after {stop.stayed.minutes.round()} min"
+    }
+  }
+  view {
+    Column {
+      Text("{said}, {heard} heard")
+      Text(if Location.watchingStops() { "watching" } else { "not watching" })
+      Button("Allow") { await Permissions.ask(.locationAlways) }
+      Button("Watch") { Location.watchStops() }
+      Button("Quit") { Location.stopWatchingStops() }
+    }
+  }
+}
+"#;
+
+/// The stand-in's phone stops and leaves: `on stop` hears both as one
+/// stop, once stops are watched and `.locationAlways` is allowed.
+#[test]
+fn stopping_somewhere_and_leaving_runs_on_stop() {
+    let mut h = inline(SHOPPER);
+    h.rt.set_location(5.55, -0.18, 20.0);
+    h.tap("Watch").unwrap();
+    h.rt.stop_here(12.0);
+    h.pass(0.1);
+    assert!(h.sees("nowhere yet, 0 heard"), "{}", h.dump());
+    h.tap("Allow").unwrap();
+    h.rt.stop_here(12.0);
+    h.pass(0.1);
+    assert!(h.sees("here 12 min, 1 heard"), "{}", h.dump());
+    // Still there: not news.
+    h.rt.stop_here(15.0);
+    h.pass(0.1);
+    assert!(h.sees("1 heard"), "{}", h.dump());
+    h.rt.leave_here();
+    h.pass(0.1);
+    assert!(h.sees("after 12 min, 2 heard"), "{}", h.dump());
+    h.rt.leave_here();
+    h.pass(0.1);
+    assert!(h.sees("2 heard"), "{}", h.dump());
+    // Across town with no word of leaving: it leaves one, stops at the other.
+    h.rt.stop_here(5.0);
+    h.rt.set_location(5.65, -0.10, 20.0);
+    h.rt.stop_here(5.0);
+    h.pass(0.1);
+    assert!(h.sees("here 5 min, 5 heard"), "{}", h.dump());
+    h.tap("Quit").unwrap();
+    h.rt.leave_here();
+    h.pass(0.1);
+    assert!(h.sees("5 heard"), "{}", h.dump());
+    let handed = h.rt.handed_off();
+    assert_eq!(handed[0], "watching stops");
+    assert_eq!(handed.last().unwrap(), "stopped watching stops");
+}
+
+/// On a phone: the switch goes at launch and when it changes, a stop wakes
+/// the app, a closed app remembers which one it was at, and a short one
+/// told only as it ends is dropped.
+#[test]
+fn the_phone_tells_a_closed_app_of_its_stops() {
+    let c = twila_types::check_single(SHOPPER);
+    let m = twila_vm::bytecode::compile(twila_mir::lower(&c));
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(m.clone(), Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Phone(calls.clone())));
+    h.launch();
+    h.tap("Watch").unwrap();
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        r#"0 location.stops {"on":true,"after":300}"#
+    );
+    let done = r#"0 background.done {"ok":true,"what":"stop"}"#;
+    h.rt.device_event(
+        "stop",
+        r#"{"latitude":5.55,"longitude":-0.18,"arrived":1000}"#,
+    )
+    .unwrap();
+    h.pass(0.1);
+    assert!(h.sees("1 heard"), "{}", h.dump());
+    assert_eq!(calls.borrow().last().unwrap(), done);
+
+    let kept = h.rt.storage_snapshot();
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let mut h = Headless::new(m, Box::new(kept), Vec::new());
+    h.rt.stand_in = None;
+    h.rt.native = Some(Box::new(Phone(calls.clone())));
+    h.rt.launch_in_background();
+    h.rt.device_event(
+        "stop",
+        r#"{"latitude":5.5502,"longitude":-0.1801,"arrived":1010,"left":2500}"#,
+    )
+    .unwrap();
+    h.rt.device_event(
+        "stop",
+        r#"{"latitude":5.7,"longitude":-0.1801,"arrived":3000,"left":3100}"#,
+    )
+    .unwrap();
+    assert_eq!(calls.borrow().last().unwrap(), done);
+    assert!(
+        h.rt.log.iter().any(|l| l == "stop: nothing new"),
+        "{:?}",
+        h.rt.log
+    );
+    h.launch();
+    h.pass(0.1);
+    assert!(h.rt.device_event("stop", "{}").is_err());
+}
+
+const PAINTED: &str = r##"
+theme {
+  color primary = #112233 / #AABBCC
+  color mint = #00AA77 / #77FFCC
+}
+app Painted {
+  view {
+    Column {
+      Text("Balance", color: .primary)
+      Text(if Appearance.isDark() { "it is dark" } else { "it is light" })
+      Button("Orange") { Appearance.setColor(.primary, light: Color.rgb(200, green: 80, blue: 0)) }
+      Button("Mint") { Appearance.setColor(.primary, light: .mint) }
+      Button("Dark") { Appearance.setMode(.dark) }
+      Button("System") { Appearance.setMode(.system) }
+      Button("Reset") { Appearance.reset() }
+    }
+  }
+}
+"##;
+
+/// The person's own colors go over the theme's, in the views and in the
+/// palette the host draws its own parts with, and are kept for next time.
+#[test]
+fn a_person_picks_the_apps_colors_and_mode() {
+    let c = twila_types::check_single(PAINTED);
+    let m = twila_vm::bytecode::compile(twila_mir::lower(&c));
+    let mut h = Headless::new(m.clone(), Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    assert!(h.dump().contains("#112233"), "{}", h.dump());
+    h.tap("Orange").unwrap();
+    h.pass(0.1);
+    assert!(h.dump().contains("#C85000"), "{}", h.dump());
+    assert!(h.rt.palette().contains("primary #C85000"));
+    h.tap("Mint").unwrap();
+    h.tap("Dark").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("it is dark"), "{}", h.dump());
+    assert!(h.rt.palette().contains("primary #77FFCC"));
+    // The phone goes light: the app stays as the person has it.
+    h.rt.set_dark(true);
+    h.rt.set_dark(false);
+    assert!(h.rt.dark());
+
+    let kept = h.rt.storage_snapshot();
+    let mut h = Headless::new(m, Box::new(kept), Vec::new());
+    let calls = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    h.rt.native = Some(Box::new(Phone(calls.clone())));
+    h.launch();
+    assert!(h.dump().contains("#77FFCC"), "{}", h.dump());
+    assert!(
+        calls
+            .borrow()
+            .contains(&r#"0 appearance.changed {"mode":"dark","dark":true}"#.to_string()),
+        "{:?}",
+        calls.borrow()
+    );
+    h.tap("System").unwrap();
+    h.pass(0.1);
+    assert!(h.sees("it is light"), "{}", h.dump());
+    h.tap("Reset").unwrap();
+    h.pass(0.1);
+    assert!(h.rt.palette().contains("primary #112233"));
+}
+
+/// A map's route goes to the host in order, and a pin's own color.
+#[test]
+fn a_map_draws_a_route_and_colored_pins() {
+    let mut h = inline(
+        r#"
+theme { color mint = #00AA77 }
+app Walk {
+  state center = Location(latitude: 5.55, longitude: -0.18)
+  state way: List<Location> = []
+  view {
+    Column {
+      Map(center: $center, pins: [Pin("Osu", location: center, color: .mint), Pin("Labone", location: center)], route: way, height: 200)
+      Button("Go") { way = [center, Location(latitude: 5.56, longitude: -0.17)] }
+    }
+  }
+}
+"#,
+    );
+    let map = |h: &Headless| {
+        let n = h.tree.nodes.values().find(|n| n.kind == "Map").unwrap();
+        (n.props.get("pins").cloned(), n.props.get("route").cloned())
+    };
+    let (pins, route) = map(&h);
+    assert_eq!(
+        pins,
+        Some(Prop::Str(
+            "5.55\t-0.18\tOsu\t\t#00AA77\n5.55\t-0.18\tLabone\t".into()
+        ))
+    );
+    assert!(route.is_none_or(|r| r == Prop::Str(String::new())));
+    h.tap("Go").unwrap();
+    h.pass(0.1);
+    assert_eq!(
+        map(&h).1,
+        Some(Prop::Str("5.55\t-0.18\n5.56\t-0.17".into()))
+    );
+}

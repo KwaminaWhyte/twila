@@ -804,6 +804,12 @@ impl Vm {
             // Visits and pictures of views are the runtime's too (ADR-044).
             ("location", "watchVisits" | "stopWatchingVisits") => Value::Unit,
             ("location", "watchingVisits") => Value::Bool(false),
+            ("location", "watchStops" | "stopWatchingStops") => Value::Unit,
+            ("location", "watchingStops") => Value::Bool(false),
+            // The person's look is the runtime's too (ADR-060).
+            ("appearance", "setMode" | "setColor" | "reset") => Value::Unit,
+            ("appearance", "isDark") => Value::Bool(false),
+            ("appearance", "mode") => Value::Token("system".into()),
             ("share", "image") => Value::Bool(false),
             ("picture", "of") => Value::None,
             // Widgets and Live Activities are drawn by the runtime
@@ -818,6 +824,13 @@ impl Vm {
                     (
                         "subtitle",
                         match arg(a, 2) {
+                            Value::Missing => Value::None,
+                            v => v,
+                        },
+                    ),
+                    (
+                        "color",
+                        match arg(a, 3) {
                             Value::Missing => Value::None,
                             v => v,
                         },

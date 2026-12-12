@@ -484,6 +484,19 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            // Stops (ADR-059).
+            "stopHere" => {
+                h.rt.stop_here(args.get(1).and_then(Value::as_f64).unwrap_or(10.0));
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
+            "leaveHere" => {
+                h.rt.leave_here();
+                h.pass(0.0);
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             // Bluetooth devices nearby (ADR-056).
             "willFind" | "setCharacteristic" | "setBluetooth" | "loseDevice" => {
                 let words = crate::bluetooth::drive_words(name, args).map_err(Crash::new)?;
@@ -867,6 +880,17 @@ fn on_device(
             Err(e) => Err(fail(d, e)),
         },
         "willInstallESim" => match d.drive(&["willInstallESim", text(1).trim_start_matches('.')]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
+        "stopHere" => {
+            let minutes = args.get(1).and_then(Value::as_f64).unwrap_or(10.0);
+            match act(d, &["stopHere", &minutes.to_string()]) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
+        "leaveHere" => match act(d, &["leaveHere"]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },

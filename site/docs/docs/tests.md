@@ -90,6 +90,7 @@ A cold emulator or simulator can take a while, so the runner waits up to 3 minut
 | `willCheckout(returning: "shop://payment/success?ref=r-1")` | Where each checkout page comes back to; `none` (as without it) closes it |
 | `willInstallESim(outcome: .handedOff)` | How each `ESim.install` turns out: `.installed` (the default), `.handedOff`, `.cancelled`, `.failed` or `.unsupported` |
 | `visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` | The phone arrives there: the app's `on visit(place)` runs, once it watches visits and `.locationAlways` is allowed |
+| `stopHere(minutes: 10)`, `leaveHere()` | The phone has stopped where `setLocation` put it, and goes: the app's `on stop(stop)` runs each time, once it watches stops and `.locationAlways` is allowed |
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A view's `says:` counts as its text for `tap`, `waitFor` and `sees`, so a tappable icon with no words is found by what a screen reader says: `tap("Saved stories")` taps a component whose `Column(says: "Saved stories")` holds only an icon and a count. Where several buttons show the same word, tap one by its `says:`, as Ridge Bank taps `"Copy the Savings account number"` rather than `"Copy"`. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, an `expect` doesn't hold, or the test calls `fail("reason")`.
 

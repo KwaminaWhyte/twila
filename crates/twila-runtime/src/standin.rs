@@ -416,10 +416,15 @@ impl StandIn {
     }
 
     /// A test's `app.setPlace(...)`: what `Location.name` answers.
-    pub fn set_place(&mut self, city: &str, country: &str, code: &str) {
+    pub fn set_place(&mut self, city: &str, country: &str, code: &str, name: &str) {
         let json = twila_vm::json::quote;
         self.place = Some(format!(
-            "{{\"area\":null,\"city\":{},\"region\":null,\"country\":{},\"countryCode\":{}}}",
+            "{{\"name\":{},\"area\":null,\"city\":{},\"region\":null,\"country\":{},\"countryCode\":{}}}",
+            if name.is_empty() {
+                "null".into()
+            } else {
+                json(name)
+            },
             json(city),
             json(country),
             json(code)

@@ -55,7 +55,7 @@ internal object TwilaWake {
             TwilaBridge.Answer.Now(null)
         }
         TwilaBridge.register("background", "done") { args, _ ->
-            if (args.optString("what") in listOf("region", "visit")) {
+            if (args.optString("what") in listOf("region", "visit", "stop")) {
                 TwilaAwake.done()
             } else {
                 TwilaRefresh.done(args.optBoolean("ok", true))

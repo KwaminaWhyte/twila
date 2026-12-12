@@ -75,7 +75,7 @@ public enum TwilaWake {
             return .now(nil)
         }
         TwilaBridge.register("background", "done") { args, _ in
-            if ["region", "visit"].contains(args["what"] as? String ?? "") {
+            if ["region", "visit", "stop"].contains(args["what"] as? String ?? "") {
                 woken = max(0, woken - 1)
             } else {
                 finish(ok: args["ok"] as? Bool ?? true)
@@ -84,6 +84,7 @@ public enum TwilaWake {
         }
         Regions.setUp()
         Visits.setUp()
+        Stops.setUp()
     }
 
     /// The phone woke the app for `name` (`region`, ADR-037): it goes to

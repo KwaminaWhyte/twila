@@ -220,10 +220,22 @@ extern module location {
   fn stopWatchingVisits()
   // `watchVisits()` is on.
   fn watchingVisits() -> Bool
+  // Notice when the phone stays somewhere, such as a shop (ADR-059): the
+  // app's `on stop(stop)` runs when it has stopped for about `after` (5
+  // minutes unless you say, 1 at least) and again when it leaves, the app
+  // open, behind or closed. iPhones decide for themselves how long counts.
+  // It keeps on after a restart, until `stopWatchingStops()`. Stops come
+  // once the person allows `.locationAlways`.
+  fn watchStops(after: Duration? = none)
+  fn stopWatchingStops()
+  // `watchStops()` is on.
+  fn watchingStops() -> Bool
 }
 
 // What `Location.name` says is somewhere.
 interface PlaceName {
+  // The building, shop or street, if the phone knows one: "Oxford Street".
+  name: String?
   // The part of the city: "Osu".
   area: String?
   city: String?
@@ -248,6 +260,19 @@ interface Visit {
   location: Location
   // When the phone was there.
   at: Date
+}
+
+// Where the phone stayed, for the app's `on stop(stop)`.
+interface Stop {
+  // The same when it arrives and when it leaves.
+  id: String
+  // Within a hundred metres or so.
+  location: Location
+  arrived: Date
+  // `none` while it's still there.
+  left: Date?
+  // How long so far, or in all once it has left.
+  stayed: Duration
 }
 
 // A circle on the Earth the phone can watch: `Region("osu", center: osu,
@@ -745,10 +770,12 @@ interface Pin {
   title: String
   location: Location
   subtitle: String?
+  color: Color?
 }
 
 extern module pin {
-  fn init(title: String, location: Location, subtitle: String? = none) -> Pin
+  // `color` is the theme's `primary` unless you say.
+  fn init(title: String, location: Location, subtitle: String? = none, color: Color? = none) -> Pin
 }
 
 interface Binding<T> {
@@ -1026,9 +1053,10 @@ extern module views {
   // The phone's own map around `center`, with `pins` on it. `$center`
   // follows the person as they pan; set it and the map moves there.
   // `zoom` is how close: 3 a continent, 10 a city, 14 a neighbourhood,
-  // 18 a street. Tapping a pin runs `pick` with it. It takes the space
-  // left, like a List, unless given a height.
-  fn Map(center: Binding<Location>, zoom: Float = 14, pins: List<Pin> = [], pick: (fn(Pin) async)? = none) -> View
+  // 18 a street. Tapping a pin runs `pick` with it. `route` draws a line
+  // through places, in order, under the pins. It takes the space left,
+  // like a List, unless given a height.
+  fn Map(center: Binding<Location>, zoom: Float = 14, pins: List<Pin> = [], pick: (fn(Pin) async)? = none, route: List<Location> = []) -> View
   // A Lottie animation (a .json file from the app's assets or the web),
   // drawn by the platform's Lottie player. Square unless given a height;
   // the picture fits inside. It plays once when it shows; `loops: true`
@@ -1434,6 +1462,32 @@ extern module phone {
   fn text(to: String, body: String = "")
   // Put the keyboard away.
   fn hideKeyboard()
+}
+
+// The person's own look, over the app's `theme { }` (ADR-060).
+interface Appearance {
+}
+
+enum AppearanceMode {
+  // As the phone is.
+  system
+  light
+  dark
+}
+
+// Kept on the phone and there from the first frame of the next launch.
+extern module appearance {
+  // Light or dark for this app, whatever the phone is.
+  fn setMode(mode: AppearanceMode)
+  fn mode() -> AppearanceMode
+  // What shows now.
+  fn isDark() -> Bool
+  // Another color for one of the theme's: `Appearance.setColor(.primary,
+  // light: Color.rgb(180, green: 60, blue: 30))`. Every view in that color follows,
+  // buttons and tabs too. `dark` is `light` unless you say.
+  fn setColor(token: Color, light: Color, dark: Color? = none)
+  // The theme as the app has it, and the phone's light or dark.
+  fn reset()
 }
 
 interface Store {
@@ -1916,6 +1970,7 @@ interface TestApp {
   // `"picked 2 images"`, `"scanned ridge://pay?to=..."`,
   // `"playing intro.m4a"`, `"recorded audio"`, `"sign in with google"`,
   // `"watching osu"`, `"stopped watching osu"`, `"watching visits"`,
+  // `"watching stops"`,
   // `"shared receipt.pdf"`, `"shared a picture: Paid GHS 120.00"`,
   // `"installed an eSIM"`, `"opened the eSIM setup"`,
   // `"opened mobile data settings"`, `"browsed https://..."`,
@@ -1987,7 +2042,7 @@ interface TestApp {
   // An event in the phone's calendar, for `Calendar.events`.
   fn addEvent(title: String, starts: Date, ends: Date, allDay: Bool = false, place: String = "")
   // What `Location.name` answers from now on, wherever it's asked about.
-  fn setPlace(city: String, country: String, countryCode: String = "")
+  fn setPlace(city: String, country: String, countryCode: String = "", name: String = "")
   // A push notification comes from the app's server. The app is open, so
   // its `on push(message)` runs; with `tap: true` the person taps the
   // notification instead, which opens `data["link"]` through `on open(link)`.
@@ -2004,6 +2059,11 @@ interface TestApp {
   // `on visit(place)` runs, once it watches visits and `.locationAlways`
   // is allowed. `city: ""` is a place with no city.
   fn visit(city: String, country: String, countryCode: String = "")
+  // The phone has stopped where `setLocation` put it, `minutes` ago: the
+  // app's `on stop(stop)` runs, once it watches stops and
+  // `.locationAlways` is allowed. `leaveHere()` goes: it runs again.
+  fn stopHere(minutes: Float = 10)
+  fn leaveHere()
   // Bluetooth (ADR-056). A device nearby, found when the app scans (and
   // at once if it's scanning): `id` is what the app connects with.
   // `name: ""` is a device that advertises no name.

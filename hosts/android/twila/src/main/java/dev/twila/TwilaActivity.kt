@@ -92,8 +92,9 @@ abstract class TwilaActivity : Activity() {
         Purchases.start(this)
         TwilaNative.setUtcOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000L)
         TwilaNative.setDeviceModel(android.os.Build.MODEL)
-        dark = isDark(resources.configuration)
-        TwilaNative.setDark(dark)
+        phoneDark = isDark(resources.configuration)
+        dark = phoneDark
+        TwilaNative.setDark(phoneDark)
         locale = localeOf(resources.configuration)
         TwilaNative.setLocale(locale)
         ViewRenderer.applyPalette(dark, "")
@@ -174,6 +175,7 @@ abstract class TwilaActivity : Activity() {
         Locating.retry(this)
         TwilaRegions.apply(applicationContext)
         TwilaVisits.apply(applicationContext)
+        TwilaStops.apply(applicationContext)
         if (started) TwilaBridge.send { TwilaNative.lifecycle("resume") }
         TwilaUpdates.check()
     }
@@ -225,6 +227,7 @@ abstract class TwilaActivity : Activity() {
             showing = true
             // The theme is known now: colors first, then the views.
             mark("native")
+            TwilaLook.dark?.let { dark = it }
             usePalette()
             systemBars()
             call(ops)
@@ -279,7 +282,9 @@ abstract class TwilaActivity : Activity() {
         }
     }
 
+    /** What the app shows, and what the phone is. */
     private var dark = false
+    private var phoneDark = false
     private var locale = ""
     private var fontScale = android.content.res.Resources.getSystem().configuration.fontScale
     private var palette = ""
@@ -297,6 +302,18 @@ abstract class TwilaActivity : Activity() {
         root.setBackgroundColor(ViewRenderer.BG)
         if (::shell.isInitialized) shell.setBackgroundColor(ViewRenderer.BG)
         return changed
+    }
+
+    /** The person picked other colors (`Appearance`): the ops that come
+     *  next are the whole app in them, so the views start over. */
+    internal fun lookChanged() {
+        if (!showing) return
+        renderer.beforeNext = {
+            TwilaLook.dark?.let { dark = it }
+            usePalette()
+            systemBars()
+            renderer.reset()
+        }
     }
 
     /** A dark view runs under the status bar (`bleed:`). */
@@ -367,9 +384,12 @@ abstract class TwilaActivity : Activity() {
             }
         }
         val d = isDark(newConfig)
-        if (d == dark) return
-        dark = d
+        if (d == phoneDark) return
+        phoneDark = d
         val ops = TwilaNative.setDark(d)
+        // The person picked one for this app: it stays (ADR-060).
+        if (TwilaLook.mode != "system" || d == dark) return
+        dark = d
         usePalette()
         systemBars()
         if (started) {

@@ -214,10 +214,11 @@ Links followed inside it on the same site carry `headers:` too; a link to anothe
 - `Location(latitude:, longitude:)` is a place in degrees; north and east are positive.
 - `center:` is a binding. It follows the person as they pan, and setting it moves the map there.
 - `zoom:` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street.
-- `Pin(title, location:, subtitle:)` marks a place. Tapping a pin shows its title and runs `pick:` with it.
+- `Pin(title, location:, subtitle:, color:)` marks a place, in the theme's `primary` color unless you say. Tapping a pin shows its title and runs `pick:` with it.
+- `route: places` draws a line through a `List<Location>`, in order, under the pins. The lines are straight: it isn't directions.
 - It takes the space left, like a `List`, unless you give it a `height:`.
 - A pin's title is what a screen reader says and what a test finds: `sees("Osu shop")`, and `tap("Osu shop")` taps the pin. `spoken()` reads "Map", then each pin.
-- iOS draws Apple's maps with MapKit. Android draws MapLibre with OpenFreeMap's tiles, which need no account or key. Pins take the theme's `primary` color.
+- iOS draws Apple's maps with MapKit. Android draws MapLibre with OpenFreeMap's tiles, which need no account or key. Both go dark with the app.
 - The web preview draws MapLibre from a CDN. Offline, it shows the pins as a list that still answers taps.
 - To use another MapLibre style, such as a paid provider or your own tiles, set [`[maps] style`](/docs/app-configuration#maps) in `twila.toml`.
 

@@ -328,6 +328,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [ ] The 3 showcase apps live on the Play Store (needs the owner's Play Console account, screenshots from `store/screenshots.sh`, and review)
 - [x] Launch material drafted in the repo: [CHANGELOG.md](../CHANGELOG.md), the [launch post](../site/docs/blog/alpha.md) linking the scorecard, [release notes](launch/github-release.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), issue and discussion forms
 - [x] Gaps found by building a sticker calendar ([examples/tearaway](../examples/tearaway/README.md)): `Path`, `on rotate`, `List(at:)`, calendar days and months (ADR-057); `Picture`, `CameraView`, `Calendar.events`, `Location.name` (ADR-058); `bleed:`, `confirm`, `Phone.hideKeyboard`, `List(padding:)`
+- [x] Gaps found by building a spending app: stops (`Location.watchStops`, `on stop(stop)`; ADR-059), the person's own colors and light or dark (`Appearance`; ADR-060), `Map(route:)` and `Pin(color:)` (ADR-061), `PlaceName.name`
 - [ ] Launch: publish the post with the scorecard, a demo video, the GitHub release, and turn on GitHub Discussions as the community channel ([checklist](launch/github-release.md#before-publishing))
 - [ ] Invite 10 developers ([message](launch/invite.md)); collect feedback in the structured form ([alpha-feedback.yml](../.github/ISSUE_TEMPLATE/alpha-feedback.yml), ready)
 

@@ -407,6 +407,15 @@ impl App {
                         .visit(city, country, code.first().copied().unwrap_or(""));
                     Ok(format!("at {city}, {country}\n"))
                 }
+                // Stopping somewhere and leaving in `twila test` (ADR-059).
+                ["stopHere", minutes] => {
+                    self.rt.stop_here(minutes.parse().unwrap_or(10.0));
+                    Ok("stopped here\n".into())
+                }
+                ["leaveHere"] => {
+                    self.rt.leave_here();
+                    Ok("left\n".into())
+                }
                 // `twila test`: where the phone is, what the pickers give and
                 // the code the scanner reads (ADR-032).
                 ["location", lat, lng, rest @ ..] => twila_runtime::standin::place(lat, lng, rest)

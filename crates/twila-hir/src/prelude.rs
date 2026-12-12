@@ -90,6 +90,8 @@ builtins! {
     "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
     // ADR-044 eSIMs and visits
     "ESim" Type Everywhere, "ESimInstall" Type Everywhere, "Visit" Type Everywhere,
+    // ADR-059 stops, ADR-060 the person's own look
+    "Stop" Type Everywhere, "Appearance" Type Everywhere, "AppearanceMode" Type Everywhere,
     // ADR-045 widgets and Live Activities
     "Widgets" Type Everywhere, "WidgetSize" Type Everywhere, "LiveActivity" Type Everywhere,
     // ADR-043 hosted checkout and wallets
@@ -192,6 +194,7 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("backgroundRefresh", 0),
             ("region", 1),
             ("visit", 1),
+            ("stop", 1),
             ("found", 1),
             ("reading", 1),
             ("change", 0),

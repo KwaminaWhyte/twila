@@ -16,6 +16,7 @@ An app can ask the phone to watch a place, such as a circle around a bank branch
 | `Location.stopWatching("osu")` | It stops watching that region |
 | `Location.watching()` | The regions watched now, oldest first |
 | `on region(crossing)` | Runs on the `app` each time the phone goes in or out of one |
+| `Location.watchStops()` | The phone notices when it stays somewhere; see [Notice a stop](#notice-a-stop) |
 | `Location.watchVisits()` | The phone notes each city and country it arrives in; see [Follow trips](#follow-trips-visits) |
 | `on visit(place)` | Runs on the `app` each time it arrives somewhere new |
 | `Permissions.ask(.locationAlways)` | Asks for location all the time, which both need |
@@ -102,6 +103,48 @@ A few things to know:
 
 On iOS it uses significant location changes, which wake a closed app as region crossings do. On Android it asks for a rough fix every 15 minutes and 1 km, with no Play services, and starts again after the phone restarts.
 
+## Notice a stop
+
+To ask about a purchase after a stop at a shop, or to log time at a customer's, the phone can notice when it stays somewhere and when it leaves (ADR-059). It needs `.locationAlways`, as regions and visits do.
+
+`Location.watchStops()` turns it on, from a button that says why; `Location.stopWatchingStops()` turns it off, and `Location.watchingStops()` says which it is. About 5 minutes counts as a stop; `after:` says otherwise. Each stop runs the app's `on stop(stop)` twice, when the phone has stopped and when it leaves:
+
+```twl
+use time
+
+app Wallet {
+  state waiting: Map<String, String> = [:]
+
+  on stop(stop) {
+    if stop.left == none {
+      let place = await Location.name(of: stop.location)
+      waiting[stop.id] = Notifications.schedule(
+        title: "Did you buy something at {place?.name ?? "this stop"}?",
+        body: "Note it in two taps.",
+        after: time.seconds(1.0)
+      )
+    }
+  }
+
+  view { Text("Wallet") }
+}
+```
+
+| `Stop` | Is |
+| --- | --- |
+| `id` | The same when it stops and when it leaves |
+| `location` | Where, within a hundred metres or so |
+| `arrived`, `left` | When; `left` is `none` while it's still there |
+| `stayed` | How long so far, or in all once it has left |
+
+A few things to know:
+
+- **iPhones decide for themselves** how long counts as a stop, often more than 5 minutes. `after:` is Android's to keep to.
+- **It can be late, or miss a short stop.** Android gives an app that's behind only a few places an hour, to save the battery.
+- **Nothing leaves the phone.** The app gets each stop once; store what you need, and let the person delete it.
+
+On iOS it's the system's own visits, which cost almost no battery. On Android the phone asks for a rough fix every 2 minutes, with no Play services, and starts again after a restart.
+
 ## Location with the app behind
 
 `on location(at)` hears the phone only while the screen or app that has it shows. To keep hearing it with the app behind, as a run tracker or a delivery app would, add one line to twila.toml:
@@ -125,6 +168,7 @@ Tests stand in for the phone. Move it with `setLocation`: crossing a watched reg
 | `setPermission(.locationAlways, to: .denied)` | The person says no to "always" |
 | `handedOff()` | Has `asked for locationAlways`, `watching Osu branch` and `stopped watching Osu branch` |
 | `visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` | The phone arrives there: `on visit` runs, once the app watches visits and `.locationAlways` is allowed. `handedOff()` has `watching visits` |
+| `stopHere(minutes: 10)`, `leaveHere()` | The phone has been where `setLocation` put it for that long, then goes: `on stop` runs each time, once the app watches stops. `handedOff()` has `watching stops` |
 
 <<< @/snippets/visit-test-api.twl
 

@@ -37,6 +37,8 @@ pub struct Session {
     handed_seen: usize,
     /// The theme's colors last sent to the previews (`name #hex` per line).
     palette_sent: String,
+    /// Whether they last heard dark (`Appearance.setMode`).
+    dark_sent: bool,
     stop: bool,
     /// Bumped on each successful rebuild; device hosts poll it. It starts
     /// from the clock, so a phone can say which session's code it runs.
@@ -290,6 +292,7 @@ impl Session {
             log_seen: 0,
             handed_seen: 0,
             palette_sent: String::new(),
+            dark_sent: false,
             stop: false,
             version,
             first_version: version,
@@ -430,9 +433,14 @@ impl Session {
         }
         // The theme's colors, when they change (an edit, dark mode).
         let palette = self.h.rt.palette();
-        if palette != self.palette_sent {
-            self.broadcast(&format!("{{\"palette\":{}}}", quote(&palette)));
+        let dark = self.h.rt.dark();
+        if palette != self.palette_sent || dark != self.dark_sent {
+            self.broadcast(&format!(
+                "{{\"dark\":{dark},\"palette\":{}}}",
+                quote(&palette)
+            ));
             self.palette_sent = palette;
+            self.dark_sent = dark;
         }
         self.push_hand_offs();
         // A sign-in page to open: the preview opens it in a popup.
@@ -603,7 +611,8 @@ impl Session {
             ("GET", "/events") => {
                 let head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: keep-alive\r\n\r\n";
                 let mut first = format!(
-                    "data: {{\"reset\":true,\"palette\":{},\"ops\":{}}}\n\n",
+                    "data: {{\"reset\":true,\"dark\":{},\"palette\":{},\"ops\":{}}}\n\n",
+                    self.h.rt.dark(),
                     quote(&self.h.rt.palette()),
                     ops_json(&self.h.snapshot())
                 );
@@ -1343,6 +1352,19 @@ impl Session {
                     .visit(city, country, code.first().copied().unwrap_or(""));
                 self.h.pass(0.0);
                 Ok(format!("at {city}, {country}\n"))
+            }
+            // The phone stops where it is, for so many minutes, and leaves
+            // (ADR-059).
+            ["stopHere", minutes @ ..] => {
+                let m = minutes.first().and_then(|m| m.parse().ok()).unwrap_or(10.0);
+                self.h.rt.stop_here(m);
+                self.h.pass(0.0);
+                Ok(format!("here for {m} min\n"))
+            }
+            ["leaveHere"] => {
+                self.h.rt.leave_here();
+                self.h.pass(0.0);
+                Ok("left\n".into())
             }
             // Where the phone is, what pickers give, what the scanner reads
             // (ADR-032). The web preview sends the browser's location here.

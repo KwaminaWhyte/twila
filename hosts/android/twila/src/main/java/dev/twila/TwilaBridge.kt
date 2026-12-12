@@ -175,6 +175,8 @@ internal object BuiltIns {
         TwilaWake.register()
         TwilaRegions.register()
         TwilaVisits.register()
+        TwilaStops.register()
+        TwilaLook.register()
         ESims.register()
         TwilaWidgets.register()
         TwilaAuth.register()
