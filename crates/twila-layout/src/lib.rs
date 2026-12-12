@@ -1371,8 +1371,22 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             s.align_items = AlignItems::CENTER;
         }
         "Stack" => {
-            // Children on top of each other, in one grid cell.
+            // Children on top of each other, in one grid cell. Given a
+            // size, the cell is that size whatever is in it: a bigger
+            // child is placed over its edges, not from its top corner.
             s.display = Display::Grid;
+            let cell = || {
+                vec![taffy::style_helpers::minmax(
+                    length(0.0),
+                    taffy::style_helpers::fr(1.0),
+                )]
+            };
+            if num(props, "width").is_some() {
+                s.grid_template_columns = cell();
+            }
+            if num(props, "height").is_some() {
+                s.grid_template_rows = cell();
+            }
         }
         "Grid" => {
             let n = num(props, "columns").unwrap_or(2.0).max(1.0) as u16;

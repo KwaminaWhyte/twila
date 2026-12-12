@@ -1217,8 +1217,8 @@ function set(n, name, v) {
     case "says": case "hint": case "role": return;
     case "gap": if (n.kind === "List") break; s.gap = px(v); return;
     case "padding": s.padding = px(v); return;
-    case "width": s.width = px(v); return;
-    case "height": s.height = px(v); sized(n); return;
+    case "width": s.width = px(v); if (n.kind === "Stack") s.gridTemplateColumns = v == null ? "" : "minmax(0, 1fr)"; return;
+    case "height": s.height = px(v); sized(n); if (n.kind === "Stack") s.gridTemplateRows = v == null ? "" : "minmax(0, 1fr)"; return;
     case "grow": s.flexGrow = v; s.minWidth = "0"; return;
     case "minWidth": s.minWidth = px(v); return;
     case "maxWidth": s.maxWidth = px(v); return;
