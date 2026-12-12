@@ -2190,6 +2190,12 @@ final class UIKitRenderer {
         }
         for id in seen { nodes[id]?.view.isHidden = false }
         top.view.isHidden = false
+        // VoiceOver stays in a modal or sheet: what it covers is in sight,
+        // not in reach. (A screen inside a tab sits in the first one's view.)
+        for id in ids {
+            guard let v = nodes[id]?.view else { continue }
+            v.accessibilityElementsHidden = id != topId && overlays(top) && !top.view.isDescendant(of: v)
+        }
         dressUp(top)
         statusBar()
         backButtons()

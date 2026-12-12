@@ -832,6 +832,12 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }
         for (id in seen) nodes[id]?.view?.visibility = View.VISIBLE
         top.view.visibility = View.VISIBLE
+        // TalkBack stays in a modal or sheet: what it covers is in sight,
+        // not in reach. (A screen inside a tab sits in the first one's view.)
+        for (id in ids) nodes[id]?.view?.let { v ->
+            val covered = id != top.id && overlays(top) && generateSequence(top.view.parent) { it.parent }.none { it === v }
+            v.importantForAccessibility = if (covered) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
         top.view.animate().cancel()
         top.view.translationX = 0f
         top.view.translationY = rest(top)
