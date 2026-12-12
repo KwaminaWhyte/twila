@@ -1,0 +1,20 @@
+# The stored entities as phones keep them (`twila check` keeps this up to date).
+# Commit it: it's how the compiler knows which changes saved records can follow.
+
+Event
+  id: Id
+  indexed day: Int
+  title: String
+  place: String
+  allDay: Bool
+  starts: Int
+  ends: Int
+  tint: Int
+  repeats: Repeat
+  example: Bool
+
+Page
+  id: Id
+  indexed day: Int
+  layers: List<Layer>
+  picture: String?

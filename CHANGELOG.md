@@ -6,6 +6,7 @@ Every release of Twila, newest first. During the alpha a release may change the 
 
 ### New
 
+- **A new example, [Tearaway](examples/tearaway/README.md):** a tear-off calendar you decorate, which the features below were built for.
 - **Drawing and stickers** (ADR-057): `Path(points)` draws a line through points, `on rotate`, `on rotateEnd` and `on pinchEnd` join the gestures, and any border can be `dashed:`.
 - **Fixed:** a button that closed its own screen or component and then set its own state crashed the screen.
 - **Fixed (Android):** a home screen widget drew each update under the last one, and ignored `justify:` in a `Column` or `Row` that grows.

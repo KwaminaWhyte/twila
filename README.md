@@ -66,7 +66,8 @@ Starter templates: `twila new shop --template tabs` (also `app`, `game`, `offlin
 - **Native UI:** stacks, tabs, sheets, lists that scroll smoothly, forms, maps, charts, rich text, widgets and Live Activities.
 - **Games** in the same language: a `scene` with sprites, touch, tilt and sound ([examples/dodge.twl](examples/dodge.twl)).
 - **Data:** HTTP with retries, offline queues, caching, SQLite records with migrations, secure storage, sockets.
-- **Phone features:** camera, location and geofences, push notifications, payments (Apple Pay, Google Pay, hosted card pages), in-app purchases, sign-in with Apple, Google or any OpenID provider, contacts, calendar, Bluetooth Low Energy, haptics, sharing.
+- **Drawing and gestures:** a pen line from a finger, stickers that drag, pinch and turn at once, pictures cut out of their background.
+- **Phone features:** camera (the phone's, or inside your own screen), location and geofences, push notifications, payments (Apple Pay, Google Pay, hosted card pages), in-app purchases, sign-in with Apple, Google or any OpenID provider, contacts, the phone's calendar, Bluetooth Low Energy, haptics, sharing.
 - **Tests that tap the app:** `test` blocks launch a screen, tap, type and check what shows. They run headless in milliseconds, and the same tests run on a real phone with `twila test --android` or `--ios`.
 - **Errors that say what to do:** every error has a code, a plain explanation (`twila explain E0702`) and usually a fix (`twila fix`).
 - **Packages, over-the-air updates, crash reports, environments and secrets.**
@@ -94,6 +95,7 @@ Editor: the [VS Code extension](editors/vscode/README.md) and `twila lsp` for an
 | [examples/bank](examples/bank/README.md) | a full banking app: tabs, charts, QR, widgets, sign-in, subscriptions |
 | [examples/chat](examples/chat) | a chat app with sockets and offline sending |
 | [examples/delivery](examples/delivery) | live tracking on a map, notifications |
+| [examples/tearaway](examples/tearaway/README.md) | a calendar you decorate: drag, pinch and turn, drawing, stickers cut from photos, a camera screen, widgets |
 | [examples/dodge.twl](examples/dodge.twl) | a game with a native menu, a store and saved high scores |
 | [examples/pulse](examples/pulse/app/app.twl) | a heart rate strap over Bluetooth |
 | [showcase/](showcase/README.md) | three finished apps ready for Google Play: Jotter (notes), Rock Dodge (game), Till (checkout) |

@@ -1,0 +1,265 @@
+// Stickers and tape out of what's around you: point the camera, press, and
+// it's cut out.
+
+use device
+use time
+use "../components/controls" { IconButton, Pill, BigButton, Choice }
+
+type Cut {
+  name: String
+  border: Float
+  // Keep the whole photo: no cutting round it.
+  whole: Bool = false
+}
+
+let cuts = [
+  Cut(name: "Classic", border: 0.035),
+  Cut(name: "Thin", border: 0.014),
+  Cut(name: "Chunky", border: 0.07),
+  Cut(name: "Bare", border: 0),
+  Cut(name: "Photo", border: 0, whole: true),
+]
+
+pub screen StickerMaker returns String {
+  // The photo, trimmed to the frame.
+  state shot: String? = none
+  state made: String? = none
+  state edge = 0
+  state cutting = false
+  state nothing = false
+
+  derived side = device.window().width * 0.72
+
+  view {
+    Screen(title: "Sticker maker", bar: .hidden, presentation: .fullScreen) {
+      if shot == none {
+        Finder(title: "POSITION YOUR SUBJECT", hint: "A plain background cuts out best", taken: { p in await trim(p) }, chosen: { p in await whole(p) }) {
+          Corners(side: side, place: .center)
+        }
+      } else {
+        Column(grow: 1, background: .background) {
+          Row(padding: 12) {
+            Pill { IconButton(icon: "chevron.left", label: "Take another", act: { again() }) }
+          }
+          Column(grow: 1, align: .center, justify: .center, gap: 14) {
+            if cutting {
+              Spinner(label: "Cutting it out")
+              Text("Cutting it out", color: .muted, style: .label)
+            } else if let m = made {
+              Image(m, description: "Your sticker", width: side, height: side, fit: .contain, shadow: 8, transition: .scale)
+            } else if nothing {
+              Icon("photo", size: 40, color: .muted)
+              Text("Nothing stood out", style: .wordSerif)
+              Text("Try a plainer background or get closer. Or keep the whole photo.", color: .muted, style: .label, padding: 18, align: .center)
+            }
+          }
+          Column(gap: 14, padding: 18) {
+            Text("Edge", style: .wordSerif)
+            Row(gap: 6, justify: .center) {
+              for i, c in cuts {
+                Choice(label: c.name, chosen: edge == i, act: { edge = i }, width: 64, height: 44) { Text(c.name, style: .label) }
+              }
+            }
+            BigButton(label: "Use this sticker", enabled: made != none && !cutting, act: { take() })
+          }
+        }
+      }
+    }
+  }
+
+  on change(edge) { await cut() }
+
+  // The photo is as the screen shows it: keep the square in the frame.
+  fn trim(photo: String) async {
+    let w = device.window()
+    shot = await Picture.crop(photo, x: 0.1, y: 0.5 - 0.4 * w.width / w.height, width: 0.8, height: (0.8 * w.width / w.height).min(1)) ?? photo
+    await cut()
+  }
+
+  // One from the library wasn't framed: all of it.
+  fn whole(photo: String) async {
+    shot = photo
+    await cut()
+  }
+
+  fn cut() async {
+    if let s = shot {
+      let c = cuts[edge]
+      cutting = true
+      nothing = false
+      let got = if c.whole { await Picture.crop(s, radius: 0.08) } else { await Picture.cutout(s, border: c.border) }
+      cutting = false
+      made = got
+      nothing = got == none
+      if got != none {
+        Haptics.notify(.success)
+      }
+    }
+  }
+
+  fn again() {
+    shot = none
+    made = none
+    nothing = false
+  }
+
+  fn take() {
+    if let m = made {
+      back with m
+    }
+  }
+}
+
+// White corners round the subject.
+component Corners(side: Float) {
+  view {
+    Stack(width: side, height: side, role: .decoration) {
+      Path(points: [(2, 30), (2, 2), (30, 2)], smooth: false, thickness: 3, color: .white, place: .topLeading)
+      Path(points: [(side - 30, 2), (side - 2, 2), (side - 2, 30)], smooth: false, thickness: 3, color: .white, place: .topLeading)
+      Path(points: [(2, side - 30), (2, side - 2), (30, side - 2)], smooth: false, thickness: 3, color: .white, place: .topLeading)
+      Path(points: [(side - 30, side - 2), (side - 2, side - 2), (side - 2, side - 30)], smooth: false, thickness: 3, color: .white, place: .topLeading)
+    }
+  }
+}
+
+// The camera, full screen, with a way back, a shutter and the photo library.
+component Finder(title: String, hint: String, taken: fn(String) async, chosen: fn(String) async, content: fn() -> View) {
+  state busy = false
+  state denied = false
+  view {
+    Stack(grow: 1, background: .night) {
+      Column(place: .center, width: device.window().width, height: device.window().height, background: .night, bleed: true) {}
+      if Camera.available() {
+        CameraView(place: .center, width: device.window().width, height: device.window().height, bleed: true)
+      }
+      content()
+      Row(place: .topLeading, padding: 12) {
+        Pill { IconButton(icon: "chevron.left", label: "Back", act: { back }) }
+      }
+      Column(place: .bottom, align: .center, gap: 12, padding: 24) {
+        if denied {
+          Text("The camera is off for Tearaway.", color: .white, style: .label)
+          Button("Open Settings") { Permissions.openSettings() }
+        } else if !Camera.available() {
+          Text("This phone has no camera. Use a photo instead.", color: .white, style: .label)
+        } else {
+          Text(title, color: .white, style: .mono, tracking: 2)
+          Text(hint, color: .white, style: .label)
+        }
+        Row(gap: 28, align: .center) {
+          if Camera.available() {
+            Column(width: 48) {}
+            Shutter(act: { await press() })
+          }
+          Pill { IconButton(icon: "photo", label: "Use a photo", act: { await choose() }) }
+        }
+      }
+    }
+  }
+  on appear {
+    if Camera.available() {
+      denied = !(await Permissions.ask(.camera))
+    }
+    // Back from Settings with the camera allowed, it comes on.
+    while denied {
+      await time.sleep(1)
+      denied = await Permissions.status(.camera) != .granted
+    }
+  }
+  fn press() async {
+    if busy {
+      return
+    }
+    busy = true
+    Haptics.impact(.medium)
+    if let p = await Camera.capture() {
+      await taken(p)
+    } else {
+      toast("The camera isn't ready yet. Try again.")
+    }
+    busy = false
+  }
+  fn choose() async {
+    if let p = (await Photos.pick(.images)).first {
+      await chosen(p)
+    }
+  }
+}
+
+component Shutter(act: fn() async) {
+  on tap { await act() }
+  view {
+    Column(width: 76, height: 76, radius: 38, border: .white, align: .center, justify: .center, says: "Take the photo", role: .button) {
+      Column(width: 62, height: 62, radius: 31, background: .white) {}
+    }
+  }
+}
+
+// Tape from a strip of what the camera sees, through a metal window that
+// can be moved and sized.
+pub screen TapeMaker returns String {
+  state shot: String? = none
+  state at: Point = (0, 0)
+  state from: Point = (0, 0)
+  state big = 1.0
+  state bigFrom = 1.0
+
+  view {
+    Screen(title: "Tape maker", bar: .hidden, presentation: .fullScreen) {
+      if let s = shot {
+        Column(grow: 1) {
+          Row(padding: 12) { Pill { IconButton(icon: "chevron.left", label: "Take another", act: { shot = none }) } }
+          Column(grow: 1, align: .center, justify: .center, gap: 18) {
+            for i in 0..<3 {
+              Image(s, width: device.window().width - 60, height: 34, fit: .cover, radius: 0, rotation: (i * 5 - 5).toFloat(), shadow: 2)
+            }
+          }
+          Column(padding: 18) { BigButton(label: "Use this tape", act: { back with s }) }
+        }
+      } else {
+        Finder(title: "TAPE MAKER", hint: "Drag to move · Pinch to resize", taken: { p in await strip(p) }, chosen: { p in await strip(p) }) {
+          TapeWindow(big: big, place: .center, offset: (at.x, at.y - 40), move: { p in at = (from.x + p.x, from.y + p.y) }, size: { s in big = (bigFrom * s).clamp(0.6..1.9) }, done: {
+            from = at
+            bigFrom = big
+          })
+        }
+      }
+    }
+  }
+
+  // What shows through the window, turned on its side.
+  fn strip(photo: String) async {
+    let w = device.window()
+    let width = 70 * big
+    let height = 214 * big
+    let x = (w.width / 2 + at.x - width / 2) / w.width
+    let y = (w.height / 2 + at.y - 40 - height / 2) / w.height
+    if let cut = await Picture.crop(photo, x: x.clamp(0..0.9), y: y.clamp(0..0.9), width: width / w.width, height: height / w.height) {
+      shot = await Picture.of { OnItsSide(source: cut) }
+    }
+    if shot == none {
+      toast("That photo couldn't be read. Try another.")
+    }
+  }
+}
+
+component TapeWindow(big: Float, move: fn(Point), size: fn(Float), done: fn()) {
+  on drag(d) { move(d.translation) }
+  on dragEnd(d) {
+    move(d.translation)
+    done()
+  }
+  on pinch(p) { size(p.scale) }
+  on pinchEnd(_p) { done() }
+  view {
+    Image("washi-frame.png", width: 150 * big, height: 321 * big, fit: .fill, radius: 0, shadow: 10, says: "Tape window. Drag to move, pinch to resize")
+  }
+}
+
+component OnItsSide(source: String) {
+  view {
+    Stack(width: 321, height: 105) {
+      Image(source, width: 105, height: 321, fit: .cover, radius: 0, rotation: 90, place: .center)
+    }
+  }
+}

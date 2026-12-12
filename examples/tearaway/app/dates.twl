@@ -1,0 +1,87 @@
+// Days as numbers, and how they read.
+
+// Days since 1 January 1970, by the calendar and not the clock.
+pub fn dayNumber(d: Date) -> Int {
+  let early = d.month <= 2
+  let y = if early { d.year - 1 } else { d.year }
+  let era = y / 400
+  let yearOfEra = y - era * 400
+  let m = if early { d.month + 9 } else { d.month - 3 }
+  let dayOfYear = (153 * m + 2) / 5 + d.day - 1
+  let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
+  return era * 146097 + dayOfEra - 719468
+}
+
+// The other way: `dateOf(dayNumber(d))` is the same day, at midnight.
+pub fn dateOf(day: Int) -> Date {
+  return Date(1970, month: 1, day: 1 + day)
+}
+
+pub fn today() -> Int {
+  return dayNumber(Date.now())
+}
+
+// Months counted on from year 0, so they can be listed and compared.
+pub fn monthNumber(d: Date) -> Int {
+  return d.year * 12 + d.month - 1
+}
+
+pub fn firstOf(month: Int) -> Date {
+  return Date(month / 12, month: month % 12 + 1, day: 1)
+}
+
+// "July · 2026"
+pub fn monthAndYear(day: Int) -> String {
+  let d = dateOf(day)
+  return "{d.format(style: .month)} · {d.year}"
+}
+
+pub fn two(n: Int) -> String {
+  return if n < 10 { "0{n}" } else { "{n}" }
+}
+
+// Minutes after midnight, as a clock: "07:30".
+pub fn clock(minutes: Int) -> String {
+  let m = (minutes % 1440 + 1440) % 1440
+  return "{two(m / 60)}:{two(m % 60)}"
+}
+
+// When the sun comes up or goes down at a place, in minutes after its
+// midnight, to within a few minutes; `none` where it doesn't that day.
+pub fn sunAt(day: Int, latitude: Float, longitude: Float, offset: Int, rising: Bool) -> Int? {
+  let d = dateOf(day)
+  let turn = 360.0 / 365.0 * ((day - dayNumber(Date(d.year, month: 1, day: 1))) - 80).toFloat()
+  let tilt = 23.44 * turn.sin()
+  // How far the sun is from noon when it's just under the horizon.
+  let cosine = ((-0.833).sin() - latitude.sin() * tilt.sin()) / (latitude.cos() * tilt.cos())
+  if cosine < -1 || cosine > 1 {
+    return none
+  }
+  let centre: Point = (0, 0)
+  let across: Point = (cosine, (1 - cosine * cosine).sqrt())
+  let half = centre.angle(to: across) * 4
+  let equation = 9.87 * (2 * turn).sin() - 7.53 * turn.cos() - 1.5 * turn.sin()
+  let noon = 720 - 4 * longitude - equation + offset.toFloat() / 60
+  return (if rising { noon - half } else { noon + half }).round()
+}
+
+test "days count by the calendar, and back" {
+  expect(dayNumber(Date(1970, month: 1, day: 1)) == 0)
+  expect(dayNumber(Date(2000, month: 3, day: 1)) == 11017)
+  expect(dayNumber(Date(2026, month: 8, day: 14)) == 20679)
+  for d in [0, 59, 60, 11016, 20679, 24000] {
+    expect(dayNumber(dateOf(d)) == d)
+  }
+  expect(monthAndYear(20679) == "August · 2026")
+  expect(firstOf(monthNumber(dateOf(20679))).day == 1)
+}
+
+test "the sun rises at about the right time" {
+  // Accra, 14 August 2026: up 05:55, down 18:10.
+  let up = sunAt(20679, latitude: 5.6, longitude: -0.19, offset: 0, rising: true) ?? 0
+  let down = sunAt(20679, latitude: 5.6, longitude: -0.19, offset: 0, rising: false) ?? 0
+  expect((up - 355).abs() < 8)
+  expect((down - 1090).abs() < 8)
+  // Tromsø at midsummer has no sunset.
+  expect(sunAt(20625, latitude: 69.6, longitude: 18.9, offset: 7200, rising: false) == none)
+}

@@ -1,0 +1,449 @@
+// One page to decorate: stickers, tape, words and a pen, with undo.
+
+use device
+use "../model" { Layer, Kind, Spot, Look }
+use "../dates" { dateOf }
+use "../style" { stickers, tapes, inkColour, inkNames, faceNames, wordFace }
+use "../components/controls" { IconButton, Pill, Segments, Choice, BigButton }
+use "../components/page" { PaperPage, LayerFace, LayerView, layerName, layerSize, corner, tall, tapeWidth }
+use "./makers" { StickerMaker, TapeMaker }
+
+let words = 0
+let sticking = 1
+let taping = 2
+let drawing = 3
+
+pub screen Decorate(day: Int) {
+  state layers: List<Layer> = app.layersOn(day)
+  state undone: List<List<Layer>> = []
+  state redone: List<List<Layer>> = []
+  state mode = sticking
+  state chosen: Id? = none
+  state tape = "washi-{tapes[0]}.png"
+  state pen = 1
+  state thick = 0.012
+  state face = 2
+  state saving = false
+
+  derived width = (device.window().width - 36).min(360)
+
+  view {
+    Screen(title: "Decorate", bar: .hidden, presentation: .fullScreen, confirmLeave: if undone.isEmpty || saving { none } else { "Discard what you added?" }) {
+      Column(grow: 1) {
+        Row(align: .center, justify: .spaceBetween, padding: 12) {
+          Pill { IconButton(icon: "xmark", label: "Close", act: { await leave() }) }
+          Text(dateOf(day).format(), style: .header, color: .muted)
+          Pill {
+            IconButton(icon: "arrow.uturn.backward", label: "Undo", live: !undone.isEmpty, act: { undo() })
+            IconButton(icon: "arrow.uturn.forward", label: "Redo", live: !redone.isEmpty, act: { redo() })
+            IconButton(icon: "checkmark", label: "Save the page", live: !saving, act: { await save() })
+          }
+        }
+        Column(align: .center) {
+          Stack(width: width, height: width * tall) {
+            PaperPage(day: day, width: width, look: app.look, sky: app.skyOn(day), town: app.town)
+            if mode < taping {
+              Clear(width: width, act: { chosen = none })
+            }
+            for l in layers {
+              if l.kind == .ink {
+                LayerView(layer: l, page: width)
+              } else {
+                LiveLayer(layer: l, page: width, chosen: chosen == l.id, pick: { pick(l) }, changed: { n in put(n) }, bin: { throwAway(l) })
+              }
+            }
+            if mode == taping {
+              TapePad(width: width, tape: tape, lay: { l in add(l) })
+            } else if mode == drawing {
+              PenPad(width: width, pen: pen, thick: thick, draw: { l in add(l) })
+            }
+          }
+        }
+        Column(align: .center, padding: 14) {
+          Segments(labels: ["Words", "Stickers", "Tape", "Draw"], chosen: mode, pick: { i in choose(i) })
+        }
+        Column(grow: 1) {
+          match mode {
+            0 => WordTray(face: face, pen: pen, pickFace: { i in face = i }, pickPen: { i in pen = i }, write: { await write() })
+            1 => StickerTray(pick: { s in stick(s) }, make: { await makeSticker() })
+            2 => TapeTray(chosen: tape, pick: { t in tape = t }, make: { await makeTape() })
+            _ => PenTray(pen: pen, thick: thick, pick: { i in pen = i }, size: { t in thick = t })
+          }
+        }
+      }
+    }
+  }
+
+  fn choose(i: Int) {
+    mode = i
+    chosen = none
+  }
+
+  // --- what each tray does ---
+
+  fn stick(source: String) {
+    // A little apart from the last, so a second one isn't hidden.
+    let n = layers.count { it.kind == .sticker } % 5
+    add(Layer(kind: .sticker, x: 0.28 + n.toFloat() * 0.1, y: 0.35 + n.toFloat() * 0.08, size: 0.3, angle: (n * 7 - 10).toFloat(), source: source))
+    Haptics.impact(.light)
+  }
+
+  fn write() async {
+    if let t = await go WriteWords(face: face, pen: pen) {
+      add(Layer(kind: .words, y: 0.3, size: 0.3, source: t, face: face, tint: pen))
+    }
+  }
+
+  fn makeSticker() async {
+    if let made = await go StickerMaker() {
+      app.myStickers.insert(made, at: 0)
+      stick(made)
+    }
+  }
+
+  fn makeTape() async {
+    if let made = await go TapeMaker() {
+      app.myTapes.insert(made, at: 0)
+      tape = made
+    }
+  }
+
+  // --- the page, and what undo goes back to ---
+
+  fn mark() {
+    undone.append(layers)
+    redone = []
+  }
+
+  fn add(l: Layer) {
+    mark()
+    layers.append(l)
+    chosen = if l.kind == .ink || l.kind == .washi { none } else { l.id }
+  }
+
+  fn pick(l: Layer) {
+    chosen = l.id
+  }
+
+  fn put(l: Layer) {
+    mark()
+    layers = layers.map { if it.id == l.id { l } else { it } }
+  }
+
+  fn throwAway(l: Layer) {
+    mark()
+    layers = layers.filter { it.id != l.id }
+    chosen = none
+    Haptics.impact(.medium)
+  }
+
+  fn undo() {
+    if let l = undone.last {
+      redone.append(layers)
+      layers = l
+      undone.remove(at: undone.count - 1)
+      chosen = none
+    }
+  }
+
+  fn redo() {
+    if let l = redone.last {
+      undone.append(layers)
+      layers = l
+      redone.remove(at: redone.count - 1)
+      chosen = none
+    }
+  }
+
+  fn leave() async {
+    if undone.isEmpty || await confirm("Discard what you added?", yes: "Discard", no: "Keep editing", destructive: true) {
+      back
+    }
+  }
+
+  fn save() async {
+    if saving {
+      return
+    }
+    saving = true
+    await app.keep(day, layers: layers)
+    Haptics.notify(.success)
+    toast("Saved to {dateOf(day).format(style: .weekday)}'s page")
+    back
+  }
+}
+
+component Clear(width: Float, act: fn()) {
+  on tap { act() }
+  view { Column(width: width, height: width * tall, place: .topLeading, says: "The page. Tap to let go of what is chosen", role: .button) {} }
+}
+
+// A sticker, tape or words on the page: one finger moves it, two turn and
+// size it. The bin shows while it's chosen.
+component LiveLayer(layer: Layer, page: Float, chosen: Bool, pick: fn(), changed: fn(Layer), bin: fn()) {
+  state by: Point = (0, 0)
+  state grown = 1.0
+  state turned = 0.0
+  derived now = Layer(
+    id: layer.id,
+    kind: layer.kind,
+    x: layer.x + by.x / page,
+    y: layer.y + by.y / (page * tall),
+    size: (layer.size * grown).clamp(0.08..1.4),
+    angle: layer.angle + turned,
+    source: layer.source,
+    face: layer.face,
+    tint: layer.tint,
+  )
+  derived room = layerSize(now, page: page)
+  view {
+    // As big as the page, so the bin can sit over the sticker.
+    Stack(width: page, height: page * tall, place: .topLeading) {
+      LayerTouch(layer: now, page: page, chosen: chosen, pick: pick, drag: { p in by = p }, size: { g in grown = g }, turn: { a in turned = a }, done: { done() })
+      if chosen {
+        Bin(x: now.x * page, y: (now.y * page * tall - room.y / 2 - 40).max(2), act: bin)
+      }
+    }
+  }
+  fn done() {
+    // Dropped off the page is thrown away; most of it stays on, else.
+    let n = now
+    by = (0, 0)
+    grown = 1
+    turned = 0
+    if n.x < -0.06 || n.x > 1.06 || n.y < -0.06 || n.y > 1.06 {
+      bin()
+    } else if n != layer {
+      changed(n)
+    }
+  }
+}
+
+component LayerTouch(layer: Layer, page: Float, chosen: Bool, pick: fn(), drag: fn(Point), size: fn(Float), turn: fn(Float), done: fn()) {
+  on tap { pick() }
+  on drag(d) {
+    if !chosen { pick() }
+    drag(d.translation)
+  }
+  on dragEnd(d) {
+    drag(d.translation)
+    done()
+  }
+  on pinch(p) {
+    if !chosen { pick() }
+    size(p.scale)
+  }
+  on pinchEnd(p) {
+    size(p.scale)
+    done()
+  }
+  on rotate(r) { turn(r.angle) }
+  on rotateEnd(r) {
+    turn(r.angle)
+    done()
+  }
+  view {
+    LayerFace(layer: layer, page: page)
+  }
+}
+
+component Bin(x: Float, y: Float, act: fn()) {
+  on tap { act() }
+  view {
+    Column(width: 38, height: 38, radius: 19, background: .raised, shadow: 4, align: .center, justify: .center, place: .topLeading, offset: (x - 19, y), says: "Delete it", role: .button) {
+      Icon("trash", size: 18, color: .danger)
+    }
+  }
+}
+
+// Drag across the page and tape goes down from there to here.
+component TapePad(width: Float, tape: String, lay: fn(Layer)) {
+  state from: Point? = none
+  state strip: Layer? = none
+  on drag(d) {
+    if from == none {
+      from = (d.location.x - d.translation.x, d.location.y - d.translation.y)
+    }
+    strip = between(d.location)
+  }
+  on dragEnd(d) {
+    let s = between(d.location)
+    from = none
+    strip = none
+    if s.size > 0.1 {
+      Haptics.impact(.medium)
+      lay(s)
+    }
+  }
+  view {
+    Stack(width: width, height: width * tall, place: .topLeading, says: "Page. Drag across it to lay tape") {
+      if let s = strip {
+        LayerFace(layer: s, page: width)
+      }
+    }
+  }
+  fn between(to: Point) -> Layer {
+    let a = from ?? to
+    return Layer(kind: .washi, x: (a.x + to.x) / 2 / width, y: (a.y + to.y) / 2 / (width * tall), size: a.distance(to: to) / width, angle: a.angle(to: to), source: tape)
+  }
+}
+
+component PenPad(width: Float, pen: Int, thick: Float, draw: fn(Layer)) {
+  state points: List<Point> = []
+  on drag(d) {
+    if points.isEmpty {
+      points.append((d.location.x - d.translation.x, d.location.y - d.translation.y))
+    }
+    points.append(d.location)
+  }
+  on dragEnd(_d) {
+    let line = points.map { p in Spot(x: p.x / width, y: p.y / (width * tall)) }
+    points = []
+    if line.count > 1 {
+      draw(Layer(kind: .ink, size: thick, tint: pen, points: line))
+    }
+  }
+  view {
+    Stack(width: width, height: width * tall, place: .topLeading, says: "Page. Drag to draw") {
+      Path(points: points, thickness: thick * width, color: inkColour(pen), place: .topLeading)
+    }
+  }
+}
+
+// --- trays ---
+
+component AddTile(label: String, width: Float, height: Float, act: fn() async) {
+  on tap { await act() }
+  view {
+    Column(width: width, height: height, align: .center, justify: .center, border: .muted, dashed: true, radius: 12, says: label, role: .button) {
+      Icon("plus", size: 22, color: .muted)
+    }
+  }
+}
+
+component StickerTray(pick: fn(String), make: fn() async) {
+  derived cell = (device.window().width - 36 - 36) / 4
+  derived all = [""] + app.myStickers + stickers.map { "sticker-{it}.png" }
+  view {
+    List(all, columns: 4, gap: 12, padding: 18, grow: 1, bleed: true) { s in
+      if s.isEmpty {
+        AddTile(label: "Make a sticker", width: cell, height: cell, act: make)
+      } else {
+        StickerTile(source: s, width: cell, act: { pick(s) })
+      }
+    }
+  }
+}
+
+component StickerTile(source: String, width: Float, act: fn()) {
+  on tap { act() }
+  view {
+    Column(width: width, height: width, align: .center, justify: .center, says: "Add {layerName(Layer(kind: .sticker, source: source))}", role: .button, menu: {
+      if !source.startsWith("sticker-") {
+        Button("Remove from my stickers", style: .destructive) { app.myStickers = app.myStickers.filter { it != source } }
+      }
+    }) {
+      Image(source, width: width - 8, height: width - 8, fit: .contain, shadow: 2)
+    }
+  }
+}
+
+component TapeTray(chosen: String, pick: fn(String), make: fn() async) {
+  derived cell = (device.window().width - 36 - 12) / 2
+  derived all = [""] + app.myTapes + tapes.map { "washi-{it}.png" }
+  view {
+    List(all, columns: 2, gap: 12, padding: 18, grow: 1, bleed: true) { t in
+      if t.isEmpty {
+        AddTile(label: "Make tape", width: cell, height: 46, act: make)
+      } else {
+        TapeTile(source: t, width: cell, chosen: chosen == t, act: { pick(t) })
+      }
+    }
+  }
+}
+
+component TapeTile(source: String, width: Float, chosen: Bool, act: fn()) {
+  on tap { act() }
+  view {
+    Column(width: width, height: 46, align: .center, justify: .center, radius: 8, border: if chosen { .text } else { .background }, says: "{name()}{if chosen { ", chosen" } else { "" }}", role: .button) {
+      Image(source, width: width - 10, height: 34, fit: .cover)
+    }
+  }
+  fn name() -> String {
+    return if source.startsWith("washi-") { "{source.replacing("washi-", with: "").replacing(".png", with: "")} tape" } else { "Your tape" }
+  }
+}
+
+component WordTray(face: Int, pen: Int, pickFace: fn(Int), pickPen: fn(Int), write: fn() async) {
+  view {
+    Scroll(grow: 1, bleed: true) {
+      Column(gap: 14, padding: 18) {
+        Button("Write something") { await write() }
+        Row(gap: 8, justify: .center) {
+          for i, n in faceNames {
+            Choice(label: n, chosen: face == i, act: { pickFace(i) }, width: 76, height: 48) {
+              Text("Aa", style: wordFace(i))
+            }
+          }
+        }
+        Inks(pen: pen, pick: pickPen)
+      }
+    }
+  }
+}
+
+// A sheet of its own: under the page, the keyboard would cover the field.
+pub screen WriteWords(face: Int, pen: Int) returns String {
+  state note = ""
+  view {
+    Screen(title: "Words", presentation: .sheet) {
+      Column(gap: 16, padding: 18) {
+        TextField("What should it say?", text: $note, submit: { finish() })
+        Text(if note.isEmpty { "Like this" } else { note }, style: wordFace(face), color: inkColour(pen), align: .center, opacity: if note.isEmpty { 0.3 } else { 1 })
+        BigButton(label: "Add to the page", enabled: !note.trim().isEmpty, act: { finish() })
+      }
+    }
+  }
+  fn finish() {
+    if !note.trim().isEmpty {
+      back with note.trim()
+    }
+  }
+}
+
+component PenTray(pen: Int, thick: Float, pick: fn(Int), size: fn(Float)) {
+  view {
+    Column(gap: 16, padding: 18, align: .center) {
+      Inks(pen: pen, pick: pick)
+      Row(gap: 8) {
+        for i, t in [0.006, 0.012, 0.026] {
+          Choice(label: ["Fine", "Medium", "Broad"][i], chosen: thick == t, act: { size(t) }, width: 84, height: 52) {
+            Path(points: [(4, 12), (20, 4), (36, 14), (52, 6)], thickness: t * 340, color: inkColour(pen), width: 56, height: 18)
+          }
+        }
+      }
+      Text("Draw on the page with your finger.", color: .muted, style: .label)
+    }
+  }
+}
+
+component Inks(pen: Int, pick: fn(Int)) {
+  view {
+    Row(gap: 4, justify: .center) {
+      for i, n in inkNames {
+        InkDot(i: i, label: n, chosen: pen == i, act: { pick(i) })
+      }
+    }
+  }
+}
+
+component InkDot(i: Int, label: String, chosen: Bool, act: fn()) {
+  on tap { act() }
+  view {
+    Column(width: 44, height: 44, align: .center, justify: .center, says: if chosen { "{label}, chosen" } else { label }, role: .button) {
+      Column(width: 34, height: 34, radius: 17, align: .center, justify: .center, border: if chosen { .text } else { .background }) {
+        Column(width: 24, height: 24, radius: 12, background: inkColour(i), border: .line) {}
+      }
+    }
+  }
+}
