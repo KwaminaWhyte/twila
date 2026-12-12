@@ -345,6 +345,8 @@ object TwilaWidgets {
                     val f = File(c.cacheDir, "twila-widget-images/${source.hashCode()}")
                     if (f.exists()) BitmapFactory.decodeFile(f.path) else null
                 }
+                // A picture in the app's folder.
+                source.startsWith("/") -> BitmapFactory.decodeFile(source)
                 else -> c.assets.open("twila-assets/$source").use { BitmapFactory.decodeStream(it) }
             }
         } catch (_: Exception) {

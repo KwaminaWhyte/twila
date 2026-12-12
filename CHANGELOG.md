@@ -2,6 +2,23 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
+## Unreleased
+
+### New
+
+- **Drawing and stickers** (ADR-057): `Path(points)` draws a line through points, `on rotate`, `on rotateEnd` and `on pinchEnd` join the gestures, and any border can be `dashed:`.
+- **`List(at: $row)`** opens a list at a row, scrolls it there, and says which row is first.
+- **Pictures** (ADR-058): `Picture.of { view }`, `Picture.crop` and `Picture.cutout`, which takes the background away. Widgets show pictures from the app's folder. `files.delete` takes a file away.
+- **`CameraView()`** shows the camera inside the app's own screen, and `Camera.capture()` takes what it shows.
+- **`Calendar.events(from:, to:)`** reads the phone's calendars, and `Location.name(of:)` names a place.
+- **Days and months:** `addingDays`, `addingMonths`, `startOfDay`, `week`, `Date(2026, month: 8, day: 14)`, `.format(.month)`. Also `sqrt`, `pow`, `sin`, `cos`, `Point.distance`, `Point.angle`, `list.drop` and `Text(tracking:)`.
+
+### Fixed
+
+- A picked file's stored path stopped working on iOS after the app updated.
+- A `Location` sent to native code or as JSON was text; it's an object with its fields.
+- `shadow:` looked different on the two phones, and a picture's shadow was a box on Android.
+
 ## 0.1.0-alpha.3 (2026-12-11)
 
 Upgrade with `brew upgrade twila`, or run the install script again.

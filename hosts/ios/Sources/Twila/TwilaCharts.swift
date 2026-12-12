@@ -326,6 +326,58 @@ final class TwilaProgress: UIView {
     }
 }
 
+/// `Path(points)`: the line the runtime worked out, as SVG commands
+/// (`M`, `L`, `Q` and `Z`, between spaces). Touches go through it.
+final class TwilaPath: UIView {
+    override class var layerClass: AnyClass { CAShapeLayer.self }
+    var shape: CAShapeLayer { layer as! CAShapeLayer }
+    var d = "" { didSet { if d != oldValue { shape.path = Self.read(d) } } }
+    var tint: UIColor = Palette.ink { didSet { colors() } }
+    var inside: UIColor? { didSet { colors() } }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        shape.lineWidth = 2
+        shape.lineCap = .round
+        shape.lineJoin = .round
+        colors()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (p: TwilaPath, _) in p.colors() }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    private func colors() {
+        shape.strokeColor = tint.resolvedColor(with: traitCollection).cgColor
+        shape.fillColor = inside?.resolvedColor(with: traitCollection).cgColor
+    }
+
+    static func read(_ d: String) -> CGPath {
+        let p = CGMutablePath()
+        let w = d.split(separator: " ")
+        var i = 0
+        func point() -> CGPoint {
+            defer { i += 2 }
+            guard i + 1 < w.count, let x = Double(w[i]), let y = Double(w[i + 1]) else { return .zero }
+            return CGPoint(x: x, y: y)
+        }
+        while i < w.count {
+            let c = w[i]
+            i += 1
+            switch c {
+            case "M": p.move(to: point())
+            case "L": p.addLine(to: point())
+            case "Q":
+                let control = point()
+                p.addQuadCurve(to: point(), control: control)
+            case "Z": p.closeSubpath()
+            default: break
+            }
+        }
+        return p
+    }
+}
+
 /// `QRCode(value)`: the runtime's modules (a line per row, `1` dark, the
 /// quiet zone included), each a whole number of pixels so scanners read
 /// crisp edges. The view's background shows round it.

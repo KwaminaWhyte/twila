@@ -12,6 +12,12 @@ import android.view.ViewGroup
  * (`Frame` ops, in dp, relative to this box). It does no layout of its own.
  */
 open class TwilaBox(context: Context) : ViewGroup(context) {
+    init {
+        // What's moved past its box still shows (a turned page, a shadow),
+        // as on iOS; `radius:` cuts it, with an outline.
+        clipChildren = false
+    }
+
     class Params : ViewGroup.LayoutParams(0, 0) {
         var x = 0
         var y = 0

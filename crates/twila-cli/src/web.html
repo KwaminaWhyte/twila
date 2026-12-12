@@ -568,7 +568,51 @@ function drawQR(n) {
   svg.append(svgEl("path", { d, fill: "currentColor" }));
   n.el.replaceChildren(svg);
 }
-const DRAWN = { Chart: drawChart, Progress: drawProgress, QRCode: drawQR };
+// `CameraView()`: the computer's camera, while the view is on the page.
+async function lens(n) {
+  if (n.lens) { n.lens.getTracks().forEach(t => t.stop()); n.lens = null; }
+  if (!n.el.isConnected || !navigator.mediaDevices) return;
+  try {
+    n.lens = await navigator.mediaDevices.getUserMedia({ video: { facingMode: n.props.front ? "user" : "environment" } });
+    n.el.srcObject = n.lens;
+    n.el.style.transform = n.props.front ? "scaleX(-1)" : "";
+    const gone = setInterval(() => {
+      if (n.el.isConnected) return;
+      clearInterval(gone);
+      n.lens?.getTracks().forEach(t => t.stop());
+    }, 1000);
+  } catch (e) { console.warn("CameraView:", e.message); }
+}
+// `Camera.capture()`: what that view shows, as a photo.
+async function shoot(reply) {
+  const n = [...nodes.values()].find(n => n.kind === "CameraView" && n.el.isConnected && n.el.videoWidth);
+  if (!n) return reply(null);
+  const v = n.el, w = v.clientWidth, h = v.clientHeight, k = Math.max(w / v.videoWidth, h / v.videoHeight);
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(w / k), height: Math.round(h / k) });
+  const g = c.getContext("2d");
+  if (n.props.front) { g.translate(c.width, 0); g.scale(-1, 1); }
+  g.drawImage(v, (c.width - v.videoWidth) / 2, (c.height - v.videoHeight) / 2);
+  const shot = await new Promise(done => c.toBlob(done, "image/jpeg", 0.88));
+  const r = await fetch("/upload?name=photo.jpg", { method: "POST", body: shot });
+  reply(r.ok ? await r.text() : null);
+}
+// `Path(points)`: the runtime's commands are SVG's own.
+function drawPath(n) {
+  const p = n.props;
+  const svg = svgEl("svg", { width: "100%", height: "100%", "aria-hidden": "true" });
+  svg.style.cssText = "display:block;overflow:visible;position:absolute;inset:0;pointer-events:none";
+  svg.append(svgEl("path", {
+    d: p.d || "", fill: p.fill ? color(p.fill) : "none", stroke: "currentColor",
+    "stroke-width": p.thickness ?? 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+  }));
+  n.el.replaceChildren(svg);
+  // As big as its points reach, unless sized.
+  let w = 0, h = 0;
+  for (const l of (p.points || "").split("\n")) { const [x, y] = l.split(" ").map(Number); w = Math.max(w, x || 0); h = Math.max(h, y || 0); }
+  if (typeof p.width !== "number" && !p.grow) n.el.style.width = px(w);
+  if (typeof p.height !== "number" && typeof p.aspectRatio !== "number") n.el.style.height = px(h);
+}
+const DRAWN = { Chart: drawChart, Progress: drawProgress, QRCode: drawQR, Path: drawPath };
 const mapPins = n => (n.props.pins || "").split("\n").filter(Boolean).map(l => {
   const [lat, lng, title, subtitle] = l.split("\t");
   return { lat: +lat, lng: +lng, title: title || "", subtitle: subtitle || "" };
@@ -748,6 +792,14 @@ function make(id, kind) {
       el.append(n.plot, n.labels);
       break;
     case "QRCode": el = document.createElement("div"); el.setAttribute("role", "img"); break;
+    case "CameraView":
+      el = document.createElement("video");
+      el.muted = el.autoplay = el.playsInline = true;
+      el.style.cssText = "object-fit:cover;background:#000;width:100%;min-height:0;flex:1 1 0";
+      el.setAttribute("aria-label", "Camera");
+      requestAnimationFrame(() => lens(n));
+      break;
+    case "Path": el = document.createElement("div"); el.style.position = "relative"; break;
     case "Spinner":
       el = document.createElement("div");
       el.append(Object.assign(document.createElement("span"), { className: "spin" }));
@@ -1012,7 +1064,8 @@ function gesture(id, kind, v = []) {
 }
 
 // The gestures a component's `on` handlers hear. Pinch is ctrl and the
-// wheel (a trackpad pinch).
+// wheel (a trackpad pinch); turning is shift and the wheel. Both end when
+// the wheel has been still for a moment.
 function listen(n, names) {
   const el = n.el, id = n.id, has = new Set(names);
   const drags = has.has("drag") || has.has("dragEnd");
@@ -1057,13 +1110,20 @@ function listen(n, names) {
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
   };
-  if (has.has("pinch")) {
-    let k = 1;
+  const pinches = has.has("pinch") || has.has("pinchEnd"), turns = has.has("rotate") || has.has("rotateEnd");
+  if (pinches || turns) {
+    let k = 1, deg = 0, still = 0, ends = null;
     el.onwheel = e => {
-      if (!e.ctrlKey) return;
+      const pinch = e.ctrlKey && pinches, turn = !e.ctrlKey && e.shiftKey && turns;
+      if (!pinch && !turn) return;
       e.preventDefault();
-      k *= Math.exp(-e.deltaY / 100);
-      gesture(id, 6, [k, 0]);
+      e.stopPropagation();
+      if (pinch) { k *= Math.exp(-e.deltaY / 100); if (has.has("pinch")) gesture(id, 6, [k, 0]); }
+      else { deg += (e.deltaY || e.deltaX) / 4; if (has.has("rotate")) gesture(id, 8, [deg, 0]); }
+      ends = pinch ? () => { if (has.has("pinchEnd")) gesture(id, 7, [k, 0]); k = 1; }
+                   : () => { if (has.has("rotateEnd")) gesture(id, 9, [deg, 0]); deg = 0; };
+      clearTimeout(still);
+      still = setTimeout(() => ends(), 250);
     };
   }
 }
@@ -1073,6 +1133,41 @@ function listen(n, names) {
 function sized(n) {
   if (n.kind === "WebView") n.el.classList.toggle("sized", typeof n.props.height === "number" || typeof n.props.aspectRatio === "number");
 }
+
+// `radius:` cuts what's inside at its corners, unless it has a shadow: as
+// on the phones.
+function cuts(n) {
+  if (!["Column", "Row", "Stack", "Grid"].includes(n.kind)) return;
+  n.el.style.overflow = n.props.radius && !n.props.shadow ? "hidden" : "";
+}
+
+// `List(at: $row)`: the row at the top follows the person's scrolling, and
+// the list scrolls where the app says.
+function listRows(n) { return [...n.slot.children].filter(c => c.classList.contains("k-Cell")); }
+function topOf(n) {
+  let p = n.el;
+  while (p && p !== document.body && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
+  return (p || document.body).getBoundingClientRect().top;
+}
+function seekRow(n) {
+  const row = listRows(n)[n.props.at];
+  if (!row || n.atTold === n.props.at) return;
+  n.atTold = n.props.at;
+  n.seeking = performance.now() + 700;
+  row.scrollIntoView({ block: "start", behavior: n.sought ? "smooth" : "instant" });
+  n.sought = true;
+}
+document.addEventListener("scroll", () => {
+  for (const n of nodes.values()) {
+    if (n.kind !== "List" || typeof n.props.at !== "number" || !n.el.isConnected) continue;
+    if (performance.now() < (n.seeking || 0)) continue;
+    const top = topOf(n) + 1, i = listRows(n).findIndex(c => c.getBoundingClientRect().bottom > top);
+    if (i < 0 || i === n.atTold) continue;
+    n.atTold = i;
+    clearTimeout(n.atLater);
+    n.atLater = setTimeout(() => send("/change", { id: n.id, value: i }), 60);
+  }
+}, { capture: true, passive: true });
 
 function set(n, name, v) {
   n.props[name] = v;
@@ -1110,12 +1205,18 @@ function set(n, name, v) {
       s.webkitLineClamp = typeof v === "number" && v > 0 ? String(v) : "";
       s.overflow = typeof v === "number" && v > 0 ? "hidden" : "";
       return;
-    case "radius": s.borderRadius = px(v); return;
+    case "radius": s.borderRadius = px(v); cuts(n); return;
     // Animatable: inside `animate { }` they ease there.
     case "opacity": s.opacity = typeof v === "number" ? Math.min(1, Math.max(0, v)) : ""; return;
     case "scale": case "rotation": case "offset": s.transform = moved(n); return;
     case "gestures": listen(n, typeof v === "string" ? v.split(" ").filter(Boolean) : []); return;
-    case "shadow": s.boxShadow = v ? `0 ${v}px ${v * 3}px rgba(0,0,0,.15)` : ""; return;
+    case "shadow":
+      // A picture with no box of its own casts its own shape.
+      if (n.kind === "Image" && !n.props.background && tok(n.props.fit) === "contain") s.filter = v ? `drop-shadow(0 ${v}px ${v}px rgba(0,0,0,.15))` : "";
+      else s.boxShadow = v ? `0 ${v}px ${v * 3}px rgba(0,0,0,.15)` : "";
+      cuts(n);
+      return;
+    case "tracking": s.letterSpacing = v ? px(v) : ""; return;
     case "align": s.alignItems = ALIGN[tok(v)] || ""; return;
     case "justify": s.justifyContent = JUSTIFY[tok(v)] || ""; return;
     case "background":
@@ -1128,7 +1229,9 @@ function set(n, name, v) {
     case "fontWeight": s.fontWeight = { regular: 400, medium: 500, semibold: 600, bold: 700 }[v] || ""; return;
     case "italic": s.fontStyle = v === true ? "italic" : ""; return;
     case "fontFamily": s.fontFamily = v ? `"${ownFont(v)}", system-ui, sans-serif` : ""; return;
-    case "border": s.border = "1px solid " + color(v); return;
+    case "border": case "dashed":
+      s.border = n.props.border ? `1px ${n.props.dashed === true ? "dashed" : "solid"} ${color(n.props.border)}` : "";
+      return;
     case "style":
       if (n.kind === "Picker") break;
       [...el.classList].filter(c => c.startsWith("t-") || c.startsWith("b-")).forEach(c => el.classList.remove(c));
@@ -1199,7 +1302,9 @@ function set(n, name, v) {
       n.input.value = toField(n.props.date ?? 0, type);
       return;
     }
+    case "CameraView": if (name === "front" && n.lens) lens(n); return;
     case "List":
+      if (name === "at") requestAnimationFrame(() => seekRow(n));
       if (name === "refreshable") el.classList.toggle("refreshable", !!v);
       // `columns:`: rows side by side, `gap:` apart.
       if (name === "columns" || name === "gap") {
@@ -1769,6 +1874,7 @@ navigator.permissions?.query({ name: "geolocation" }).then(p => { if (p.state ==
 function answer(ask) {
   const reply = v => fetch("/native-reply?id=" + ask.id, { method: "POST", body: JSON.stringify(v) });
   const a = ask.args || {};
+  if (ask.what === "camera.capture") { shoot(reply); return; }
   if (ask.what === "scanner.scan") {
     const code = prompt("The code the scanner reads (Cancel: none)", "");
     reply(code === null || code === "" ? null : code);

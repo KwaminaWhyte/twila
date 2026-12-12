@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import UIKit
 import WidgetKit
 
 /// Home screen widgets and Live Activities, the app's side (ADR-045).
@@ -82,6 +83,15 @@ enum TwilaWidgets {
         guard !wanted.isEmpty else { return done() }
         let group = DispatchGroup()
         for u in wanted {
+            // A picture in the app's folder: the extension can't read there.
+            if u.hasPrefix("/") {
+                guard let file = TwilaWidgetStore.imageFile(u) else { continue }
+                try? FileManager.default.createDirectory(
+                    at: file.deletingLastPathComponent(), withIntermediateDirectories: true
+                )
+                try? small(u)?.write(to: file)
+                continue
+            }
             guard let url = URL(string: u), let file = TwilaWidgetStore.imageFile(u) else { continue }
             group.enter()
             URLSession.shared.dataTask(with: url) { data, _, _ in
@@ -97,9 +107,15 @@ enum TwilaWidgets {
         group.notify(queue: .main, execute: done)
     }
 
+    /// A widget may use about 30 MB in all: a photo is made to fit it.
+    private static func small(_ path: String) -> Data? {
+        guard let i = UIImage(contentsOfFile: TwilaBridge.file(path).path) else { return nil }
+        return Pictures.upright(i, most: 1000).pngData()
+    }
+
     private static func collect(_ v: Any, into urls: inout Set<String>) {
         if let d = v as? [String: Any] {
-            if d["view"] as? String == "Image", let s = d["source"] as? String, s.hasPrefix("http") {
+            if d["view"] as? String == "Image", let s = d["source"] as? String, s.hasPrefix("http") || s.hasPrefix("/") {
                 urls.insert(s)
             }
             for x in d.values { collect(x, into: &urls) }

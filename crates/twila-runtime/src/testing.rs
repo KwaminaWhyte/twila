@@ -298,6 +298,12 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "scrollTo" => {
+                let row = args.get(1).and_then(Value::as_int).unwrap_or(0);
+                h.scroll_to(row).map_err(|e| shown(h, e))?;
+                crashed(h)?;
+                Ok(Value::Unit)
+            }
             "scrollToEnd" => {
                 h.scroll_to_end().map_err(|e| shown(h, e))?;
                 h.pass(0.0);
@@ -320,7 +326,7 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
-            "longPress" | "doubleTap" | "drag" | "pinch" => {
+            "longPress" | "doubleTap" | "drag" | "pinch" | "rotate" => {
                 let words = gesture_words(name, args);
                 let words: Vec<&str> = words.iter().map(String::as_str).collect();
                 h.gesture(&text(1), name, &words).map_err(|e| shown(h, e))?;
@@ -455,6 +461,12 @@ impl TestHost<'_> {
                 crashed(h)?;
                 Ok(Value::Unit)
             }
+            "addEvent" | "setPlace" => {
+                let words = stand_in_words(name, args);
+                let words: Vec<&str> = words.iter().map(String::as_str).collect();
+                h.rt.stand_in_word(&words).map_err(Crash::new)?;
+                Ok(Value::Unit)
+            }
             "willPickContact" => {
                 h.rt.set_will_pick(&text(1), &text(2));
                 Ok(Value::Unit)
@@ -551,8 +563,20 @@ fn gesture_words(name: &str, args: &[Value]) -> Vec<String> {
     match (name, args.get(2)) {
         ("drag", Some(Value::Point(x, y))) => vec![x.to_string(), y.to_string()],
         ("pinch", Some(v)) => vec![v.as_f64().unwrap_or(1.0).to_string()],
+        ("rotate", Some(v)) => vec![v.as_f64().unwrap_or(0.0).to_string()],
         _ => Vec::new(),
     }
+}
+
+/// `app.addEvent(...)` and `app.setPlace(...)` as driver words: dates as
+/// seconds since 1970.
+fn stand_in_words(name: &str, args: &[Value]) -> Vec<String> {
+    let mut out = vec![name.to_string()];
+    out.extend(args.iter().skip(1).map(|a| match a {
+        Value::Date(t) => t.to_string(),
+        a => a.to_string(),
+    }));
+    out
 }
 
 /// `app.biometrics(outcome, kind:)` as what `biometrics` answers: whether
@@ -620,6 +644,10 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
+        "scrollTo" => match act(d, &["scrollTo", &text(1)]) {
+            Ok(_) => Ok(Value::Unit),
+            Err(e) => Err(fail(d, e)),
+        },
         "scrollToEnd" => match act(d, &["scrollToEnd"]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
@@ -642,7 +670,7 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
-        "longPress" | "doubleTap" | "drag" | "pinch" => {
+        "longPress" | "doubleTap" | "drag" | "pinch" | "rotate" => {
             let mut cmd = vec![name.to_string(), text(1)];
             cmd.extend(gesture_words(name, args));
             let cmd: Vec<&str> = cmd.iter().map(String::as_str).collect();
@@ -826,6 +854,14 @@ fn on_device(
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),
         },
+        "addEvent" | "setPlace" => {
+            let words = stand_in_words(name, args);
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            match d.drive(&words) {
+                Ok(_) => Ok(Value::Unit),
+                Err(e) => Err(fail(d, e)),
+            }
+        }
         "willPickContact" => match d.drive(&["willPickContact", &text(1), &text(2)]) {
             Ok(_) => Ok(Value::Unit),
             Err(e) => Err(fail(d, e)),

@@ -169,6 +169,8 @@ internal object BuiltIns {
         DeviceServices.register()
         Purchases.register()
         Pickers.register()
+        Pictures.register()
+        TwilaCamera.register()
         Media.register()
         TwilaWake.register()
         TwilaRegions.register()

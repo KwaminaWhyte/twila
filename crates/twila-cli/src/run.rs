@@ -669,6 +669,7 @@ Usage: twila drive [--port N] <command>
   open <url>                      Open the app with a link (its `on open(link)`)
   refresh                         Pull the list showing down (its `refresh:`)
   scrollToEnd                     Scroll the list showing to its end (its `more:`)
+  scrollTo <n>                    Scroll the list showing to item n (its `at:`)
   swipe <row> <action>            Swipe a list row and tap one of its actions
   swipe <text> <left|right|up|down>  Swipe what shows this text (its `on swipe`)
   longPress <text>                Press and hold (its `on longPress`)
@@ -676,6 +677,7 @@ Usage: twila drive [--port N] <command>
   doubleTap <text>                Tap twice (its `on doubleTap`)
   drag <text> <dx> <dy>           Drag by dx, dy points and let go (`on drag`, `on dragEnd`)
   pinch <text> <scale>            Pinch to this scale (its `on pinch`)
+  rotate <text> <degrees>         Turn it with two fingers (its `on rotate`)
   state                           The showing screen's state
   offline <on|off>                Requests get no answer, as with no connection
   pass <seconds>                  Move the clock on: sleeps end, retries and reconnects go
@@ -698,6 +700,8 @@ Usage: twila drive [--port N] <command>
   willBuy <purchased|pending|cancelled|failed>  How each `Store.buy` turns out
   completePurchase <id>           Bought outside `Store.buy`: the app's `on purchase(t)` runs
   willPickContact <name> <phone>  Who the person picks in the contact picker next
+  addEvent <title> <starts> <ends>  An event in the calendar (seconds since 1970)
+  setPlace <city> <country>       What `Location.name` answers
   willSignIn <provider> [pass|cancel|reject|unavailable] [email] [name]  How sign-ins with a provider turn out, without a browser
   willPay <pass|cancel|decline|unavailable> [token]  How Apple Pay and Google Pay sheets turn out, without a wallet
   willCheckout [url]              Where checkout pages come back to (none: the person closes them)

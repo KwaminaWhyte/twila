@@ -227,6 +227,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     n.props["head"] as? String,
                     n.props["sections"] as? String ?: "",
                 )
+                (rv.adapter as TwilaListAdapter).seek(rv)
             }
             changedLists.clear()
         }
@@ -310,13 +311,6 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val k = ((n.props["scale"] as? Double) ?: 1.0).toFloat()
         v.scaleX = k
         v.scaleY = k
-        // Moved past its box, it still shows (iOS boxes don't clip either),
-        // up to the scroll view it's in.
-        var p = v.parent
-        while (p is TwilaBox) {
-            p.clipChildren = false
-            p = p.parent
-        }
     }
 
     /** The gestures a component's `on` handlers hear: one touch listener
@@ -398,6 +392,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         // TalkBack's double tap clicks it.
         if ("tap" in has) v.setOnClickListener { send { TwilaNative.tap(id) } }
         val drags = "drag" in has || "dragEnd" in has
+        val pinches = "pinch" in has || "pinchEnd" in has
+        val turns = "rotate" in has || "rotateEnd" in has
         var dragging = false
         var pinching = false
         val detector = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
@@ -437,20 +433,72 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             override fun onScaleBegin(s: android.view.ScaleGestureDetector): Boolean {
                 pinching = true
                 scale = 1f
-                return "pinch" in has
+                return pinches
             }
             override fun onScale(s: android.view.ScaleGestureDetector): Boolean {
                 scale *= s.scaleFactor
-                g(6, scale)
+                if ("pinch" in has) g(6, scale)
                 return true
             }
+            override fun onScaleEnd(s: android.view.ScaleGestureDetector) {
+                if ("pinchEnd" in has) g(7, scale)
+            }
         })
+        // Two fingers turning: how far, in degrees, since they went down.
+        var turned = 0f
+        var last = Float.NaN
+        var turnedAt = 0L
+        var spin = 0f
+        var turning = false
+        fun turn(e: android.view.MotionEvent) {
+            val two = e.pointerCount >= 2
+            val angle = if (!two) 0f else Math.toDegrees(
+                kotlin.math.atan2((e.getY(1) - e.getY(0)).toDouble(), (e.getX(1) - e.getX(0)).toDouble()),
+            ).toFloat()
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_POINTER_DOWN -> if (e.pointerCount == 2) {
+                    turned = 0f
+                    spin = 0f
+                    last = angle
+                    turnedAt = e.eventTime
+                    turning = false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> if (two && !last.isNaN()) {
+                    // The short way round, past half a turn too.
+                    val step = ((angle - last + 540f) % 360f) - 180f
+                    last = angle
+                    turned += step
+                    spin = step * 1000f / (e.eventTime - turnedAt).coerceAtLeast(1)
+                    turnedAt = e.eventTime
+                    if (kotlin.math.abs(turned) > 2f) { turning = true; pinching = true }
+                    if (turning && "rotate" in has) g(8, turned, spin)
+                }
+                android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    // A finger is left: that's the end of it.
+                    if (turning && "rotateEnd" in has) g(9, turned, spin)
+                    turning = false
+                    last = Float.NaN
+                }
+            }
+        }
         val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
         var x0 = 0f
         var y0 = 0f
         var tracker: android.view.VelocityTracker? = null
         v.setOnTouchListener { _, e ->
-            pinch.onTouchEvent(e)
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) pinching = false
+            if (pinches || turns) {
+                if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                // As its parent sees the fingers: the view may be growing or
+                // turning under them.
+                val still = android.view.MotionEvent.obtain(e)
+                still.transform(v.matrix)
+                pinch.onTouchEvent(still)
+                if (turns) turn(still)
+                still.recycle()
+            }
             detector.onTouchEvent(e)
             if (drags) {
                 when (e.actionMasked) {
@@ -458,7 +506,6 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         x0 = e.rawX
                         y0 = e.rawY
                         dragging = false
-                        pinching = false
                         tracker?.recycle()
                         tracker = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
                     }
@@ -1197,6 +1244,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 Node(id, kind, chart, null)
             }
             "QRCode" -> Node(id, kind, TwilaQR(c), null)
+            "Path" -> Node(id, kind, TwilaPath(c), null)
+            "CameraView" -> Node(id, kind, TwilaCamera(c), null)
             "Spinner" -> {
                 val row = LinearLayout(c).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1391,19 +1440,27 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         // the picture (a logo's clear parts stay clear).
         (n.view as? TwilaImage)?.placeholder = n.props["background"] == null
         val fill = color(n.props["background"])
-            ?: if (n.kind == "Image" && (n.view as? TwilaImage)?.loaded != true) SURFACE else null
+            ?: if (n.kind == "Image" && (n.view as? TwilaImage)?.loaded != true) SURFACE
+            else if (n.view is TwilaCamera) Color.BLACK else null
         val r = (n.props["radius"] as? Double)?.toFloat()
         val line = color(n.props["border"])
         val grad = gradient(n.props["background"])
+        val depth = ((n.props["shadow"] as? Double) ?: 0.0).toFloat()
+        // `radius:` cuts what's inside at its corners, unless it has a shadow.
+        if (n.view is TwilaBox || n.view is TwilaCamera) n.view.clipToOutline = r != null && r > 0f && depth <= 0f
+        (n.view as? TwilaImage)?.depth = if (n.props["background"] == null && r == null) depth * density else 0f
         n.view.background = when {
-            grad == null && r == null && line == null -> fill?.let { android.graphics.drawable.ColorDrawable(it) }
-            else -> GradientDrawable().apply {
+            grad == null && r == null && line == null && depth <= 0f -> fill?.let { android.graphics.drawable.ColorDrawable(it) }
+            else -> BoxDrawable(density, depth, grad != null || fill != null).apply {
                 cornerRadius = (r ?: 0f) * density
                 if (grad != null) {
                     orientation = grad.first
                     colors = grad.second
                 } else setColor(fill ?: Color.TRANSPARENT)
-                if (line != null) setStroke(dp(1f), line)
+                if (line != null) {
+                    if (n.props["dashed"] == true) setStroke(dp(1f), line, 5f * density, 4f * density)
+                    else setStroke(dp(1f), line)
+                }
             }
         }
     }
@@ -1455,7 +1512,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         n.native?.let { if (name !in LAYOUT) { it.set(name, value); return } }
         when (name) {
             "says", "hint", "role" -> return
-            "background", "radius", "border" -> { box(n); return }
+            "background", "radius", "border", "shadow", "dashed" -> { box(n); return }
             "padding" -> {
                 // Containers place children inside their padding already;
                 // a leaf draws its content inset by it.
@@ -1487,7 +1544,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         t.maxLines = if (k > 0) k else Int.MAX_VALUE
                         t.ellipsize = if (k > 0) android.text.TextUtils.TruncateAt.END else null
                     }
-                    "style", "color", "fontSize", "fontWeight", "italic", "fontFamily" -> textStyle(n)
+                    "style", "color", "fontSize", "fontWeight", "italic", "fontFamily", "tracking" -> textStyle(n)
                     "strike" -> t.paintFlags = if (value == true)
                         t.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                     else t.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
@@ -1673,7 +1730,23 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "color" -> q.tint = color(value) ?: android.graphics.Color.BLACK
                 }
             }
+            "CameraView" -> if (name == "front") (v as TwilaCamera).front = value == true
+            "Path" -> (v as TwilaPath).let { p ->
+                when (name) {
+                    "d" -> p.commands = value as? String ?: ""
+                    "thickness" -> p.thickness = ((value as? Double) ?: 2.0).toFloat()
+                    "color" -> p.tint = color(value) ?: INK
+                    "fill" -> p.fill = color(value)
+                }
+            }
             "List" -> when (name) {
+                "at" -> {
+                    val rows = n.list!!.adapter as TwilaListAdapter
+                    if (rows.at == null) n.list!!.addOnScrollListener(rows.follow)
+                    rows.at = (value as? Double)?.toInt()
+                    if (rows.at == null) n.list!!.removeOnScrollListener(rows.follow)
+                    changedLists.add(n)
+                }
                 "count", "head", "sections" -> changedLists.add(n)
                 "columns", "gap" -> {
                     val rv = n.list!!
@@ -1920,6 +1993,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         // A font file has one face: bold and italic are made up, as measured.
         t.paint.isFakeBoldText = family.isNotEmpty() && bold
         t.paint.textSkewX = if (family.isNotEmpty() && italic) -0.25f else 0f
+        // `tracking:` is in points; Android counts in the text's own size.
+        val room = ((n.props["tracking"] as? Double) ?: 0.0).toFloat()
+        t.letterSpacing = if (room == 0f) 0f else room * density / t.textSize
         t.setTextColor(color(n.props["color"]) ?: color(n.props["style"]) ?: builtColor)
     }
 
@@ -2522,7 +2598,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }
 
         /** Props the renderer places and paints itself, even for a native view. */
-        private val LAYOUT = setOf("background", "radius", "border", "padding", "gap", "grow", "width", "height", "align", "justify")
+        private val LAYOUT = setOf("background", "radius", "border", "shadow", "dashed", "padding", "gap", "grow", "width", "height", "align", "justify")
 
         var dark = false
             private set
@@ -2849,6 +2925,45 @@ internal class TwilaImage(context: android.content.Context) : ImageView(context)
             name = "photo"
             size = (28 * resources.displayMetrics.density).toInt()
         })
+    }
+
+    /** `shadow:` in pixels, for a picture with no box of its own: it casts
+     *  its own shape (a sticker's), as a layer's does on iOS. */
+    var depth = 0f
+        set(v) { if (v != field) { field = v; cast = null; invalidate() } }
+    private var cast: android.graphics.Bitmap? = null
+    private var castOf: Any? = null
+    private val castAt = IntArray(2)
+    private var castScale = 1f
+    private val shade = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        .apply { color = android.graphics.Color.argb(46, 0, 0, 0) }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val b = (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+        if (depth > 0f && fit != "cover" && b != null && loaded) {
+            val m = FloatArray(9).also { imageMatrix.getValues(it) }
+            val shown = m[android.graphics.Matrix.MSCALE_X]
+            if (cast == null || castOf !== b) {
+                // Blurred small: nobody sees the pixels of a shadow.
+                castScale = minOf(1f, 256f / maxOf(b.width, b.height))
+                val small = android.graphics.Bitmap.createScaledBitmap(
+                    b, maxOf(1, (b.width * castScale).toInt()), maxOf(1, (b.height * castScale).toInt()), true,
+                )
+                val soft = (depth * 1.5f / shown * castScale).coerceAtLeast(0.5f)
+                val blur = android.graphics.Paint().apply {
+                    maskFilter = android.graphics.BlurMaskFilter(soft, android.graphics.BlurMaskFilter.Blur.NORMAL)
+                }
+                cast = small.extractAlpha(blur, castAt)
+                castOf = b
+            }
+            canvas.save()
+            canvas.translate(paddingLeft.toFloat(), paddingTop + depth)
+            canvas.concat(imageMatrix)
+            canvas.scale(1 / castScale, 1 / castScale)
+            cast?.let { canvas.drawBitmap(it, castAt[0].toFloat(), castAt[1].toFloat(), shade) }
+            canvas.restore()
+        }
+        super.onDraw(canvas)
     }
 
     override fun onDetachedFromWindow() { pulse.cancel(); super.onDetachedFromWindow() }

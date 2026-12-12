@@ -262,6 +262,10 @@ impl Locale {
         match style {
             "long" => self.long_date(t),
             "weekday" => self.weekday(t).to_string(),
+            "month" => {
+                let m = date_parts(t).1;
+                long_months(&self.language)[(m - 1).clamp(0, 11) as usize].to_string()
+            }
             "time" => self.time(t),
             "dateAndTime" => format!("{}, {}", self.date(t), self.time(t)),
             "relative" => self.relative(t, now),

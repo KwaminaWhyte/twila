@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
@@ -338,6 +339,80 @@ internal class TwilaProgress(context: Context) : FrameLayout(context) {
         val sweep = 360f * value.coerceIn(0.0, 1.0).toFloat() * grow.value
         if (sweep > 0f) canvas.drawArc(r, -90f, sweep, false, paint)
     }
+}
+
+/** `Path(points)`: the line the runtime worked out, as SVG commands (`M`,
+ *  `L`, `Q` and `Z`, between spaces). Touches go through it. */
+internal class TwilaPath(context: Context) : View(context) {
+    private val d = resources.displayMetrics.density
+    private val path = Path()
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        strokeWidth = 2f * d
+    }
+    private val inside = Paint(Paint.ANTI_ALIAS_FLAG)
+    var tint: Int = ViewRenderer.INK
+        set(v) { field = v; invalidate() }
+    var fill: Int? = null
+        set(v) { field = v; invalidate() }
+    var thickness = 2f
+        set(v) { field = v; line.strokeWidth = v * d; invalidate() }
+    var commands = ""
+        set(v) { if (v != field) { field = v; read(v); invalidate() } }
+
+    private fun read(s: String) {
+        path.rewind()
+        val w = s.split(' ')
+        var i = 0
+        fun n() = (w.getOrNull(i++)?.toFloatOrNull() ?: 0f) * d
+        while (i < w.size) when (w[i++]) {
+            "M" -> path.moveTo(n(), n())
+            "L" -> path.lineTo(n(), n())
+            "Q" -> path.quadTo(n(), n(), n(), n())
+            "Z" -> path.close()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        fill?.let { inside.color = it; canvas.drawPath(path, inside) }
+        line.color = tint
+        canvas.drawPath(path, line)
+    }
+}
+
+/** A box's look, with what `GradientDrawable` can't do at once: `shadow:`
+ *  under it, as deep as iOS draws it, without changing which view is on
+ *  top (as elevation would). */
+internal class BoxDrawable(
+    private val density: Float,
+    private val depth: Float,
+    private val opaque: Boolean,
+) : GradientDrawable() {
+    private val shade = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val r = RectF()
+
+    override fun draw(canvas: Canvas) {
+        if (depth > 0f && opaque) {
+            r.set(bounds)
+            val y = depth * density
+            // The blur reaches twice its sigma, as a layer's shadowRadius.
+            shade.color = android.graphics.Color.BLACK
+            shade.setShadowLayer(y * 3f, 0f, y, android.graphics.Color.argb(38, 0, 0, 0))
+            canvas.save()
+            // Only the shadow: the box is drawn over it.
+            hole.rewind()
+            hole.addRoundRect(r, cornerRadius, cornerRadius, Path.Direction.CW)
+            if (android.os.Build.VERSION.SDK_INT >= 26) canvas.clipOutPath(hole)
+            else @Suppress("DEPRECATION") canvas.clipPath(hole, android.graphics.Region.Op.DIFFERENCE)
+            canvas.drawRoundRect(r, cornerRadius, cornerRadius, shade)
+            canvas.restore()
+        }
+        super.draw(canvas)
+    }
+
+    private val hole = Path()
 }
 
 /** `QRCode(value)`: the runtime's modules (a line per row, `1` dark, the

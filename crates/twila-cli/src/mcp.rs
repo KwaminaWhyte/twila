@@ -187,6 +187,13 @@ const DRIVES: &[Drive] = &[
         read_only: false,
     },
     Drive {
+        name: "drive_scroll_to",
+        verb: "scrollTo",
+        description: "Scroll the list that's showing (one with `at:`) until this item is at its top.",
+        params: &[("row", Kind::Number, true, "The item's index, from 0.")],
+        read_only: false,
+    },
+    Drive {
         name: "drive_swipe",
         verb: "swipe",
         description: "Swipe a list row and tap one of its swipe actions (`action` is the action's label, like \"Delete\"), or swipe a view with `on swipe` (`action` is left, right, up or down).",
@@ -252,6 +259,21 @@ const DRIVES: &[Drive] = &[
                 Kind::Number,
                 true,
                 "Above 1 zooms in, below 1 zooms out.",
+            ),
+        ],
+        read_only: false,
+    },
+    Drive {
+        name: "drive_rotate",
+        verb: "rotate",
+        description: "Turn what shows this text with two fingers (its `on rotate`, `on rotateEnd`).",
+        params: &[
+            ("target", Kind::Text, true, TARGET),
+            (
+                "degrees",
+                Kind::Number,
+                true,
+                "Clockwise; negative turns the other way.",
             ),
         ],
         read_only: false,

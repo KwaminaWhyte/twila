@@ -6,11 +6,14 @@ import Contacts
 import ContactsUI
 #endif
 #if !TWILA_NO_CALENDAR
-import EventKit
 import EventKitUI
 #endif
+#if !TWILA_NO_CALENDAR || !TWILA_NO_CALENDAR_READING
+import EventKit
+#endif
 
-/// `Contacts.pick` and `Calendar.add` (core.twl, ADR-036): the system's own
+/// `Calendar.events` reads with the `.calendar` permission (ADR-058);
+/// `Contacts.pick` and `Calendar.add` (core.twl, ADR-036) are the system's own
 /// contact picker and new-event editor. Both run outside the app, so it
 /// needs no permission to read contacts or the calendar.
 enum Pickers {
@@ -30,6 +33,21 @@ enum Pickers {
             return .now(false)
             #else
             EventAdd.show(args, reply)
+            return .later
+            #endif
+        }
+        TwilaBridge.register("calendar", "events") { args, reply in
+            #if TWILA_NO_CALENDAR_READING
+            NSLog("Twila: this build can't read the calendar: add `calendar = \"...\"` to [permissions] in twila.toml")
+            return .now([Any]())
+            #else
+            Permissions.ask("calendar") { ok in
+                guard ok else { return DispatchQueue.main.async { reply([Any]()) } }
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let found = CalendarReader.events(args)
+                    DispatchQueue.main.async { reply(found) }
+                }
+            }
             return .later
             #endif
         }
@@ -82,6 +100,55 @@ final class ContactPick: NSObject, CNContactPickerDelegate {
         ContactPick.showing = nil
         let name = CNContactFormatter.string(from: contact, style: .fullName) ?? ""
         reply(["name": name, "phone": phone ?? ""])
+    }
+}
+#endif
+
+#if !TWILA_NO_CALENDAR_READING
+/// What `Calendar.events` reads, and the permission for it.
+enum CalendarReader {
+    nonisolated(unsafe) static let store = EKEventStore()
+
+    static func events(_ args: [String: Any]) -> [[String: Any]] {
+        let iso = ISO8601DateFormatter()
+        guard let from = (args["from"] as? String).flatMap(iso.date(from:)),
+              let to = (args["to"] as? String).flatMap(iso.date(from:)), to > from else { return [] }
+        store.refreshSourcesIfNecessary()
+        // EventKit looks at four years at most.
+        let end = min(to, from.addingTimeInterval(4 * 365 * 86_400))
+        return store.events(matching: store.predicateForEvents(withStart: from, end: end, calendars: nil))
+            .sorted { $0.startDate < $1.startDate }
+            .map { e in
+                var out: [String: Any] = [
+                    // Every time a repeating event happens has the same
+                    // identifier: its start tells them apart.
+                    "id": "\(e.eventIdentifier ?? "")@\(Int(e.startDate.timeIntervalSince1970))",
+                    "title": e.title ?? "", "starts": iso.string(from: e.startDate), "ends": iso.string(from: e.endDate),
+                    "allDay": e.isAllDay, "repeats": e.hasRecurrenceRules, "calendar": e.calendar?.title ?? "",
+                ]
+                if let l = e.location, !l.isEmpty { out["place"] = l }
+                if let n = e.notes, !n.isEmpty { out["notes"] = n }
+                return out
+            }
+    }
+
+    static func status() -> PermissionStatus {
+        let s = EKEventStore.authorizationStatus(for: .event)
+        if #available(iOS 17, *), s == .fullAccess { return .granted }
+        return switch s {
+        case .authorized: .granted
+        case .notDetermined: .notAsked
+        case .restricted: .restricted
+        default: .denied
+        }
+    }
+
+    static func ask(_ done: @escaping (Bool) -> Void) {
+        if #available(iOS 17, *) {
+            store.requestFullAccessToEvents { ok, _ in done(ok) }
+        } else {
+            store.requestAccess(to: .event) { ok, _ in done(ok) }
+        }
     }
 }
 #endif

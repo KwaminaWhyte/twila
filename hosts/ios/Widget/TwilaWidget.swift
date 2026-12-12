@@ -256,7 +256,7 @@ struct TwilaNode: View {
 
     @ViewBuilder private var picture: some View {
         let source = node["source"] as? String ?? ""
-        let image: UIImage? = if source.hasPrefix("http") {
+        let image: UIImage? = if source.hasPrefix("http") || source.hasPrefix("/") {
             TwilaWidgetStore.imageFile(source).flatMap { UIImage(contentsOfFile: $0.path) }
         } else {
             Bundle.main.url(forResource: "assets/\(source)", withExtension: nil)

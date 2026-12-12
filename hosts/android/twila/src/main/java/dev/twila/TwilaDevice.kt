@@ -51,6 +51,28 @@ internal object DeviceServices {
             }
             TwilaBridge.Answer.Later
         }
+        // What's at a place, in the person's language: no permission, as the
+        // app gives the place (ADR-058).
+        TwilaBridge.register("location", "name") { args, reply ->
+            val c = TwilaBridge.activity?.applicationContext
+            val of = args.optJSONObject("of")
+            if (c == null || of == null || !android.location.Geocoder.isPresent()) return@register TwilaBridge.Answer.Now(null)
+            Pictures.away(reply) {
+                @Suppress("DEPRECATION")
+                val a = android.location.Geocoder(c, java.util.Locale.getDefault())
+                    .getFromLocation(of.optDouble("latitude"), of.optDouble("longitude"), 1)?.firstOrNull()
+                a?.let {
+                    buildMap<String, Any> {
+                        put("country", it.countryName ?: "")
+                        put("countryCode", it.countryCode ?: "")
+                        (it.locality ?: it.subAdminArea)?.let { x -> put("city", x) }
+                        it.subLocality?.let { x -> put("area", x) }
+                        it.adminArea?.let { x -> put("region", x) }
+                    }
+                }
+            }
+            TwilaBridge.Answer.Later
+        }
         // Updates never ask by themselves: they start once it's allowed.
         TwilaBridge.register("location", "watch") { args, _ ->
             val a = TwilaBridge.activity ?: return@register TwilaBridge.Answer.Now(null)
@@ -186,6 +208,7 @@ internal object DeviceServices {
         "camera" -> listOf(Manifest.permission.CAMERA)
         "microphone" -> listOf(Manifest.permission.RECORD_AUDIO)
         "contacts" -> listOf(Manifest.permission.READ_CONTACTS)
+        "calendar" -> listOf(Manifest.permission.READ_CALENDAR)
         // "Nearby devices" from Android 12; scanning needed location before (ADR-056).
         "bluetooth" -> if (Build.VERSION.SDK_INT >= 31) {
             listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)

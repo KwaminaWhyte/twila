@@ -31,6 +31,16 @@ pub(crate) fn derived(
             };
             Some(("modules", modules(text).map(Prop::Str)))
         }
+        // Its corners and its end are in the line: any of them draws it
+        // again.
+        ("Path", "points" | "smooth" | "closed") => {
+            let on = |k: &str, or: bool| match props.get(k) {
+                Some(Prop::Bool(b)) => *b,
+                _ => or,
+            };
+            let d = path(&points(props), on("smooth", true), on("closed", false));
+            Some(("d", Some(Prop::Str(d))))
+        }
         _ => None,
     }
 }
@@ -43,6 +53,60 @@ pub(crate) fn chart_values(props: &BTreeMap<String, Prop>) -> Vec<f64> {
         }
         _ => Vec::new(),
     }
+}
+
+/// A path's points, from its `points` prop ("x y", one per line).
+pub fn points(props: &BTreeMap<String, Prop>) -> Vec<(f64, f64)> {
+    let Some(Prop::Str(s)) = props.get("points") else {
+        return Vec::new();
+    };
+    s.lines()
+        .filter_map(|l| {
+            let (x, y) = l.split_once(' ')?;
+            let (x, y) = (x.parse::<f64>().ok()?, y.parse::<f64>().ok()?);
+            (x.is_finite() && y.is_finite()).then_some((x, y))
+        })
+        .collect()
+}
+
+/// The line through `points` as SVG path commands, which every host reads:
+/// `M x y`, `L x y`, `Q cx cy x y` and `Z`, between spaces. A smooth line
+/// bends at each point and passes through the middles between them, so ink
+/// drawn with a finger has no corners. One point is a dot.
+pub fn path(points: &[(f64, f64)], smooth: bool, closed: bool) -> String {
+    let n = |x: f64| format!("{}", (x * 100.0).round() / 100.0);
+    let at = |(x, y): (f64, f64)| format!("{} {}", n(x), n(y));
+    let mid = |a: (f64, f64), b: (f64, f64)| ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+    let Some(&first) = points.first() else {
+        return String::new();
+    };
+    let last = points[points.len() - 1];
+    let mut out: Vec<String> = Vec::with_capacity(points.len() + 2);
+    if points.len() == 1 {
+        // A line too short to see: its round ends are the dot.
+        return format!("M {} L {}", at(first), at((first.0 + 0.01, first.1)));
+    }
+    if !smooth || points.len() == 2 {
+        out.push(format!("M {}", at(first)));
+        out.extend(points[1..].iter().map(|p| format!("L {}", at(*p))));
+    } else if closed {
+        out.push(format!("M {}", at(mid(last, first))));
+        for (i, p) in points.iter().enumerate() {
+            let next = points[(i + 1) % points.len()];
+            out.push(format!("Q {} {}", at(*p), at(mid(*p, next))));
+        }
+    } else {
+        out.push(format!("M {}", at(first)));
+        out.push(format!("L {}", at(mid(first, points[1]))));
+        for w in points[1..].windows(2) {
+            out.push(format!("Q {} {}", at(w[0]), at(mid(w[0], w[1]))));
+        }
+        out.push(format!("L {}", at(last)));
+    }
+    if closed {
+        out.push("Z".into());
+    }
+    out.join(" ")
 }
 
 /// Each value's height, from 0 (none) to 1 (the largest): a chart is
@@ -123,6 +187,20 @@ pub fn modules(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_line_bends_at_its_points() {
+        let p = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)];
+        assert_eq!(path(&p, false, false), "M 0 0 L 10 0 L 10 10");
+        assert_eq!(path(&p, false, true), "M 0 0 L 10 0 L 10 10 Z");
+        assert_eq!(path(&p, true, false), "M 0 0 L 5 0 Q 10 0 10 5 L 10 10");
+        assert_eq!(
+            path(&p, true, true),
+            "M 5 5 Q 0 0 5 0 Q 10 0 10 5 Q 10 10 5 5 Z"
+        );
+        assert_eq!(path(&p[..1], true, false), "M 0 0 L 0.01 0");
+        assert_eq!(path(&[], true, false), "");
+    }
 
     /// The modules as a grid, without the quiet zone (checked light).
     fn grid(text: &str) -> Vec<Vec<bool>> {

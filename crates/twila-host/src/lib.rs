@@ -315,6 +315,7 @@ impl App {
                         | "swipe"
                         | "refresh"
                         | "scrollToEnd"
+                        | "scrollTo"
                         | "submit"
                         | "back"
                         | "dismiss"
@@ -323,6 +324,7 @@ impl App {
                         | "doubleTap"
                         | "drag"
                         | "pinch"
+                        | "rotate"
                         | "menu")
                 )
             )
@@ -384,6 +386,7 @@ impl App {
                     .rt
                     .complete_purchase(product)
                     .map(|()| format!("bought {product}\n")),
+                words @ ["addEvent" | "setPlace", ..] => self.rt.stand_in_word(words),
                 ["willPickContact", name, phone] => {
                     self.rt.set_will_pick(name, phone);
                     Ok(format!("picks {name}\n"))
@@ -583,6 +586,13 @@ impl App {
                         .map(|()| "refreshed\n".to_string()),
                     Err(e) => Err(e),
                 },
+                ["scrollTo", row] => match row.parse::<i64>() {
+                    Ok(i) => screen
+                        .placed_list()
+                        .and_then(|l| self.rt.scroll_to(l, i))
+                        .map(|()| format!("scrolled to {row}\n")),
+                    Err(_) => Err(format!("\"{row}\" isn't an item's number")),
+                },
                 // The list's end (ADR-041): the phone scrolls its real list
                 // to the last row first, as a finger would, then runs this
                 // again and `more` runs. A bound row isn't proof it shows:
@@ -630,7 +640,7 @@ impl App {
                     Err(e) => Err(e),
                 },
                 [
-                    verb @ ("longPress" | "doubleTap" | "drag" | "pinch"),
+                    verb @ ("longPress" | "doubleTap" | "drag" | "pinch" | "rotate"),
                     q,
                     rest @ ..,
                 ] => self.gesture(&screen.gesture_target(q, verb), verb, rest),

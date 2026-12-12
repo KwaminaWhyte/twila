@@ -60,7 +60,7 @@ builtins! {
     "Grid" View Everywhere, "Scroll" View Everywhere, "Spacer" View Everywhere,
     "Divider" View Everywhere, "Text" View Everywhere, "RichText" View Everywhere, "Image" View Everywhere,
     "Icon" View Everywhere, "Spinner" View Everywhere, "Progress" View Everywhere,
-    "Badge" View Everywhere, "Link" TypeAndView Everywhere, "Skeleton" View Everywhere, "WebView" View Everywhere, "Video" View Everywhere, "Lottie" View Everywhere, "Chart" View Everywhere, "QRCode" View Everywhere,
+    "Badge" View Everywhere, "Link" TypeAndView Everywhere, "Skeleton" View Everywhere, "WebView" View Everywhere, "Video" View Everywhere, "Lottie" View Everywhere, "Chart" View Everywhere, "QRCode" View Everywhere, "Path" View Everywhere, "CameraView" View Everywhere,
     "Banner" View Everywhere, "Button" View Everywhere, "TextField" View Everywhere,
     "TextArea" View Everywhere, "Toggle" View Everywhere, "Checkbox" View Everywhere,
     "Slider" View Everywhere, "Stepper" View Everywhere, "Picker" View Everywhere, "DatePicker" View Everywhere,
@@ -83,6 +83,8 @@ builtins! {
     "Product" Type Everywhere, "Purchase" Type Everywhere, "PurchaseStatus" Type Everywhere,
     "Transaction" Type Everywhere, "Contacts" Type Everywhere, "Contact" Type Everywhere,
     "Calendar" Type Everywhere,
+    // ADR-058 pictures, the calendar's events and places by name
+    "Picture" Type Everywhere, "CalendarEvent" Type Everywhere, "PlaceName" Type Everywhere,
     "Store" Type Everywhere, "Photos" Type Everywhere, "Media" Type Everywhere,
     "Scanner" Type Everywhere, "CodeKind" Type Everywhere, "Audio" Type Everywhere,
     "Auth" Type Everywhere, "Credential" Type Everywhere, "AuthError" Type Everywhere,
@@ -215,6 +217,9 @@ pub fn events(kind: crate::hir::UiKind) -> &'static [(&'static str, usize)] {
             ("drag", 1),
             ("dragEnd", 1),
             ("pinch", 1),
+            ("pinchEnd", 1),
+            ("rotate", 1),
+            ("rotateEnd", 1),
             ("change", 0),
         ],
         Game => &[

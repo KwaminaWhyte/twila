@@ -271,3 +271,98 @@ fn rich_text_lays_out_and_scrolls() {
     let last = h.find("Shorter", "tap").unwrap();
     assert!(h.layout.frame(last).unwrap().y > 800.0, "{frames}");
 }
+
+#[test]
+fn built_in_records_are_json_objects() {
+    let h = inline("app A {\n  view { Text(\"hi\") }\n}\n");
+    let at = twila_vm::location(5.5, -0.25, 10.0);
+    assert_eq!(
+        twila_vm::json::encode(&h.rt.vm, &at),
+        r#"{"latitude":5.5,"longitude":-0.25,"accuracy":10}"#
+    );
+}
+
+const PAPER: &str = r#"
+component Sticker {
+  state turn = 0.0
+  state size = 1.0
+  state ended = 0
+  view {
+    Text("Sun {turn} {size} {ended}", rotation: turn, tracking: 2)
+  }
+  on rotate(r) { turn = r.angle }
+  on rotateEnd(r) { ended += 1 }
+  on pinch(p) { size = p.scale }
+  on pinchEnd(p) { ended += 10 }
+}
+
+app Paper {
+  state first = 3
+  state ink: List<Point> = [(0, 0), (10, 0), (10, 10)]
+  let days = (0..<40).map { "Day {it}" }
+  view {
+    Column(grow: 1) {
+      Sticker()
+      Text("First {first}")
+      Button("Top", action: { first = 0 })
+      Button("Draw", action: { ink.append((20, 30)) })
+      Path(points: ink, thickness: 3, color: .primary)
+      Column(width: 40, height: 40, border: .line, dashed: true, shadow: 4) { }
+      List(days, at: $first) { d in Text(d) }
+    }
+  }
+}
+"#;
+
+#[test]
+fn two_fingers_turn_and_grow_a_view() {
+    let mut h = inline(PAPER);
+    h.gesture("Sun", "rotate", &["90"]).unwrap();
+    assert!(h.sees("Sun 90 1 1"), "{}", h.dump());
+    h.gesture("Sun", "pinch", &["2"]).unwrap();
+    assert!(h.sees("Sun 90 2 11"), "{}", h.dump());
+}
+
+#[test]
+fn a_list_follows_and_sets_its_first_row() {
+    let mut h = inline(PAPER);
+    let list = h.screen().placed_list().unwrap();
+    let at = |h: &Headless| h.tree.nodes[&list].props.get("at").cloned();
+    assert_eq!(at(&h), Some(Prop::Num(3.0)));
+    // The person scrolls: the app hears it, and the list isn't moved back.
+    h.rt.change(list, Prop::Num(7.0)).unwrap();
+    h.sync();
+    assert!(h.sees("First 7"), "{}", h.dump());
+    // The app sets it: the list scrolls.
+    h.tap("Top").unwrap();
+    assert_eq!(at(&h), Some(Prop::Num(0.0)));
+    h.scroll_to(12).unwrap();
+    assert!(h.sees("First 12"), "{}", h.dump());
+    assert_eq!(at(&h), Some(Prop::Num(12.0)));
+}
+
+#[test]
+fn a_path_is_drawn_through_its_points() {
+    let mut h = inline(PAPER);
+    let path = h
+        .tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.kind == "Path")
+        .map(|(id, _)| *id)
+        .unwrap();
+    let d = |h: &Headless| h.tree.nodes[&path].props.get("d").cloned();
+    assert_eq!(
+        d(&h),
+        Some(Prop::Str("M 0 0 L 5 0 Q 10 0 10 5 L 10 10".into()))
+    );
+    h.tap("Draw").unwrap();
+    assert_eq!(
+        d(&h),
+        Some(Prop::Str(
+            "M 0 0 L 5 0 Q 10 0 10 5 Q 10 10 15 20 L 20 30".into()
+        ))
+    );
+    let f = h.layout.frame(path).unwrap();
+    assert_eq!(f.height, 30.0);
+}

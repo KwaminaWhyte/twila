@@ -1699,6 +1699,23 @@ impl Runtime {
         Ok(())
     }
 
+    /// A driver scrolls `list` to item `row`: its `at:` says so, and the
+    /// host scrolls there (a person's own scrolling comes as a `change`).
+    pub fn scroll_to(&mut self, list: NodeId, row: i64) -> Result<(), String> {
+        let b = self
+            .handler(list, "change")
+            .ok_or_else(|| format!("the list {list} has no `at:`"))?;
+        self.crash = None;
+        let vm = self.vm.clone();
+        if let Err(c) = vm.set_binding(&b, Value::Int(row), self) {
+            self.report(&c);
+            self.crash = Some(c);
+            self.dirty = true;
+        }
+        self.end_event();
+        Ok(())
+    }
+
     /// The properties of node `id` bound to a place (`text: $draft`): a
     /// change from the host shows there already.
     pub fn bound_props(&self, id: NodeId) -> Vec<String> {
@@ -3315,7 +3332,7 @@ impl Runtime {
                     n.handlers.retain(|h| h.0 != "as");
                     n.handlers.push(("as", Value::Token("index".into())));
                 }
-                for name in ["values", "value"] {
+                for name in ["values", "value", "points"] {
                     if let Some((k, Some(p))) = graphics::derived(&node.kind, name, &n.props) {
                         n.props.insert(k.into(), p);
                     }
@@ -3892,6 +3909,17 @@ fn view_prop(vm: &Vm, kind: &str, v: &Value) -> Option<Prop> {
                 .collect::<Vec<_>>()
                 .join("\n"),
         )),
+        // A path's points: "x y", one per line.
+        Value::List(items) if kind == "Path" => Some(Prop::Str(
+            items
+                .iter()
+                .filter_map(|i| match i {
+                    Value::Point(x, y) => Some(format!("{x} {y}")),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )),
         // Nothing picked.
         Value::None if kind == "Chart" => Some(Prop::Num(-1.0)),
         // A web page's request headers: `Name: value`, one a line.
@@ -3978,6 +4006,27 @@ impl Runtime {
     }
 
     /// `files.read(path)` / `files.write(path, text)`, inside the app's folder.
+    /// `files.delete` with a full path: `pictures/x.png` and its like,
+    /// beside the app's `files` folder. iOS moves the app's folder when it
+    /// updates, so an old path is looked for in today's.
+    fn delete_own(&self, path: &std::path::Path) -> Result<Value, String> {
+        let shown = path.display().to_string();
+        let Some(root) = self.files_dir.as_ref().and_then(|d| d.parent()) else {
+            return Ok(Value::Unit);
+        };
+        let up = path.components().any(|c| c.as_os_str() == "..");
+        if !up && path.starts_with(root) {
+            return removed(path, &shown);
+        }
+        let mut last = path.iter().rev();
+        match (last.next(), last.next().and_then(|f| f.to_str())) {
+            (Some(name), Some(folder @ ("pictures" | "photos" | "videos" | "picked"))) if !up => {
+                removed(&root.join(folder).join(name), &shown)
+            }
+            _ => Err(format!("\"{shown}\" isn't in the app's folder")),
+        }
+    }
+
     fn file(&mut self, op: &str, path: &str, text: String) -> Result<Value, String> {
         let rel = std::path::Path::new(path);
         // A full path the phone gave: a picked file, a photo.
@@ -3989,9 +4038,17 @@ impl Runtime {
                     _ => format!("couldn't read \"{path}\": {e}"),
                 });
         }
+        // A picture or photo the app made: only ever one in its own folder.
+        if op == "delete" && rel.is_absolute() {
+            return self.delete_own(rel);
+        }
         self.inside(path)?;
         let Some(dir) = &self.files_dir else {
             return match op {
+                "delete" => {
+                    self.mem_files.remove(path);
+                    Ok(Value::Unit)
+                }
                 "read" => self
                     .mem_files
                     .get(path)
@@ -4005,6 +4062,7 @@ impl Runtime {
         };
         let full = dir.join(rel);
         match op {
+            "delete" => removed(&full, path),
             "read" => std::fs::read_to_string(&full)
                 .map(|t| Value::str(&t))
                 .map_err(|e| match e.kind() {
@@ -4403,6 +4461,7 @@ impl Host for Runtime {
                 Some(self.visits_call(name))
             }
             ("share", "image") => Some(self.share_view(args)),
+            ("picture", "of") => Some(self.picture_of(args)),
             // Widgets and Live Activities are drawn here (ADR-045).
             ("widgets", name) => Some(self.widgets_call(name, args)),
             ("liveactivity", name) => Some(self.activity_call(name, args)),
@@ -4444,7 +4503,7 @@ impl Host for Runtime {
                 let s = args.first().and_then(Value::as_f64).unwrap_or(0.0);
                 Some(Ok(self.pending(s, Timer::Sleep)))
             }
-            ("files", op @ ("read" | "write")) => {
+            ("files", op @ ("read" | "write" | "delete")) => {
                 Some(Ok(match self.file(op, &text(0), text(1)) {
                     Ok(v) => v,
                     Err(m) => Value::Err(std::rc::Rc::new(twila_vm::Object::value(
@@ -4510,8 +4569,18 @@ fn last_menu(children: &mut [RNode]) {
     }
 }
 
+/// Takes the file at `full` away; one that isn't there is fine.
+fn removed(full: &std::path::Path, shown: &str) -> Result<Value, String> {
+    match std::fs::remove_file(full) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("couldn't delete \"{shown}\": {e}"))
+        }
+        _ => Ok(Value::Unit),
+    }
+}
+
 /// The gestures a component can handle, as `on` handlers.
-pub const GESTURES: [&str; 7] = [
+pub const GESTURES: [&str; 10] = [
     "tap",
     "doubleTap",
     "longPress",
@@ -4519,6 +4588,9 @@ pub const GESTURES: [&str; 7] = [
     "drag",
     "dragEnd",
     "pinch",
+    "pinchEnd",
+    "rotate",
+    "rotateEnd",
 ];
 
 /// What the person did to a component, past a tap.
@@ -4536,8 +4608,16 @@ pub enum Gesture {
         translation: (f64, f64),
         velocity: (f64, f64),
     },
+    /// Two fingers spreading or closing (`end` false), or lifted.
     Pinch {
+        end: bool,
         scale: f64,
+        velocity: f64,
+    },
+    /// Two fingers turning, in degrees clockwise, or lifted.
+    Rotate {
+        end: bool,
+        angle: f64,
         velocity: f64,
     },
 }
@@ -4545,7 +4625,8 @@ pub enum Gesture {
 impl Gesture {
     /// From a host: `kind` 1 double tap, 2 long press, 3 swipe (dx, dy),
     /// 4 drag and 5 drag end (location, translation, velocity), 6 pinch
-    /// (scale, velocity).
+    /// and 7 pinch end (scale, velocity), 8 rotate and 9 rotate end
+    /// (degrees, degrees per second).
     pub fn from_host(kind: u32, v: [f32; 6]) -> Option<Gesture> {
         let v = v.map(f64::from);
         Some(match kind {
@@ -4558,8 +4639,14 @@ impl Gesture {
                 translation: (v[2], v[3]),
                 velocity: (v[4], v[5]),
             },
-            6 => Gesture::Pinch {
+            6 | 7 => Gesture::Pinch {
+                end: kind == 7,
                 scale: v[0],
+                velocity: v[1],
+            },
+            8 | 9 => Gesture::Rotate {
+                end: kind == 9,
+                angle: v[0],
                 velocity: v[1],
             },
             _ => return None,
@@ -4573,11 +4660,15 @@ impl Gesture {
             Gesture::Swipe(..) => "swipe",
             Gesture::Drag { end: false, .. } => "drag",
             Gesture::Drag { end: true, .. } => "dragEnd",
-            Gesture::Pinch { .. } => "pinch",
+            Gesture::Pinch { end: false, .. } => "pinch",
+            Gesture::Pinch { end: true, .. } => "pinchEnd",
+            Gesture::Rotate { end: false, .. } => "rotate",
+            Gesture::Rotate { end: true, .. } => "rotateEnd",
         }
     }
 
-    /// The value the handler gets: a `Direction`, `Drag` or `Pinch`.
+    /// The value the handler gets: a `Direction`, `Drag`, `Pinch` or
+    /// `Rotate`.
     fn arg(&self) -> Option<Value> {
         let point = |(x, y): (f64, f64)| Value::Point(x, y);
         match *self {
@@ -4605,10 +4696,21 @@ impl Gesture {
                     ("velocity", point(velocity)),
                 ],
             )),
-            Gesture::Pinch { scale, velocity } => Some(twila_vm::Object::value(
+            Gesture::Pinch {
+                scale, velocity, ..
+            } => Some(twila_vm::Object::value(
                 "Pinch",
                 vec![
                     ("scale", Value::Float(scale)),
+                    ("velocity", Value::Float(velocity)),
+                ],
+            )),
+            Gesture::Rotate {
+                angle, velocity, ..
+            } => Some(twila_vm::Object::value(
+                "Rotate",
+                vec![
+                    ("angle", Value::Float(angle)),
                     ("velocity", Value::Float(velocity)),
                 ],
             )),
