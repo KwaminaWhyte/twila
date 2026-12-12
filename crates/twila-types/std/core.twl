@@ -158,6 +158,8 @@ interface Color {
 
 extern module color {
   fn rgb(red: Int, green: Int, blue: Int) -> Color
+  // A color a server sends as "#E4572E" or "#E52"; `none` if it isn't one.
+  fn hex(text: String) -> Color?
 }
 
 interface Point {

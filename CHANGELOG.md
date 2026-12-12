@@ -9,6 +9,7 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **Stops** (ADR-059): `Location.watchStops(after:)` has the phone notice when it stays somewhere, and the app's `on stop(stop)` runs as it stops and as it leaves, with the app closed too.
 - **The person's own look** (ADR-060): `Appearance.setColor(.primary, light:, dark:)` and `Appearance.setMode(.dark)` change the app's theme while it runs, and are kept.
 - **Maps** (ADR-061): `Map(route:)` draws a line through places and `Pin(color:)` colors a pin. Android's default map goes dark in dark mode.
+- `Color.hex("#E4572E")` reads a color a server sends.
 - **`Notifications.schedule(link:)`**: tapping a reminder opens the app at a link, through `on open(link)`.
 - `Location.name(of:)` gives the shop or street too, as `name`.
 

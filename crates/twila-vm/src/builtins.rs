@@ -719,6 +719,20 @@ impl Vm {
                 let c = |i| arg(a, i).as_int().unwrap_or(0).clamp(0, 255);
                 Value::Color(format!("#{:02X}{:02X}{:02X}", c(0), c(1), c(2)).into())
             }
+            // "#E4572E", as servers send colors; the `#` may be missing.
+            ("color", "hex") => {
+                let t = str_arg(a, 0);
+                let h = t.trim().trim_start_matches('#');
+                let full: String = match h.len() {
+                    3 => h.chars().flat_map(|c| [c, c]).collect(),
+                    _ => h.to_string(),
+                };
+                if full.len() == 6 && full.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    Value::Color(format!("#{}", full.to_uppercase()).into())
+                } else {
+                    Value::None
+                }
+            }
             ("int", "parse") => match str_arg(a, 0).trim().parse::<i64>() {
                 Ok(n) => Value::Int(n),
                 Err(_) => parse_error(&str_arg(a, 0), "a whole number"),

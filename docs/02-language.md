@@ -387,7 +387,7 @@ app Bank {
 
 It holds plain data: text, numbers, records, enums and lists of them, not entities or functions (E0213). Setting it to `none` removes it; so do `storage.clear()` and deleting the app, on iOS as well. Tests, previews and `twila dev --web` keep it in memory, so every `launch(...)` starts without it.
 
-**Biometric unlock.** `Biometrics.kind()` is `.face`, `.fingerprint`, or `none` when the phone has nothing set up. `await Biometrics.check(reason: "Unlock Ridge Bank")` asks for Face ID, Touch ID or a fingerprint and gives `true` when it's the person; `false` when it isn't, they cancel, or nothing is set up (the app's own PIN is the fallback). A test says how it turns out: `bank.biometrics(.pass)`, `.reject` or `.unavailable` (the default, as in a preview), and `kind: .fingerprint` for a fingerprint reader. Views that ask draw again.
+**Biometric unlock.** `Biometrics.kind()` is `.face`, `.fingerprint`, or `none` when the phone has nothing set up. `await Biometrics.check(reason: "Unlock Ridge Bank")` asks for Face ID, Touch ID or a fingerprint and gives `true` when it's the person; `false` when it isn't, they cancel, or nothing is set up (the app's own PIN is the fallback). A test says how it turns out: `bank.biometrics(.pass)`, `.reject` or `.unavailable` (the default, as in a preview), and `kind: .fingerprint` for a fingerprint reader.
 
 ```twl
 if app.session != none {

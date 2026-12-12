@@ -355,3 +355,16 @@ fn f() -> String {
          2026-2-28 0:0 | 2025-12-14 9:30 | 53 1 | August"
     );
 }
+
+#[test]
+fn a_color_from_a_server() {
+    let c = |text: &str| {
+        show(&format!(
+            "fn main() -> Bool {{\n  Color.hex(\"{text}\") == Color.rgb(228, green: 87, blue: 46)\n}}\n"
+        ))
+    };
+    assert_eq!(c("#E4572E"), "true");
+    assert_eq!(c("e4572e"), "true");
+    assert_eq!(c("amber"), "false");
+    assert_eq!(c("#E45"), "false");
+}
