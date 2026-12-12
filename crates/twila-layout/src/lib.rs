@@ -913,11 +913,11 @@ impl Layout {
             .is_some_and(|n| matches!(n.props.get("rtl"), Some(Prop::Bool(true))))
     }
 
-    /// How wide a row of the native list `list` is: the list's width, or
-    /// for `List(columns:)` a column's, `gap:` apart.
+    /// How wide a row of the native list `list` is: the list's width
+    /// inside its `padding:`, or for `List(columns:)` a column's, `gap:` apart.
     pub fn cell_width(&self, list: NodeId) -> Option<f32> {
-        let w = self.frame(list)?.width;
         let props = &self.nodes.get(&list)?.props;
+        let w = self.frame(list)?.width - 2.0 * num(props, "padding").unwrap_or(0.0);
         let columns = num(props, "columns").unwrap_or(1.0).max(1.0).floor();
         let gap = num(props, "gap").unwrap_or(0.0);
         Some(((w - gap * (columns - 1.0)) / columns).max(0.0))

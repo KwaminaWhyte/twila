@@ -1284,7 +1284,14 @@ opt-level = "s"
             "-derivedDataPath",
         ])
         .arg(self.dir.join("dd"))
-        .args(["build", "CODE_SIGNING_ALLOWED=NO"]);
+        // Signed to run locally, no team needed: without a signature the
+        // Keychain refuses the app, and `secure stored state` forgets.
+        .args([
+            "build",
+            "CODE_SIGN_IDENTITY=-",
+            "CODE_SIGN_STYLE=Manual",
+            "DEVELOPMENT_TEAM=",
+        ]);
         run_tool(&mut cmd, "xcodebuild")?;
         let app = self.simulator_app();
         // TWILA_NO_INSTALL: build only, as `hosts/ios/devhost/build.sh` does.

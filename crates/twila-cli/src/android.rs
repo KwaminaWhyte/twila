@@ -1057,6 +1057,20 @@ dependencies {{
         if let Some(src) = &self.assets {
             crate::build::copy_dir(src, &to)?;
         }
+        // Plain `http` to a server on this computer, as iPhones allow: for
+        // trying a release build with `--env`. Everything else is `https`.
+        write(
+            &d.join("app/src/main/res/xml/twila_network.xml"),
+            r#"<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
+"#,
+        )?;
         write(
             &d.join("app/src/main/AndroidManifest.xml"),
             &format!(
@@ -1068,6 +1082,7 @@ dependencies {{
         android:label="{name}"{icon}
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
+        android:networkSecurityConfig="@xml/twila_network"
         android:theme="{theme}">
         <!-- What a `Map` draws with (twila.toml `[maps] style`). -->
         <meta-data android:name="dev.twila.maps.style" android:value="{map_style}" />{wake}{widgets}

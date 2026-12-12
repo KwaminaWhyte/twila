@@ -1377,6 +1377,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             "Slider" -> {
                 val s = SeekBar(c).apply { max = 1000 }
+                // The app's colour, as on iOS.
+                val tint = android.content.res.ColorStateList.valueOf(PRIMARY)
+                s.progressTintList = tint
+                s.thumbTintList = tint
                 val n = Node(id, kind, s, null)
                 s.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
@@ -1602,7 +1606,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val grad = gradient(n.props["background"])
         val depth = ((n.props["shadow"] as? Double) ?: 0.0).toFloat()
         // `radius:` cuts what's inside at its corners, unless it has a shadow.
-        if (n.view is TwilaBox || n.view is TwilaCamera) n.view.clipToOutline = r != null && r > 0f && depth <= 0f
+        if (n.view is TwilaBox || n.view is TwilaCamera || n.view is TwilaMap) n.view.clipToOutline = r != null && r > 0f && depth <= 0f
         (n.view as? TwilaImage)?.depth = if (n.props["background"] == null && r == null) depth * density else 0f
         n.view.background = when {
             grad == null && r == null && line == null && depth <= 0f -> fill?.let { android.graphics.drawable.ColorDrawable(it) }

@@ -129,7 +129,9 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource, UICollectio
         c.textProperties.font = UIFontMetrics(forTextStyle: .footnote)
             .scaledFont(for: .systemFont(ofSize: 13, weight: .semibold))
         c.textProperties.color = Palette.muted
-        c.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16)
+        // Beside the rows: 16 points in, or the list's own `padding:`.
+        let side: CGFloat = (self?.pad ?? 0) > 0 ? 0 : 16
+        c.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 6, leading: side, bottom: 6, trailing: side)
         cell.contentConfiguration = c
         cell.accessibilityTraits = .header
         var b = UIBackgroundConfiguration.clear()

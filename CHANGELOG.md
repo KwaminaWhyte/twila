@@ -16,6 +16,9 @@ Every release of Twila, newest first. During the alpha a release may change the 
 ### Fixed
 
 - Android: reminders, secure state, place names and widgets work in a handler the phone woke the app for (`on stop`, `on region`, `on backgroundRefresh`). They did nothing there unless the app was open.
+- `List(padding:)`: rows fit inside the padding on phones (they ran off the trailing edge), and section titles line up with them. Android drew the first title twice.
+- `twila build ios --simulator` signs the app to run locally, so `secure stored state` is kept between launches.
+- Android: a release build may reach a server on this computer over plain `http` (`localhost`, `10.0.2.2`), as on iOS; a `Slider` takes the theme's `primary` color; `Map(radius:)` rounds the map.
 
 ## 0.1.0-alpha.4 (2026-12-12)
 

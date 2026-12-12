@@ -20,6 +20,7 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 
 /** What a `Map` draws with: twila.toml's `[maps] style` (ADR-021). */
@@ -90,7 +91,9 @@ internal class TwilaMap(context: Context) : FrameLayout(context) {
 
     init {
         MapLibre.getInstance(context)
-        view = MapView(context)
+        // A texture, not a surface: `radius:` can cut its corners, and it
+        // scrolls and fades with what's round it.
+        view = MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true))
         view.onCreate(null)
         addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         ViewCompat.setAccessibilityDelegate(this, reader)

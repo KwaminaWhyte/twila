@@ -861,6 +861,21 @@ fn larger_text_lays_out_taller() {
 }
 
 #[test]
+fn a_padded_lists_rows_fit_inside_it() {
+    let mut l = Layout::default();
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "List"),
+        set(2, "padding", Prop::Num(16.0)),
+        set(2, "count", Prop::Num(10.0)),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    assert_eq!(l.cell_width(2), Some(358.0));
+}
+
+#[test]
 fn a_gridded_list_is_columns_gap_apart() {
     let mut l = Layout::default();
     l.apply(&[

@@ -313,7 +313,8 @@ internal class SectionHeaders : RecyclerView.ItemDecoration() {
         paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
         paint.color = ViewRenderer.MUTED
         fill.color = ViewRenderer.BG
-        val pad = 16f * d.density
+        // Beside the rows: 16 points in, or the list's `padding:`.
+        val pad = if (rv.paddingLeft > 0) rv.paddingLeft.toFloat() else 16f * d.density
         fun draw(title: String, top: Float) {
             c.drawRect(0f, top, rv.width.toFloat(), top + h, fill)
             val base = top + h / 2f - (paint.descent() + paint.ascent()) / 2f
@@ -329,12 +330,13 @@ internal class SectionHeaders : RecyclerView.ItemDecoration() {
         val first = rv.getChildAt(0)
         val s = sectionOf(rv.getChildAdapterPosition(first))
         if (s < 0) return
-        var top = 0f
+        // With `padding:`, its own title rests lower until the list scrolls.
+        var top = if (rv.getChildAdapterPosition(first) == starts[s]) maxOf(0f, first.top - h.toFloat()) else 0f
         if (s + 1 < starts.size) {
             for (k in 0 until rv.childCount) {
                 val v = rv.getChildAt(k)
                 if (rv.getChildAdapterPosition(v) == starts[s + 1]) {
-                    top = minOf(0f, v.top - h * 2f)
+                    top = minOf(top, v.top - h * 2f)
                     break
                 }
             }
